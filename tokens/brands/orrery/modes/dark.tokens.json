@@ -95,6 +95,15 @@
     "on-accent": {
       "$value": "{color.page}"
     },
+    "field": {
+      "$value": "{color.page}"
+    },
+    "selected": {
+      "$value": "{color.text}"
+    },
+    "on-selected": {
+      "$value": "{color.page}"
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

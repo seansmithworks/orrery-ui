@@ -79,6 +79,12 @@ public extension OrreryTokens {
             public static let accent = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and icons on an `accent` fill: the primary button.
             public static let onAccent = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch, and every floating surface (popups, menus, dialogs). Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `text-muted` border. Equals `page` in brand orrery.
+            public static let field = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery.
+            public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
+            /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
+            public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Value ramp step 1 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-1-ink`. Outline it with an inset `line` ring on light grounds.
             public static let scale1 = Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e))
             /// Value ramp step 2 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-2-ink`.
@@ -169,6 +175,12 @@ public extension OrreryTokens {
             public static let accent = Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0))
             /// Text and icons on an `accent` fill: the primary button.
             public static let onAccent = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch, and every floating surface (popups, menus, dialogs). Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `text-muted` border. Equals `page` in brand orrery.
+            public static let field = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery.
+            public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
+            /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
+            public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Value ramp step 1 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-1-ink`. Outline it with an inset `line` ring on light grounds.
             public static let scale1 = Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e))
             /// Value ramp step 2 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-2-ink`.

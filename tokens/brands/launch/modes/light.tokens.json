@@ -119,6 +119,39 @@
         "hex": "#ffffff"
       }
     },
+    "field": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9569,
+          0.9412,
+          1.0
+        ],
+        "hex": "#f4f0ff"
+      }
+    },
+    "selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3569,
+          0.2392,
+          0.9608
+        ],
+        "hex": "#5b3df5"
+      }
+    },
+    "on-selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

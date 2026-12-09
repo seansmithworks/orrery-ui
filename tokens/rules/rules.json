@@ -194,14 +194,14 @@
   {
     "id": "accent-primary-and-ring-only",
     "layer": "rule",
-    "statement": "The accent color appears only on the primary button fill and the focus ring.",
+    "statement": "In kit CSS, var(--accent) appears only in a focus outline or the primary button rule, and the selected and highlight colours read --selected and --on-selected, which a brand may set to its accent; Artifact pages are not checked.",
     "applies": [
-      "page"
+      "source",
+      "tokens"
     ],
-    "check": null,
-    "reason": {
-      "kind": "needs-render",
-      "text": "token-colors runs the accent test only with --brand, allows any .os-button rather than the primary one, never verifies the ring, and skips a value equal to a locked token (artifact/check/core.js:276-286); proving this needs a rendered pass that knows which button is primary."
+    "check": {
+      "kind": "test",
+      "ref": "tokens/rules/test-rules.mjs"
     }
   },
   {
@@ -532,7 +532,7 @@
   {
     "id": "color-roles-only",
     "layer": "rule",
-    "statement": "Components read color roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent. Brands change values, never roles.",
+    "statement": "Components read color roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, selected. Brands change values, never roles.",
     "applies": [
       "source",
       "tokens"

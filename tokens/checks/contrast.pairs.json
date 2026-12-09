@@ -45,6 +45,42 @@
       "from": "on-accent: text and icons on an `accent` fill"
     },
     {
+      "role": "color.text",
+      "surface": "color.field",
+      "kind": "text",
+      "from": "field: text on it is `text`, placeholders `text-muted`"
+    },
+    {
+      "role": "color.text-muted",
+      "surface": "color.field",
+      "kind": "text",
+      "from": "field: text on it is `text`, placeholders `text-muted`"
+    },
+    {
+      "role": "color.on-selected",
+      "surface": "color.selected",
+      "kind": "text",
+      "from": "on-selected: text and marks on a `selected` fill"
+    },
+    {
+      "role": "color.selected",
+      "surface": "color.page",
+      "kind": "ui",
+      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
+      "role": "color.selected",
+      "surface": "color.layer-1",
+      "kind": "ui",
+      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
+      "role": "color.selected",
+      "surface": "color.field",
+      "kind": "ui",
+      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
       "role": "color.accent",
       "surface": "color.page",
       "kind": "ui",
