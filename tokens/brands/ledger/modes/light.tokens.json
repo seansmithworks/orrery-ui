@@ -152,6 +152,17 @@
         "hex": "#ffffff"
       }
     },
+    "floating": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8863,
+          0.9373,
+          0.9098
+        ],
+        "hex": "#e2efe8"
+      }
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

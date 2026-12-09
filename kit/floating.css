@@ -4,9 +4,9 @@
    first orr- class, so this order keeps every existing baseline key. Imported by kit.css before the components, so a component's own one-class rule can
    still refine it.
 
-   STRAWMAN (Sean's call 8), no drawing decided yet: the --field fill plus the heavy --line-strong
-   hairline, no shadow. The highlighted item of a list takes the brand's --selected fill and
-   --on-selected text; the contrast gate holds --selected at 3:1 against --field in every brand.
+   STRAWMAN (Sean's call 8), no drawing decided yet: the brand's --floating fill plus the heavy
+   --line-strong hairline, no shadow. The highlighted item of a list takes the brand's --selected fill
+   and --on-selected text; the contrast gate holds --selected at 3:1 against --floating in every brand.
    The decision changes the property values below and nothing else.
 
    The properties are declared on the surface, not :root, so each one resolves the roles of the theme
@@ -14,7 +14,7 @@
 
 @layer orrery.kit {
   .orr-floating {
-    --orr-floating-fill: var(--field);
+    --orr-floating-fill: var(--floating);
     --orr-floating-border: var(--line-width) solid var(--line-strong);
     --orr-floating-radius: var(--radius-panel);
     --orr-floating-shadow: none;

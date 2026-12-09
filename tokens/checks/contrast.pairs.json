@@ -81,6 +81,36 @@
       "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
     },
     {
+      "role": "color.text",
+      "surface": "color.floating",
+      "kind": "text",
+      "from": "floating: text on it is `text` and `text-muted`"
+    },
+    {
+      "role": "color.text-muted",
+      "surface": "color.floating",
+      "kind": "text",
+      "from": "floating: text on it is `text` and `text-muted`"
+    },
+    {
+      "role": "color.selected",
+      "surface": "color.floating",
+      "kind": "ui",
+      "from": "floating: a highlighted item on it is `selected` at 3:1"
+    },
+    {
+      "role": "color.line-strong",
+      "surface": "color.floating",
+      "kind": "ui",
+      "from": "floating: its edge is a `line-strong` border that reads at 3:1 against `page` and against `floating`"
+    },
+    {
+      "role": "color.accent",
+      "surface": "color.floating",
+      "kind": "ui",
+      "from": "accent: the focus ring, drawn on controls inside a floating surface"
+    },
+    {
       "role": "color.accent",
       "surface": "color.page",
       "kind": "ui",
