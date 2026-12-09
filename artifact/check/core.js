@@ -78,54 +78,28 @@
     let exemptIdx = 0;
     for (const host of doc.querySelectorAll("[data-orrery-exempt]")) {
       const why = (host.getAttribute("data-orrery-why") || "").trim();
-      const named = host
-        .getAttribute("data-orrery-exempt")
-        .split(/\s+/)
-        .filter((n) => RULES.includes(n));
+      const named = host.getAttribute("data-orrery-exempt").split(/\s+/).filter((n) => RULES.includes(n));
       // size the host by the union of its own box and every descendant box, so display:contents cannot hide it
-      let x0 = Infinity,
-        y0 = Infinity,
-        x1 = -Infinity,
-        y1 = -Infinity;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const e of [host, ...host.querySelectorAll("*")]) {
         const b = e.getBoundingClientRect();
         if (!(b.width > 0 && b.height > 0)) continue;
-        x0 = Math.min(x0, b.left);
-        y0 = Math.min(y0, b.top);
-        x1 = Math.max(x1, b.right);
-        y1 = Math.max(y1, b.bottom);
+        x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom);
       }
       const r = { width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
-      const vw = win.innerWidth,
-        vh = win.innerHeight;
+      const vw = win.innerWidth, vh = win.innerHeight;
       const refusals = [];
-      if (++exemptIdx > 5)
-        refusals.push("more than 5 exempt hosts on the page");
+      if (++exemptIdx > 5) refusals.push("more than 5 exempt hosts on the page");
       if (why.replace(/\s/g, "").length < 15 || why.split(/\s+/).length < 3)
-        refusals.push(
-          "data-orrery-why needs 15+ non-space characters and 3+ words",
-        );
-      if (
-        host === doc.documentElement ||
-        host === doc.body ||
-        host.matches("main, article, .os-doc, .os-front, .os-evidence") ||
-        r.width * r.height > 0.5 * vw * vh
-      )
+        refusals.push("data-orrery-why needs 15+ non-space characters and 3+ words");
+      if (host === doc.documentElement || host === doc.body || host.matches("main, article, .os-doc, .os-front, .os-evidence") || r.width * r.height > 0.5 * vw * vh)
         refusals.push("host too large");
-      exemptions.push({
-        host,
-        why,
-        named,
-        refusals,
-        ok: refusals.length === 0,
-      });
+      exemptions.push({ host, why, named, refusals, ok: refusals.length === 0 });
     }
     const exemptFor = (el, rule) =>
       typeof el !== "string" &&
       EXEMPTABLE.includes(rule) &&
-      exemptions.some(
-        (x) => x.ok && x.named.includes(rule) && x.host.contains(el),
-      );
+      exemptions.some((x) => x.ok && x.named.includes(rule) && x.host.contains(el));
     const add = (rule, el, detail, warn, force) => {
       if (!warn && !force && exemptFor(el, rule)) return;
       const r = R[rule];
@@ -203,8 +177,7 @@
     const theme =
       dt === "light" || dt === "dark"
         ? dt
-        : win.matchMedia &&
-            win.matchMedia("(prefers-color-scheme: dark)").matches
+        : win.matchMedia && win.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
           : "light";
     const base = opts.tokens || null;
@@ -234,13 +207,7 @@
     if (base)
       for (const n of names) {
         if (pageTok[n] && tok[n] && !eq(pageTok[n], tok[n]))
-          add(
-            "token-colors",
-            root,
-            `--${n} resolves to ${fmt(pageTok[n])}, baseline ${fmt(tok[n])} (${theme})`,
-            false,
-            true,
-          );
+          add("token-colors", root, `--${n} resolves to ${fmt(pageTok[n])}, baseline ${fmt(tok[n])} (${theme})`, false, true);
       }
     const tokenList = Object.entries(tok).filter(([, c]) => c);
     const tokenOf = (c) => {
@@ -317,16 +284,9 @@
       // branded run: a brand accent / on-accent value that equals no locked token may appear only in its two roles
       const hits = tokenList.filter(([, t]) => eq(c, t)).map(([n]) => n);
       if (hits.some((n) => n !== "accent" && n !== "on-accent")) return;
-      const fill =
-        hits.includes("accent") &&
-        label === "background" &&
-        el.matches(".os-button");
-      const ink =
-        hits.includes("on-accent") &&
-        label === "color" &&
-        el.closest(".os-button");
-      if (!fill && !ink)
-        add(rule, el, `${label} ${value} brand accent outside its roles`);
+      const fill = hits.includes("accent") && label === "background" && el.matches(".os-button");
+      const ink = hits.includes("on-accent") && label === "color" && el.closest(".os-button");
+      if (!fill && !ink) add(rule, el, `${label} ${value} brand accent outside its roles`);
     };
     const SIDES = ["top", "right", "bottom", "left"];
     const sidesOf = (s) =>
@@ -361,27 +321,15 @@
       if (bc && bc[3] === 0) return false;
       const other = Math.max(
         0,
-        ...sd
-          .filter((o) => o.d !== side)
-          .map((o) =>
-            o.on && (parseColor(o.color) || [0, 0, 0, 1])[3] > 0 ? o.w : 0,
-          ),
+        ...sd.filter((o) => o.d !== side).map((o) => (o.on && (parseColor(o.color) || [0, 0, 0, 1])[3] > 0 ? o.w : 0)),
       );
       return other * 2 <= b.w;
     };
     // best effort: a horizontal linear-gradient with a hard colour stop within 6px of an edge
     const gradientBand = (img) => {
-      if (
-        !img ||
-        !/^linear-gradient\(\s*(to (left|right)|-?90deg|270deg)/.test(img)
-      )
-        return null;
-      const px = [...img.matchAll(/(-?[\d.]+)px/g)]
-        .map((m) => parseFloat(m[1]))
-        .filter((v) => v > 0 && v <= 6);
-      const hard =
-        px.some((v, i) => px.indexOf(v) !== i) ||
-        /\)\s+0(px)?\s+[\d.]+px/.test(img);
+      if (!img || !/^linear-gradient\(\s*(to (left|right)|-?90deg|270deg)/.test(img)) return null;
+      const px = [...img.matchAll(/(-?[\d.]+)px/g)].map((m) => parseFloat(m[1])).filter((v) => v > 0 && v <= 6);
+      const hard = px.some((v, i) => px.indexOf(v) !== i) || /\)\s+0(px)?\s+[\d.]+px/.test(img);
       const fromRight = /100%\s*-\s*[\d.]+px/.test(img);
       return (px.length && hard) || fromRight ? img.slice(0, 60) : null;
     };
@@ -520,12 +468,7 @@
         const sd = sidesOf(s);
         const by = Object.fromEntries(sd.map((b) => [b.d, b]));
         for (const side of ["left", "right"])
-          if (bandSide(sd, side))
-            add(
-              "no-edge-bands",
-              el,
-              `${side} border ${by[side].w}px next to thinner/no borders`,
-            );
+          if (bandSide(sd, side)) add("no-edge-bands", el, `${side} border ${by[side].w}px next to thinner/no borders`);
         const gb = gradientBand(s.backgroundImage);
         if (gb) add("no-edge-bands", el, `gradient side bar (${gb})`);
         // pinned bar: absolutely positioned 2-6px wide strip on a parent's side edge
@@ -542,12 +485,7 @@
         ) {
           const sd = sidesOf(ps);
           for (const side of ["left", "right"])
-            if (bandSide(sd, side))
-              add(
-                "no-edge-bands",
-                el,
-                `${pe} ${side} border next to thinner/no borders`,
-              );
+            if (bandSide(sd, side)) add("no-edge-bands", el, `${pe} ${side} border next to thinner/no borders`);
           bandBar(el, null, ps, pe);
         }
       }
@@ -658,11 +596,7 @@
         found.push(value.trim());
       return found;
     };
-    const normCss = (t) =>
-      t
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/\s+/g, " ")
-        .trim();
+    const normCss = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
     const headNorm = (opts.headBlocks || []).map(normCss);
     let styleIdx = 0;
     for (const st of doc.querySelectorAll("style")) {
@@ -707,57 +641,31 @@
     const hairline = (l) => {
       const n = [...l.matchAll(/(-?[\d.]+)px/g)].map((m) => parseFloat(m[1]));
       const col = l.match(/rgba?\([^)]*\)|color\([^)]*\)/);
-      return (
-        n[0] === 0 &&
-        n[1] === 0 &&
-        (n[2] || 0) === 0 &&
-        (n[3] || 0) <= 2 &&
-        col &&
-        tok.line &&
-        eq(parseColor(col[0]), tok.line)
-      );
+      return n[0] === 0 && n[1] === 0 && (n[2] || 0) === 0 && (n[3] || 0) <= 2 && col && tok.line && eq(parseColor(col[0]), tok.line);
     };
-    const realShadow = (v) =>
-      v && v !== "none" && shadowLayers(v).some((l) => !hairline(l));
+    const realShadow = (v) => v && v !== "none" && shadowLayers(v).some((l) => !hairline(l));
     const shadowKinds = (el) => {
-      const s = cs(el),
-        out = [];
+      const s = cs(el), out = [];
       if (realShadow(s.boxShadow)) out.push(`box-shadow ${s.boxShadow}`);
-      if (s.textShadow && s.textShadow !== "none")
-        out.push(`text-shadow ${s.textShadow}`);
+      if (s.textShadow && s.textShadow !== "none") out.push(`text-shadow ${s.textShadow}`);
       if (/drop-shadow\(/.test(s.filter || "")) out.push(`filter ${s.filter}`);
-      if (/drop-shadow\(/.test(s.backdropFilter || ""))
-        out.push(`backdrop-filter ${s.backdropFilter}`);
+      if (/drop-shadow\(/.test(s.backdropFilter || "")) out.push(`backdrop-filter ${s.backdropFilter}`);
       return out;
     };
-    const shadowEls = all
-      .map((el) => [el, shadowKinds(el)])
-      .filter(([, k]) => k.length);
-    const lifts = shadowEls.filter(([e]) =>
-      e.matches(".os-decisions.os-lift"),
-    ).length;
+    const shadowEls = all.map((el) => [el, shadowKinds(el)]).filter(([, k]) => k.length);
+    const lifts = shadowEls.filter(([e]) => e.matches(".os-decisions.os-lift")).length;
     for (const [el, kinds] of shadowEls) {
       const onlyBox = kinds.length === 1 && kinds[0].startsWith("box-shadow");
-      const allowed =
-        !dark && onlyBox && el.matches(".os-decisions.os-lift") && lifts === 1;
+      const allowed = !dark && onlyBox && el.matches(".os-decisions.os-lift") && lifts === 1;
       if (!allowed)
-        add(
-          "one-shadow",
-          el,
-          kinds.join("; ") +
-            (dark
-              ? " (dark theme allows none)"
-              : " (only one .os-decisions.os-lift allowed)"),
-        );
+        add("one-shadow", el, kinds.join("; ") + (dark ? " (dark theme allows none)" : " (only one .os-decisions.os-lift allowed)"));
     }
 
     // ---------- fits-window
     const iw = win.innerWidth;
     if (iw <= (opts.mobileMax || 600)) {
       const clips = (e) => /^(auto|scroll|hidden|clip)$/.test(cs(e).overflowX);
-      const hides = [root, doc.body].some(
-        (e) => e && /^(hidden|clip)$/.test(cs(e).overflowX),
-      );
+      const hides = [root, doc.body].some((e) => e && /^(hidden|clip)$/.test(cs(e).overflowX));
       const origins = [];
       for (const el of all) {
         if (el === root || el === doc.body || !isVisible(el)) continue;
@@ -765,60 +673,24 @@
         if (r.width === 0 || r.right <= iw + 0.5) continue;
         const p = el.parentElement;
         let blocked = false;
-        for (
-          let e = el.parentElement;
-          e && e !== doc.body && e !== root;
-          e = e.parentElement
-        )
-          if (clips(e)) {
-            blocked = true;
-            break;
-          }
+        for (let e = el.parentElement; e && e !== doc.body && e !== root; e = e.parentElement)
+          if (clips(e)) { blocked = true; break; }
         if (blocked) continue;
         if (p && p !== doc.body && rectOf(p).right > iw + 0.5) continue; // an ancestor is the origin
-        origins.push({
-          selector: sel(el),
-          detail: `right edge ${Math.round(r.right)} > ${iw}`,
-        });
+        origins.push({ selector: sel(el), detail: `right edge ${Math.round(r.right)} > ${iw}` });
       }
       const scrolls = root.scrollWidth > iw + 0.5;
-      if (scrolls)
-        add(
-          "fits-window",
-          root,
-          `scrollWidth ${root.scrollWidth} > innerWidth ${iw}`,
-        );
-      else if (hides && origins.length)
-        add(
-          "fits-window",
-          root,
-          `overflow-x hidden/clip on html or body cuts off content (${origins.length} element(s) past ${iw})`,
-        );
+      if (scrolls) add("fits-window", root, `scrollWidth ${root.scrollWidth} > innerWidth ${iw}`);
+      else if (hides && origins.length) add("fits-window", root, `overflow-x hidden/clip on html or body cuts off content (${origins.length} element(s) past ${iw})`);
       if (scrolls || (hides && origins.length))
-        for (const o of origins.slice(0, 8))
-          if (R["fits-window"].items.length < maxItems)
-            R["fits-window"].items.push(o);
+        for (const o of origins.slice(0, 8)) if (R["fits-window"].items.length < maxItems) R["fits-window"].items.push(o);
     }
 
     for (const x of exemptions)
       for (const n of x.named) {
-        const refusals = [
-          ...x.refusals,
-          ...(EXEMPTABLE.includes(n) ? [] : [`${n} is not exemptable`]),
-        ];
-        if (refusals.length)
-          add(
-            n,
-            x.host,
-            `exemption refused: ${refusals.join("; ")}`,
-            false,
-            true,
-          );
-        else if (R[n].items.length < maxItems)
-          R[n].items.push({
-            selector: sel(x.host),
-            detail: `warning: exempted (${x.why})`,
-          });
+        const refusals = [...x.refusals, ...(EXEMPTABLE.includes(n) ? [] : [`${n} is not exemptable`])];
+        if (refusals.length) add(n, x.host, `exemption refused: ${refusals.join("; ")}`, false, true);
+        else if (R[n].items.length < maxItems) R[n].items.push({ selector: sel(x.host), detail: `warning: exempted (${x.why})` });
       }
 
     return RULES.map((r) => R[r]);
@@ -828,31 +700,20 @@
   const core = {
     over(top, base) {
       const a = top[3];
-      return [
-        top[0] * a + base[0] * (1 - a),
-        top[1] * a + base[1] * (1 - a),
-        top[2] * a + base[2] * (1 - a),
-        1,
-      ];
+      return [top[0] * a + base[0] * (1 - a), top[1] * a + base[1] * (1 - a), top[2] * a + base[2] * (1 - a), 1];
     },
     pageColor(doc) {
       const probe = doc.createElement("span");
       probe.style.cssText = "position:absolute;visibility:hidden";
       (doc.body || doc.documentElement).appendChild(probe);
       probe.style.color = "var(--page)";
-      const c = core.parseColor(
-        doc,
-        doc.defaultView.getComputedStyle(probe).color,
-      );
+      const c = core.parseColor(doc, doc.defaultView.getComputedStyle(probe).color);
       probe.remove();
       return c && c[3] === 1 ? c : [255, 255, 255, 1];
     },
     // effective background (composite of ancestors) and cumulative opacity, memoised
     bgTools(doc, pageC) {
-      const win = doc.defaultView,
-        root = doc.documentElement,
-        bgMemo = new Map(),
-        opMemo = new Map();
+      const win = doc.defaultView, root = doc.documentElement, bgMemo = new Map(), opMemo = new Map();
       const effBg = (el) => {
         if (!el || el.nodeType !== 1) return { c: pageC, unknown: false };
         if (bgMemo.has(el)) return bgMemo.get(el);
@@ -862,14 +723,8 @@
         let out;
         if (own[3] >= 0.999 && !img) out = { c: own, unknown: false };
         else {
-          const below =
-            el === root
-              ? { c: pageC, unknown: false }
-              : effBg(el.parentElement);
-          out = {
-            c: own[3] > 0 ? core.over(own, below.c) : below.c,
-            unknown: below.unknown || !!img,
-          };
+          const below = el === root ? { c: pageC, unknown: false } : effBg(el.parentElement);
+          out = { c: own[3] > 0 ? core.over(own, below.c) : below.c, unknown: below.unknown || !!img };
         }
         bgMemo.set(el, out);
         return out;
@@ -919,9 +774,7 @@
       if (m && [3, 4, 6, 8].includes(m[1].length)) {
         let h = m[1];
         if (h.length < 5) h = h.replace(/./g, "$&$&");
-        return [0, 2, 4]
-          .map((i) => parseInt(h.slice(i, i + 2), 16))
-          .concat(h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1);
+        return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1);
       }
       if (s === "transparent") return [0, 0, 0, 0];
       try {
@@ -947,40 +800,23 @@
     // aria/summary triggers (up to 40) plus plain buttons (up to 25; not submit buttons in forms), in document order
     visibleTriggers(doc) {
       const shown = (e) => {
-        if (
-          e.checkVisibility &&
-          !e.checkVisibility({ visibilityProperty: true })
-        )
-          return false;
+        if (e.checkVisibility && !e.checkVisibility({ visibilityProperty: true })) return false;
         const r = e.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && !e.closest(":disabled");
       };
-      const aria = new Set(
-        [...doc.querySelectorAll(this.triggerSelector)]
-          .filter(shown)
-          .slice(0, 40),
-      );
+      const aria = new Set([...doc.querySelectorAll(this.triggerSelector)].filter(shown).slice(0, 40));
       const btns = new Set(
-        [...doc.querySelectorAll("button")]
-          .filter((b) => shown(b) && !(b.type === "submit" && b.form))
-          .slice(0, 25),
+        [...doc.querySelectorAll("button")].filter((b) => shown(b) && !(b.type === "submit" && b.form)).slice(0, 25),
       );
-      return [...doc.querySelectorAll("body *")].filter(
-        (e) => aria.has(e) || btns.has(e),
-      );
+      return [...doc.querySelectorAll("body *")].filter((e) => aria.has(e) || btns.has(e));
     },
     // how many elements became visible since snapshot()
     shownSince(doc) {
-      const w = doc.defaultView,
-        before = w.__orreryShown || new w.WeakSet();
+      const w = doc.defaultView, before = w.__orreryShown || new w.WeakSet();
       let n = 0;
       for (const e of doc.querySelectorAll("body, body *")) {
         if (before.has(e)) continue;
-        if (
-          e.checkVisibility &&
-          !e.checkVisibility({ visibilityProperty: true })
-        )
-          continue;
+        if (e.checkVisibility && !e.checkVisibility({ visibilityProperty: true })) continue;
         const r = e.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) n++;
       }
@@ -1022,14 +858,7 @@
         ))
           continue;
         // a full-viewport fixed layer (lightbox, scrim) is edge to edge by design, not off-screen
-        if (
-          pos === "fixed" &&
-          Math.abs(r.left) <= 0.5 &&
-          Math.abs(r.top) <= 0.5 &&
-          Math.abs(r.right - iw) <= 0.5 &&
-          Math.abs(r.bottom - ih) <= 0.5
-        )
-          continue;
+        if (pos === "fixed" && Math.abs(r.left) <= 0.5 && Math.abs(r.top) <= 0.5 && Math.abs(r.right - iw) <= 0.5 && Math.abs(r.bottom - ih) <= 0.5) continue;
         const bad = [];
         if (r.left < gutter - 0.5)
           bad.push(`left ${Math.round(r.left)} < ${gutter}`);
@@ -1058,86 +887,37 @@
     if (!el || el === doc.body || el === doc.documentElement) return null;
     // the ring may sit on a label or row rather than on a visually hidden input
     const hasRing = (e) => {
-      const st = win.getComputedStyle(e),
-        r = e.getBoundingClientRect();
-      return (
-        st.outlineStyle !== "none" &&
-        parseFloat(st.outlineWidth) > 0 &&
-        parseFloat(st.opacity) > 0 &&
-        r.width > 2 &&
-        r.height > 2
-      );
+      const st = win.getComputedStyle(e), r = e.getBoundingClientRect();
+      return st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0 && parseFloat(st.opacity) > 0 && r.width > 2 && r.height > 2;
     };
     const next = el.nextElementSibling;
-    const host = [
-      el,
-      ...(el.labels || []),
-      next && next.localName === "label" ? next : null,
-      el.closest("label"),
-      el.closest(".os-check, .os-choice, .os-seg"),
-    ]
-      .filter(Boolean)
-      .find(hasRing);
+    const host = [el, ...(el.labels || []), next && next.localName === "label" ? next : null, el.closest("label"), el.closest(".os-check, .os-choice, .os-seg")]
+      .filter(Boolean).find(hasRing);
     const selector = orreryCheck.selector(doc, el);
     if (!host) return { selector, ring: false };
     const s = win.getComputedStyle(host);
     const ring = core.parseColor(doc, s.outlineColor);
     const pageC = core.pageColor(doc);
     const { effBg } = core.bgTools(doc, pageC);
-    const offset = parseFloat(s.outlineOffset) || 0,
-      w = parseFloat(s.outlineWidth) || 2;
+    const offset = parseFloat(s.outlineOffset) || 0, w = parseFloat(s.outlineWidth) || 2;
     // sample what sits behind the ring at the midpoint of each side: that is the surface the ring must stand out from
-    const r = host.getBoundingClientRect(),
-      d = offset + w / 2;
-    const pts = [
-      [r.left + r.width / 2, r.top - d],
-      [r.right + d, r.top + r.height / 2],
-      [r.left + r.width / 2, r.bottom + d],
-      [r.left - d, r.top + r.height / 2],
-    ];
+    const r = host.getBoundingClientRect(), d = offset + w / 2;
+    const pts = [[r.left + r.width / 2, r.top - d], [r.right + d, r.top + r.height / 2], [r.left + r.width / 2, r.bottom + d], [r.left - d, r.top + r.height / 2]];
     let bgs = [];
-    if (offset >= 0)
-      for (const [x, y] of pts) {
-        if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight)
-          continue;
-        const under = doc.elementFromPoint(x, y);
-        if (under)
-          bgs.push(
-            effBg(
-              under === host || host.contains(under)
-                ? host.parentElement || host
-                : under,
-            ),
-          );
-      }
-    if (!bgs.length)
-      bgs = [effBg(offset < 0 ? host : host.parentElement || host)];
-    if (bgs.some((b) => b.unknown))
-      return { selector, ring: true, unknown: true };
-    const L = (c) => {
-      const g = (v) => {
-        v /= 255;
-        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-      };
-      return 0.2126 * g(c[0]) + 0.7152 * g(c[1]) + 0.0722 * g(c[2]);
-    };
+    if (offset >= 0) for (const [x, y] of pts) {
+      if (x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight) continue;
+      const under = doc.elementFromPoint(x, y);
+      if (under) bgs.push(effBg(under === host || host.contains(under) ? host.parentElement || host : under));
+    }
+    if (!bgs.length) bgs = [effBg(offset < 0 ? host : host.parentElement || host)];
+    if (bgs.some((b) => b.unknown)) return { selector, ring: true, unknown: true };
+    const L = (c) => { const g = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * g(c[0]) + 0.7152 * g(c[1]) + 0.0722 * g(c[2]); };
     let worst = Infinity;
     for (const b of bgs) {
-      const f = core.over(ring, b.c),
-        x = L(f),
-        y = L(b.c);
-      worst = Math.min(
-        worst,
-        (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05),
-      );
+      const f = core.over(ring, b.c), x = L(f), y = L(b.c);
+      worst = Math.min(worst, (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05));
     }
-    return {
-      selector,
-      ring: true,
-      ratio: worst,
-      ok: worst >= 3,
-      detail: `focus ring ${worst.toFixed(2)}:1 (need 3:1) against the surface around ${selector}`,
-    };
+    return { selector, ring: true, ratio: worst, ok: worst >= 3, detail: `focus ring ${worst.toFixed(2)}:1 (need 3:1) against the surface around ${selector}` };
   };
 
   orreryCheck.selector = (doc, el) => {
