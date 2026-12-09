@@ -206,7 +206,7 @@
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
-    font-weight: 500; /* UN-DIALLED */
+    font-weight: var(--kit-weight-label); /* UN-DIALLED */
   }
   .orr-select__separator {
     height: var(--line-width);

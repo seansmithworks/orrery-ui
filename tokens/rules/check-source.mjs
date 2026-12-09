@@ -318,7 +318,11 @@ function controlMinSize(file, text) {
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 const isCssWide = (v) => CSS_WIDE.has(v.trim().toLowerCase());
 // Font token names (font-sans, font-mono), read from the committed token output so this rule never keeps its own copy.
-const fontTokens = () => new Set([...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.css'), 'utf8').matchAll(/^\s*--(font-[\w-]+):/gm)].map((m) => m[1]));
+// The font tokens (--font-* in orrery.css) and the kit's font hooks (--kit-font-* in orrery.system.css, which alias a font token).
+const fontTokens = () => new Set([
+  ...[...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.css'), 'utf8').matchAll(/^\s*--(font-[\w-]+):/gm)].map((m) => m[1]),
+  ...[...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.system.css'), 'utf8').matchAll(/^\s*--(kit-font-[\w-]+):/gm)].map((m) => m[1]),
+]);
 // The type steps the roles use (title 44, lead 25, ... data 12-5), read from each role's fontSize in the token source.
 function roleSteps() {
   const doc = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/roles.tokens.json'), 'utf8'));

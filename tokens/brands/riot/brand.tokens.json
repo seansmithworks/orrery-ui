@@ -1,0 +1,101 @@
+{
+  "$description": "Brand riot (mold-break world 4, loud brutalist): signal yellow ground, black 3px rules, link blue; Archivo Black display over Space Grotesk and Space Mono; nothing round, square radios and switches.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "riot",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Space Grotesk",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Space Mono",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Archivo Black",
+        "Impact",
+        "sans-serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-round": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 400
+    },
+    "weight-label": {
+      "$value": 700
+    },
+    "card-padding": {
+      "$value": "{spacing.space-24}"
+    }
+  }
+}

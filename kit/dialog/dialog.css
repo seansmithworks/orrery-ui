@@ -64,9 +64,10 @@
 
   .orr-dialog__title {
     margin: 0;
+    font-family: var(--kit-font-display);
     font-size: var(--type-size-17);
     line-height: var(--type-line-height-17);
-    font-weight: 600;
+    font-weight: var(--kit-weight-title);
   }
   .orr-dialog__description {
     margin: 0;

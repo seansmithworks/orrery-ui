@@ -1,0 +1,90 @@
+{
+  "$description": "Brand console (mold-break world 3, dev tool): cool graphite, lime signal accent; Plex Sans with Plex Mono titles; tight radius; tight card padding.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "console",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "IBM Plex Sans",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "IBM Plex Mono",
+        "ui-monospace",
+        "SF Mono",
+        "Menlo",
+        "monospace"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.mono}"
+    },
+    "weight-title": {
+      "$value": 500
+    },
+    "weight-label": {
+      "$value": 500
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    }
+  }
+}

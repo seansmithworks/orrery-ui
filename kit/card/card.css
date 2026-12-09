@@ -9,7 +9,7 @@
     flex-direction: column;
     gap: var(--space-16);
     min-width: 0;
-    padding: var(--space-24);
+    padding: var(--kit-card-padding);
     border: var(--elevation-1-border);
     border-radius: var(--radius-panel);
     background-color: var(--elevation-1-fill);
@@ -30,9 +30,10 @@
   }
   .orr-card__header > :is(h1, h2, h3, h4, h5, h6) {
     margin: 0;
+    font-family: var(--kit-font-display);
     font-size: var(--type-size-17);
     line-height: var(--type-line-height-17);
-    font-weight: 600;
+    font-weight: var(--kit-weight-title);
   }
   .orr-card__body > p {
     margin: 0;

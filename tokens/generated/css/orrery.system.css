@@ -54,6 +54,10 @@
   --breakpoint-1280: 1280px;
   --breakpoint-1600: 1600px;
   --hit-target-min: 44px;
+  --kit-font-display: var(--font-sans);
+  --kit-weight-title: 600;
+  --kit-weight-label: 500;
+  --kit-card-padding: var(--space-24);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;
   --elevation-0-shadow: none;

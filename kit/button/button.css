@@ -33,7 +33,7 @@
     font-family: var(--font-sans);
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
-    font-weight: 500;
+    font-weight: var(--kit-weight-label);
     white-space: nowrap;
     cursor: pointer;
     user-select: none;

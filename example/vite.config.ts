@@ -52,6 +52,7 @@ export default defineConfig({
         video: resolve(__dirname, "video.html"),
         buttons: resolve(__dirname, "buttons.html"),
         kit: resolve(__dirname, "kit.html"),
+        worlds: resolve(__dirname, "worlds.html"),
         linkPreview: resolve(__dirname, "link-preview.html"),
         linkPreviewHost: resolve(__dirname, "canvas/link-preview-host.html"),
         surface: resolve(__dirname, "surface.html"),

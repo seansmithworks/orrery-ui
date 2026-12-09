@@ -1,0 +1,322 @@
+/* Worlds page layout only. Tokens and kit hooks, never literals, and never a kit class: the kit's
+   look comes from the brand's token CSS alone, and the before and after of a screen share this file. */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+
+.w-muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+.w-grow {
+  flex: 1;
+}
+.w-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* A world: the screen on the left, its open states on the right. Laid out at 1600 by 960. */
+.w-world {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-40) * 10);
+  gap: var(--space-40);
+  align-items: start;
+  padding: var(--space-40);
+}
+.w-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.w-title {
+  margin: 0;
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-44);
+  line-height: var(--type-line-height-44);
+  font-weight: var(--kit-weight-title);
+  text-wrap-style: balance;
+}
+.w-heading {
+  margin: 0;
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-25);
+  line-height: var(--type-line-height-25);
+  font-weight: var(--kit-weight-title);
+}
+.w-lead {
+  margin: 0;
+  max-width: var(--layout-measure);
+  color: var(--text-muted);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.w-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding-inline-start: var(--space-20);
+}
+
+.w-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+.w-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.w-inline {
+  min-width: calc(var(--space-72) * 3);
+}
+.w-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-16);
+}
+.w-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-24);
+  align-items: start;
+}
+[role="tabpanel"] {
+  padding-top: var(--space-16);
+}
+
+/* 1. Marketing */
+.w-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.w-wordmark {
+  margin-inline-end: var(--space-16);
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.w-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  max-width: calc(var(--layout-read) + var(--space-40));
+  padding-block: var(--space-24);
+}
+.w-signup {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-12);
+  max-width: calc(var(--space-72) * 7);
+}
+.w-signup > :first-child {
+  flex: 1;
+}
+.w-pricing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.w-pricing__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.w-plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-16);
+}
+.w-price {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: var(--kit-weight-title);
+}
+
+/* 2. Fintech */
+.w-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-16);
+}
+.w-figure {
+  font-family: var(--font-mono);
+  font-size: var(--type-size-25);
+  line-height: var(--type-line-height-25);
+  font-weight: var(--kit-weight-label);
+}
+.w-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.w-table th {
+  padding: var(--space-8) var(--space-12);
+  border-bottom: var(--line-width) solid var(--line-strong);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+  text-align: start;
+}
+.w-table td {
+  padding: var(--space-8) var(--space-12);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.w-table .w-num {
+  font-family: var(--font-mono);
+  text-align: end;
+}
+
+/* 3. Dev tool */
+.w-app {
+  display: grid;
+  grid-template-columns: calc(var(--space-40) * 4) minmax(0, 1fr);
+  gap: var(--space-32);
+}
+.w-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.w-side > * {
+  justify-content: flex-start;
+}
+.w-log {
+  margin: 0;
+  padding: var(--space-12);
+  overflow: hidden;
+  background: var(--layer-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  white-space: pre-wrap;
+}
+.w-log time {
+  color: var(--text-muted);
+}
+
+/* Open states */
+.w-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+.w-held {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+}
+.w-caption {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+}
+.w-frame {
+  border: var(--line-width) solid var(--line);
+  overflow: hidden;
+}
+.w-frame--xs {
+  height: calc(var(--space-72) * 1.5);
+}
+.w-frame--m {
+  height: calc(var(--space-72) * 3.5);
+}
+.w-frame--l {
+  height: calc(var(--space-72) * 4.5);
+}
+.w-frame--xl {
+  height: calc(var(--space-72) * 5.5);
+}
+.w-frame__body {
+  margin: 0;
+  padding: var(--space-16);
+  font-family: var(--font-sans);
+}
+
+/* The gallery, in brand orrery. Each frame is a 1600 by 960 world drawn at 0.35. */
+.g-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  padding: var(--space-40);
+}
+.g-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.g-title {
+  margin: 0;
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: 700;
+}
+.g-sub {
+  margin: 0;
+  color: var(--text-muted);
+}
+.g-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.g-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: 500;
+}
+.g-breaks {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.g-frames {
+  display: flex;
+  gap: var(--space-16);
+}
+.g-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+.g-cap {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+}
+.g-clip {
+  width: calc(var(--layout-wide) * 0.35);
+  height: calc(var(--layout-wide) * 0.6 * 0.35);
+  overflow: hidden;
+  border: var(--line-width) solid var(--line);
+}
+.g-frame {
+  display: block;
+  width: var(--layout-wide);
+  height: calc(var(--layout-wide) * 0.6);
+  border: 0;
+  transform: scale(0.35);
+  transform-origin: 0 0;
+}

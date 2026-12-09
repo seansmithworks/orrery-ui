@@ -44,6 +44,7 @@ Not covered: the Swift output and the brand contract have only the drift gate. `
 
 Not in the pair list: `line` (the hairline only separates) and the `scale-1` to `scale-5` fills against the page (data graphics, not controls). Any folder under `brands/` other than `orrery` is checked, then written as `generated/css/<brand>.css` and `generated/css/<brand>.system.css` only: it is outside the Artifact contract and the Swift file.
 
+- **`brands/launch/`, `brands/ledger/`, `brands/console/`, `brands/riot/`**: the mold-break worlds (marketing, fintech, dev tool, loud brutalist), shown in `example/worlds.html`.
 - **`brands/solar/`**: the fixed dark look of seansmithdesign.com/solar (one mode, `dark`). Its own values come from that site's `src/solar/look/`; the roles the site has no value for carry brand orrery's dark value.
 
 ## Build tool: Terrazzo 2 (`@terrazzo/parser`)
@@ -83,6 +84,7 @@ Type steps, grid, breakpoints, the hit target, elevation levels and the dialled 
 
 - **Outside the Artifact contract**: a top-level group carrying `$extensions.com.orrery.system: true` is skipped by the Artifact emitters (`lib/emit.mjs`) and written by `lib/system.mjs` instead. New type sizes and `type.line-height` sit inside the existing `type` group, which the contract only reads through its roles.
 - **Type steps** (`base/scales.tokens.json`): every `type.size.<step>` that also has a `type.line-height.<step>`.
+- **Kit hooks** (`base/kit.tokens.json`): `kit.font-display`, `kit.weight-title`, `kit.weight-label`, `kit.card-padding`, written as `--kit-<name>`. Each default is the kit literal it replaced, so brand orrery is unchanged; a brand sets its own under `kit`. An alias may point only at a font or a spacing, radius or border token. See `docs/plans/mold-break-audit.md`.
 - **Hit target**: `target.hit-target-min`. The build stops, naming the token, when it is under 44px.
 - **Elevation**: `base/scales.tokens.json` names the levels (`level-0` to `level-3`). A brand draws each level in `brands/<brand>/elevation.tokens.json` by setting `$extensions.com.orrery.draw` on it: `fill` (a `fill` token), `hairline` (`fill`, `line`, `line-width`) or `shadow` (`fill`, `shadow`). Every part must point at a role. The emitters build `fill` and `hairline`; a level that chooses `shadow` stops the build until that drawing is built. A level with no drawing is not emitted (brand orrery leaves `level-3` undrawn).
 - **Springs** (`base/motion.tokens.json`): under `$extensions.com.orrery.motion.spring`, the same place and shape as the Phase 0 test spring, because DTCG has no spring type. Each is stored in the form it was dialled in. Only dialled springs go here; `tokens/motion.test.mjs` (run by `node tokens/test.mjs`) fails when one differs from its constant in `src/motion.ts`, or when a spring with no dialled constant is added.

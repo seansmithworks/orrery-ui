@@ -1,5 +1,5 @@
 // Orrery system scales and motion: everything outside the Artifact contract.
-// Source: base/scales.tokens.json, base/motion.tokens.json, brands/<brand>/elevation.tokens.json.
+// Source: base/scales.tokens.json, base/motion.tokens.json, base/kit.tokens.json, brands/<brand>/elevation.tokens.json.
 // A top-level group flagged $extensions.com.orrery.system is skipped by the Artifact emitters (emit.mjs)
 // and written here instead, into css/<brand>.system.css, js/orrery.motion.mjs and new Swift enums.
 import { dim } from './emit.mjs';
@@ -31,6 +31,16 @@ const springProblem = (s) => {
 // ---- Elevation. Level names are shared; each brand picks how a level is drawn.
 const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'] };
 const levels = (doc) => leaves(doc.elevation).map(([name, node]) => ({ name, n: name.replace(/^level-/, ''), node, draw: ext(node).draw })).filter((l) => l.draw !== undefined);
+
+// ---- Kit hooks (base/kit.tokens.json). A value that aliases a token is written as that token's custom property,
+// so it follows the brand; only font families and the contract dimension groups have one.
+const KIT_ALIAS = /^(font|spacing|radius|border)\./;
+const varOf = (p) => (p.startsWith('font.') ? `--font-${p.split('.').pop()}` : `--${p.split('.').pop()}`);
+const kitValue = (t) => {
+  const a = aliasOf(t.original);
+  if (a) return `var(${varOf(a)})`;
+  return t.type === 'fontWeight' || t.type === 'number' ? String(t.value) : dim(t.value);
+};
 
 /** Failure lines for every spring that does not declare its reduced-motion form ($reduced) as one of REDUCED_FORMS. */
 export function reducedMotionGate(doc, where) {
@@ -82,6 +92,11 @@ export function systemGate(tokens, doc, where) {
     if (why) bad.push(`spring not converted: ${name} (${where}) ${why}`);
   }
   bad.push(...reducedMotionGate(doc, where));
+  for (const [name] of leaves(doc.kit)) {
+    const t = tokens[`kit.${name}`], a = aliasOf(t?.original);
+    if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius or border`);
+    else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
+  }
   for (const l of levels(doc)) {
     const id = `elevation.${l.name}`;
     if (l.draw === 'shadow') bad.push(`elevation not drawn: ${id} (${where}) chooses "shadow", which the source allows but the emitters do not build yet`);
@@ -110,6 +125,7 @@ export function systemCss(modes, brandName) {
   ];
   for (const s of typeSteps(tokens)) L.push(`  --type-size-${s.k}: ${dim(s.size)};`, `  --type-line-height-${s.k}: ${s.lineHeight};`);
   for (const gname of ['grid', 'breakpoint', 'target']) for (const [name] of leaves(doc[gname])) L.push(`  --${name}: ${cssValue(tokens[`${gname}.${name}`])};`);
+  for (const [name] of leaves(doc.kit)) L.push(`  --kit-${name}: ${kitValue(tokens[`kit.${name}`])};`);
   for (const l of levels(doc)) {
     const part = (p) => `var(--${leafOf(tokens[`elevation.${l.name}.${p}`])})`;
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
