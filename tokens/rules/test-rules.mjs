@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
-import { checkText } from './check-source.mjs';
+import { checkText, parseCss } from './check-source.mjs';
 import { registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
 import { designMdGate } from '../lib/designmd.mjs';
 
@@ -32,7 +32,44 @@ export function ruleTests({ tmp, run }) {
   const withRule = (change) => { const list = rules(); change(list); return list; };
   const checkOf = (list, id) => list.find((r) => r.id === id).check;
 
+  // accent-primary-and-ring-only: where a CSS file reads --accent outside a focus outline or the primary button rule,
+  // and which selected or highlight property reads something other than --selected / --on-selected.
+  const accentStrays = (text) => {
+    const out = [];
+    for (const rule of parseCss(text)) {
+      for (const d of rule.decls) {
+        const ring = d.prop === 'outline' || d.prop === 'outline-color';
+        const primary = /\[data-variant="primary"\]/.test(rule.selector);
+        if (/var\(\s*--accent\s*[,)]/.test(d.value) && !ring && !primary) out.push(`${d.line} ${d.prop}: ${d.value}`);
+        if (/^--orr-(selected|highlight)-fill$/.test(d.prop) && d.value.trim() !== 'var(--selected)') out.push(`${d.line} ${d.prop}: ${d.value}`);
+        if (/^--orr-(selected-mark|highlight-text)$/.test(d.prop) && d.value.trim() !== 'var(--on-selected)') out.push(`${d.line} ${d.prop}: ${d.value}`);
+      }
+    }
+    return out;
+  };
+  const cssUnder = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => path.join(dir, f));
+
   return {
+    '[accent-primary-and-ring-only] kit CSS reads --accent only in a focus outline or the primary button rule, and its selected and highlight colours read --selected and --on-selected; a seeded stray fails'() {
+      const strays = cssUnder(path.join(REPO, 'kit')).flatMap((f) => accentStrays(fs.readFileSync(f, 'utf8')).map((s) => `${path.relative(REPO, f)}:${s}`));
+      assert.deepEqual(strays, []);
+      const sample = [
+        '.a:focus-visible { outline: var(--ring-width) solid var(--accent); }',
+        '.b[data-variant="primary"] { --orr-fill: var(--accent); }',
+        '.c[data-checked] { background-color: var(--accent); }',
+        '.d { --orr-selected-fill: var(--text); --orr-highlight-text: var(--page); }',
+      ].join('\n');
+      assert.deepEqual(accentStrays(sample), ['3 background-color: var(--accent)', '4 --orr-selected-fill: var(--text)', '4 --orr-highlight-text: var(--page)']);
+    },
+
+    '[accent-primary-and-ring-only] a brand may spend its accent on the selected role: selected aliased to accent and on-selected to on-accent builds clean'() {
+      const { r } = seeded('brands/riot/modes/light.tokens.json', (d) => {
+        d.color.selected = { $value: '{color.accent}' };
+        d.color['on-selected'] = { $value: '{color.on-accent}' };
+      });
+      assert.equal(r.status, 0, r.stderr);
+    },
+
     '[reduced-motion-form] reducedMotionGate: reduced motion: a spring with no $reduced fails the build, naming the spring, and writes nothing'() {
       const { out, r } = seeded('base/motion.tokens.json', (d) => { delete springs(d)['iris-snap'].$reduced; });
       assert.equal(r.status, 1, r.stderr);

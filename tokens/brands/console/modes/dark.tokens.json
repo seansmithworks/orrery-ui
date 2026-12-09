@@ -119,6 +119,39 @@
         "hex": "#0b0d10"
       }
     },
+    "field": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0863,
+          0.102,
+          0.1255
+        ],
+        "hex": "#161a20"
+      }
+    },
+    "selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.6392,
+          0.902,
+          0.2078
+        ],
+        "hex": "#a3e635"
+      }
+    },
+    "on-selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0431,
+          0.051,
+          0.0627
+        ],
+        "hex": "#0b0d10"
+      }
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

@@ -24,7 +24,7 @@
     padding: 0;
     border: var(--line-width) solid var(--text-muted);
     border-radius: var(--radius-tick);
-    background-color: var(--page);
+    background-color: var(--field);
     color: var(--orr-selected-mark);
     cursor: pointer;
     user-select: none;

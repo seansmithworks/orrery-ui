@@ -25,9 +25,9 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 - Numbers that line up (tables, stats, times) use tabular numerals. Rule: `tabular-numerals`.
 
 **Colour**
-- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent. Brands change values, never roles. Rule: `color-roles-only`.
+- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, selected. Brands change values, never roles. Rule: `color-roles-only`.
 - Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text colour, not orange or blue. Hue enters only through a brand file. Rule: `brand-orrery-neutral`.
-- The accent marks two things: the focus ring and the primary button fill. Selected and on states use text with a page-colour mark. Rule: `accent-primary-and-ring-only`.
+- The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, and inputs and popups sit on `color.field`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
 - No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
 
 **Accessibility floor**

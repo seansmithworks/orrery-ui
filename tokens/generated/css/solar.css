@@ -10,6 +10,9 @@
   --text-muted: rgba(238,241,247,0.62);
   --accent: #33fff0;
   --on-accent: var(--page);
+  --field: var(--page);
+  --selected: var(--text);
+  --on-selected: var(--page);
   --scale-1: #2c2c2e;
   --scale-2: #48484a;
   --scale-3: #8e8e93;
