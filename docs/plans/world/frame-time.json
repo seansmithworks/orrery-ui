@@ -1,0 +1,32 @@
+[
+  {
+    "seconds": 10,
+    "frames": 609,
+    "medianMs": 16.7,
+    "p95Ms": 16.8,
+    "maxMs": 33.3,
+    "viewport": [
+      1440,
+      900
+    ],
+    "devicePixelRatio": 1,
+    "quality": "balanced",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+    "headless": true
+  },
+  {
+    "seconds": 10,
+    "frames": 601,
+    "medianMs": 16.7,
+    "p95Ms": 16.7,
+    "maxMs": 33.4,
+    "viewport": [
+      1440,
+      900
+    ],
+    "devicePixelRatio": 2,
+    "quality": "balanced",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)",
+    "headless": true
+  }
+]

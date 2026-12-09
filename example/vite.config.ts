@@ -63,6 +63,7 @@ export default defineConfig({
         roleFallbacks: resolve(__dirname, "fixtures/role-fallbacks.html"),
         kitDialog: resolve(__dirname, "fixtures/kit-dialog.html"),
         kitExamples: resolve(__dirname, "fixtures/kit-examples.html"),
+        world: resolve(__dirname, "world.html"),
       },
     },
   },
