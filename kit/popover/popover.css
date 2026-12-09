@@ -44,9 +44,10 @@
 
   .orr-popover__title {
     margin: 0;
+    font-family: var(--kit-font-display);
     font-size: var(--type-size-17);
     line-height: var(--type-line-height-17);
-    font-weight: 600; /* UN-DIALLED */
+    font-weight: var(--kit-weight-title); /* UN-DIALLED */
   }
   .orr-popover__description {
     margin: 0;

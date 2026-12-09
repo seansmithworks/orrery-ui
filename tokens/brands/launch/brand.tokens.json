@@ -1,0 +1,88 @@
+{
+  "$description": "Brand launch (mold-break world 1, marketing site): lilac-white and deep indigo, violet accent; Plus Jakarta Sans at heavy title weights; soft large radii; roomy card padding.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "launch",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Plus Jakarta Sans",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "JetBrains Mono",
+        "ui-monospace",
+        "monospace"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.sans}"
+    },
+    "weight-title": {
+      "$value": 800
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-32}"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$description": "Kit hooks: values the kit fixed as literals until the mold-break audit (docs/plans/mold-break-audit.md). Each default is the literal or token it replaced, so brand orrery renders unchanged; a brand sets its own under `kit` in brand.tokens.json. Written by lib/system.mjs into css/<brand>.system.css as --kit-<name>.",
+  "kit": {
+    "$extensions": {
+      "com.orrery": {
+        "system": true
+      }
+    },
+    "font-display": {
+      "$type": "fontFamily",
+      "$value": "{font.sans}",
+      "$description": "The face of component titles: Card's heading, Dialog.Title, Popover.Title."
+    },
+    "weight-title": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "The weight of component titles: Card's heading, Dialog.Title, Popover.Title."
+    },
+    "weight-label": {
+      "$type": "fontWeight",
+      "$value": 500,
+      "$description": "The weight of control text: Button, Field.Label, Field.Error, Tabs.Tab, the group labels of Select and Menu."
+    },
+    "card-padding": {
+      "$type": "dimension",
+      "$value": "{spacing.space-24}",
+      "$description": "The inset of Card. A step of the space scale."
+    }
+  }
+}

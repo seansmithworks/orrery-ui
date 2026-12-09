@@ -16,7 +16,7 @@
     color: var(--text);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
-    font-weight: 500;
+    font-weight: var(--kit-weight-label);
   }
 
   .orr-field__description,
@@ -31,7 +31,7 @@
   /* No status hue in this system: an error is said in words, in full text colour. */
   .orr-field__error {
     color: var(--text);
-    font-weight: 500;
+    font-weight: var(--kit-weight-label);
   }
 
   .orr-input {

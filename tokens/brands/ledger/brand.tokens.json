@@ -1,0 +1,89 @@
+{
+  "$description": "Brand ledger (mold-break world 2, fintech tool): cool mint-grey and bank green; Manrope with JetBrains Mono figures; medium radii; compact card padding.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "ledger",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Manrope",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "JetBrains Mono",
+        "ui-monospace",
+        "SF Mono",
+        "monospace"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.sans}"
+    },
+    "weight-title": {
+      "$value": 700
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-20}"
+    }
+  }
+}
