@@ -126,7 +126,7 @@ export function checkTests({ tmp, run }) {
       const optOut = (surface) => ({ check: 'contrast', role: 'color.text-muted', surface, mode: 'light', reason: 'seeded reason' });
       const both = seeded((edit) => {
         paleMuted(edit);
-        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field')));
+        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field'), optOut('color.floating')));
       });
       assert.equal(both.r.status, 0, both.r.stderr);
       const report = fs.readFileSync(path.join(both.out, 'checks.md'), 'utf8');

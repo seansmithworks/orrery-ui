@@ -13,6 +13,7 @@
   --field: var(--page);
   --selected: var(--text);
   --on-selected: var(--page);
+  --floating: var(--field);
   --scale-1: #e5e5ea;
   --scale-2: #c7c7cc;
   --scale-3: #8e8e93;
@@ -66,6 +67,7 @@
     --field: var(--page);
     --selected: var(--text);
     --on-selected: var(--page);
+    --floating: var(--field);
     --scale-1: #2c2c2e;
     --scale-2: #48484a;
     --scale-3: #8e8e93;
@@ -94,6 +96,7 @@
   --field: var(--page);
   --selected: var(--text);
   --on-selected: var(--page);
+  --floating: var(--field);
   --scale-1: #2c2c2e;
   --scale-2: #48484a;
   --scale-3: #8e8e93;

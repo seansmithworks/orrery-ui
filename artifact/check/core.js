@@ -17,6 +17,7 @@
     "field",
     "selected",
     "on-selected",
+    "floating",
     "scale-1",
     "scale-2",
     "scale-3",

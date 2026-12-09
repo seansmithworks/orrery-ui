@@ -104,6 +104,9 @@
     "on-selected": {
       "$value": "{color.page}"
     },
+    "floating": {
+      "$value": "{color.field}"
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

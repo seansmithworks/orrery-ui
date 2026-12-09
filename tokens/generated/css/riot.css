@@ -14,6 +14,7 @@
   --field: #ffffff;
   --selected: #e6005c;
   --on-selected: #ffffff;
+  --floating: #c8ff00;
   --scale-1: #ffffff;
   --scale-2: #ff9ec0;
   --scale-3: #ff3d7f;
@@ -68,6 +69,7 @@
     --field: #000000;
     --selected: #ff3d7f;
     --on-selected: #000000;
+    --floating: #2a0016;
     --scale-1: #1a1a1a;
     --scale-2: #3d3600;
     --scale-3: #ff3d7f;
@@ -96,6 +98,7 @@
   --field: #000000;
   --selected: #ff3d7f;
   --on-selected: #000000;
+  --floating: #2a0016;
   --scale-1: #1a1a1a;
   --scale-2: #3d3600;
   --scale-3: #ff3d7f;
