@@ -87,6 +87,8 @@ export type DialogPopupProps = WithClass<
   initialFocus?: FocusTarget;
   /** What takes focus on close. Default: the trigger. */
   finalFocus?: FocusTarget;
+  /** The wash behind the dialog. light is for a dialog over a scene that should stay readable. Default: the page-colour scrim. */
+  scrim?: "default" | "light";
 };
 
 /**
@@ -99,6 +101,7 @@ function Popup({
   className,
   initialFocus,
   finalFocus,
+  scrim,
   ...props
 }: DialogPopupProps) {
   const inherited = useContext(MountContext);
@@ -110,7 +113,10 @@ function Popup({
     (typeof document === "undefined" ? null : document.body);
   const parts = (
     <MountContext.Provider value={target}>
-      <DialogBackdrop className="orr-dialog__backdrop" />
+      <DialogBackdrop
+        className="orr-dialog__backdrop"
+        data-scrim={scrim === "light" ? "light" : undefined}
+      />
       <DialogContent
         {...props}
         initialFocus={focusTarget(initialFocus)}

@@ -74,6 +74,11 @@
                 "x-type": "object",
                 "description": "The element, or a ref to it, the dialog mounts into instead of document.body."
               },
+              "scrim": {
+                "type": "string",
+                "enum": ["default", "light"],
+                "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
+              },
               "finalFocus": {
                 "x-type": "object",
                 "description": "Leave unset: focus returns to the trigger. Set it (a ref, a function, or false) only for a close that removes the trigger."

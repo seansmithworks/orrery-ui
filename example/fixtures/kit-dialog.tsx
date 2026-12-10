@@ -99,6 +99,20 @@ function LoadingClose() {
   );
 }
 
+function LightScrim() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>Show light</Dialog.Trigger>
+      <Dialog.Popup scrim="light">
+        <Dialog.Title>Light scrim</Dialog.Title>
+        <Dialog.Actions>
+          <Dialog.Close>Close</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main
@@ -112,6 +126,7 @@ createRoot(document.getElementById("root")!).render(
       <TriggerUnmounts />
       <IconTrigger />
       <LoadingClose />
+      <LightScrim />
     </main>
   </StrictMode>,
 );

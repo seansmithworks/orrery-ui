@@ -21,6 +21,15 @@
     );
   }
 
+  /* The light scrim, for a dialog over a scene: the same wash at a lower mix. */
+  .orr-dialog__backdrop[data-scrim="light"] {
+    background-color: color-mix(
+      in srgb,
+      var(--page) var(--orr-scrim-light-mix),
+      transparent
+    );
+  }
+
   /* Menus, popovers and dialogs stay inside the window with an 8px gutter. The popup centres
      itself: the top layer has no viewport part to sit in. translate, not auto margins, so its
      recorded box does not depend on its text. bottom is set too, with a fit-content height, so

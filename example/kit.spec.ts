@@ -574,6 +574,30 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     await expect(dialog).toBeVisible();
   });
 
+  test('Popup scrim="light": the backdrop is lighter than the default, which is unchanged', async ({
+    page,
+  }) => {
+    const alpha = (el: Element) => {
+      const c = getComputedStyle(el).backgroundColor;
+      const a = /\/\s*([\d.]+)\s*\)/.exec(c);
+      return a ? Number(a[1]) : 1;
+    };
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const standard = await page
+      .locator(".orr-dialog__backdrop")
+      .evaluate(alpha);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Orbit settings" }),
+    ).toBeHidden();
+    await page.getByRole("button", { name: "Show light" }).click();
+    const light = await page
+      .locator('.orr-dialog__backdrop[data-scrim="light"]')
+      .evaluate(alpha);
+    expect(standard).toBeCloseTo(0.72, 2);
+    expect(light).toBeLessThan(standard);
+  });
+
   test("trigger unmounts while open: no error, the dialog closes, focus is on <body> or a live focusable outside the dialog", async ({
     page,
   }) => {
