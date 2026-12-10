@@ -1,0 +1,30 @@
+/* Toolbar. Every value is a token. No surface: layout only, the gap between items and a hairline separator.
+   Horizontal runs in a row, vertical in a column; the separator runs across the way the toolbar runs. */
+
+@layer orrery.kit {
+  .orr-toolbar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .orr-toolbar[data-orientation="vertical"] {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* data-orientation on a separator is the way its line runs: vertical in a horizontal toolbar. */
+  .orr-toolbar__separator {
+    flex: none;
+    align-self: stretch;
+    background-color: var(--line);
+  }
+  .orr-toolbar__separator[data-orientation="vertical"] {
+    width: var(--line-width);
+  }
+  .orr-toolbar__separator[data-orientation="horizontal"] {
+    align-self: stretch;
+    height: var(--line-width);
+  }
+}

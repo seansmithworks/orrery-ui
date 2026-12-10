@@ -1936,6 +1936,151 @@
         "code": "// Golden example: a note on a support request. The note explains what helps up front and says what to fix\n// in words when it is empty. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Textarea } from \"../index\";\n\nexport default function SupportNote() {\n  const [note, setNote] = useState(\"\");\n  const [error, setError] = useState<string | null>(null);\n  const [sent, setSent] = useState(false);\n\n  function submit(event: FormEvent) {\n    event.preventDefault();\n    const problem = note.trim()\n      ? null\n      : \"Write a few words about what went wrong.\";\n    setError(problem);\n    setSent(!problem);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root name=\"note\" invalid={error !== null}>\n        <Field.Label>What happened</Field.Label>\n        <Textarea\n          rows={4}\n          value={note}\n          onValueChange={(value) => {\n            setNote(value);\n            setSent(false);\n          }}\n        />\n        <Field.Description>\n          Say what you clicked and what you expected. We read every note.\n        </Field.Description>\n        <Field.Error match={error !== null}>{error}</Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Send note\n        </Button>\n        <span role=\"status\">{sent ? \"Note sent.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
+    "Toolbar": {
+      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
+      "parts": {
+        "Root": {
+          "description": "The row or column of controls, which Tab enters once and the arrow keys, Home and End move through.",
+          "passthrough": "@ui-sdk/react/toolbar#Toolbar",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "description": "The toolbar's accessible name: Orbit controls, Formatting."
+              },
+              "aria-labelledby": {
+                "type": "string",
+                "description": "The id of a visible element that names the toolbar, instead of aria-label."
+              },
+              "orientation": {
+                "type": "string",
+                "x-from": "ui-sdk",
+                "enum": [
+                  "horizontal",
+                  "vertical"
+                ],
+                "description": "Which arrow keys move between items: Left and Right, or Up and Down. Also lays the items out in a row or a column."
+              },
+              "loop": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Whether the arrow keys wrap from the last item to the first. On unless set to false."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Disables every item. The toolbar keeps its Tab stop and its items stay focusable."
+              }
+            },
+            "required": [],
+            "anyOf": [
+              {
+                "required": [
+                  "aria-label"
+                ]
+              },
+              {
+                "required": [
+                  "aria-labelledby"
+                ]
+              }
+            ]
+          }
+        },
+        "Item": {
+          "description": "One control in the toolbar: a kit Button, or the element you pass as render, that the arrow keys reach.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/toolbar#ToolbarButton",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "quiet"
+                ],
+                "description": "The Button variant; unset, it is the Button default, secondary."
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "s",
+                  "m"
+                ],
+                "description": "The Button size; unset, it is the Button default, m."
+              },
+              "loading": {
+                "type": "boolean",
+                "description": "Shows the Button's spinner and blocks presses; the item stays focusable."
+              },
+              "focusableWhenDisabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "default": false,
+                "description": "Whether a disabled item stays reachable by the arrow keys. Off here: a disabled item is skipped."
+              },
+              "render": {
+                "x-type": "element",
+                "x-from": "ui-sdk",
+                "description": "The element to draw instead of a Button, such as an IconButton. It must pass the toolbar's props through."
+              }
+            },
+            "required": []
+          }
+        },
+        "Separator": {
+          "description": "A hairline between groups of items, drawn across the way the toolbar runs.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/toolbar#ToolbarSeparator",
+          "slots": [],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Item"
+      ],
+      "useWhen": [
+        "Three or more related buttons in a row or column, such as a HUD or an editor's actions.",
+        "A set of controls that should cost one Tab stop, not one each."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The controls are unrelated, or fewer than three.",
+          "instead": "Button"
+        },
+        {
+          "text": "The controls open a list of commands rather than act directly.",
+          "instead": "Menu"
+        },
+        {
+          "text": "The buttons switch between views of one thing.",
+          "instead": "Tabs"
+        }
+      ],
+      "a11y": [
+        "Name every Toolbar.Root with aria-label, or aria-labelledby on a visible heading.",
+        "Give an IconButton in an Item an aria-label, and its Tooltip the same words.",
+        "Put one Tab stop's worth of controls in a toolbar: no more than about seven items."
+      ],
+      "example": {
+        "file": "kit/toolbar/Toolbar.example.tsx",
+        "code": "// Golden example: the controls of an orbit view. One toolbar, one Tab stop: Left and Right move between Pause, the\n// zoom buttons and Reset. The zoom buttons have no visible text, so each tooltip is its name. Spacing is token\n// variables only.\nimport { useState } from \"react\";\nimport { IconButton, Toolbar, Tooltip } from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      width=\"20\"\n      height=\"20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nexport default function OrbitControls() {\n  const [paused, setPaused] = useState(false);\n  const [zoom, setZoom] = useState(1);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n      }}\n    >\n      <Toolbar.Root aria-label=\"Orbit controls\">\n        <Toolbar.Item onClick={() => setPaused((p) => !p)}>\n          {paused ? \"Resume\" : \"Pause\"}\n        </Toolbar.Item>\n        <Toolbar.Separator />\n        <Tooltip.Root type=\"label\">\n          <Tooltip.Trigger\n            render={\n              <Toolbar.Item\n                onClick={() => setZoom((z) => z * 2)}\n                render={\n                  <IconButton aria-label=\"Zoom in\" variant=\"quiet\">\n                    <Glyph d=\"M10 4v12M4 10h12\" />\n                  </IconButton>\n                }\n              />\n            }\n          />\n          <Tooltip.Popup>Zoom in</Tooltip.Popup>\n        </Tooltip.Root>\n        <Tooltip.Root type=\"label\">\n          <Tooltip.Trigger\n            render={\n              <Toolbar.Item\n                onClick={() => setZoom((z) => z / 2)}\n                render={\n                  <IconButton aria-label=\"Zoom out\" variant=\"quiet\">\n                    <Glyph d=\"M4 10h12\" />\n                  </IconButton>\n                }\n              />\n            }\n          />\n          <Tooltip.Popup>Zoom out</Tooltip.Popup>\n        </Tooltip.Root>\n        <Toolbar.Item\n          variant=\"quiet\"\n          disabled={zoom === 1}\n          onClick={() => setZoom(1)}\n        >\n          Reset\n        </Toolbar.Item>\n      </Toolbar.Root>\n      <span role=\"status\">\n        {paused ? \"Paused\" : \"Running\"}, zoom {zoom}x.\n      </span>\n    </div>\n  );\n}\n"
+      }
+    },
     "Tooltip": {
       "description": "A tooltip on UI SDK: a short label on hover or focus; it names or describes its trigger, and Escape closes it.",
       "parts": {
