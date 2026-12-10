@@ -25,6 +25,7 @@ export {
   type MenuTriggerProps,
 } from "./menu/Menu";
 export { Checkbox, type CheckboxProps } from "./checkbox/Checkbox";
+export { Chip, type ChipProps } from "./chip/Chip";
 export { Radio } from "./radio/Radio";
 export { Switch, type SwitchProps } from "./switch/Switch";
 export { Tabs } from "./tabs/Tabs";

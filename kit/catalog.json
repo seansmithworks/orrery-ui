@@ -300,6 +300,77 @@
         "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
+    "Chip": {
+      "description": "A compact token on UI SDK: a static tag, a filter that toggles (aria-pressed), or a tag with a named remove button.",
+      "passthrough": "react#ComponentProps<\"span\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "x-type": "node",
+            "description": "The chip's text. Keep it to a word or two; it never wraps."
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Selectable: blocks pressing. Removable: blocks the remove button. A static chip ignores it."
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "Whether it is selected, when you control it; pair with onSelectedChange. Any selection prop makes it a toggle."
+          },
+          "defaultSelected": {
+            "type": "boolean",
+            "description": "Whether it starts selected, when it manages its own state. Makes the chip a toggle button."
+          },
+          "onSelectedChange": {
+            "x-type": "function",
+            "description": "Called with the next selected state, true or false, so a useState setter fits; details is optional."
+          },
+          "onRemove": {
+            "x-type": "function",
+            "description": "Adds a remove button, called on its press or Backspace or Delete. Drop the chip here. Selection props are then ignored."
+          },
+          "removeLabel": {
+            "type": "string",
+            "default": "Remove",
+            "description": "The remove button's verb, read before the chip's text: \"Remove Jupiter\"."
+          }
+        },
+        "required": [
+          "children"
+        ]
+      },
+      "useWhen": [
+        "A filter that stays on or off in a row of filters, such as Has moons.",
+        "An applied value the person can take back, such as a search term or a recipient.",
+        "A short label on an item, such as Beta or Archived.",
+        "A read-only count or status, such as 3 of 6 glimmers: a static chip has no role and no tab stop."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The press runs an action once, not a state that stays.",
+          "instead": "Button"
+        },
+        {
+          "text": "A setting in a form that is on or off and saved with it.",
+          "instead": "Switch"
+        },
+        {
+          "text": "Exactly one option of a set may be picked.",
+          "instead": "Radio.Group"
+        }
+      ],
+      "a11y": [
+        "Wrap a row of chips in an element with role=\"group\" and an aria-label naming the set (Kind of orbit).",
+        "Space chips at least --space-12 apart, so each owns its 44px hit area.",
+        "A static chip is plain text, no button role or tab stop. Pair a number with a noun: 3 of 6 glimmers.",
+        "Give each chip text that names it alone: the remove button reads Remove plus that text."
+      ],
+      "example": {
+        "file": "kit/chip/Chip.example.tsx",
+        "code": "// Golden example: filtering a list of orbits. Selectable chips narrow the list and stay pressed; each applied\n// search term is a removable chip. Removing one moves focus to the next term, else the previous, else the search\n// field before the row. Spacing is token variables only; chips sit --space-12 apart so each owns its hit area.\nimport { useState, type FormEvent } from \"react\";\nimport { Chip, Field, Input } from \"../index\";\n\nconst KINDS = [\"Has moons\", \"Inner planets\", \"Ringed\"];\n\nexport default function OrbitFilters() {\n  const [kinds, setKinds] = useState<string[]>([\"Has moons\"]);\n  const [terms, setTerms] = useState([\"Jupiter\", \"Saturn\"]);\n  const [draft, setDraft] = useState(\"\");\n\n  function add(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    const term = draft.trim();\n    if (term && !terms.includes(term)) setTerms([...terms, term]);\n    setDraft(\"\");\n  }\n\n  const row = {\n    display: \"flex\",\n    flexWrap: \"wrap\",\n    gap: \"var(--space-12)\",\n  } as const;\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <div role=\"group\" aria-label=\"Kind of orbit\" style={row}>\n        {KINDS.map((kind) => (\n          <Chip\n            key={kind}\n            selected={kinds.includes(kind)}\n            onSelectedChange={(on: boolean) =>\n              setKinds(on ? [...kinds, kind] : kinds.filter((k) => k !== kind))\n            }\n          >\n            {kind}\n          </Chip>\n        ))}\n      </div>\n      <form onSubmit={add}>\n        <Field.Root>\n          <Field.Label>Search orbits</Field.Label>\n          <Input\n            value={draft}\n            onChange={(event) => setDraft(event.target.value)}\n          />\n          <Field.Description>Press Enter to add a term.</Field.Description>\n        </Field.Root>\n      </form>\n      <div role=\"group\" aria-label=\"Search terms\" style={row}>\n        {terms.map((term) => (\n          <Chip\n            key={term}\n            onRemove={() => setTerms(terms.filter((t) => t !== term))}\n          >\n            {term}\n          </Chip>\n        ))}\n        <Chip>{terms.length === 1 ? \"1 term\" : `${terms.length} terms`}</Chip>\n      </div>\n    </div>\n  );\n}\n"
+      }
+    },
     "Dialog": {
       "description": "A modal dialog on UI SDK: focus is trapped while open, Escape and an outside press close it, and focus returns to the trigger.",
       "parts": {

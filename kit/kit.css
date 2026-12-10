@@ -21,6 +21,7 @@
 @import "./tooltip/tooltip.css";
 @import "./checkbox/checkbox.css";
 @import "./radio/radio.css";
+@import "./chip/chip.css";
 @import "./switch/switch.css";
 @import "./tabs/tabs.css";
 @import "./textarea/textarea.css";
