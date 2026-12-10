@@ -1,0 +1,163 @@
+/* Chip. Every value is a token or a kit-local property from kit.css.
+   States: static, selectable (off, selected), removable, hover, pressed, focus-visible, disabled.
+
+   One rule per state.
+
+   Every chip renders cx("orr-chip", "orr-control", className), its own class first (Chip.tsx), so it reads the
+   selected colours from control.css: selected is the "on" fill Checkbox and Switch use.
+
+   Layout rule: a chip draws at --space-32, as Button size s does, and keeps a 44px hit area by reaching 6px past
+   its box on each axis. Its remove button draws at --space-24 inside the chip and reaches 10px past its own box.
+   Chips in a row need a gap of at least --space-12 from any neighbour, as size s buttons do, so each owns its
+   whole 44px area. */
+
+@layer orrery.kit {
+  .orr-chip {
+    /* The fill, tinted toward the text colour on hover and press, as Button's is. */
+    --orr-fill: var(--layer-1);
+    --orr-mix: 0%;
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--space-32);
+    margin: 0;
+    padding: 0 var(--space-12);
+    border: var(--line-width) solid var(--line);
+    border-radius: var(--radius-round);
+    background-color: color-mix(
+      in srgb,
+      var(--orr-fill),
+      currentColor var(--orr-mix)
+    );
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: 500;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  /* selectable: the chip is the button */
+  .orr-chip[data-selectable] {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The hit area is never under --hit-target-min on either axis. */
+  .orr-chip[data-selectable]::after,
+  .orr-chip__remove::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
+  }
+
+  /* selected: the "on" fill, with the mark colour for the text */
+  .orr-chip[data-pressed] {
+    --orr-fill: var(--orr-selected-fill);
+    border-color: var(--orr-selected-fill);
+    color: var(--orr-selected-mark);
+  }
+
+  /* removable: the remove button sits at the end, --space-4 in from the edge */
+  .orr-chip[data-removable] {
+    padding-inline-end: var(--space-4);
+  }
+
+  .orr-chip__remove {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-24);
+    height: var(--space-24);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-round);
+    background-color: color-mix(
+      in srgb,
+      transparent,
+      currentColor var(--orr-mix)
+    );
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orr-chip__remove svg {
+    flex: none;
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+
+  /* hover (only where the pointer can hover, so touch never sticks) */
+  @media (hover: hover) {
+    .orr-chip[data-selectable]:not([data-disabled]):hover {
+      --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-chip__remove:not([data-disabled]):hover {
+      --orr-mix: var(--orr-hover-mix);
+      color: var(--text);
+    }
+  }
+
+  /* pressed */
+  .orr-chip[data-selectable]:not([data-disabled]):active {
+    --orr-mix: var(--orr-press-mix);
+    scale: var(--orr-press-scale);
+  }
+  .orr-chip__remove:not([data-disabled]):active {
+    --orr-mix: var(--orr-press-mix);
+    color: var(--text);
+    scale: var(--orr-press-scale);
+  }
+
+  /* focus: the one ring */
+  .orr-chip:focus-visible,
+  .orr-chip__remove:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  /* disabled: the chip steps back to the first layer under the muted text colour */
+  .orr-chip[data-disabled] {
+    --orr-fill: var(--layer-1);
+    border-color: var(--line);
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+  /* disabled and selected: the muted text colour fills the chip, so it still reads as selected */
+  .orr-chip[data-disabled][data-pressed] {
+    --orr-fill: var(--text-muted);
+    border-color: var(--text-muted);
+    color: var(--orr-selected-mark);
+  }
+  .orr-chip__remove[data-disabled] {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-chip,
+    .orr-chip__remove {
+      transition:
+        background-color var(--orr-dur) var(--orr-ease),
+        border-color var(--orr-dur) var(--orr-ease),
+        color var(--orr-dur) var(--orr-ease),
+        scale var(--orr-dur) var(--orr-ease);
+    }
+  }
+
+  /* Reduced motion: no give on press. */
+  @media (prefers-reduced-motion: reduce) {
+    .orr-chip {
+      --orr-press-scale: 1;
+    }
+  }
+}

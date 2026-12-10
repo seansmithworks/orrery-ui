@@ -1,0 +1,68 @@
+{
+  "example": "Chip.example.tsx",
+  "components": {
+    "Chip": {
+      "description": "A compact token on UI SDK: a static tag, a filter that toggles (aria-pressed), or a tag with a named remove button.",
+      "passthrough": "react#ComponentProps<\"span\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "x-type": "node",
+            "description": "The chip's text. Keep it to a word or two; it never wraps."
+          },
+          "disabled": {
+            "type": "boolean",
+            "description": "Selectable: blocks pressing. Removable: blocks the remove button. A static chip ignores it."
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "Whether it is selected, when you control it; pair with onSelectedChange. Any selection prop makes it a toggle."
+          },
+          "defaultSelected": {
+            "type": "boolean",
+            "description": "Whether it starts selected, when it manages its own state. Makes the chip a toggle button."
+          },
+          "onSelectedChange": {
+            "x-type": "function",
+            "description": "Called with the next selected state, true or false, so a useState setter fits; details is optional."
+          },
+          "onRemove": {
+            "x-type": "function",
+            "description": "Adds a remove button, called on its press or Backspace or Delete. Drop the chip here. Selection props are then ignored."
+          },
+          "removeLabel": {
+            "type": "string",
+            "default": "Remove",
+            "description": "The remove button's verb, read before the chip's text: \"Remove Jupiter\"."
+          }
+        },
+        "required": ["children"]
+      },
+      "useWhen": [
+        "A filter that stays on or off in a row of filters, such as Has moons.",
+        "An applied value the person can take back, such as a search term or a recipient.",
+        "A short label on an item, such as Beta or Archived."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The press runs an action once, not a state that stays.",
+          "instead": "Button"
+        },
+        {
+          "text": "A setting in a form that is on or off and saved with it.",
+          "instead": "Switch"
+        },
+        {
+          "text": "Exactly one option of a set may be picked.",
+          "instead": "Radio.Group"
+        }
+      ],
+      "a11y": [
+        "Wrap a row of chips in an element with role=\"group\" and an aria-label naming the set (Kind of orbit).",
+        "Space chips at least --space-12 apart, so each owns its 44px hit area.",
+        "Give each chip text that names it alone: the remove button reads Remove plus that text."
+      ]
+    }
+  }
+}
