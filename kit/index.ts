@@ -19,6 +19,8 @@ export {
 } from "./select/Select";
 export {
   Menu,
+  type MenuController,
+  type MenuOpenOptions,
   type MenuItemProps,
   type MenuPopupProps,
   type MenuRootProps,

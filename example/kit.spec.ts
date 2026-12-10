@@ -631,6 +631,17 @@ test.describe("golden examples (fixtures/kit-examples.html)", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Menu example: a hotkey opens the menu through its controller, focused on the first item", async ({
+    page,
+  }) => {
+    await page.goto("/fixtures/kit-examples.html");
+    const example = page.locator('[data-example="kit/menu/Menu.example.tsx"]');
+    await expect(example.getByRole("button", { name: "Chart" })).toBeVisible();
+    await page.keyboard.press("m");
+    await expect(page.getByRole("menu").first()).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+  });
+
   test("Field example: its error state shows the error text, and the input is described by it", async ({
     page,
   }) => {

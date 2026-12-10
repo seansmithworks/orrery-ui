@@ -8,7 +8,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  createMenuController as createSdkMenuController,
   Menu as SdkMenu,
+  type MenuController,
   MenuCheckboxItem as SdkMenuCheckboxItem,
   MenuContent as SdkMenuContent,
   MenuGroup as SdkMenuGroup,
@@ -25,6 +27,18 @@ import {
 } from "@ui-sdk/react/menu";
 import { Button, type ButtonProps } from "../button/Button";
 import { cx } from "../cx";
+
+export type { MenuController, MenuOpenOptions } from "@ui-sdk/react/menu";
+
+/**
+ * Makes a controller that opens or closes a Menu from outside it, such as a hotkey:
+ * `controller.open({ focus: "first" })` opens it with the first item highlighted and focused.
+ * Create it once, outside the component, and pass it to Menu.Root as `controller`. Exported as
+ * `Menu.createController`.
+ */
+function createController(): MenuController {
+  return createSdkMenuController();
+}
 
 type WithClass<P> = Omit<P, "className"> & { className?: string };
 type ButtonLook = Pick<ButtonProps, "variant" | "size">;
@@ -349,4 +363,5 @@ export const Menu = {
   Sub,
   SubTrigger,
   SubPopup,
+  createController,
 };
