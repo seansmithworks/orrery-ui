@@ -4,6 +4,15 @@ Open items only, cleaned 2026-10-07 against the tree at `8090664`. Done, obsolet
 
 Standing bar (Sean, 2026-08-31): "It all needs to be buttery smooth."
 
+## Expansion 2026-12-08 (Sean)
+
+- [ ] **Mold-break examples.** Sean, verbatim: "build out a variety of examples that really break the product and brand molds, at the moment work built with orrery seems to hold a lot of the same style, details, vibe, etc". Round 1 MERGED 2026-12-09: #55 `e4aec76` (launch, ledger, console, riot; audit `docs/plans/mold-break-audit.md`); #56 `fdec725` Orbit 7 world game (kit gaps `docs/plans/world-game.md`). Colour roles (field, selected, on-selected) MERGED #57 `ace2df8`. Floating surface role (color.floating) MERGED #58 `6b9a5aa` (taste: riot light lime, console dark subtle). Open follow-ups: brand-owned field border role (rec yes), Artifact accent check (rec yes); audit questions (a) 44px drawn height, (d) shadow elevation, (e) per-brand motion, (f) title-size hook. Was: sameness audit (what vibe the kit fixes outside tokens) + contrasting worlds as brands + one shared example screen per world.
+- [ ] **Mild2wild ladder on the strongest world** (after mold-break round 1). Tokens only, markup fixed, so the before/after control holds.
+- [ ] **Ghost spike (Sean 2026-12-09: "potentially interesting": github.com/block/ghost).** Borrow, not install (early preview, breaking minors). Idea: split per-brand judgement into task-pulled guidance nodes (riot vs ledger) instead of one DESIGN.md; test it as an arm of the round-2 four-layer eval.
+- [ ] **Worlds round 2: four-layer eval** (after mold-break round 1). A fresh agent with only tokens, rules, kit+catalog and DESIGN.md builds each world brief; the eval harness scores it, so catalog and DESIGN.md get tested too.
+- [ ] **More components, web first.** Sean: web first "to get the right details that translate". Chip stopped 2026-12-08 (Sean): the next components come from the gaps the four worlds and the world game report. Toast still waits on status roles.
+- [ ] **Native-first Swift (then Android).** Sean: "I want to be using native elements as much as possible for ios, ipad, mac, web etc. later i'd expect to expand out to android". Liquid Glass where it fits; "respecting ios/swift but also pushing it forward". Shape: shared tokens + catalog contracts; each platform renders on its own native controls; custom only where no native control exists. Starts after the web wave.
+
 ## Release blockers
 
 - [x] **34.** DONE (a11y/p0, 2026-10-08). Remove the four unused API leftovers before the final publish: `--vista-sheet-trigger-x/-y`, `--vista-sheet-shadow-x/-y/-w/-h`, the `SheetRect` alias, and `surfaceCloseLeadDelayMs` becoming preset-only. "Remove the four unused API leftovers (BACKLOG 34) before the final publish" — Sean 2026-10-07. Removed: trigger-x/-y and shadow-x/-y/-w/-h vars, `SheetRect`, and the `surfaceCloseLeadDelayMs` Root prop (preset field only; tuner migrated to `preset={...}`).
@@ -230,3 +239,12 @@ Plan: https://claude.ai/artifact/9VC6x921ssAbtRM8WDH4bc. Gate evidence: `docs/pl
 - [ ] **Noted, no action.** (M2) PR #17's lockfile carries three incidental dev-only patch bumps (postcss 8.5.33, nanoid 3.3.20, source-map-js 1.2.2).
 - [ ] **Machine note.** On 2026-11-14 load of 100 to 200 from other sessions' browser sweeps stalled local browser suites; CI is the reliable runner for `npm test`. Two orphaned idle `chrome-headless-shell` processes seen that day (pids 13961, 77749, owner unproven) had exited on their own by the time PR #17's bookkeeping was checked.
 - [ ] **Parked.** DTCG edges found by the spike: `em` units (layout-measure, letter-spacing) fall outside strict DTCG 2025.10; there is no "none" shadow and no spring type; Swift skips em dimensions.
+
+## Inbound from KinFarther: agent layers (added 2026-12-03)
+
+Sean wants the agent-interaction system from the Kin prototype carried into Orrery (2026-12-03, after the Farther interview). Source of truth: Claude Doc "Agent points, person decides: the Kin system, distilled" https://claude.ai/artifact/AQhKeHL1bppmSuV49ayWTz · Paper file "Agent layers" (being built from Trusty glow pages 12–17) · code `~/Code/KinFarther/.claude/worktrees/r7/src/components/proto/KDock.tsx` (branch proto/r7, local only).
+
+- [ ] **Decide (Sean): adopt as an Orrery AI layer?** Orrery has no agent components today. Candidates: Dock, MicButton, LevelMeter, CaptionLine, StatusLabel, SuggestionChip, AgentCursor, DashedHighlight, ActionTrail (1:1 thread form), ApprovalGate (typed name + passkey).
+- [ ] **Rules layer candidates** (fit the existing rules layer, #23): the agent points and the person decides (no `click` in the agent's hands); voice never authorizes; captions always on, spoken replies opt-in; every agent action logged with sources, assumptions flagged; any pointer move >4px, press, wheel or key stops the agent ("Nothing changed"); agent colour marks only agent work; dashed edge = proposal.
+- [ ] **Generic API to port:** page context (`suggestions`, ordered `intents` with match/respond/script, `fallback`) + four hands (`wait`, `scrollTo`, `moveTo`, `highlight`), each resolving false once the person takes over. Kin-specific bits to strip: `page: "today" | "caldwell"`, Kin's AgentMark and type roles.
+- [ ] **Open conflicts to settle first:** the dock adds a shadow and tokens `--dock-width`, `--panel-width`, `--shadow-dock`; the thread's gradient fade; motion values must come from Orrery's Tuner (rule `motion-no-new-timing`), not Kin's.
