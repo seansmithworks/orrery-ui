@@ -88,6 +88,31 @@ test.describe("Orbit 7", () => {
     await expect(canvas(page)).toBeFocused();
   });
 
+  test("the P hotkey opens the pause menu with the first item focused", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.keyboard.press("Enter");
+    await expect(canvas(page)).toBeFocused();
+    await page.keyboard.press("p");
+    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Resume" })).toBeFocused();
+  });
+
+  test("the Settings icon button opens settings, and focus returns to it on close", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.keyboard.press("Enter");
+    const settings = page.getByRole("button", { name: "Settings" });
+    await settings.click();
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(settings).toBeFocused();
+  });
+
   test("Escape closes the journal before it pauses", async ({ page }) => {
     await open(page);
     await page.keyboard.press("Enter");
