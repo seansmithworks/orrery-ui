@@ -560,6 +560,20 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     await expect(trigger).toBeFocused();
   });
 
+  test("Close loading: the button is disabled and busy, and stays focusable", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Start run" }).click();
+    const dialog = page.getByRole("dialog", { name: "Loading orbit" });
+    const begin = dialog.getByRole("button", { name: "Begin" });
+    await expect(begin).toBeDisabled();
+    await expect(begin).toHaveAttribute("aria-busy", "true");
+    await begin.focus();
+    await expect(begin).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+  });
+
   test("trigger unmounts while open: no error, the dialog closes, focus is on <body> or a live focusable outside the dialog", async ({
     page,
   }) => {

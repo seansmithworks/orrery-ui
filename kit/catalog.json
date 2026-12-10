@@ -483,6 +483,10 @@
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
+              "loading": {
+                "type": "boolean",
+                "description": "Shows the Button's busy state: disabled for input, still focusable, announced as busy. Not read with render."
+              },
               "render": {
                 "x-type": "element",
                 "x-from": "ui-sdk",

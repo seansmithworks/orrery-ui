@@ -83,6 +83,22 @@ function IconTrigger() {
   );
 }
 
+function LoadingClose() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>Start run</Dialog.Trigger>
+      <Dialog.Popup>
+        <Dialog.Title>Loading orbit</Dialog.Title>
+        <Dialog.Actions>
+          <Dialog.Close variant="primary" loading>
+            Begin
+          </Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main
@@ -95,6 +111,7 @@ createRoot(document.getElementById("root")!).render(
       <Nested />
       <TriggerUnmounts />
       <IconTrigger />
+      <LoadingClose />
     </main>
   </StrictMode>,
 );

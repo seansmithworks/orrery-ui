@@ -144,17 +144,22 @@ function Description({
   );
 }
 
-/** Closes the dialog. Renders a kit Button; pass `render` to use another element. */
+/** Closes the dialog. Renders a kit Button; `loading` is the Button's. Pass `render` to use another element. */
 function Close({
   variant,
   size,
+  loading,
   render,
   ...props
-}: WithClass<ComponentProps<typeof DialogClose>> & ButtonLook) {
+}: WithClass<ComponentProps<typeof DialogClose>> &
+  ButtonLook &
+  Pick<ButtonProps, "loading">) {
   return (
     <DialogClose
       {...props}
-      render={render ?? <Button variant={variant} size={size} />}
+      render={
+        render ?? <Button variant={variant} size={size} loading={loading} />
+      }
     />
   );
 }
