@@ -81,6 +81,24 @@
       "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
     },
     {
+      "role": "color.field-border",
+      "surface": "color.page",
+      "kind": "ui",
+      "from": "field-border: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
+      "role": "color.field-border",
+      "surface": "color.layer-1",
+      "kind": "ui",
+      "from": "field-border: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
+      "role": "color.field-border",
+      "surface": "color.field",
+      "kind": "ui",
+      "from": "field-border: reads at 3:1 against `page`, `layer-1` and `field`"
+    },
+    {
       "role": "color.text",
       "surface": "color.floating",
       "kind": "text",

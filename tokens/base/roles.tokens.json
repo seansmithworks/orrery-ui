@@ -34,7 +34,7 @@
       "$description": "Text and icons on an `accent` fill: the primary button."
     },
     "field": {
-      "$description": "Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `text-muted` border. Equals `page` in brand orrery."
+      "$description": "Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery."
     },
     "selected": {
       "$description": "Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery."
@@ -44,6 +44,9 @@
     },
     "floating": {
       "$description": "Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery."
+    },
+    "field-border": {
+      "$description": "Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery."
     },
     "scale-1": {
       "$description": "Value ramp step 1 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-1-ink`. Outline it with an inset `line` ring on light grounds."
