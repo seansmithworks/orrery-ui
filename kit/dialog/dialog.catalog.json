@@ -36,7 +36,7 @@
           }
         },
         "Trigger": {
-          "description": "The button that opens the dialog; it renders a kit Button.",
+          "description": "The button that opens the dialog; it renders a kit Button unless render gives another element.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/dialog#DialogTrigger",
           "slots": ["default"],
@@ -52,6 +52,11 @@
                 "type": "string",
                 "enum": ["s", "m"],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "render": {
+                "x-type": "element",
+                "x-from": "ui-sdk",
+                "description": "Another element to open with, in place of the kit Button, such as an IconButton."
               }
             },
             "required": []

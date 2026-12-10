@@ -547,6 +547,19 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     ).toBeFocused();
   });
 
+  test("render: an IconButton opens the dialog, and focus returns to it on close", async ({
+    page,
+  }) => {
+    const trigger = page.getByRole("button", { name: "Options" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Orbit options" });
+    await expect(dialog).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
   test("trigger unmounts while open: no error, the dialog closes, focus is on <body> or a live focusable outside the dialog", async ({
     page,
   }) => {

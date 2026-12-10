@@ -49,17 +49,17 @@ function Root({
   );
 }
 
-/** Opens the dialog. Renders a kit Button. */
+/** Opens the dialog. Renders a kit Button; pass `render` for an IconButton or another element. */
 function Trigger({
   variant,
   size,
+  render,
   ...props
-}: WithClass<Omit<ComponentProps<typeof DialogTrigger>, "render">> &
-  ButtonLook) {
+}: WithClass<ComponentProps<typeof DialogTrigger>> & ButtonLook) {
   return (
     <DialogTrigger
       {...props}
-      render={<Button variant={variant} size={size} />}
+      render={render ?? <Button variant={variant} size={size} />}
     />
   );
 }
