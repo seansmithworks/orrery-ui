@@ -1,0 +1,121 @@
+{
+  "example": "Toolbar.example.tsx",
+  "components": {
+    "Toolbar": {
+      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
+      "parts": {
+        "Root": {
+          "description": "The row or column of controls, which Tab enters once and the arrow keys, Home and End move through.",
+          "passthrough": "@ui-sdk/react/toolbar#Toolbar",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "description": "The toolbar's accessible name: Orbit controls, Formatting."
+              },
+              "aria-labelledby": {
+                "type": "string",
+                "description": "The id of a visible element that names the toolbar, instead of aria-label."
+              },
+              "orientation": {
+                "type": "string",
+                "x-from": "ui-sdk",
+                "enum": ["horizontal", "vertical"],
+                "description": "Which arrow keys move between items: Left and Right, or Up and Down. Also lays the items out in a row or a column."
+              },
+              "loop": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Whether the arrow keys wrap from the last item to the first. On unless set to false."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Disables every item. The toolbar keeps its Tab stop and its items stay focusable."
+              }
+            },
+            "required": [],
+            "anyOf": [
+              { "required": ["aria-label"] },
+              { "required": ["aria-labelledby"] }
+            ]
+          }
+        },
+        "Item": {
+          "description": "One control in the toolbar: a kit Button, or the element you pass as render, that the arrow keys reach.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/toolbar#ToolbarButton",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": "string",
+                "enum": ["primary", "secondary", "quiet"],
+                "description": "The Button variant; unset, it is the Button default, secondary."
+              },
+              "size": {
+                "type": "string",
+                "enum": ["s", "m"],
+                "description": "The Button size; unset, it is the Button default, m."
+              },
+              "loading": {
+                "type": "boolean",
+                "description": "Shows the Button's spinner and blocks presses; the item stays focusable."
+              },
+              "focusableWhenDisabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "default": false,
+                "description": "Whether a disabled item stays reachable by the arrow keys. Off here: a disabled item is skipped."
+              },
+              "render": {
+                "x-type": "element",
+                "x-from": "ui-sdk",
+                "description": "The element to draw instead of a Button, such as an IconButton. It must pass the toolbar's props through."
+              }
+            },
+            "required": []
+          }
+        },
+        "Separator": {
+          "description": "A hairline between groups of items, drawn across the way the toolbar runs.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/toolbar#ToolbarSeparator",
+          "slots": [],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        }
+      },
+      "requiredParts": ["Root", "Item"],
+      "useWhen": [
+        "Three or more related buttons in a row or column, such as a HUD or an editor's actions.",
+        "A set of controls that should cost one Tab stop, not one each."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The controls are unrelated, or fewer than three.",
+          "instead": "Button"
+        },
+        {
+          "text": "The controls open a list of commands rather than act directly.",
+          "instead": "Menu"
+        },
+        {
+          "text": "The buttons switch between views of one thing.",
+          "instead": "Tabs"
+        }
+      ],
+      "a11y": [
+        "Name every Toolbar.Root with aria-label, or aria-labelledby on a visible heading.",
+        "Give an IconButton in an Item an aria-label, and its Tooltip the same words.",
+        "Put one Tab stop's worth of controls in a toolbar: no more than about seven items."
+      ]
+    }
+  }
+}
