@@ -167,6 +167,9 @@ tsc clean; vitest 388/390. Fixes in PR #15 (R1, R2, R4–R7; R3 reverted after r
 
 ## Teased
 
+- [ ] 2026-12-11, Sean (phone, on OKLCH in tokens): "how do we actually tailor this into the tokens in a layer that maybe hasn't been fully solved yet? ... Maybe it hasn't solved, which is a different research, I guess, to do." Research spike: author colour in OKLCH, emit each platform's native format, hex only as fallback. Deck in progress: https://claude.ai/artifact/TUxSR7uurRdqjFZmFPTgGN
+- [ ] 2026-12-11, Sean: a fifth Orrery layer, "proof of success across the preceding layers" (eval + review board as a scorecard any discipline or AI can read). Written up: https://claude.ai/artifact/T5GbodG56sdb321cpJZTFh
+
 - [ ] 2026-11-14, Sean: "https://github.com/arla6ka/design.how/blob/main/skills/make-font/SKILL.md This is interesting. Maybe for tempo right now. I will share there too. But would be awesome to make a font for my apps." Skill intake running in the orrery-ui dispatch thread; a brand font would enter the system as a brand's `font.sans` / `font.mono`.
 
 - 2026-11-14 (Sean, verbatim): "orrery repo, then site, then ghostties. Brukas is stale right now. I'm also exploring resetting the ghostties termianl in new type as well so this will be used."
