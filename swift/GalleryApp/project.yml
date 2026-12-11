@@ -1,0 +1,27 @@
+# The iOS gallery app, for headless simulator captures (scripts/swift-sim.sh). It compiles
+# swift/Sources/OrreryGallery, the same screen `swift run OrreryGallery` opens on macOS.
+# Generate with `xcodegen generate --spec swift/GalleryApp/project.yml`; the .xcodeproj is not committed.
+name: OrreryGalleryApp
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  OrreryUI:
+    path: ../..
+targets:
+  OrreryGalleryApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: ../Sources/OrreryGallery
+    dependencies:
+      - package: OrreryUI
+        product: OrreryUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: design.seansmith.orrery.gallery
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        CODE_SIGNING_ALLOWED: NO
+        SWIFT_VERSION: "6.0"

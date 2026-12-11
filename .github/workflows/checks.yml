@@ -99,3 +99,48 @@ jobs:
       # and 1280 wide. No lone last word, no one-word heading line, labels on one whole line, every tab stop draws
       # the ring, every hit area meets --hit-target-min. Last, so a failure here skips none of the gates above.
       - run: npx playwright test -c example/playwright.config.ts kit-text --project=chromium
+
+  # Which paths changed, so the macOS job below runs only for Swift work. The tokens job above already guards
+  # tokens/generated/ (OrreryTheme.swift included) on every PR.
+  swift-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.filter.outputs.swift }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            swift:
+              - 'Package.swift'
+              - 'swift/**'
+              - 'tokens/**'
+              - 'scripts/swift-sim.sh'
+              - '.github/workflows/checks.yml'
+
+  # The Swift package (Package.swift, swift/): build and test on macOS, build for the iOS Simulator, then capture the
+  # gallery on a headless simulator. Pinned to the newest Xcode 26.x so the iOS 26 / macOS 26 floor is what compiles.
+  # The captures are evidence, not a gate (no pixel baselines: glass renders differently across Xcode versions).
+  swift:
+    needs: swift-changes
+    if: needs.swift-changes.outputs.swift == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Newest installed Xcode 26.x; the job fails if the image has none.
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - run: xcodebuild -version && swift --version && xcrun simctl list runtimes
+      - run: swift build
+      - run: swift test
+      - run: xcodebuild build -quiet -scheme OrreryUI -destination 'generic/platform=iOS Simulator'
+      - run: brew install xcodegen
+      - run: scripts/swift-sim.sh capture swift-snapshots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swift-snapshots
+          path: swift-snapshots/
+          if-no-files-found: ignore

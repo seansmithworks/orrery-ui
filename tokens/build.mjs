@@ -6,9 +6,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, TOKENS, loadBrand, brandOverlay } from './lib/source.mjs';
-import { contract, css, swift } from './lib/emit.mjs';
+import { contract, css, swift, themeSwift } from './lib/emit.mjs';
 import { resolve } from './lib/resolve.mjs';
-import { colorGate } from './lib/gates.mjs';
+import { colorGate, themeGate } from './lib/gates.mjs';
 import { systemGate, neutralGate, systemCss, systemSwift, motionModule } from './lib/system.mjs';
 import { checker } from './lib/checks.mjs';
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
@@ -108,14 +108,25 @@ for (const f of fs.readdirSync(clientDir).filter((f) => f.endsWith('.tokens.json
   brands.push(b);
 }
 write('swift/OrreryTokens.swift', swift(brands) + systemSwift(brands));
-// Any other brand folder: checked, then written as its own CSS and system CSS only. It stays out of
-// the Artifact contract (tokens.json, head.py) and out of the Swift file, which needs a light and a dark mode.
+// Any other brand folder: checked, then written as its own CSS and system CSS. It stays out of
+// the Artifact contract (tokens.json, head.py) and out of OrreryTokens.swift, which needs a light and a dark mode.
+const folderBrands = [];
 for (const name of checks.brands) {
   if (name === 'orrery') continue;
   const b = await build(name);
   write(`css/${b.name}.css`, css(b.modes, b.name));
   write(`css/${b.name}.system.css`, systemCss(b.modes, b.name));
+  folderBrands.push(b);
 }
+// OrreryTheme.swift: every brand, folder brands and client brands, as one Swift value each.
+const roles = Object.keys(JSON.parse(fs.readFileSync(path.join(source, 'base/roles.tokens.json'), 'utf8')).color).filter((k) => !k.startsWith('$'));
+const themeBrands = [orrery, ...folderBrands, ...brands.slice(1)];
+const badTheme = themeBrands.flatMap((b) => themeGate(b.modes, b.name));
+if (badTheme.length) {
+  console.error(badTheme.join('\n'));
+  process.exit(1);
+}
+write('swift/OrreryTheme.swift', themeSwift(themeBrands, roles));
 write('checks.md', checks.report());
 
 // Everything built: now clear what is stale, then write. A failed build above leaves the folder untouched.

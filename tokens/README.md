@@ -13,6 +13,7 @@ The DTCG 2025.10 source for every Orrery value. `npm run tokens:build` writes `g
 - **`generated/tokens.json`**: the Artifact contract shape that `head.py`, `check.mjs` and the Tuner read. Deep-equals `artifact/snapshot/tokens.json` today.
 - **`generated/css/<brand>.css`**: the same custom properties, in the same selectors, that `head.py` writes for that brand.
 - **`generated/swift/OrreryTokens.swift`**: one file, one namespace per brand: light and dark colors, spacing, radius, border, type styles, springs.
+- **`generated/swift/OrreryTheme.swift`**: one `OrreryTheme` value per brand, every folder under `brands/` and every client brand, so a brand can travel through the SwiftUI Environment: color roles, spacing, radius, border, type styles, hit target. A single-mode brand (solar) fills both appearances with its one mode and sets `fixedScheme`. A brand missing a color role, or with modes other than light and dark or one mode, stops the build. The Swift package `OrreryUI` (root `Package.swift`) compiles both Swift files in place.
 - **`generated/css/orrery.system.css`**, **`generated/js/orrery.motion.mjs`** and the `TypeSteps`, `Grid`, `Breakpoints`, `HitTarget`, `Elevation` and `Springs` enums in the Swift file: the system scales and motion below. They are outside the Artifact contract, so `tokens.json` and the two Artifact CSS files never carry them.
 - **`generated/checks.md`**: the checks report (see Brand schema and checks).
 
@@ -28,7 +29,7 @@ The DTCG 2025.10 source for every Orrery value. `npm run tokens:build` writes `g
 
 `node tokens/test.mjs` proves each gate passes on the real tree and fails on a seeded input. In CI the `tokens` job runs `tokens:build` and then fails if `git status --porcelain -- tokens/generated` is non-empty, which is the step that catches uncommitted drift (the build has just rewritten the folder, so `tokens:check`'s drift comparison cannot); `tokens:check` then runs the snapshot and head.py gates.
 
-Not covered: the Swift output and the brand contract have only the drift gate. `color-scheme`, the body rule and the type classes in head.py's output are outside the head.py comparison.
+Not covered: the Swift output and the brand contract have only the drift gate here; `swift test` (the `swift` CI job) compares every `OrreryTheme` color role against `tokens.json` and the generated CSS. `color-scheme`, the body rule and the type classes in head.py's output are outside the head.py comparison.
 
 ## Brand schema and checks
 
@@ -42,7 +43,7 @@ Not covered: the Swift output and the brand contract have only the drift gate. `
 - **Contrast** (`checks/contrast.pairs.json`): the one list of pairs (`role`, `surface`, `kind`), each taken from the role's usage note. WCAG 2.2 AA: `text` 4.5:1, `ui` 3:1. Checked for every pair, brand and mode. Fails with `contrast: brand <name>, mode <mode>: <role> on <surface> is <measured>:1, needs <required>:1`.
 - **Report**: `generated/checks.md` lists every opt-out in force and every pair's measured ratio per brand and mode.
 
-Not in the pair list: `line` (the hairline only separates) and the `scale-1` to `scale-5` fills against the page (data graphics, not controls). Any folder under `brands/` other than `orrery` is checked, then written as `generated/css/<brand>.css` and `generated/css/<brand>.system.css` only: it is outside the Artifact contract and the Swift file.
+Not in the pair list: `line` (the hairline only separates) and the `scale-1` to `scale-5` fills against the page (data graphics, not controls). Any folder under `brands/` other than `orrery` is checked, then written as `generated/css/<brand>.css` and `generated/css/<brand>.system.css`: it is outside the Artifact contract and `OrreryTokens.swift`, and inside `OrreryTheme.swift`.
 
 - **`brands/launch/`, `brands/ledger/`, `brands/console/`, `brands/riot/`**: the mold-break worlds (marketing, fintech, dev tool, loud brutalist), shown in `example/worlds.html`.
 - **`brands/solar/`**: the fixed dark look of seansmithdesign.com/solar (one mode, `dark`). Its own values come from that site's `src/solar/look/`; the roles the site has no value for carry brand orrery's dark value.

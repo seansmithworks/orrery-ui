@@ -12,3 +12,9 @@ eval/results/*
 !eval/results/lane-2.md
 !eval/results/lane-2.json
 !eval/results/lane-2/
+
+# Swift package (Package.swift, swift/)
+.build/
+.swiftpm/
+swift-snapshots/
+swift/GalleryApp/*.xcodeproj/
