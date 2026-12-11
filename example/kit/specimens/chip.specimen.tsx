@@ -74,7 +74,7 @@ function LiveRow() {
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: "var(--space-12)",
+          gap: "var(--space-20)",
         }}
       >
         <div>
