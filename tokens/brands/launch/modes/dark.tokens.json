@@ -163,6 +163,9 @@
         "hex": "#2a2160"
       }
     },
+    "field-border": {
+      "$value": "{color.text-muted}"
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

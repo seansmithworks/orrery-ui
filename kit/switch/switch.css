@@ -5,7 +5,7 @@
 
    The track renders cx("orr-switch", "orr-control", className), its own class first (Switch.tsx). The selected
    colours and the control-plus-label row it makes inside Field live in control.css, shared with Checkbox.
-   On: the selected fill under the selected mark. Off: the field fill under a --text-muted border, with a --text-muted
+   On: the selected fill under the selected mark. Off: the field fill under a --field-border border, with a --text-muted
    thumb, as an unticked Checkbox. The track draws --space-20 high and keeps a --hit-target-min hit area by
    reaching past its box on each side, as Button size s does. */
 
@@ -30,7 +30,7 @@
     height: var(--space-20);
     margin: 0;
     padding: 0 var(--orr-switch-thumb-inset);
-    border: var(--line-width) solid var(--text-muted);
+    border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-round);
     background-color: var(--field);
     cursor: pointer;

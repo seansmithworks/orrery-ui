@@ -1118,6 +1118,65 @@
         "code": "// Golden example: the actions on a star chart. The trigger's text names the menu. Plain items run\n// through the Root's onAction (the status line reads the last one); the checkbox items and the radio\n// group stay open so several settings change in one visit, and report through their own change\n// handlers. Zoom is a submenu. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Menu } from \"../index\";\n\nexport default function ChartMenu() {\n  const [last, setLast] = useState(\"Nothing yet.\");\n  const [grid, setGrid] = useState(true);\n  const [labels, setLabels] = useState(false);\n  const [projection, setProjection] = useState(\"polar\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <Menu.Root onAction={(value) => setLast(`Ran ${value}.`)}>\n        <Menu.Trigger>Chart</Menu.Trigger>\n        <Menu.Popup>\n          <Menu.Item value=\"rename\">Rename</Menu.Item>\n          <Menu.Item value=\"duplicate\" shortcut=\"mod+d\">\n            Duplicate\n          </Menu.Item>\n          <Menu.Item value=\"export\" disabled>\n            Export as image\n          </Menu.Item>\n          <Menu.Separator />\n          <Menu.Group>\n            <Menu.GroupLabel>Show</Menu.GroupLabel>\n            <Menu.CheckboxItem\n              value=\"grid\"\n              checked={grid}\n              onCheckedChange={setGrid}\n            >\n              Grid\n            </Menu.CheckboxItem>\n            <Menu.CheckboxItem\n              value=\"labels\"\n              checked={labels}\n              onCheckedChange={setLabels}\n            >\n              Body labels\n            </Menu.CheckboxItem>\n          </Menu.Group>\n          <Menu.Separator />\n          <Menu.RadioGroup\n            value={projection}\n            onValueChange={setProjection}\n            aria-label=\"Projection\"\n          >\n            <Menu.GroupLabel>Projection</Menu.GroupLabel>\n            <Menu.RadioItem value=\"polar\">Polar</Menu.RadioItem>\n            <Menu.RadioItem value=\"flat\">Flat</Menu.RadioItem>\n          </Menu.RadioGroup>\n          <Menu.Separator />\n          <Menu.Sub>\n            <Menu.SubTrigger>Zoom</Menu.SubTrigger>\n            <Menu.SubPopup>\n              <Menu.Item value=\"zoom-in\">Zoom in</Menu.Item>\n              <Menu.Item value=\"zoom-out\">Zoom out</Menu.Item>\n            </Menu.SubPopup>\n          </Menu.Sub>\n        </Menu.Popup>\n      </Menu.Root>\n      <span role=\"status\">\n        {last} Grid {grid ? \"on\" : \"off\"}, labels {labels ? \"on\" : \"off\"},{\" \"}\n        {projection}.\n      </span>\n    </div>\n  );\n}\n"
       }
     },
+    "Panel": {
+      "description": "A thin surface for overlays, HUD strips and status bars: brand fill, hairline border, compact padding; no role and no state.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "type": "string",
+            "enum": [
+              "page",
+              "floating"
+            ],
+            "default": "page",
+            "description": "page: the page fill, for a strip on the page. floating: the floating fill, for a strip over a scene or content."
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "regular",
+              "compact"
+            ],
+            "default": "regular",
+            "description": "regular or compact padding; compact suits a one-line strip or a toolbar."
+          },
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<aside />} or render={<header />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A status bar, HUD strip or overlay readout that is lighter than a Card.",
+        "A toolbar or a row of controls that needs a surface behind it.",
+        "Over a scene or content, set variant=\"floating\"; on the page, leave the default."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The content is a titled group with header, body and footer.",
+          "instead": "Card"
+        },
+        {
+          "text": "The surface opens above the page and takes focus.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "A panel has no role; render it as aside, section or header and give it an aria-label when it is a landmark.",
+        "Do not make the surface clickable; put a Button or a link inside it."
+      ],
+      "example": {
+        "file": "kit/panel/Panel.example.tsx",
+        "code": "// Golden example: the status strip of Orbit 7 over the scene. A floating panel named by aria-label,\n// with a line of live readings. Spacing is token variables only.\nimport { Panel } from \"../index\";\n\nexport default function OrbitStatusStrip() {\n  return (\n    <Panel\n      variant=\"floating\"\n      density=\"compact\"\n      render={<aside />}\n      aria-label=\"Orbit 7 status\"\n    >\n      <p style={{ margin: 0 }}>\n        Orbit 7 · altitude 408 km ·{\" \"}\n        <span style={{ color: \"var(--text-muted)\" }}>docking in 12 min</span>\n      </p>\n    </Panel>\n  );\n}\n"
+      }
+    },
     "Popover": {
       "description": "A popover on UI SDK: a small panel beside its trigger; Escape and an outside press close it, and focus returns to the trigger.",
       "parts": {
