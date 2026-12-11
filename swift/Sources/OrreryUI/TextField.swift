@@ -2,7 +2,7 @@ import SwiftUI
 
 public extension View {
     /// Orrery's field, for `TextField` and `SecureField`. A modifier, not a style: `TextFieldStyle` cannot be
-    /// written outside Apple. Fills with `field`, edges in `text-muted`, and draws the `accent` ring while focused.
+    /// written outside Apple. Fills with `field`, edges in `field-border`, and draws the `accent` ring while focused.
     /// No glass: fields sit in the content layer.
     func orreryField() -> some View {
         modifier(OrreryFieldModifier())
@@ -27,7 +27,7 @@ private struct OrreryFieldModifier: ViewModifier {
             .frame(minHeight: theme.hitTarget)
             #endif
             .background(shape.fill(theme.colors.field))
-            .overlay(shape.strokeBorder(theme.colors.textMuted, lineWidth: theme.border.lineWidth))
+            .overlay(shape.strokeBorder(theme.colors.fieldBorder, lineWidth: theme.border.lineWidth))
             .overlay {
                 if focused {
                     RoundedRectangle(cornerRadius: theme.radius.control + ring, style: .continuous)

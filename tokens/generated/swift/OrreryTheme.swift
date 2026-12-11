@@ -26,7 +26,7 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let accent: Color
         /// Text and icons on an `accent` fill: the primary button.
         public let onAccent: Color
-        /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `text-muted` border. Equals `page` in brand orrery.
+        /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
         public let field: Color
         /// Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery.
         public let selected: Color
@@ -34,6 +34,8 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let onSelected: Color
         /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
         public let floating: Color
+        /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
+        public let fieldBorder: Color
         /// Value ramp step 1 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-1-ink`. Outline it with an inset `line` ring on light grounds.
         public let scale1: Color
         /// Value ramp step 2 of 5, light to dark ink weight. Ordinal data only (the mild-to-wild ladder, meters, tier swatches). Set text on it in `scale-2-ink`.
@@ -126,6 +128,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             floating: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            fieldBorder: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             scale1: Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e)),
             scale2: Color(orreryLight: .init(0xc7c7cc), dark: .init(0x48484a)),
             scale3: Color(orreryLight: .init(0x8e8e93), dark: .init(0x8e8e93)),
@@ -172,6 +175,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             floating: Color(orreryLight: .init(0xdde2ea), dark: .init(0x1e232c)),
+            fieldBorder: Color(orreryLight: .init(0x4d5563), dark: .init(0x8b94a4)),
             scale1: Color(orreryLight: .init(0xe8ebef), dark: .init(0x1a1e25)),
             scale2: Color(orreryLight: .init(0xc3c9d2), dark: .init(0x2f3540)),
             scale3: Color(orreryLight: .init(0x8a93a3), dark: .init(0x7a8495)),
@@ -218,6 +222,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
             floating: Color(orreryLight: .init(0xebe5ff), dark: .init(0x2a2160)),
+            fieldBorder: Color(orreryLight: .init(0x544d78), dark: .init(0xb3abde)),
             scale1: Color(orreryLight: .init(0xefeaff), dark: .init(0x221c4f)),
             scale2: Color(orreryLight: .init(0xcfc4ff), dark: .init(0x3b3180)),
             scale3: Color(orreryLight: .init(0x9d8bff), dark: .init(0x6650e8)),
@@ -264,6 +269,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
             floating: Color(orreryLight: .init(0xe2efe8), dark: .init(0x10261d)),
+            fieldBorder: Color(orreryLight: .init(0x475752), dark: .init(0x8fa49b)),
             scale1: Color(orreryLight: .init(0xe6ebe9), dark: .init(0x172520)),
             scale2: Color(orreryLight: .init(0xb9e8d3), dark: .init(0x24453a)),
             scale3: Color(orreryLight: .init(0x3ddc97), dark: .init(0x2fa877)),
@@ -310,6 +316,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0xe6005c), dark: .init(0xff3d7f)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
             floating: Color(orreryLight: .init(0xc8ff00), dark: .init(0x2a0016)),
+            fieldBorder: Color(orreryLight: .init(0x000000), dark: .init(0xffe600)),
             scale1: Color(orreryLight: .init(0xffffff), dark: .init(0x1a1a1a)),
             scale2: Color(orreryLight: .init(0xff9ec0), dark: .init(0x3d3600)),
             scale3: Color(orreryLight: .init(0xff3d7f), dark: .init(0xff3d7f)),
@@ -356,6 +363,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0xeef1f7), dark: .init(0xeef1f7)),
             onSelected: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             floating: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            fieldBorder: Color(orreryLight: .init(0xeef1f7, 0.62), dark: .init(0xeef1f7, 0.62)),
             scale1: Color(orreryLight: .init(0x2c2c2e), dark: .init(0x2c2c2e)),
             scale2: Color(orreryLight: .init(0x48484a), dark: .init(0x48484a)),
             scale3: Color(orreryLight: .init(0x8e8e93), dark: .init(0x8e8e93)),
@@ -402,6 +410,7 @@ public extension OrreryTheme {
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             floating: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            fieldBorder: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             scale1: Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e)),
             scale2: Color(orreryLight: .init(0xc7c7cc), dark: .init(0x48484a)),
             scale3: Color(orreryLight: .init(0x8e8e93), dark: .init(0x8e8e93)),

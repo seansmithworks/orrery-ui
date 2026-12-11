@@ -15,7 +15,7 @@ import Testing
         [
             "page": c.page, "layer-1": c.layer1, "layer-2": c.layer2, "line": c.line, "line-strong": c.lineStrong,
             "line-dashed": c.lineDashed, "text": c.text, "text-muted": c.textMuted, "accent": c.accent,
-            "on-accent": c.onAccent, "field": c.field, "selected": c.selected, "on-selected": c.onSelected,
+            "on-accent": c.onAccent, "field": c.field, "field-border": c.fieldBorder, "selected": c.selected, "on-selected": c.onSelected,
             "floating": c.floating, "scale-1": c.scale1, "scale-2": c.scale2, "scale-3": c.scale3, "scale-4": c.scale4,
             "scale-5": c.scale5, "scale-1-ink": c.scale1Ink, "scale-2-ink": c.scale2Ink, "scale-3-ink": c.scale3Ink,
             "scale-4-ink": c.scale4Ink, "scale-5-ink": c.scale5Ink,

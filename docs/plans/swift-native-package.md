@@ -122,7 +122,7 @@ swift:
 
 **Where the plan was wrong**
 - **The role gate already existed.** `checks.mjs` stops the build with `required role: brand <b>, mode <m>: <role> is missing`, and `tokens/test.mjs` already proves it for solar. The new `themeGate` only stops a brand whose modes are not light and dark, or one mode. A role a brand opts out of, with a reason, still builds. `OrreryTheme` writes that role as transparent, which matches how an undefined custom property paints on the web.
-- **`Colors` carries all 24 role leaves,** including `scale-*` and `scale-*-ink`. The plan listed 14.
+- **`Colors` carries all 25 role leaves,** including `scale-*`, `scale-*-ink` and `field-border` (merged in #60 while this was built). The plan listed 14. The field's edge uses `field-border`, not `text-muted`.
 - **`Spacing` is in the theme.** The field's padding needs it.
 - **`tokens.json` holds brand orrery only.** The contract test compares orrery against `tokens.json`. It compares every brand, orrery included, against its generated `css/<brand>.css`, for every role in light and dark.
 - **`menuStyle(.button)` ignores a custom `PrimitiveButtonStyle`,** so the trigger drew as plain text. `orreryMenu` now applies the same system glass styles through a shared `OrreryButtonChrome` modifier.
