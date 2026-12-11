@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
-import { colorGate, snapshotGate, cssGate, headOutput } from './lib/gates.mjs';
+import { colorGate, snapshotGate, cssGate, headOutput, themeGate } from './lib/gates.mjs';
 import { irisBridgeGate } from './lib/bridge.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
@@ -124,7 +124,7 @@ const tests = {
     const r = run('build.mjs', '--out', out);
     assert.equal(r.status, 0, r.stderr);
     const files = fs.readdirSync(out, { recursive: true }).filter((f) => fs.statSync(path.join(out, f)).isFile()).sort();
-    assert.deepEqual(files, ['.orrery-tokens-build', 'checks.md', 'css/console.css', 'css/console.system.css', 'css/launch.css', 'css/launch.system.css', 'css/ledger.css', 'css/ledger.system.css', 'css/northwind-kiln.css', 'css/orrery.css', 'css/orrery.iris.css', 'css/orrery.system.css', 'css/riot.css', 'css/riot.system.css', 'css/solar.css', 'css/solar.system.css', 'js/orrery.motion.mjs', 'swift/OrreryTokens.swift', 'tokens.json']);
+    assert.deepEqual(files, ['.orrery-tokens-build', 'checks.md', 'css/console.css', 'css/console.system.css', 'css/launch.css', 'css/launch.system.css', 'css/ledger.css', 'css/ledger.system.css', 'css/northwind-kiln.css', 'css/orrery.css', 'css/orrery.iris.css', 'css/orrery.system.css', 'css/riot.css', 'css/riot.system.css', 'css/solar.css', 'css/solar.system.css', 'js/orrery.motion.mjs', 'swift/OrreryTheme.swift', 'swift/OrreryTokens.swift', 'tokens.json']);
     assert.equal(fs.existsSync(path.join(out, 'css/old')), false);
     const foreign = path.join(tmp, 'foreign');
     fs.mkdirSync(path.join(foreign, 'sub'), { recursive: true });
@@ -238,6 +238,23 @@ const tests = {
     assert.deepEqual(irisBridgeGate(map, tokens, readme, css('#FFF', '#ffffff'), 'test'), []);
     const bad = irisBridgeGate(map, tokens, readme, css('#ffffff', '#fffffe'), 'test');
     assert.deepEqual(bad, ['iris bridge: --orrery-iris-text maps to color.text (test) = #ffffff, but Iris falls back to #fffffe in src/styles.module.css']);
+  },
+
+  'themeGate: OrreryTheme.swift: a brand whose modes are not light and dark, or one mode, fails, naming the brand and its modes'() {
+    assert.deepEqual(themeGate([{ id: 'light' }, { id: 'dark' }], 'test'), []);
+    assert.deepEqual(themeGate([{ id: 'dark' }], 'test'), []);
+    assert.deepEqual(themeGate([{ id: 'light' }, { id: 'dim' }], 'riot'), ['theme not written: brand riot has modes dim,light; OrreryTheme needs light and dark, or one fixed mode']);
+  },
+
+  'themeGate: the real build writes swift/OrreryTheme.swift with one theme per brand folder and client brand'() {
+    const out = path.join(tmp, 'theme-out');
+    assert.equal(run('build.mjs', '--out', out).status, 0);
+    const swift = fs.readFileSync(path.join(out, 'swift/OrreryTheme.swift'), 'utf8');
+    const ids = [...swift.matchAll(/^ {8}id: "([^"]+)",$/gm)].map((m) => m[1]).sort();
+    const folders = fs.readdirSync(path.join(TOKENS, 'brands')).filter((f) => !f.startsWith('.'));
+    const clients = fs.readdirSync(path.join(REPO, 'artifact/brands')).filter((f) => f.endsWith('.tokens.json')).map((f) => JSON.parse(fs.readFileSync(path.join(REPO, 'artifact/brands', f), 'utf8')).$extensions['com.orrery'].name);
+    assert.deepEqual(ids, [...folders, ...clients].sort());
+    assert.match(swift, /static let solar = OrreryTheme\([\s\S]*?fixedScheme: \.dark\n/);
   },
 
   ...checkTests({ tmp, run }),

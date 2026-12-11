@@ -90,3 +90,11 @@ export function driftGate(committed, fresh) {
   }
   return bad;
 }
+
+/** Failure line for a brand OrreryTheme.swift cannot carry: modes that do not map to light and dark appearances.
+ * A missing color role already stops the build (required roles, checks.mjs); a role the brand opted out of is
+ * written as transparent, as an undefined custom property paints on the web. */
+export function themeGate(modes, brandName) {
+  const ids = modes.map((m) => m.id).sort().join(',');
+  return ['dark,light', 'light', 'dark'].includes(ids) ? [] : [`theme not written: brand ${brandName} has modes ${ids || 'none'}; OrreryTheme needs light and dark, or one fixed mode`];
+}
