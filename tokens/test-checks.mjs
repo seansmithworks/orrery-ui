@@ -28,7 +28,7 @@ export function checkTests({ tmp, run }) {
     return { out, r: run('build.mjs', '--source', src, '--out', out) };
   }
   const brandExt = (doc) => doc.$extensions['com.orrery'];
-  const paleMuted = (edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; });
+  const paleMuted = (edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; d.color['field-border'].$value = '{color.text}'; });
   // A second product brand: brand orrery's files under another name.
   const addBrand = (edit, src, name, change = () => {}) => {
     fs.cpSync(path.join(src, 'brands/orrery'), path.join(src, 'brands', name), { recursive: true });

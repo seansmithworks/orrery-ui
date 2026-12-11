@@ -15,6 +15,7 @@
   --selected: #0a6b4d;
   --on-selected: #ffffff;
   --floating: #e2efe8;
+  --field-border: var(--text-muted);
   --scale-1: #e6ebe9;
   --scale-2: #b9e8d3;
   --scale-3: #3ddc97;
@@ -69,6 +70,7 @@
     --selected: #3ddc97;
     --on-selected: #08110e;
     --floating: #10261d;
+    --field-border: var(--text-muted);
     --scale-1: #172520;
     --scale-2: #24453a;
     --scale-3: #2fa877;
@@ -98,6 +100,7 @@
   --selected: #3ddc97;
   --on-selected: #08110e;
   --floating: #10261d;
+  --field-border: var(--text-muted);
   --scale-1: #172520;
   --scale-2: #24453a;
   --scale-3: #2fa877;

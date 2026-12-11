@@ -27,7 +27,7 @@
     height: var(--hit-target-min);
     margin: 0;
     padding: 0 var(--space-8) 0 var(--space-12);
-    border: var(--line-width) solid var(--text-muted);
+    border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-control);
     background-color: var(--field);
     color: var(--text);

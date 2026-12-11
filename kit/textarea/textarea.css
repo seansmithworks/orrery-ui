@@ -12,7 +12,7 @@
     min-height: var(--hit-target-min);
     margin: 0;
     padding: var(--space-12);
-    border: var(--line-width) solid var(--text-muted);
+    border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-control);
     background-color: var(--field);
     color: var(--text);

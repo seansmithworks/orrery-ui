@@ -532,7 +532,7 @@
   {
     "id": "color-roles-only",
     "layer": "rule",
-    "statement": "Components read color roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, selected, floating. Brands change values, never roles.",
+    "statement": "Components read color roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating. Brands change values, never roles.",
     "applies": [
       "source",
       "tokens"

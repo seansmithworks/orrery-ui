@@ -123,6 +123,9 @@
     "floating": {
       "$value": "{color.field}"
     },
+    "field-border": {
+      "$value": "{color.text-muted}"
+    },
     "scale-1": {
       "$value": {
         "colorSpace": "srgb",

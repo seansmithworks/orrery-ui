@@ -22,7 +22,7 @@
     height: var(--space-16);
     margin: 0;
     padding: 0;
-    border: var(--line-width) solid var(--text-muted);
+    border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-tick);
     background-color: var(--field);
     color: var(--orr-selected-mark);
