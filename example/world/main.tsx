@@ -29,8 +29,6 @@ import {
 import { GLIMMER_COUNT, JOURNAL_LINES } from "./content";
 import type { Game, GameOptions, Quality } from "./game";
 import { createSound, type SoundLevel } from "./sound";
-// The kit does not re-export this yet (finding in docs/plans/world-game.md).
-import { createMenuController } from "@ui-sdk/react/menu";
 
 type Look = "sky" | "light" | "dark";
 
@@ -48,7 +46,7 @@ const LOOK: Record<Look, string> = {
 const reducedMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
 ).matches;
-const pauseMenu = createMenuController();
+const pauseMenu = Menu.createController();
 const debug = new URLSearchParams(window.location.search).has("debug");
 
 function formatTime(ms: number) {
@@ -92,8 +90,7 @@ function DialsGlyph() {
 
 function World() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const settingsButton = useRef<HTMLButtonElement>(null);
-  // Settings opened from the pause menu hand focus back to the world, not the HUD button.
+  // Settings opened from the pause menu hand focus back to the world; from its HUD button, focus returns there.
   const settingsFromMenu = useRef(false);
   const gameRef = useRef<Game | null>(null);
   const soundRef = useRef(createSound());
@@ -233,7 +230,10 @@ function World() {
         e.preventDefault();
         setJournalOpen(false);
         canvasRef.current?.focus();
-      } else if (e.key === "Escape" || ((e.key === "p" || e.key === "P") && inWorld)) {
+      } else if (
+        e.key === "Escape" ||
+        ((e.key === "p" || e.key === "P") && inWorld)
+      ) {
         e.preventDefault();
         // A hotkey opens the menu through its controller, which moves focus to the first item.
         pauseMenu.open({ focus: "first" });
@@ -272,7 +272,13 @@ function World() {
       : "Follow the white beams. Hold Shift to run.";
 
   return (
-    <>
+    <Dialog.Root
+      open={settingsOpen}
+      onOpenChange={(open) => {
+        if (open) settingsFromMenu.current = false;
+        setSettingsOpen(open);
+      }}
+    >
       <canvas
         ref={canvasRef}
         className="world-canvas"
@@ -323,18 +329,17 @@ function World() {
             <Tooltip.Root type="label">
               <Tooltip.Trigger
                 render={
-                  <IconButton
-                    ref={settingsButton}
-                    aria-label="Settings"
-                    variant="quiet"
-                    size="s"
-                    onClick={() => {
-                      settingsFromMenu.current = false;
-                      setSettingsOpen(true);
-                    }}
-                  >
-                    <DialsGlyph />
-                  </IconButton>
+                  <Dialog.Trigger
+                    render={
+                      <IconButton
+                        aria-label="Settings"
+                        variant="quiet"
+                        size="s"
+                      >
+                        <DialsGlyph />
+                      </IconButton>
+                    }
+                  />
                 }
               />
               <Tooltip.Popup>Settings</Tooltip.Popup>
@@ -449,106 +454,104 @@ function World() {
             <dd>Pause</dd>
           </dl>
           <Dialog.Actions>
-            <Dialog.Close variant="primary">
+            <Dialog.Close variant="primary" loading={!ready}>
               {started ? "Back to it" : "Begin"}
             </Dialog.Close>
           </Dialog.Actions>
         </Dialog.Popup>
       </Dialog.Root>
 
-      <Dialog.Root open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <Dialog.Popup
-          finalFocus={() =>
-            settingsFromMenu.current ? canvasRef.current : settingsButton.current
-          }
-        >
-          <Dialog.Header>
-            <Dialog.Title>Settings</Dialog.Title>
-            <Dialog.CloseIcon />
-          </Dialog.Header>
-          <div className="world-form">
-            <Field.Root name="quality">
-              <Field.Label>Quality</Field.Label>
-              <Select.Root
-                items={QUALITY}
-                value={quality}
-                onValueChange={(v) => setQuality(v as Quality)}
-              >
-                <Select.Trigger />
-                <Select.Popup>
-                  {Object.entries(QUALITY).map(([value, label]) => (
-                    <Select.Item key={value} value={value}>
-                      {label}
-                    </Select.Item>
-                  ))}
-                </Select.Popup>
-              </Select.Root>
-              <Field.Description>
-                Low draws fewer trees at a lower resolution. High adds shadows.
-              </Field.Description>
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>Sound</Field.Label>
-              <Radio.Group
-                name="sound"
-                value={sound}
-                onValueChange={(v) => setSound(v as SoundLevel)}
-              >
-                <Radio.Item value="on">On</Radio.Item>
-                <Radio.Item value="quiet">Quiet</Radio.Item>
-                <Radio.Item value="off">Off</Radio.Item>
-              </Radio.Group>
-            </Field.Root>
-            <Field.Root name="look">
-              <Field.Label>Interface</Field.Label>
-              <Select.Root
-                items={LOOK}
-                value={look}
-                onValueChange={(v) => setLook(v as Look)}
-              >
-                <Select.Trigger />
-                <Select.Popup>
-                  {Object.entries(LOOK).map(([value, label]) => (
-                    <Select.Item key={value} value={value}>
-                      {label}
-                    </Select.Item>
-                  ))}
-                </Select.Popup>
-              </Select.Root>
-              <Field.Description>
-                Following the sky, the interface turns dark on the night side.
-              </Field.Description>
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>
-                <Switch checked={dayCycle} onCheckedChange={setDayCycle} />
-                Day and night
-              </Field.Label>
-              <Field.Description>
-                The sun circles the planetoid. Off holds the light where it is.
-              </Field.Description>
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>
-                <Switch checked={sway} onCheckedChange={setSway} />
-                Ambient motion
-              </Field.Label>
-              <Field.Description>
-                Camera sway and spinning glimmers.
-                {reducedMotion
-                  ? " Off because your system asks for less motion."
-                  : ""}
-              </Field.Description>
-            </Field.Root>
-          </div>
-          <Dialog.Actions>
-            <Dialog.Close variant="primary">Done</Dialog.Close>
-          </Dialog.Actions>
-        </Dialog.Popup>
-      </Dialog.Root>
+      <Dialog.Popup
+        finalFocus={() =>
+          settingsFromMenu.current ? canvasRef.current : undefined
+        }
+      >
+        <Dialog.Header>
+          <Dialog.Title>Settings</Dialog.Title>
+          <Dialog.CloseIcon />
+        </Dialog.Header>
+        <div className="world-form">
+          <Field.Root name="quality">
+            <Field.Label>Quality</Field.Label>
+            <Select.Root
+              items={QUALITY}
+              value={quality}
+              onValueChange={(v) => setQuality(v as Quality)}
+            >
+              <Select.Trigger />
+              <Select.Popup>
+                {Object.entries(QUALITY).map(([value, label]) => (
+                  <Select.Item key={value} value={value}>
+                    {label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Root>
+            <Field.Description>
+              Low draws fewer trees at a lower resolution. High adds shadows.
+            </Field.Description>
+          </Field.Root>
+          <Field.Root>
+            <Field.Label>Sound</Field.Label>
+            <Radio.Group
+              name="sound"
+              value={sound}
+              onValueChange={(v) => setSound(v as SoundLevel)}
+            >
+              <Radio.Item value="on">On</Radio.Item>
+              <Radio.Item value="quiet">Quiet</Radio.Item>
+              <Radio.Item value="off">Off</Radio.Item>
+            </Radio.Group>
+          </Field.Root>
+          <Field.Root name="look">
+            <Field.Label>Interface</Field.Label>
+            <Select.Root
+              items={LOOK}
+              value={look}
+              onValueChange={(v) => setLook(v as Look)}
+            >
+              <Select.Trigger />
+              <Select.Popup>
+                {Object.entries(LOOK).map(([value, label]) => (
+                  <Select.Item key={value} value={value}>
+                    {label}
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Root>
+            <Field.Description>
+              Following the sky, the interface turns dark on the night side.
+            </Field.Description>
+          </Field.Root>
+          <Field.Root>
+            <Field.Label>
+              <Switch checked={dayCycle} onCheckedChange={setDayCycle} />
+              Day and night
+            </Field.Label>
+            <Field.Description>
+              The sun circles the planetoid. Off holds the light where it is.
+            </Field.Description>
+          </Field.Root>
+          <Field.Root>
+            <Field.Label>
+              <Switch checked={sway} onCheckedChange={setSway} />
+              Ambient motion
+            </Field.Label>
+            <Field.Description>
+              Camera sway and spinning glimmers.
+              {reducedMotion
+                ? " Off because your system asks for less motion."
+                : ""}
+            </Field.Description>
+          </Field.Root>
+        </div>
+        <Dialog.Actions>
+          <Dialog.Close variant="primary">Done</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
 
       <Dialog.Root open={winOpen} onOpenChange={setWinOpen}>
-        <Dialog.Popup finalFocus={focusWorld}>
+        <Dialog.Popup finalFocus={focusWorld} scrim="light">
           <Dialog.Header>
             <Dialog.Title>Orbit 7 is lit</Dialog.Title>
           </Dialog.Header>
@@ -565,7 +568,7 @@ function World() {
           </Dialog.Actions>
         </Dialog.Popup>
       </Dialog.Root>
-    </>
+    </Dialog.Root>
   );
 }
 

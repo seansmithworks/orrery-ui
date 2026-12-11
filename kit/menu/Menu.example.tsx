@@ -1,15 +1,29 @@
 // Golden example: the actions on a star chart. The trigger's text names the menu. Plain items run
 // through the Root's onAction (the status line reads the last one); the checkbox items and the radio
 // group stay open so several settings change in one visit, and report through their own change
-// handlers. Zoom is a submenu. Spacing is token variables only.
-import { useState } from "react";
+// handlers. Zoom is a submenu. The M key opens the menu through a controller, with the first item
+// focused. Spacing is token variables only.
+import { useEffect, useState } from "react";
 import { Menu } from "../index";
+
+const chartMenu = Menu.createController();
 
 export default function ChartMenu() {
   const [last, setLast] = useState("Nothing yet.");
   const [grid, setGrid] = useState(true);
   const [labels, setLabels] = useState(false);
   const [projection, setProjection] = useState("polar");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "m" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest("input, textarea, [role=menu]"))
+        return;
+      chartMenu.open({ focus: "first" });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div
@@ -19,7 +33,10 @@ export default function ChartMenu() {
         gap: "var(--space-12)",
       }}
     >
-      <Menu.Root onAction={(value) => setLast(`Ran ${value}.`)}>
+      <Menu.Root
+        controller={chartMenu}
+        onAction={(value) => setLast(`Ran ${value}.`)}
+      >
         <Menu.Trigger>Chart</Menu.Trigger>
         <Menu.Popup>
           <Menu.Item value="rename">Rename</Menu.Item>

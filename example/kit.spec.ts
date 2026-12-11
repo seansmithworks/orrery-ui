@@ -547,6 +547,57 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     ).toBeFocused();
   });
 
+  test("render: an IconButton opens the dialog, and focus returns to it on close", async ({
+    page,
+  }) => {
+    const trigger = page.getByRole("button", { name: "Options" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Orbit options" });
+    await expect(dialog).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("Close loading: the button is disabled and busy, and stays focusable", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Start run" }).click();
+    const dialog = page.getByRole("dialog", { name: "Loading orbit" });
+    const begin = dialog.getByRole("button", { name: "Begin" });
+    await expect(begin).toBeDisabled();
+    await expect(begin).toHaveAttribute("aria-busy", "true");
+    await begin.focus();
+    await expect(begin).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+  });
+
+  test('Popup scrim="light": the backdrop is lighter than the default, which is unchanged', async ({
+    page,
+  }) => {
+    const alpha = (el: Element) => {
+      const c = getComputedStyle(el).backgroundColor;
+      const a = /\/\s*([\d.]+)\s*\)/.exec(c);
+      return a ? Number(a[1]) : 1;
+    };
+    await page.getByRole("button", { name: "Open settings" }).click();
+    const standard = await page
+      .locator(".orr-dialog__backdrop")
+      .evaluate(alpha);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "Orbit settings" }),
+    ).toBeHidden();
+    await page.getByRole("button", { name: "Show light" }).click();
+    const light = await page
+      .locator('.orr-dialog__backdrop[data-scrim="light"]')
+      .evaluate(alpha);
+    expect(standard).toBeCloseTo(0.72, 2);
+    expect(light).toBeLessThan(standard);
+  });
+
   test("trigger unmounts while open: no error, the dialog closes, focus is on <body> or a live focusable outside the dialog", async ({
     page,
   }) => {
@@ -629,6 +680,17 @@ test.describe("golden examples (fixtures/kit-examples.html)", () => {
       })),
     ).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  test("Menu example: a hotkey opens the menu through its controller, focused on the first item", async ({
+    page,
+  }) => {
+    await page.goto("/fixtures/kit-examples.html");
+    const example = page.locator('[data-example="kit/menu/Menu.example.tsx"]');
+    await expect(example.getByRole("button", { name: "Chart" })).toBeVisible();
+    await page.keyboard.press("m");
+    await expect(page.getByRole("menu").first()).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
   });
 
   test("Field example: its error state shows the error text, and the input is described by it", async ({

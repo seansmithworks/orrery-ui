@@ -36,7 +36,7 @@
           }
         },
         "Trigger": {
-          "description": "The button that opens the dialog; it renders a kit Button.",
+          "description": "The button that opens the dialog; it renders a kit Button unless render gives another element.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/dialog#DialogTrigger",
           "slots": ["default"],
@@ -52,6 +52,11 @@
                 "type": "string",
                 "enum": ["s", "m"],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "render": {
+                "x-type": "element",
+                "x-from": "ui-sdk",
+                "description": "Another element to open with, in place of the kit Button, such as an IconButton."
               }
             },
             "required": []
@@ -68,6 +73,11 @@
               "container": {
                 "x-type": "object",
                 "description": "The element, or a ref to it, the dialog mounts into instead of document.body."
+              },
+              "scrim": {
+                "type": "string",
+                "enum": ["default", "light"],
+                "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
               },
               "finalFocus": {
                 "x-type": "object",
@@ -126,6 +136,10 @@
                 "type": "string",
                 "enum": ["s", "m"],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "loading": {
+                "type": "boolean",
+                "description": "Shows the Button's busy state: disabled for input, still focusable, announced as busy. Not read with render."
               },
               "render": {
                 "x-type": "element",

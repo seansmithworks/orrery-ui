@@ -408,7 +408,7 @@
           }
         },
         "Trigger": {
-          "description": "The button that opens the dialog; it renders a kit Button.",
+          "description": "The button that opens the dialog; it renders a kit Button unless render gives another element.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/dialog#DialogTrigger",
           "slots": [
@@ -433,6 +433,11 @@
                   "m"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "render": {
+                "x-type": "element",
+                "x-from": "ui-sdk",
+                "description": "Another element to open with, in place of the kit Button, such as an IconButton."
               }
             },
             "required": []
@@ -451,6 +456,14 @@
               "container": {
                 "x-type": "object",
                 "description": "The element, or a ref to it, the dialog mounts into instead of document.body."
+              },
+              "scrim": {
+                "type": "string",
+                "enum": [
+                  "default",
+                  "light"
+                ],
+                "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
               },
               "finalFocus": {
                 "x-type": "object",
@@ -548,6 +561,10 @@
                   "m"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "loading": {
+                "type": "boolean",
+                "description": "Shows the Button's busy state: disabled for input, still focusable, announced as busy. Not read with render."
               },
               "render": {
                 "x-type": "element",
@@ -790,6 +807,16 @@
                 "type": "boolean",
                 "x-from": "ui-sdk",
                 "description": "Controls the open state; pair it with onOpenChange."
+              },
+              "controller": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "From createMenuController. It opens or closes the menu from outside, such as a hotkey."
+              },
+              "onOpenChange": {
+                "x-type": "function",
+                "x-from": "ui-sdk",
+                "description": "Called with the next open state whenever the menu asks to open or close."
               },
               "modal": {
                 "anyOf": [
@@ -1133,6 +1160,15 @@
             "required": []
           }
         },
+        "createController": {
+          "description": "Not a component: Menu.createController() makes a controller that opens the menu from outside, such as a hotkey.",
+          "className": false,
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
         "SubPopup": {
           "description": "The submenu's popup, beside its SubTrigger; it stays inside its parent popup.",
           "inside": "Sub",
@@ -1186,7 +1222,7 @@
       ],
       "example": {
         "file": "kit/menu/Menu.example.tsx",
-        "code": "// Golden example: the actions on a star chart. The trigger's text names the menu. Plain items run\n// through the Root's onAction (the status line reads the last one); the checkbox items and the radio\n// group stay open so several settings change in one visit, and report through their own change\n// handlers. Zoom is a submenu. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Menu } from \"../index\";\n\nexport default function ChartMenu() {\n  const [last, setLast] = useState(\"Nothing yet.\");\n  const [grid, setGrid] = useState(true);\n  const [labels, setLabels] = useState(false);\n  const [projection, setProjection] = useState(\"polar\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <Menu.Root onAction={(value) => setLast(`Ran ${value}.`)}>\n        <Menu.Trigger>Chart</Menu.Trigger>\n        <Menu.Popup>\n          <Menu.Item value=\"rename\">Rename</Menu.Item>\n          <Menu.Item value=\"duplicate\" shortcut=\"mod+d\">\n            Duplicate\n          </Menu.Item>\n          <Menu.Item value=\"export\" disabled>\n            Export as image\n          </Menu.Item>\n          <Menu.Separator />\n          <Menu.Group>\n            <Menu.GroupLabel>Show</Menu.GroupLabel>\n            <Menu.CheckboxItem\n              value=\"grid\"\n              checked={grid}\n              onCheckedChange={setGrid}\n            >\n              Grid\n            </Menu.CheckboxItem>\n            <Menu.CheckboxItem\n              value=\"labels\"\n              checked={labels}\n              onCheckedChange={setLabels}\n            >\n              Body labels\n            </Menu.CheckboxItem>\n          </Menu.Group>\n          <Menu.Separator />\n          <Menu.RadioGroup\n            value={projection}\n            onValueChange={setProjection}\n            aria-label=\"Projection\"\n          >\n            <Menu.GroupLabel>Projection</Menu.GroupLabel>\n            <Menu.RadioItem value=\"polar\">Polar</Menu.RadioItem>\n            <Menu.RadioItem value=\"flat\">Flat</Menu.RadioItem>\n          </Menu.RadioGroup>\n          <Menu.Separator />\n          <Menu.Sub>\n            <Menu.SubTrigger>Zoom</Menu.SubTrigger>\n            <Menu.SubPopup>\n              <Menu.Item value=\"zoom-in\">Zoom in</Menu.Item>\n              <Menu.Item value=\"zoom-out\">Zoom out</Menu.Item>\n            </Menu.SubPopup>\n          </Menu.Sub>\n        </Menu.Popup>\n      </Menu.Root>\n      <span role=\"status\">\n        {last} Grid {grid ? \"on\" : \"off\"}, labels {labels ? \"on\" : \"off\"},{\" \"}\n        {projection}.\n      </span>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the actions on a star chart. The trigger's text names the menu. Plain items run\n// through the Root's onAction (the status line reads the last one); the checkbox items and the radio\n// group stay open so several settings change in one visit, and report through their own change\n// handlers. Zoom is a submenu. The M key opens the menu through a controller, with the first item\n// focused. Spacing is token variables only.\nimport { useEffect, useState } from \"react\";\nimport { Menu } from \"../index\";\n\nconst chartMenu = Menu.createController();\n\nexport default function ChartMenu() {\n  const [last, setLast] = useState(\"Nothing yet.\");\n  const [grid, setGrid] = useState(true);\n  const [labels, setLabels] = useState(false);\n  const [projection, setProjection] = useState(\"polar\");\n\n  useEffect(() => {\n    const onKey = (e: KeyboardEvent) => {\n      if (e.key !== \"m\" || e.metaKey || e.ctrlKey || e.altKey) return;\n      if ((e.target as HTMLElement).closest(\"input, textarea, [role=menu]\"))\n        return;\n      chartMenu.open({ focus: \"first\" });\n    };\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <Menu.Root\n        controller={chartMenu}\n        onAction={(value) => setLast(`Ran ${value}.`)}\n      >\n        <Menu.Trigger>Chart</Menu.Trigger>\n        <Menu.Popup>\n          <Menu.Item value=\"rename\">Rename</Menu.Item>\n          <Menu.Item value=\"duplicate\" shortcut=\"mod+d\">\n            Duplicate\n          </Menu.Item>\n          <Menu.Item value=\"export\" disabled>\n            Export as image\n          </Menu.Item>\n          <Menu.Separator />\n          <Menu.Group>\n            <Menu.GroupLabel>Show</Menu.GroupLabel>\n            <Menu.CheckboxItem\n              value=\"grid\"\n              checked={grid}\n              onCheckedChange={setGrid}\n            >\n              Grid\n            </Menu.CheckboxItem>\n            <Menu.CheckboxItem\n              value=\"labels\"\n              checked={labels}\n              onCheckedChange={setLabels}\n            >\n              Body labels\n            </Menu.CheckboxItem>\n          </Menu.Group>\n          <Menu.Separator />\n          <Menu.RadioGroup\n            value={projection}\n            onValueChange={setProjection}\n            aria-label=\"Projection\"\n          >\n            <Menu.GroupLabel>Projection</Menu.GroupLabel>\n            <Menu.RadioItem value=\"polar\">Polar</Menu.RadioItem>\n            <Menu.RadioItem value=\"flat\">Flat</Menu.RadioItem>\n          </Menu.RadioGroup>\n          <Menu.Separator />\n          <Menu.Sub>\n            <Menu.SubTrigger>Zoom</Menu.SubTrigger>\n            <Menu.SubPopup>\n              <Menu.Item value=\"zoom-in\">Zoom in</Menu.Item>\n              <Menu.Item value=\"zoom-out\">Zoom out</Menu.Item>\n            </Menu.SubPopup>\n          </Menu.Sub>\n        </Menu.Popup>\n      </Menu.Root>\n      <span role=\"status\">\n        {last} Grid {grid ? \"on\" : \"off\"}, labels {labels ? \"on\" : \"off\"},{\" \"}\n        {projection}.\n      </span>\n    </div>\n  );\n}\n"
       }
     },
     "Panel": {

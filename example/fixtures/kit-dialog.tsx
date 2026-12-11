@@ -1,7 +1,7 @@
 // Fixture for example/kit.spec.ts: a nested dialog, and a dialog whose trigger unmounts while it is open.
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Dialog } from "../../kit";
+import { Button, Dialog, IconButton } from "../../kit";
 import "../../tokens/generated/css/orrery.css";
 import "../../tokens/generated/css/orrery.system.css";
 import "../../kit/kit.css";
@@ -60,6 +60,59 @@ function TriggerUnmounts() {
   );
 }
 
+function IconTrigger() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger
+        render={
+          <IconButton aria-label="Options" variant="quiet" size="s">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="4" fill="currentColor" />
+            </svg>
+          </IconButton>
+        }
+      />
+      <Dialog.Popup>
+        <Dialog.Title>Orbit options</Dialog.Title>
+        <Dialog.Description>Opened from an icon button.</Dialog.Description>
+        <Dialog.Actions>
+          <Dialog.Close variant="primary">Done</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+function LoadingClose() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>Start run</Dialog.Trigger>
+      <Dialog.Popup>
+        <Dialog.Title>Loading orbit</Dialog.Title>
+        <Dialog.Actions>
+          <Dialog.Close variant="primary" loading>
+            Begin
+          </Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+function LightScrim() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>Show light</Dialog.Trigger>
+      <Dialog.Popup scrim="light">
+        <Dialog.Title>Light scrim</Dialog.Title>
+        <Dialog.Actions>
+          <Dialog.Close>Close</Dialog.Close>
+        </Dialog.Actions>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main
@@ -71,6 +124,9 @@ createRoot(document.getElementById("root")!).render(
     >
       <Nested />
       <TriggerUnmounts />
+      <IconTrigger />
+      <LoadingClose />
+      <LightScrim />
     </main>
   </StrictMode>,
 );

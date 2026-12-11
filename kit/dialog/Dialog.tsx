@@ -49,17 +49,17 @@ function Root({
   );
 }
 
-/** Opens the dialog. Renders a kit Button. */
+/** Opens the dialog. Renders a kit Button; pass `render` for an IconButton or another element. */
 function Trigger({
   variant,
   size,
+  render,
   ...props
-}: WithClass<Omit<ComponentProps<typeof DialogTrigger>, "render">> &
-  ButtonLook) {
+}: WithClass<ComponentProps<typeof DialogTrigger>> & ButtonLook) {
   return (
     <DialogTrigger
       {...props}
-      render={<Button variant={variant} size={size} />}
+      render={render ?? <Button variant={variant} size={size} />}
     />
   );
 }
@@ -87,6 +87,8 @@ export type DialogPopupProps = WithClass<
   initialFocus?: FocusTarget;
   /** What takes focus on close. Default: the trigger. */
   finalFocus?: FocusTarget;
+  /** The wash behind the dialog. light is for a dialog over a scene that should stay readable. Default: the page-colour scrim. */
+  scrim?: "default" | "light";
 };
 
 /**
@@ -99,6 +101,7 @@ function Popup({
   className,
   initialFocus,
   finalFocus,
+  scrim,
   ...props
 }: DialogPopupProps) {
   const inherited = useContext(MountContext);
@@ -110,7 +113,10 @@ function Popup({
     (typeof document === "undefined" ? null : document.body);
   const parts = (
     <MountContext.Provider value={target}>
-      <DialogBackdrop className="orr-dialog__backdrop" />
+      <DialogBackdrop
+        className="orr-dialog__backdrop"
+        data-scrim={scrim === "light" ? "light" : undefined}
+      />
       <DialogContent
         {...props}
         initialFocus={focusTarget(initialFocus)}
@@ -144,17 +150,22 @@ function Description({
   );
 }
 
-/** Closes the dialog. Renders a kit Button; pass `render` to use another element. */
+/** Closes the dialog. Renders a kit Button; `loading` is the Button's. Pass `render` to use another element. */
 function Close({
   variant,
   size,
+  loading,
   render,
   ...props
-}: WithClass<ComponentProps<typeof DialogClose>> & ButtonLook) {
+}: WithClass<ComponentProps<typeof DialogClose>> &
+  ButtonLook &
+  Pick<ButtonProps, "loading">) {
   return (
     <DialogClose
       {...props}
-      render={render ?? <Button variant={variant} size={size} />}
+      render={
+        render ?? <Button variant={variant} size={size} loading={loading} />
+      }
     />
   );
 }

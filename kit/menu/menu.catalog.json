@@ -22,6 +22,16 @@
                 "x-from": "ui-sdk",
                 "description": "Controls the open state; pair it with onOpenChange."
               },
+              "controller": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "From createMenuController. It opens or closes the menu from outside, such as a hotkey."
+              },
+              "onOpenChange": {
+                "x-type": "function",
+                "x-from": "ui-sdk",
+                "description": "Called with the next open state whenever the menu asks to open or close."
+              },
               "modal": {
                 "anyOf": [
                   {
@@ -296,6 +306,11 @@
             },
             "required": []
           }
+        },
+        "createController": {
+          "description": "Not a component: Menu.createController() makes a controller that opens the menu from outside, such as a hotkey.",
+          "className": false,
+          "props": { "type": "object", "properties": {}, "required": [] }
         },
         "SubPopup": {
           "description": "The submenu's popup, beside its SubTrigger; it stays inside its parent popup.",
