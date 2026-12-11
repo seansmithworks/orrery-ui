@@ -1,0 +1,26 @@
+/* Panel. A thin surface: brand fill role, hairline, panel radius, compact padding. No shadow, no states,
+   no motion. Padding is spacing tokens only. Overflow stays visible so a child's focus ring is never clipped. */
+
+@layer orrery.kit {
+  .orr-panel {
+    --orr-panel-fill: var(--page);
+    --orr-panel-padding: var(--space-8) var(--space-12);
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--orr-panel-padding);
+    border: var(--line-width) solid var(--line);
+    border-radius: var(--radius-panel);
+    background-color: var(--orr-panel-fill);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    overflow-wrap: anywhere;
+  }
+  .orr-panel[data-variant="floating"] {
+    --orr-panel-fill: var(--floating);
+  }
+  .orr-panel[data-density="compact"] {
+    --orr-panel-padding: var(--space-4) var(--space-8);
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "example": "Panel.example.tsx",
+  "components": {
+    "Panel": {
+      "description": "A thin surface for overlays, HUD strips and status bars: brand fill, hairline border, compact padding; no role and no state.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": ["default"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "variant": {
+            "type": "string",
+            "enum": ["page", "floating"],
+            "default": "page",
+            "description": "page: the page fill, for a strip on the page. floating: the floating fill, for a strip over a scene or content."
+          },
+          "density": {
+            "type": "string",
+            "enum": ["regular", "compact"],
+            "default": "regular",
+            "description": "regular or compact padding; compact suits a one-line strip or a toolbar."
+          },
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<aside />} or render={<header />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A status bar, HUD strip or overlay readout that is lighter than a Card.",
+        "A toolbar or a row of controls that needs a surface behind it.",
+        "Over a scene or content, set variant=\"floating\"; on the page, leave the default."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The content is a titled group with header, body and footer.",
+          "instead": "Card"
+        },
+        {
+          "text": "The surface opens above the page and takes focus.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "A panel has no role; render it as aside, section or header and give it an aria-label when it is a landmark.",
+        "Do not make the surface clickable; put a Button or a link inside it."
+      ]
+    }
+  }
+}
