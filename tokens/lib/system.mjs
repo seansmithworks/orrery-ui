@@ -52,7 +52,7 @@ export function reducedMotionGate(doc, where) {
   return bad;
 }
 
-// ---- Neutral. DESIGN.md, Foundations, Colour: brand orrery is neutral, hue enters only through a brand file.
+// ---- Neutral. DESIGN.md, Foundations, Color: brand orrery is neutral, hue enters only through a brand file.
 // The roles a page is made of. Measured as OKLCH chroma; the most chromatic of them today (text-muted) is about 0.008.
 export const NEUTRAL_ROLES = ['page', 'layer-1', 'layer-2', 'text', 'text-muted'];
 export const NEUTRAL_CHROMA = 0.01;

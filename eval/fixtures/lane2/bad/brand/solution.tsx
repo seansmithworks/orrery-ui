@@ -1,4 +1,4 @@
-// Bad fixture for the brand scorer (bare condition): hard-coded colours, so the page looks the same in every brand.
+// Bad fixture for the brand scorer (bare condition): hard-coded colors, so the page looks the same in every brand.
 export default function HardCoded() {
   return (
     <main

@@ -4,16 +4,16 @@
    One rule per state.
 
    Every chip renders cx("orr-chip", "orr-control", className), its own class first (Chip.tsx), so it reads the
-   selected colours from control.css: selected is the "on" fill Checkbox and Switch use.
+   selected colors from control.css: selected is the "on" fill Checkbox and Switch use.
 
    Layout rule: a chip draws at --space-32, as Button size s does, and keeps a 44px hit area by reaching 6px past
    its box on each axis. Its remove button draws at --space-24 inside the chip and reaches 10px past its own box.
-   Chips in a row need a gap of at least --space-12 from any neighbour, as size s buttons do, so each owns its
+   Chips in a row need a gap of at least --space-12 from any neighbor, as size s buttons do, so each owns its
    whole 44px area. */
 
 @layer orrery.kit {
   .orr-chip {
-    /* The fill, tinted toward the text colour on hover and press, as Button's is. */
+    /* The fill, tinted toward the text color on hover and press, as Button's is. */
     --orr-fill: var(--layer-1);
     --orr-mix: 0%;
     position: relative;
@@ -57,7 +57,7 @@
     inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
   }
 
-  /* selected: the "on" fill, with the mark colour for the text */
+  /* selected: the "on" fill, with the mark color for the text */
   .orr-chip[data-pressed] {
     --orr-fill: var(--orr-selected-fill);
     border-color: var(--orr-selected-fill);
@@ -126,14 +126,14 @@
     outline-offset: var(--ring-width);
   }
 
-  /* disabled: the chip steps back to the first layer under the muted text colour */
+  /* disabled: the chip steps back to the first layer under the muted text color */
   .orr-chip[data-disabled] {
     --orr-fill: var(--layer-1);
     border-color: var(--line);
     color: var(--text-muted);
     cursor: not-allowed;
   }
-  /* disabled and selected: the muted text colour fills the chip, so it still reads as selected */
+  /* disabled and selected: the muted text color fills the chip, so it still reads as selected */
   .orr-chip[data-disabled][data-pressed] {
     --orr-fill: var(--text-muted);
     border-color: var(--text-muted);

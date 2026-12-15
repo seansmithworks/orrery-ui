@@ -26,7 +26,7 @@
 }
 
 /* .media-page carries the tokens too so the whisper (a sibling of the
- * Iris.Root) derives its colour from them. */
+ * Iris.Root) derives its color from them. */
 .media-page,
 .media-theme {
   --orrery-iris-surface: #f5f6fa;

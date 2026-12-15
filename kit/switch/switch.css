@@ -4,7 +4,7 @@
    One rule per state.
 
    The track renders cx("orr-switch", "orr-control", className), its own class first (Switch.tsx). The selected
-   colours and the control-plus-label row it makes inside Field live in control.css, shared with Checkbox.
+   colors and the control-plus-label row it makes inside Field live in control.css, shared with Checkbox.
    On: the selected fill under the selected mark. Off: the field fill under a --field-border border, with a --text-muted
    thumb, as an unticked Checkbox. The track draws --space-20 high and keeps a --hit-target-min hit area by
    reaching past its box on each side, as Button size s does. */
@@ -65,7 +65,7 @@
     translate: var(--orr-switch-travel) 0;
   }
 
-  /* hover (only where the pointer can hover, so touch never sticks): off firms to the text colour, on tints the
+  /* hover (only where the pointer can hover, so touch never sticks): off firms to the text color, on tints the
      track toward the thumb by the kit's hover share */
   @media (hover: hover) {
     .orr-switch:not([data-disabled]):hover {
@@ -109,7 +109,7 @@
     background-color: var(--layer-1);
     cursor: not-allowed;
   }
-  /* disabled and on: the muted text colour fills the track, so the thumb still reads */
+  /* disabled and on: the muted text color fills the track, so the thumb still reads */
   .orr-switch[data-disabled][data-checked] {
     border-color: var(--text-muted);
     background-color: var(--text-muted);

@@ -407,7 +407,7 @@ version, with a loading skeleton and an "Open" link inside the card.
 - **Placement.** The card opens above the hovered line if the whole card
   fits there. If not, it opens on whichever side has more room (above wins a
   tie) and shrinks to fit. The unread lines below stay hoverable. It sits
-  8px from the line, is centred on the pointer, and is clamped 16px inside
+  8px from the line, is centered on the pointer, and is clamped 16px inside
   the viewport. A link that wraps is several line boxes: the card pins to the
   one under the pointer, and a close lands on that line.
 - **240px minimum.** The card shrinks to the room on its side of the link,
@@ -490,8 +490,8 @@ size or layout.
 The trigger surface also shows a soft radial highlight that follows the mouse
 on hover (`--orrery-iris-trigger-highlight-color`, `-size`). On press the
 highlight tightens and the surface darkens by `--orrery-iris-trigger-press-tint`.
-For touch, keyboard and reduced motion the highlight is centred and only fades.
-The default colour is 7% of `--orrery-iris-text`, so a light palette gets a
+For touch, keyboard and reduced motion the highlight is centered and only fades.
+The default color is 7% of `--orrery-iris-text`, so a light palette gets a
 faint tint and a dark palette a faint glow. Set
 `--orrery-iris-trigger-highlight-strength: 0` to turn the highlight and the
 press tint off. Both layers sit inside the trigger surface: they never paint
@@ -729,7 +729,7 @@ without it get the tuned `border-radius` fallback.
   accessible element. Keyboard focus on the link opens it after the intent
   delay, and blur closes it.
 
-### Modal behaviour
+### Modal behavior
 
 An open sheet is a real modal, not just a labelled dialog.
 
@@ -855,7 +855,7 @@ package ships none.
   body { padding-bottom: 160px; }
   ```
 
-- **Dark palettes need `--orrery-iris-accent`.** It is the focus-ring colour
+- **Dark palettes need `--orrery-iris-accent`.** It is the focus-ring color
   and defaults to `#1d1d1f`, which is invisible on a dark ground. See the dark
   recipe under Theming.
 - **Reduced motion.** `prefers-reduced-motion: reduce` (or the `reduceMotion`
@@ -899,7 +899,7 @@ npm run audit:vars     # cross-check CSS vars against writers and docs
 ```
 
 `npm run dev` also serves `/play.html`, a playground: pick a shape, recipe
-(list, grid, nav, media), props and colour tokens, then copy the JSX and CSS
+(list, grid, nav, media), props and color tokens, then copy the JSX and CSS
 that reproduce the specimen. Motion stays on the dialled defaults; tune it on
 `/tune.html`.
 

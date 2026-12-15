@@ -5,7 +5,7 @@ name: "Orrery Iris — Design System"
 
 # Design System: Orrery Iris
 
-Preset `refined-minimal`, with motion governed by §4 below instead of the preset's Motion section. This file holds judgement and names the tokens; it holds no values. Values live in code: the fallback on each `--orrery-iris-*` read in `src/styles.module.css` (listed for consumers in `README.md`'s theming table, which `npm run audit:vars` checks by name), the springs and timings in `src/motion.ts` (mirrored in `tokens/base/motion.tokens.json`), and the shared Orrery roles in the token source under `tokens/`. `npm run tokens:check` fails when this file names a variable, token path or export that does not exist, or states a literal colour, px or ms value outside the exceptions listed in `tokens/lib/designmd.mjs`.
+Preset `refined-minimal`, with motion governed by §4 below instead of the preset's Motion section. This file holds judgment and names the tokens; it holds no values. Values live in code: the fallback on each `--orrery-iris-*` read in `src/styles.module.css` (listed for consumers in `README.md`'s theming table, which `npm run audit:vars` checks by name), the springs and timings in `src/motion.ts` (mirrored in `tokens/base/motion.tokens.json`), and the shared Orrery roles in the token source under `tokens/`. `npm run tokens:check` fails when this file names a variable, token path or export that does not exist, or states a literal color, px or ms value outside the exceptions listed in `tokens/lib/designmd.mjs`.
 
 ## Foundations
 
@@ -24,9 +24,9 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 - Two families, `--font-sans` and `--font-mono`: the system faces in brand Orrery. No serif and no web font unless a brand sets one. Mono is for data and labels only. Rule: `font-family-token`.
 - Numbers that line up (tables, stats, times) use tabular numerals. Rule: `tabular-numerals`.
 
-**Colour**
+**Color**
 - Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating. Brands change values, never roles. Rule: `color-roles-only`.
-- Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text colour, not orange or blue. Hue enters only through a brand file. Rule: `brand-orrery-neutral`.
+- Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through a brand file. Rule: `brand-orrery-neutral`.
 - The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, with floating equal to field, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
 - No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
 
@@ -42,7 +42,7 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 
 A bare disc that becomes a sheet. Everything else on screen is quiet so the morph is the only event. Neutral by default, so the motion, not the palette, is what a viewer reads; Warm paper (the seansmithdesign.com origin) is an alternate palette a consumer opts into.
 
-- Near-monochrome. Iris's one accent, `--orrery-iris-accent`, marks only its focus rings: Iris has no primary button. Kit components spend the accent as Foundations → Colour says, on the focus ring and the primary button fill.
+- Near-monochrome. Iris's one accent, `--orrery-iris-accent`, marks only its focus rings: Iris has no primary button. Kit components spend the accent as Foundations → Color says, on the focus ring and the primary button fill.
 - Whitespace and a hairline border carry structure; the sheet's one shadow is the only substantial shadow on the page.
 - No gradients or decorative color inside the package. The demo's iridescent glow is a recording aid behind a toggle, never a default.
 
@@ -72,10 +72,10 @@ Consumers override with `--orrery-iris-*` custom properties. Never add a hex to 
 - **Sheet shadow:** `--orrery-iris-sheet-shadow` at its default on light; on the dark example palettes the same variable is set to a white glow (2026-10-07, the dark cell of `example/example.css`).
 - **Ring width is one token.** `--orrery-iris-surface-border-width` sets the trigger ring, and Shared's inset, its size fallback and its rounded-square radius all derive from it, so the Shared clip stays concentric with the ring at any width. Never hard-code the ring width anywhere else. The sheet's border does not follow it; its width is fixed in `src/styles.module.css`.
 - **Trigger hover and press:** at rest only, the trigger rises by `--orrery-iris-trigger-hover-lift` on mouse hover and scales to `--orrery-iris-trigger-press-scale` while pressed, on a short strong ease-out (the `transition` on the trigger surface in `src/styles.module.css`), with `<Iris.Shadow>` moving identically so the two never disagree (lift and press dialled 2026-10-07). Never while the sheet is mounted, never under reduced motion, and any open drops it instantly before the morph measures its start.
-- **Trigger highlight:** a soft radial spot inside the trigger surface follows the mouse on hover; on press it tightens (its scale is set in `src/styles.module.css`) and the surface takes a slight tint, `--orrery-iris-trigger-press-tint`, which the dark example palettes set to a white tint. Its colour is `--orrery-iris-trigger-highlight-color`, by default a fixed share of `--orrery-iris-text`, at `--orrery-iris-trigger-highlight-strength` and `--orrery-iris-trigger-highlight-size`; the dark example palettes set a white colour and a stronger strength, all dialled 2026-10-07. Touch, keyboard and reduced motion get it centred and static, fade only. It lives inside the surface, so it never changes a measured box, never paints on the sheet, and is gone before any open. `--orrery-iris-trigger-highlight-strength: 0` turns it off.
+- **Trigger highlight:** a soft radial spot inside the trigger surface follows the mouse on hover; on press it tightens (its scale is set in `src/styles.module.css`) and the surface takes a slight tint, `--orrery-iris-trigger-press-tint`, which the dark example palettes set to a white tint. Its color is `--orrery-iris-trigger-highlight-color`, by default a fixed share of `--orrery-iris-text`, at `--orrery-iris-trigger-highlight-strength` and `--orrery-iris-trigger-highlight-size`; the dark example palettes set a white color and a stronger strength, all dialled 2026-10-07. Touch, keyboard and reduced motion get it centered and static, fade only. It lives inside the surface, so it never changes a measured box, never paints on the sheet, and is gone before any open. `--orrery-iris-trigger-highlight-strength: 0` turns it off.
 - **Tap target:** every trigger has an invisible hit area of at least the tap-target minimum on each axis (set by the literal in the `.triggerButton::before` rule of `src/styles.module.css`, which is not `target.hit-target-min`; rectangle s/m, small discs). The visual and every measured box keep their size.
 - **Close button:** hit area at the `target.hit-target-min` floor (set as `min-width` and `min-height` on `.closeButton` in `src/styles.module.css`), transparent, circular focus ring.
-- **Media sheet:** `<Iris.Sheet aspectRatio>` contain-fits the media ratio; `<Iris.Media>` covers the surface, centred, clipped by the surface shape (Strawman (v0.2): centred crop, no focal point).
+- **Media sheet:** `<Iris.Sheet aspectRatio>` contain-fits the media ratio; `<Iris.Media>` covers the surface, centered, clipped by the surface shape (Strawman (v0.2): centered crop, no focal point).
 - **Rectangle trigger:** `shape="rectangle"` with `buttonSize` s/m/l sets height, inline padding and gap (the `data-orrery-iris-button-size` rules in `src/styles.module.css`); the s/m/l sizes are v0.2 strawmen awaiting dial. Width sizes to the label by default, or a fixed `buttonWidth`. Corners are a pill, `min(--orrery-iris-trigger-radius, height / 2)` (Strawman (v0.2), awaiting dial). Shared and Media are not supported inside it in v0.2.
 
 ## 4. Motion Principles

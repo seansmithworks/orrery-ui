@@ -240,7 +240,7 @@ for (const id of PANELS) {
       expect(await items.evaluateAll(small)).toEqual([]);
     });
 
-    test("the open popup stays in its cell, under the panel's brand, and is on top at its centre", async ({
+    test("the open popup stays in its cell, under the panel's brand, and is on top at its center", async ({
       page,
     }) => {
       // Whether the library portals into the cell's node or renders in place in the top layer.
@@ -284,7 +284,7 @@ for (const id of PANELS) {
       await settledOpen(list);
       await page.keyboard.press("ArrowDown");
       await expect(highlighted(list)).toHaveText("Vesta");
-      const colours = await list.evaluate((l) => {
+      const colors = await list.evaluate((l) => {
         const popup = l.closest(".orr-select__popup")!;
         const item = l.querySelector("[data-highlighted]")!;
         const check = l.querySelector(
@@ -303,10 +303,10 @@ for (const id of PANELS) {
           text,
         };
       });
-      const fill = contrastInPage([colours.highlightFill, colours.popupFill]);
+      const fill = contrastInPage([colors.highlightFill, colors.popupFill]);
       const label = contrastInPage([
-        colours.highlightText,
-        colours.highlightFill,
+        colors.highlightText,
+        colors.highlightFill,
       ]);
       test.info().annotations.push({
         type: "contrast",
@@ -318,7 +318,7 @@ for (const id of PANELS) {
       expect(fill).toBeGreaterThanOrEqual(3);
       expect(label).toBeGreaterThanOrEqual(4.5);
       // Selected but not highlighted: a --text check on the popup fill.
-      expect(colours.check).toBe(colours.text);
+      expect(colors.check).toBe(colors.text);
     });
 
     test("disabled item highlighted: popup fill, readable muted text, a visible inset ring; Enter neither selects nor closes", async ({

@@ -59,7 +59,7 @@ body {
 /* Dark mode: example.css's body[data-dark-mode="true"] already sets the page
  * ground, text and every --orrery-iris-* token (surface, border, shadows), so
  * the card, skeleton and Open pill follow with no values of their own. Only
- * the page's literal greys need a dark counterpart. */
+ * the page's literal grays need a dark counterpart. */
 body[data-dark-mode="true"] .lp-page .lp-note {
   color: var(--demo-text-muted);
 }

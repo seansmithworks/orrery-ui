@@ -54,13 +54,13 @@ export function build(cell, condition) {
   return { score: errors.length ? 0 : 1, pass: errors.length === 0, details: errors.slice(0, 8) };
 }
 
-// Hard-coded colours: anything that names a colour instead of a brand variable.
+// Hard-coded colors: anything that names a color instead of a brand variable.
 const NAMED = 'white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|navy|teal|maroon|olive|lime|aqua|fuchsia|crimson|gold|indigo|violet|tomato|coral|salmon|beige|ivory|khaki|lavender|whitesmoke|gainsboro|lightgray|lightgrey|darkgray|darkgrey|dimgray|dimgrey|slategray|slategrey';
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 const RULES = [
-  ['hex colour', /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g],
-  ['colour function with literal channels', /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]/g],
-  ['Tailwind palette colour', new RegExp(`\\b[a-z]+-(?:${PALETTE})-\\d{2,3}\\b`, 'g')],
+  ['hex color', /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g],
+  ['color function with literal channels', /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]/g],
+  ['Tailwind palette color', new RegExp(`\\b[a-z]+-(?:${PALETTE})-\\d{2,3}\\b`, 'g')],
 ];
 const NAMED_RE = new RegExp(`(?<![\\w-])(?:[a-z]+-)?(?:${NAMED})(?![\\w-])`, 'g');
 const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -70,14 +70,14 @@ function scanText(text, file, isCss) {
   const lines = stripComments(text).split('\n');
   lines.forEach((l, i) => {
     for (const [name, re] of RULES) for (const m of l.matchAll(re)) out.push(`${file}:${i + 1} ${name}: ${m[0]}`);
-    // Named colours: in CSS, in a declaration value; in TS/TSX, inside a string literal (a style value or a class).
+    // Named colors: in CSS, in a declaration value; in TS/TSX, inside a string literal (a style value or a class).
     const zones = isCss ? [...l.matchAll(/:\s*([^;{}]+)/g)].map((m) => m[1]) : [...l.matchAll(/(["'`])((?:(?!\1).)*)\1/g)].map((m) => m[2]);
-    for (const z of zones) for (const m of z.matchAll(NAMED_RE)) out.push(`${file}:${i + 1} named colour: ${m[0]}`);
+    for (const z of zones) for (const m of z.matchAll(NAMED_RE)) out.push(`${file}:${i + 1} named color: ${m[0]}`);
   });
   return out;
 }
 
-/** Literal colour scan over the agent's own files (for an edited fixture file, only the lines the agent added). */
+/** Literal color scan over the agent's own files (for an edited fixture file, only the lines the agent added). */
 export function brandLiterals(cell, condition) {
   const findings = [];
   for (const f of cell.src.filter((x) => /\.(tsx?|css)$/.test(x))) {

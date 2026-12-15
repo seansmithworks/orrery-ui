@@ -155,7 +155,7 @@ for (const id of PANELS) {
       expect(p.top - t.bottom).toBeCloseTo(4, 0);
     });
 
-    test("the open panel stays in its cell, under the panel's brand, and is on top at its centre", async ({
+    test("the open panel stays in its cell, under the panel's brand, and is on top at its center", async ({
       page,
     }) => {
       const { trigger, popup } = live(page, id);

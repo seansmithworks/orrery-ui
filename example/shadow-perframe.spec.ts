@@ -26,7 +26,7 @@ import { test, expect } from "@playwright/test";
  * `getBoundingClientRect` on the same surface element is also called by
  * Motion's OWN internal projection measurement (confirmed by stack trace:
  * `ProjectionNode.measure` / `measureViewportBox`), which is unrelated
- * engine behaviour, not the reported defect, and would otherwise produce
+ * engine behavior, not the reported defect, and would otherwise produce
  * false-positive bursts (observed: 6 calls within 20ms at mount, none of
  * them from Shadow.tsx).
  */

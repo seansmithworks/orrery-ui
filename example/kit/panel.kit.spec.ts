@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PANELS, openSpecimen, panel, violations } from "./kit-test";
 
 /**
- * Panel behaviour: element, passthrough, brand roles, density, once per panel.
+ * Panel behavior: element, passthrough, brand roles, density, once per panel.
  * The cells are in example/kit/specimens/panel.specimen.tsx.
  */
 

@@ -35,7 +35,7 @@ function Root({
   return (
     <Activation.Provider value={setActivateOnFocus}>
       {/* Component class first: the kit baseline keys each element by its first orr- class. orr-control carries the
-          selected colours (control.css), shared with Checkbox and Switch. */}
+          selected colors (control.css), shared with Checkbox and Switch. */}
       <SdkTabs
         {...props}
         activation={activateOnFocus ? "automatic" : "manual"}

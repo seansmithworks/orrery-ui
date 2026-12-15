@@ -290,8 +290,8 @@ const BASE_CSS = `.vs-button-icon {
   font-weight: 500;
 }
 
-/* The 44px close sits concentric with the sheet's corner (its centre on the
- * corner arc's centre), so it clears the curve like the content does. */
+/* The 44px close sits concentric with the sheet's corner (its center on the
+ * corner arc's center), so it clears the curve like the content does. */
 .vs-theme [data-orrery-iris-part="close"] {
   position: absolute;
   top: max(16px, calc(var(--orrery-iris-sheet-radius, 48px) - 22px));
@@ -316,7 +316,7 @@ const BASE_CSS = `.vs-button-icon {
 }
 
 /* A sheet that opens on its title (no Shared element above it) puts the
- * title on the close button's centre line, clear of the corner curve. 13px
+ * title on the close button's center line, clear of the corner curve. 13px
  * is half the h2's 26px line. */
 .vs-theme
   [data-orrery-iris-part="sheet"]:not(:has([data-orrery-iris-part="shared"]))

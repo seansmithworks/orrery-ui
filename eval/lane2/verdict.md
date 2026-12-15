@@ -12,7 +12,7 @@ The first orrery grid exposed three kit problems, fixed on `fix/kit-agent-ergono
 | after fixes | 1.00 (18/18) | 0.93 (16/18) | 0.99 (17/18) | 1.00 (18/18) | 0.96 (15/18) | 0.97 | 9.5 | 0.185 |
 
 - **The three targeted failures are gone or reduced.** Build 14 to 18 of 18: every agent's setter and ref now type-checks. Hit target 15 to 18 of 18: workspace-settings went from 0 to 3 of 3. Keyboard in crew-roster 1 to 2 of 3: one run copied the new example's pattern (override `finalFocus` only when Remove deletes the row); the other still pointed `finalFocus` at the search input on every close, so Escape did not return to the trigger.
-- **New misses, not from the fixed parts.** axe 2 runs and brand 3 runs (crew-roster 1, profile-settings 1, onboarding 3). The axe failures are colour contrast on the page heading in orrery dark and solar only; the brand failures are dark to solar changing 5 to 24% of the page. Inferred cause: those pages put their heading and text straight on the host page, which paints no background, so the dark brands draw light text on white. The first grid had one such brand miss.
+- **New misses, not from the fixed parts.** axe 2 runs and brand 3 runs (crew-roster 1, profile-settings 1, onboarding 3). The axe failures are color contrast on the page heading in orrery dark and solar only; the brand failures are dark to solar changing 5 to 24% of the page. Inferred cause: those pages put their heading and text straight on the host page, which paints no background, so the dark brands draw light text on white. The first grid had one such brand miss.
 - **Total: orrery 0.97 vs bare 0.98 and shadcn 0.94**, inside the noise for n = 3 per cell. The first-grid points below are kept as written; they describe the kit before the fixes.
 
 ### First grid (kit before the fixes)
@@ -37,7 +37,7 @@ The first orrery grid exposed three kit problems, fixed on `fix/kit-agent-ergono
 
 ## Harness notes
 
-1. **Prompt symmetry, corrected after review.** The first shadcn WORKSPACE.md described `brand.css` without the clause the other two conditions had ("colours, spacing, radii, type sizes, the minimum touch target"). All three now describe the brand variables with the same words. All 18 shadcn cells were rerun and rescored.
+1. **Prompt symmetry, corrected after review.** The first shadcn WORKSPACE.md described `brand.css` without the clause the other two conditions had ("colors, spacing, radii, type sizes, the minimum touch target"). All three now describe the brand variables with the same words. All 18 shadcn cells were rerun and rescored.
    - The first 18 runs are kept in `lane-2/superseded/shadcn-v1/`: total 0.75, hit target 0 of 18.
    - That one clause moved shadcn's hit target from 0 to 11 of 18 and its total from 0.75 to 0.94. Telling agents the touch-target variable exists matters more than the library.
 2. **The shadcn fixture is the same for agents and scoring.** Scoring copies `components/`, `lib/` and `app.css` from the current fixture. The fixture's destructive button and badge pair `bg-destructive` (the accent; the brands have no danger hue) with `text-primary-foreground`, not stock `text-white`, which fails contrast wherever the accent is light. The rerun agents saw exactly this version.

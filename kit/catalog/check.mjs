@@ -25,7 +25,7 @@ export const LIMITS = { description: 140, propDescription: 140, item: 120, items
 const JSON_TYPES = ['string', 'boolean', 'number'];
 // Values JSON cannot carry. object: a DOM node, a ref, or another object that is not a React element.
 const X_TYPES = ['node', 'element', 'function', 'object'];
-// The behaviour library a passthrough prop can come from (x-from).
+// The behavior library a passthrough prop can come from (x-from).
 const X_FROM = ['ui-sdk'];
 const ENTRY_KEYS = ['description', 'props', 'extends', 'passthrough', 'slots', 'parts', 'requiredParts', 'useWhen', 'avoidWhen', 'a11y', 'className'];
 const PART_KEYS = [...ENTRY_KEYS.filter((k) => !['parts', 'requiredParts'].includes(k)), 'inside'];

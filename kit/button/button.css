@@ -4,7 +4,7 @@
    One rule per state.
 
    Layout rule: drawn size s (32px) keeps a 44px hit area by reaching 6px past its box on
-   each side. Size s buttons need a gap of at least --space-12 (44 - 32) from any neighbour,
+   each side. Size s buttons need a gap of at least --space-12 (44 - 32) from any neighbor,
    so every button owns its whole 44px area. Under that, the reaches overlap in the gap; under
    6px, the later button's reach enters the earlier one's box and takes presses on its edge. */
 
@@ -23,7 +23,7 @@
     padding: 0 var(--space-16);
     border: var(--line-width) solid transparent;
     border-radius: var(--radius-control);
-    /* Hover and press tint the fill with the label colour, so one rule works on every variant. */
+    /* Hover and press tint the fill with the label color, so one rule works on every variant. */
     background-color: color-mix(
       in srgb,
       var(--orr-fill),

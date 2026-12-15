@@ -2,7 +2,7 @@ import { Field, Radio } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "Radio";
-export const note = "strawman, selected colour pending";
+export const note = "strawman, selected color pending";
 // The ring's size is declared in radio.css (--space-16); its option row holds text, so it is not locked.
 export const fixedSize = { width: ".orr-radio", height: ".orr-radio" };
 

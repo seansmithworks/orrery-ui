@@ -62,7 +62,7 @@ const STATES: ChipState[] = [
   },
 ];
 
-/** A live row: removing a chip drops it, and focus moves to the next one. The behaviour suite drives it. */
+/** A live row: removing a chip drops it, and focus moves to the next one. The behavior suite drives it. */
 function LiveRow() {
   const [terms, setTerms] = useState(["Mercury", "Venus", "Earth"]);
   return (

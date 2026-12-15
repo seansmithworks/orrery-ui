@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 /**
  * world.spec.ts: smoke test for Orbit 7 (world.html), the three.js game whose interface is the
  * Orrery kit. It loads without console errors, the start dialog opens and closes by keyboard,
- * Escape reaches the pause menu, settings honour reduced motion, and a scripted run reaches the
+ * Escape reaches the pause menu, settings honor reduced motion, and a scripted run reaches the
  * win state. The scripted run uses the page's ?debug hook (window.__orbit7.goTo), which stands
  * the player on each glimmer so the game's own pickup check runs; no game state is set directly.
  */

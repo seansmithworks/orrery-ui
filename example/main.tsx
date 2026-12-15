@@ -179,7 +179,7 @@ function SlidersIcon() {
 }
 
 // Palette presets for the "palette" select below — chosen for how they read
-// on video, not for a rebuild of the glow. Selecting one pushes colours +
+// on video, not for a rebuild of the glow. Selecting one pushes colors +
 // saturation + spin onto the existing dials; the strength select
 // (Light/Medium/Bold) then supplies opacity/length/blur for that palette.
 // Every slider stays live and tweakable after either choice. One ordered
@@ -204,7 +204,7 @@ type IriPreset = {
 const IRI_PALETTE_LIST: Array<{ name: string; preset: IriPreset }> = [
   // Texture over hue shift: near-neutral stops with small value/temperature
   // steps, a bit more opacity/blur so the moving light reads as texture
-  // rather than a colour wheel, and a slower spin.
+  // rather than a color wheel, and a slower spin.
   {
     name: "Mono",
     preset: {
@@ -225,7 +225,7 @@ const IRI_PALETTE_LIST: Array<{ name: string; preset: IriPreset }> = [
       },
     },
   },
-  // Nissan R34 GT-R V-Spec "Midnight Purple III" (LV4) colour-flop pearl:
+  // Nissan R34 GT-R V-Spec "Midnight Purple III" (LV4) color-flop pearl:
   // deep violet through plum, a teal-green flop, a bronze/copper glint, and
   // a magenta highlight. Slow spin so the flop reads as a paint shift.
   {
@@ -492,7 +492,7 @@ function App() {
   const dials = iriController.values;
   // Applies a palette's preset values onto the live dials the moment the
   // "palette" select changes, so every slider updates but stays tweakable
-  // afterward — colours, saturation and spin here; opacity/length/blur come
+  // afterward — colors, saturation and spin here; opacity/length/blur come
   // from the currently-selected glow strength (see the strength effect
   // below), same as today's palette apply pushes them all via setValue.
   // Guarded by a ref (not state) so it never re-fires just because a slider
@@ -520,12 +520,12 @@ function App() {
     // dialkit hydrates `dials.palette` from its own persisted storage after
     // mount, which looks identical to a user picking a new palette. Doing
     // it here clobbered a just-loaded `spinSpeed` on reload. The "Glow
-    // colour" select's onChange below (a real user/test interaction only)
+    // color" select's onChange below (a real user/test interaction only)
     // does the re-point instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dials.palette]);
   // Applies the newly-chosen strength's opacity/length/blur for the
-  // currently-selected palette, leaving colours/saturation/spin untouched
+  // currently-selected palette, leaving colors/saturation/spin untouched
   // (those are the palette effect's job) so switching strength never
   // silently resets a manually-chosen spin speed.
   useEffect(() => {
@@ -802,7 +802,7 @@ function App() {
             <Iris.Item>
               <div className="settings-row">
                 <label className="settings-label" htmlFor="setting-palette">
-                  Glow colour
+                  Glow color
                 </label>
                 <select
                   id="setting-palette"

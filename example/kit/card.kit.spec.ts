@@ -9,7 +9,7 @@ import {
 } from "./kit-test";
 
 /**
- * Card behaviour: element, passthrough, focus ring, roles and contrast, once per panel.
+ * Card behavior: element, passthrough, focus ring, roles and contrast, once per panel.
  * The cells are in example/kit/specimens/card.specimen.tsx.
  */
 
@@ -18,8 +18,8 @@ test.beforeEach(({ page }) => openSpecimen(page));
 const cell = (page: Page, id: string, name: string) =>
   panel(page, id).locator(`[data-block="Card"] [data-cell="${name}"]`);
 
-/** Computed colours of a cell's card, composited: text over fill over page, border over fill over page. */
-async function colours(page: Page, id: string, name: string) {
+/** Computed colors of a cell's card, composited: text over fill over page, border over fill over page. */
+async function colors(page: Page, id: string, name: string) {
   return page.evaluate(
     ({ id, name }) => {
       type RGBA = [number, number, number, number];
@@ -34,7 +34,7 @@ async function colours(page: Page, id: string, name: string) {
           const [r, g, b, a = "1"] = c[1].split(/[\s/]+/).filter(Boolean);
           return [+r * 255, +g * 255, +b * 255, +a];
         }
-        throw new Error(`unparsed colour: ${s}`);
+        throw new Error(`unparsed color: ${s}`);
       };
       const over = (top: RGBA, under: RGBA): RGBA => {
         const a = top[3] + under[3] * (1 - top[3]);
@@ -163,7 +163,7 @@ for (const id of PANELS) {
       page,
     }, info) => {
       for (const name of ["rest", "button", "field", "parts", "overflow"]) {
-        const c = await colours(page, id, name);
+        const c = await colors(page, id, name);
         const text = ratio(c.text, c.fill);
         const edge = ratio(c.border, c.page);
         const fillEdge = ratio(c.fill, c.page);

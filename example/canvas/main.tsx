@@ -553,7 +553,7 @@ function Canvas() {
             aria-checked={autoplay}
             className="cv-autoplay"
             onClick={() => setAutoplay(!autoplay)}
-            title="Motion and behaviour tiles play themselves"
+            title="Motion and behavior tiles play themselves"
           >
             Autoplay
           </button>

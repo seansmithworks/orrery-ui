@@ -17,7 +17,7 @@ body("literal-hex", '<p class="body">Unused rule below carries the literal.</p>'
      '<style>/* page-local */ .pl { color: #1d1d1f; }</style>')
 body("token-hue", '<div style="height: 8px; border: 2px solid hsl(210 80% 45%)"></div>')
 body("second-shadow", '<div class="os-sheet" style="box-shadow: var(--shadow-lift)"><p class="body">A second raised sheet.</p></div>')
-body("muted-on-layer2", '<p class="body-sm" style="background: var(--layer-2); color: var(--text-muted); padding: var(--space-12)">Muted text on a grey fill.</p>')
+body("muted-on-layer2", '<p class="body-sm" style="background: var(--layer-2); color: var(--text-muted); padding: var(--space-12)">Muted text on a gray fill.</p>')
 body("low-contrast", '<p class="body" style="color: var(--line-dashed)">Faint sentence.</p>')
 body("overflow", '<div style="width: 600px; height: 20px"></div>')
 body("popup-offscreen", '<details><summary class="label">Menu</summary><div role="menu" class="body" style="position: absolute; left: -200px; top: 120px; width: 160px">Off-screen menu</div></details>')

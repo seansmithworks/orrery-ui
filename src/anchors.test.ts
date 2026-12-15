@@ -500,15 +500,15 @@ describe("nearestAnchor - trigger extent (P3)", () => {
     expect(nearestAnchor(50, 450, 1440, 900, 0, 0)).toBe("bottom-left");
   });
 
-  it("(u2) a 240x44 trigger centred at (136, 806) on 390x844 snaps to bottom-left", () => {
+  it("(u2) a 240x44 trigger centered at (136, 806) on 390x844 snaps to bottom-left", () => {
     expect(nearestAnchor(136, 806, 390, 844, 240, 44)).toBe("bottom-left");
   });
 
-  it("(u3) a 240x44 trigger centred at (254, 806) on 390x844 snaps to bottom-right", () => {
+  it("(u3) a 240x44 trigger centered at (254, 806) on 390x844 snaps to bottom-right", () => {
     expect(nearestAnchor(254, 806, 390, 844, 240, 44)).toBe("bottom-right");
   });
 
-  it("(u4) a 240x44 trigger centred at (195, 806) on 390x844 snaps to bottom-center", () => {
+  it("(u4) a 240x44 trigger centered at (195, 806) on 390x844 snaps to bottom-center", () => {
     expect(nearestAnchor(195, 806, 390, 844, 240, 44)).toBe("bottom-center");
   });
 
@@ -524,7 +524,7 @@ describe("nearestAnchor - trigger extent (P3)", () => {
     expect(nearestAnchor(220, cy, vpW, vpH, w, h)).toBe("bottom-right");
   });
 
-  it("(u6) centre-column rows are thirds of vpH minus height", () => {
+  it("(u6) center-column rows are thirds of vpH minus height", () => {
     const cx = 195;
     const w = 240;
     const h = 44;
@@ -546,7 +546,7 @@ describe("nearestAnchor - trigger extent (P3)", () => {
     expect(nearestAnchor(cx, 422, vpW, vpH, w, h)).toBe("bottom-left");
   });
 
-  it("(u8) no room to travel sits in the centre column", () => {
+  it("(u8) no room to travel sits in the center column", () => {
     expect(nearestAnchor(195, 806, 390, 844, 390, 44)).toBe("bottom-center");
     expect(nearestAnchor(195, 806, 390, 844, 420, 44)).toBe("bottom-center");
   });
@@ -615,7 +615,7 @@ describe("previewPlacement", () => {
     expect(p.top).toBe(140 + PREVIEW_GAP_PX);
   });
 
-  it("centres on the pointer x", () => {
+  it("centers on the pointer x", () => {
     expect(at(600, 640).left).toBe(600 - 180);
   });
 

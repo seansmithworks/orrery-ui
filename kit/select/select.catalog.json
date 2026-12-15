@@ -124,7 +124,7 @@
           }
         },
         "Item": {
-          "description": "One option; its text is the label used for typeahead, and a check in the text colour marks the selected one.",
+          "description": "One option; its text is the label used for typeahead, and a check in the text color marks the selected one.",
           "inside": ["Popup", "Group"],
           "passthrough": "@ui-sdk/react/select#SelectItem",
           "slots": ["default"],

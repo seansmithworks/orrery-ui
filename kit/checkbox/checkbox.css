@@ -4,7 +4,7 @@
    One rule per state.
 
    The box renders cx("orr-checkbox", "orr-control", className), its own class first (Checkbox.tsx). The selected
-   colours and the control-plus-label row it makes inside Field live in control.css, shared with Switch. The box
+   colors and the control-plus-label row it makes inside Field live in control.css, shared with Switch. The box
    draws --space-16 and keeps a --hit-target-min hit area by reaching past its box on each side, as Button size s
    does. */
 
@@ -86,7 +86,7 @@
     background-color: var(--layer-1);
     cursor: not-allowed;
   }
-  /* disabled and selected: the muted text colour fills the box, so the mark still reads */
+  /* disabled and selected: the muted text color fills the box, so the mark still reads */
   .orr-checkbox[data-disabled]:is([data-checked], [data-indeterminate]) {
     border-color: var(--text-muted);
     background-color: var(--text-muted);

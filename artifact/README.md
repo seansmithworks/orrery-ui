@@ -1,6 +1,6 @@
 # Artifact house style
 
-A design system for Claude Artifact pages: a white page, flat grey layers, the
+A design system for Claude Artifact pages: a white page, flat gray layers, the
 answer first, no hue. Four layers: tokens, primitives, hard rules, and optional
 examples. `SKILL.md` is the agent entry point; `snapshot/README.md` is the
 primitives reference.

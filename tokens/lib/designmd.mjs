@@ -1,12 +1,12 @@
-// The DESIGN.md gate. DESIGN.md holds judgement and names tokens; code holds every value. This returns failure lines (none when it passes) for:
+// The DESIGN.md gate. DESIGN.md holds judgment and names tokens; code holds every value. This returns failure lines (none when it passes) for:
 //   1. a name DESIGN.md writes in code formatting that does not exist in the code it comes from, and
 //   2. a literal value written into DESIGN.md.
 // Names read (backticks only, inline or fenced):
 //   - `--custom-property`: declared or read in tokens/generated/css/*.css or src/styles.module.css, or written by a string in src/*.ts(x). A name ending in "-" is a prefix and is skipped.
 //   - `token.path`: a lowercase dotted path (color.accent, target.hit-target-min) in the token source under tokens/base and tokens/brands. A group counts, a file name (motion.ts) does not.
 //   - `SCREAMING_SNAKE`: a named export of src/ (DEFAULT_OPEN_SPRING).
-// Literals read, outside the "Values not yet in code" section: a hex colour, an rgb/hsl/oklch/oklab/lab/lch/hwb function, and a number with px or ms, negative included.
-// The one escape: <!-- allow-literal: reason --> on the same line excuses that line's px and ms numbers (never a colour). It is for a sentence that needs the number to read as a principle.
+// Literals read, outside the "Values not yet in code" section: a hex color, an rgb/hsl/oklch/oklab/lab/lch/hwb function, and a number with px or ms, negative included.
+// The one escape: <!-- allow-literal: reason --> on the same line excuses that line's px and ms numbers (never a color). It is for a sentence that needs the number to read as a principle.
 // A marker with no reason, or on a line with no px or ms number, is itself a failure, so a stale marker cannot sit there.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -92,7 +92,7 @@ export function designMdGate(text, { root = REPO, facts = designMdFacts(root), f
     }
     if (inSection) return;
     for (const lit of [...(line.match(HEX) ?? []), ...(line.match(COLOR_FN) ?? []).map((f) => `${f}...)`)]) {
-      bad.push(`${at}: literal colour ${lit}; DESIGN.md names tokens and holds no values. Name the variable that owns it, or list it under "${SECTION}".`);
+      bad.push(`${at}: literal color ${lit}; DESIGN.md names tokens and holds no values. Name the variable that owns it, or list it under "${SECTION}".`);
     }
     if (!marker) {
       for (const lit of units) bad.push(`${at}: literal ${lit.replace(/\s/g, '')}; DESIGN.md names tokens and holds no values. Name the variable or export that owns it, list it under "${SECTION}", or, if the sentence needs the number to read as a principle, add <!-- allow-literal: reason --> to the line.`);

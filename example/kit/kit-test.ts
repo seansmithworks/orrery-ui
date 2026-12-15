@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 /**
- * Shared helpers for the kit behaviour suites: example/kit.spec.ts and every
+ * Shared helpers for the kit behavior suites: example/kit.spec.ts and every
  * example/kit/<name>.kit.spec.ts. A suite on the specimen page starts with
  *
  *   test.beforeEach(({ page }) => openSpecimen(page));
@@ -97,7 +97,7 @@ export async function violations(page: Page, id: string) {
   }));
 }
 
-/** The focused element's ring: style, width and colour, against the panel's own tokens, and whether any clipping ancestor cuts it. */
+/** The focused element's ring: style, width and color, against the panel's own tokens, and whether any clipping ancestor cuts it. */
 export async function focusRing(page: Page, panelId: string) {
   return page.evaluate((id) => {
     const el = document.activeElement as HTMLElement;

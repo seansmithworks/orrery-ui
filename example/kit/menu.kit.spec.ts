@@ -280,7 +280,7 @@ for (const id of PANELS) {
       expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     });
 
-    test("the open popup stays in its cell, under the panel's brand, and is on top at its centre", async ({
+    test("the open popup stays in its cell, under the panel's brand, and is on top at its center", async ({
       page,
     }) => {
       const { cell: c, trigger, menu } = live(page, id);

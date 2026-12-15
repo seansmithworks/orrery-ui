@@ -2,7 +2,7 @@ import { Field, Switch } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "Switch";
-export const note = "strawman, selected colour pending";
+export const note = "strawman, selected color pending";
 // The track's size is declared in switch.css (an UN-DIALLED width, --space-20 high); its label row holds text, so
 // it is not locked.
 export const fixedSize = { width: ".orr-switch", height: ".orr-switch" };

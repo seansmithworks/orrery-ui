@@ -57,7 +57,7 @@
       ],
       "a11y": [
         "Write a label that names the action (Save changes), not Click here or OK.",
-        "Give size s buttons at least var(--space-12) between neighbours, so each keeps its whole 44px hit area.",
+        "Give size s buttons at least var(--space-12) between neighbors, so each keeps its whole 44px hit area.",
         "Keep the label while loading: it stays the accessible name."
       ]
     },
@@ -97,7 +97,7 @@
       "a11y": [
         "Give it an aria-label or aria-labelledby that names the action; the icon alone announces nothing.",
         "Mark the icon svg aria-hidden=\"true\" so it adds nothing to the name.",
-        "Give size s icon buttons at least var(--space-12) between neighbours, so each keeps its 44px hit area."
+        "Give size s icon buttons at least var(--space-12) between neighbors, so each keeps its 44px hit area."
       ]
     }
   }

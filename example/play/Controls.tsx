@@ -383,7 +383,7 @@ export function Controls({ state, setState, onAnchorCommand }: ControlsProps) {
       </section>
 
       <section>
-        <h3>Colour</h3>
+        <h3>Color</h3>
         <div data-play-row>
           <label htmlFor="play-palette">Palette</label>
           <select

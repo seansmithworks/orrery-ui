@@ -232,7 +232,7 @@ function ShadowControls(props: {
               onChange={(spread) => setLayer(i, { spread })}
             />
             <PaintControl
-              label="Colour"
+              label="Color"
               value={{ color: l.color, opacity: l.opacity }}
               disabled={!l.on}
               onChange={(p) => setLayer(i, p)}
@@ -582,7 +582,7 @@ export function Tuner() {
             onChange={(borderWidth) => setClosed({ borderWidth })}
           />
           <PaintControl
-            label="Colour"
+            label="Color"
             value={c.border}
             onChange={(border) => setClosed({ border })}
           />
@@ -608,7 +608,7 @@ export function Tuner() {
         </Group>
         <Group anchor="closed-highlight" title="Highlight">
           <PaintControl
-            label="Colour"
+            label="Color"
             value={c.highlight}
             onChange={(highlight) => setClosed({ highlight })}
           />
@@ -632,7 +632,7 @@ export function Tuner() {
         </Group>
         <Group anchor="closed-press-tint" title="Press tint">
           <PaintControl
-            label="Colour"
+            label="Color"
             value={c.pressTint}
             onChange={(pressTint) => setClosed({ pressTint })}
           />

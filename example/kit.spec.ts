@@ -229,7 +229,7 @@ for (const id of PANELS) {
         .getByRole("dialog", { name: "Rename orbit" })
         .and(page.locator(LIVE_POPUP));
       await expect(dialog).toBeVisible();
-      // Nothing on the page paints over the open popup: every corner and the centre hit it.
+      // Nothing on the page paints over the open popup: every corner and the center hit it.
       const covered = await dialog.evaluate((d) => {
         const r = d.getBoundingClientRect();
         const points = [
@@ -274,7 +274,7 @@ for (const id of PANELS) {
       expectRing(await focusRing(page, id));
     });
 
-    test("hit area: every Button and IconButton answers a press 22px from its centre; inputs are 44px tall", async ({
+    test("hit area: every Button and IconButton answers a press 22px from its center; inputs are 44px tall", async ({
       page,
     }) => {
       // The panel and its held-open frames, each hit-tested in its own document.
@@ -293,7 +293,7 @@ for (const id of PANELS) {
                 const r = el.getBoundingClientRect();
                 const cx = r.left + r.width / 2;
                 const cy = r.top + r.height / 2;
-                const half = 21.5; // a 43px box around the centre: inside a 44px hit area
+                const half = 21.5; // a 43px box around the center: inside a 44px hit area
                 for (const [x, y] of [
                   [cx, cy - half],
                   [cx, cy + half],
@@ -324,7 +324,7 @@ for (const id of PANELS) {
       expect(heights.every((h) => h >= 44)).toBe(true);
     });
 
-    test("hit area, dense row: at the documented gap each size-s button's centre and edges press that button, not a neighbour", async ({
+    test("hit area, dense row: at the documented gap each size-s button's center and edges press that button, not a neighbor", async ({
       page,
     }) => {
       const row = panel(page, id).locator(".spec-dense");
@@ -334,7 +334,7 @@ for (const id of PANELS) {
 }
 
 /**
- * Presses 1px inside each edge, and the centre, of every button in a row (elementFromPoint, the
+ * Presses 1px inside each edge, and the center, of every button in a row (elementFromPoint, the
  * same hit test a pointer uses) and lists every point that lands on another button.
  */
 function denseRowThefts(row: Locator) {
@@ -347,12 +347,12 @@ function denseRowThefts(row: Locator) {
       const cy = b.top + b.height / 2;
       const cx = b.left + b.width / 2;
       const points: Array<[string, number, number]> = [
-        ["centre", cx, cy],
+        ["center", cx, cy],
         ["left edge", b.left + 1, cy],
         ["right edge", b.right - 1, cy],
         ["top edge", cx, b.top + 1],
         ["bottom edge", cx, b.bottom - 1],
-        // 21px out from the centre on each side: inside its own 44px area, 1px short of where it meets a neighbour's at --space-12.
+        // 21px out from the center on each side: inside its own 44px area, 1px short of where it meets a neighbor's at --space-12.
         ["reach left", cx - 21, cy],
         ["reach right", cx + 21, cy],
         ["reach up", cx, cy - 21],
@@ -370,7 +370,7 @@ function denseRowThefts(row: Locator) {
   });
 }
 
-test("hit area, dense row red-proof: under the documented gap (--space-4) a neighbour takes presses", async ({
+test("hit area, dense row red-proof: under the documented gap (--space-4) a neighbor takes presses", async ({
   page,
 }) => {
   const row = panel(page, "orrery-light").locator(".spec-dense");
@@ -487,7 +487,7 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     await page.goto("/fixtures/kit-dialog.html");
   });
 
-  test("escape: with no container, an open dialog leaves the app's stacking (outside the app root, or in the top layer) and is on top at its centre", async ({
+  test("escape: with no container, an open dialog leaves the app's stacking (outside the app root, or in the top layer) and is on top at its center", async ({
     page,
   }) => {
     // Checked here, on Dialog.Popup's default, which is what an app gets. Either way of leaving the
@@ -524,7 +524,7 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     const inner = page.getByRole("dialog", { name: "Delete orbit?" });
     await expect(inner).toBeVisible();
     await expect(inner).toHaveAttribute("data-nested", "");
-    // Above: the inner popup's centre hits the inner popup, not the outer one.
+    // Above: the inner popup's center hits the inner popup, not the outer one.
     expect(
       await inner.evaluate((d) => {
         const r = d.getBoundingClientRect();

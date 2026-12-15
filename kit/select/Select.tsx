@@ -78,7 +78,7 @@ const DisabledContext = createContext(false);
 
 // The values of the disabled items, which each Item registers. The kit owns an item's disabled
 // state, not UI SDK: UI SDK's select skips a disabled item with the arrow keys and the pointer
-// (skipDisabled is fixed on), and the kit keeps Base UI's behaviour, where the highlight reaches
+// (skipDisabled is fixed on), and the kit keeps Base UI's behavior, where the highlight reaches
 // it and no press, key or typeahead ever chooses it.
 const DisabledItemsContext = createContext<Set<string> | null>(null);
 

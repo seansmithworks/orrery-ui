@@ -28,7 +28,7 @@
   .orr-field__description {
     color: var(--text-muted);
   }
-  /* No status hue in this system: an error is said in words, in full text colour. */
+  /* No status hue in this system: an error is said in words, in full text color. */
   .orr-field__error {
     color: var(--text);
     font-weight: var(--kit-weight-label);
@@ -80,7 +80,7 @@
     box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
   }
 
-  /* read-only: the value stays full text colour on a layer */
+  /* read-only: the value stays full text color on a layer */
   .orr-input[readonly] {
     background-color: var(--layer-1);
     border-color: var(--line);

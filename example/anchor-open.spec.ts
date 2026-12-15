@@ -18,8 +18,8 @@ const SHEET = `${ROOT}[data-orrery-iris-part="sheet"]`;
 type Point = { x: number; y: number };
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Centre of the trigger seated at `anchor` (1280x800, 128px trigger). */
-async function seatCentre(page: Page, anchor: AnchorId): Promise<Point> {
+/** Center of the trigger seated at `anchor` (1280x800, 128px trigger). */
+async function seatCenter(page: Page, anchor: AnchorId): Promise<Point> {
   return page.evaluate(
     ({ sel, l, t }) => {
       const b = document.querySelector(sel)!.getBoundingClientRect();
@@ -33,7 +33,7 @@ async function seatCentre(page: Page, anchor: AnchorId): Promise<Point> {
   );
 }
 
-async function centre(page: Page, sel: string): Promise<Point> {
+async function center(page: Page, sel: string): Promise<Point> {
   return page.evaluate((s) => {
     const b = document.querySelector(s)!.getBoundingClientRect();
     return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
@@ -52,8 +52,8 @@ test("setAnchor while open: seats without a spring, sheet holds, close lands on 
   await page.waitForSelector(`${SHEET}[data-orrery-iris-settled]`);
   await page.waitForTimeout(300);
   const sheetBefore = (await page.locator(SHEET).boundingBox())!;
-  const from = await seatCentre(page, "bottom-center");
-  const to = await seatCentre(page, "top-right");
+  const from = await seatCenter(page, "bottom-center");
+  const to = await seatCenter(page, "top-right");
 
   // Sample the hidden trigger's wrapper every frame through the move.
   await page.evaluate((sel) => {
@@ -98,8 +98,8 @@ test("setAnchor while open: seats without a spring, sheet holds, close lands on 
   await page.keyboard.press("Escape");
   await expect(page.locator(SHEET)).toHaveCount(0);
   await expect(async () => {
-    const s = await centre(page, SURFACE);
+    const s = await center(page, SURFACE);
     expect(dist(s, to)).toBeLessThan(1);
-    expect(dist(await centre(page, SHADOW), s)).toBeLessThan(2);
+    expect(dist(await center(page, SHADOW), s)).toBeLessThan(2);
   }).toPass({ timeout: 3000 });
 });

@@ -37,7 +37,7 @@ describe("shape constants", () => {
 });
 
 describe("resolveTriggerCornerRadius", () => {
-  it("circle: min(token, size/2) — today's behaviour, token defaults to 9999", () => {
+  it("circle: min(token, size/2) — today's behavior, token defaults to 9999", () => {
     expect(
       resolveTriggerCornerRadius({ shape: "circle", triggerSize: 96 }),
     ).toBe(48);

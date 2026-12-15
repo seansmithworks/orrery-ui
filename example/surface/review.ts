@@ -4,7 +4,7 @@
 //      at load and declares as the session's dials (first-wins);
 //   2. POST /api/dials/:id {sessionId, value} to move a declared dial.
 // A sent round snapshots every dial as {original, current, changed}.
-// Dial kinds are range / toggle / segmented only, so colours are not dials:
+// Dial kinds are range / toggle / segmented only, so colors are not dials:
 // they travel inside the Copy CSS dial. Everything here is gated on
 // import.meta.env.DEV, so `vite build` drops it.
 // The page's dials are the only editor: surface.css hides the widget's own
@@ -102,7 +102,7 @@ function dialsFor(state: TunerState, versions: Version[]): Dial[] {
   out.push({
     id: "copy-css",
     kind: "segmented",
-    label: "Copy CSS (both themes, incl. colours)",
+    label: "Copy CSS (both themes, incl. colors)",
     value: css,
     derived: true,
     steps: [{ label: "as first loaded", value: css }],

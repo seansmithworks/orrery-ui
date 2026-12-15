@@ -396,7 +396,7 @@ for (const { vpW, vpH, opts } of SNAP_VIEWPORTS) {
         expect(stored).toBe("bottom-right");
       });
 
-      test(`(btn-snap) ${vpW}x${vpH} size=${key}: drop-centre snaps to bottom-center`, async ({
+      test(`(btn-snap) ${vpW}x${vpH} size=${key}: drop-center snaps to bottom-center`, async ({
         page,
       }) => {
         const box = await setup(page, "bottom-left");

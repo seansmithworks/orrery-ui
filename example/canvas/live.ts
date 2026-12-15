@@ -18,7 +18,7 @@ export interface LiveSet {
 /**
  * Mount on entering the viewport, unmount on leaving, never more than
  * MAX_LIVE at once. When more tiles are visible than the cap, the ones
- * nearest the viewport's vertical centre win, and the active tile always
+ * nearest the viewport's vertical center win, and the active tile always
  * keeps its slot. An active tile that scrolls fully out is released.
  */
 export function useLiveSet(): LiveSet {

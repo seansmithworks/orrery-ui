@@ -17,10 +17,10 @@ import { FOCUS_SENTINEL, openSpecimen } from "./kit/kit-test";
  *    --ring-width in its scope's --accent.
  *  - hit-target-rendered: every interactive kit element (an orr- class on a button, link,
  *    input, tab stop or interactive role) answers presses over at least --hit-target-min on each
- *    axis through its centre, pseudo-element hit areas included. A tab panel and a dialog take focus
+ *    axis through its center, pseudo-element hit areas included. A tab panel and a dialog take focus
  *    only so the keyboard can reach their content; they are regions, not press targets, and are
  *    left out. Each element is measured on its own (every other element stops taking presses while
- *    it is measured), so a neighbour that wins an overlapping press does not count against it.
+ *    it is measured), so a neighbor that wins an overlapping press does not count against it.
  *    Half a pixel of tolerance on each edge.
  *
  * CI runs this as its own step at the end of the roles job (.github/workflows/checks.yml), so a

@@ -567,7 +567,7 @@
       "group": "shadow",
       "title": "Shadow crossfade",
       "description": "The same progress points with every part but <Iris.Shadow> made transparent: one painter crossfading the thin trigger look into the heavy sheet look.",
-      "tileId": "behaviour-shadow-on",
+      "tileId": "behavior-shadow-on",
       "viewport": "desktop",
       "deviceScaleFactor": 1,
       "frames": [

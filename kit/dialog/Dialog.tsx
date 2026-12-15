@@ -87,7 +87,7 @@ export type DialogPopupProps = WithClass<
   initialFocus?: FocusTarget;
   /** What takes focus on close. Default: the trigger. */
   finalFocus?: FocusTarget;
-  /** The wash behind the dialog. light is for a dialog over a scene that should stay readable. Default: the page-colour scrim. */
+  /** The wash behind the dialog. light is for a dialog over a scene that should stay readable. Default: the page-color scrim. */
   scrim?: "default" | "light";
 };
 
