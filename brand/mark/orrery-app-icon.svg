@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Orrery">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#343438"/>
+      <stop offset="1" stop-color="#0E0E10"/>
+    </linearGradient>
+  </defs>
+  <path d="M598.4 0C747.37 0 821.86 0 878.76 28.99A266 266 0 0 1 995.01 145.24C1024 202.14 1024 276.63 1024 425.6L1024 598.4C1024 747.37 1024 821.86 995.01 878.76A266 266 0 0 1 878.76 995.01C821.86 1024 747.37 1024 598.4 1024L425.6 1024C276.63 1024 202.14 1024 145.24 995.01A266 266 0 0 1 28.99 878.76C0 821.86 0 747.37 0 598.4L0 425.6C0 276.63 0 202.14 28.99 145.24A266 266 0 0 1 145.24 28.99C202.14 0 276.63 0 425.6 0Z" fill="url(#bg)"/>
+  <g transform="translate(152 152)" fill="none" color="#F4F4F4">
+    <path d="M649.53 171.05A372 138 -24 1 1 536.36 166.06" stroke="currentColor" stroke-width="14"/>
+    <circle cx="360" cy="360" r="86" fill="currentColor"/>
+    <circle cx="593.24" cy="163.15" r="35" fill="currentColor"/>
+  </g>
+</svg>
