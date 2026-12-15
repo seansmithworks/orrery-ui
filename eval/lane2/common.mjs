@@ -37,7 +37,7 @@ export function hitTargetMin() {
 const SOURCES = { orrery: ['orrery.css', 'orrery.system.css'], solar: ['solar.css', 'solar.system.css'] };
 const HEADER = `/* Brand variables. The host page loads this file and sets two attributes on <html>:
    data-brand ("orrery" or "solar") and data-theme ("light" or "dark"). The page is shown in three brands:
-   orrery light, orrery dark and solar (dark only). Colours, spacing, radii, type sizes and the minimum
+   orrery light, orrery dark and solar (dark only). Colors, spacing, radii, type sizes and the minimum
    touch target (--hit-target-min) are all here. */
 `;
 export function buildBrandCss() {

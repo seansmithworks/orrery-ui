@@ -1,6 +1,6 @@
 ---
 name: artifact-house-style
-description: Use when building or publishing an interactive or visual HTML Artifact page (tool, tuner, gallery, comparison, dashboard, spike, prototype, review board) or when asked for "house style". Composes the page from the Orrery Artifact tokens and primitives (white page, grey layers, answer first, no hue) and gates it on the checker. Plans, specs, memos and reports go to Claude Docs, not here. Not for product UI in a project with its own DESIGN.md, nor slides, decks or Design canvases.
+description: Use when building or publishing an interactive or visual HTML Artifact page (tool, tuner, gallery, comparison, dashboard, spike, prototype, review board) or when asked for "house style". Composes the page from the Orrery Artifact tokens and primitives (white page, gray layers, answer first, no hue) and gates it on the checker. Plans, specs, memos and reports go to Claude Docs, not here. Not for product UI in a project with its own DESIGN.md, nor slides, decks or Design canvases.
 ---
 
 # Artifact house style (Orrery Artifact), v5

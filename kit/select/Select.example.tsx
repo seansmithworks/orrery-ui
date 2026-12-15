@@ -54,7 +54,7 @@ export default function NewChart() {
           </Select.Popup>
         </Select.Root>
         <Field.Description>
-          The chart centres on this body and follows its orbit.
+          The chart centers on this body and follows its orbit.
         </Field.Description>
         <Field.Error match="valueMissing">
           Choose a body for the chart to follow.

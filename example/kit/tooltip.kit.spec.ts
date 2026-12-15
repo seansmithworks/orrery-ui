@@ -71,7 +71,7 @@ const rectOf = (el: Locator) =>
     return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
   });
 
-/** A real pointer on the element's centre: the tooltip opens after UI SDK's rest delay. */
+/** A real pointer on the element's center: the tooltip opens after UI SDK's rest delay. */
 async function hover(page: Page, el: Locator) {
   await el.evaluate((e) => e.scrollIntoView({ block: "center" }));
   const r = await rectOf(el);
@@ -148,7 +148,7 @@ for (const id of PANELS) {
       ).toBe(false);
     });
 
-    test("opens above the trigger, centred on it, the kit's 4px offset away", async ({
+    test("opens above the trigger, centered on it, the kit's 4px offset away", async ({
       page,
     }) => {
       const { text, textTip } = live(page, id);
@@ -160,7 +160,7 @@ for (const id of PANELS) {
       expect((t.left + t.right) / 2).toBeCloseTo((p.left + p.right) / 2, 0);
     });
 
-    test("the open label stays in its cell, under the panel's brand, and is on top at its centre", async ({
+    test("the open label stays in its cell, under the panel's brand, and is on top at its center", async ({
       page,
     }) => {
       const { text, textTip } = live(page, id);
@@ -236,7 +236,7 @@ for (const id of PANELS) {
       expect(await violations(page, id)).toEqual([]);
     });
 
-    test("right to left: the label reads right to left and stays centred on its trigger", async ({
+    test("right to left: the label reads right to left and stays centered on its trigger", async ({
       page,
     }) => {
       const { cell: c, text, textTip } = live(page, id);

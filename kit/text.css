@@ -6,7 +6,7 @@
    text-wrap-mode to wrap, which would undo a nowrap the element inherits.
 
    A Field.Label that holds a control (a checkbox or switch row) is option text, not a field label: it wraps,
-   with the control centred on its first line (control.css), so it is left out of the one-line rule. */
+   with the control centered on its first line (control.css), so it is left out of the one-line rule. */
 
 @layer orrery.kit {
   /* Headings and dialog titles: balanced lines, so no line holds a lone word. Card titles are the heading

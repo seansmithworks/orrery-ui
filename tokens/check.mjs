@@ -4,7 +4,7 @@
 //   2. snapshot: the generated contract tokens.json deep-equals <snapshot>/tokens.json.
 //   3. head.py: each generated CSS file declares the same tokens as head.py's output, with no brand and for every client brand.
 //   4. rules: tokens/rules/rules.json is sound (every rule has a check that resolves and is tested, or a stated reason).
-//   5. DESIGN.md: every variable, token path and export it names exists, and it states no literal colour, px or ms value (tokens/lib/designmd.mjs).
+//   5. DESIGN.md: every variable, token path and export it names exists, and it states no literal color, px or ms value (tokens/lib/designmd.mjs).
 // --snapshot defaults to artifact/snapshot, the folder head.py reads.
 import fs from 'node:fs';
 import os from 'node:os';

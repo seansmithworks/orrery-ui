@@ -2,7 +2,7 @@
   "$description": "Orrery roles: the names every brand fills. Color values come from the brand and its modes.",
   "color": {
     "$type": "color",
-    "$description": "Monochrome by design: no hue anywhere. A white page, two flat grey layers, one hairline. Accent equals text.",
+    "$description": "Monochrome by design: no hue anywhere. A white page, two flat gray layers, one hairline. Accent equals text.",
     "page": {
       "$description": "Page background: the white ground every layer sits on. Also the ink on `text` fills (selected segment, solid chip) and on dark ramp steps; `on-accent` covers the primary button only."
     },

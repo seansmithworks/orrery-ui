@@ -3,7 +3,7 @@
 
    One rule per state.
 
-   The root renders cx("orr-tabs", "orr-control", className), its own class first (Tabs.tsx), so the selected colours
+   The root renders cx("orr-tabs", "orr-control", className), its own class first (Tabs.tsx), so the selected colors
    in control.css reach the bar. The list is a full-width row over a --line divider; tabs that do not fit scroll
    sideways. Each tab is --hit-target-min high, its label --text-muted, --text when selected or hovered. The selected
    bar is one element (UI SDK's TabsIndicator) spanning everything the list scrolls, clipped to the selected tab by the
@@ -89,7 +89,7 @@
     color: var(--text);
   }
 
-  /* hover (only where the pointer can hover, so touch never sticks): the label firms to the text colour */
+  /* hover (only where the pointer can hover, so touch never sticks): the label firms to the text color */
   @media (hover: hover) {
     .orr-tabs__tab:not([data-disabled]):hover {
       color: var(--text);
@@ -104,7 +104,7 @@
 
   /* disabled: the muted label at a share of its strength, so it reads apart from an unselected tab */
   .orr-tabs__tab[data-disabled] {
-    /* UN-DIALLED: how much of the muted text colour a disabled label keeps. */
+    /* UN-DIALLED: how much of the muted text color a disabled label keeps. */
     --orr-tabs-disabled-share: 50%;
     color: color-mix(
       in srgb,

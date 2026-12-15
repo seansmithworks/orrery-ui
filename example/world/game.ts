@@ -1,6 +1,6 @@
 // The planetoid scene. Loaded lazily by main.tsx, so three.js stays out of the first bundle.
 // The scene owns no UI: it reports what happens through GameEvents and takes settings through
-// the returned Game. Its palette is greys only, like the kit's neutral brand: the glimmers are
+// the returned Game. Its palette is grays only, like the kit's neutral brand: the glimmers are
 // the one light thing in the world.
 import {
   ACESFilmicToneMapping,
@@ -73,7 +73,7 @@ const TURN = 2.2; // radians per second
 const PICKUP = 0.11; // radians of arc: about 1.1 units on the surface
 const DAY_SECONDS = 150; // one full sun orbit
 
-// Scene greys. Day sky sits near the light page, night sky on the dark page, so the kit's two
+// Scene grays. Day sky sits near the light page, night sky on the dark page, so the kit's two
 // modes and the world read as one.
 const SKY_DAY = new Color("#dcdce0");
 const SKY_NIGHT = new Color("#0b0b0c");
@@ -372,7 +372,7 @@ export function createGame(
   scene.add(player);
 
   // ---- State
-  const p = new Vector3(); // unit direction of the player from the centre
+  const p = new Vector3(); // unit direction of the player from the center
   const f = new Vector3(); // unit heading, tangent at p
   let found = 0;
   let moved = false;

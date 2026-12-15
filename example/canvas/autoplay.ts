@@ -1,5 +1,5 @@
 /**
- * Autoplay for the Interactive view's motion and behaviour tiles: the
+ * Autoplay for the Interactive view's motion and behavior tiles: the
  * specimen opens and closes itself, in real time, on a loop. Runs only
  * while the page toggle is on, the tile is live (mounted, so on screen and
  * inside the 8-iframe cap), not the active tile, and the page is visible.

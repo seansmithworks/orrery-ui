@@ -91,7 +91,7 @@ const HAS_FFMPEG = (() => {
   }
 })();
 
-/** 256-colour palette PNG. Flat specimen grounds quantise cleanly; the
+/** 256-color palette PNG. Flat specimen grounds quantise cleanly; the
  * dither keeps shadow gradients from banding. */
 function compress(path: string) {
   if (!HAS_FFMPEG) return;
@@ -869,7 +869,7 @@ const SEQUENCES: Array<
     title: "Shadow crossfade",
     description:
       "The same progress points with every part but <Iris.Shadow> made transparent: one painter crossfading the thin trigger look into the heavy sheet look.",
-    tileId: "behaviour-shadow-on",
+    tileId: "behavior-shadow-on",
     viewport: "desktop",
     dsf: 1,
     run: (b, d) => morph(b, d, { isolateShadow: true }),

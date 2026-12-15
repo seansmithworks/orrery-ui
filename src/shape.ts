@@ -2,7 +2,7 @@ import { RADIUS_HOLD_FRACTION } from "./motion";
 
 /**
  * The trigger's shape family. Default "circle" keeps every existing consumer
- * behaviour-identical — see resolveTriggerCornerRadius/initialTriggerRestRadius
+ * behavior-identical — see resolveTriggerCornerRadius/initialTriggerRestRadius
  * below, whose circle branch reproduces today's min(token, size/2) exactly.
  */
 export const TRIGGER_SHAPES = [

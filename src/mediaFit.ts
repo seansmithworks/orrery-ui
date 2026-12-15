@@ -8,7 +8,7 @@
  * filesystem (macOS default) would collide it with Media.tsx.
  *
  * The element is laid out at `mediaCoverBox`'s box, inside the surface's
- * padding box, with `transform-origin` at its own centre. Composed with the
+ * padding box, with `transform-origin` at its own center. Composed with the
  * surface's own rendered scale (sx, sy from `mediaCounterScale`), it paints
  * as a uniform cover of the rendered surface — the media element itself
  * never squashes, even while the surface (a circle morphing into a

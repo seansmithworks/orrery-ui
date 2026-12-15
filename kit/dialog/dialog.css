@@ -13,7 +13,7 @@
   .orr-dialog__backdrop {
     position: fixed;
     inset: 0;
-    /* The page colour laid over what is behind: it washes light pages and dims dark ones. */
+    /* The page color laid over what is behind: it washes light pages and dims dark ones. */
     background-color: color-mix(
       in srgb,
       var(--page) var(--orr-scrim-mix),
@@ -30,7 +30,7 @@
     );
   }
 
-  /* Menus, popovers and dialogs stay inside the window with an 8px gutter. The popup centres
+  /* Menus, popovers and dialogs stay inside the window with an 8px gutter. The popup centers
      itself: the top layer has no viewport part to sit in. translate, not auto margins, so its
      recorded box does not depend on its text. bottom is set too, with a fit-content height, so
      the vertical insets are over-constrained and bottom is ignored: left auto, it would resolve

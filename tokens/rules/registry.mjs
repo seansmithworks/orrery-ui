@@ -22,7 +22,7 @@ const TEST_FILES = ['tokens/test.mjs', 'tokens/test-checks.mjs', 'tokens/rules/t
 const ARTIFACT_CHECK = 'artifact/check/check.mjs';
 const ARTIFACT_TEST = 'artifact/check/test.mjs';
 const SCOPES = ['enforcing', 'opt-in'];
-const REASON_KINDS = ['needs-render', 'judgement', 'held-decision', 'not-built'];
+const REASON_KINDS = ['needs-render', 'judgment', 'held-decision', 'not-built'];
 const ENTRY_POINTS = ['tokens/build.mjs', 'tokens/check.mjs'];
 
 const read = (rel, root) => fs.readFileSync(path.join(root, rel), 'utf8');

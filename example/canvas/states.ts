@@ -114,12 +114,12 @@ export const STATE_ROWS: StateRow[] = [
   {
     name: "Backdrop click ignored",
     surface: "dismissOnBackdrop={false}",
-    status: { kind: "live", tileId: "behaviour-no-backdrop-dismiss" },
+    status: { kind: "live", tileId: "behavior-no-backdrop-dismiss" },
   },
   {
     name: "Swipe to dismiss",
     surface: "dismissOnSwipe",
-    status: { kind: "live", tileId: "behaviour-swipe-dismiss" },
+    status: { kind: "live", tileId: "behavior-swipe-dismiss" },
   },
   // Configuration
   {

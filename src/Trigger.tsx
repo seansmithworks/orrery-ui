@@ -446,7 +446,7 @@ function ButtonTrigger({
 
   // Pointer-following highlight: written straight to the button's style, at
   // most once per frame, never through React state. Touch, keyboard and
-  // reduced motion get it centred and static (no press tighten either):
+  // reduced motion get it centered and static (no press tighten either):
   // data-orrery-iris-highlight="static".
   const highlightRafRef = useRef<number | null>(null);
   const highlightPointRef = useRef({ x: 0, y: 0 });

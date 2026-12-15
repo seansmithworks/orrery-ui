@@ -2,7 +2,7 @@ import { Checkbox, Field } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "Checkbox";
-export const note = "strawman, selected colour pending";
+export const note = "strawman, selected color pending";
 // The box's size is declared in checkbox.css (--space-16); its label row holds text, so it is not locked.
 export const fixedSize = { width: ".orr-checkbox", height: ".orr-checkbox" };
 

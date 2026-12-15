@@ -1582,7 +1582,7 @@ for (const shape of ALL_SHAPES) {
 test.describe("1280x800 — normal — D4 consumer delay", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("(k) shadow and surface both honour transition.open's delay", async ({
+  test("(k) shadow and surface both honor transition.open's delay", async ({
     page,
   }) => {
     await gotoExample(page, false, { openDelay: "0.25" });
@@ -1954,7 +1954,7 @@ test.describe("1280x800 — normal — shadow crossfade (single painter)", () =>
  * from (e)/(f)/etc. above) — that axis is only informative for a
  * bottom-pinned box, where a healthy desync leaves the bottom edge
  * algebraically invariant. The center anchor pins BOTH top and bottom, so
- * bottom isn't a distinguishing axis here; centre-offset is.
+ * bottom isn't a distinguishing axis here; center-offset is.
  */
 const ANCHOR_STORAGE_KEY = "orrery-iris-anchor";
 
@@ -1974,8 +1974,8 @@ async function gotoWithAnchor(page: Page, anchor: string, path = "/") {
 }
 
 /** Same rAF sampling loop as sampleShadowSurfaceDelta, plus the two
- * centre-offset axes the center anchor needs: shadow-vs-surface centre
- * distance, and surface-centre-vs-viewport-midpoint distance. */
+ * center-offset axes the center anchor needs: shadow-vs-surface center
+ * distance, and surface-center-vs-viewport-midpoint distance. */
 async function sampleCenterAnchorDelta(page: Page, durationMs: number) {
   return page.evaluate((duration) => {
     return new Promise<{
@@ -2040,7 +2040,7 @@ test.describe("center anchor", () => {
   ] as const;
 
   for (const viewport of CENTER_VIEWPORTS) {
-    test(`(q) trigger rests at viewport centre at ${viewport.width}x${viewport.height} (AC1)`, async ({
+    test(`(q) trigger rests at viewport center at ${viewport.width}x${viewport.height} (AC1)`, async ({
       page,
     }) => {
       test.info().annotations.push({
@@ -2058,7 +2058,7 @@ test.describe("center anchor", () => {
       const cx = box.x + box.width / 2;
       const cy = box.y + box.height / 2;
       console.log(
-        `[geometry] (q) ${viewport.width}x${viewport.height} trigger centre: ` +
+        `[geometry] (q) ${viewport.width}x${viewport.height} trigger center: ` +
           `(${cx.toFixed(2)}, ${cy.toFixed(2)}), viewport mid: ` +
           `(${(viewport.width / 2).toFixed(2)}, ${(viewport.height / 2).toFixed(2)})`,
       );
@@ -2067,7 +2067,7 @@ test.describe("center anchor", () => {
     });
   }
 
-  test("(r) open sheet is centred within 1px and >=16px from both edges on a short viewport with scrolling content (AC3)", async ({
+  test("(r) open sheet is centered within 1px and >=16px from both edges on a short viewport with scrolling content (AC3)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 800, height: 280 });
@@ -2138,8 +2138,8 @@ test.describe("center anchor", () => {
     console.log(
       `[geometry] (s) center open: worst |Δtop|=${openResult.worstTop.toFixed(1)}px, ` +
         `worst |Δheight|=${openResult.worstHeight.toFixed(1)}px, ` +
-        `worst shadow-surface centre=${openResult.worstShadowSurfaceCenter.toFixed(1)}px, ` +
-        `worst surface-viewport centre=${openResult.worstSurfaceViewportCenter.toFixed(1)}px`,
+        `worst shadow-surface center=${openResult.worstShadowSurfaceCenter.toFixed(1)}px, ` +
+        `worst surface-viewport center=${openResult.worstSurfaceViewportCenter.toFixed(1)}px`,
     );
     expect(openResult.worstTop).toBeLessThan(CENTER_OPEN_THRESHOLD_PX);
     expect(openResult.worstHeight).toBeLessThan(CENTER_OPEN_THRESHOLD_PX);
@@ -2156,7 +2156,7 @@ test.describe("center anchor", () => {
     console.log(
       `[geometry] (s) center Escape close: worst |Δtop|=${escapeResult.worstTop.toFixed(1)}px, ` +
         `worst |Δheight|=${escapeResult.worstHeight.toFixed(1)}px, ` +
-        `worst shadow-surface centre=${escapeResult.worstShadowSurfaceCenter.toFixed(1)}px`,
+        `worst shadow-surface center=${escapeResult.worstShadowSurfaceCenter.toFixed(1)}px`,
     );
     expect(escapeResult.worstTop).toBeLessThan(CENTER_CLOSE_THRESHOLD_PX);
     expect(escapeResult.worstHeight).toBeLessThan(CENTER_CLOSE_THRESHOLD_PX);
@@ -2182,7 +2182,7 @@ test.describe("center anchor", () => {
     console.log(
       `[geometry] (s) center swipe close: worst |Δtop|=${swipeResult.worstTop.toFixed(1)}px, ` +
         `worst |Δheight|=${swipeResult.worstHeight.toFixed(1)}px, ` +
-        `worst shadow-surface centre=${swipeResult.worstShadowSurfaceCenter.toFixed(1)}px`,
+        `worst shadow-surface center=${swipeResult.worstShadowSurfaceCenter.toFixed(1)}px`,
     );
     expect(swipeResult.worstTop).toBeLessThan(CENTER_CLOSE_THRESHOLD_PX);
     expect(swipeResult.worstHeight).toBeLessThan(CENTER_CLOSE_THRESHOLD_PX);
@@ -2237,7 +2237,7 @@ test.describe("center anchor", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // Drag the trigger to the exact viewport centre and release, so the
+    // Drag the trigger to the exact viewport center and release, so the
     // real drag-end -> nearestAnchor -> setAnchor -> persist path is what
     // writes localStorage, not a manual seed of it.
     await gotoExample(page, false);
@@ -2437,7 +2437,7 @@ test.describe("Design settings sheet", () => {
       page.getByRole("switch", { name: "Iridescent shadow" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("combobox", { name: "Glow colour" }),
+      page.getByRole("combobox", { name: "Glow color" }),
     ).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Glow strength" }),
@@ -2536,7 +2536,7 @@ test.describe("Design settings sheet", () => {
 
   // (z2): review finding 1 — .triggerSurface (position:absolute, z-index
   // auto) always painted above a plain (non-Shared) Trigger child, so the
-  // SlidersIcon never appeared. Sampling the exact centre of the settings
+  // SlidersIcon never appeared. Sampling the exact center of the settings
   // trigger button (the SlidersIcon's middle line runs corner-to-corner
   // through it by construction) via elementFromPoint: pre-fix this returns
   // the trigger-surface div (closest("svg") is null); post-fix it returns a
@@ -2595,9 +2595,9 @@ test.describe("Design settings sheet", () => {
     const bg = await sheet.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
-    // #f4f0e8 (light warm's elevated/sheet colour) would be
+    // #f4f0e8 (light warm's elevated/sheet color) would be
     // rgb(244, 240, 232) — the bug this guards against. #29241f (warm dark
-    // strawman's elevated/sheet colour) is rgb(41, 36, 31).
+    // strawman's elevated/sheet color) is rgb(41, 36, 31).
     expect(bg).not.toBe("rgb(244, 240, 232)");
     expect(bg).toBe("rgb(41, 36, 31)");
   });
@@ -2617,7 +2617,7 @@ test.describe("Design settings sheet", () => {
       .waitFor();
     await page.getByRole("switch", { name: "Iridescent shadow" }).click();
     await page
-      .getByRole("combobox", { name: "Glow colour" })
+      .getByRole("combobox", { name: "Glow color" })
       .selectOption("Mono");
 
     await page
@@ -2641,10 +2641,10 @@ test.describe("Design settings sheet", () => {
     );
   });
 
-  // (z5): colour, strength and speed all live in localStorage (dialkit's
+  // (z5): color, strength and speed all live in localStorage (dialkit's
   // persisted palette dial, and the demo's own settings blob for strength
   // and speed) — a reload must not silently fall back to defaults.
-  test("(z5) reload preserves glow colour, strength and speed", async ({
+  test("(z5) reload preserves glow color, strength and speed", async ({
     page,
   }) => {
     await gotoExample(page, false);
@@ -2656,7 +2656,7 @@ test.describe("Design settings sheet", () => {
       .waitFor();
     await page.getByRole("switch", { name: "Iridescent shadow" }).click();
     await page
-      .getByRole("combobox", { name: "Glow colour" })
+      .getByRole("combobox", { name: "Glow color" })
       .selectOption("Neon Gold");
     await page
       .getByRole("combobox", { name: "Glow strength" })
@@ -2678,7 +2678,7 @@ test.describe("Design settings sheet", () => {
       .waitFor();
 
     await expect(
-      page.getByRole("combobox", { name: "Glow colour" }),
+      page.getByRole("combobox", { name: "Glow color" }),
     ).toHaveValue("Neon Gold");
     await expect(
       page.getByRole("combobox", { name: "Glow strength" }),
@@ -2690,7 +2690,7 @@ test.describe("Design settings sheet", () => {
 
   // (z6) F2: the glow's rAF spin reads prefers-reduced-motion live (via a
   // matchMedia `change` listener), matching the old CSS-driven spin's
-  // behaviour — toggling the OS setting mid-session must stop/start it
+  // behavior — toggling the OS setting mid-session must stop/start it
   // without a reload.
   test("(z6) reduced motion toggled mid-session stops and resumes the glow spin", async ({
     page,
@@ -2784,7 +2784,7 @@ for (const viewport of [
         settingsBox.y + settingsBox.height > mainBox.y;
       expect(intersects).toBe(false);
 
-      // The main trigger still opens its own sheet from its own centre point.
+      // The main trigger still opens its own sheet from its own center point.
       await page.mouse.click(
         mainBox.x + mainBox.width / 2,
         mainBox.y + mainBox.height / 2,
@@ -2878,7 +2878,7 @@ test.describe("settings vs main trigger collision — live drag", () => {
     const settingsAtTopLeft = (await settingsTrigger.boundingBox())!;
     expect(settingsAtTopLeft.x).toBeLessThan(32 + 16);
 
-    // Drag main back out of top-right (to the viewport centre) and release.
+    // Drag main back out of top-right (to the viewport center) and release.
     const midBox = (await mainTrigger.boundingBox())!;
     await page.mouse.move(
       midBox.x + midBox.width / 2,

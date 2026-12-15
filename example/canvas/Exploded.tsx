@@ -460,7 +460,7 @@ export function Exploded({ tile }: { tile: PlayTile }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layers, box, gap, vp.height, vp.width]);
 
-  // Badges and labels: each part's centre, projected into the window.
+  // Badges and labels: each part's center, projected into the window.
   // Labels sit in a column ordered by that height, pushed apart to stay
   // legible; leaders are elbows whose vertical runs step left as they go
   // down the column, so no two cross.

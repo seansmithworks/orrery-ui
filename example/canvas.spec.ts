@@ -51,7 +51,7 @@ async function liveFrame(page: Page, tileId: string): Promise<Frame> {
 }
 
 // These checks read each tile's declared state; Autoplay would open and
-// close the motion and behaviour tiles under them (canvas-autoplay.spec.ts
+// close the motion and behavior tiles under them (canvas-autoplay.spec.ts
 // covers it), so it starts off here.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
@@ -96,7 +96,7 @@ test("every play tile renders the state it declares", async ({ page }) => {
         ({ surface, elevated, ground }) => {
           const q = (part: string) =>
             document.querySelector<HTMLElement>(`[data-orrery-iris-part="${part}"]`);
-          // Normalise a CSS colour the way the browser computes it.
+          // Normalise a CSS color the way the browser computes it.
           const probe = document.createElement("div");
           document.body.append(probe);
           const norm = (c: string) => {

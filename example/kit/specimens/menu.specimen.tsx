@@ -141,7 +141,7 @@ function LongCell() {
         <Menu.Trigger>Bodies</Menu.Trigger>
         <Menu.Popup container={portal}>
           {[
-            "Centre the chart on the selected body",
+            "Center the chart on the selected body",
             "Mercury",
             "Venus",
             "Earth",

@@ -111,11 +111,11 @@ const HORIZONTAL_ORDER: AnchorHorizontal[] = ["left", "center", "right"];
  * The anchor one arrow-key step away, or null when there is none in that
  * direction. Physical, not logical: RTL moves the same way.
  *
- * Left/Right step one column within the same row; a row with no neighbour
+ * Left/Right step one column within the same row; a row with no neighbor
  * that side (the center anchor's middle row has no siblings) stays put.
  * Up/Down step to the next row that has an anchor in the same column, so
  * corners skip the empty middle row (top-left <-> bottom-left) while the
- * centre column walks top-center <-> center <-> bottom-center.
+ * center column walks top-center <-> center <-> bottom-center.
  */
 export function adjacentAnchor(
   anchor: AnchorId,
@@ -161,7 +161,7 @@ export function adjacentAnchor(
  * from either end once room exceeds 48px.
  *
  * Strawman (v0.2): a trigger with no room to travel on an axis resolves to
- * the centre column / middle (bottom in side columns).
+ * the center column / middle (bottom in side columns).
  */
 export function nearestAnchor(
   triggerCenterX: number,
@@ -423,7 +423,7 @@ export const PREVIEW_DEFAULT_SIZE = { width: 360, height: 520 };
 
 /**
  * previewPlacement — where a link-preview card goes. Pure; computed once at
- * open. Horizontally centred on the pointer, clamped to the viewport gutter.
+ * open. Horizontally centered on the pointer, clamped to the viewport gutter.
  * Vertically on PREVIEW_PREFERRED_SIDE of the link line (PREVIEW_GAP_PX
  * away) when the whole card fits there, else on the side with more room.
  * The card shrinks to the room on its side, down to PREVIEW_MIN_HEIGHT_PX;

@@ -11,7 +11,7 @@ const SHOT_CAP = { 1280: 2000, 375: 2400 }; // full-page shots stop at this heig
 const THUMB = { 1280: 640, 375: 375 };
 export const BRAND_MIN = { lightDark: 0.5, darkSolar: 0.3 }; // share of viewport pixels that must change between brands
 const FOCUS_TOL = 16; // channel difference that counts as a changed pixel for the focus indicator
-const BRAND_TOL = 2; // exact render, so only real colour change counts
+const BRAND_TOL = 2; // exact render, so only real color change counts
 
 async function open(rs, cell, condition, brand, width) {
   const context = await rs.browser.newContext({ viewport: { width, height: HEIGHT[width] }, deviceScaleFactor: 1 });
@@ -173,7 +173,7 @@ async function keyboard(rs, cell, condition, scenario) {
   return { score, pass: score === 1, details };
 }
 
-// Effective hit area: the 44x44 square centred on the control must hit the control everywhere (a pseudo-element hit
+// Effective hit area: the 44x44 square centered on the control must hit the control everywhere (a pseudo-element hit
 // area counts, since it hits its element; so does the label that wraps or names the control).
 const HIT_TEST = ([ids, min]) => ids.map((id) => {
   const el = document.querySelector(`[data-l2="${id}"]`);

@@ -137,7 +137,7 @@ def apply_brand(tok, path):
         else:
             r = base[t].get(th) if isinstance(base[t], dict) else base[t]
         if not isinstance(r, str) or not HEX.fullmatch(r):
-            fail(f"{where}: alias {{{t}}} must point at a plain #rrggbb colour (no alias-to-alias)")
+            fail(f"{where}: alias {{{t}}} must point at a plain #rrggbb color (no alias-to-alias)")
         return r.lower()
 
     for th in ("light", "dark"):

@@ -6,7 +6,7 @@
    per component (span.orr-checkbox, span.orr-switch), not one shared span.orr-control.
 
    Two things live here:
-   - The selected colours, the fill of a selected control and the mark drawn on it.
+   - The selected colors, the fill of a selected control and the mark drawn on it.
    - The row a Field.Label makes when it wraps a control and its text: the label is a flex row, so a press on the
      text toggles the control, and the description and error line up with the text, past the control.
 
@@ -16,14 +16,14 @@
 
 @layer orrery.kit {
   .orr-control {
-    /* The selected colours: the brand's selected fill with its on-selected mark (DESIGN.md, Foundations, Colour).
+    /* The selected colors: the brand's selected fill with its on-selected mark (DESIGN.md, Foundations, Color).
        Declared on the control, not :root, so var(--selected) and var(--on-selected) resolve in the brand scope the
        control sits in. */
     --orr-selected-fill: var(--selected);
     --orr-selected-mark: var(--on-selected);
   }
 
-  /* The row: a Field.Label holding a control reads as an option, not a field heading. The control sits centred
+  /* The row: a Field.Label holding a control reads as an option, not a field heading. The control sits centered
      on the first line of the text, however many lines the text wraps to. */
   .orr-field__label:has(> .orr-control) {
     display: flex;

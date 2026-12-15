@@ -327,7 +327,7 @@
       );
       return other * 2 <= b.w;
     };
-    // best effort: a horizontal linear-gradient with a hard colour stop within 6px of an edge
+    // best effort: a horizontal linear-gradient with a hard color stop within 6px of an edge
     const gradientBand = (img) => {
       if (!img || !/^linear-gradient\(\s*(to (left|right)|-?90deg|270deg)/.test(img)) return null;
       const px = [...img.matchAll(/(-?[\d.]+)px/g)].map((m) => parseFloat(m[1])).filter((v) => v > 0 && v <= 6);

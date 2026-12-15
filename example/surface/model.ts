@@ -58,9 +58,9 @@ type LayerGeometry = {
   color?: string;
 };
 
-/** A preset layer: geometry, colour, and its alpha on light and on dark
+/** A preset layer: geometry, color, and its alpha on light and on dark
  * grounds (a dark ground needs more alpha to read, DESIGN.md §3). `dark`
- * overrides the geometry and colour on dark, for a preset whose dark look is
+ * overrides the geometry and color on dark, for a preset whose dark look is
  * a different shadow (the shipped default's dark glow). */
 type PresetLayer =
   | (LayerGeometry & {
@@ -129,7 +129,7 @@ export const CLOSED_PRESETS: ShadowPreset[] = [
   },
   {
     id: "glow",
-    label: "Coloured glow",
+    label: "Colored glow",
     layers: [
       { y: 0, blur: 6, spread: 0, color: GLOW, alpha: [0.35, 0.5] },
       { y: 0, blur: 24, spread: 2, color: GLOW, alpha: [0.25, 0.4] },
@@ -187,7 +187,7 @@ export const OPEN_PRESETS: ShadowPreset[] = [
   },
   {
     id: "glow",
-    label: "Coloured glow",
+    label: "Colored glow",
     layers: [
       { y: 0, blur: 16, spread: 0, color: GLOW, alpha: [0.3, 0.45] },
       { y: 0, blur: 64, spread: 4, color: GLOW, alpha: [0.25, 0.4] },

@@ -36,7 +36,7 @@ const thumbGaps = (page: Page, id: string, name: string) =>
   });
 
 /**
- * Contrast ratios read from computed styles, in the page. Every colour is composited over what is
+ * Contrast ratios read from computed styles, in the page. Every color is composited over what is
  * painted behind it (alpha), down to the first opaque background.
  */
 async function contrasts(page: Page, id: string) {
@@ -44,7 +44,7 @@ async function contrasts(page: Page, id: string) {
     .locator('[data-block="Switch"] [data-cell]')
     .evaluateAll((cells) => {
       type C = [number, number, number, number];
-      // Any CSS colour Chromium computes (rgb, rgba, color(srgb ...)) to 0-255 channels and alpha.
+      // Any CSS color Chromium computes (rgb, rgba, color(srgb ...)) to 0-255 channels and alpha.
       const parse = (v: string): C => {
         const srgb =
           /color\(srgb ([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([-\d.e]+))?\)/.exec(
@@ -61,7 +61,7 @@ async function contrasts(page: Page, id: string) {
           v,
         );
         if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
-        throw new Error(`unparsed colour ${v}`);
+        throw new Error(`unparsed color ${v}`);
       };
       const over = (top: C, under: C): C => {
         const a = top[3] + under[3] * (1 - top[3]);
@@ -71,7 +71,7 @@ async function contrasts(page: Page, id: string) {
             : (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a;
         return [ch(0), ch(1), ch(2), a];
       };
-      // The colour painted at an element's box: its own background over every ancestor's.
+      // The color painted at an element's box: its own background over every ancestor's.
       const behind = (el: Element | null): C => {
         const stack: C[] = [];
         for (let a = el; a; a = a.parentElement) {
@@ -232,7 +232,7 @@ for (const id of PANELS) {
       );
     });
 
-    test("Switch: the track draws under 44px high and answers a press 21.5px from its centre on each axis", async ({
+    test("Switch: the track draws under 44px high and answers a press 21.5px from its center on each axis", async ({
       page,
     }) => {
       const result = await panel(page, id)
@@ -275,7 +275,7 @@ for (const id of PANELS) {
     }) => {
       const s = control(page, id, "off");
       await s.scrollIntoViewIfNeeded();
-      // 20px left of and 18px above the track's centre: outside the 36x20 track on both axes, inside the 44px
+      // 20px left of and 18px above the track's center: outside the 36x20 track on both axes, inside the 44px
       // hit area (22px each way), and outside the label's own box.
       const point = await s.evaluate((el) => {
         const r = el.getBoundingClientRect();

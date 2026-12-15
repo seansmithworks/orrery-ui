@@ -15,7 +15,7 @@ function Nested() {
           <Dialog.Title>Orbit settings</Dialog.Title>
           <Dialog.CloseIcon />
         </Dialog.Header>
-        <Dialog.Description>Name, colour and visibility.</Dialog.Description>
+        <Dialog.Description>Name, color and visibility.</Dialog.Description>
         <Dialog.Actions>
           <Dialog.Root>
             <Dialog.Trigger variant="secondary">Delete orbit</Dialog.Trigger>

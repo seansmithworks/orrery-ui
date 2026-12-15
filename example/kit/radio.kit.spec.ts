@@ -129,7 +129,7 @@ for (const id of PANELS) {
       await expect(weekly).toHaveAttribute("aria-checked", "true");
     });
 
-    test("Radio: the chosen radio draws the dot in the page colour on the text-colour ring; the others draw none", async ({
+    test("Radio: the chosen radio draws the dot in the page color on the text-color ring; the others draw none", async ({
       page,
     }) => {
       const chosen = radio(page, id, "selected", "Daily digest");
@@ -242,7 +242,7 @@ for (const id of PANELS) {
       );
     });
 
-    test("Radio: the ring draws small and answers a press 21.5px from its centre on each axis", async ({
+    test("Radio: the ring draws small and answers a press 21.5px from its center on each axis", async ({
       page,
     }) => {
       const result = await panel(page, id)
@@ -259,7 +259,7 @@ for (const id of PANELS) {
             // 21.5, not 22: a point exactly 22px out sits on the 44px hit area's edge, where
             // elementFromPoint can land on either side; half a pixel in is unambiguously inside.
             // Radios in one group sit closer than 44px apart, so only the horizontal axis is
-            // required to reach a full 21.5px; vertically the hit area may be won by a neighbour.
+            // required to reach a full 21.5px; vertically the hit area may be won by a neighbor.
             const half = 21.5;
             for (const [x, y] of [
               [cx - half, cy],

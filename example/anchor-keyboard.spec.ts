@@ -40,7 +40,7 @@ import {
  *   `false` writes nothing (text stays empty). Moves and onAnchorChange are
  *   unaffected.
  * - Through every move the trigger-root wrapper, trigger-surface and shadow
- *   centres agree within CENTER_OFFSET_PX on every sampled frame (shadow
+ *   centers agree within CENTER_OFFSET_PX on every sampled frame (shadow
  *   allowed its existing one-frame lag, see the constant below). The move is
  *   a spring (>= 4 in-flight frames, no single frame covering half the
  *   distance); the existing drag-release snap currently fails that, because
@@ -56,7 +56,7 @@ const STATUS = `${ROOT}[role="status"]`;
 const TRIGGER_LABEL = "Move fixture trigger";
 
 // Same bound as geometry.spec.ts's CENTER_CENTER_OFFSET_PX (the shadow vs
-// surface centre check in the center-anchor (s) test); not exported there.
+// surface center check in the center-anchor (s) test); not exported there.
 //
 // Measured on the existing drag-release spring (no builder code involved):
 // <Shadow> follows a translating trigger one animation frame late (shadow x
@@ -212,15 +212,15 @@ async function startSampling(page: Page): Promise<void> {
       };
       win.__frames = [];
       win.__sampling = true;
-      const centre = (sel: string): P | null => {
+      const center = (sel: string): P | null => {
         const b = document.querySelector(sel)?.getBoundingClientRect();
         return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
       };
       const tick = () => {
         if (!win.__sampling) return;
-        const wrapper = centre(w);
-        const surface = centre(s);
-        const shadow = centre(sh);
+        const wrapper = center(w);
+        const surface = center(s);
+        const shadow = center(sh);
         if (wrapper && surface && shadow)
           win.__frames.push({ wrapper, surface, shadow });
         requestAnimationFrame(tick);
@@ -244,10 +244,10 @@ async function stopSampling(page: Page): Promise<Frame[]> {
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Worst centre disagreement over a run: wrapper vs surface at the same
+/** Worst center disagreement over a run: wrapper vs surface at the same
  * frame; shadow vs surface at the same or the previous frame (see
  * CENTER_OFFSET_PX for why one frame of shadow lag is allowed). */
-function centreErrors(frames: Frame[]) {
+function centerErrors(frames: Frame[]) {
   let wrapperSurface = 0;
   let shadowSurface = 0;
   frames.forEach((f, i) => {
@@ -261,9 +261,9 @@ function centreErrors(frames: Frame[]) {
   return { wrapperSurface, shadowSurface };
 }
 
-/** Analyse a frame run that spans one move (first frame at rest before it,
+/** Analyze a frame run that spans one move (first frame at rest before it,
  * last frame at rest after it). */
-function analyse(frames: Frame[]) {
+function analyze(frames: Frame[]) {
   const first = frames[0].wrapper;
   const last = frames[frames.length - 1].wrapper;
   const total = dist(first, last);
@@ -274,7 +274,7 @@ function analyse(frames: Frame[]) {
     if (i > 0)
       maxStep = Math.max(maxStep, dist(f.wrapper, frames[i - 1].wrapper));
   });
-  return { total, ...centreErrors(frames), intermediate, maxStep };
+  return { total, ...centerErrors(frames), intermediate, maxStep };
 }
 
 test.describe("P0-3 keyboard anchor moves: key map", () => {
@@ -534,7 +534,7 @@ test.describe("P0-3 motion and geometry through the move", () => {
   ];
 
   for (const move of MOVES) {
-    test(`${move.name}: springs; wrapper, surface, shadow centres agree every frame`, async ({
+    test(`${move.name}: springs; wrapper, surface, shadow centers agree every frame`, async ({
       page,
     }) => {
       await load(page, { anchor: "bottom-center" });
@@ -545,7 +545,7 @@ test.describe("P0-3 motion and geometry through the move", () => {
       await page.waitForTimeout(1400); // settle, sampled to the end
       const frames = await stopSampling(page);
       await expectSeated(page, move.to);
-      const m = analyse(frames);
+      const m = analyze(frames);
       console.log(
         `[anchor-keyboard] ${move.name}: total=${m.total.toFixed(0)}px ` +
           `intermediate=${m.intermediate} maxStep=${m.maxStep.toFixed(1)}px ` +
@@ -589,7 +589,7 @@ test.describe("P0-3 motion and geometry through the move", () => {
       rest.every((r) => dist(f.wrapper, r) > 4),
     );
     expect(inFlight).toHaveLength(0);
-    const c = centreErrors(frames);
+    const c = centerErrors(frames);
     expect(c.wrapperSurface).toBeLessThan(CENTER_OFFSET_PX);
     expect(c.shadowSurface).toBeLessThan(CENTER_OFFSET_PX);
     expect(await changes(page)).toEqual(["bottom-right", "top-left"]);

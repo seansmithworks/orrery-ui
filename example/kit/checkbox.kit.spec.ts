@@ -139,7 +139,7 @@ for (const id of PANELS) {
       );
     });
 
-    test("Checkbox: the box draws small and answers a press 21.5px from its centre on each axis", async ({
+    test("Checkbox: the box draws small and answers a press 21.5px from its center on each axis", async ({
       page,
     }) => {
       const result = await panel(page, id)
@@ -183,7 +183,7 @@ for (const id of PANELS) {
     }) => {
       const b = box(page, id, "unchecked");
       await b.scrollIntoViewIfNeeded();
-      // 18px up and 18px left of the box's centre: 10px outside the 16px box on both axes,
+      // 18px up and 18px left of the box's center: 10px outside the 16px box on both axes,
       // inside the 44px hit area (22px each way), and outside the label's own box.
       const point = await b.evaluate((el) => {
         const r = el.getBoundingClientRect();

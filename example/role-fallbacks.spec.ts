@@ -32,8 +32,8 @@ import { fileURLToPath } from "node:url";
  *                          light. Asserted equal to S1 live, and against the
  *                          baseline.
  *   S3  tokens-dark        bare fixture + orrery.css, dark. Today it differs
- *                          from S1 only in browser-supplied default colours
- *                          (button text, link colour), because orrery.css sets
+ *                          from S1 only in browser-supplied default colors
+ *                          (button text, link color), because orrery.css sets
  *                          color-scheme: dark; Iris itself ignores roles.
  *                          EXPECTED to be a deliberate decision point when Iris
  *                          starts reading roles: the builder may NOT update
@@ -56,7 +56,7 @@ import { fileURLToPath } from "node:url";
  * runs hover and pressed WITHOUT it, waiting for the value to leave its
  * resting state first. Box geometry (width, height, left, top, right, bottom,
  * and pseudo offsets) depends on font metrics wherever text exists, so it is
- * recorded on the text-free fixture (S1-S3, S5) only, never for S4. Colours
+ * recorded on the text-free fixture (S1-S3, S5) only, never for S4. Colors
  * are normalised to rounded rgb()/rgba() so `color(srgb ...)` results do not
  * depend on the Chromium build.
  */

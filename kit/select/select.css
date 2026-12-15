@@ -4,7 +4,7 @@
    A value marked UN-DIALLED is a token chosen here without a decision behind it.
    States: rest, hover, focus, open, placeholder, invalid, disabled; item highlighted, selected, disabled.
 
-   One rule per state. Select spends the accent on its focus ring only (it has no primary fill): the selected item is a check in the text colour. */
+   One rule per state. Select spends the accent on its focus ring only (it has no primary fill): the selected item is a check in the text color. */
 
 @layer orrery.kit {
   /* Kit-local, on the popup only (never the shared :root). */
@@ -164,7 +164,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The check takes the item's text colour: --text at rest, the highlight's text when highlighted. */
+  /* The check takes the item's text color: --text at rest, the highlight's text when highlighted. */
   .orr-select__check {
     display: flex;
     grid-column: 2;
@@ -193,7 +193,7 @@
 
   /* item disabled and highlighted: Base UI lets arrows and hover land on a disabled item. It does not
      invert (muted text on the inverted fill is unreadable); it keeps the popup fill and muted text and
-     shows the position with an inset ring in the muted colour. STRAWMAN awaiting sign-off. One explicit
+     shows the position with an inset ring in the muted color. STRAWMAN awaiting sign-off. One explicit
      rule, so the order of the two single-attribute rules above never decides it. */
   .orr-select__item[data-disabled][data-highlighted] {
     background-color: var(--orr-floating-fill);

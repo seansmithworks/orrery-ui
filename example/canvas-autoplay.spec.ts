@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { MAX_LIVE } from "./canvas/live";
 
 /**
- * Interactive view › Autoplay: motion and behaviour tiles open and close
+ * Interactive view › Autoplay: motion and behavior tiles open and close
  * themselves while the toggle is on. It must stay inside the live-iframe
  * cap, stop with the tile off screen, start off for anyone who asks for
  * reduced motion, and never move the canvas's own focus or scroll.
@@ -31,7 +31,7 @@ test("autoplay cycles live tiles without touching the canvas's focus or scroll",
 }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/canvas.html#behaviour");
+  await page.goto("/canvas.html#behavior");
   const toggle = page.getByRole("switch", { name: "Autoplay" });
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("[data-autoplay]").first()).toBeVisible();
@@ -65,7 +65,7 @@ test("autoplay cycles live tiles without touching the canvas's focus or scroll",
   );
   expect(maxFrames).toBeLessThanOrEqual(MAX_LIVE);
   // The swipe tile dismisses by its drag, not a button.
-  expect(flips.get("behaviour-swipe-dismiss") ?? 0).toBeGreaterThanOrEqual(2);
+  expect(flips.get("behavior-swipe-dismiss") ?? 0).toBeGreaterThanOrEqual(2);
   expect(flips.get("motion-default") ?? 0).toBeGreaterThanOrEqual(2);
 
   // Off screen: the tile is unmounted, so it can't cycle.

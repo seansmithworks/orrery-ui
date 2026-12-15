@@ -163,7 +163,7 @@ function arrivalOf(frames: Frame[], pick: (f: Frame) => Edges): number {
   return 0;
 }
 
-function analyse(frames: Frame[]): CloseRun | null {
+function analyze(frames: Frame[]): CloseRun | null {
   if (frames.length < 4) return null;
 
   const boxMs = arrivalOf(frames, (f) => f.box);
@@ -307,7 +307,7 @@ export default function TunePage() {
 
       if (quiet >= QUIET_FRAMES || frame.t > SAMPLE_TIMEOUT_MS) {
         rafRef.current = null;
-        const run = analyse(frames);
+        const run = analyze(frames);
         if (run) setRuns((prevRuns) => [...prevRuns, run].slice(-9));
         setMeasuring(false);
         return;

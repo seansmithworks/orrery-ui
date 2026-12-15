@@ -70,7 +70,7 @@ const LAYOUT = { sheetRadius: SHEET_RADIUS, sheetPadding: SHEET_RADIUS / 2 };
 
 /**
  * The leading icon of list, grid and nav: a 40px disc with a 24px glyph, the
- * same size in the trigger (centred in the disc) and in the sheet, so the
+ * same size in the trigger (centered in the disc) and in the sheet, so the
  * shared morph is a pure move with no scale. Sized through the package's
  * public --orrery-iris-shared-size and the data-attribute contract.
  */
@@ -616,7 +616,7 @@ const MEDIA_RECIPE: Recipe = {
       },
     ],
   ],
-  css: `/* An app icon: its own colour, not the palette's, on every theme. The
+  css: `/* An app icon: its own color, not the palette's, on every theme. The
  * squircle comes from shape="squircle", which the Shared slot mirrors. */
 .vs-media-icon {
   width: 100%;

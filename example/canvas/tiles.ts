@@ -47,7 +47,7 @@ export type SectionId =
   | "open"
   | "theme"
   | "geometry"
-  | "behaviour"
+  | "behavior"
   | "motion"
   | "reduced-motion"
   | "link-preview";
@@ -138,8 +138,8 @@ export const CANVAS_SECTIONS: CanvasSection[] = [
     description: "Max width, corner radius and padding, against the defaults.",
   },
   {
-    id: "behaviour",
-    title: "Behaviour",
+    id: "behavior",
+    title: "Behavior",
     description:
       "Drag, shadow and dismiss toggles. Drag is on for one tile only.",
   },
@@ -184,7 +184,7 @@ type SpecPatch = Partial<
 
 /**
  * Build a tile state through play's helpers. Geometry fields may be patched
- * (the Sheet geometry section exists to vary them); colours never are.
+ * (the Sheet geometry section exists to vary them); colors never are.
  * Drag defaults off: exactly one tile on the canvas turns it on.
  */
 export function spec(
@@ -430,36 +430,36 @@ const GEOMETRY_TILES: CanvasTile[] = [
   }),
 ];
 
-export const DRAG_TILE_ID = "behaviour-draggable";
+export const DRAG_TILE_ID = "behavior-draggable";
 
-const BEHAVIOUR_TILES: CanvasTile[] = [
+const BEHAVIOR_TILES: CanvasTile[] = [
   play({
     id: DRAG_TILE_ID,
-    section: "behaviour",
+    section: "behavior",
     label: "Draggable",
     caption: "draggable · snaps to nearest anchor",
     autoplay: "morph",
     state: spec("basic", "neutral", { draggable: true }),
   }),
   play({
-    id: "behaviour-shadow-on",
-    section: "behaviour",
+    id: "behavior-shadow-on",
+    section: "behavior",
     label: "Shadow on",
     caption: "<Iris.Shadow />",
     autoplay: "morph",
     state: spec("basic", "neutral", { shadow: true }),
   }),
   play({
-    id: "behaviour-shadow-off",
-    section: "behaviour",
+    id: "behavior-shadow-off",
+    section: "behavior",
     label: "Shadow off",
     caption: "no <Iris.Shadow />",
     autoplay: "morph",
     state: spec("basic", "neutral", { shadow: false }),
   }),
   play({
-    id: "behaviour-swipe-dismiss",
-    section: "behaviour",
+    id: "behavior-swipe-dismiss",
+    section: "behavior",
     label: "Swipe to dismiss",
     caption: "dismissOnSwipe",
     state: spec("list", "neutral", { dismissOnSwipe: true }),
@@ -467,8 +467,8 @@ const BEHAVIOUR_TILES: CanvasTile[] = [
     overrides: { defaultOpen: true },
   }),
   play({
-    id: "behaviour-no-backdrop-dismiss",
-    section: "behaviour",
+    id: "behavior-no-backdrop-dismiss",
+    section: "behavior",
     label: "Backdrop click ignored",
     caption: "dismissOnBackdrop={false}",
     autoplay: "morph",
@@ -533,7 +533,7 @@ export const CANVAS_TILES: CanvasTile[] = [
   ...OPEN_TILES,
   ...THEME_TILES,
   ...GEOMETRY_TILES,
-  ...BEHAVIOUR_TILES,
+  ...BEHAVIOR_TILES,
   ...MOTION_TILES,
   ...REDUCED_MOTION_TILES,
   ...LINK_PREVIEW_TILES,

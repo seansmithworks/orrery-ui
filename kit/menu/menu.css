@@ -4,7 +4,7 @@
    the popup). Items are drawn as Select's items are.
    States: item highlighted, disabled, disabled and highlighted, checked (a mark in the leading column).
 
-   One rule per state. No accent: a checked item is a mark in the text colour. */
+   One rule per state. No accent: a checked item is a mark in the text color. */
 
 @layer orrery.kit {
   .orr-menu__positioner {
@@ -110,7 +110,7 @@
   }
 
   /* item highlighted: keyboard or pointer is on it. The floating level's highlight, never the
-     accent. The shortcut follows the item's text colour. */
+     accent. The shortcut follows the item's text color. */
   .orr-menu__item[data-highlighted] {
     background-color: var(--orr-highlight-fill);
     color: var(--orr-highlight-text);
@@ -127,7 +127,7 @@
 
   /* item disabled and highlighted: Select's rule. It does not invert (muted text on the inverted fill
      is unreadable); it keeps the popup fill and muted text and shows the position with an inset ring
-     in the muted colour. STRAWMAN awaiting sign-off, with Select's. */
+     in the muted color. STRAWMAN awaiting sign-off, with Select's. */
   .orr-menu__item[data-disabled][data-highlighted] {
     background-color: var(--orr-floating-fill);
     color: var(--text-muted);

@@ -3,7 +3,7 @@
 A React 19 + TypeScript app with no component library.
 
 - Styling: plain CSS. Put your styles in a CSS file next to `solution.tsx` and import it (`import "./solution.css"`), or use inline styles. CSS modules (`*.module.css`) work too.
-- Brand: `brand.css` holds the brand variables (colours, spacing, radii, type sizes, the minimum touch target).
+- Brand: `brand.css` holds the brand variables (colors, spacing, radii, type sizes, the minimum touch target).
 
 The host page that shows your work:
 

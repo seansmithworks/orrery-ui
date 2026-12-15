@@ -1,5 +1,5 @@
 /* Surface & shadow tuner (surface.html). Page chrome and the stage's label
- * colour only: every dial writes a real --orrery-iris-* token. */
+ * color only: every dial writes a real --orrery-iris-* token. */
 
 *,
 *::before,
@@ -27,7 +27,7 @@ html[data-surface-stage] body[data-dark-mode="true"] {
   background: #0b0b0c;
 }
 
-/* The rectangle trigger's label: buttons don't inherit colour. */
+/* The rectangle trigger's label: buttons don't inherit color. */
 html[data-surface-stage] [data-orrery-iris-part="trigger"] {
   color: var(--orrery-iris-text);
   font:

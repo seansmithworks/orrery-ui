@@ -119,7 +119,7 @@ const frames = (page: Page) =>
 const maxIframes = (page: Page) =>
   page.evaluate(() => (window as any).__rec.maxIframes as number);
 
-/** Hover the centre of line `i` of a link. Returns the pointer position. */
+/** Hover the center of line `i` of a link. Returns the pointer position. */
 async function hoverLine(page: Page, loc: Locator, i = 0, xFrac = 0.5) {
   const l = (await lines(loc))[i];
   const x = l.left + l.width * xFrac;
@@ -249,7 +249,7 @@ test.describe("link preview (desktop)", () => {
     expect(near(s.height, 240, 1), `height ${s.height}`).toBe(true);
   });
 
-  test("(b) placement: below when there is no room above, above when there is, centred on the pointer", async ({
+  test("(b) placement: below when there is no room above, above when there is, centered on the pointer", async ({
     page,
   }) => {
     await gotoPreview(page);

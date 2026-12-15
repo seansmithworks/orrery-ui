@@ -1,5 +1,5 @@
 /**
- * Spring maths for the Dissection's timeline and presets table. Inputs are
+ * Spring math for the Dissection's timeline and presets table. Inputs are
  * the live constants from src/motion.ts; outputs are simulated, not
  * measured (the captured strips are the measured record).
  */

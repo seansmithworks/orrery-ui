@@ -43,7 +43,7 @@ import { FOCUS_SENTINEL, LIVE_POPUP, openSpecimen } from "./kit/kit-test";
  *  - transform, translate, scale are not recorded: the loading spinner rotates, and the
  *    transform of a box can be derived from its measured size. The popup's enter scale is
  *    covered through transition-property and duration, and the spinner through animation-*.
- *  - Colours are normalised to rounded rgb()/rgba(), so color(srgb ...) results from
+ *  - Colors are normalised to rounded rgb()/rgba(), so color(srgb ...) results from
  *    color-mix do not depend on the Chromium build.
  *  - The brand fonts are not loaded (Google Fonts is stubbed). font-family records the declared
  *    stack, which is what the CSS decides; the face that paints is not part of the lock.
@@ -240,7 +240,7 @@ function collectInPage(args: {
       // A specimen file's fixedSize: the elements whose width or height its CSS declares.
       if (fixedWidth && el.matches(fixedWidth)) vals.width = norm(cs.width);
       if (fixedHeight && el.matches(fixedHeight)) vals.height = norm(cs.height);
-      // The spinner centres with auto margins, which resolve from the label's text width.
+      // The spinner centers with auto margins, which resolve from the label's text width.
       if (el.classList.contains("orr-button__spinner"))
         for (const m of ["margin-left", "margin-right"]) delete vals[m];
       out[key] = vals;

@@ -55,7 +55,7 @@
 }
 
 /* Invisible 48px minimum hit area (rectangle s/m, small discs): extends
- * only the axes under 48px, centred on the button. Absolutely positioned,
+ * only the axes under 48px, centered on the button. Absolutely positioned,
  * so layout and every measured box (the trigger rect, the morph's FLIP
  * source) are unchanged. Below the surface (z -1), so hit-testing inside
  * the visual still reaches the surface and an icon in the label. */
@@ -108,7 +108,7 @@
  * triggerFeedback.ts). Written at rest only, on the trigger button and on
  * <Iris.Shadow>'s element together, so the shadow moves with the
  * surface. Individual translate/scale, never transform: Motion owns the
- * surface's and Shared's inline transform. Every target is centred on the
+ * surface's and Shared's inline transform. Every target is centered on the
  * button, so each scales about the same point. Off under reduced motion
  * (the shadow never gets the attribute then). 1px lift and 0.97 press
  * dialled by Sean 2026-10-07; 150ms strong ease-out. */
@@ -139,9 +139,9 @@
 /* Pointer highlight and press tint: two layers inside the trigger surface,
  * clipped by its own shape. They ride the surface's lift and scale and
  * never change its box, so the morph measures nothing new. The highlight
- * is a soft radial spot centred on --orrery-iris-trigger-highlight-x/-y
- * (written per frame by Trigger.tsx; centred for touch, keyboard and
- * reduced motion). Default colour: 7% of the text colour, so a light
+ * is a soft radial spot centered on --orrery-iris-trigger-highlight-x/-y
+ * (written per frame by Trigger.tsx; centered for touch, keyboard and
+ * reduced motion). Default color: 7% of the text color, so a light
  * palette gets a faint tint and a dark one a faint glow. Strength 0 turns
  * both layers off. Dialled by Sean 2026-10-07: 96px spot at strength 0.75,
  * tightens to 0.6 on press, tint rgba(0,0,0,.06). */

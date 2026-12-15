@@ -38,7 +38,7 @@
     --orr-ease: cubic-bezier(0.23, 1, 0.32, 1);
     /* Borrowed from the Iris trigger, dialled there 2026-10-07 (DESIGN.md triggerFeedback). */
     --orr-press-scale: 0.97; /* pressScale */
-    --orr-hover-mix: 7%; /* highlightColor: 7% of the text colour */
+    --orr-hover-mix: 7%; /* highlightColor: 7% of the text color */
     /* UN-DIALLED */
     --orr-press-mix: 12%;
     --orr-enter-scale: 0.96;

@@ -12,7 +12,7 @@ import {
  * chip.kit.spec.ts: the Chip block on the specimen page, once per brand panel.
  * Roles and names, the selectable chip's keyboard, disabled, the remove button's name and keys,
  * focus after a removal (next chip, else previous, else the tab stop before the row), a held key,
- * the focus ring, the selected colours against Switch's on, axe.
+ * the focus ring, the selected colors against Switch's on, axe.
  *
  * UI SDK's checkPattern has no button pattern, so the toggle button's role, aria-pressed and keys
  * are checked here directly.

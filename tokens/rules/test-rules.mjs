@@ -50,7 +50,7 @@ export function ruleTests({ tmp, run }) {
   const cssUnder = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => path.join(dir, f));
 
   return {
-    '[accent-primary-and-ring-only] kit CSS reads --accent only in a focus outline or the primary button rule, and its selected and highlight colours read --selected and --on-selected; a seeded stray fails'() {
+    '[accent-primary-and-ring-only] kit CSS reads --accent only in a focus outline or the primary button rule, and its selected and highlight colors read --selected and --on-selected; a seeded stray fails'() {
       const strays = cssUnder(path.join(REPO, 'kit')).flatMap((f) => accentStrays(fs.readFileSync(f, 'utf8')).map((s) => `${path.relative(REPO, f)}:${s}`));
       assert.deepEqual(strays, []);
       const sample = [
@@ -305,7 +305,7 @@ export function ruleTests({ tmp, run }) {
 
     'registry: a reason with an unknown kind, an opt-in scope that does not say opt-in, and a scope on a rule with no check each fail'() {
       const one = (id, change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === id)); }));
-      assert.deepEqual(one('no-gradients', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: no-gradients reason.kind "impossible" is not one of needs-render, judgement, held-decision, not-built']);
+      assert.deepEqual(one('no-gradients', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: no-gradients reason.kind "impossible" is not one of needs-render, judgment, held-decision, not-built']);
       assert.deepEqual(one('no-gradients', (r) => { r.reason = 'a bare string'; }), ['rules registry: no-gradients has no check and no reason; give it a check, or say why none is possible']);
       assert.deepEqual(one('hit-target-source', (r) => { r.statement = 'A control is at least 44px.'; }), ['rules registry: hit-target-source has scope opt-in, so its statement must say "opt-in"']);
       assert.deepEqual(one('no-gradients', (r) => { r.scope = 'opt-in'; r.statement = 'Opt-in nothing.'; }), ['rules registry: no-gradients has no check, so it has no scope']);
@@ -511,20 +511,20 @@ export function ruleTests({ tmp, run }) {
       ]);
     },
 
-    '[design-md-names] designMdGate: a literal colour, px or ms number fails; the Values-not-yet-in-code list and an allow-literal line pass; a stale or reasonless marker fails'() {
+    '[design-md-names] designMdGate: a literal color, px or ms number fails; the Values-not-yet-in-code list and an allow-literal line pass; a stale or reasonless marker fails'() {
       const lit = (t) => designMdGate(t, { file: 'D.md' });
-      assert.match(lit('the page is #fafafa\n')[0], /^D\.md:1: literal colour #fafafa; DESIGN\.md names tokens and holds no values\. Name the variable that owns it, or list it under "Values not yet in code"\.$/);
-      assert.match(lit('a ring of rgba(0, 0, 0, .1)\n')[0], /^D\.md:1: literal colour rgba\(\.\.\.\)/);
-      assert.match(lit('a shadow of oklch(0.5 0.1 200)\n')[0], /literal colour oklch\(\.\.\.\)/);
+      assert.match(lit('the page is #fafafa\n')[0], /^D\.md:1: literal color #fafafa; DESIGN\.md names tokens and holds no values\. Name the variable that owns it, or list it under "Values not yet in code"\.$/);
+      assert.match(lit('a ring of rgba(0, 0, 0, .1)\n')[0], /^D\.md:1: literal color rgba\(\.\.\.\)/);
+      assert.match(lit('a shadow of oklch(0.5 0.1 200)\n')[0], /literal color oklch\(\.\.\.\)/);
       assert.match(lit('it is 48px wide\n')[0], /^D\.md:1: literal 48px; .*add <!-- allow-literal: reason --> to the line\.$/);
       assert.match(lit('it lasts 150 ms\n')[0], /literal 150ms/);
       assert.match(lit('offset -4px here\n')[0], /^D\.md:1: literal -4px;/);
       assert.match(lit('delay (-35ms)\n')[0], /literal -35ms/);
       assert.deepEqual(lit('use `space-12`, `--space-4` and icon-16px names\n').filter((l) => /literal/.test(l)), []);
       assert.deepEqual(lit('# T\n\n## Values not yet in code\n\n- sun `#ffb37b` and 48px\n\n## Next\n\nplain\n'), []);
-      assert.match(lit('# T\n\n## Values not yet in code\n\n- x\n\n## Next\n\nback to #fff\n')[0], /^D\.md:9: literal colour #fff/);
+      assert.match(lit('# T\n\n## Values not yet in code\n\n- x\n\n## Next\n\nback to #fff\n')[0], /^D\.md:9: literal color #fff/);
       assert.deepEqual(lit('settles in about 640ms <!-- allow-literal: a described settle time, not a source value -->\n'), []);
-      assert.match(lit('a colour #fff <!-- allow-literal: a colour is never excused here -->\n').join('\n'), /D\.md:1: allow-literal excuses nothing[\s\S]*literal colour #fff/);
+      assert.match(lit('a color #fff <!-- allow-literal: a color is never excused here -->\n').join('\n'), /D\.md:1: allow-literal excuses nothing[\s\S]*literal color #fff/);
       assert.match(lit('no number here <!-- allow-literal: a stale marker -->\n')[0], /^D\.md:1: allow-literal excuses nothing: this line has no px or ms number \(stale marker\); remove it\.$/);
       assert.match(lit('about 5px <!-- allow-literal: -->\n')[0], /^D\.md:1: allow-literal needs a reason/);
     },
