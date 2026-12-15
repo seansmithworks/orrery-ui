@@ -15,7 +15,7 @@ const TYPES = readFileSync(
 );
 
 /** Top-level (2-space) keys of one interface/type literal in types.ts,
- * plus keys of one-line `| { … }` union members (Labelled). */
+ * plus keys of one-line `| { … }` union members (Labeled). */
 function declKeys(name: string): string[] {
   const start = TYPES.search(new RegExp(`(interface|type) ${name}\\b`));
   if (start < 0) throw new Error(`types.ts: no declaration ${name}`);
@@ -34,7 +34,7 @@ function declKeys(name: string): string[] {
 const DECLS: Record<keyof typeof PROP_COVERAGE, string[]> = {
   Root: ["RootProps"],
   Trigger: ["TriggerProps", "PreviewTriggerProps"],
-  Sheet: ["Labelled", "SheetProps"],
+  Sheet: ["Labeled", "SheetProps"],
   Shared: ["SlotProps"],
   Content: ["SlotProps"],
   Item: ["SlotProps"],

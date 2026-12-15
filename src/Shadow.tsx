@@ -133,8 +133,8 @@ export function Shadow({ className, asChild, children }: ShadowProps) {
 
       // Crossfade window: the heavy sheet shadow is fully in at p=0 (open,
       // at rest) and fades out to the thin disc shadow by p=fadeEnd — a
-      // taste value, dialled via these two CSS vars rather than hand-typed
-      // (DESIGN.md §4.4, "springs and taste values are dialled, never
+      // taste value, dialed via these two CSS vars rather than hand-typed
+      // (DESIGN.md §4.4, "springs and taste values are dialed, never
       // typed" — this isn't a spring, but the same rule applies to any
       // number a stranger would otherwise have to guess). collapseProgress
       // overshoots slightly past its [0,1] range on spring rebound (measured

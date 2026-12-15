@@ -133,7 +133,7 @@ export function Dissection() {
             <p>
               The Motion Lab runs the real specimen on a virtual clock: slow,
               frame by frame, or scrubbed on its timeline. Below it, captured
-              frames, each labelled with the package's own collapseProgress (1
+              frames, each labeled with the package's own collapseProgress (1
               closed, 0 open) at the tick it was taken; click one to see that
               moment in the lab.
             </p>
@@ -215,10 +215,10 @@ function AnatomySpecimen({
   }, [vp.width]);
 
   useEffect(() => {
-    const signal = { cancelled: false };
+    const signal = { canceled: false };
     freezeSpecimen(() => iframeRef.current, tile, open, signal).then(
       (doc) => {
-        if (signal.cancelled) return;
+        if (signal.canceled) return;
         setBoxes(
           measure(doc)
             .filter((b) => numbering.has(partKey(b)))
@@ -226,10 +226,10 @@ function AnatomySpecimen({
             .sort((a, b) => a.n - b.n),
         );
       },
-      () => !signal.cancelled && setFailed(true),
+      () => !signal.canceled && setFailed(true),
     );
     return () => {
-      signal.cancelled = true;
+      signal.canceled = true;
     };
   }, [tile, open, numbering]);
 

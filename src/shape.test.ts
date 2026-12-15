@@ -49,7 +49,7 @@ describe("resolveTriggerCornerRadius", () => {
     ).toBe(72);
   });
 
-  it("circle honours a smaller explicit token", () => {
+  it("circle honors a smaller explicit token", () => {
     expect(
       resolveTriggerCornerRadius({
         shape: "circle",
@@ -91,7 +91,7 @@ describe("resolveTriggerCornerRadius", () => {
     ).toBe(36);
   });
 
-  it("rounded-square honours an explicit token", () => {
+  it("rounded-square honors an explicit token", () => {
     expect(
       resolveTriggerCornerRadius({
         shape: "rounded-square",

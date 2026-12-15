@@ -63,7 +63,7 @@ jobs:
   roles:
     runs-on: ubuntu-latest
     # 20, not 15: main's run takes about 12 minutes before the kit-text step, and a slow runner took 13 on the
-    # kit specs alone (PR #52's first run was cancelled at 15 with no test failed).
+    # kit specs alone (PR #52's first run was canceled at 15 with no test failed).
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

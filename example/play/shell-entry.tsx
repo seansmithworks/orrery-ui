@@ -235,7 +235,7 @@ function Shell() {
         <header>
           <h1>Playground</h1>
           <a href="./tune.html">Motion tuner</a>
-          <p>Motion uses the package's dialled defaults.</p>
+          <p>Motion uses the package's dialed defaults.</p>
         </header>
         <Controls
           state={state}

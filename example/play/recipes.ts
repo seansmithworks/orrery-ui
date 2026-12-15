@@ -550,7 +550,7 @@ const MEDIA_RECIPE: Recipe = {
     ],
   },
   // Strawman (v0.2): the media-card page's presets.snappy is deliberately
-  // NOT ported here — snappy is an un-dialled motion preset and the copy
+  // NOT ported here — snappy is an un-dialed motion preset and the copy
   // tool never emits motion props (see DESIGN.md Motion Principles).
   items: [
     [
@@ -723,7 +723,7 @@ const MEDIA_RECIPE: Recipe = {
 }`,
 };
 
-// Strawman (v0.2): a full video sheet has no Content — the sheet is labelled
+// Strawman (v0.2): a full video sheet has no Content — the sheet is labeled
 // via aria-label rather than aria-labelledby (there is no h2 to point at),
 // and the close glyph goes white on a translucent dark disc for contrast
 // over footage.

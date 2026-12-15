@@ -24,7 +24,7 @@ export const DEFAULT_OPEN_SPRING: Spring = {
 };
 
 /**
- * Close spring. Dialled by Sean on /tune, saved as "Version 4"
+ * Close spring. Dialed by Sean on /tune, saved as "Version 4"
  * (docs/tuning/dialkit-morph-sheet-close.json): a judged value, not a
  * derived one. Slightly underdamped, so the box overshoots a few px into
  * the trigger at the end of a close. Re-dial on /tune; never hand-edit.
@@ -48,9 +48,9 @@ export const DEFAULT_SHARED_SPRING: Spring = {
 /**
  * CLOSE-direction shared spring. The shared element starts its close with no
  * delay while the surface waits SURFACE_CLOSE_LEAD_DELAY_MS, so it leads the
- * box (a re-home, not a scale) and must still land with it. Dialled by eye in
+ * box (a re-home, not a scale) and must still land with it. Dialed by eye in
  * the same "Version 4" pass as DEFAULT_CLOSE_SPRING; not derived, so don't
- * recompute it. This, the close spring and the lead delay are a dialled set:
+ * recompute it. This, the close spring and the lead delay are a dialed set:
  * change one and re-dial the others on /tune, or the shared element trails
  * the box and spills past the trigger's border ring.
  */
@@ -76,7 +76,7 @@ export const RADIUS_HOLD_FRACTION = 0.74;
 /**
  * Delay (ms) before the surface box begins its close FLIP, so the shared
  * element visibly leads the shrink instead of scaling in lockstep. The
- * biggest lever on close duration; dialled as a set with
+ * biggest lever on close duration; dialed as a set with
  * DEFAULT_SHARED_CLOSE_SPRING (see its note).
  */
 export const SURFACE_CLOSE_LEAD_DELAY_MS = 35;
@@ -343,7 +343,7 @@ const DEFAULT_PRESET: MotionPreset = {
 };
 
 /**
- * STRAWMEN, not dialled. Every spring below is DEFAULT_PRESET's frequency-
+ * STRAWMEN, not dialed. Every spring below is DEFAULT_PRESET's frequency-
  * scaled by k = 1.15 (stiffness * k^2, damping * k, mass untouched: it
  * preserves the damping RATIO, so the CHARACTER of the motion is unchanged
  * and only its rate moves). `surfaceCloseLeadDelayMs` scales inversely
@@ -364,7 +364,7 @@ const SNAPPY_PRESET: MotionPreset = {
 };
 
 /**
- * STRAWMEN, not dialled. Every spring below is DEFAULT_PRESET's frequency-
+ * STRAWMEN, not dialed. Every spring below is DEFAULT_PRESET's frequency-
  * scaled by k = 0.85 (same k^2/k/untouched-mass trick as `snappy` above,
  * run the other direction). `surfaceCloseLeadDelayMs` scales inversely
  * (35 / 0.85 ~= 41.2, rounded to 41ms). Nobody has looked at this by eye —

@@ -1,4 +1,4 @@
-/* Menu. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALLED
+/* Menu. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALED
    properties below. The trigger is a kit Button (kit/button/button.css); the popup has the floating
    level's drawing and highlight (the .orr-floating class in kit/floating.css, which Menu.tsx adds to
    the popup). Items are drawn as Select's items are.
@@ -8,9 +8,9 @@
 
 @layer orrery.kit {
   .orr-menu__positioner {
-    /* UN-DIALLED: the gap between the trigger and the popup, the same as Select's. */
+    /* UN-DIALED: the gap between the trigger and the popup, the same as Select's. */
     --orr-menu-offset: var(--space-4);
-    /* UN-DIALLED: the popup's tallest size before it scrolls, about nine items. */
+    /* UN-DIALED: the popup's tallest size before it scrolls, about nine items. */
     --orr-menu-max-height: calc(var(--hit-target-min) * 9);
     /* No box of its own: it only holds the properties above, as Select's does. */
     display: contents;
@@ -26,7 +26,7 @@
       var(--orr-menu-max-height),
       calc(var(--available-height) - var(--orr-menu-offset))
     );
-    /* UN-DIALLED: the inset of the items from the popup edge. */
+    /* UN-DIALED: the inset of the items from the popup edge. */
     padding: var(--space-4);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -72,7 +72,7 @@
   /* Text-only items in a popup that holds a choice item line up with its labels. */
   .orr-menu__popup:has(.orr-menu__item--choice)
     .orr-menu__item:not(.orr-menu__item--choice) {
-    /* UN-DIALLED: the item padding, the indicator column (the glyph size) and the item gap. */
+    /* UN-DIALED: the item padding, the indicator column (the glyph size) and the item gap. */
     padding-inline-start: calc(
       var(--space-8) + var(--space-20) + var(--space-8)
     );
@@ -82,7 +82,7 @@
     display: flex;
     flex: none;
   }
-  /* UN-DIALLED: a spacing token used as the glyph size, as Select's check and chevron. */
+  /* UN-DIALED: a spacing token used as the glyph size, as Select's check and chevron. */
   .orr-menu__indicator svg,
   .orr-menu__chevron svg {
     width: var(--space-20);
@@ -139,16 +139,16 @@
     flex-direction: column;
   }
   .orr-menu__group-label {
-    padding: var(--space-8) var(--space-8) var(--space-4); /* UN-DIALLED */
+    padding: var(--space-8) var(--space-8) var(--space-4); /* UN-DIALED */
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
-    font-weight: var(--kit-weight-label); /* UN-DIALLED */
+    font-weight: var(--kit-weight-label); /* UN-DIALED */
   }
   .orr-menu__separator {
     flex: none;
     height: var(--line-width);
-    /* UN-DIALLED: the vertical gap; the negative inline margin runs the line across the popup padding. */
+    /* UN-DIALED: the vertical gap; the negative inline margin runs the line across the popup padding. */
     margin: var(--space-4) calc(-1 * var(--space-4));
     background-color: var(--line);
   }

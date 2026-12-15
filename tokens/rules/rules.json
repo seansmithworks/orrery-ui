@@ -580,7 +580,7 @@
     "check": null,
     "reason": {
       "kind": "judgment",
-      "text": "Prose: kit timing lives in kit-local properties marked UN-DIALLED in kit/kit.css, and a new literal duration is not detected yet."
+      "text": "Prose: kit timing lives in kit-local properties marked UN-DIALED in kit/kit.css, and a new literal duration is not detected yet."
     }
   }
 ]

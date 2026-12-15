@@ -49,7 +49,7 @@ Skeleton: `main.os-container > article.os-doc > div.os-front (head, answer, deci
   A chip marks the exception row, never every row. When every row of a list opens with a chip, use `.os-list.os-list--status` so the chips share a column and the lede text starts at the same x.
 - Use the ramp (`scale-1…5`) for ordinal data only, never for status.
 - **Script for interaction and state.** Allowed. Styling and theme never come from script: dark mode is `prefers-color-scheme` in the head.py output, and `[data-theme]` on `<html>` is a manual override only.
-- **Page-local classes.** Write your own markup and classes in a second `<style>` labelled `page-local`: `var(--…)` only, no color literals, no shadow, no new `os-` prefix. A pattern reused on 2+ pages is proposed for promotion into primitives (note it in the report; a human or reviewer promotes it).
+- **Page-local classes.** Write your own markup and classes in a second `<style>` labeled `page-local`: `var(--…)` only, no color literals, no shadow, no new `os-` prefix. A pattern reused on 2+ pages is proposed for promotion into primitives (note it in the report; a human or reviewer promotes it).
 
 ## Visual foundations
 

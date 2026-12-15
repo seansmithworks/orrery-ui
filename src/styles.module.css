@@ -111,7 +111,7 @@
  * surface's and Shared's inline transform. Every target is centered on the
  * button, so each scales about the same point. Off under reduced motion
  * (the shadow never gets the attribute then). 1px lift and 0.97 press
- * dialled by Sean 2026-10-07; 150ms strong ease-out. */
+ * dialed by Sean 2026-10-07; 150ms strong ease-out. */
 .triggerButton[data-orrery-iris-feedback]:not([data-orrery-iris-reduce-motion])
   > :is(.triggerSurface, .shared, .triggerLabel),
 [data-orrery-iris-part="shadow"][data-orrery-iris-feedback] {
@@ -143,7 +143,7 @@
  * (written per frame by Trigger.tsx; centered for touch, keyboard and
  * reduced motion). Default color: 7% of the text color, so a light
  * palette gets a faint tint and a dark one a faint glow. Strength 0 turns
- * both layers off. Dialled by Sean 2026-10-07: 96px spot at strength 0.75,
+ * both layers off. Dialed by Sean 2026-10-07: 96px spot at strength 0.75,
  * tightens to 0.6 on press, tint rgba(0,0,0,.06). */
 .triggerSurface::before,
 .triggerSurface::after {

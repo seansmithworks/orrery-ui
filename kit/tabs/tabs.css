@@ -20,7 +20,7 @@
   }
 
   .orr-tabs__list {
-    /* UN-DIALLED: the selected bar's weight. */
+    /* UN-DIALED: the selected bar's weight. */
     --orr-tabs-bar-weight: calc(2 * var(--line-width));
     /* Room for the focus ring inside the scroll area, which clips: the ring's offset and width. */
     --orr-tabs-ring-room: calc(2 * var(--ring-width));
@@ -104,7 +104,7 @@
 
   /* disabled: the muted label at a share of its strength, so it reads apart from an unselected tab */
   .orr-tabs__tab[data-disabled] {
-    /* UN-DIALLED: how much of the muted text color a disabled label keeps. */
+    /* UN-DIALED: how much of the muted text color a disabled label keeps. */
     --orr-tabs-disabled-share: 50%;
     color: color-mix(
       in srgb,

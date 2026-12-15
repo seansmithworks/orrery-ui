@@ -37,7 +37,7 @@ type MotionSpring = {
 };
 
 /**
- * Shipped defaults — what motion.ts now carries: Sean's dialled "Version 4"
+ * Shipped defaults — what motion.ts now carries: Sean's dialed "Version 4"
  * (shell 375/32/1, avatar 340/30/1, lead 35), which replaced the k-scaled
  * slow-it-down strawman he tried and rejected. dialkit's "Version 1" in the
  * preset dropdown is exactly this, because it is the config default.

@@ -104,7 +104,7 @@ npx @orrery-ui/iris add tuner
 
 Copies a small dialkit-driven page (`./tuner` by default) for dialling the
 close choreography by eye instead of by hand-typed spring numbers — the same
-panel Sean's own "Version 4" defaults were dialled on. It needs
+panel Sean's own "Version 4" defaults were dialed on. It needs
 [`dialkit`](https://www.npmjs.com/package/dialkit) as a **devDependency**,
 which the copy-in tells you to install:
 
@@ -650,7 +650,7 @@ import { Iris, presets } from "@orrery-ui/iris";
 object — the same two fields above, bundled so a stranger can change how the
 component feels without typing spring numbers. `default` is exactly what
 ships when you pass no preset at all, so `preset={presets.default}` changes
-nothing. `snappy` and `gentle` are un-dialled strawmen (frequency-scaled off
+nothing. `snappy` and `gentle` are un-dialed strawmen (frequency-scaled off
 `default`, not judged by eye) — expect Sean to re-dial their actual values on
 the `/tune` panel; that's a one-line change per preset, not an API change.
 
@@ -717,7 +717,7 @@ without it get the tuned `border-radius` fallback.
 
 - Real `<button type="button">` trigger, `aria-haspopup="dialog"`,
   `aria-expanded`, `aria-controls`.
-- `role="dialog"` `aria-modal="true"` sheet; the `Labelled` union makes a
+- `role="dialog"` `aria-modal="true"` sheet; the `Labeled` union makes a
   missing accessible name a type error.
 - `<Iris.Close>` is required in practice; Root logs a dev-only warning
   if the sheet opens with none registered. It reveals on keyboard focus, not
@@ -731,7 +731,7 @@ without it get the tuned `border-radius` fallback.
 
 ### Modal behavior
 
-An open sheet is a real modal, not just a labelled dialog.
+An open sheet is a real modal, not just a labeled dialog.
 
 - **The page is inert.** While the sheet is open, everything outside it gets
   `inert`: no pointer, no focus, no assistive-technology access. The panel,
@@ -840,7 +840,7 @@ package ships none.
 ### Rules for your side
 
 - **Label in Name (WCAG 2.5.3).** If the trigger shows text, its `aria-label`
-  must contain that text: a button reading "Search messages" can be labelled
+  must contain that text: a button reading "Search messages" can be labeled
   "Open search messages", not "Open inbox". The example pages' axe spec
   enforces this on every shipping page.
 - **A trigger parked at the bottom covers content (WCAG 2.4.11, Focus Not
@@ -900,7 +900,7 @@ npm run audit:vars     # cross-check CSS vars against writers and docs
 
 `npm run dev` also serves `/play.html`, a playground: pick a shape, recipe
 (list, grid, nav, media), props and color tokens, then copy the JSX and CSS
-that reproduce the specimen. Motion stays on the dialled defaults; tune it on
+that reproduce the specimen. Motion stays on the dialed defaults; tune it on
 `/tune.html`.
 
 The geometry gate is `npm run test:geometry`, which points Playwright at

@@ -292,7 +292,7 @@ const IRI_PALETTE_LIST: Array<{ name: string; preset: IriPreset }> = [
     },
   },
   // Luminous, not metallic: amber/yellow/orange with a pale butter highlight,
-  // higher saturation. Glow, not chrome. Bold is Sean's dialled "Version 1"
+  // higher saturation. Glow, not chrome. Bold is Sean's dialed "Version 1"
   // (2026-09-13): opacity 0.22, length 161, blur 69, spinSeconds 16 — Light
   // and Medium are scaled proportionally around it, preserving this
   // palette's old Light/Bold and Medium/Bold ratios (was Light 0.3/42/32,

@@ -47,7 +47,7 @@ export function Sheet({
   dismissOnBackdrop = true,
   aspectRatio,
   initialFocus,
-  ...labelled
+  ...labeled
 }: SheetProps) {
   const ctx = useIrisInternal("Sheet");
   const {
@@ -381,7 +381,7 @@ export function Sheet({
             {...(modal
               ? { role: "dialog", "aria-modal": "true", tabIndex: -1 }
               : { "aria-hidden": true })}
-            {...labelled}
+            {...labeled}
             {...(reduceMotion
               ? {
                   initial: { opacity: 0 },

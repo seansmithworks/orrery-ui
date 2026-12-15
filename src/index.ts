@@ -53,7 +53,7 @@ export type {
   TriggerComponentProps,
   IrisState,
   ItemProps,
-  Labelled,
+  Labeled,
   MediaProps,
   MorphTransition,
   MotionPreset,

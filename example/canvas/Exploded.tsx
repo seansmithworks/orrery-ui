@@ -308,10 +308,10 @@ export function Exploded({ tile }: { tile: PlayTile }) {
   }, [vp.width]);
 
   useEffect(() => {
-    const signal = { cancelled: false };
+    const signal = { canceled: false };
     freezeSpecimen(() => iframeRef.current, tile, true, signal).then(
       (doc) => {
-        if (signal.cancelled) return;
+        if (signal.canceled) return;
         // Measure before cloning: clones carry data-orrery-iris-part too.
         const boxes = measure(doc);
         const next = splitShadow(doc, paintOrder(doc), boxes);
@@ -329,10 +329,10 @@ export function Exploded({ tile }: { tile: PlayTile }) {
         );
         setLayers(next);
       },
-      () => !signal.cancelled && setFailed(true),
+      () => !signal.canceled && setFailed(true),
     );
     return () => {
-      signal.cancelled = true;
+      signal.canceled = true;
     };
   }, [tile]);
 

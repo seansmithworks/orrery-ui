@@ -11,9 +11,9 @@
 
 @layer orrery.kit {
   .orr-switch {
-    /* UN-DIALLED: the track's width. */
+    /* UN-DIALED: the track's width. */
     --orr-switch-width: 36px;
-    /* UN-DIALLED: the gap between the thumb and the inside of the track's border. */
+    /* UN-DIALED: the gap between the thumb and the inside of the track's border. */
     --orr-switch-thumb-inset: 2px;
     /* The thumb fills the track's height inside the border and the inset. */
     --orr-switch-thumb-size: calc(
