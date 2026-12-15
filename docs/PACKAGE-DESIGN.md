@@ -213,11 +213,11 @@ Renders three nested nodes the consumer does not control:
 The modal surface. Same `layoutId` as the trigger seed, so Motion FLIPs the box between the two.
 
 ```ts
-type Labeled =
+type Labelled =
   | { "aria-label": string; "aria-labelledby"?: never }
   | { "aria-labelledby": string; "aria-label"?: never };
 
-type SheetProps = Labeled & {
+type SheetProps = Labelled & {
   children: React.ReactNode;
   className?: string;
   /** Drag the sheet down past threshold to close. Default true. */
@@ -227,7 +227,7 @@ type SheetProps = Labeled & {
 };
 ```
 
-The `Labeled` union makes it a type error to render a dialog with no accessible name. That is worth the small ugliness in the type.
+The `Labelled` union makes it a type error to render a dialog with no accessible name. That is worth the small ugliness in the type.
 
 Escape is **not** configurable. A modal surface that traps focus and cannot be dismissed by keyboard is a defect, not a variant.
 
@@ -604,7 +604,7 @@ Do not carry over:
 
 **Trigger.** A real `<button type="button">`. `aria-haspopup="dialog"`. `aria-expanded` reflects state. `aria-controls` points at the sheet id while open. `aria-label` is a required prop, so a nameless trigger is a type error.
 
-**Dialog semantics.** The sheet is `role="dialog"`, `aria-modal="true"`, `tabIndex={-1}`, with a package-generated `id` that matches the trigger's `aria-controls`. Its accessible name is required at the type level via the `Labeled` union: exactly one of `aria-label` or `aria-labelledby`.
+**Dialog semantics.** The sheet is `role="dialog"`, `aria-modal="true"`, `tabIndex={-1}`, with a package-generated `id` that matches the trigger's `aria-controls`. Its accessible name is required at the type level via the `Labelled` union: exactly one of `aria-label` or `aria-labelledby`.
 
 **Focus management.**
 - On open, focus moves to the dialog panel itself, not to the first control. This is deliberate and it is the shipped behavior (`ContactSheet.tsx:880-889`): focusing the first link pre-highlights it and reads as a selection the user did not make. Tab from the panel goes to the first control.

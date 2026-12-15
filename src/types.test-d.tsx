@@ -20,7 +20,7 @@ export const good: ReactElement = <Iris.Trigger aria-label="Open" />;
 // separate components that meet through context, so no prop type on Trigger
 // can know which Root it sits under. The runtime check lives in Trigger.tsx.
 
-// F4: guards against Labeled being tightened to reject aria-describedby.
+// F4: guards against Labelled being tightened to reject aria-describedby.
 // It does not prove Sheet supports the attribute: TS accepts any hyphenated
 // JSX attribute, and SheetProps does not declare it (asserted below).
 export const described: ReactElement = (

@@ -184,7 +184,7 @@ test.describe("§6 accessibility contract", () => {
     expect(closedOverflow).toBe(initialOverflow);
   });
 
-  test("Labeled union: sheet always exposes exactly one accessible name source", async ({
+  test("Labelled union: sheet always exposes exactly one accessible name source", async ({
     page,
   }) => {
     await page.goto("/");

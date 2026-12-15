@@ -188,11 +188,11 @@ export interface PreviewTriggerProps {
 /** What <Iris.Trigger> accepts. */
 export type TriggerComponentProps = TriggerProps | PreviewTriggerProps;
 
-export type Labeled =
+export type Labelled =
   | { "aria-label": string; "aria-labelledby"?: never }
   | { "aria-labelledby": string; "aria-label"?: never };
 
-export type SheetProps = Labeled & {
+export type SheetProps = Labelled & {
   children: ReactNode;
   className?: string;
   /** Drag the sheet down past threshold to close. Default true. */

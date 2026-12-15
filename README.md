@@ -717,7 +717,7 @@ without it get the tuned `border-radius` fallback.
 
 - Real `<button type="button">` trigger, `aria-haspopup="dialog"`,
   `aria-expanded`, `aria-controls`.
-- `role="dialog"` `aria-modal="true"` sheet; the `Labeled` union makes a
+- `role="dialog"` `aria-modal="true"` sheet; the `Labelled` union makes a
   missing accessible name a type error.
 - `<Iris.Close>` is required in practice; Root logs a dev-only warning
   if the sheet opens with none registered. It reveals on keyboard focus, not

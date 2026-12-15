@@ -55,7 +55,7 @@ Numbered failures, one line each (header => error type):
 27) [firefox] › example/canvas.spec.ts:293:1 › every tile has a poster, and a dark twin unless it's a Theme tile => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 28) [firefox] › example/clock.spec.ts:277:1 › paused is frozen, and 0.1x runs a tenth of real time => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 29) [firefox] › example/canvas.spec.ts:302:1 › Appearance: Dark repaints following tiles neutral-dark, never Theme tiles => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
-30) [firefox] › example/a11y.spec.ts:187:3 › §6 accessibility contract › Labeled union: sheet always exposes exactly one accessible name source => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
+30) [firefox] › example/a11y.spec.ts:187:3 › §6 accessibility contract › Labelled union: sheet always exposes exactly one accessible name source => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 31) [firefox] › example/buttons.spec.ts:371:7 › 390x844 - rectangle snap › (btn-snap) 390x844 size=m: drop-left snaps to bottom-left => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 32) [firefox] › example/clock.spec.ts:317:1 › Close reveal: opacity 0 one tick before the CLOSE_REVEAL marker, >0 one tick after => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 33) [firefox] › example/buttons.spec.ts:385:7 › 390x844 - rectangle snap › (btn-snap) 390x844 size=m: drop-right snaps to bottom-right => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
