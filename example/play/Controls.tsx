@@ -123,7 +123,7 @@ function ColorRow({ id, label, value, onCommit }: ColorRowProps) {
  * or not — patches the live tree in place.
  *
  * Motion has no control at all here: no preset, transition or spring input.
- * `snappy`/`gentle` are un-dialled and stay out of the copy tool; the tuner
+ * `snappy`/`gentle` are un-dialed and stay out of the copy tool; the tuner
  * is linked from the shell, never duplicated.
  */
 export function Controls({ state, setState, onAnchorCommand }: ControlsProps) {

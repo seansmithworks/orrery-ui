@@ -1,5 +1,5 @@
 {
-  "$description": "Orrery motion: the dialled Iris springs, promoted from src/motion.ts. Outside the Artifact contract. DTCG has no spring type, so springs sit under $extensions, the way the Phase 0 test spring does in core.tokens.json. Each spring is stored in the form it was dialled in. Each spring also declares `$reduced`, its form under prefers-reduced-motion: `opacity` (a crossfade, DESIGN.md Motion Principles 7; src/Root.tsx:303-305 jumps collapseProgress), `none` (the element has no motion of its own; src/Shared.tsx:31 drops layoutId) or `instant` (seated with no spring; src/Trigger.tsx:556-558). Never hand-edit a value: re-dial on /tune, change src/motion.ts, then this file; tokens/motion.test.mjs fails while the two differ.",
+  "$description": "Orrery motion: the dialed Iris springs, promoted from src/motion.ts. Outside the Artifact contract. DTCG has no spring type, so springs sit under $extensions, the way the Phase 0 test spring does in core.tokens.json. Each spring is stored in the form it was dialed in. Each spring also declares `$reduced`, its form under prefers-reduced-motion: `opacity` (a crossfade, DESIGN.md Motion Principles 7; src/Root.tsx:303-305 jumps collapseProgress), `none` (the element has no motion of its own; src/Shared.tsx:31 drops layoutId) or `instant` (seated with no spring; src/Trigger.tsx:556-558). Never hand-edit a value: re-dial on /tune, change src/motion.ts, then this file; tokens/motion.test.mjs fails while the two differ.",
   "$extensions": {
     "com.orrery": {
       "motion": {
@@ -25,7 +25,7 @@
             "damping": 45
           },
           "iris-shared-close": {
-            "$description": "Shared element while Iris closes. Dialled as a set with iris-close and the 35ms lead delay.",
+            "$description": "Shared element while Iris closes. Dialed as a set with iris-close and the 35ms lead delay.",
             "$reduced": "none",
             "stiffness": 340,
             "damping": 30,

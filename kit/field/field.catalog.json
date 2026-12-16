@@ -2,7 +2,7 @@
   "example": "Field.example.tsx",
   "components": {
     "Field": {
-      "description": "A labelled form field on UI SDK that wires its label, description and error to the control inside it.",
+      "description": "A labeled form field on UI SDK that wires its label, description and error to the control inside it.",
       "parts": {
         "Root": {
           "description": "Groups one control with its label, description and error, and holds the field's invalid and disabled state.",

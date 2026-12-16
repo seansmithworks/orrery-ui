@@ -29,17 +29,17 @@
 @import "./toolbar/toolbar.css";
 
 @layer orrery.kit {
-  /* Kit-local properties. Only the Iris springs are dialled tokens today, so the kit's own
+  /* Kit-local properties. Only the Iris springs are dialed tokens today, so the kit's own
      timing and amounts live here, declared once. Each is marked with where it came from.
-     UN-DIALLED: needs Sean in the Tuner before it becomes a token. */
+     UN-DIALED: needs Sean in the Tuner before it becomes a token. */
   :root {
-    /* UN-DIALLED: the Artifact bundle's --bundle-dur and --bundle-ease (artifact/snapshot/bundle.css:7-8). */
+    /* UN-DIALED: the Artifact bundle's --bundle-dur and --bundle-ease (artifact/snapshot/bundle.css:7-8). */
     --orr-dur: 150ms;
     --orr-ease: cubic-bezier(0.23, 1, 0.32, 1);
-    /* Borrowed from the Iris trigger, dialled there 2026-10-07 (DESIGN.md triggerFeedback). */
+    /* Borrowed from the Iris trigger, dialed there 2026-10-07 (DESIGN.md triggerFeedback). */
     --orr-press-scale: 0.97; /* pressScale */
     --orr-hover-mix: 7%; /* highlightColor: 7% of the text color */
-    /* UN-DIALLED */
+    /* UN-DIALED */
     --orr-press-mix: 12%;
     --orr-enter-scale: 0.96;
     --orr-spin-dur: 600ms;

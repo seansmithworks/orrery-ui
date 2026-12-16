@@ -268,7 +268,7 @@ export function printJsxFile(state: PlayState): string {
 // may declare box-shadow, filter or transform — those are the package's own
 // single-painter Shadow layer and Motion's job respectively, never a
 // consumer override. transition/preset/snappy/gentle never appear either
-// (the un-dialled motion presets stay out of the copy tool).
+// (the un-dialed motion presets stay out of the copy tool).
 //
 // BASE_CSS also carries every rule shared by more than one recipe
 // (.vs-button-icon, .vs-button-text) — buildCss only ever emits the ACTIVE

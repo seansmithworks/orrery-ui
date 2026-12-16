@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node tokens/motion.test.mjs [--source <dir>]
-// The promoted springs equal the dialled constants in src/motion.ts: in the token source,
+// The promoted springs equal the dialed constants in src/motion.ts: in the token source,
 // in the generated Motion module and in the generated Swift. --source reads base/ and brands/
 // from another folder (tokens/test.mjs seeds a changed spring this way). Run by tokens/test.mjs.
 import assert from 'node:assert/strict';
@@ -11,8 +11,8 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { REPO, TOKENS, loadBrand } from './lib/source.mjs';
 
-// Promoted spring -> the constant it was dialled as. A spring that is not in this list must not be in the source.
-const DIALLED = {
+// Promoted spring -> the constant it was dialed as. A spring that is not in this list must not be in the source.
+const DIALED = {
   'iris-open': 'DEFAULT_OPEN_SPRING',
   'iris-close': 'DEFAULT_CLOSE_SPRING',
   'iris-shared-open': 'DEFAULT_SHARED_SPRING',
@@ -47,8 +47,8 @@ const check = (name, fn) => {
 
 try {
   const stored = loadBrand('orrery', null, source).modes[0].doc.$extensions['com.orrery'].motion.spring;
-  check('only the dialled springs are promoted', () => assert.deepEqual(Object.keys(stored).sort(), Object.keys(DIALLED).sort()));
-  for (const [name, constName] of Object.entries(DIALLED)) {
+  check('only the dialed springs are promoted', () => assert.deepEqual(Object.keys(stored).sort(), Object.keys(DIALED).sort()));
+  for (const [name, constName] of Object.entries(DIALED)) {
     check(`source: ${name} equals ${constName}`, () => assert.deepEqual(numbers(stored[name] ?? {}), constant(constName), `${name} differs from src/motion.ts ${constName}`));
   }
 
@@ -57,7 +57,7 @@ try {
   if (build.status === 0) {
     const web = await import(pathToFileURL(path.join(out, 'js/orrery.motion.mjs')));
     const swift = fs.readFileSync(path.join(out, 'swift/OrreryTokens.swift'), 'utf8');
-    for (const [name, constName] of Object.entries(DIALLED)) {
+    for (const [name, constName] of Object.entries(DIALED)) {
       const c = constant(constName);
       check(`web: ${camel(name)} is the Motion transition for ${constName}`, () => assert.deepEqual(web[camel(name)], { type: 'spring', ...c }, `${name} differs from src/motion.ts ${constName}`));
       check(`swift: ${camel(name)} carries ${constName} (mass 1 when the constant has none)`, () => {

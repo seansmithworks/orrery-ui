@@ -139,10 +139,10 @@ function World() {
   // Load the scene after first paint.
   const options = useRef<GameOptions>({ quality, dayCycle, sway });
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     let game: Game | null = null;
     import("./game").then(({ createGame }) => {
-      if (cancelled || !canvasRef.current) return;
+      if (canceled || !canvasRef.current) return;
       game = createGame(canvasRef.current, options.current, {
         onCollect(_index, found) {
           const at = now();
@@ -173,7 +173,7 @@ function World() {
       setReady(true);
     });
     return () => {
-      cancelled = true;
+      canceled = true;
       game?.dispose();
       gameRef.current = null;
     };

@@ -53,7 +53,7 @@ Ablation confirmed the mechanism: mask disabled → no drop; sheet's own shadow 
 
 **The fix**, applying DESIGN.md §4.1 ("one surface, one clock") instead of adding another guard:
 
-- `2aab652` — `<MorphSheet.Shadow>` becomes the *only* shadow painter. It renders both the disc shadow (`--morph-sheet-shadow`) and the sheet shadow (`--morph-sheet-sheet-shadow`) as two layers crossfaded by opacity, driven by `collapseProgress` (fade window dialled via `--morph-sheet-sheet-shadow-fade-start` / `-end`, seeded 0/0.25, DialKit panel `09c3daa`). The sheet's own `box-shadow` was deleted entirely; the `data-morph-sheet-settled` attribute is kept only because Close's reveal still reads it.
+- `2aab652` — `<MorphSheet.Shadow>` becomes the *only* shadow painter. It renders both the disc shadow (`--morph-sheet-shadow`) and the sheet shadow (`--morph-sheet-sheet-shadow`) as two layers crossfaded by opacity, driven by `collapseProgress` (fade window dialed via `--morph-sheet-sheet-shadow-fade-start` / `-end`, seeded 0/0.25, DialKit panel `09c3daa`). The sheet's own `box-shadow` was deleted entirely; the `data-morph-sheet-settled` attribute is kept only because Close's reveal still reads it.
 - `0b1ab42` — `CloseMask` derives its closing state from `useMorphSheet().open`, a real boolean, instead of inferring it from spring velocity.
 
 ## Why This Works

@@ -1,4 +1,4 @@
-/* Tooltip. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALLED
+/* Tooltip. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALED
    properties below. The label's fill, border and shadow are the floating level's drawing: the
    .orr-floating class in kit/floating.css, which Tooltip.tsx adds to the popup.
    STRAWMAN (Sean's call): the floating surface at the control radius, small type, no arrow.
@@ -7,9 +7,9 @@
 @layer orrery.kit {
   /* Kit-local, on the positioner only (never the shared :root). */
   .orr-tooltip__positioner {
-    /* UN-DIALLED: the gap between the trigger and the label. */
+    /* UN-DIALED: the gap between the trigger and the label. */
     --orr-tooltip-offset: var(--space-4);
-    /* UN-DIALLED: the label's widest size before it wraps: three 72px steps. */
+    /* UN-DIALED: the label's widest size before it wraps: three 72px steps. */
     --orr-tooltip-max-width: calc(var(--space-72) * 3);
     display: contents;
   }
@@ -25,7 +25,7 @@
     );
     margin: 0;
     overflow: visible;
-    /* UN-DIALLED */
+    /* UN-DIALED */
     padding: var(--space-4) var(--space-8);
     color: var(--text);
     font-family: var(--font-sans);

@@ -408,10 +408,10 @@ The morph is hand-dialed. The design rule is: **springs are props, shape tokens 
 | Key | Default | Provenance |
 | --- | --- | --- |
 | `open` | `{ stiffness: 375, damping: 42.5, mass: 1.75 }` | `surfaceCloseSpring` scaled by k=1.25 (stiffness by k², damping by k), which preserves the damping ratio and shortens settle ~20% |
-| `close` | `{ stiffness: 375, damping: 32, mass: 1 }` | Dialled by Sean on /tune, saved as "Version 4" (`docs/tuning/dialkit-morph-sheet-close.json`). Retuned 2026-08-31 from 240/34/1.75; a k=0.92 "slow the shell down" strawman (317.4/29.44/1) was tried and rejected — he dialled the shell back to exactly this. Damping ratio 0.826 |
+| `close` | `{ stiffness: 375, damping: 32, mass: 1 }` | Dialed by Sean on /tune, saved as "Version 4" (`docs/tuning/dialkit-morph-sheet-close.json`). Retuned 2026-08-31 from 240/34/1.75; a k=0.92 "slow the shell down" strawman (317.4/29.44/1) was tried and rejected — he dialed the shell back to exactly this. Damping ratio 0.826 |
 | `shared.open` | `{ stiffness: 500, damping: 45 }` | stiff and near-critically damped so the shared element clears the growing sheet without overshoot |
-| `shared.close` | `{ stiffness: 340, damping: 30, mass: 1 }` | Dialled by Sean on /tune ("Version 4"), NOT derived. He asked for a slower avatar, was given a k=0.85 strawman (220.3625/24.565/1), and dialled back past the k=Ts/(Ts+D)=0.902 arrive-together value to something FASTER than either: wn 18.44 rad/s vs 17.46 derived vs 14.85 strawman. The derivation no longer holds for this pair — deriving from `close` would give damping 30.47, and 30 is where the panel's step-1 slider left it, so the damping ratio drifts to 0.814 against the shell's 0.826. Re-dial on /tune if `close` changes; do not recompute |
-| `surfaceCloseLeadDelayMs` | `35` | ms the surface box waits before starting its close FLIP, so the shared element leads the shrink instead of scaling in lockstep. At 100 the shared element was 53% of the way home before the sheet started collapsing and the close ran 573ms; at 35 it is 17% home and the close runs 507ms, four frames shorter, with the detachment still legible. `shared.close` was formerly derived from this value; as of "Version 4" it is a dialled value and is no longer coupled by formula — re-dial both on /tune together |
+| `shared.close` | `{ stiffness: 340, damping: 30, mass: 1 }` | Dialed by Sean on /tune ("Version 4"), NOT derived. He asked for a slower avatar, was given a k=0.85 strawman (220.3625/24.565/1), and dialed back past the k=Ts/(Ts+D)=0.902 arrive-together value to something FASTER than either: wn 18.44 rad/s vs 17.46 derived vs 14.85 strawman. The derivation no longer holds for this pair — deriving from `close` would give damping 30.47, and 30 is where the panel's step-1 slider left it, so the damping ratio drifts to 0.814 against the shell's 0.826. Re-dial on /tune if `close` changes; do not recompute |
+| `surfaceCloseLeadDelayMs` | `35` | ms the surface box waits before starting its close FLIP, so the shared element leads the shrink instead of scaling in lockstep. At 100 the shared element was 53% of the way home before the sheet started collapsing and the close ran 573ms; at 35 it is 17% home and the close runs 507ms, four frames shorter, with the detachment still legible. `shared.close` was formerly derived from this value; as of "Version 4" it is a dialed value and is no longer coupled by formula — re-dial both on /tune together |
 
 `shared` is **direction-aware** because the two directions have different
 jobs. On the open the shared element only has to clear the growing sheet; on
@@ -422,8 +422,8 @@ Left on one fixed spring, the shared element parked at its resting box 175ms
 before the trigger stopped moving, and the 2px border relationship
 (`.shared[data-orrery-iris-slot="trigger"]`, `inset: 2px`) arrived a sixth of a
 second early. The close default was originally derived from `close` by
-formula; as of "Version 4" it is independently dialled instead (see the table
-above), so if `close` is ever retuned again, `shared.close` must be re-dialled
+formula; as of "Version 4" it is independently dialed instead (see the table
+above), so if `close` is ever retuned again, `shared.close` must be re-dialed
 on /tune to match — it will not stay coupled automatically.
 
 `surfaceCloseLeadDelayMs` is the one internal choreography constant that has
@@ -436,7 +436,7 @@ move when the close reads too long or too short. Everything else in the
 internal table has a right answer; this one has a taste answer, and taste
 answers belong to whoever is looking at it. It is coupled to `shared.close`
 by feel, not by the derivation above — that derivation is history, not a
-live relation. If either value is retuned, the other has to be re-dialled on
+live relation. If either value is retuned, the other has to be re-dialed on
 /tune to match; this is documented on both constants, in the README, and
 here.
 
@@ -444,7 +444,7 @@ Each accepts a full Motion `Transition` as well as the `Spring` shorthand, so "I
 
 ### CSS variables: shape tokens
 
-`--orrery-iris-sheet-radius` (48px) and `--orrery-iris-trigger-radius` (9999px). These are read once when the sheet opens, via a small `readVarPx` helper modelled on the existing `useCssVarPx.ts`, and fed to the border-radius transform.
+`--orrery-iris-sheet-radius` (48px) and `--orrery-iris-trigger-radius` (9999px). These are read once when the sheet opens, via a small `readVarPx` helper modeled on the existing `useCssVarPx.ts`, and fed to the border-radius transform.
 
 Rationale: radius is a design token. A designer will want it sitting next to the rest of the surface styling in CSS, not buried in a JS prop object. Every other visual token in this package is a CSS variable, and radius should not be the exception just because JS happens to interpolate it.
 

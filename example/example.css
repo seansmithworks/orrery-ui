@@ -236,7 +236,7 @@ body[data-dark-mode="true"][data-surface="warm"] {
     0 6px 24px rgba(0, 0, 0, 0.15);
 }
 
-/* Every value below is dialled live from main.tsx's DialKit panel. */
+/* Every value below is dialed live from main.tsx's DialKit panel. */
 .iri-shadow::before {
   content: "";
   position: absolute;

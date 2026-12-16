@@ -28,7 +28,7 @@ The first orrery grid exposed three kit problems, fixed on `fix/kit-agent-ergono
 - **Orrery helped on brand against bare: 17 of 18 vs 12 of 18.** bare's misses are one pattern, hard-coded `rgba()` scrims and shadows, repeated across 6 runs (confirm-delete and workspace-settings, 3 of 3 each). They are not six independent findings. shadcn: 18 of 18.
 - **Hit target: no clear difference.** orrery 15, bare 16, shadcn 11 of 18.
   - This scorer is stricter than WCAG 2.5.8: it asks for a 44px square that lands only on the control, with no spacing exemption.
-  - All 3 Orrery misses are the kit's own Radio: each option has a 44px hit area, but options sit about 33px apart, so neighbouring areas overlap.
+  - All 3 Orrery misses are the kit's own Radio: each option has a 44px hit area, but options sit about 33px apart, so neighboring areas overlap.
   - bare misses 18px native radios; shadcn misses the stock 18px-tall switch and 20px radios.
 - **axe: no difference once one rule is set aside.** orrery 18, bare 18, shadcn 15 of 18. All 3 shadcn failures are `aria-hidden-focus` on `#root`, from Radix's modal dropdown menu in crew-roster. axe flags it as serious. Radix traps focus in the open menu, so it may not affect users; that is unverified here. Without that rule, shadcn passes axe 18 of 18 and totals 0.97.
 - **Cost: Orrery took more.** 10.0 turns vs 5.6 for bare and 8.1 for shadcn; about 0.20 USD in CLI estimate vs 0.08 for each of the others. Most of it is the agent reading kit source and the catalog.

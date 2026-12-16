@@ -1,4 +1,4 @@
-/* Popover. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALLED
+/* Popover. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALED
    properties below. The panel's fill, border, radius and shadow are the floating level's drawing:
    the .orr-floating class in kit/floating.css, which Popover.tsx adds to the popup.
    STRAWMAN (Sean's call): the panel is the Dialog's drawing at a smaller width; no arrow. */
@@ -6,9 +6,9 @@
 @layer orrery.kit {
   /* Kit-local, on the positioner only (never the shared :root). */
   .orr-popover__positioner {
-    /* UN-DIALLED: the gap between the trigger and the panel. */
+    /* UN-DIALED: the gap between the trigger and the panel. */
     --orr-popover-offset: var(--space-4);
-    /* UN-DIALLED: the panel's width: no width token fits, so four 72px steps. */
+    /* UN-DIALED: the panel's width: no width token fits, so four 72px steps. */
     --orr-popover-width: calc(var(--space-72) * 4);
     display: contents;
   }
@@ -25,7 +25,7 @@
     width: min(var(--orr-popover-width), calc(100% - 2 * var(--space-8)));
     max-height: calc(var(--available-height) - var(--orr-popover-offset));
     overflow: auto;
-    padding: var(--space-16); /* UN-DIALLED */
+    padding: var(--space-16); /* UN-DIALED */
     color: var(--text);
     font-family: var(--font-sans);
     font-size: var(--type-size-14);
@@ -47,7 +47,7 @@
     font-family: var(--kit-font-display);
     font-size: var(--type-size-17);
     line-height: var(--type-line-height-17);
-    font-weight: var(--kit-weight-title); /* UN-DIALLED */
+    font-weight: var(--kit-weight-title); /* UN-DIALED */
   }
   .orr-popover__description {
     margin: 0;

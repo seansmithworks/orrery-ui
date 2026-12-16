@@ -75,11 +75,11 @@ export function freezeSpecimen(
   frame: () => HTMLIFrameElement | null,
   tile: PlayTile,
   open: boolean,
-  signal: { cancelled: boolean },
+  signal: { canceled: boolean },
 ): Promise<Document> {
   return new Promise((resolve, reject) => {
     async function onMessage(e: MessageEvent) {
-      if (signal.cancelled) {
+      if (signal.canceled) {
         window.removeEventListener("message", onMessage);
         return;
       }
@@ -106,7 +106,7 @@ export function freezeSpecimen(
           );
         }
         await new Promise((r) => setTimeout(r, 1400));
-        if (signal.cancelled) return;
+        if (signal.canceled) return;
         resolve(doc);
       } catch (err) {
         reject(err);

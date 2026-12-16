@@ -10,7 +10,7 @@
 
 @layer orrery.kit {
   .orr-checkbox {
-    /* UN-DIALLED: the tick and dash stroke, in the glyph's 16-unit viewBox. */
+    /* UN-DIALED: the tick and dash stroke, in the glyph's 16-unit viewBox. */
     --orr-checkbox-mark-width: 2;
     position: relative;
     box-sizing: border-box;

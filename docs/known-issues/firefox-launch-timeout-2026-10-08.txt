@@ -10,9 +10,9 @@ Running 313 tests using 4 workers
 
 [1/313] [firefox] › example/canvas-autoplay.spec.ts:29:1 › autoplay cycles live tiles without touching the canvas's focus or scroll
 [2/313] [firefox] › example/a11y.spec.ts:14:3 › §6 accessibility contract › trigger: real button, aria-haspopup, aria-expanded, aria-controls
-[3/313] [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labelled by part, flat at gap 0
+[3/313] [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labeled by part, flat at gap 0
 [4/313] [firefox] › example/buttons.spec.ts:279:5 › 390x844 - rectangle rest › (btn-rest) size=s: rests at its height and padding, label-sized, pill corners
-  1) [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labelled by part, flat at gap 0 
+  1) [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labeled by part, flat at gap 0 
 
     TimeoutError: browserType.launch: Timeout 180000ms exceeded.
     Call log:
@@ -26,7 +26,7 @@ Running 313 tests using 4 workers
     Error Context: test-results/canvas-exploded-exploded-z-0a9ba-elled-by-part-flat-at-gap-0-firefox/error-context.md
 
 Numbered failures, one line each (header => error type):
-1) [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labelled by part, flat at gap 0 => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
+1) [firefox] › example/canvas-exploded.spec.ts:42:1 › exploded z-stack: one slab per measured part, labeled by part, flat at gap 0 => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 2) [firefox] › example/a11y.spec.ts:14:3 › §6 accessibility contract › trigger: real button, aria-haspopup, aria-expanded, aria-controls => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 3) [firefox] › example/canvas-autoplay.spec.ts:29:1 › autoplay cycles live tiles without touching the canvas's focus or scroll => TimeoutError: browserType.launch: Timeout 180000ms exceeded.
 4) [firefox] › example/buttons.spec.ts:279:5 › 390x844 - rectangle rest › (btn-rest) size=s: rests at its height and padding, label-sized, pill corners => TimeoutError: browserType.launch: Timeout 180000ms exceeded.

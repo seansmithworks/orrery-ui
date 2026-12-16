@@ -39,7 +39,7 @@ async function diffRatio(page: Page, a: Buffer, b: Buffer, tol = 8) {
   );
 }
 
-test("exploded z-stack: one slab per measured part, labelled by part, flat at gap 0", async ({
+test("exploded z-stack: one slab per measured part, labeled by part, flat at gap 0", async ({
   page,
 }) => {
   test.setTimeout(60_000);

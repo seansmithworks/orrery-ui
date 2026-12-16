@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * BACKLOG 39: a <Iris.Root defaultOpen> must render settled at mount —
  * collapseProgress 0, no morph — and stay settled however many times Root
  * re-renders while it mounts. Before the fix the clock's one-shot fallback
- * rAF was cancelled by the first re-render, so the sheet sat at
+ * rAF was canceled by the first re-render, so the sheet sat at
  * collapseProgress 1 forever: no settled marker, Close at opacity 0, the
  * disc shadow instead of the sheet shadow, initialFocus never moved.
  *
