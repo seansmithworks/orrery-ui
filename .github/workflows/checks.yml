@@ -62,9 +62,9 @@ jobs:
   # is recorded. The full npm run test:geometry is not run here yet.
   roles:
     runs-on: ubuntu-latest
-    # 20, not 15: main's run takes about 12 minutes before the kit-text step, and a slow runner took 13 on the
-    # kit specs alone (PR #52's first run was canceled at 15 with no test failed).
-    timeout-minutes: 20
+    # 30, not 20: kit.spec.ts alone took 17.9 minutes on main 0c953cb (572 passed), and the job was canceled at 20
+    # twice with no test failed. The suite grows with each component; sharding it is the next step (BACKLOG).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
