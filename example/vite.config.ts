@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { dialkit } from "dialkit/vite";
 
 // Dev only: html-review (:4849) serves its widget and API same-origin. The
 // canvas and surface pages pull both through this proxy; its guard rejects any Origin other
@@ -23,7 +24,8 @@ export default defineConfig({
     // review.ts resolves each page's own .html against this root.
     __REVIEW_EXAMPLE_ROOT__: JSON.stringify(__dirname),
   },
-  plugins: [react()],
+  // dialkit() enables Save (writes tuned values back to source); dev server only.
+  plugins: [react(), dialkit()],
   root: "./example",
   resolve: {
     alias: {
