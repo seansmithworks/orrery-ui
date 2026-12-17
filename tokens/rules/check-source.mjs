@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 let ts;
 try {
-  ts = (await import('typescript')).default;
+  ts = (await import('@typescript/typescript6')).default;
 } catch (e) {
   console.error(`rules:check: cannot load the typescript package (${e.code ?? e.message}); the JS, TS and TSX rules need it. Install dev dependencies (npm ci) and run again.`);
   process.exit(2);

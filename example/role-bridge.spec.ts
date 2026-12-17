@@ -114,8 +114,19 @@ async function collect(page: Page, geometry: boolean): Promise<Snapshot> {
         for (let i = 0; i < s.length; i++) h = (h * 33) ^ s.charCodeAt(i);
         return (h >>> 0).toString(16);
       };
+      // CSS Borders 4: each corner-shape keyword is defined as a superellipse()
+      // value. Newer Chromium serialises the computed keyword in that form, so
+      // compare the canonical keyword (round, not superellipse(1)).
+      const CORNER_KEYWORD: Record<string, string> = {
+        "superellipse(infinity)": "square",
+        "superellipse(2)": "squircle",
+        "superellipse(1)": "round",
+        "superellipse(0)": "bevel",
+        "superellipse(-1)": "scoop",
+        "superellipse(-infinity)": "notch",
+      };
       const norm = (v: string) =>
-        v
+        (CORNER_KEYWORD[v] ?? v)
           // color(srgb r g b [/ a]) -> rounded rgb()/rgba(), whatever the
           // Chromium build serialises color-mix results as.
           .replace(

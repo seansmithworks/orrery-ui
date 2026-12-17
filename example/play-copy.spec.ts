@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "@typescript/typescript6";
 
 /**
  * Copy-tool contract spec for example/play.html (P1 task 1 of 6,
@@ -44,6 +44,7 @@ function typecheck(
     ...parsed.options,
     noEmit: true,
     baseUrl: ROOT,
+    ignoreDeprecations: "6.0",
     paths: pathsOverride,
   };
 
