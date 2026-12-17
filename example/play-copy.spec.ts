@@ -44,6 +44,7 @@ function typecheck(
     ...parsed.options,
     noEmit: true,
     baseUrl: ROOT,
+    ignoreDeprecations: "6.0",
     paths: pathsOverride,
   };
 
