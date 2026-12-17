@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import ts from 'typescript';
+import ts from '@typescript/typescript6';
 import { REPO, prepareCell, readJson } from './common.mjs';
 
 const RAW_CONTROLS = new Set(['button', 'input', 'textarea', 'select', 'option', 'dialog']);
