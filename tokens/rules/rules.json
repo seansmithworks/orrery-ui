@@ -557,6 +557,18 @@
     }
   },
   {
+    "id": "no-edge-bands",
+    "layer": "rule",
+    "statement": "On an Artifact page, no element has a left or right border 2px or wider whose other borders are at most half as wide or transparent, no horizontal gradient is a side bar with a hard stop within 6px, and no absolutely positioned bar 2 to 6px wide is pinned to the side of its parent (best effort); an inset shadow bar and kit CSS are not checked.",
+    "applies": [
+      "page"
+    ],
+    "check": {
+      "kind": "artifact-checker",
+      "ref": "no-edge-bands"
+    }
+  },
+  {
     "id": "no-decorative-effects",
     "layer": "rule",
     "statement": "No decorative gradients, glows or tinted shadows.",

@@ -29,6 +29,7 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 - Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through a brand file. Rule: `brand-orrery-neutral`.
 - The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, with floating equal to field, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
 - No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
+- No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 
 **Accessibility floor**
 - Text meets AA in every brand and mode. Rules: `contrast-aa-tokens`, `contrast-aa-page`.
