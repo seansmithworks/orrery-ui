@@ -88,7 +88,7 @@
               },
               "side": {
                 "type": "string",
-                "enum": ["top", "bottom", "left", "right", "start", "end", "inline-start", "inline-end"],
+                "enum": ["top", "bottom", "left", "right", "start", "end"],
                 "description": "The trigger's side the label opens on; unset, top. It flips when there is no room."
               },
               "align": {

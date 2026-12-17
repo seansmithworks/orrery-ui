@@ -900,9 +900,7 @@
                   "left",
                   "right",
                   "start",
-                  "end",
-                  "inline-start",
-                  "inline-end"
+                  "end"
                 ],
                 "x-from": "ui-sdk",
                 "description": "The trigger's side the popup opens on; unset, bottom. It flips when there is no room."
@@ -1386,9 +1384,7 @@
                   "left",
                   "right",
                   "start",
-                  "end",
-                  "inline-start",
-                  "inline-end"
+                  "end"
                 ],
                 "description": "The trigger's side the panel opens on; unset, bottom. It flips when there is no room."
               },
@@ -1721,9 +1717,7 @@
                   "left",
                   "right",
                   "start",
-                  "end",
-                  "inline-start",
-                  "inline-end"
+                  "end"
                 ],
                 "description": "The trigger's side the popup opens on; unset, bottom. It flips when there is no room."
               },
@@ -2362,9 +2356,7 @@
                   "left",
                   "right",
                   "start",
-                  "end",
-                  "inline-start",
-                  "inline-end"
+                  "end"
                 ],
                 "description": "The trigger's side the label opens on; unset, top. It flips when there is no room."
               },
