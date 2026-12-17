@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
 import { checkText, parseCss } from './check-source.mjs';
-import { registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
+import { artifactRules, registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
 import { designMdGate } from '../lib/designmd.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -270,7 +270,7 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(swap('no-em-dashes', (c) => { c.test = 'a test nobody wrote'; }), ['rules registry: no-em-dashes check.test names a test that does not exist: a test nobody wrote']);
       // An artifact rule counts as exercised only when artifact/check/test.mjs names it: seed an artifact list holding a rule that file never mentions.
       const list = withRule((l) => { checkOf(l, 'accent-branded-pages').ref = 'never-mutated'; });
-      assert.deepEqual(registryProblems(list, { artifact: ['token-colors', 'contrast', 'never-mutated'] }), ['rules registry: accent-branded-pages artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
+      assert.deepEqual(registryProblems(list, { artifact: [...artifactRules(), 'never-mutated'] }), ['rules registry: accent-branded-pages artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
     },
 
     '[css-var-audit] audit: a variable the CSS reads that nothing writes or documents fails the audit'() {
