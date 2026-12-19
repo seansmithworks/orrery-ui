@@ -198,3 +198,28 @@
     outline-offset: calc(-1 * var(--ring-width));
   }
 }
+
+/* kit/message/message.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-message__actions .orr-button[data-variant="quiet"]:not([data-disabled])[data-preview~="hover"] {
+      color: var(--text);
+    }
+  }
+}
+
+/* kit/thread/thread.css */
+@layer orrery.kit {
+  .orr-thread[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) * -1);
+  }
+}
+
+/* kit/codeblock/codeblock.css */
+@layer orrery.kit {
+  .orr-codeblock__pre[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) * -1);
+  }
+}

@@ -1,0 +1,50 @@
+/* Thread. Every value is a token or a kit-local property from kit.css.
+   States: focus-visible (the log takes focus so it scrolls from the keyboard).
+
+   The thread scrolls; the caller gives it a height (a flex child with min-height 0, or a fixed block). The list
+   is centered at --layout-read, with --space-8 inside the scroll area on every side, room for a child's focus
+   ring, which the scroll area would otherwise clip. */
+
+@layer orrery.kit {
+  .orr-thread {
+    box-sizing: border-box;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  .orr-thread__list {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
+    max-width: var(--layout-read);
+    margin-inline: auto;
+    padding: var(--space-24) var(--space-8);
+  }
+
+  /* A day: its name in the muted caption, between two hairlines. */
+  .orr-thread__day {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    white-space: nowrap;
+  }
+  .orr-thread__day::before,
+  .orr-thread__day::after {
+    content: "";
+    flex: 1;
+    border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* focus: the one ring, drawn inside the log so a parent that clips does not cut it */
+  .orr-thread:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) * -1);
+  }
+}

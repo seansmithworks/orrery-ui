@@ -1,0 +1,23 @@
+/* The copy button Message and CodeBlock share (kit/copy.tsx), and the quiet icon actions both draw.
+   Every value is a token. */
+
+@layer orrery.kit {
+  .orr-copy {
+    display: inline-flex;
+  }
+
+  /* The status says "Copied" to a screen reader only: kept in the accessibility tree, drawn nowhere. */
+  .orr-copy__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A pressed feedback button fills its thumb. */
+  .orr-button[aria-pressed="true"] svg [data-fill] {
+    fill: currentColor;
+  }
+}

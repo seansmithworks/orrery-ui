@@ -64,6 +64,10 @@
   --kit-weight-label: 600;
   --kit-card-padding: var(--space-32);
   --kit-radius-chip: var(--radius-round);
+  --kit-message-label-width: 0;
+  --kit-message-align-user: 1;
+  --kit-message-bubble: 1;
+  --kit-message-radius: var(--radius-panel);
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

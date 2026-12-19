@@ -1,0 +1,66 @@
+{
+  "example": "Thread.example.tsx",
+  "components": {
+    "Thread": {
+      "description": "The scrolling conversation: opens at the latest message, follows new content while at the end, announces politely.",
+      "parts": {
+        "Root": {
+          "description": "The scroll area and its polite log, centered at the reading width; give it a height so it scrolls.",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "default": "Conversation",
+                "description": "Names the log. Name it for what it is, such as Support chat, when a page holds more than one."
+              }
+            },
+            "required": []
+          }
+        },
+        "Day": {
+          "description": "A day between messages: its name centered on a hairline, in a <time>.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "children": {
+                "type": "string",
+                "description": "The day in words: Today, Yesterday, Monday 14 December."
+              },
+              "dateTime": {
+                "type": "string",
+                "description": "The day as a machine date, such as 2026-12-14."
+              }
+            },
+            "required": [
+              "children"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root"
+      ],
+      "useWhen": [
+        "Any list of chat Messages: it scrolls, keeps the latest in view and announces new ones.",
+        "A conversation that spans days: put a Day before each day's first message."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A feed of unrelated items, such as notifications or an activity log.",
+          "instead": "ul"
+        }
+      ],
+      "a11y": [
+        "Give Root a height (a flex child with flex 1, or a fixed block) so it scrolls rather than the page.",
+        "Put only Messages and Days inside Root; the log announces each one added."
+      ]
+    }
+  }
+}

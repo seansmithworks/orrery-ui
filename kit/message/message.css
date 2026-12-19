@@ -1,0 +1,207 @@
+/* Message. Every value is a token or a kit-local property from kit.css.
+   States: done, streaming (the caret), error. User and assistant.
+
+   How the person's messages differ from the model's is the brand's, through four kit tokens:
+   --kit-message-label-width  the author column; 0 hides the name from sight (screen readers still read it)
+   --kit-message-align-user   1 sets the person's messages at the end of the line
+   --kit-message-bubble       1 draws the person's messages in a layer-2 bubble
+   --kit-message-radius       the bubble's corner
+   The two numbers are 0 or 1, so the CSS multiplies by them: a flex spacer grows by the align number, and the
+   bubble's inset and fill scale with the bubble number. One markup draws a labeled column, plain text at the
+   end of the line, or a bubble.
+
+   Layout rule: the actions are size s IconButtons, --space-16 apart: at --space-12 their 44px hit areas meet
+   edge to edge, and a press on that edge goes to the neighbor. */
+
+/* Registered so a brand's unitless 0 is a length, and min() below can compare it with a space token. */
+@property --kit-message-label-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer orrery.kit {
+  .orr-message {
+    --orr-message-align: 0;
+    --orr-message-bubble: 0;
+    display: grid;
+    grid-template-columns: var(--kit-message-label-width) minmax(0, 1fr);
+    column-gap: min(var(--space-16), var(--kit-message-label-width));
+    align-items: start;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+  }
+  .orr-message[data-role="user"] {
+    --orr-message-align: var(--kit-message-align-user);
+    --orr-message-bubble: var(--kit-message-bubble);
+  }
+
+  /* The author: a muted caption in its own column, clipped to nothing when the column is 0 wide. */
+  .orr-message__author {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    overflow-wrap: anywhere;
+    /* Centered on the body's first line, past the bubble's inset when there is one. */
+    margin-block-start: calc(
+      (
+          var(--type-line-height-16) * var(--type-size-16) -
+            var(--type-line-height-13) * var(--type-size-13)
+        ) /
+        2 + var(--orr-message-bubble) * var(--space-8)
+    );
+  }
+
+  .orr-message__main {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  /* Each row pushes its content to the end of the line by the align number. */
+  .orr-message__row {
+    display: flex;
+    min-width: 0;
+  }
+  .orr-message__row::before {
+    content: "";
+    flex-grow: var(--orr-message-align);
+    flex-shrink: 0;
+    flex-basis: 0;
+  }
+
+  /* The body: full width at the start, or as wide as its text at the end, short of the line by --space-72. */
+  .orr-message__body {
+    flex-grow: calc(1 - var(--orr-message-align));
+    flex-shrink: 1;
+    flex-basis: auto;
+    min-width: 0;
+    max-width: calc(100% - var(--orr-message-align) * var(--space-72));
+    padding: calc(var(--orr-message-bubble) * var(--space-8))
+      calc(var(--orr-message-bubble) * var(--space-16));
+    border-radius: var(--kit-message-radius);
+    background-color: color-mix(
+      in srgb,
+      var(--layer-2) calc(var(--orr-message-bubble) * 100%),
+      transparent
+    );
+    overflow-wrap: break-word;
+  }
+
+  /* Rich content: blocks stack --space-12 apart; prose stops at the measure. */
+  .orr-message__body > * {
+    margin-block: 0;
+  }
+  .orr-message__body > * + * {
+    margin-block-start: var(--space-12);
+  }
+  .orr-message__body :where(p, li) {
+    max-width: var(--layout-measure);
+  }
+  .orr-message__body :where(ul, ol) {
+    padding-inline-start: var(--space-24);
+  }
+  .orr-message__body :where(li + li) {
+    margin-block-start: var(--space-4);
+  }
+  /* Inline code: the one place in a message that takes mono, on the first layer. */
+  .orr-message__body :not(pre) > code {
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-tick);
+    background-color: var(--layer-1);
+    font-family: var(--font-mono);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  /* streaming: a caret after the last word. It blinks on the busy clock (the spinner's), and holds still under
+     reduced motion. */
+  .orr-message[data-status="streaming"] .orr-message__body > :last-child::after,
+  .orr-message[data-status="streaming"]
+    .orr-message__body:not(:has(> *))::after {
+    content: "";
+    display: inline-block;
+    width: var(--space-8);
+    height: 1em;
+    margin-inline-start: var(--space-4);
+    vertical-align: -0.125em;
+    border-radius: var(--radius-tick);
+    background-color: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-message[data-status="streaming"]
+      .orr-message__body
+      > :last-child::after,
+    .orr-message[data-status="streaming"]
+      .orr-message__body:not(:has(> *))::after {
+      animation: orr-message-caret calc(var(--orr-spin-dur) * 2) steps(1)
+        infinite;
+    }
+  }
+  @keyframes orr-message-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* error: the words in the negative role, with Try again beside them. */
+  .orr-message__error {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    color: var(--negative);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-message__error > p {
+    margin: 0;
+  }
+
+  /* The time and the actions, one quiet line under the body. */
+  .orr-message__meta {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-12);
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  /* With actions, the line is as tall as their size s buttons. */
+  .orr-message__meta:has(> .orr-message__actions) {
+    min-height: var(--space-32);
+  }
+  .orr-message__time {
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-message__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16);
+  }
+  .orr-message__actions .orr-button[data-variant="quiet"] {
+    color: var(--text-muted);
+  }
+  .orr-message__actions .orr-button[data-variant="quiet"][aria-pressed="true"] {
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .orr-message__actions
+      .orr-button[data-variant="quiet"]:not([data-disabled]):hover {
+      color: var(--text);
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "example": "Message.example.tsx",
+  "components": {
+    "Message": {
+      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, an error line.",
+      "passthrough": "react#ComponentProps<\"article\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "default": "assistant",
+            "description": "Who wrote it. Pass a chat SDK's message.role as it is. How the two look is the brand's, never a prop."
+          },
+          "author": {
+            "x-type": "node",
+            "description": "The author's name; defaults to You or Assistant. The brand decides whether it shows; it is always read."
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "When it was sent: an ISO string or a millisecond timestamp. Shown as hour and minute in a <time>."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "streaming",
+              "error"
+            ],
+            "default": "done",
+            "description": "streaming draws a caret and hides the actions; error shows the error line, with Try again given onRetry."
+          },
+          "error": {
+            "type": "string",
+            "default": "This reply stopped before it finished.",
+            "description": "The error line's words while status is error. Say what stopped, in plain words."
+          },
+          "onRetry": {
+            "x-type": "function",
+            "description": "Adds Retry to an assistant message's actions and Try again to its error line."
+          },
+          "onFeedback": {
+            "x-type": "function",
+            "description": "Adds Good reply and Bad reply (aria-pressed); called with good, bad, or null when taken back."
+          },
+          "copyText": {
+            "type": "string",
+            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "More buttons after the kit's own: size s quiet IconButtons, each with an aria-label."
+          },
+          "children": {
+            "x-type": "node",
+            "description": "The body: text, or blocks such as p, ul, ol, table and CodeBlock. Inline code takes mono."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "Each turn of a conversation with a model or a person, inside a Thread.",
+        "A model's reply that is still arriving: status streaming, then done.",
+        "A reply that failed part way: status error with onRetry."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A system notice in a page, not a turn of a conversation.",
+          "instead": "Card"
+        },
+        {
+          "text": "Code longer than a few words inside a message body.",
+          "instead": "CodeBlock"
+        }
+      ],
+      "a11y": [
+        "Place messages inside Thread.Root, so new ones are announced politely.",
+        "Keep status streaming until the reply ends: the message is aria-busy, and is read once, whole.",
+        "Name every button passed in actions with an aria-label."
+      ]
+    }
+  }
+}

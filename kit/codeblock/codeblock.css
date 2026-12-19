@@ -1,0 +1,54 @@
+/* CodeBlock. Every value is a token or a kit-local property from kit.css.
+   States: rest, scrolling (the code takes focus), focus-visible.
+
+   One box on the first layer, no rule between the label bar and the code. The code is the only mono in the
+   kit; the label is the sans, sentence case. */
+
+@layer orrery.kit {
+  .orr-codeblock {
+    min-width: 0;
+    border: var(--line-width) solid var(--line);
+    border-radius: var(--radius-panel);
+    background-color: var(--layer-1);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  .orr-codeblock__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding: var(--space-4) var(--space-4) 0 var(--space-16);
+  }
+  .orr-codeblock__label {
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    white-space: nowrap;
+  }
+
+  /* The code takes focus when it scrolls, so it is never under the hit target, one line or many. */
+  .orr-codeblock__pre {
+    box-sizing: border-box;
+    min-height: var(--hit-target-min);
+    margin: 0;
+    padding: var(--space-4) var(--space-16) var(--space-16);
+    overflow-x: auto;
+    border-radius: var(--radius-panel);
+    tab-size: 2;
+  }
+  .orr-codeblock__pre > code {
+    font-family: var(--font-mono);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    white-space: pre;
+  }
+
+  /* focus: the one ring, inside the box so the block's own edge does not hide it */
+  .orr-codeblock__pre:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) * -1);
+  }
+}
