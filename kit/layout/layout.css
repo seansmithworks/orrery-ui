@@ -1,0 +1,77 @@
+/* Layout primitives: Stack, Split, Page. Every value is a token or a kit hook from the brand's system CSS.
+   No states: nothing here is interactive.
+
+   The brand's composition lives in the kit hooks, so the same markup lays out differently per brand with no props:
+   - density: --kit-layout-gap (Stack, Split), --kit-layout-section-gap (between a Page's children),
+     --kit-layout-gutter (a Page's side gutters).
+   - grid: --kit-layout-max-width and --kit-layout-lead place a Page's column (a wide cap is full-bleed, a narrow
+     centered cap an inset column, lead 0 anchors it to the start: asymmetric); --kit-layout-split sets Split's
+     ratio (1 is an even grid of two peers). */
+
+@layer orrery.kit {
+  .orr-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--orr-stack-gap, var(--kit-layout-gap));
+    min-width: 0;
+  }
+  .orr-stack[data-direction="row"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* Split: the panes grow in the brand's ratio. The main pane keeps at least --layout-rail and the side pane
+     --layout-label (or the whole width, if less), so when both no longer fit side by side the side pane wraps below
+     the main pane. */
+  .orr-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--kit-layout-section-gap) var(--kit-layout-gap);
+    min-width: 0;
+  }
+  .orr-split__main,
+  .orr-split__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-layout-section-gap);
+  }
+  .orr-split__main {
+    flex: var(--kit-layout-split) 1 0;
+    min-width: min(100%, var(--layout-rail));
+  }
+  .orr-split__side {
+    flex: 1 1 0;
+    min-width: min(100%, var(--layout-label));
+  }
+
+  /* Page: three tracks. The first is the gutter plus the lead's share of the free width, the second the content
+     column (never wider than the brand's cap), the third the rest (never under the gutter). Percentages resolve
+     against the page's own width. */
+  .orr-page {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns:
+      calc(
+        var(--kit-layout-gutter) +
+          max(
+            0px,
+            100% - 2 * var(--kit-layout-gutter) - var(--kit-layout-max-width)
+          ) *
+          var(--kit-layout-lead)
+      )
+      minmax(0, var(--kit-layout-max-width))
+      minmax(var(--kit-layout-gutter), 1fr);
+    align-content: start;
+    row-gap: var(--kit-layout-section-gap);
+    padding-block: var(--kit-layout-gutter) var(--kit-layout-section-gap);
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+  .orr-page > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+}

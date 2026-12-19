@@ -76,6 +76,11 @@
           "aria-labelledby": {
             "type": "string",
             "description": "The id of a visible element that names the action, instead of aria-label."
+          },
+          "icon": {
+            "type": "string",
+            "enum": ["home", "search", "settings", "bell", "user", "users", "chat", "send", "attach", "plus", "minus", "close", "check", "chevron-up", "chevron-down", "chevron-left", "chevron-right", "arrow-up", "arrow-down", "more", "edit", "copy", "retry", "trash", "filter", "sort", "calendar", "clock", "chart", "wallet", "heart", "activity", "sleep", "pill", "code", "branch", "pull-request", "merge", "issue", "star", "eye", "lock", "external-link", "sun", "moon"],
+            "description": "An Icon from the kit's set, drawn in place of children: icon=\"close\"."
           }
         },
         "required": [],

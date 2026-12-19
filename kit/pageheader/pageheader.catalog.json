@@ -1,0 +1,55 @@
+{
+  "example": "PageHeader.example.tsx",
+  "components": {
+    "PageHeader": {
+      "description": "The top of a page: breadcrumb, the h1 title with a line under it, actions at the end, an optional tabs row.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": ["title", "description", "breadcrumb", "actions", "tabs"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "x-type": "node",
+            "description": "The page title, the screen's one h1: a word or two, such as Overview."
+          },
+          "description": {
+            "x-type": "node",
+            "description": "One line under the title, in the muted text color."
+          },
+          "breadcrumb": {
+            "x-type": "node",
+            "description": "An <ol> of links back up the tree; mark the last aria-current=\"page\". Slashes are drawn for you."
+          },
+          "breadcrumbLabel": {
+            "type": "string",
+            "default": "Breadcrumb",
+            "description": "The name of the nav landmark around the breadcrumb."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "The page's actions: one primary Button and a quiet or secondary one or two."
+          },
+          "tabs": {
+            "x-type": "node",
+            "description": "A row under the title, such as a Tabs.List; wrap the page in Tabs.Root so the panels below share its state."
+          }
+        },
+        "required": ["title"]
+      },
+      "useWhen": [
+        "The first child of every Page: the title, what the page is, and its main actions.",
+        "A page with views: pass a Tabs.List as tabs."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A heading for one group of content inside the page.",
+          "instead": "Section"
+        }
+      ],
+      "a11y": [
+        "It renders the page's h1; use one PageHeader per page.",
+        "Write a title that says what the page is, not a category label above it."
+      ]
+    }
+  }
+}

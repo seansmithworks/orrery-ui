@@ -87,7 +87,7 @@ async function stub(task, prompt, attempt) {
     ? JSON.stringify({ pairs: task.truth, note: 'stub oracle' })
     : task.kind === 'signature'
       ? JSON.stringify({ moves: Object.fromEntries(task.moves.map((m) => [m.id, { product: m.where !== 'settings', settings: m.where !== 'product' }])), note: 'stub follows the claims' })
-      : JSON.stringify({ better: task.truth.A.endsWith('-with') ? 'A' : 'B', reason: 'stub prefers the with arm' });
+      : JSON.stringify({ better: (task.truth.A.endsWith('-with') ? 'A' : 'B') === 'A' ? (process.env.LOGO_OFF_STUB === 'against' ? 'B' : 'A') : (process.env.LOGO_OFF_STUB === 'against' ? 'A' : 'B'), reason: 'stub prefers the with arm (LOGO_OFF_STUB=against: the without arm)' });
   return { text, costUsd: 0, tokens: {}, model: 'stub' };
 }
 

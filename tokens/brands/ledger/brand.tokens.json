@@ -85,6 +85,69 @@
     "card-padding": {
       "$value": "{spacing.space-20}"
     },
+    "layout-max-width": {
+      "$value": "{spacing.layout-report}"
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-24}"
+    },
+    "layout-lead": {
+      "$value": 0.5
+    },
+    "layout-split": {
+      "$value": 1
+    },
+    "layout-gap": {
+      "$value": "{spacing.space-12}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-rule": {
+      "$value": "{border.line-width}"
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "sidebar-width": {
+      "$value": {
+        "value": 240,
+        "unit": "px"
+      }
+    },
+    "nav-active-fill": {
+      "$value": 1
+    },
+    "nav-active-weight": {
+      "$value": 600
+    },
+    "nav-active-underline": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 1.75,
+        "unit": "px"
+      }
+    },
+    "icon-linecap": {
+      "$value": "butt"
+    },
+    "icon-linejoin": {
+      "$value": "miter"
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
+    "icon-fill": {
+      "$value": 0
+    },
     "figure-weight": {
       "$value": 600
     },
