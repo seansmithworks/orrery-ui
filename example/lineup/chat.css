@@ -1,0 +1,341 @@
+/* Lineup round 2, AI chat, brand parley: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. The log's moves are the brand's signature (tokens/brands/parley/signature.json). */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+p,
+h1,
+h2,
+h3,
+ul,
+ol,
+figure,
+pre {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+.pl-grow {
+  flex: 1;
+}
+.pl-glyph {
+  flex: none;
+  width: var(--space-16);
+  height: var(--space-16);
+}
+
+/* Move 1: status code chips, square and condensed. */
+.pl-code {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-20);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  font-family: var(--font-display);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  font-weight: var(--kit-weight-title);
+  font-variant-numeric: tabular-nums;
+}
+.pl-code--on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pl-code--off {
+  border: var(--line-width) solid var(--line-strong);
+  color: var(--text-muted);
+}
+.pl-code--locked {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+/* The console: a rail on the grey ground, the log sheet beside it. */
+.pl-app {
+  display: grid;
+  grid-template-columns: calc(var(--layout-rail) - var(--space-32)) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.pl-rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: var(--space-16);
+  gap: var(--space-16);
+}
+.pl-rail__top {
+  display: grid;
+  gap: var(--space-12);
+}
+.pl-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.pl-brand__mark {
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: var(--radius-tick);
+  background: var(--accent);
+}
+.pl-search {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--text-muted);
+}
+.pl-threads {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-16);
+}
+.pl-group {
+  display: grid;
+  gap: var(--space-4);
+}
+.pl-group__label {
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-weight: var(--kit-weight-label);
+  color: var(--text-muted);
+  padding-inline: var(--space-8);
+}
+/* orrery-control */
+.pl-thread {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-32);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+}
+.pl-thread[aria-current="page"] {
+  background: var(--selected);
+  color: var(--on-selected);
+  font-weight: var(--kit-weight-label);
+}
+.pl-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: var(--line-width) solid var(--line-strong);
+}
+.pl-account__name {
+  flex: 1;
+  font-weight: var(--kit-weight-label);
+}
+.pl-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-tick);
+  background: var(--text);
+  color: var(--page);
+  font-family: var(--font-display);
+  font-weight: var(--kit-weight-title);
+}
+
+.pl-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--layer-1);
+  border-left: var(--line-width) solid var(--line-strong);
+}
+.pl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-12) var(--space-24);
+  background: var(--layer-1);
+  border-bottom: var(--line-width) solid var(--line-strong);
+}
+.pl-model {
+  width: calc(var(--layout-label) + var(--space-48));
+}
+.pl-title {
+  flex: 1;
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  font-weight: var(--kit-weight-label);
+  color: var(--text-muted);
+}
+
+/* Moves 2 and 3: the log. One entry per ruled line, the call sign in a narrow fixed column. */
+.pl-log {
+  flex: 1;
+}
+.pl-entry {
+  display: grid;
+  grid-template-columns: var(--layout-label) minmax(0, var(--layout-report));
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-24);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.pl-entry--you {
+  background: var(--layer-2);
+}
+.pl-sign {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  font-weight: var(--kit-weight-title);
+}
+.pl-entry--you .pl-sign {
+  color: var(--text-muted);
+}
+.pl-entry__text {
+  display: grid;
+  gap: var(--space-12);
+  max-width: calc(var(--layout-read) + var(--layout-rail));
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.pl-entry__text strong {
+  font-weight: 700;
+}
+.pl-h {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.pl-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-24);
+  align-items: start;
+}
+.pl-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  font-variant-numeric: tabular-nums;
+}
+.pl-table th,
+.pl-table td {
+  padding: var(--space-4) var(--space-8);
+  border-bottom: var(--line-width) solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.pl-table thead th {
+  font-weight: var(--kit-weight-label);
+  color: var(--text-muted);
+  border-bottom-color: var(--line-strong);
+}
+.pl-table td,
+.pl-table thead th:last-child {
+  text-align: right;
+}
+.pl-note {
+  color: var(--text-muted);
+}
+.pl-key th,
+.pl-key td {
+  font-weight: 700;
+  border-top: var(--ring-width) solid var(--text);
+  border-bottom: var(--ring-width) solid var(--text);
+}
+.pl-side {
+  display: grid;
+  gap: var(--space-12);
+}
+.pl-code-block {
+  border: var(--line-width) solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--layer-2);
+}
+.pl-code-block figcaption {
+  padding: var(--space-4) var(--space-12);
+  border-bottom: var(--line-width) solid var(--line);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+}
+/* orrery-code */
+.pl-code-block pre {
+  padding: var(--space-12);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  white-space: pre;
+}
+.pl-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.pl-sources {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: var(--space-12);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+
+.pl-composer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-24) var(--space-12) calc(var(--layout-label) + var(--space-40));
+  background: var(--layer-1);
+  border-top: var(--line-width) solid var(--line-strong);
+}
+.pl-composer__box {
+  display: grid;
+  gap: var(--space-4);
+  max-width: calc(var(--layout-read) + var(--layout-rail));
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
+  border: var(--line-width) solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--field);
+}
+.pl-composer__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.pl-web {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+.pl-fine {
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+}

@@ -1,0 +1,33 @@
+{
+  "origin": {
+    "reference": "transit-map",
+    "signature": "a route strip: the steps as stops on a coloured line"
+  },
+  "moves": [
+    {
+      "name": "Route line",
+      "what": "Steps in a sequence sit as ringed round stops on one thick orange line, the way a transit map draws a route.",
+      "where": "both",
+      "see": "On the product screen the pull request's history runs down a thick orange line with a ringed stop at each event; on Settings the four notification rows hang from the same line, one stop per row."
+    },
+    {
+      "name": "Interchange marker",
+      "what": "Where two flows meet, two stops are joined into one capsule, the way a map marks a change between lines.",
+      "where": "both",
+      "see": "On the product screen the branch maya/webhook-retries and main are two stops joined in one capsule; on Settings the Both delivery option is drawn as the Email and Push stops joined in one capsule."
+    },
+    {
+      "name": "Line roundels",
+      "what": "Each check is led by a coloured roundel holding a one- or two-letter line code.",
+      "where": "product",
+      "see": "The checks list shows a coloured circle with a short code (T, L, TC, IN) before each check name."
+    }
+  ],
+  "composition": {
+    "density": "regular",
+    "hierarchy": "single-hero",
+    "grid": "inset-column",
+    "surface": "layered",
+    "numbers": "diagram"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "origin": {
+    "reference": "auction-catalogue",
+    "signature": "a lot number set large beside each item"
+  },
+  "moves": [
+    {
+      "name": "Lot numbers",
+      "what": "Each item in a list is led by a large serif lot number in its own column, as in a sale catalogue.",
+      "where": "both",
+      "see": "On the product screen each holding and watchlist row starts with a large serif number in its own column; on Settings the four notification rows are numbered 1 to 4 the same way."
+    },
+    {
+      "name": "Double rules",
+      "what": "Sections are divided by a catalogue double rule, one heavy line over one thin line across the full column.",
+      "where": "both",
+      "see": "A thick line with a thin line just under it separates the sections on the product screen and the groups on Settings."
+    },
+    {
+      "name": "Figures in prose",
+      "what": "Headline figures are written into a serif sentence instead of being set in tiles or badges.",
+      "where": "product",
+      "see": "Under the total value, today's and all-time changes read as one serif sentence."
+    }
+  ],
+  "composition": {
+    "density": "airy",
+    "hierarchy": "split",
+    "grid": "asymmetric",
+    "surface": "ruled",
+    "numbers": "sentence"
+  }
+}

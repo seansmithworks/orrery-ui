@@ -1,0 +1,66 @@
+{
+  "judge": "gpt",
+  "task": "signature-invest-with-r3",
+  "kind": "signature",
+  "run": 3,
+  "space": "invest",
+  "brand": "invest-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Lot numbers",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Double rules",
+      "where": "both"
+    },
+    {
+      "id": "m3",
+      "name": "Figures in prose",
+      "where": "product"
+    }
+  ],
+  "seed": "round2:3",
+  "ms": 5462,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "P1": "invest-with",
+    "S1": "invest-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      },
+      "m3": {
+        "product": true,
+        "settings": false
+      }
+    },
+    "note": "Both screens show large serif lot numbers and double rules. Only P1 embeds headline figures in a serif sentence."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\":{\"m1\":{\"product\":true,\"settings\":true},\"m2\":{\"product\":true,\"settings\":true},\"m3\":{\"product\":true,\"settings\":false}},\"note\":\"Both screens show large serif lot numbers and double rules. Only P1 embeds headline figures in a serif sentence.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 25366
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Lot numbers: Each item in a list is led by a large serif lot number in its own column, as in a sale catalogue. How to see it: On the product screen each holding and watchlist row starts with a large serif number in its own column; on Settings the four notification rows are numbered 1 to 4 the same way.\nm2. Double rules: Sections are divided by a catalogue double rule, one heavy line over one thin line across the full column. How to see it: A thick line with a thin line just under it separates the sections on the product screen and the groups on Settings.\nm3. Figures in prose: Headline figures are written into a serif sentence instead of being set in tiles or badges. How to see it: Under the total value, today's and all-time changes read as one serif sentence.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}, \"m3\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

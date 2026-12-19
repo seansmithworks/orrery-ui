@@ -1,0 +1,519 @@
+/* Lineup round 2, code hosting, brand hatchway: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. The route line is the brand's signature (tokens/brands/hatchway/signature.json). */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+a {
+  color: var(--text);
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: var(--space-4);
+}
+/* orrery-code */
+code {
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+p,
+h1,
+h2,
+dl,
+dd,
+ol {
+  margin: 0;
+}
+ol {
+  padding: 0;
+  list-style: none;
+}
+.hw-grow {
+  flex: 1;
+}
+.hw-muted {
+  color: var(--text-muted);
+}
+.hw-strong {
+  font-weight: var(--kit-weight-label);
+}
+.hw-num,
+.hw-count {
+  font-variant-numeric: tabular-nums;
+}
+.hw-count {
+  color: var(--text-muted);
+}
+.hw-good {
+  color: var(--positive);
+}
+.hw-bad {
+  color: var(--negative);
+}
+.hw-glyph {
+  flex: none;
+  width: var(--space-16);
+  height: var(--space-16);
+}
+
+/* Top bar: brand, repository, social counts, then the repository's sections. */
+.hw-top {
+  padding-inline: var(--grid-margin-desktop);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.hw-top__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-block: var(--space-16) var(--space-8);
+}
+.hw-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-right: var(--space-16);
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.hw-brand__mark {
+  width: var(--space-20);
+  height: var(--space-20);
+  border-radius: var(--radius-round);
+  border: var(--space-4) solid var(--accent);
+  box-sizing: border-box;
+}
+.hw-crumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.hw-crumbs a {
+  text-decoration: none;
+}
+.hw-repo-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+/* orrery-control */
+.hw-repo-nav__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-12);
+  text-decoration: none;
+  color: var(--text-muted);
+  border-bottom: var(--ring-width) solid transparent;
+}
+.hw-repo-nav__item[aria-current="page"] {
+  color: var(--text);
+  font-weight: var(--kit-weight-label);
+  border-bottom-color: var(--accent);
+}
+
+/* The column: one measure, with the hero board and then the conversation beside its details. */
+.hw-main {
+  max-width: var(--layout-report);
+  margin-inline: auto;
+  padding: var(--space-24) var(--grid-margin-desktop) var(--space-72);
+  box-sizing: border-box;
+}
+.hw-head {
+  display: grid;
+  gap: var(--space-8);
+  padding-bottom: var(--space-20);
+}
+.hw-head__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.hw-title {
+  font-family: var(--font-display);
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: var(--kit-weight-title);
+  letter-spacing: var(--tracking-tight);
+}
+.hw-head__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--text-muted);
+}
+
+/* Status words, never colour alone. */
+.hw-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-24);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-round);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-weight: var(--kit-weight-label);
+}
+.hw-state--open {
+  background: var(--positive);
+  color: var(--on-positive);
+}
+.hw-state--positive {
+  color: var(--positive);
+  border: var(--line-width) solid var(--positive);
+}
+.hw-state--caution {
+  color: var(--caution);
+  border: var(--line-width) solid var(--caution);
+}
+
+/* Move 2: the interchange marker, two stops joined in one capsule. */
+.hw-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-4);
+  border: var(--ring-width) solid var(--text);
+  border-radius: var(--radius-round);
+  background: var(--page);
+  color: var(--text);
+}
+.hw-change__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.hw-change__dir {
+  color: var(--text-muted);
+}
+.hw-change__dot {
+  width: var(--space-16);
+  height: var(--space-16);
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+  border: var(--space-4) solid var(--accent);
+  background: var(--page);
+}
+.hw-change__stop:first-child .hw-change__dot {
+  border-color: var(--scale-2);
+}
+
+/* The hero board: checks as stations on the line into main. */
+.hw-board {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-24);
+  border-radius: var(--radius-panel);
+  background: var(--layer-1);
+  border: var(--line-width) solid var(--line);
+}
+.hw-board__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.hw-board__title {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.hw-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+/* The line itself: orange through the passed checks, dashed from the failed one to main. */
+.hw-strip::before,
+.hw-strip::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-16) - var(--space-4) / 2);
+  height: var(--space-4);
+}
+.hw-strip::before {
+  left: 10%;
+  width: 60%;
+  background: var(--accent);
+}
+.hw-strip::after {
+  left: 70%;
+  width: 20%;
+  border-top: var(--space-4) dashed var(--line-dashed);
+}
+.hw-station {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-4);
+  text-align: center;
+}
+.hw-roundel {
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-round);
+  box-shadow: 0 0 0 var(--space-4) var(--layer-1);
+  font-family: var(--font-display);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-weight: var(--kit-weight-title);
+  margin-bottom: var(--space-8);
+}
+.hw-roundel--1 {
+  background: var(--scale-1);
+  color: var(--scale-1-ink);
+}
+.hw-roundel--2 {
+  background: var(--scale-2);
+  color: var(--scale-2-ink);
+}
+.hw-roundel--3 {
+  background: var(--scale-3);
+  color: var(--scale-3-ink);
+}
+.hw-roundel--5 {
+  background: var(--scale-5);
+  color: var(--scale-5-ink);
+}
+.hw-station--failed .hw-roundel {
+  box-shadow:
+    0 0 0 var(--space-4) var(--layer-1),
+    0 0 0 calc(var(--space-4) + var(--ring-width)) var(--negative);
+}
+.hw-station__name {
+  font-weight: 700;
+}
+.hw-station__state {
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  color: var(--positive);
+}
+.hw-station__state.hw-muted {
+  color: var(--text-muted);
+}
+.hw-station__state.hw-bad {
+  color: var(--negative);
+  font-weight: var(--kit-weight-label);
+}
+.hw-station__note {
+  max-width: 24ch;
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--negative);
+}
+.hw-terminus {
+  width: var(--space-32);
+  height: var(--space-32);
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+  border: var(--space-8) solid var(--text);
+  background: var(--layer-1);
+  margin-bottom: var(--space-8);
+}
+
+/* Below the hero: the conversation and its details. */
+.hw-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--layout-rail);
+  gap: var(--space-48);
+  padding-top: var(--space-32);
+}
+.hw-pr-tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: var(--line-width) solid var(--line);
+  margin-bottom: var(--space-24);
+}
+/* orrery-control */
+.hw-pr-tabs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-12);
+  text-decoration: none;
+  color: var(--text-muted);
+  border-bottom: var(--ring-width) solid transparent;
+  margin-bottom: calc(var(--line-width) * -1);
+}
+.hw-pr-tabs__item[aria-current="page"] {
+  color: var(--text);
+  font-weight: var(--kit-weight-label);
+  border-bottom-color: var(--text);
+}
+.hw-diff {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+
+/* Move 1: the route line, a thick orange line with a ringed stop at each event. */
+.hw-route {
+  position: relative;
+  display: grid;
+  gap: var(--space-20);
+}
+.hw-route::before {
+  content: "";
+  position: absolute;
+  top: var(--space-16);
+  bottom: var(--space-32);
+  left: calc(var(--space-12) - var(--space-4) / 2);
+  width: var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-round);
+}
+.hw-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-24) minmax(0, 1fr);
+  gap: var(--space-20);
+  align-items: start;
+}
+.hw-stop__dot {
+  position: relative;
+  z-index: 1;
+  width: var(--space-24);
+  height: var(--space-24);
+  box-sizing: border-box;
+  border-radius: var(--radius-round);
+  border: var(--space-4) solid var(--accent);
+  background: var(--page);
+  margin-top: var(--space-12);
+}
+.hw-stop--small .hw-stop__dot {
+  width: var(--space-16);
+  height: var(--space-16);
+  margin: var(--space-4) var(--space-4) 0;
+  border-width: var(--ring-width);
+}
+.hw-stop--small {
+  margin-block: calc(var(--space-12) * -1 + var(--space-4));
+}
+.hw-stop--compose .hw-stop__dot {
+  border-color: var(--line-strong);
+}
+.hw-note {
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--layer-1);
+}
+.hw-note__by {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) 0;
+}
+.hw-note__text {
+  max-width: var(--layout-measure);
+  padding: var(--space-8) var(--space-16) var(--space-16);
+}
+.hw-note__file {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.hw-note__reply + .hw-note__reply {
+  border-top: var(--line-width) solid var(--line);
+}
+.hw-commit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--space-24);
+}
+.hw-commit > span {
+  flex: 1;
+}
+.hw-sha {
+  color: var(--text-muted);
+}
+.hw-event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--space-48);
+}
+.hw-event__text {
+  max-width: var(--layout-measure);
+}
+.hw-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.hw-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-round);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+  font-weight: var(--kit-weight-title);
+}
+.hw-avatar--1 {
+  background: var(--scale-1);
+  color: var(--scale-1-ink);
+}
+.hw-avatar--2 {
+  background: var(--scale-2);
+  color: var(--scale-2-ink);
+}
+.hw-avatar--5 {
+  background: var(--scale-5);
+  color: var(--scale-5-ink);
+}
+.hw-compose {
+  display: grid;
+  gap: var(--space-12);
+}
+.hw-compose__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Details: plain ruled rows, no boxes. */
+.hw-meta__row {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: var(--space-16);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.hw-meta__row:first-child {
+  padding-top: var(--space-12);
+}
+.hw-meta dt {
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  color: var(--text-muted);
+}
+.hw-meta dd {
+  display: grid;
+  gap: var(--space-8);
+}
+.hw-meta__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.hw-meta__chips {
+  display: flex !important;
+  gap: var(--space-8);
+}

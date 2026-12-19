@@ -1,0 +1,74 @@
+{
+  "round": "round2",
+  "judges": [
+    "claude",
+    "gpt"
+  ],
+  "runs": 3,
+  "brands": [
+    "code-with",
+    "code-without",
+    "chat-with",
+    "chat-without",
+    "health-with",
+    "health-without",
+    "invest-with",
+    "invest-without",
+    "anchor-linear",
+    "anchor-stripe",
+    "anchor-vercel",
+    "anchor-notion"
+  ],
+  "lineup": [
+    "code-with",
+    "code-without",
+    "chat-with",
+    "chat-without",
+    "health-with",
+    "health-without",
+    "invest-with",
+    "invest-without"
+  ],
+  "anchors": [
+    "anchor-linear",
+    "anchor-stripe",
+    "anchor-vercel",
+    "anchor-notion"
+  ],
+  "absentAnchors": [],
+  "spaces": [
+    "code",
+    "chat",
+    "health",
+    "invest"
+  ],
+  "formats": {
+    "code-with": "landscape",
+    "code-without": "landscape",
+    "chat-with": "landscape",
+    "chat-without": "landscape",
+    "health-with": "portrait",
+    "health-without": "portrait",
+    "invest-with": "portrait",
+    "invest-without": "portrait",
+    "anchor-linear": "landscape",
+    "anchor-stripe": "landscape",
+    "anchor-vercel": "landscape",
+    "anchor-notion": "landscape"
+  },
+  "estimate": {
+    "claudeCalls": 30,
+    "claudeInputTokens": 176499,
+    "claudeUsd": 1.4
+  },
+  "pins": {
+    "claude": "claude-opus-5-5"
+  },
+  "masks": "../../fixtures/logo-off/masks.json",
+  "signatures": [
+    "code-with",
+    "chat-with",
+    "health-with",
+    "invest-with"
+  ]
+}

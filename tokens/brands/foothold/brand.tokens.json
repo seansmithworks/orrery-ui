@@ -1,0 +1,104 @@
+{
+  "$description": "Brand foothold (lineup, investing), from seed 704, an auction catalogue: a mid-grey sale-room ground with pale catalogue leaves, ink-black type, catalogue indigo for the one primary action; Source Serif 4 for lot numbers and titles over Source Sans 3; square corners; airy 24 inset with double rules between sections.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "foothold",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600;700&family=Courier+Prime&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Source Sans 3",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Courier Prime",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Source Serif 4",
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-round": {
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 600
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-24}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-tick}"
+    }
+  }
+}

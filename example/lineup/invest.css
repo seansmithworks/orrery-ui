@@ -1,0 +1,181 @@
+/* Lineup round 2, investing, brand foothold: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. Lot numbers, double rules and figures in prose are the brand's signature
+   (tokens/brands/foothold/signature.json). */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+p,
+h1,
+h2,
+ol,
+figure {
+  margin: 0;
+}
+ol {
+  padding: 0;
+  list-style: none;
+}
+.fh-muted {
+  color: var(--text-muted);
+}
+.fh-num {
+  font-variant-numeric: tabular-nums;
+}
+.fh-up {
+  color: var(--positive);
+  font-variant-numeric: tabular-nums;
+}
+.fh-down {
+  color: var(--negative);
+  font-variant-numeric: tabular-nums;
+}
+.fh-app {
+  display: grid;
+  padding: 0 var(--space-16) calc(var(--hit-target-min) + var(--space-48));
+}
+.fh-status {
+  height: var(--space-40);
+}
+.fh-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: var(--space-12);
+}
+.fh-brand {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+
+/* The catalogue leaf: one pale sheet, its sections divided by the double rule (move 2). */
+.fh-leaf {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-20);
+  background: var(--layer-1);
+}
+.fh-leaf + .fh-leaf {
+  border-top: var(--ring-width) solid var(--line-strong);
+  box-shadow: inset 0 var(--ring-width) 0 var(--layer-1), inset 0 calc(var(--ring-width) + var(--line-width)) 0 var(--line-strong);
+}
+.fh-total {
+  font-family: var(--font-display);
+  font-size: var(--type-size-44);
+  line-height: var(--type-line-height-44);
+  font-weight: var(--kit-weight-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+.fh-prose {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.fh-chart {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+.fh-chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.fh-chart__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--ring-width);
+  stroke-linejoin: round;
+}
+.fh-chart__prev {
+  stroke: var(--line-dashed);
+  stroke-width: var(--line-width);
+  stroke-dasharray: var(--space-4) var(--space-4);
+}
+.fh-chart__dot {
+  fill: var(--accent);
+}
+.fh-chart__cap {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fh-ranges {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.fh-cash {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.fh-cash p {
+  display: grid;
+}
+.fh-cash__v {
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.fh-cash__do {
+  display: flex;
+  gap: var(--space-8);
+}
+.fh-h {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+
+/* Move 1: lot numbers in their own column. */
+.fh-lot {
+  display: grid;
+  grid-template-columns: var(--space-40) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding-block: var(--space-12);
+  border-top: var(--line-width) solid var(--line);
+}
+.fh-lot__no {
+  font-family: var(--font-display);
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: var(--kit-weight-title);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.fh-lot__what,
+.fh-lot__val {
+  display: grid;
+  gap: var(--space-4);
+}
+.fh-lot__what strong {
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.fh-lot__val {
+  justify-items: end;
+}
+.fh-note {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--text-muted);
+}
+.fh-fine {
+  padding: var(--space-16) var(--space-4);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+}

@@ -1,0 +1,33 @@
+{
+  "origin": {
+    "reference": "race-bib",
+    "signature": "a bib card: one huge number with pin corners"
+  },
+  "moves": [
+    {
+      "name": "Pin holes",
+      "what": "Every white card carries four small pin holes, one in each corner, like a race bib pinned to a shirt.",
+      "where": "both",
+      "see": "Four small ringed holes sit in the corners of each white card on the product screen and of the Notifications card on Settings."
+    },
+    {
+      "name": "Bib numerals",
+      "what": "The key figure of a card is set very large in the heavy rounded display face, with its unit small beside it.",
+      "where": "both",
+      "see": "On the product screen 82, 7h 24m and 54 bpm are set in huge rounded numerals; on Settings the quiet hours, 22:00 to 07:00, are set in the same huge numerals."
+    },
+    {
+      "name": "Ring dials",
+      "what": "Progress toward a goal is drawn as a thick open ring with rounded ends around its figure.",
+      "where": "product",
+      "see": "Readiness, steps, energy and exercise each show a thick ring, part filled, with rounded ends."
+    }
+  ],
+  "composition": {
+    "density": "airy",
+    "hierarchy": "grid-led",
+    "grid": "full-bleed",
+    "surface": "layered",
+    "numbers": "ring"
+  }
+}
