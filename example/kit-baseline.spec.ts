@@ -45,6 +45,9 @@ import { FOCUS_SENTINEL, LIVE_POPUP, openSpecimen } from "./kit/kit-test";
  *    percentage of that width, resolved to px). A table sort button's hit area
  *    (.orr-table__sort::after) records top, bottom and height but not left and right: its inset
  *    resolves from the button's text width.
+ *  - The visually hidden copy status (.orr-copy__status) is absolutely positioned with auto insets, so
+ *    its left and right resolve from where the preceding text in its row ends. They are not recorded
+ *    (found when CI on Linux disagreed with macOS by about 1.2px in Message). Its top and bottom are.
  *  - transform, translate, scale are not recorded: the loading spinner rotates, and the
  *    transform of a box can be derived from its measured size. The popup's enter scale is
  *    covered through transition-property and duration, and the spinner through animation-*.
@@ -248,6 +251,9 @@ function collectInPage(args: {
       // The spinner centers with auto margins, which resolve from the label's text width.
       if (el.classList.contains("orr-button__spinner"))
         for (const m of ["margin-left", "margin-right"]) delete vals[m];
+      // The hidden status sits at its static position, so left and right follow the row's text width.
+      if (el.classList.contains("orr-copy__status"))
+        for (const k of ["left", "right"]) delete vals[k];
       // A chart's plot width comes from the y-label column's text; the point's left resolves from it.
       if (el.closest(".orr-chart__figure")) {
         delete vals.width;

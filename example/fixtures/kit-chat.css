@@ -1,0 +1,19 @@
+/* Fixture only: the page's title and body. The chat parts take no style here. */
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.chat-title {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--layout-read);
+  margin: 0 auto;
+  padding-inline: var(--space-8);
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}

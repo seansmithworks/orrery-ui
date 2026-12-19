@@ -159,6 +159,12 @@
         "unit": "px"
       }
     },
+    "message-label-width": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
     "row-pad": {
       "$value": "{spacing.space-16}"
     },
@@ -188,6 +194,15 @@
         "value": 0,
         "unit": "px"
       }
+    },
+    "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble": {
+      "$value": 1
+    },
+    "message-radius": {
+      "$value": "{radius.radius-panel}"
     }
   }
 }

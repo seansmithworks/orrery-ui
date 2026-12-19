@@ -91,6 +91,10 @@
   --kit-chart-area-opacity: 0.06;
   --kit-chart-grid: var(--line-width);
   --kit-chart-grid-dash: 0;
+  --kit-message-label-width: 0;
+  --kit-message-align-user: 1;
+  --kit-message-bubble: 0;
+  --kit-message-radius: var(--radius-control);
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

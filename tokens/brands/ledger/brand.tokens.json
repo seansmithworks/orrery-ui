@@ -183,6 +183,21 @@
         "value": 0,
         "unit": "px"
       }
+    },
+    "message-label-width": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble": {
+      "$value": 0
+    },
+    "message-radius": {
+      "$value": "{radius.radius-control}"
     }
   }
 }

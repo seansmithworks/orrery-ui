@@ -190,11 +190,26 @@
         "unit": "px"
       }
     },
+    "message-label-width": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
     "chart-grid-dash": {
       "$value": {
         "value": 0,
         "unit": "px"
       }
+    },
+    "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble": {
+      "$value": 1
+    },
+    "message-radius": {
+      "$value": "{radius.radius-control}"
     }
   }
 }

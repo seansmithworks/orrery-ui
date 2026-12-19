@@ -178,6 +178,18 @@
     },
     "chart-grid-dash": {
       "$value": "{spacing.space-4}"
+    },
+    "message-label-width": {
+      "$value": "{spacing.space-72}"
+    },
+    "message-align-user": {
+      "$value": 0
+    },
+    "message-bubble": {
+      "$value": 0
+    },
+    "message-radius": {
+      "$value": "{radius.radius-control}"
     }
   }
 }

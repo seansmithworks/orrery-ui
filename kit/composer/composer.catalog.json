@@ -1,0 +1,84 @@
+{
+  "example": "Composer.example.tsx",
+  "components": {
+    "Composer": {
+      "description": "Writes a chat message: a growing text box, tools, Send (disabled while empty, Stop while streaming), a hint line.",
+      "passthrough": "react#ComponentProps<\"form\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The draft, when you control it; pair with onValueChange and clear it in onSend."
+          },
+          "defaultValue": {
+            "type": "string",
+            "default": "",
+            "description": "The draft it starts with, when it manages its own. It clears itself after a send."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "description": "Called with the draft on each edit, so a useState setter fits."
+          },
+          "onSend": {
+            "x-type": "function",
+            "description": "Called with the draft on Send or Enter. Never with an empty draft, and never while streaming."
+          },
+          "streaming": {
+            "type": "boolean",
+            "default": false,
+            "description": "A reply is being written: Send becomes Stop (given onStop) and Enter sends nothing."
+          },
+          "onStop": {
+            "x-type": "function",
+            "description": "Called on Stop while streaming. Without it, Send stays, disabled."
+          },
+          "label": {
+            "type": "string",
+            "default": "Message",
+            "description": "The text box's accessible name."
+          },
+          "placeholder": {
+            "type": "string",
+            "default": "Write a message",
+            "description": "The hint in the empty box. It does not replace the label."
+          },
+          "hint": {
+            "type": "string",
+            "default": "Enter sends. Shift+Enter starts a new line.",
+            "description": "The line under the box, read as the box's description. An empty string removes it."
+          },
+          "tools": {
+            "x-type": "node",
+            "description": "Buttons at the start of the bar, such as attach: size s IconButtons, each with an aria-label."
+          },
+          "disabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Blocks typing and sending."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "The input under a chat Thread.",
+        "A one-box prompt that sends on Enter, such as asking a model about the open page."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A form field saved with the rest of a form.",
+          "instead": "Textarea"
+        },
+        {
+          "text": "A one-line search or filter.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Keep the hint, or say how to send and add a line somewhere the person reads before typing.",
+        "Set a label naming what the message is for when the page holds more than one composer.",
+        "Name every button passed in tools with an aria-label."
+      ]
+    }
+  }
+}

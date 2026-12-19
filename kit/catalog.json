@@ -625,6 +625,135 @@
         "code": "// Golden example: filtering a list of orbits. Selectable chips narrow the list and stay pressed; each applied\n// search term is a removable chip. Removing one moves focus to the next term, else the previous, else the search\n// field before the row. Spacing is token variables only; chips sit --space-12 apart so each owns its hit area.\nimport { useState, type FormEvent } from \"react\";\nimport { Chip, Field, Input } from \"../index\";\n\nconst KINDS = [\"Has moons\", \"Inner planets\", \"Ringed\"];\n\nexport default function OrbitFilters() {\n  const [kinds, setKinds] = useState<string[]>([\"Has moons\"]);\n  const [terms, setTerms] = useState([\"Jupiter\", \"Saturn\"]);\n  const [draft, setDraft] = useState(\"\");\n\n  function add(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    const term = draft.trim();\n    if (term && !terms.includes(term)) setTerms([...terms, term]);\n    setDraft(\"\");\n  }\n\n  const row = {\n    display: \"flex\",\n    flexWrap: \"wrap\",\n    gap: \"var(--space-12)\",\n  } as const;\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <div role=\"group\" aria-label=\"Kind of orbit\" style={row}>\n        {KINDS.map((kind) => (\n          <Chip\n            key={kind}\n            selected={kinds.includes(kind)}\n            onSelectedChange={(on: boolean) =>\n              setKinds(on ? [...kinds, kind] : kinds.filter((k) => k !== kind))\n            }\n          >\n            {kind}\n          </Chip>\n        ))}\n      </div>\n      <form onSubmit={add}>\n        <Field.Root>\n          <Field.Label>Search orbits</Field.Label>\n          <Input\n            value={draft}\n            onChange={(event) => setDraft(event.target.value)}\n          />\n          <Field.Description>Press Enter to add a term.</Field.Description>\n        </Field.Root>\n      </form>\n      <div role=\"group\" aria-label=\"Search terms\" style={row}>\n        {terms.map((term) => (\n          <Chip\n            key={term}\n            onRemove={() => setTerms(terms.filter((t) => t !== term))}\n          >\n            {term}\n          </Chip>\n        ))}\n        <Chip>{terms.length === 1 ? \"1 term\" : `${terms.length} terms`}</Chip>\n      </div>\n    </div>\n  );\n}\n"
       }
     },
+    "CodeBlock": {
+      "description": "A block of code in mono with a sentence-case language label and a Copy button; long lines scroll sideways.",
+      "passthrough": "react#ComponentProps<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "string",
+            "description": "The code as plain text. Lines never wrap; a long one scrolls the block sideways."
+          },
+          "language": {
+            "type": "string",
+            "description": "A language id such as tsx or bash: sets the label and a language-<id> class for a highlighter."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label in place of the language's name, such as the file name."
+          }
+        },
+        "required": [
+          "children"
+        ]
+      },
+      "useWhen": [
+        "Code, a command or a config the person will copy, in a message or a page.",
+        "Output that must keep its spacing, such as a log excerpt."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A name or a short command inside a sentence.",
+          "instead": "code"
+        },
+        {
+          "text": "Numbers, dates or ids in a table or a stat: they are the sans with tabular figures.",
+          "instead": "table"
+        }
+      ],
+      "a11y": [
+        "Say in the text around it what the code does; the block itself is not a description.",
+        "Pass language, or a label, so the Copy button names what it copies."
+      ],
+      "example": {
+        "file": "kit/codeblock/CodeBlock.example.tsx",
+        "code": "// Golden example: the step of a setup guide that needs code. The prose says what to do; the blocks hold only what\n// the person pastes. The second block's long line scrolls sideways and takes focus to do so.\nimport { CodeBlock } from \"../index\";\n\nexport default function InstallStep() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-12)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <p style={{ margin: 0 }}>Install the package, then load its styles once.</p>\n      <CodeBlock language=\"bash\">npm install @orrery-ui/iris</CodeBlock>\n      <CodeBlock language=\"tsx\">\n        {`import { Iris } from \"@orrery-ui/iris\";\nimport \"@orrery-ui/iris/styles.css\"; // load once, at the root of the app, before any component that uses Iris`}\n      </CodeBlock>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Composer": {
+      "description": "Writes a chat message: a growing text box, tools, Send (disabled while empty, Stop while streaming), a hint line.",
+      "passthrough": "react#ComponentProps<\"form\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The draft, when you control it; pair with onValueChange and clear it in onSend."
+          },
+          "defaultValue": {
+            "type": "string",
+            "default": "",
+            "description": "The draft it starts with, when it manages its own. It clears itself after a send."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "description": "Called with the draft on each edit, so a useState setter fits."
+          },
+          "onSend": {
+            "x-type": "function",
+            "description": "Called with the draft on Send or Enter. Never with an empty draft, and never while streaming."
+          },
+          "streaming": {
+            "type": "boolean",
+            "default": false,
+            "description": "A reply is being written: Send becomes Stop (given onStop) and Enter sends nothing."
+          },
+          "onStop": {
+            "x-type": "function",
+            "description": "Called on Stop while streaming. Without it, Send stays, disabled."
+          },
+          "label": {
+            "type": "string",
+            "default": "Message",
+            "description": "The text box's accessible name."
+          },
+          "placeholder": {
+            "type": "string",
+            "default": "Write a message",
+            "description": "The hint in the empty box. It does not replace the label."
+          },
+          "hint": {
+            "type": "string",
+            "default": "Enter sends. Shift+Enter starts a new line.",
+            "description": "The line under the box, read as the box's description. An empty string removes it."
+          },
+          "tools": {
+            "x-type": "node",
+            "description": "Buttons at the start of the bar, such as attach: size s IconButtons, each with an aria-label."
+          },
+          "disabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Blocks typing and sending."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "The input under a chat Thread.",
+        "A one-box prompt that sends on Enter, such as asking a model about the open page."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A form field saved with the rest of a form.",
+          "instead": "Textarea"
+        },
+        {
+          "text": "A one-line search or filter.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Keep the hint, or say how to send and add a line somewhere the person reads before typing.",
+        "Set a label naming what the message is for when the page holds more than one composer.",
+        "Name every button passed in tools with an aria-label."
+      ],
+      "example": {
+        "file": "kit/composer/Composer.example.tsx",
+        "code": "// Golden example: an empty chat. Three suggested prompts sit over the composer; pressing one sends it, as typing it\n// and pressing Enter would. An attach button sits in the composer's tool slot. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Button, Composer, IconButton } from \"../index\";\n\nconst SUGGESTIONS = [\n  \"Summarize this week's releases\",\n  \"Draft a reply to the open ticket\",\n  \"Find slow pages\",\n];\n\nfunction AttachGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M14.5 9.5l-5 5a3 3 0 0 1-4.2-4.2l5.6-5.6a2 2 0 0 1 2.8 2.8l-5.5 5.5a1 1 0 0 1-1.4-1.4l4.7-4.7\" />\n    </svg>\n  );\n}\n\nexport default function EmptyChat() {\n  const [sent, setSent] = useState<string | null>(null);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <h2 style={{ margin: 0 }}>What can I help with?</h2>\n      <div\n        role=\"group\"\n        aria-label=\"Suggested prompts\"\n        style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n      >\n        {SUGGESTIONS.map((s) => (\n          <Button key={s} size=\"s\" onClick={() => setSent(s)}>\n            {s}\n          </Button>\n        ))}\n      </div>\n      <Composer\n        onSend={setSent}\n        tools={\n          <IconButton size=\"s\" variant=\"quiet\" aria-label=\"Attach a file\">\n            <AttachGlyph />\n          </IconButton>\n        }\n      />\n      <p role=\"status\" style={{ margin: 0 }}>\n        {sent ? `Sent: ${sent}` : \"\"}\n      </p>\n    </div>\n  );\n}\n"
+      }
+    },
     "DataList": {
       "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
       "parts": {
@@ -1972,6 +2101,99 @@
       "example": {
         "file": "kit/menu/Menu.example.tsx",
         "code": "// Golden example: the actions on a star chart. The trigger's text names the menu. Plain items run\n// through the Root's onAction (the status line reads the last one); the checkbox items and the radio\n// group stay open so several settings change in one visit, and report through their own change\n// handlers. Zoom is a submenu. The M key opens the menu through a controller, with the first item\n// focused. Spacing is token variables only.\nimport { useEffect, useState } from \"react\";\nimport { Menu } from \"../index\";\n\nconst chartMenu = Menu.createController();\n\nexport default function ChartMenu() {\n  const [last, setLast] = useState(\"Nothing yet.\");\n  const [grid, setGrid] = useState(true);\n  const [labels, setLabels] = useState(false);\n  const [projection, setProjection] = useState(\"polar\");\n\n  useEffect(() => {\n    const onKey = (e: KeyboardEvent) => {\n      if (e.key !== \"m\" || e.metaKey || e.ctrlKey || e.altKey) return;\n      if ((e.target as HTMLElement).closest(\"input, textarea, [role=menu]\"))\n        return;\n      chartMenu.open({ focus: \"first\" });\n    };\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <Menu.Root\n        controller={chartMenu}\n        onAction={(value) => setLast(`Ran ${value}.`)}\n      >\n        <Menu.Trigger>Chart</Menu.Trigger>\n        <Menu.Popup>\n          <Menu.Item value=\"rename\">Rename</Menu.Item>\n          <Menu.Item value=\"duplicate\" shortcut=\"mod+d\">\n            Duplicate\n          </Menu.Item>\n          <Menu.Item value=\"export\" disabled>\n            Export as image\n          </Menu.Item>\n          <Menu.Separator />\n          <Menu.Group>\n            <Menu.GroupLabel>Show</Menu.GroupLabel>\n            <Menu.CheckboxItem\n              value=\"grid\"\n              checked={grid}\n              onCheckedChange={setGrid}\n            >\n              Grid\n            </Menu.CheckboxItem>\n            <Menu.CheckboxItem\n              value=\"labels\"\n              checked={labels}\n              onCheckedChange={setLabels}\n            >\n              Body labels\n            </Menu.CheckboxItem>\n          </Menu.Group>\n          <Menu.Separator />\n          <Menu.RadioGroup\n            value={projection}\n            onValueChange={setProjection}\n            aria-label=\"Projection\"\n          >\n            <Menu.GroupLabel>Projection</Menu.GroupLabel>\n            <Menu.RadioItem value=\"polar\">Polar</Menu.RadioItem>\n            <Menu.RadioItem value=\"flat\">Flat</Menu.RadioItem>\n          </Menu.RadioGroup>\n          <Menu.Separator />\n          <Menu.Sub>\n            <Menu.SubTrigger>Zoom</Menu.SubTrigger>\n            <Menu.SubPopup>\n              <Menu.Item value=\"zoom-in\">Zoom in</Menu.Item>\n              <Menu.Item value=\"zoom-out\">Zoom out</Menu.Item>\n            </Menu.SubPopup>\n          </Menu.Sub>\n        </Menu.Popup>\n      </Menu.Root>\n      <span role=\"status\">\n        {last} Grid {grid ? \"on\" : \"off\"}, labels {labels ? \"on\" : \"off\"},{\" \"}\n        {projection}.\n      </span>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Message": {
+      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, an error line.",
+      "passthrough": "react#ComponentProps<\"article\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "default": "assistant",
+            "description": "Who wrote it. Pass a chat SDK's message.role as it is. How the two look is the brand's, never a prop."
+          },
+          "author": {
+            "x-type": "node",
+            "description": "The author's name; defaults to You or Assistant. The brand decides whether it shows; it is always read."
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "When it was sent: an ISO string or a millisecond timestamp. Shown as hour and minute in a <time>."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "streaming",
+              "error"
+            ],
+            "default": "done",
+            "description": "streaming draws a caret and hides the actions; error shows the error line, with Try again given onRetry."
+          },
+          "error": {
+            "type": "string",
+            "default": "This reply stopped before it finished.",
+            "description": "The error line's words while status is error. Say what stopped, in plain words."
+          },
+          "onRetry": {
+            "x-type": "function",
+            "description": "Adds Retry to an assistant message's actions and Try again to its error line."
+          },
+          "onFeedback": {
+            "x-type": "function",
+            "description": "Adds Good reply and Bad reply (aria-pressed); called with good, bad, or null when taken back."
+          },
+          "copyText": {
+            "type": "string",
+            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "More buttons after the kit's own: size s quiet IconButtons, each with an aria-label."
+          },
+          "children": {
+            "x-type": "node",
+            "description": "The body: text, or blocks such as p, ul, ol, table and CodeBlock. Inline code takes mono."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "Each turn of a conversation with a model or a person, inside a Thread.",
+        "A model's reply that is still arriving: status streaming, then done.",
+        "A reply that failed part way: status error with onRetry."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A system notice in a page, not a turn of a conversation.",
+          "instead": "Card"
+        },
+        {
+          "text": "Code longer than a few words inside a message body.",
+          "instead": "CodeBlock"
+        }
+      ],
+      "a11y": [
+        "Place messages inside Thread.Root, so new ones are announced politely.",
+        "Keep status streaming until the reply ends: the message is aria-busy, and is read once, whole.",
+        "Name every button passed in actions with an aria-label."
+      ],
+      "example": {
+        "file": "kit/message/Message.example.tsx",
+        "code": "// Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline\n// code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply\n// that the next press finishes, so every state shows. How the two roles differ comes from the brand's tokens.\nimport { useState } from \"react\";\nimport { Button, Message } from \"../index\";\n\nconst ASKED = \"2026-12-19T14:02:00\";\nconst ANSWERED = \"2026-12-19T14:02:20\";\n\nexport default function DeployAnswer() {\n  const [status, setStatus] = useState<\"done\" | \"streaming\" | \"error\">(\"done\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <Message role=\"user\" time={ASKED}>\n        Why did last night's deploy fail?\n      </Message>\n      <Message\n        role=\"assistant\"\n        author=\"Orbit\"\n        time={ANSWERED}\n        status={status}\n        error=\"The reply stopped: the build log was too large to read.\"\n        onRetry={() => setStatus(\"streaming\")}\n        onFeedback={() => {}}\n      >\n        <p>\n          The build stopped at the type check. Two files still import{\" \"}\n          <code>legacyTheme</code>, a color theme that was removed from the kit\n          in last Tuesday's release:\n        </p>\n        <ul>\n          <li>Settings page</li>\n          <li>Invoice export</li>\n        </ul>\n        {status === \"done\" && (\n          <p>Point both at the new tokens and the build will pass.</p>\n        )}\n      </Message>\n      {status === \"streaming\" && (\n        <div>\n          <Button size=\"s\" onClick={() => setStatus(\"error\")}>\n            Stop the reply\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
       }
     },
     "PageHeader": {
@@ -3538,6 +3760,71 @@
       "example": {
         "file": "kit/textarea/Textarea.example.tsx",
         "code": "// Golden example: a note on a support request. The note explains what helps up front and says what to fix\n// in words when it is empty. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Textarea } from \"../index\";\n\nexport default function SupportNote() {\n  const [note, setNote] = useState(\"\");\n  const [error, setError] = useState<string | null>(null);\n  const [sent, setSent] = useState(false);\n\n  function submit(event: FormEvent) {\n    event.preventDefault();\n    const problem = note.trim()\n      ? null\n      : \"Write a few words about what went wrong.\";\n    setError(problem);\n    setSent(!problem);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root name=\"note\" invalid={error !== null}>\n        <Field.Label>What happened</Field.Label>\n        <Textarea\n          rows={4}\n          value={note}\n          onValueChange={(value) => {\n            setNote(value);\n            setSent(false);\n          }}\n        />\n        <Field.Description>\n          Say what you clicked and what you expected. We read every note.\n        </Field.Description>\n        <Field.Error match={error !== null}>{error}</Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Send note\n        </Button>\n        <span role=\"status\">{sent ? \"Note sent.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+      }
+    },
+    "Thread": {
+      "description": "The scrolling conversation: opens at the latest message, follows new content while at the end, announces politely.",
+      "parts": {
+        "Root": {
+          "description": "The scroll area and its polite log, centered at the reading width; give it a height so it scrolls.",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "default": "Conversation",
+                "description": "Names the log. Name it for what it is, such as Support chat, when a page holds more than one."
+              }
+            },
+            "required": []
+          }
+        },
+        "Day": {
+          "description": "A day between messages: its name centered on a hairline, in a <time>.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "children": {
+                "type": "string",
+                "description": "The day in words: Today, Yesterday, Monday 14 December."
+              },
+              "dateTime": {
+                "type": "string",
+                "description": "The day as a machine date, such as 2026-12-14."
+              }
+            },
+            "required": [
+              "children"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root"
+      ],
+      "useWhen": [
+        "Any list of chat Messages: it scrolls, keeps the latest in view and announces new ones.",
+        "A conversation that spans days: put a Day before each day's first message."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A feed of unrelated items, such as notifications or an activity log.",
+          "instead": "ul"
+        }
+      ],
+      "a11y": [
+        "Give Root a height (a flex child with flex 1, or a fixed block) so it scrolls rather than the page.",
+        "Put only Messages and Days inside Root; the log announces each one added."
+      ],
+      "example": {
+        "file": "kit/thread/Thread.example.tsx",
+        "code": "// Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under\n// it sends. A sent message joins the thread, and a streaming reply follows it until Stop finishes it. No timers:\n// the reply's words are fixed, so the example is the same every time. The page gives the thread its height.\nimport { useState } from \"react\";\nimport { CodeBlock, Composer, Message, Thread } from \"../index\";\n\ntype Turn = {\n  id: number;\n  role: \"user\" | \"assistant\";\n  text: string;\n  status?: \"done\" | \"streaming\";\n};\n\nexport default function SupportChat() {\n  const [turns, setTurns] = useState<Turn[]>([\n    { id: 1, role: \"user\", text: \"How do I rotate the API key for staging?\" },\n  ]);\n  const streaming = turns.some((t) => t.status === \"streaming\");\n\n  const send = (text: string) =>\n    setTurns((all) => [\n      ...all,\n      { id: all.length + 1, role: \"user\", text },\n      {\n        id: all.length + 2,\n        role: \"assistant\",\n        text: \"Checking the staging project for keys older than ninety days\",\n        status: \"streaming\",\n      },\n    ]);\n  const stop = () =>\n    setTurns((all) =>\n      all.map((t) => (t.status === \"streaming\" ? { ...t, status: \"done\" } : t)),\n    );\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 8)\",\n      }}\n    >\n      <Thread.Root style={{ flex: 1 }}>\n        <Thread.Day dateTime=\"2026-12-19\">Today</Thread.Day>\n        {turns.slice(0, 1).map((t) => (\n          <Message key={t.id} role={t.role} time=\"2026-12-19T09:12:00\">\n            {t.text}\n          </Message>\n        ))}\n        <Message role=\"assistant\" author=\"Orbit\" time=\"2026-12-19T09:12:30\" onFeedback={() => {}}>\n          <p>Create the new key first, then revoke the old one, so nothing is left without a key:</p>\n          <CodeBlock language=\"bash\">\n            {\"orbit keys create --project staging\\norbit keys revoke --project staging --older-than 90d\"}\n          </CodeBlock>\n        </Message>\n        {turns.slice(1).map((t) => (\n          <Message key={t.id} role={t.role} status={t.status}>\n            {t.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      <Composer onSend={send} streaming={streaming} onStop={stop} />\n    </div>\n  );\n}\n"
       }
     },
     "Toolbar": {

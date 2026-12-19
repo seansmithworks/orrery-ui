@@ -1,0 +1,45 @@
+{
+  "example": "CodeBlock.example.tsx",
+  "components": {
+    "CodeBlock": {
+      "description": "A block of code in mono with a sentence-case language label and a Copy button; long lines scroll sideways.",
+      "passthrough": "react#ComponentProps<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "string",
+            "description": "The code as plain text. Lines never wrap; a long one scrolls the block sideways."
+          },
+          "language": {
+            "type": "string",
+            "description": "A language id such as tsx or bash: sets the label and a language-<id> class for a highlighter."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label in place of the language's name, such as the file name."
+          }
+        },
+        "required": ["children"]
+      },
+      "useWhen": [
+        "Code, a command or a config the person will copy, in a message or a page.",
+        "Output that must keep its spacing, such as a log excerpt."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A name or a short command inside a sentence.",
+          "instead": "code"
+        },
+        {
+          "text": "Numbers, dates or ids in a table or a stat: they are the sans with tabular figures.",
+          "instead": "table"
+        }
+      ],
+      "a11y": [
+        "Say in the text around it what the code does; the block itself is not a description.",
+        "Pass language, or a label, so the Copy button names what it copies."
+      ]
+    }
+  }
+}

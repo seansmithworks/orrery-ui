@@ -1,0 +1,6 @@
+/* Specimen only: the streaming caret held at its first frame, so the computed-style baseline reads the same
+   opacity on every run. The blink itself is checked in example/kit/chat.kit.spec.ts. */
+.spec-message-still .orr-message__body::after,
+.spec-message-still .orr-message__body > ::after {
+  animation-play-state: paused;
+}

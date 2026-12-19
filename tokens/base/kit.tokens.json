@@ -189,6 +189,26 @@
         "unit": "px"
       },
       "$description": "The dash length of a chart's gridlines; 0px draws them solid."
+    },
+    "message-label-width": {
+      "$type": "dimension",
+      "$value": "{spacing.space-72}",
+      "$description": "Message: the width of the author column beside each message, a labeled transcript. 0px hides the author name from sight; screen readers still read it."
+    },
+    "message-align-user": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Message: 1 sets the person's own messages at the end of the line, 0 at the start with every other message."
+    },
+    "message-bubble": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Message: 1 draws the person's own messages in a filled bubble (layer-2, inset, kit.message-radius); 0 leaves them plain text."
+    },
+    "message-radius": {
+      "$type": "dimension",
+      "$value": "{radius.radius-panel}",
+      "$description": "Message: the corner of the bubble when kit.message-bubble is 1. A step of the radius scale."
     }
   }
 }

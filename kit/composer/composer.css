@@ -1,0 +1,63 @@
+/* Composer. Every value is a token or a kit-local property from kit.css.
+   States: empty (Send disabled), filled, streaming (Stop), disabled. Focus is the bare Textarea's own ring.
+
+   Centered at --layout-read with --space-8 inside, so it lines up with a Thread's messages above it.
+   One box, drawn as the Input draws a field (field fill, field-border), holds the bare Textarea and the bar.
+   The bar's buttons are size s, --space-16 apart, so each owns its whole 44px hit area. */
+
+@layer orrery.kit {
+  .orr-composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--layout-read);
+    margin: 0 auto;
+    padding-inline: var(--space-8);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  .orr-composer__box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border: var(--line-width) solid var(--field-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--field);
+  }
+
+  /* The text: the message body's step, growing to eight lines before it scrolls. */
+  .orr-composer__box .orr-textarea {
+    max-height: 8lh;
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+  }
+
+  .orr-composer__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+  }
+  .orr-composer__tools {
+    display: flex;
+    gap: var(--space-16);
+  }
+
+  .orr-composer__hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    text-align: center;
+  }
+
+  /* disabled: the box steps back to the first layer, as a disabled field does */
+  .orr-composer__box[data-disabled] {
+    border-color: var(--line);
+    background-color: var(--layer-1);
+  }
+}
