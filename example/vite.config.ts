@@ -67,6 +67,7 @@ export default defineConfig({
         kitExamples: resolve(import.meta.dirname, "fixtures/kit-examples.html"),
         world: resolve(import.meta.dirname, "world.html"),
         lineupChat: resolve(import.meta.dirname, "lineup/chat.html"),
+        lineupChatSettings: resolve(import.meta.dirname, "lineup/chat-settings.html"),
       },
     },
   },
