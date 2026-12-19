@@ -1,0 +1,309 @@
+{
+  "$description": "The seed pools for npm run brand:seed (tokens/seed.mjs). The seed draws a non-software reference first; every other field comes from that reference's tags, and randomness only breaks ties between them. Type ids are classes in classes.json, hue ids are its sectors. Every pool is checked against defaults.json when the seed runs, so a card can never point at a default.",
+  "grounds": {
+    "cool-light": {
+      "label": "cool light",
+      "page": "light page in OKLCH L 0.95 to 0.99, C 0.005 to 0.03, h 200 to 260",
+      "oklch": {
+        "l": { "min": 0.95, "max": 0.99 },
+        "c": { "min": 0.005, "max": 0.03 },
+        "h": { "min": 200, "max": 260 }
+      }
+    },
+    "neutral-white": {
+      "label": "neutral white",
+      "page": "light page in OKLCH L 0.97 to 1, C under 0.005",
+      "oklch": {
+        "l": { "min": 0.97, "max": 1 },
+        "c": { "min": 0, "max": 0.005 },
+        "h": { "min": 0, "max": 360 }
+      }
+    },
+    "mid-tone": {
+      "label": "mid-tone",
+      "page": "light page in OKLCH L 0.78 to 0.88: a grey or tinted mid ground, text drawn dark on it",
+      "oklch": {
+        "l": { "min": 0.78, "max": 0.88 },
+        "c": { "min": 0, "max": 0.04 },
+        "h": { "min": 0, "max": 360 }
+      }
+    },
+    "tinted-strong": {
+      "label": "tinted strong",
+      "page": "light page in OKLCH L 0.88 to 0.95, C 0.06 to 0.12: the ground itself carries the colour",
+      "oklch": {
+        "l": { "min": 0.88, "max": 0.95 },
+        "c": { "min": 0.06, "max": 0.12 },
+        "h": { "min": 0, "max": 360 }
+      }
+    },
+    "dark-first": {
+      "label": "dark first",
+      "page": "dark is the first mode (page L 0.12 to 0.25); light mode page neutral, C under 0.005",
+      "oklch": {
+        "l": { "min": 0.12, "max": 0.25 },
+        "c": { "min": 0, "max": 0.03 },
+        "h": { "min": 0, "max": 360 }
+      }
+    }
+  },
+  "corners": {
+    "square": "square: radius 0 to 2px everywhere",
+    "tight": "tight: radius 3 to 4px, panels and controls alike",
+    "soft": "soft: radius 8 to 12px panels, 6 to 8px controls",
+    "pill-controls": "pill controls on square panels",
+    "notched": "square panels with one cut or notched corner"
+  },
+  "density": {
+    "compact": "compact: 8 to 12px card inset, tight rows",
+    "regular": "regular: 16px card inset",
+    "airy": "airy: 24px and up card inset, few items per screen"
+  },
+  "structure": {
+    "single-column": "single column, one measure wide",
+    "split": "split: two panes side by side",
+    "rail-plus-canvas": "rail plus canvas: a fixed side rail and one large working area",
+    "stacked-bands": "stacked full-width bands, each one job",
+    "full-bleed-hero": "full-bleed hero that owns the first screen",
+    "frame-grid": "a grid of equal frames"
+  },
+  "data": {
+    "ruler": "a ruler: values as ticks on one scale",
+    "ring": "a ring or dial",
+    "sentence": "a sentence: the number written into prose",
+    "table": "a dense table",
+    "chart": "a chart that owns its panel",
+    "big-number": "one big number per screen"
+  },
+  "body": [
+    "Public Sans",
+    "Source Sans 3",
+    "Atkinson Hyperlegible",
+    "Work Sans",
+    "Libre Franklin",
+    "Red Hat Text",
+    "Albert Sans",
+    "Karla",
+    "Fira Sans",
+    "Overpass"
+  ],
+  "mono": [
+    "Space Mono",
+    "Azeret Mono",
+    "Red Hat Mono",
+    "Overpass Mono",
+    "Courier Prime",
+    "Spline Sans Mono",
+    "Source Code Pro"
+  ],
+  "references": [
+    {
+      "id": "transit-map",
+      "name": "a transit map",
+      "borrow": "colour-coded lines, round stop markers, one disciplined sans",
+      "type": ["grotesque", "rounded", "condensed"],
+      "ground": ["neutral-white", "cool-light"],
+      "hue": ["red", "green", "blue", "orange"],
+      "corners": ["pill-controls", "soft"],
+      "density": ["regular"],
+      "structure": ["rail-plus-canvas", "single-column"],
+      "signature": "a route strip: the steps as stops on a coloured line",
+      "data": ["ruler", "sentence"]
+    },
+    {
+      "id": "lab-notebook",
+      "name": "a lab notebook",
+      "borrow": "a ruled grid, a dated margin, entries written in sequence",
+      "type": ["mono-led", "transitional-serif"],
+      "ground": ["cool-light", "neutral-white"],
+      "hue": ["blue", "red"],
+      "corners": ["square"],
+      "density": ["compact"],
+      "structure": ["single-column"],
+      "signature": "a ruled entry with a dated margin column",
+      "data": ["table", "sentence"]
+    },
+    {
+      "id": "ticket-stub",
+      "name": "a ticket stub",
+      "borrow": "a perforated edge, a big serial number, one bold ink on coloured stock",
+      "type": ["condensed", "stencil", "slab"],
+      "ground": ["tinted-strong", "mid-tone"],
+      "hue": ["orange", "magenta", "teal"],
+      "corners": ["notched", "square"],
+      "density": ["compact"],
+      "structure": ["stacked-bands"],
+      "signature": "a stub card with a perforated tear line",
+      "data": ["big-number", "table"]
+    },
+    {
+      "id": "weather-chart",
+      "name": "a synoptic weather chart",
+      "borrow": "isobar contours, front symbols, pressure readings set small along lines",
+      "type": ["grotesque", "wide"],
+      "ground": ["cool-light", "neutral-white"],
+      "hue": ["blue", "red", "violet"],
+      "corners": ["tight"],
+      "density": ["regular"],
+      "structure": ["full-bleed-hero", "split"],
+      "signature": "a contour band that wraps the main figure",
+      "data": ["chart", "big-number"]
+    },
+    {
+      "id": "field-guide",
+      "name": "a field guide",
+      "borrow": "a specimen plate beside its text, numbered callouts, a range map",
+      "type": ["transitional-serif", "slab"],
+      "ground": ["mid-tone", "tinted-strong"],
+      "hue": ["green", "lime", "orange"],
+      "corners": ["soft"],
+      "density": ["airy"],
+      "structure": ["split"],
+      "signature": "a specimen plate with numbered callouts",
+      "data": ["sentence", "table"]
+    },
+    {
+      "id": "nautical-chart",
+      "name": "a nautical chart",
+      "borrow": "depth soundings, a compass rose, chart magenta on pale blue water",
+      "type": ["condensed", "transitional-serif"],
+      "ground": ["cool-light", "tinted-strong"],
+      "hue": ["magenta", "blue", "teal"],
+      "corners": ["square"],
+      "density": ["regular"],
+      "structure": ["full-bleed-hero", "rail-plus-canvas"],
+      "signature": "a sounding grid: small numbers placed where they were measured",
+      "data": ["ruler", "chart"]
+    },
+    {
+      "id": "freight-manifest",
+      "name": "a freight manifest",
+      "borrow": "ruled columns, stamped codes, a barcode block",
+      "type": ["mono-led", "condensed"],
+      "ground": ["neutral-white", "tinted-strong"],
+      "hue": ["orange", "yellow"],
+      "corners": ["square"],
+      "density": ["compact"],
+      "structure": ["stacked-bands"],
+      "signature": "a stamped code block with a barcode strip",
+      "data": ["table", "big-number"]
+    },
+    {
+      "id": "scoreboard",
+      "name": "a stadium scoreboard",
+      "borrow": "segmented digits, lit cells on black, a home and away split",
+      "type": ["condensed", "wide", "mono-led"],
+      "ground": ["dark-first"],
+      "hue": ["yellow", "orange", "red"],
+      "corners": ["square"],
+      "density": ["compact"],
+      "structure": ["split", "stacked-bands"],
+      "signature": "a segmented score tile",
+      "data": ["big-number", "table"]
+    },
+    {
+      "id": "seed-packet",
+      "name": "a seed packet",
+      "borrow": "a printed illustration panel, a planting calendar, a stamped variety name",
+      "type": ["rounded", "slab"],
+      "ground": ["tinted-strong", "mid-tone"],
+      "hue": ["green", "lime", "magenta"],
+      "corners": ["soft"],
+      "density": ["airy"],
+      "structure": ["full-bleed-hero", "single-column"],
+      "signature": "a planting-calendar strip of months",
+      "data": ["sentence", "ruler"]
+    },
+    {
+      "id": "departure-board",
+      "name": "a split-flap departure board",
+      "borrow": "flap rows, amber or white on black, fixed-width columns",
+      "type": ["mono-led", "condensed"],
+      "ground": ["dark-first"],
+      "hue": ["yellow", "orange"],
+      "corners": ["tight"],
+      "density": ["compact"],
+      "structure": ["stacked-bands", "single-column"],
+      "signature": "a flap row that changes one cell at a time",
+      "data": ["table", "big-number"]
+    },
+    {
+      "id": "survey-map",
+      "name": "a topographic survey map",
+      "borrow": "contour lines, spot heights, a grid with lettered edges",
+      "type": ["wide", "grotesque"],
+      "ground": ["mid-tone", "cool-light"],
+      "hue": ["orange", "green", "blue"],
+      "corners": ["tight"],
+      "density": ["regular"],
+      "structure": ["full-bleed-hero", "rail-plus-canvas"],
+      "signature": "a lettered grid edge around the main panel",
+      "data": ["chart", "ruler"]
+    },
+    {
+      "id": "pharmacy-label",
+      "name": "a pharmacy label",
+      "borrow": "a dose in bold, warnings in a coloured band, a strict reading order",
+      "type": ["humanist", "rounded"],
+      "ground": ["neutral-white", "cool-light"],
+      "hue": ["blue", "green", "red"],
+      "corners": ["pill-controls"],
+      "density": ["compact"],
+      "structure": ["single-column"],
+      "signature": "a dose label: one instruction, one warning band",
+      "data": ["sentence", "table"]
+    },
+    {
+      "id": "trading-card",
+      "name": "a sports trading card",
+      "borrow": "a full-colour frame, a stat strip on the back, a team colour per card",
+      "type": ["condensed", "wide"],
+      "ground": ["tinted-strong"],
+      "hue": ["magenta", "blue", "red", "teal"],
+      "corners": ["soft"],
+      "density": ["regular"],
+      "structure": ["split", "frame-grid"],
+      "signature": "a framed card with a stat strip",
+      "data": ["big-number", "ring"]
+    },
+    {
+      "id": "railway-timetable",
+      "name": "a printed railway timetable",
+      "borrow": "a time column with bold hours, footnote symbols, hairline rules",
+      "type": ["condensed", "transitional-serif"],
+      "ground": ["neutral-white"],
+      "hue": ["red", "blue"],
+      "corners": ["square"],
+      "density": ["compact"],
+      "structure": ["split", "rail-plus-canvas"],
+      "signature": "a time column: bold hours, light minutes",
+      "data": ["table", "sentence"]
+    },
+    {
+      "id": "contact-sheet",
+      "name": "a darkroom contact sheet",
+      "borrow": "frames in rows, edge-print numbers, a red safelight",
+      "type": ["mono-led", "condensed"],
+      "ground": ["dark-first"],
+      "hue": ["red", "orange"],
+      "corners": ["square"],
+      "density": ["regular"],
+      "structure": ["frame-grid"],
+      "signature": "a frame with edge-print numbers and a grease-pencil mark",
+      "data": ["ruler", "table"]
+    },
+    {
+      "id": "race-bib",
+      "name": "a marathon race bib",
+      "borrow": "one huge number, pin corners, a sponsor band",
+      "type": ["wide", "condensed", "rounded"],
+      "ground": ["neutral-white", "tinted-strong"],
+      "hue": ["orange", "cyan", "lime"],
+      "corners": ["soft"],
+      "density": ["airy"],
+      "structure": ["full-bleed-hero", "stacked-bands"],
+      "signature": "a bib card: one huge number with pin corners",
+      "data": ["big-number", "ring"]
+    }
+  ]
+}

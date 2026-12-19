@@ -72,6 +72,8 @@ async function build(brand, overlay) {
     // Brand orrery itself, not a client brand layered on it (overlay) and not another brand folder.
     if (!overlay && brand === 'orrery') bad.push(...neutralGate(m.tokens, `brand ${b.name}, mode ${m.id}`));
   }
+  // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
+  if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));
   if (bad.length) {
     console.error(bad.join('\n'));
     process.exit(1);

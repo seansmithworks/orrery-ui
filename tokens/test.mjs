@@ -124,7 +124,12 @@ const tests = {
     const r = run('build.mjs', '--out', out);
     assert.equal(r.status, 0, r.stderr);
     const files = fs.readdirSync(out, { recursive: true }).filter((f) => fs.statSync(path.join(out, f)).isFile()).sort();
-    assert.deepEqual(files, ['.orrery-tokens-build', 'checks.md', 'css/console.css', 'css/console.system.css', 'css/launch.css', 'css/launch.system.css', 'css/ledger.css', 'css/ledger.system.css', 'css/northwind-kiln.css', 'css/orrery.css', 'css/orrery.iris.css', 'css/orrery.system.css', 'css/riot.css', 'css/riot.system.css', 'css/solar.css', 'css/solar.system.css', 'js/orrery.motion.mjs', 'swift/OrreryTheme.swift', 'swift/OrreryTokens.swift', 'tokens.json']);
+    // Brand folders are found the way the build finds them, so a new brand does not need this list edited.
+    const folders = fs.readdirSync(path.join(TOKENS, 'brands'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'orrery').map((e) => e.name);
+    const clients = fs.readdirSync(path.join(REPO, 'artifact/brands')).filter((f) => f.endsWith('.tokens.json')).map((f) => JSON.parse(fs.readFileSync(path.join(REPO, 'artifact/brands', f), 'utf8')).$extensions['com.orrery'].name);
+    const expected = ['.orrery-tokens-build', 'checks.md', 'css/orrery.css', 'css/orrery.iris.css', 'css/orrery.system.css', 'js/orrery.motion.mjs', 'swift/OrreryTheme.swift', 'swift/OrreryTokens.swift', 'tokens.json', ...folders.flatMap((b) => [`css/${b}.css`, `css/${b}.system.css`]), ...clients.map((b) => `css/${b}.css`)];
+    assert.deepEqual(files, expected.sort());
+    assert.ok(folders.length && clients.length, 'the real tree has brand folders and a client brand');
     assert.equal(fs.existsSync(path.join(out, 'css/old')), false);
     const foreign = path.join(tmp, 'foreign');
     fs.mkdirSync(path.join(foreign, 'sub'), { recursive: true });

@@ -1,0 +1,78 @@
+{
+  "$description": "Claude-default tells: the choices brand generation collapses to when nothing pushes it elsewhere. Measured 2026-12-18: four brands generated for four different products all took a display serif, three took Fraunces, three a warm cream ground. Read by the anti-default check in tokens/lib/checks.mjs and by tokens/seed.mjs, which draws only outside these lists. A brand escapes a tell by choosing outside it, or by an opt-out { \"check\": \"anti-default\", \"tell\": \"<id>\", \"reason\" } in its brand.tokens.json.",
+  "coOccur": 2,
+  "$coOccur": "A tell with \"fails\": \"co-occur\" fails only when the brand trips at least this many tells in all (waived or not).",
+  "tells": [
+    {
+      "id": "default-display",
+      "label": "a Claude-default display face",
+      "kind": "font",
+      "slots": "*",
+      "families": [
+        "Fraunces",
+        "Newsreader",
+        "Instrument Serif",
+        "Playfair Display",
+        "EB Garamond",
+        "Cormorant"
+      ],
+      "fails": "always"
+    },
+    {
+      "id": "warm-paper-ground",
+      "label": "the warm paper ground",
+      "kind": "ground",
+      "role": "color.page",
+      "mode": "light",
+      "oklch": {
+        "l": {
+          "min": 0.93
+        },
+        "c": {
+          "min": 0.008,
+          "max": 0.05
+        },
+        "h": {
+          "min": 55,
+          "max": 105
+        }
+      },
+      "fails": "always"
+    },
+    {
+      "id": "overused-sans",
+      "label": "an overused UI face",
+      "kind": "font",
+      "slots": [
+        "sans"
+      ],
+      "families": [
+        "Inter",
+        "Inter Tight",
+        "Instrument Sans",
+        "Hanken Grotesk",
+        "Schibsted Grotesk",
+        "Figtree",
+        "DM Sans",
+        "Geist"
+      ],
+      "fails": "co-occur"
+    },
+    {
+      "id": "overused-mono",
+      "label": "an overused mono face",
+      "kind": "font",
+      "slots": [
+        "mono"
+      ],
+      "families": [
+        "JetBrains Mono",
+        "DM Mono",
+        "IBM Plex Mono",
+        "Fragment Mono",
+        "Martian Mono"
+      ],
+      "fails": "co-occur"
+    }
+  ]
+}

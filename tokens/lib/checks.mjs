@@ -1,5 +1,5 @@
-// Build-time token checks: the brand lock list, opt-outs, required roles and WCAG contrast.
-// Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json); the required roles are
+// Build-time token checks: the brand lock list, opt-outs, required roles, WCAG contrast and the anti-default tells.
+// Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json, defaults.json); the required roles are
 // the leaves of base/roles.tokens.json. Every check returns failure lines; none of them writes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,13 +28,14 @@ export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === 
 
 const optOutLabel = (o, i) => {
   const what = !isObj(o) ? 'not an object'
+    : o.check === 'anti-default' ? `anti-default ${o.tell}`
     : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}`)
     : o.role !== undefined ? `role ${o.role}` : 'empty';
   return `opt-out ${i + 1} (${what})`;
 };
 
 /** Reads a merged document's opt-outs. Returns the valid ones and a failure line for each bad one. */
-export function readOptOuts(doc, brand, { schema, pairs, required }) {
+export function readOptOuts(doc, brand, { schema, pairs, required, defaults }) {
   const raw = ext(doc).optOut ?? [];
   if (!Array.isArray(raw)) return { list: [], bad: [`opt-out: brand ${brand}: $extensions.com.orrery.optOut must be a list`] };
   const list = [], bad = [];
@@ -43,7 +44,12 @@ export function readOptOuts(doc, brand, { schema, pairs, required }) {
     const fail = (why) => bad.push(`opt-out: brand ${brand}: ${label} ${why}`);
     if (!isObj(o)) return fail('must be an object');
     if (typeof o.reason !== 'string' || !o.reason.trim()) return fail('has no reason');
-    if (o.check !== undefined) {
+    if (o.check === 'anti-default') {
+      // A waiver names one tell and nothing else; it covers that tell in every mode.
+      const ids = defaults.tells.map((t) => t.id);
+      if (!ids.includes(o.tell)) return fail(`names an unknown tell (known: ${ids.join(', ')})`);
+      if (o.role !== undefined || o.surface !== undefined || o.mode !== undefined) return fail('names a role, surface or mode; an anti-default opt-out names only its tell');
+    } else if (o.check !== undefined) {
       if (!schema.optOut.checks.includes(o.check)) return fail(`names an unknown check (known: ${schema.optOut.checks.join(', ')})`);
       const onePair = o.role !== undefined || o.surface !== undefined;
       if (onePair && !pairs.pairs.some((p) => p.role === o.role && p.surface === o.surface)) return fail('names a pair that is not in tokens/checks/contrast.pairs.json');
@@ -67,10 +73,58 @@ export function contrastRatio(fg, bg) {
 }
 const two = (r) => (Math.floor(r * 100) / 100).toFixed(2);
 
+/** OKLCH of sRGB components (0 to 1): [lightness 0 to 1, chroma, hue in degrees 0 to 360]. Björn Ottosson's OKLab matrices. */
+export function oklch(components) {
+  const [r, g, b] = components.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+}
+const within = (v, { min = -Infinity, max = Infinity } = {}) => v >= min && v <= max;
+const range = ({ min, max } = {}) => (min !== undefined && max !== undefined ? `${min} to ${max}` : min !== undefined ? `>= ${min}` : `<= ${max}`);
+/** True when an OKLCH color sits inside a band of { l, c, h } ranges (a missing range is open). */
+export const inBand = ([L, C, h], band) => within(L, band.l) && within(C, band.c) && within(h, band.h);
+
+/** The tells one built brand trips: { tell, where, measured } per hit. Reads the resolved tokens of each mode. */
+export function defaultTells(b, defaults) {
+  const hits = [];
+  const fonts = new Map(); // font slot -> primary family, from the first mode that sets it
+  for (const m of b.modes) {
+    for (const [id, t] of Object.entries(m.tokens)) {
+      if (t.type !== 'fontFamily' || !id.startsWith('font.') || fonts.has(id)) continue;
+      fonts.set(id, [].concat(t.value)[0]);
+    }
+  }
+  for (const tell of defaults.tells) {
+    if (tell.kind === 'font') {
+      for (const [id, family] of fonts) {
+        if (tell.slots !== '*' && !tell.slots.includes(id.slice('font.'.length))) continue;
+        if (tell.families.some((f) => f.toLowerCase() === String(family).toLowerCase())) hits.push({ tell, where: id, measured: `"${family}"` });
+      }
+    } else if (tell.kind === 'ground') {
+      const v = b.modes.find((x) => x.id === tell.mode)?.tokens[tell.role]?.value;
+      if (!v || v.colorSpace !== 'srgb') continue;
+      const c = oklch(v.components);
+      if (inBand(c, tell.oklch)) hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, measured: `oklch(${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(1)})` });
+    }
+  }
+  return hits;
+}
+
+/** What puts a font or a color inside a tell, in words. */
+export const tellRule = (tell) => tell.kind === 'ground'
+  ? `L ${range(tell.oklch.l)}, C ${range(tell.oklch.c)}, h ${range(tell.oklch.h)}`
+  : tell.families.join(', ');
+
 /** One checker per build. `root` holds base/ and brands/. */
 export function checker(root = TOKENS) {
   const schema = readJson(path.join(CHECKS, 'brand.schema.json'));
   const pairs = readJson(path.join(CHECKS, 'contrast.pairs.json'));
+  const defaults = readJson(path.join(CHECKS, 'defaults.json'));
   // The required roles, declared in one place: every leaf of base/roles.tokens.json.
   const required = leafPaths(readJson(path.join(root, 'base/roles.tokens.json')));
   const brandsDir = path.join(root, 'brands');
@@ -104,7 +158,7 @@ export function checker(root = TOKENS) {
     source(b) {
       const bad = new Set();
       for (const m of b.modes) {
-        const o = readOptOuts(m.doc, b.name, { schema, pairs, required });
+        const o = readOptOuts(m.doc, b.name, { schema, pairs, required, defaults });
         o.bad.forEach((line) => bad.add(line));
         optOuts.set(`${b.name}/${m.id}`, o.list);
         const dropped = o.list.filter((x) => x.check === undefined).map((x) => x.role);
@@ -134,6 +188,25 @@ export function checker(root = TOKENS) {
         if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
+      return bad;
+    },
+
+    /**
+     * Anti-default: a brand folder may not land on a Claude-default tell (tokens/checks/defaults.json).
+     * An "always" tell fails on its own; a "co-occur" tell fails when the brand trips coOccur or more tells in all.
+     * An anti-default opt-out with a reason waives one tell.
+     */
+    defaults(b) {
+      const hits = defaultTells(b, defaults);
+      const ids = [...new Set(hits.map((h) => h.tell.id))];
+      const waived = new Set(b.modes.flatMap((m) => optOuts.get(`${b.name}/${m.id}`) ?? []).filter((o) => o.check === 'anti-default').map((o) => o.tell));
+      const bad = [];
+      for (const h of hits) {
+        if (waived.has(h.tell.id) || (h.tell.fails === 'co-occur' && ids.length < defaults.coOccur)) continue;
+        const why = `${h.tell.kind === 'ground' ? 'inside ' : ''}${h.tell.label} (${tellRule(h.tell)})`;
+        const also = h.tell.fails === 'co-occur' ? `, and the brand trips ${ids.length} default tells (${ids.join(', ')})` : '';
+        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction), or waive it in $extensions.com.orrery.optOut with { "check": "anti-default", "tell": "${h.tell.id}", "reason": "<why>" }`);
+      }
       return bad;
     },
 
