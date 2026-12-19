@@ -2,6 +2,7 @@
 import type { ComponentProps } from "react";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { cx } from "../cx";
+import { Icon, type IconName } from "../icon/Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet";
 export type ButtonSize = "s" | "m";
@@ -68,7 +69,10 @@ export type IconButtonProps = Omit<
   ButtonProps,
   "aria-label" | "aria-labelledby"
 > &
-  Named;
+  Named & {
+    /** An icon from the kit's set, drawn in place of children. */
+    icon?: IconName;
+  };
 
 // The kit has no @types/node; the consumer's bundler replaces process.env.NODE_ENV (as Iris does).
 declare const process: { env: { NODE_ENV?: string } };
@@ -89,5 +93,10 @@ export function IconButton(props: IconButtonProps) {
       "[orrery kit] IconButton has no accessible name. Give it an aria-label (or aria-labelledby): it shows only an icon, so a screen reader has nothing to announce.",
     );
   }
-  return <Button {...props} data-icon="" />;
+  const { icon, ...button } = props;
+  return (
+    <Button {...button} data-icon="">
+      {icon ? <Icon name={icon} /> : button.children}
+    </Button>
+  );
 }

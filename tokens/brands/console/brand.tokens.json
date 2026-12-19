@@ -121,6 +121,27 @@
     },
     "nav-active-underline": {
       "$value": "{border.line-width}"
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
+    "icon-linecap": {
+      "$value": "square"
+    },
+    "icon-linejoin": {
+      "$value": "miter"
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "icon-fill": {
+      "$value": 0
     }
   }
 }

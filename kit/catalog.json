@@ -106,6 +106,57 @@
           "aria-labelledby": {
             "type": "string",
             "description": "The id of a visible element that names the action, instead of aria-label."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "home",
+              "search",
+              "settings",
+              "bell",
+              "user",
+              "users",
+              "chat",
+              "send",
+              "attach",
+              "plus",
+              "minus",
+              "close",
+              "check",
+              "chevron-up",
+              "chevron-down",
+              "chevron-left",
+              "chevron-right",
+              "arrow-up",
+              "arrow-down",
+              "more",
+              "edit",
+              "copy",
+              "retry",
+              "trash",
+              "filter",
+              "sort",
+              "calendar",
+              "clock",
+              "chart",
+              "wallet",
+              "heart",
+              "activity",
+              "sleep",
+              "pill",
+              "code",
+              "branch",
+              "pull-request",
+              "merge",
+              "issue",
+              "star",
+              "eye",
+              "lock",
+              "external-link",
+              "sun",
+              "moon"
+            ],
+            "description": "An Icon from the kit's set, drawn in place of children: icon=\"close\"."
           }
         },
         "required": [],
@@ -793,6 +844,107 @@
       "example": {
         "file": "kit/field/Field.example.tsx",
         "code": "// Golden example: sign in with an emailed link. The workspace is read-only, the email field explains its\n// format up front and says what to fix in words when the address is incomplete. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Input } from \"../index\";\n\nconst check = (email: string) =>\n  /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)\n    ? null\n    : \"Add the part after the @, for example ada@orbit.dev.\";\n\nexport default function SignInWithLink() {\n  const [email, setEmail] = useState(\"ada@orbit\");\n  const [error, setError] = useState<string | null>(check(\"ada@orbit\"));\n  const [sent, setSent] = useState(false);\n\n  function submit(event: FormEvent) {\n    event.preventDefault();\n    const problem = check(email);\n    setError(problem);\n    setSent(!problem);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root name=\"workspace\">\n        <Field.Label>Workspace</Field.Label>\n        <Input readOnly value=\"orbit-lab\" />\n        <Field.Description>\n          You were invited to this workspace.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root name=\"email\" invalid={error !== null}>\n        <Field.Label>Email</Field.Label>\n        <Input\n          type=\"email\"\n          autoComplete=\"email\"\n          value={email}\n          onChange={(event) => {\n            setEmail(event.target.value);\n            setSent(false);\n          }}\n        />\n        <Field.Description>\n          We send a sign-in link to this address. No password needed.\n        </Field.Description>\n        <Field.Error match={error !== null}>{error}</Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Send sign-in link\n        </Button>\n        <span role=\"status\">{sent ? `Link sent to ${email}.` : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+      }
+    },
+    "Icon": {
+      "description": "One drawing from the kit's own stroke set on a 24 grid; stroke, ends, corners and duotone fill come from the brand's tokens.",
+      "passthrough": "react#ComponentProps<\"svg\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "home",
+              "search",
+              "settings",
+              "bell",
+              "user",
+              "users",
+              "chat",
+              "send",
+              "attach",
+              "plus",
+              "minus",
+              "close",
+              "check",
+              "chevron-up",
+              "chevron-down",
+              "chevron-left",
+              "chevron-right",
+              "arrow-up",
+              "arrow-down",
+              "more",
+              "edit",
+              "copy",
+              "retry",
+              "trash",
+              "filter",
+              "sort",
+              "calendar",
+              "clock",
+              "chart",
+              "wallet",
+              "heart",
+              "activity",
+              "sleep",
+              "pill",
+              "code",
+              "branch",
+              "pull-request",
+              "merge",
+              "issue",
+              "star",
+              "eye",
+              "lock",
+              "external-link",
+              "sun",
+              "moon"
+            ],
+            "description": "Which drawing. The set covers navigation, actions, chat, health, money, code review and themes."
+          },
+          "size": {
+            "type": "number",
+            "enum": [
+              16,
+              20,
+              24
+            ],
+            "default": 20,
+            "description": "The drawn size, a step of the space scale. Inside a Button or IconButton the button sets the size."
+          },
+          "label": {
+            "type": "string",
+            "description": "What the icon means when nothing else says it: role img with this name. Leave it off beside a text label."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "useWhen": [
+        "Beside a text label, to help scanning: a nav item, a menu item, a row's status.",
+        "Alone, with a label, when the icon itself carries the meaning: a lock on a private item.",
+        "Inside IconButton, through its icon prop, for a familiar action: close, more, edit."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The icon is pressable on its own.",
+          "instead": "IconButton"
+        },
+        {
+          "text": "The drawing is a picture, a logo or a chart, not a symbol.",
+          "instead": "img"
+        }
+      ],
+      "a11y": [
+        "Beside text, leave label off: the icon is hidden from screen readers and the text names the thing.",
+        "Alone and meaningful, give label a noun or state (Private, Unread), not the shape (Lock icon).",
+        "It takes the text color, so it inherits the contrast of the text it sits with."
+      ],
+      "example": {
+        "file": "kit/icon/Icon.example.tsx",
+        "code": "// Golden example: a notification row. Icons sit beside their text as decoration (no label), one icon stands alone\n// and carries meaning (label), and the row's actions are icon buttons named by aria-label. No icon sets a stroke,\n// size or color: the brand's tokens draw them and they take the text color. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Icon, IconButton } from \"../index\";\n\nexport default function NotificationRow() {\n  const [starred, setStarred] = useState(false);\n  const [read, setRead] = useState(false);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n        color: \"var(--text)\",\n      }}\n    >\n      <Icon name={read ? \"check\" : \"bell\"} />\n      <div\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-4)\",\n          flex: 1,\n          minWidth: 0,\n        }}\n      >\n        <span\n          style={{\n            display: \"flex\",\n            alignItems: \"center\",\n            gap: \"var(--space-4)\",\n          }}\n        >\n          Payout to savings\n          <Icon name=\"lock\" size={16} label=\"Private\" />\n        </span>\n        <span\n          style={{\n            display: \"flex\",\n            alignItems: \"center\",\n            gap: \"var(--space-4)\",\n            color: \"var(--text-muted)\",\n          }}\n        >\n          <Icon name=\"clock\" size={16} />\n          Arrives Friday\n        </span>\n      </div>\n      <IconButton\n        variant=\"quiet\"\n        icon=\"star\"\n        aria-label={starred ? \"Unstar\" : \"Star\"}\n        aria-pressed={starred}\n        onClick={() => setStarred((s) => !s)}\n      />\n      <IconButton\n        variant=\"quiet\"\n        icon=\"check\"\n        aria-label=\"Mark as read\"\n        disabled={read}\n        onClick={() => setRead(true)}\n      />\n    </div>\n  );\n}\n"
       }
     },
     "Page": {

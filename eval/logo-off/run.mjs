@@ -7,7 +7,7 @@
 // scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces, --signatures.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANCHOR_DIR, CROPS, MASKS, OUT, REPO, RUNS, SCREENS, SIGNATURES, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
+import { ANCHOR_DIR, CROPS, MASKS, OUT, REPO, RESULTS, RUNS, SCREENS, SIGNATURES, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
 import { craftTask, matchTask, signatureTask } from './tasks.mjs';
 import { signatureProblems } from '../../tokens/lib/signature.mjs';
 import { JUDGE_PINS, ask, defaultJudges } from './judges.mjs';
@@ -34,7 +34,7 @@ export function readSignatures(map, lineup) {
   }));
 }
 
-export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, crops = CROPS, signatures = SIGNATURES, scorecardPath }) {
+export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, crops = CROPS, signatures = SIGNATURES, trace = path.join(RESULTS, 'trace'), scorecardPath }) {
   const P = pool({ screens, anchors, spaces });
   if (P.missing.length) throw new Error(`lineup screens missing:\n  ${P.missing.join('\n  ')}`);
   const sigMoves = readSignatures(signatures, P.lineup);
@@ -107,6 +107,8 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
 
   // 4. Score and draw.
   const results = scoreRound(roundDir);
+  const impact = path.join(trace, round, 'gate-impact.json'); // written by `eval:trace score`; absent until the builders have traced
+  if (fs.existsSync(impact)) results.gateImpact = readJson(impact).brands;
   writeJson(path.join(roundDir, 'results.json'), results);
   await renderScorecard(roundDir, results, tileFile, file, scorecardPath ?? path.join(roundDir, 'scorecard.png'));
   return { estimate, results };

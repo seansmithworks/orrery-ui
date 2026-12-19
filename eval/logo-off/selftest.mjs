@@ -75,7 +75,11 @@ try {
     console.log(`logo-off: end to end, stub judge (${mode})`);
     process.env.LOGO_OFF_STUB = mode;
     const out = path.join(tmp, `out-${mode}`), work = path.join(tmp, `work-${mode}`), card = path.join(tmp, `card-${mode}.png`);
-    const { results: r } = await runRound({ round: 'st', judges: ['stub'], runs: 2, screens, anchors, out, work, spaces, masks, crops, signatures, scorecardPath: card });
+    const trace = path.join(tmp, `trace-${mode}`);
+    fs.mkdirSync(path.join(trace, 'st'), { recursive: true });
+    fs.writeFileSync(path.join(trace, 'st', 'gate-impact.json'), JSON.stringify({ round: 'st', brands: { 'alpha-with': { gates: { p1: 1, p2: 0, final: -1 }, costUsd: 0.12, capUsd: 0.5, skipped: 0 } } }));
+    const { results: r } = await runRound({ round: 'st', judges: ['stub'], runs: 2, screens, anchors, out, work, spaces, masks, crops, signatures, trace, scorecardPath: card });
+    check('gate impact reaches the results', () => assert.deepEqual(r.gateImpact['alpha-with'].gates, { p1: 1, p2: 0, final: -1 }));
     const j = r.judges.stub;
     check('every task answered', () => { assert.equal(j.matchRuns, 2); assert.equal(j.chromeRuns, 2); assert.equal(j.craftRuns, 4); assert.deepEqual(j.failed, []); });
     check('oracle scores 100% on both arms and anchors', () => { assert.equal(j.match.with.pct, 1); assert.equal(j.match.without.pct, 1); assert.equal(j.anchor.pct, 1); assert.equal(j.void, false); });

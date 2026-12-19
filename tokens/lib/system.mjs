@@ -39,6 +39,7 @@ const varOf = (p) => (p.startsWith('font.') ? `--font-${p.split('.').pop()}` : `
 const kitValue = (t) => {
   const a = aliasOf(t.original);
   if (a) return `var(${varOf(a)})`;
+  if (t.type === 'string') return t.value;
   return t.type === 'fontWeight' || t.type === 'number' ? String(t.value) : dim(t.value);
 };
 

@@ -76,6 +76,11 @@
   --kit-nav-active-fill: 0;
   --kit-nav-active-weight: 600;
   --kit-nav-active-underline: var(--line-width);
+  --kit-icon-stroke: 1.5px;
+  --kit-icon-linecap: round;
+  --kit-icon-linejoin: round;
+  --kit-icon-corner: 2px;
+  --kit-icon-fill: 0;
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

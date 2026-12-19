@@ -68,3 +68,4 @@ export {
   type NavListGroupProps,
 } from "./sidebar/Sidebar";
 export { AppShell, type AppShellProps } from "./shell/AppShell";
+export { Icon, type IconName, type IconProps, type IconSize } from "./icon/Icon";
