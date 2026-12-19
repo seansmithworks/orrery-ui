@@ -103,7 +103,10 @@
       "$value": "{spacing.space-72}"
     },
     "layout-rule": {
-      "$value": { "value": 0, "unit": "px" }
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     },
     "layout-step": {
       "$value": 0
@@ -118,7 +121,10 @@
       "$value": 700
     },
     "nav-active-underline": {
-      "$value": { "value": 0, "unit": "px" }
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     },
     "icon-stroke": {
       "$value": {
@@ -140,6 +146,48 @@
     },
     "icon-fill": {
       "$value": 0.18
+    },
+    "figure-weight": {
+      "$value": 800
+    },
+    "figure-fraction-mix": {
+      "$value": 0.6
+    },
+    "row-rule": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "row-pad": {
+      "$value": "{spacing.space-16}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-16}"
+    },
+    "chart-stroke": {
+      "$value": {
+        "value": 2.5,
+        "unit": "px"
+      }
+    },
+    "chart-curve": {
+      "$value": 2
+    },
+    "chart-area-opacity": {
+      "$value": 0.16
+    },
+    "chart-grid": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "chart-grid-dash": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     }
   }
 }

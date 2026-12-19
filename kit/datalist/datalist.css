@@ -1,0 +1,156 @@
+/* DataList and RowList. Every value is a role, a token or a kit hook.
+   States (interactive rows only): rest, hover, pressed, focus-visible, current.
+
+   Ruled or spaced is the brand's: rows are parted by a --kit-row-rule hairline in --line (0 draws none) and
+   padded by --kit-row-pad. An interactive row reaches --space-8 past the list on each side, so its hover fill
+   has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
+
+@layer orrery.kit {
+  .orr-datalist,
+  .orr-rows {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    list-style: none;
+  }
+
+  .orr-datalist__item + .orr-datalist__item,
+  .orr-row + .orr-row {
+    border-block-start: var(--kit-row-rule) solid var(--line);
+  }
+
+  /* DataList: label at the start, value at the end; they stack when the row runs out of room. */
+  .orr-datalist__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--space-16);
+    padding-block: var(--kit-row-pad);
+  }
+  .orr-datalist__term {
+    margin: 0;
+    color: var(--text-muted);
+  }
+  .orr-datalist__value {
+    margin: 0;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
+  /* RowList */
+  .orr-row {
+    min-width: 0;
+  }
+  .orr-row__main {
+    --orr-mix: 0%;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    width: 100%;
+    margin: 0;
+    padding: var(--kit-row-pad) 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+  }
+  .orr-row__main[data-interactive] {
+    width: calc(100% + 2 * var(--space-8));
+    min-height: var(--hit-target-min);
+    margin-inline: calc(-1 * var(--space-8));
+    padding-inline: var(--space-8);
+    border-radius: var(--radius-control);
+    background-color: color-mix(
+      in srgb,
+      transparent,
+      currentColor var(--orr-mix)
+    );
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .orr-row__leading {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+  .orr-row__text,
+  .orr-row__end {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .orr-row__text {
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+  }
+  .orr-row__end {
+    flex: none;
+    align-items: flex-end;
+    text-align: end;
+  }
+  .orr-row__title {
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-row__trailing {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .orr-row__secondary,
+  .orr-row__meta {
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    color: var(--text-muted);
+  }
+  .orr-row__meta {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* current: the selected fill with its mark color */
+  .orr-row__main[data-current] {
+    background-color: var(--selected);
+    color: var(--on-selected);
+  }
+  .orr-row__main[data-current] :is(.orr-row__secondary, .orr-row__meta) {
+    color: inherit;
+  }
+
+  /* hover (only where the pointer can hover, so touch never sticks) */
+  @media (hover: hover) {
+    .orr-row__main[data-interactive]:not([data-current]):hover {
+      --orr-mix: var(--orr-hover-mix);
+    }
+  }
+
+  /* pressed */
+  .orr-row__main[data-interactive]:not([data-current]):active {
+    --orr-mix: var(--orr-press-mix);
+  }
+
+  /* focus: the one ring */
+  .orr-row__main:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-row__main[data-interactive] {
+      transition: background-color var(--orr-dur) var(--orr-ease);
+    }
+  }
+}

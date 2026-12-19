@@ -199,6 +199,39 @@
   }
 }
 
+/* kit/datalist/datalist.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-row__main[data-interactive]:not([data-current])[data-preview~="hover"] {
+      --orr-mix: var(--orr-hover-mix);
+    }
+  }
+  .orr-row__main[data-interactive]:not([data-current])[data-preview~="active"] {
+    --orr-mix: var(--orr-press-mix);
+  }
+  .orr-row__main[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/table/table.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-table__sort[data-preview~="hover"] {
+      color: var(--text);
+    }
+  }
+  .orr-table__sort[data-preview~="active"] {
+    color: var(--text);
+    scale: var(--orr-press-scale);
+  }
+  .orr-table__sort[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
 /* kit/pageheader/pageheader.css */
 @layer orrery.kit {
   @media (hover: hover) {

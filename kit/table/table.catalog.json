@@ -1,0 +1,123 @@
+{
+  "example": "Table.example.tsx",
+  "components": {
+    "Table": {
+      "description": "A semantic table: numeric columns end-aligned in tabular numerals, brand density, an optional sticky header and sort buttons.",
+      "parts": {
+        "Root": {
+          "description": "The table, full width of its container.",
+          "passthrough": "react#ComponentPropsWithRef<\"table\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "stickyHeader": {
+                "type": "boolean",
+                "description": "Keeps the header row at the top of the nearest scrolling ancestor, filled with the page or card color."
+              }
+            },
+            "required": []
+          }
+        },
+        "Head": {
+          "description": "The thead; holds one Table.Row of Table.Header cells.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"thead\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Body": {
+          "description": "The tbody; rows are parted by the brand's row rule.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"tbody\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "A tr, in Table.Head or Table.Body.",
+          "inside": "Body",
+          "passthrough": "react#ComponentPropsWithRef<\"tr\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Header": {
+          "description": "A th with scope col; given onSort its text becomes a sort button, and sort is announced as aria-sort.",
+          "inside": "Row",
+          "passthrough": "react#ComponentPropsWithRef<\"th\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "numeric": {
+                "type": "boolean",
+                "description": "Aligns the column header to the end. Set it on the column's cells too."
+              },
+              "sort": {
+                "type": "string",
+                "enum": ["ascending", "descending", "none"],
+                "description": "The column's sort state, set as aria-sort and drawn by the glyph. The kit never sorts; you do."
+              },
+              "onSort": {
+                "x-type": "function",
+                "description": "Makes the header a sort button, called on press. Flip sort and reorder the rows here."
+              }
+            },
+            "required": []
+          }
+        },
+        "Cell": {
+          "description": "A td whose text wraps, except a numeric cell, which stays on one line.",
+          "inside": "Row",
+          "passthrough": "react#ComponentPropsWithRef<\"td\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "numeric": {
+                "type": "boolean",
+                "description": "Aligns the cell to the end with tabular numerals: amounts, counts, percentages."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": ["Root", "Head", "Body", "Row", "Header", "Cell"],
+      "useWhen": [
+        "Records with the same fields, compared down columns: invoices, deploys, members.",
+        "A column the person sorts: pass sort and onSort and reorder the rows yourself."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Facts about one record, as label and value.",
+          "instead": "DataList"
+        },
+        {
+          "text": "Rows that each open an item and show only a name and a value.",
+          "instead": "RowList"
+        },
+        {
+          "text": "Laying out a page or a form in columns.",
+          "instead": "div"
+        }
+      ],
+      "a11y": [
+        "Name the table with aria-label or aria-labelledby pointing at its heading.",
+        "Give a sortable header sort on every render, none when another column is sorted, so aria-sort stays true.",
+        "Set numeric on the header and every cell of a number column, so the column lines up."
+      ]
+    }
+  }
+}

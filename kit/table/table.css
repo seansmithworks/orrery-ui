@@ -1,0 +1,142 @@
+/* Table. Every value is a role, a token or a kit hook. States (sort button only): rest, hover, pressed,
+   focus-visible, sorted.
+
+   Density is the brand's: every cell is padded by --kit-table-cell-pad on the block axis. The header row sits
+   on a hairline; body rows are parted by --kit-row-rule, as DataList rows are. The first and last columns lose
+   their outer inline padding, so the table's text lines up with the content around it.
+
+   border-collapse is separate (spacing 0): a collapsed border does not travel with a sticky header cell.
+   A sticky header fills with --orr-table-fill, the page, or the card's fill inside a Card. */
+
+@layer orrery.kit {
+  .orr-table {
+    --orr-table-fill: var(--page);
+    box-sizing: border-box;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-card .orr-table {
+    --orr-table-fill: var(--elevation-1-fill);
+  }
+
+  .orr-table__header,
+  .orr-table__cell {
+    padding: var(--kit-table-cell-pad) var(--space-12);
+    text-align: start;
+  }
+  .orr-table__header:first-child,
+  .orr-table__cell:first-child {
+    padding-inline-start: 0;
+  }
+  .orr-table__header:last-child,
+  .orr-table__cell:last-child {
+    padding-inline-end: 0;
+  }
+
+  .orr-table__header {
+    vertical-align: bottom;
+    border-block-end: var(--line-width) solid var(--line);
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    white-space: nowrap;
+  }
+  .orr-table[data-sticky-header] .orr-table__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--orr-table-fill);
+  }
+
+  .orr-table__cell {
+    vertical-align: baseline;
+    overflow-wrap: anywhere;
+  }
+  .orr-table__row + .orr-table__row > .orr-table__cell {
+    border-block-start: var(--kit-row-rule) solid var(--line);
+  }
+
+  .orr-table__header[data-numeric],
+  .orr-table__cell[data-numeric] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* The sort button: the header's text, with a glyph that shows the state. Its hit area reaches
+     --hit-target-min on each axis through a pseudo-element. */
+  .orr-table__sort {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-tick);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orr-table__sort::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
+  }
+  .orr-table__sort svg {
+    flex: none;
+    width: var(--space-12);
+    height: var(--space-12);
+    opacity: 0.6;
+  }
+
+  /* sorted: the header steps up to the text color, glyph included */
+  .orr-table__sort[data-sorted] {
+    color: var(--text);
+  }
+  .orr-table__sort[data-sorted] svg {
+    opacity: 1;
+  }
+
+  /* hover (only where the pointer can hover, so touch never sticks) */
+  @media (hover: hover) {
+    .orr-table__sort:hover {
+      color: var(--text);
+    }
+  }
+
+  /* pressed */
+  .orr-table__sort:active {
+    color: var(--text);
+    scale: var(--orr-press-scale);
+  }
+
+  /* focus: the one ring */
+  .orr-table__sort:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-table__sort {
+      transition:
+        color var(--orr-dur) var(--orr-ease),
+        scale var(--orr-dur) var(--orr-ease);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orr-table__sort {
+      --orr-press-scale: 1;
+    }
+  }
+}

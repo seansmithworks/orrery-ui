@@ -98,7 +98,10 @@
       "$value": "{spacing.space-24}"
     },
     "layout-max-width": {
-      "$value": { "value": 880, "unit": "px" }
+      "$value": {
+        "value": 880,
+        "unit": "px"
+      }
     },
     "layout-gutter": {
       "$value": "{spacing.space-32}"
@@ -122,7 +125,10 @@
       "$value": 0
     },
     "sidebar-width": {
-      "$value": { "value": 256, "unit": "px" }
+      "$value": {
+        "value": 256,
+        "unit": "px"
+      }
     },
     "nav-active-fill": {
       "$value": 0
@@ -153,6 +159,42 @@
     },
     "icon-fill": {
       "$value": 0
+    },
+    "figure-weight": {
+      "$value": 400
+    },
+    "figure-fraction-mix": {
+      "$value": 0
+    },
+    "row-rule": {
+      "$value": "{border.line-width}"
+    },
+    "row-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "chart-stroke": {
+      "$value": "{border.line-width}"
+    },
+    "chart-curve": {
+      "$value": 1
+    },
+    "chart-area-opacity": {
+      "$value": 1
+    },
+    "chart-grid": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "chart-grid-dash": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     }
   }
 }

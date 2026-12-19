@@ -28,6 +28,10 @@
 @import "./textarea/textarea.css";
 @import "./toolbar/toolbar.css";
 @import "./tabbar/tabbar.css";
+@import "./figure/figure.css";
+@import "./datalist/datalist.css";
+@import "./table/table.css";
+@import "./chart/chart.css";
 @import "./layout/layout.css";
 @import "./section/section.css";
 @import "./pageheader/pageheader.css";

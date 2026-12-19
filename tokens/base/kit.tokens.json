@@ -33,7 +33,10 @@
     },
     "layout-max-width": {
       "$type": "dimension",
-      "$value": { "value": 1024, "unit": "px" },
+      "$value": {
+        "value": 1024,
+        "unit": "px"
+      },
       "$description": "Page: the widest the content column grows. Grid character, with layout-lead: a wide cap with small gutters reads full-bleed, a narrower cap with large gutters an inset column. A spacing token or a px length."
     },
     "layout-gutter": {
@@ -63,7 +66,10 @@
     },
     "layout-rule": {
       "$type": "dimension",
-      "$value": { "value": 0, "unit": "px" },
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
       "$description": "Surface: the width of the rule drawn between regions (sidebar, header, aside) and between Sections. 0px for flat and layered surfaces; the line width for ruled ones. A border token or 0px."
     },
     "layout-step": {
@@ -73,7 +79,10 @@
     },
     "sidebar-width": {
       "$type": "dimension",
-      "$value": { "value": 256, "unit": "px" },
+      "$value": {
+        "value": 256,
+        "unit": "px"
+      },
       "$description": "AppShell: the sidebar's width on a wide screen. A spacing token or a px length."
     },
     "nav-active-fill": {
@@ -88,7 +97,10 @@
     },
     "nav-active-underline": {
       "$type": "dimension",
-      "$value": { "value": 0, "unit": "px" },
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
       "$description": "NavList: the thickness of the line under the current item's label, 0px for none. A border token or 0px. Never a bar on the item's edge."
     },
     "icon-stroke": {
@@ -121,6 +133,62 @@
       "$type": "number",
       "$value": 0,
       "$description": "The opacity of Icon's duotone fill: its own color (the text role it sits in) under closed shapes. 0 draws outline only."
+    },
+    "figure-weight": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "The weight of Figure's number."
+    },
+    "figure-fraction-mix": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How far Figure's decimal part fades toward text-muted, 0 to 1: 0 draws $48,312.07 in one ink, 1 draws .07 fully muted."
+    },
+    "row-rule": {
+      "$type": "dimension",
+      "$value": "{border.line-width}",
+      "$description": "The divider between DataList and RowList rows and between Table body rows: a border width for a ruled brand, 0px for a spaced one."
+    },
+    "row-pad": {
+      "$type": "dimension",
+      "$value": "{spacing.space-12}",
+      "$description": "The block padding of a DataList or RowList row. A step of the space scale."
+    },
+    "table-cell-pad": {
+      "$type": "dimension",
+      "$value": "{spacing.space-12}",
+      "$description": "Table density: the block padding of every cell. A step of the space scale."
+    },
+    "chart-stroke": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$description": "The stroke width of a LineChart or Sparkline line."
+    },
+    "chart-curve": {
+      "$type": "number",
+      "$value": 2,
+      "$description": "How a LineChart or Sparkline joins its points: 0 straight lines, 1 steps, 2 a monotone curve."
+    },
+    "chart-area-opacity": {
+      "$type": "number",
+      "$value": 0.08,
+      "$description": "The opacity of the fill under a LineChart line, when the chart asks for one. 0 draws no fill."
+    },
+    "chart-grid": {
+      "$type": "dimension",
+      "$value": "{border.line-width}",
+      "$description": "The width of a chart's horizontal gridlines; 0px draws none."
+    },
+    "chart-grid-dash": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
+      "$description": "The dash length of a chart's gridlines; 0px draws them solid."
     }
   }
 }
