@@ -1,0 +1,275 @@
+/* Foothold portfolio page layout only. Tokens and kit hooks, never literals, and never a kit class:
+   the kit's look comes from brand foothold's token CSS alone. */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+
+.f-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.f-app {
+  min-height: 100dvh;
+  padding-inline: var(--grid-margin-mobile);
+  /* Room under the content for the fixed tab bar. */
+  padding-block-end: calc(var(--hit-target-min) + var(--space-32));
+}
+
+/* The phone's status bar area: empty space, no drawn chrome. */
+.f-status {
+  height: var(--space-48);
+}
+
+.f-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--hit-target-min);
+}
+.f-wordmark {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.f-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border: var(--line-width) solid var(--line-strong);
+  border-radius: var(--radius-round);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+
+.f-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding-block-start: var(--space-16);
+}
+
+.f-caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: 400;
+}
+
+.f-value {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.f-total {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-44);
+  line-height: var(--type-line-height-44);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.f-gains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+}
+.f-gains > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+}
+.f-gains dt {
+  min-width: var(--space-72);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+.f-gains dd {
+  margin: 0;
+}
+
+.f-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.f-step {
+  width: var(--space-12);
+  height: var(--space-12);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(var(--line-width) * 1.5);
+  stroke-linejoin: miter;
+}
+
+.f-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+}
+.f-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.f-chart__ground {
+  fill: var(--scale-2);
+  stroke: none;
+}
+.f-chart__close {
+  stroke: var(--line-dashed);
+  stroke-width: var(--line-width);
+  stroke-dasharray: 2 4;
+}
+.f-chart__line {
+  fill: none;
+  stroke: var(--scale-4);
+  stroke-width: calc(var(--line-width) * 2);
+  stroke-linejoin: miter;
+}
+.f-chart__hold {
+  fill: var(--scale-4);
+}
+.f-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+  font-variant-numeric: tabular-nums;
+}
+
+.f-power {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+  border-block: var(--line-width) solid var(--line);
+}
+.f-power__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.f-figure {
+  font-family: var(--font-mono);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The dividend note: a layer-2 slab, so it never reads as an input (Panel's fills are page or floating). */
+.f-note {
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-panel);
+  background: var(--layer-2);
+}
+
+.f-section {
+  display: flex;
+  flex-direction: column;
+}
+.f-heading {
+  margin: 0 0 var(--space-4);
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.f-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.f-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: var(--space-48);
+  padding-block: var(--space-8);
+  border-block-end: var(--line-width) solid var(--line);
+}
+.f-row__name,
+.f-row__nums {
+  display: flex;
+  flex-direction: column;
+}
+.f-row__nums {
+  align-items: flex-end;
+}
+.f-sym {
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+  font-weight: var(--kit-weight-label);
+}
+
+.f-disclaimer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+  text-align: center;
+}
+
+/* Tab bar: navigation links, fixed to the bottom edge, text only. The current section is in text and
+   underlined in the selected role; the others are muted. */
+.f-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: var(--space-4) var(--grid-margin-mobile) var(--space-20);
+  border-block-start: var(--line-width) solid var(--line);
+  background: var(--page);
+}
+.f-tabbar__item {
+  display: grid;
+  place-items: center;
+  min-height: var(--hit-target-min);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+  text-decoration: none;
+}
+.f-tabbar__item[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--selected);
+  text-decoration-thickness: calc(var(--line-width) * 2);
+  text-underline-offset: var(--space-4);
+}
+.f-tabbar__item:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * var(--ring-width));
+}
