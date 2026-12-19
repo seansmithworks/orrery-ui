@@ -152,6 +152,72 @@
         "hex": "#ffffff"
       }
     },
+    "positive": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.4196,
+          0.1804
+        ],
+        "hex": "#006b2e"
+      }
+    },
+    "on-positive": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "negative": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.702,
+          0.0,
+          0.0
+        ],
+        "hex": "#b30000"
+      }
+    },
+    "on-negative": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "caution": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4784,
+          0.2902,
+          0.0
+        ],
+        "hex": "#7a4a00"
+      }
+    },
+    "on-caution": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
     "floating": {
       "$value": {
         "colorSpace": "srgb",

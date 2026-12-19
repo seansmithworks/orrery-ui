@@ -81,6 +81,26 @@ export function checkTests({ tmp, run }) {
       assert.match(r.stderr, /^required role: brand orrery, mode dark: color\.seeded-role is missing$/m);
     },
 
+    'required roles: a brand missing a status role or its ink fails, naming brand, mode and role'() {
+      const { out, r } = seeded((edit) => edit('brands/ledger/modes/dark.tokens.json', (d) => { delete d.color.negative; delete d.color['on-caution']; }));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.negative is missing$/m);
+      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.on-caution is missing$/m);
+      assert.doesNotMatch(r.stderr, /mode light|brand orrery/);
+      assert.equal(fs.existsSync(out), false);
+    },
+
+    'contrast: a status role too pale to read as text, or under its ink, fails, naming brand, mode and both roles'() {
+      // ledger's scale-2 mint (#b9e8d3) as positive: unreadable as text on the light page, and white ink on it fails too.
+      const PALE_GREEN = { colorSpace: 'srgb', components: [0.7255, 0.9098, 0.8275], hex: '#b9e8d3' };
+      const { out, r } = seeded((edit) => edit('brands/ledger/modes/light.tokens.json', (d) => { d.color.positive.$value = PALE_GREEN; }));
+      assert.equal(r.status, 1, r.stderr);
+      for (const surface of ['page', 'layer-1', 'layer-2']) assert.match(r.stderr, new RegExp(`^contrast: brand ledger, mode light: color\\.positive on color\\.${surface} is \\d\\.\\d\\d:1, needs 4\\.5:1 \\(text\\)$`, 'm'));
+      assert.match(r.stderr, /^contrast: brand ledger, mode light: color\.on-positive on color\.positive is \d\.\d\d:1, needs 4\.5:1 \(text\)$/m);
+      assert.doesNotMatch(r.stderr, /mode dark|negative|caution/);
+      assert.equal(fs.existsSync(out), false);
+    },
+
     '[brand-lock] locks: lock list: a brand that inherits the default list and sets a locked path fails, naming brand and path'() {
       const { out, r } = seeded((edit, src) => addBrand(edit, src, 'acme', (e) => { delete e.unlocked; }));
       assert.equal(r.status, 1, r.stderr);

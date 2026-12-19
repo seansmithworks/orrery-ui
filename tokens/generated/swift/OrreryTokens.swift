@@ -85,6 +85,18 @@ public extension OrreryTokens {
             public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
             public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
+            public static let positive = Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950))
+            /// Text and marks on a `positive` fill.
+            public static let onPositive = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, bad outcome: failed, error, down, destructive, a financial loss. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-negative`. Always beside a word or a sign; the color never carries the status alone. Losses use this role; there is no separate loss role.
+            public static let negative = Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149))
+            /// Text and marks on a `negative` fill.
+            public static let onNegative = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, needs attention but not failed: warning, degraded, at risk, expiring. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-caution`. Always beside a word or a sign; the color never carries the status alone.
+            public static let caution = Color(orreryLight: .init(0x875a00), dark: .init(0xd29922))
+            /// Text and marks on a `caution` fill.
+            public static let onCaution = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
             public static let floating = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
@@ -185,6 +197,18 @@ public extension OrreryTokens {
             public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
             public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
+            public static let positive = Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950))
+            /// Text and marks on a `positive` fill.
+            public static let onPositive = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, bad outcome: failed, error, down, destructive, a financial loss. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-negative`. Always beside a word or a sign; the color never carries the status alone. Losses use this role; there is no separate loss role.
+            public static let negative = Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149))
+            /// Text and marks on a `negative` fill.
+            public static let onNegative = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// Status, needs attention but not failed: warning, degraded, at risk, expiring. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-caution`. Always beside a word or a sign; the color never carries the status alone.
+            public static let caution = Color(orreryLight: .init(0x875a00), dark: .init(0xd29922))
+            /// Text and marks on a `caution` fill.
+            public static let onCaution = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
             public static let floating = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.

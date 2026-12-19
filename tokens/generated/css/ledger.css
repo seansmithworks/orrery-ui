@@ -14,6 +14,12 @@
   --field: #ffffff;
   --selected: #0a6b4d;
   --on-selected: #ffffff;
+  --positive: #3a7408;
+  --on-positive: #ffffff;
+  --negative: #c0262d;
+  --on-negative: #ffffff;
+  --caution: #8f5600;
+  --on-caution: #ffffff;
   --floating: #e2efe8;
   --field-border: var(--text-muted);
   --scale-1: #e6ebe9;
@@ -69,6 +75,12 @@
     --field: #0b1713;
     --selected: #3ddc97;
     --on-selected: #08110e;
+    --positive: #a3e05a;
+    --on-positive: #08110e;
+    --negative: #ff7b72;
+    --on-negative: #08110e;
+    --caution: #f2c14e;
+    --on-caution: #08110e;
     --floating: #10261d;
     --field-border: var(--text-muted);
     --scale-1: #172520;
@@ -99,6 +111,12 @@
   --field: #0b1713;
   --selected: #3ddc97;
   --on-selected: #08110e;
+  --positive: #a3e05a;
+  --on-positive: #08110e;
+  --negative: #ff7b72;
+  --on-negative: #08110e;
+  --caution: #f2c14e;
+  --on-caution: #08110e;
   --floating: #10261d;
   --field-border: var(--text-muted);
   --scale-1: #172520;

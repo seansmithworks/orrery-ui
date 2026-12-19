@@ -1,6 +1,6 @@
 ---
 name: artifact-house-style
-description: Use when building or publishing an interactive or visual HTML Artifact page (tool, tuner, gallery, comparison, dashboard, spike, prototype, review board) or when asked for "house style". Composes the page from the Orrery Artifact tokens and primitives (white page, gray layers, answer first, no hue) and gates it on the checker. Plans, specs, memos and reports go to Claude Docs, not here. Not for product UI in a project with its own DESIGN.md, nor slides, decks or Design canvases.
+description: Use when building or publishing an interactive or visual HTML Artifact page (tool, tuner, gallery, comparison, dashboard, spike, prototype, review board) or when asked for "house style". Composes the page from the Orrery Artifact tokens and primitives (white page, gray layers, answer first, no hue but status) and gates it on the checker. Plans, specs, memos and reports go to Claude Docs, not here. Not for product UI in a project with its own DESIGN.md, nor slides, decks or Design canvases.
 ---
 
 # Artifact house style (Orrery Artifact), v5
@@ -28,7 +28,7 @@ For a client page whose owner supplied a brand. Build the head with `python3 -I 
 ## Rules
 
 - Answer first on any page that answers something: the `lead` is the decision or state, one sentence, before anything else.
-- No hue and no status colors, except a brand accent in its two roles; every color is a token. Status is a word in a chip.
+- No hue, except a brand accent in its two roles and the status roles (`--positive`, `--negative`, `--caution`, each with its `--on-` ink) for passed, failed, warning, gain and loss; every color is a token. Status is still a word in a chip: color backs the word, never replaces it.
 - Chips have fixed meanings, quiet to loud: `outline` settled (done, pass, ready), `fill` neutral tag (PR #, counts not in view), `dashed` absent or pending (next, not started, optional), `strong` needs attention (you, running, partial), `solid` blocked (blocker, fail) and nothing else.
 - One shadow per page, the lift, and none in dark. Never a second.
 - `text-muted` never on layer-2 (insets, callouts, filled chips, code, controls, the checked choice).
