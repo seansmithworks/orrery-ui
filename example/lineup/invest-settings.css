@@ -1,0 +1,89 @@
+/* Foothold settings: layout only, over invest.css (the portfolio page's head, sections and tab bar). Tokens and
+   kit hooks, never literals, and never a kit class. */
+
+/* Room under the content for the save bar and the tab bar. */
+.f-app {
+  padding-block-end: calc(var(--space-72) * 3);
+}
+
+.fs-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.fs-h1 {
+  margin: 0;
+}
+
+/* Sections as text links, wrapped; the open one underlined in the selected role, as the tab bar marks Account. */
+.fs-sections {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-16);
+}
+.fs-section {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-32);
+  color: var(--text-muted);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  font-weight: var(--kit-weight-label);
+  text-decoration: none;
+}
+.fs-section[aria-current="page"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--selected);
+  text-decoration-thickness: calc(var(--line-width) * 2);
+  text-underline-offset: var(--space-4);
+}
+.fs-section:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: var(--ring-width);
+}
+
+/* Switch rows ruled like holdings. */
+.fs-rows {
+  margin-top: var(--space-8);
+}
+.fs-row {
+  padding-block: var(--space-8);
+  border-block-end: var(--line-width) solid var(--line);
+}
+
+.fs-where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-16);
+}
+.fs-quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* Save bar: pinned on the tab bar, the saved line over the two actions. */
+.fs-save {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(var(--hit-target-min) + var(--space-24) + var(--line-width));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-8) var(--grid-margin-mobile);
+  border-block-start: var(--line-width) solid var(--line);
+  background: var(--page);
+}
+.fs-saved {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+.fs-save > :nth-child(2) {
+  grid-column: 2;
+}

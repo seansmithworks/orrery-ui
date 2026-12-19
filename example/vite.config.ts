@@ -79,6 +79,7 @@ export default defineConfig({
         kitExamples: resolve(import.meta.dirname, "fixtures/kit-examples.html"),
         world: resolve(import.meta.dirname, "world.html"),
         lineupInvest: resolve(import.meta.dirname, "lineup/invest.html"),
+        lineupInvestSettings: resolve(import.meta.dirname, "lineup/invest-settings.html"),
       },
     },
   },
