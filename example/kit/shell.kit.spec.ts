@@ -208,8 +208,9 @@ for (const [brand, themes] of BRANDS) {
         await expect(drawer).toBeVisible();
         await page.waitForFunction(
           () =>
-            getComputedStyle(document.querySelector(".orr-shell__drawer")!)
-              .opacity === "1",
+            ((s) => s.opacity === "1" && s.transform === "none")(
+              getComputedStyle(document.querySelector(".orr-shell__drawer")!),
+            ),
         );
         const box = await drawer.boundingBox();
         expect(box!.x).toBe(0);
