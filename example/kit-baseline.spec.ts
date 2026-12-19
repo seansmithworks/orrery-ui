@@ -40,6 +40,11 @@ import { FOCUS_SENTINEL, LIVE_POPUP, openSpecimen } from "./kit/kit-test";
  *    button, and width on icon buttons only: its width on a text button is text-derived.
  *  - margin-left and margin-right on the loading spinner: auto margins that resolve from the
  *    label's text width (found when CI on Linux disagreed with macOS by about 1px).
+ *  - A chart's plot sits in a grid column beside a y-label column sized by its text, so width is not
+ *    recorded on anything inside .orr-chart__figure, nor is the highlighted point's left (a
+ *    percentage of that width, resolved to px). A table sort button's hit area
+ *    (.orr-table__sort::after) records top, bottom and height but not left and right: its inset
+ *    resolves from the button's text width.
  *  - transform, translate, scale are not recorded: the loading spinner rotates, and the
  *    transform of a box can be derived from its measured size. The popup's enter scale is
  *    covered through transition-property and duration, and the spinner through animation-*.
@@ -243,6 +248,11 @@ function collectInPage(args: {
       // The spinner centers with auto margins, which resolve from the label's text width.
       if (el.classList.contains("orr-button__spinner"))
         for (const m of ["margin-left", "margin-right"]) delete vals[m];
+      // A chart's plot width comes from the y-label column's text; the point's left resolves from it.
+      if (el.closest(".orr-chart__figure")) {
+        delete vals.width;
+        if (el.classList.contains("orr-chart__point")) delete vals.left;
+      }
       out[key] = vals;
       for (const ps of ["::before", "::after"]) {
         const content = styleOf(el, ps).getPropertyValue("content");
@@ -255,6 +265,9 @@ function collectInPage(args: {
           pv.height = norm(pcs.height);
           if (el.hasAttribute("data-icon")) pv.width = norm(pcs.width);
         }
+        // The sort button's hit area insets from the button's text-derived width.
+        if (el.classList.contains("orr-table__sort") && ps === "::after")
+          for (const k of ["left", "right"]) delete pv[k];
         out[`${key}${ps}`] = pv;
       }
       if (el.tagName === "INPUT")

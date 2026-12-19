@@ -34,9 +34,9 @@ export function yExtent(
   return min === max ? [min - 1, max + 1] : [min, max];
 }
 
-/** A y value on 0..100, top down. */
+/** A y value on 0..100, top down. A domain with no span (min equals max) puts every value mid-height. */
 export const yPosition = (y: number, [min, max]: [number, number]) =>
-  100 - ((y - min) / (max - min)) * 100;
+  max === min ? 50 : 100 - ((y - min) / (max - min)) * 100;
 
 const f = (n: number) => Number(n.toFixed(3));
 

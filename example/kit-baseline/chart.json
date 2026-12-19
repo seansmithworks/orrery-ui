@@ -156,7 +156,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "575px",
           "z-index": "auto"
         },
         "div.orr-chart__plot#0": {
@@ -234,7 +233,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -312,7 +310,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -390,7 +387,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -622,7 +618,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "div.orr-chart__x#0": {
@@ -928,7 +923,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -1006,7 +1000,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -1238,7 +1231,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "div.orr-chart__table#0": {
@@ -1812,7 +1804,6 @@
           "gap": "normal",
           "height": "8px",
           "justify-content": "normal",
-          "left": "551.312px",
           "letter-spacing": "normal",
           "line-height": "normal",
           "margin-bottom": "0px",
@@ -1848,7 +1839,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "8px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -1926,7 +1916,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -2004,7 +1993,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "table#0": {
@@ -4984,7 +4972,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "575px",
           "z-index": "auto"
         },
         "div.orr-chart__plot#0": {
@@ -5062,7 +5049,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -5140,7 +5126,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -5218,7 +5203,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -5450,7 +5434,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "div.orr-chart__x#0": {
@@ -5756,7 +5739,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -5834,7 +5816,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -6066,7 +6047,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "div.orr-chart__table#0": {
@@ -6640,7 +6620,6 @@
           "gap": "normal",
           "height": "8px",
           "justify-content": "normal",
-          "left": "551.312px",
           "letter-spacing": "normal",
           "line-height": "normal",
           "margin-bottom": "0px",
@@ -6676,7 +6655,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "8px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -6754,7 +6732,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -6832,7 +6809,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "table#0": {
@@ -9812,7 +9788,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "575px",
           "z-index": "auto"
         },
         "div.orr-chart__plot#0": {
@@ -9890,7 +9865,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -9968,7 +9942,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -10046,7 +10019,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -10278,7 +10250,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "div.orr-chart__x#0": {
@@ -10584,7 +10555,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -10662,7 +10632,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "567px",
           "z-index": "auto"
         }
       },
@@ -10894,7 +10863,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "div.orr-chart__table#0": {
@@ -11468,7 +11436,6 @@
           "gap": "normal",
           "height": "8px",
           "justify-content": "normal",
-          "left": "551.312px",
           "letter-spacing": "normal",
           "line-height": "normal",
           "margin-bottom": "0px",
@@ -11504,7 +11471,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "8px",
           "z-index": "auto"
         },
         "svg.orr-chart__grid#0": {
@@ -11582,7 +11548,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "svg.orr-chart__marks#0": {
@@ -11660,7 +11625,6 @@
           "transition-timing-function": "ease",
           "visibility": "visible",
           "white-space": "normal",
-          "width": "551.312px",
           "z-index": "auto"
         },
         "table#0": {
