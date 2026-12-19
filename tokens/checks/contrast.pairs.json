@@ -205,6 +205,78 @@
       "surface": "color.scale-5",
       "kind": "text",
       "from": "scale-5-ink: text on a `scale-5` fill"
+    },
+    {
+      "role": "color.positive",
+      "surface": "color.page",
+      "kind": "text",
+      "from": "positive: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.positive",
+      "surface": "color.layer-1",
+      "kind": "text",
+      "from": "positive: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.positive",
+      "surface": "color.layer-2",
+      "kind": "text",
+      "from": "positive: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.on-positive",
+      "surface": "color.positive",
+      "kind": "text",
+      "from": "on-positive: text and marks on a `positive` fill"
+    },
+    {
+      "role": "color.negative",
+      "surface": "color.page",
+      "kind": "text",
+      "from": "negative: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.negative",
+      "surface": "color.layer-1",
+      "kind": "text",
+      "from": "negative: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.negative",
+      "surface": "color.layer-2",
+      "kind": "text",
+      "from": "negative: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.on-negative",
+      "surface": "color.negative",
+      "kind": "text",
+      "from": "on-negative: text and marks on a `negative` fill"
+    },
+    {
+      "role": "color.caution",
+      "surface": "color.page",
+      "kind": "text",
+      "from": "caution: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.caution",
+      "surface": "color.layer-1",
+      "kind": "text",
+      "from": "caution: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.caution",
+      "surface": "color.layer-2",
+      "kind": "text",
+      "from": "caution: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.on-caution",
+      "surface": "color.caution",
+      "kind": "text",
+      "from": "on-caution: text and marks on a `caution` fill"
     }
   ]
 }

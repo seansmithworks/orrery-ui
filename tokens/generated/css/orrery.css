@@ -13,6 +13,12 @@
   --field: var(--page);
   --selected: var(--text);
   --on-selected: var(--page);
+  --positive: #15702f;
+  --on-positive: var(--page);
+  --negative: #cf222e;
+  --on-negative: var(--page);
+  --caution: #875a00;
+  --on-caution: var(--page);
   --floating: var(--field);
   --field-border: var(--text-muted);
   --scale-1: #e5e5ea;
@@ -68,6 +74,12 @@
     --field: var(--page);
     --selected: var(--text);
     --on-selected: var(--page);
+    --positive: #3fb950;
+    --on-positive: var(--page);
+    --negative: #f85149;
+    --on-negative: var(--page);
+    --caution: #d29922;
+    --on-caution: var(--page);
     --floating: var(--field);
     --field-border: var(--text-muted);
     --scale-1: #2c2c2e;
@@ -98,6 +110,12 @@
   --field: var(--page);
   --selected: var(--text);
   --on-selected: var(--page);
+  --positive: #3fb950;
+  --on-positive: var(--page);
+  --negative: #f85149;
+  --on-negative: var(--page);
+  --caution: #d29922;
+  --on-caution: var(--page);
   --floating: var(--field);
   --field-border: var(--text-muted);
   --scale-1: #2c2c2e;

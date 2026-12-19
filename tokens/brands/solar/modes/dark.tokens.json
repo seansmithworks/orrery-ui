@@ -120,6 +120,48 @@
     "on-selected": {
       "$value": "{color.page}"
     },
+    "positive": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4941,
+          0.9059,
+          0.5294
+        ],
+        "hex": "#7ee787"
+      }
+    },
+    "on-positive": {
+      "$value": "{color.page}"
+    },
+    "negative": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          0.4824,
+          0.4471
+        ],
+        "hex": "#ff7b72"
+      }
+    },
+    "on-negative": {
+      "$value": "{color.page}"
+    },
+    "caution": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.949,
+          0.8,
+          0.3765
+        ],
+        "hex": "#f2cc60"
+      }
+    },
+    "on-caution": {
+      "$value": "{color.page}"
+    },
     "floating": {
       "$value": "{color.field}"
     },
