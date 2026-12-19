@@ -128,6 +128,9 @@ test.describe("behavior (orrery light)", () => {
     await expect(page.locator('.orr-message[data-role="user"]')).toHaveCount(3);
     await expect(composer(page)).toHaveValue("Another");
     await page.getByRole("button", { name: "Stop" }).click();
+    // Stop must not also submit the draft.
+    await expect(page.locator('.orr-message[data-role="user"]')).toHaveCount(3);
+    await expect(composer(page)).toHaveValue("Another");
     await expect(reply).toHaveAttribute("data-status", "done");
     await expect(reply).not.toHaveAttribute("aria-busy", /.*/);
     await expect(reply.getByRole("button", { name: "Copy" })).toBeVisible();
