@@ -1,0 +1,104 @@
+{
+  "$description": "Brand parley (lineup, AI chat), from seed 702, a radio dispatcher's log: a mid-grey console ground with lighter log sheets, near-black ink, dispatch green for the one primary action; Barlow Condensed for call signs and titles over Libre Franklin, Red Hat Mono for code; tight 4px corners; compact 12 inset.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "parley",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Libre+Franklin:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Libre Franklin",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Red Hat Mono",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Barlow Condensed",
+        "Arial Narrow",
+        "sans-serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "radius-round": {
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 600
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-12}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-tick}"
+    }
+  }
+}

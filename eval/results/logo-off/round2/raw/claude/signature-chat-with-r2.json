@@ -1,0 +1,98 @@
+{
+  "judge": "claude",
+  "task": "signature-chat-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "chat",
+  "brand": "chat-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Status code chips",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Call-sign column",
+      "where": "both"
+    },
+    {
+      "id": "m3",
+      "name": "Log rules",
+      "where": "both"
+    }
+  ],
+  "seed": "round2:2",
+  "ms": 3061,
+  "costUsd": 0.008532600000000001,
+  "ok": true,
+  "labels": {
+    "P1": "chat-with",
+    "S1": "chat-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      },
+      "m3": {
+        "product": true,
+        "settings": true
+      }
+    },
+    "note": "All three moves are visible on both screens: square condensed chips (Off/None; On/Off/Locked), a narrow condensed-bold label column with text beside it, and full-width hairline rules between unboxed entries."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\": {\"m1\": {\"product\": true, \"settings\": true}, \"m2\": {\"product\": true, \"settings\": true}, \"m3\": {\"product\": true, \"settings\": true}}, \"note\": \"All three moves are visible on both screens: square condensed chips (Off/None; On/Off/Locked), a narrow condensed-bold label column with text beside it, and full-width hairline rules between unboxed entries.\"}",
+      "costUsd": 0.008532600000000001,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 647,
+        "cache_read_input_tokens": 3443,
+        "output_tokens": 133,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 647,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 133,
+            "cache_read_input_tokens": 3443,
+            "cache_creation_input_tokens": 647,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 647
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Status code chips: Every on or off state is printed as a small square-cornered chip with a short code in condensed bold, as a dispatcher logs a unit's status. How to see it: On the product screen chips read Off beside Search the web and None beside Sources; on Settings each notification row ends in an On, Off or Locked chip beside its switch.\nm2. Call-sign column: Each entry opens with its speaker or name in condensed bold in a fixed narrow column, and its text runs in a second column beside it. How to see it: On the product screen Ana and Assistant sit in a narrow column with each message to their right; on Settings each row's label sits in the same narrow column with its hint to the right.\nm3. Log rules: Entries are divided by full-width hairline rules, with no bubbles or cards around them, one entry per ruled line. How to see it: Thin rules run the full width between the messages on the product screen and between the notification rows on Settings, with no boxes around entries.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}, \"m3\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

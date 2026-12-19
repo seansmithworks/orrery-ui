@@ -1,0 +1,6 @@
+{
+  "code-with": "tokens/brands/hatchway/signature.json",
+  "chat-with": "tokens/brands/parley/signature.json",
+  "health-with": "tokens/brands/steady/signature.json",
+  "invest-with": "tokens/brands/foothold/signature.json"
+}

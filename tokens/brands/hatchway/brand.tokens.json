@@ -1,0 +1,101 @@
+{
+  "$description": "Brand hatchway (lineup, code hosting), from seed 701, a transit map: white map ground, dark slate ink, interchange orange for the one primary action and a set of line colours for routes; Archivo titles over Chivo, Cousine for hashes and paths; soft 10/8 corners; 16 card inset.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "hatchway",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Chivo:wght@400;500;600;700&family=Cousine:wght@400;700&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Chivo",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Cousine",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Archivo",
+        "Arial",
+        "sans-serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "radius-round": {
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 700
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    }
+  }
+}
