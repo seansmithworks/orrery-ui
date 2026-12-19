@@ -1,0 +1,216 @@
+/* Sidebar and NavList. Every value is a token or a kit hook from the brand's system CSS, or a kit-local property
+   from kit.css. States (NavList rows): rest, current, hover, pressed, focus-visible; a Group's toggle: open, closed.
+
+   Surface: the sidebar's ground steps from the page toward layer-1 by --kit-layout-step (0 flat, 1 layered), and a
+   ruled brand draws --kit-layout-rule along the edge that faces the content. The rule is the brand's line width on
+   a full-height pane divider, never a marker on a row.
+
+   Current item: the brand picks the look with three hooks, mixed as it likes.
+   - --kit-nav-active-fill (0 or 1): the selected fill under the on-selected mark.
+   - --kit-nav-active-weight: the label's weight.
+   - --kit-nav-active-underline: a line under the label (an inset shadow at the label's foot), 0px for none.
+   Never a bar on the row's edge. Other rows read the muted text color, so the current one stands out even with no
+   fill.
+
+   Every row is at least --hit-target-min tall and the rows touch, so each owns its whole hit area with no
+   pseudo-element. */
+
+@layer orrery.kit {
+  .orr-sidebar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-layout-gap);
+    height: 100%;
+    min-height: 0;
+    padding: var(--kit-layout-gap) var(--space-12);
+    border-inline-end: var(--kit-layout-rule) solid var(--line-strong);
+    background-color: color-mix(
+      in srgb,
+      var(--page),
+      var(--layer-1) calc(var(--kit-layout-step) * 100%)
+    );
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+  .orr-sidebar__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--hit-target-min);
+    padding-inline: var(--space-12);
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-sidebar__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* Room for the focus ring of a row, which the scroll box would otherwise clip. */
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+  }
+  .orr-sidebar__footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-12) var(--space-12) 0;
+    border-top: var(--line-width) solid var(--line);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  .orr-navlist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-layout-gap);
+    font-family: var(--font-sans);
+  }
+  .orr-navlist__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  /* The heading: sentence case at normal tracking, the muted color. Never caps. */
+  .orr-navlist__heading {
+    padding-inline: var(--space-12);
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  .orr-navlist__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .orr-navlist__list[hidden] {
+    display: none;
+  }
+  /* A nested list sits under its toggle's label: the icon width plus the row's gap. */
+  .orr-navlist__group > .orr-navlist__list {
+    padding-inline-start: var(--space-24);
+  }
+  .orr-navlist__entry,
+  .orr-navlist__group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .orr-navlist__item {
+    --orr-mix: 0%;
+    --orr-nav-fill: transparent;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: 100%;
+    min-height: var(--hit-target-min);
+    margin: 0;
+    padding: 0 var(--space-12);
+    border: 0;
+    border-radius: var(--radius-control);
+    background-color: color-mix(
+      in srgb,
+      var(--orr-nav-fill),
+      currentColor var(--orr-mix)
+    );
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    font-weight: var(--kit-weight-label);
+    text-align: start;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orr-navlist__icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+  .orr-navlist__icon svg {
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+  .orr-navlist__label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .orr-navlist__count {
+    flex: none;
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-navlist__chevron {
+    flex: none;
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+  .orr-navlist__toggle[aria-expanded="true"] .orr-navlist__chevron {
+    rotate: 90deg;
+  }
+
+  /* current: the brand's fill, weight and underline; the text firms to the text color, or the on-selected mark
+     when the fill is drawn */
+  .orr-navlist__item[aria-current="page"] {
+    --orr-nav-fill: color-mix(
+      in srgb,
+      transparent,
+      var(--selected) calc(var(--kit-nav-active-fill) * 100%)
+    );
+    color: color-mix(
+      in srgb,
+      var(--text),
+      var(--on-selected) calc(var(--kit-nav-active-fill) * 100%)
+    );
+    font-weight: var(--kit-nav-active-weight);
+  }
+  .orr-navlist__item[aria-current="page"] .orr-navlist__label {
+    flex: 0 1 auto;
+    box-shadow: inset 0 calc(-1 * var(--kit-nav-active-underline)) 0
+      currentColor;
+  }
+  .orr-navlist__item[aria-current="page"] .orr-navlist__count {
+    margin-inline-start: auto;
+  }
+
+  /* hover (only where the pointer can hover, so touch never sticks) */
+  @media (hover: hover) {
+    .orr-navlist__item:not([aria-current="page"]):hover {
+      --orr-mix: var(--orr-hover-mix);
+      color: var(--text);
+    }
+  }
+
+  /* pressed */
+  .orr-navlist__item:not([aria-current="page"]):active {
+    --orr-mix: var(--orr-press-mix);
+  }
+
+  /* focus: the one ring, drawn inside the row so the sidebar's scroll box does not clip it */
+  .orr-navlist__item:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-navlist__item {
+      transition:
+        background-color var(--orr-dur) var(--orr-ease),
+        color var(--orr-dur) var(--orr-ease);
+    }
+    .orr-navlist__chevron {
+      transition: rotate var(--orr-dur) var(--orr-ease);
+    }
+  }
+}

@@ -84,6 +84,42 @@
     "card-padding": {
       "$value": "{spacing.space-32}"
     },
+    "layout-max-width": {
+      "$value": "{spacing.layout-wide}"
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-40}"
+    },
+    "layout-lead": {
+      "$value": 0.5
+    },
+    "layout-split": {
+      "$value": 3
+    },
+    "layout-gap": {
+      "$value": "{spacing.space-24}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-72}"
+    },
+    "layout-rule": {
+      "$value": { "value": 0, "unit": "px" }
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "sidebar-width": {
+      "$value": "{spacing.layout-rail}"
+    },
+    "nav-active-fill": {
+      "$value": 1
+    },
+    "nav-active-weight": {
+      "$value": 700
+    },
+    "nav-active-underline": {
+      "$value": { "value": 0, "unit": "px" }
+    },
     "icon-stroke": {
       "$value": {
         "value": 2,

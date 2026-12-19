@@ -1,0 +1,169 @@
+/* AppShell. Every value is a token or a kit hook from the brand's system CSS, or a kit-local property from kit.css.
+   No states of its own: the menu button is a kit IconButton and the drawer a kit Dialog.
+
+   The shell is a size container, so it collapses by its own width, not the window's: under 768px (the
+   breakpoint-768 token's value; a container query cannot read a custom property) the sidebar column goes, and
+   the header's menu button opens the sidebar in a drawer, or the TabBar shows at the bottom.
+
+   Surface: the header and aside follow the brand like the sidebar does. Their ground steps from the page toward
+   layer-1 by --kit-layout-step (the header stays on the page), and a ruled brand draws --kit-layout-rule between
+   regions: under the header and along the aside's edge that faces main. */
+
+@layer orrery.kit {
+  .orr-shell {
+    container: orr-shell / inline-size;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  .orr-shell__frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "header" "main";
+    min-height: 100dvh;
+  }
+  .orr-shell:has(> .orr-shell__frame > .orr-shell__sidebar)
+    > .orr-shell__frame {
+    grid-template-columns: var(--kit-sidebar-width) minmax(0, 1fr);
+    grid-template-areas:
+      "sidebar header"
+      "sidebar main";
+  }
+  .orr-shell[data-aside] > .orr-shell__frame {
+    grid-template-columns: minmax(0, 1fr) var(--layout-rail);
+    grid-template-areas:
+      "header header"
+      "main aside";
+  }
+  .orr-shell[data-aside]:has(> .orr-shell__frame > .orr-shell__sidebar)
+    > .orr-shell__frame {
+    grid-template-columns: var(--kit-sidebar-width) minmax(0, 1fr) var(
+        --layout-rail
+      );
+    grid-template-areas:
+      "sidebar header header"
+      "sidebar main aside";
+  }
+
+  /* The sidebar holds its place while the page scrolls. */
+  .orr-shell__sidebar {
+    grid-area: sidebar;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    min-width: 0;
+  }
+
+  .orr-shell__header {
+    grid-area: header;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: calc(var(--hit-target-min) + 2 * var(--space-8));
+    padding: var(--space-8) var(--kit-layout-gutter);
+    border-bottom: var(--kit-layout-rule) solid var(--line-strong);
+    min-width: 0;
+  }
+  /* With no header content the row exists only for the narrow screen's menu button. */
+  .orr-shell:not([data-header]) .orr-shell__header {
+    display: none;
+  }
+  .orr-shell__header-content {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-12);
+    min-width: 0;
+  }
+  .orr-shell__menu {
+    display: none;
+    margin-inline-start: calc(-1 * var(--space-8));
+  }
+
+  .orr-shell__main {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  .orr-shell__aside {
+    grid-area: aside;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--kit-layout-gutter) var(--kit-layout-gap);
+    border-inline-start: var(--kit-layout-rule) solid var(--line-strong);
+    background-color: color-mix(
+      in srgb,
+      var(--page),
+      var(--layer-1) calc(var(--kit-layout-step) * 100%)
+    );
+  }
+
+  .orr-shell__tabbar {
+    display: none;
+  }
+
+  /* The drawer: the kit Dialog's popup, pinned to the start edge at full height, the sidebar's width. */
+  .orr-dialog.orr-shell__drawer {
+    inset: 0 auto 0 0;
+    translate: none;
+    width: min(100% - var(--space-48), var(--kit-sidebar-width));
+    height: 100%;
+    max-height: 100%;
+    padding: 0;
+    border-block: 0;
+    border-inline-start: 0;
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .orr-shell__drawer > .orr-sidebar {
+    border-inline-end: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-dialog.orr-shell__drawer:is(
+        [data-starting-style],
+        [data-ending-style]
+      ) {
+      transform: translateX(-100%);
+    }
+  }
+
+  /* Narrow: one column. */
+  @container orr-shell (width < 768px) {
+    .orr-shell__frame,
+    .orr-shell:has(> .orr-shell__frame > .orr-shell__sidebar)
+      > .orr-shell__frame,
+    .orr-shell[data-aside] > .orr-shell__frame,
+    .orr-shell[data-aside]:has(> .orr-shell__frame > .orr-shell__sidebar)
+      > .orr-shell__frame {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "header" "main" "aside" "tabbar";
+    }
+    .orr-shell__sidebar {
+      display: none;
+    }
+    .orr-shell[data-drawer] .orr-shell__header {
+      display: flex;
+      padding-inline: var(--kit-layout-gutter);
+    }
+    .orr-shell[data-drawer] .orr-shell__menu {
+      display: inline-flex;
+    }
+    .orr-shell__aside {
+      border-inline-start: 0;
+      border-top: var(--kit-layout-rule) solid var(--line-strong);
+    }
+    .orr-shell__tabbar {
+      display: block;
+      grid-area: tabbar;
+      position: sticky;
+      bottom: 0;
+    }
+  }
+}

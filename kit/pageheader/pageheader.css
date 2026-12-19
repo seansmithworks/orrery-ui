@@ -1,0 +1,113 @@
+/* PageHeader. Every value is a token or a kit hook from the brand's system CSS. States: the breadcrumb links' hover
+   and focus-visible; the rest is not interactive.
+
+   Surface: a ruled brand draws its rule under the header (--kit-layout-rule, 0px for flat and layered brands) and,
+   only when it is drawn, pads above it by the layout gap: min() turns a 0px rule into no padding.
+
+   Breadcrumb: the slot holds an <ol> of links. Items sit in a row with a slash between them; each link reaches
+   --hit-target-min tall through a pseudo-element, so the 13px text keeps a 44px hit area. */
+
+@layer orrery.kit {
+  .orr-pageheader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-layout-gap);
+    min-width: 0;
+    padding-bottom: min(
+      calc(var(--kit-layout-rule) * 999),
+      var(--kit-layout-gap)
+    );
+    border-bottom: var(--kit-layout-rule) solid var(--line-strong);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  /* With tabs below, their own line already closes the header: no second rule. */
+  .orr-pageheader:has(> .orr-pageheader__tabs) {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .orr-pageheader__breadcrumb {
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  .orr-pageheader__breadcrumb :where(ol, ul) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .orr-pageheader__breadcrumb :where(li) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .orr-pageheader__breadcrumb :where(li + li)::before {
+    content: "/";
+    color: var(--line-strong);
+  }
+  .orr-pageheader__breadcrumb :where(a) {
+    position: relative;
+    border-radius: var(--radius-tick);
+    color: inherit;
+    text-decoration: none;
+  }
+  .orr-pageheader__breadcrumb :where(a)::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--hit-target-min)) / 2)) 0;
+  }
+  .orr-pageheader__breadcrumb :where([aria-current="page"]) {
+    color: var(--text);
+  }
+  @media (hover: hover) {
+    .orr-pageheader__breadcrumb :where(a):hover {
+      color: var(--text);
+    }
+  }
+  .orr-pageheader__breadcrumb :where(a):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  .orr-pageheader__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+  .orr-pageheader__titles {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .orr-pageheader__title {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-25);
+    line-height: var(--type-line-height-25);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-pageheader__description {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-pageheader__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .orr-pageheader__tabs {
+    min-width: 0;
+  }
+}

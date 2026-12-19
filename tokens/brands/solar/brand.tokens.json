@@ -4,7 +4,7 @@
     "com.orrery": {
       "name": "solar",
       "modes": ["dark"],
-      "unlocked": ["color.*", "shadow.*", "font.*", "elevation.*"]
+      "unlocked": ["color.*", "shadow.*", "font.*", "elevation.*", "kit.*"]
     }
   },
   "font": {
@@ -25,6 +25,44 @@
         "Menlo",
         "monospace"
       ]
+    }
+  },
+  "kit": {
+    "layout-max-width": {
+      "$value": { "value": 880, "unit": "px" }
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-48}"
+    },
+    "layout-lead": {
+      "$value": 0
+    },
+    "layout-split": {
+      "$value": 3
+    },
+    "layout-gap": {
+      "$value": "{spacing.space-24}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-72}"
+    },
+    "layout-rule": {
+      "$value": { "value": 0, "unit": "px" }
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "sidebar-width": {
+      "$value": "{spacing.layout-rail}"
+    },
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 600
+    },
+    "nav-active-underline": {
+      "$value": "{border.line-width}"
     }
   }
 }
