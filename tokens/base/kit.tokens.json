@@ -25,6 +25,11 @@
       "$type": "dimension",
       "$value": "{spacing.space-24}",
       "$description": "The inset of Card. A step of the space scale."
+    },
+    "radius-chip": {
+      "$type": "dimension",
+      "$value": "{radius.radius-round}",
+      "$description": "The corner of Chip, set apart from radius-round so a brand can square its chips and keep round radios and switches. A step of the radius scale."
     }
   }
 }

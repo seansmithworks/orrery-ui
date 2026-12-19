@@ -25,6 +25,8 @@ type RadioGroupProps = WithClass<
   defaultValue?: string | null;
   /** Called with the chosen value, or "" when a form reset leaves none chosen; the details argument is optional to take. */
   onValueChange?: (value: string, details: ValueChangeDetails) => void;
+  /** vertical stacks the options; horizontal sets them in one row, wrapping when they do not fit. Arrow keys move either way. */
+  orientation?: "vertical" | "horizontal";
 };
 
 const none = (v: string | null | undefined) => (v === "" ? null : v);
@@ -38,11 +40,19 @@ function Group({
   value,
   defaultValue,
   onValueChange,
+  orientation = "vertical",
   ...props
 }: RadioGroupProps) {
   return (
     <SdkRadioGroup
       {...props}
+      // Only horizontal is stated: a vertical group renders as it always has.
+      {...(orientation === "horizontal"
+        ? {
+            "aria-orientation": "horizontal" as const,
+            "data-orientation": "horizontal",
+          }
+        : {})}
       value={none(value)}
       defaultValue={none(defaultValue)}
       onValueChange={

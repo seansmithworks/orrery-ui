@@ -13,8 +13,31 @@ export type SwitchProps = Omit<
 > & {
   /** The value submitted while off. Without it, an off switch submits nothing, as a native checkbox. */
   uncheckedValue?: string;
+  /** start: the switch leads its text. end: a settings row, text on the left and the switch on the right; put the Switch after the text. */
+  placement?: "start" | "end";
+  /** Read-only with a lock in the thumb: it keeps its on or off look, stays focusable, is announced read-only and ignores presses. */
+  locked?: boolean;
   className?: string;
 };
+
+// The lock in a locked switch's thumb.
+function LockGlyph() {
+  return (
+    <svg
+      className="orr-switch__lock"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="5.5" width="7" height="5" rx="1" />
+      <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
+    </svg>
+  );
+}
 
 /**
  * Switch on UI SDK: a track with a thumb that slides to on. Styles: kit.css (.orr-switch, .orr-control).
@@ -33,6 +56,9 @@ export type SwitchProps = Omit<
  */
 export function Switch({
   uncheckedValue,
+  placement = "start",
+  locked = false,
+  readOnly,
   checked,
   defaultChecked,
   onCheckedChange,
@@ -66,10 +92,15 @@ export function Switch({
           event.stopPropagation();
           if (!event.repeat) event.currentTarget.click();
         }}
+        readOnly={locked || readOnly}
+        data-placement={placement === "end" ? "end" : undefined}
+        data-locked={locked ? "" : undefined}
         render={<span />}
         className={cx("orr-switch", "orr-control", className)}
       >
-        <SdkSwitchThumb className="orr-switch__thumb" />
+        <SdkSwitchThumb className="orr-switch__thumb">
+          {locked && <LockGlyph />}
+        </SdkSwitchThumb>
       </SdkSwitch>
       {uncheckedValue !== undefined && name && !on && (
         <input

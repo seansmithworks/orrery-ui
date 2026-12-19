@@ -180,7 +180,7 @@ export function ruleTests({ tmp, run }) {
       assert.equal(hits('k.css', `.a::after { content: "${dash}"; }`, 'em-dash').length, 1);
     },
 
-    '[font-family-token] source rules: font-family-token fails a named face, a generic family, a literal stack, a fallback, an unknown token and the font shorthand, naming the line, and passes the font tokens, the kit font hook and a CSS-wide keyword'() {
+    '[font-family-token] source rules: font-family-token fails a named face, a generic family, a literal stack, a fallback, an unknown token and the font shorthand, naming the line, and passes the font tokens, the display font, the kit font hook and a CSS-wide keyword'() {
       const bad = ['.a {', '  font-family: Georgia;', '  font-family: serif;', '  font-family: "Inter", system-ui, sans-serif;', '  font-family: var(--font-sans, Inter);', '  font-family: var(--font-serif);', '  font: 14px/1.5 Inter;', '}'].join('\n');
       assert.deepEqual(hits('k.css', bad, 'font-family-token').map((s) => s.split(':')[0] + ':' + s.split(':')[1]), [
         '2 font-family-token font-family: Georgia',
@@ -190,18 +190,23 @@ export function ruleTests({ tmp, run }) {
         '6 font-family-token font-family: var(--font-serif)',
         '7 font-family-token font: 14px/1.5 Inter',
       ]);
-      assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--kit-font-display\)$/);
-      const ok = ['.a { font-family: var(--font-sans); }', '.b { font-family: var(--font-mono); }', '.c { font-family: inherit; font: inherit; }', '.d { font-family: var(--kit-font-display); }'].join('\n');
+      assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--font-display\) or var\(--kit-font-display\)$/);
+      const ok = ['.a { font-family: var(--font-sans); }', '.b { font-family: var(--font-mono); }', '.c { font-family: inherit; font: inherit; }', '.d { font-family: var(--kit-font-display); }', '.e { font-family: var(--font-display); }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'font-family-token'), []);
     },
 
-    '[type-role-size] source rules: type-role-size fails a literal size, a calc() and a step no type role uses, and passes every step a role uses and a CSS-wide keyword'() {
+    '[type-role-size] source rules: type-role-size fails a literal size, a calc(), a step no type role uses and a second rule on the hero step, and passes every step a role uses, one hero rule and a CSS-wide keyword'() {
       const bad = ['.a {', '  font-size: 15px;', '  font-size: calc(var(--type-size-14) + 1px);', '  font-size: var(--type-size-20);', '  font-size: var(--type-size-96);', '}'].join('\n');
       const found = hits('k.css', bad, 'type-role-size');
       assert.deepEqual(found.map((s) => s.split(':')[0]), ['2 type-role-size font-size', '3 type-role-size font-size', '4 type-role-size font-size', '5 type-role-size font-size']);
-      assert.match(found[2], /no type role uses step 20; components use only the role steps \(11, 12-5, 13, 14, 16, 17, 22, 25, 30, 44\)$/);
+      assert.match(found[2], /no type role uses step 20; components use only the role steps \(11, 12-5, 13, 14, 16, 17, 22, 25, 30, 44, display \(one hero per page\)\)$/);
       const ok = ['11', '12-5', '13', '14', '16', '17', '22', '25', '30', '44'].map((s, i) => `.r${i} { font-size: var(--type-size-${s}); }`).concat('.k { font-size: inherit; }').join('\n');
       assert.deepEqual(hits('k.css', ok, 'type-role-size'), []);
+      // The hero step: one rule per file, the same selector again in a media query included; a second selector fails.
+      const hero = ['.score { font-size: var(--type-size-display); }', '@media (max-width: 600px) { .score { font-size: var(--type-size-display); } }'].join('\n');
+      assert.deepEqual(hits('k.css', hero, 'type-role-size'), []);
+      const twice = hero + '\n.balance { font-size: var(--type-size-display); }';
+      assert.deepEqual(hits('k.css', twice, 'type-role-size'), ['3 type-role-size font-size: var(--type-size-display) in .balance: the hero step is one use per page, and .score already takes it']);
     },
 
     '[type-line-height-pair] source rules: type-line-height-pair fails a size with no line height, a mismatched step and a line height set by hand, and passes the matching pair in one rule'() {

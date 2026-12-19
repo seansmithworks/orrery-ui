@@ -26,7 +26,8 @@
     margin: 0;
     padding: 0 var(--space-12);
     border: var(--line-width) solid var(--line);
-    border-radius: var(--radius-round);
+    /* --kit-radius-chip defaults to --radius-round: a brand squares its chips apart from its radios and switches. */
+    border-radius: var(--kit-radius-chip);
     background-color: color-mix(
       in srgb,
       var(--orr-fill),

@@ -28,7 +28,8 @@
   .orr-field__description {
     color: var(--text-muted);
   }
-  /* No status hue in this system: an error is said in words, in full text color. */
+  /* An error is said in words, in full text color. The status roles (--negative and its kin) exist since the status
+     colour roles landed; the error does not read --negative yet, because that would change every brand's Field look. */
   .orr-field__error {
     color: var(--text);
     font-weight: var(--kit-weight-label);
@@ -101,5 +102,55 @@
     .orr-input {
       transition: border-color var(--orr-dur) var(--orr-ease);
     }
+  }
+
+  /* size s: draws --space-32 for a dense header or toolbar, and keeps a --hit-target-min hit area. An <input> takes
+     no pseudo-element, so the box stays the hit target's height: transparent block borders carry the reach, the
+     fill is clipped to the padding box, and the stroke is an inset ring drawn inside it. The vertical radius adds
+     the reach, so the drawn corner matches --radius-control. Each state below restates its stroke for size s. */
+  .orr-input[data-size="s"] {
+    --orr-input-reach: max(
+      0px,
+      calc((var(--hit-target-min) - var(--space-32)) / 2)
+    );
+    --orr-input-stroke: var(--field-border);
+    --orr-input-stroke-width: var(--line-width);
+    border-style: solid;
+    border-color: transparent;
+    border-width: var(--orr-input-reach) 0;
+    border-radius: var(--radius-control) /
+      calc(var(--radius-control) + var(--orr-input-reach));
+    background-clip: padding-box;
+    box-shadow: inset 0 0 0 var(--orr-input-stroke-width)
+      var(--orr-input-stroke);
+    padding: 0 var(--space-12);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  @media (any-pointer: coarse) {
+    .orr-input[data-size="s"] {
+      font-size: var(--type-size-16);
+      line-height: var(--type-line-height-16);
+    }
+  }
+  @media (hover: hover) {
+    .orr-input[data-size="s"]:not([data-disabled], [readonly]):hover {
+      border-color: transparent;
+      --orr-input-stroke: var(--text);
+    }
+  }
+  .orr-input[data-size="s"]:not([data-disabled]):focus-visible {
+    outline-offset: calc(var(--ring-width) - var(--orr-input-reach));
+  }
+  .orr-input[data-size="s"][data-invalid] {
+    border-color: transparent;
+    --orr-input-stroke: var(--line-strong);
+    --orr-input-stroke-width: calc(2 * var(--line-width));
+    box-shadow: inset 0 0 0 var(--orr-input-stroke-width)
+      var(--orr-input-stroke);
+  }
+  .orr-input[data-size="s"]:is([readonly], [data-disabled]) {
+    border-color: transparent;
+    --orr-input-stroke: var(--line);
   }
 }

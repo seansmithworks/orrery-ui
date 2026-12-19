@@ -26,6 +26,11 @@
             "x-type": "function",
             "x-from": "ui-sdk",
             "description": "Called with the new text on each edit. Use it to control the value."
+          },
+          "bare": {
+            "type": "boolean",
+            "default": false,
+            "description": "No border, fill or padding, for a composer that draws one box around the text and its buttons. Keeps the focus ring."
           }
         },
         "required": []

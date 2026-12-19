@@ -108,7 +108,9 @@ export function systemGate(tokens, doc, where) {
   return bad;
 }
 
-const stepOrder = (a, b) => parseFloat(a.replace('-', '.')) - parseFloat(b.replace('-', '.'));
+// Numbered steps by size; a named step (display, the hero) after them.
+const stepNum = (k) => (/^\d/.test(k) ? parseFloat(k.replace('-', '.')) : Infinity);
+const stepOrder = (a, b) => stepNum(a) - stepNum(b) || (a < b ? -1 : a > b ? 1 : 0);
 const typeSteps = (tokens) => Object.keys(tokens).filter((id) => id.startsWith('type.line-height.')).map((id) => id.split('.').pop()).filter((k) => tokens[`type.size.${k}`]).sort(stepOrder)
   .map((k) => ({ k, size: tokens[`type.size.${k}`].value, lineHeight: tokens[`type.line-height.${k}`].value }));
 const cssValue = (t) => (t.type === 'number' ? String(t.value) : dim(t.value));
@@ -124,8 +126,10 @@ export function systemCss(modes, brandName) {
     ':root {',
   ];
   for (const s of typeSteps(tokens)) L.push(`  --type-size-${s.k}: ${dim(s.size)};`, `  --type-line-height-${s.k}: ${s.lineHeight};`);
-  for (const gname of ['grid', 'breakpoint', 'target']) for (const [name] of leaves(doc[gname])) L.push(`  --${name}: ${cssValue(tokens[`${gname}.${name}`])};`);
+  for (const gname of ['grid', 'breakpoint', 'target', 'tracking']) for (const [name] of leaves(doc[gname])) L.push(`  --${name}: ${cssValue(tokens[`${gname}.${name}`])};`);
   for (const [name] of leaves(doc.kit)) L.push(`  --kit-${name}: ${kitValue(tokens[`kit.${name}`])};`);
+  // --font-display: a brand that sets font.display writes it in <brand>.css; any other brand's display face is its title face.
+  if (!tokens['font.display']) L.push('  --font-display: var(--kit-font-display);');
   for (const l of levels(doc)) {
     const part = (p) => `var(--${leafOf(tokens[`elevation.${l.name}.${p}`])})`;
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
@@ -172,7 +176,7 @@ function swiftSystemBrand(modes, brandName) {
   const line = (text) => L.push(`        ${text}`);
   const value = (id) => tokens[id].value;
   open('TypeSteps');
-  for (const s of typeSteps(tokens)) line(`public static let step${s.k.replace('-', '_')} = OrreryTypeStep(size: ${s.size.value}, lineHeight: ${s.lineHeight})`);
+  for (const s of typeSteps(tokens)) line(`public static let step${/^\d/.test(s.k) ? s.k.replace('-', '_') : typeName(s.k)} = OrreryTypeStep(size: ${s.size.value}, lineHeight: ${s.lineHeight})`);
   L.push('    }');
   open('Grid');
   for (const [name] of leaves(doc.grid)) {

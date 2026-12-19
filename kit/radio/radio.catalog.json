@@ -5,7 +5,7 @@
       "description": "Radio on UI SDK: a group of single-choice options, moved through with the arrow keys, one tab stop for the group.",
       "parts": {
         "Group": {
-          "description": "Holds the chosen value and groups the options, in one column, named by its Field.Root label.",
+          "description": "Holds the chosen value and groups the options, in one column or one row, named by its Field.Root label.",
           "passthrough": "@ui-sdk/react/radio#RadioGroup",
           "slots": ["default"],
           "props": {
@@ -37,6 +37,12 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "The name the chosen value is submitted under. Without it the group submits nothing."
+              },
+              "orientation": {
+                "type": "string",
+                "enum": ["vertical", "horizontal"],
+                "default": "vertical",
+                "description": "vertical stacks the options; horizontal sets two or three short ones in one row, wrapping when they do not fit."
               }
             },
             "required": []
