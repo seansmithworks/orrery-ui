@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { parseReply } from './tasks.mjs';
 
@@ -23,6 +24,9 @@ function run(bin, args, { input, cwd } = {}) {
 // Claude: headless `claude -p` with context loading stripped (no tools, settings, MCP, slash commands or session file),
 // one turn. Images go inline as base64 content blocks over stream-json, so the model needs no Read tool.
 // Subscription auth, no API key. Default model.
+// The Claude judge is pinned with --model so a round cannot drift onto another default; override with CLAUDE_MODEL.
+export const CLAUDE_MODEL_DEFAULT = 'claude-opus-5-5';
+export const claudeModel = () => process.env.CLAUDE_MODEL || CLAUDE_MODEL_DEFAULT;
 const CLAUDE_FLAGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--max-turns', '1', '--tools', '',
   '--strict-mcp-config', '--disable-slash-commands', '--setting-sources', '', '--no-session-persistence',
   '--system-prompt', 'You are a careful visual design judge. You output only what is asked.'];
@@ -35,11 +39,11 @@ async function claude(task, prompt) {
   }
   content.push({ type: 'text', text: prompt });
   const msg = JSON.stringify({ type: 'user', message: { role: 'user', content } }) + '\n';
-  const { code, out, err } = await run(process.env.CLAUDE_BIN ?? 'claude', CLAUDE_FLAGS, { input: msg, cwd: os.tmpdir() });
+  const { code, out, err } = await run(process.env.CLAUDE_BIN ?? 'claude', [...CLAUDE_FLAGS, '--model', claudeModel()], { input: msg, cwd: os.tmpdir() });
   const last = out.trim().split('\n').reverse().map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((r) => r?.type === 'result');
   if (!last) throw new Error(`claude exit ${code}: ${(err || out).slice(0, 400)}`);
   if (last.is_error) throw new Error(`claude error: ${String(last.result).slice(0, 400)}`);
-  return { text: last.result, costUsd: last.total_cost_usd ?? 0, tokens: last.usage, model: Object.keys(last.modelUsage ?? {}).join(',') };
+  return { text: last.result, costUsd: last.total_cost_usd ?? 0, tokens: last.usage, model: Object.keys(last.modelUsage ?? {}).join(',') || claudeModel(), pinnedModel: claudeModel() };
 }
 
 // GPT: `codex exec` on the ChatGPT plan login, read-only sandbox, ephemeral, images attached with -i. The image order is
@@ -91,20 +95,46 @@ export function defaultJudges() {
   return ['claude', 'gpt', ...(process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL ? ['gemini'] : [])];
 }
 
+export const JUDGE_PINS = () => ({ claude: claudeModel() });
+
+/** Every image path handed to a judge, for the selftest to inspect. Cleared by the caller. */
+export const judgedPaths = [];
+
+/**
+ * Copies a task's images to a fresh folder under neutral names (the label: A.png, B.png, P1.png, S1.png), so no filename or
+ * folder reveals an arm or a space. The label-to-brand mapping stays in the task and the saved record, never in a path.
+ */
+function neutralTask(task) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `lo-${crypto.randomBytes(6).toString('hex')}-`));
+  const images = task.images.map((im) => {
+    const dest = path.join(dir, `${im.label}.png`);
+    fs.copyFileSync(im.path, dest);
+    return { label: im.label, path: dest };
+  });
+  judgedPaths.push(...images.map((i) => i.path));
+  return { dir, task: { ...task, images } };
+}
+
 /** One judged task: call, validate, retry once with the validation error on a bad reply. */
 export async function ask(judge, task) {
   const attempts = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const prompt = attempt === 0 ? task.prompt : `${task.prompt}\n\nYour previous reply was invalid (${attempts.at(-1).error}). Reply with only the JSON.`;
-    let r;
-    try { r = await JUDGES[judge](task, prompt, attempt); } catch (e) { attempts.push({ error: e.message }); continue; }
-    try {
-      const answer = parseReply(task, r.text);
-      attempts.push({ text: r.text, costUsd: r.costUsd, tokens: r.tokens, model: r.model });
-      return { ok: true, answer, attempts };
-    } catch (e) {
-      attempts.push({ text: r.text, costUsd: r.costUsd, tokens: r.tokens, model: r.model, error: e.message });
+  const neutral = neutralTask(task);
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const prompt = attempt === 0 ? task.prompt : `${task.prompt}\n\nYour previous reply was invalid (${attempts.at(-1).error}). Reply with only the JSON.`;
+      let r;
+      try { r = await JUDGES[judge](neutral.task, prompt, attempt); } catch (e) { attempts.push({ error: e.message }); continue; }
+      const rec = { text: r.text, costUsd: r.costUsd, tokens: r.tokens, model: r.model, pinnedModel: r.pinnedModel };
+      try {
+        const answer = parseReply(task, r.text);
+        attempts.push(rec);
+        return { ok: true, answer, attempts };
+      } catch (e) {
+        attempts.push({ ...rec, error: e.message });
+      }
     }
+    return { ok: false, answer: null, attempts };
+  } finally {
+    fs.rmSync(neutral.dir, { recursive: true, force: true });
   }
-  return { ok: false, answer: null, attempts };
 }

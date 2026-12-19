@@ -38,6 +38,7 @@ export function scoreRound(roundDir) {
     const unanimous = (xs) => xs.length > 1 && xs.every((x) => x === xs[0]);
     per[j] = {
       model: [...new Set(recs[j].flatMap((r) => r.attempts.map((a) => a.model)).filter(Boolean))].join(', '),
+      pinnedModel: [...new Set(recs[j].flatMap((r) => r.attempts.map((a) => a.pinnedModel)).filter(Boolean))].join(', ') || null,
       matchRuns: matches.length, chromeRuns: chrome.length, craftRuns: crafts.length,
       failed: recs[j].filter((r) => !r.ok).map((r) => r.task), retried: recs[j].filter((r) => r.attempts.length > 1).map((r) => r.task),
       anchor: { ...anchor, bar: ANCHOR_BAR }, void: !(anchor.n && anchor.pct >= ANCHOR_BAR),
