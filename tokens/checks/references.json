@@ -1767,5 +1767,36 @@
         "film"
       ]
     }
+  },
+  "composition": {
+    "$description": "How npm run brand:seed proposes the composition axes of signature.json (tokens/checks/signature.schema.json) from the values it drew for the reference: density from density, hierarchy and grid from structure, surface from corners, numbers from data. A proposal: the builder keeps or changes each in signature.json.",
+    "density": {
+      "compact": "dense",
+      "regular": "regular",
+      "airy": "airy"
+    },
+    "hierarchy": {
+      "single-column": "single-hero",
+      "split": "split",
+      "rail-plus-canvas": "single-hero",
+      "stacked-bands": "grid-led",
+      "full-bleed-hero": "single-hero",
+      "frame-grid": "grid-led"
+    },
+    "grid": {
+      "single-column": "inset-column",
+      "split": "asymmetric",
+      "rail-plus-canvas": "asymmetric",
+      "stacked-bands": "full-bleed",
+      "full-bleed-hero": "full-bleed",
+      "frame-grid": "even-grid"
+    },
+    "surface": {
+      "square": "ruled",
+      "notched": "ruled",
+      "tight": "flat",
+      "soft": "layered",
+      "pill-controls": "flat"
+    }
   }
 }

@@ -12,6 +12,7 @@ import { colorGate, themeGate } from './lib/gates.mjs';
 import { systemGate, neutralGate, systemCss, systemSwift, motionModule } from './lib/system.mjs';
 import { checker } from './lib/checks.mjs';
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
+import { signatureGate } from './lib/signature.mjs';
 
 const usage = (why) => {
   console.error(`tokens:build: ${why}\nusage: node tokens/build.mjs [--out <dir>]`);
@@ -74,6 +75,8 @@ async function build(brand, overlay) {
   }
   // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
   if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));
+  // The signature layer (tokens/lib/signature.mjs), on brand folders only: required for generated brands, checked wherever present.
+  if (!overlay) bad.push(...signatureGate(path.join(source, 'brands', brand), b.name, b.modes[0].doc.$extensions?.['com.orrery']?.generated));
   if (bad.length) {
     console.error(bad.join('\n'));
     process.exit(1);

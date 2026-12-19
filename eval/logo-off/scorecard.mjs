@@ -1,6 +1,7 @@
 // Scorecard PNG for one round: headline numbers (crop match, with the full-screen chrome match beside it), the crop-match
 // confusion grid (tile thumbnails on both axes, cell shade = share of counted runs making that pairing, own pair outlined)
-// and the craft table (full screens). Styled with the Orrery token CSS.
+// and the craft table (full screens), then the signature table when the round checked any signature.json. Styled with the
+// Orrery token CSS.
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, isAnchor } from './common.mjs';
@@ -46,12 +47,18 @@ export async function renderScorecard(roundDir, res, tileFile, file, outPath) {
       <td class="num">${j.matchRuns}+${j.craftRuns}${j.failed.length ? ` <span class="neg">${j.failed.length} failed</span>` : ''}</td></tr>`).join('');
 
     const pl = res.pooled;
+    const sig = pl.signature ?? { runs: 0, byBrand: {} };
+    const sigRows = Object.entries(sig.byBrand).flatMap(([b, s]) => s.moves.map((m, i) => `<tr>${i === 0 ? `<th class="sp" rowspan="${s.moves.length}">${esc(label(b))}<div class="muted">${P(s.both.pct)} on both</div></th>` : ''}
+      <td>${esc(m.name)}</td><td class="muted">${esc(m.where)}</td><td class="num">${P(m.product)}</td><td class="num">${P(m.settings)}</td><td class="num">${P(m.both)}</td></tr>`)).join('');
+    const sigSection = sig.runs ? `<h2>Signature <span class="muted">(share of runs each move was seen; pooled judges)</span></h2>
+      <table class="craft"><tr><th></th><th class="muted">move</th><th class="muted">claimed for</th><th class="muted">product</th><th class="muted">Settings</th><th class="muted">both</th></tr>${sigRows}</table>` : '';
     const notes = [
       `Pool: ${res.pool.brands} brands (${res.pool.lineup} lineup + anchors ${res.pool.anchors.map((a) => a.replace('anchor-', '')).join(', ') || 'none'}). Missing anchors: ${res.pool.absentAnchors.map((a) => a.replace('anchor-', '')).join(', ') || 'none'}.`,
       `Crop match: content tiles only (no nav, sidebars, headers, avatars), all one square size at one type scale. Chance ${P(res.chance.crop)}.`,
       `Chrome match (full screens, secondary): with ${P(pl.chrome.with)}, without ${P(pl.chrome.without)}, anchors ${P(pl.chrome.anchor)}. Shared product chrome and phone vs desktop format give pairs away there (format alone: ${P(res.chance.chromeFormatAware)} chance).`,
       `Crop match, right space either arm: with ${P(pl.sameSpace.with)}, without ${P(pl.sameSpace.without)}.`,
       pl.allVoid ? 'Every judge failed the anchor bar: pooled numbers include void judges and do not count.' : `Pooled over ${pl.judges.join(', ')}; void judges are left out.`,
+      ...(sig.runs ? [`Signature: a judge saw each brand's signature.json moves and its two screens, and said per move whether it is visibly present on each. Moves on both screens: ${P(sig.overall.both.pct)}; on every screen each move claims: ${P(sig.overall.asClaimed.pct)}.`] : []),
       ...res.crossJudge.map((c) => `Judges ${c.judges.join(' vs ')} agree on ${P(c.match)} of modal pairings and ${P(c.craft)} of modal craft picks.`),
     ];
 
@@ -79,6 +86,7 @@ export async function renderScorecard(roundDir, res, tileFile, file, outPath) {
         <div class="stat"><b class="${verdict(pl.match.lift, res.bar.matchLift)}">${pl.match.lift == null ? '–' : `${pl.match.lift >= 0 ? '+' : ''}${Math.round(pl.match.lift * 100)}`}</b><span>lift, points</span></div>
         <div class="stat"><b class="${verdict(pl.anchor, res.anchorBar)}">${P(pl.anchor)}</b><span>anchor pairs right</span></div>
         <div class="stat"><b class="${verdict(pl.craft.overall, res.bar.craft)}">${P(pl.craft.overall)}</b><span>craft, with wins</span></div>
+        ${sig.runs ? `<div class="stat"><b>${P(sig.overall.both.pct)}</b><span>signature on both screens</span></div>` : ''}
         <div class="stat"><b class="${pl.pass.all ? 'pos' : 'neg'}">${pl.pass.all ? 'Pass' : 'Not yet'}</b><span>v1 bar</span></div>
       </div>
       <h2>Judges</h2>
@@ -87,6 +95,7 @@ export async function renderScorecard(roundDir, res, tileFile, file, outPath) {
       ${grid}
       <h2>Craft <span class="muted">(share of comparisons the with-Orrery screen won)</span></h2>
       <table class="craft"><tr><th></th><th class="muted">with</th><th class="muted">without</th>${judges.map(([n]) => `<th class="muted">${n}</th>`).join('')}<th class="muted">pooled</th></tr>${craftRows}</table>
+      ${sigSection}
       <h2>Notes</h2><ul class="notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
     </body></html>`;
     await img.renderHtml(html, outPath, { width: 1400, scale: 2 });

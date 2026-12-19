@@ -4,6 +4,7 @@ This is an internal comparison of one product space built twice from the same br
 
 - Build exactly ONE screen. Every item in the brief must appear, and you invent nothing beyond it. Small extras like an avatar initial are fine.
 - The brief's bullet order is NOT the layout (round 2 onward). You decide the hierarchy: pick one hero, demote, merge, group or move items (below the fold, into a secondary area, inline in a sentence), and choose how each number is shown. Before building, write three lines: the hero, what you demoted and why, and the one move a typical product in this space would not make.
+- With Orrery, when the brand has `tokens/brands/<brand>/signature.json`: read it before the three lines. Its composition axes (density, hierarchy, grid, surface, numbers) set the layout, and every move must show on the screens its `where` names; a `both` move must show on the product screen and on Settings. After the three lines, write one line per move saying where it landed on this screen (or, for a move this screen does not carry, that its `where` excludes it).
 - Viewport: as stated in the brief. Light appearance only.
 - No placeholder text, no lorem ipsum, no "SAMPLE" badges.
 - Deliver a screenshot at that viewport with deviceScaleFactor 2 to the path you are given, as PNG, first viewport only (not full page). Playwright is preinstalled: `require('playwright')` works if you set NODE_PATH=/Users/seansmith/Code/orrery-ui/node_modules, or use a local install.

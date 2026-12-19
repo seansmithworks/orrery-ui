@@ -1,4 +1,4 @@
-// The two judge tasks: prompts, and strict validation of the JSON a judge sends back.
+// The judge tasks (match, craft, signature): prompts, and strict validation of the JSON a judge sends back.
 import { shuffle } from './common.mjs';
 
 const RULES = 'Product names and logos have been blanked out. Do not guess names; judge only what you see.';
@@ -36,6 +36,26 @@ export function craftTask(space, seed, file) {
   return { kind: 'craft', seed, space, prompt, images: [{ label: 'A', brand: a, path: file(a, 'product') }, { label: 'B', brand: b, path: file(b, 'product') }], truth: { A: a, B: b } };
 }
 
+/**
+ * Signature task: one brand's product and Settings screens, and the moves its signature.json claims (tokens/lib/signature.mjs).
+ * Per move, per screen: is it visibly present? The claimed `where` is not shown, so the judge cannot answer from it.
+ */
+export function signatureTask(brand, moves, seed, file) {
+  const ids = moves.map((_, i) => `m${i + 1}`);
+  const prompt = [
+    'Image P1 is a product screen and image S1 is the Settings screen of the same software product.',
+    RULES,
+    'The product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.',
+    ...moves.map((m, i) => `${ids[i]}. ${m.name}: ${m.what} How to see it: ${m.see}`),
+    `Reply with only this JSON and nothing else: {"moves": {${ids.map((id) => `"${id}": {"product": true or false, "settings": true or false}`).join(', ')}}, "note": "<one line>"}`,
+  ].join('\n');
+  return {
+    kind: 'signature', seed, brand, space: brand.split('-')[0], prompt, truth: null,
+    moves: moves.map((m, i) => ({ id: ids[i], name: m.name, where: m.where })),
+    images: [{ label: 'P1', brand, path: file(brand, 'product') }, { label: 'S1', brand, path: file(brand, 'settings') }],
+  };
+}
+
 /** Pull the first JSON object out of a reply (tolerates code fences and stray prose around it). */
 function extractJson(text) {
   const s = String(text ?? '').replace(/```(?:json)?/g, '');
@@ -59,6 +79,15 @@ export function parseReply(task, text) {
     if (bad.length) throw new Error(`unknown Settings label(s) ${bad.join(', ')}`);
     if (new Set(used).size !== used.length) throw new Error('a Settings label was used more than once');
     return { pairs: Object.fromEntries(P.map((p, i) => [p, used[i]])), note: String(v.note ?? '').slice(0, 300) };
+  }
+  if (task.kind === 'signature') {
+    const ids = task.moves.map((m) => m.id);
+    if (!v.moves || typeof v.moves !== 'object' || Array.isArray(v.moves)) throw new Error('missing "moves" object');
+    const missing = ids.filter((id) => !(id in v.moves)), extra = Object.keys(v.moves).filter((id) => !ids.includes(id));
+    if (missing.length) throw new Error(`no answer for ${missing.join(', ')}`);
+    if (extra.length) throw new Error(`unknown move id(s) ${extra.join(', ')}`);
+    for (const id of ids) for (const k of ['product', 'settings']) if (typeof v.moves[id]?.[k] !== 'boolean') throw new Error(`${id}.${k} must be true or false`);
+    return { moves: Object.fromEntries(ids.map((id) => [id, { product: v.moves[id].product, settings: v.moves[id].settings }])), note: String(v.note ?? '').slice(0, 300) };
   }
   const better = String(v.better ?? '').trim().toUpperCase();
   if (better !== 'A' && better !== 'B') throw new Error('"better" must be "A" or "B"');

@@ -78,13 +78,16 @@ async function gemini(task, prompt) {
   return { text: j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '', costUsd: null, tokens: j.usageMetadata, model: process.env.GEMINI_MODEL };
 }
 
-// Stub, for the harness test only: answers from task.truth (never sent to a real judge). LOGO_OFF_STUB=flaky makes the
+// Stub, for the harness test only: answers from task.truth (never sent to a real judge); on a signature task, it says each move
+// is present exactly where the brand claims it. LOGO_OFF_STUB=flaky makes the
 // first reply of every task unparseable, to exercise the retry.
 async function stub(task, prompt, attempt) {
   if (process.env.LOGO_OFF_STUB === 'flaky' && attempt === 0) return { text: 'not json', costUsd: 0, tokens: {}, model: 'stub' };
   const text = task.kind === 'match'
     ? JSON.stringify({ pairs: task.truth, note: 'stub oracle' })
-    : JSON.stringify({ better: task.truth.A.endsWith('-with') ? 'A' : 'B', reason: 'stub prefers the with arm' });
+    : task.kind === 'signature'
+      ? JSON.stringify({ moves: Object.fromEntries(task.moves.map((m) => [m.id, { product: m.where !== 'settings', settings: m.where !== 'product' }])), note: 'stub follows the claims' })
+      : JSON.stringify({ better: task.truth.A.endsWith('-with') ? 'A' : 'B', reason: 'stub prefers the with arm' });
   return { text, costUsd: 0, tokens: {}, model: 'stub' };
 }
 
