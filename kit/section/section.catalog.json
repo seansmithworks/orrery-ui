@@ -1,0 +1,52 @@
+{
+  "example": "Section.example.tsx",
+  "components": {
+    "Section": {
+      "description": "A titled group of content: a section landmark named by its heading, with an optional line and actions.",
+      "passthrough": "react#ComponentPropsWithRef<\"section\">",
+      "slots": ["default", "title", "description", "actions"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "x-type": "node",
+            "description": "The heading: a few words in sentence case, such as Recent signals."
+          },
+          "description": {
+            "x-type": "node",
+            "description": "One line under the title, in the muted text color."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "Controls at the end of the title row: a size s Button or two, a Select."
+          },
+          "level": {
+            "type": "number",
+            "enum": [2, 3],
+            "default": 2,
+            "description": "The heading level: 2 under the page title, 3 inside another section."
+          }
+        },
+        "required": ["title"]
+      },
+      "useWhen": [
+        "Each group of content under a PageHeader: a list, a chart, a block of settings.",
+        "One after another; a ruled brand draws its rule between them with no prop."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The group needs its own raised surface, apart from the page.",
+          "instead": "Card"
+        },
+        {
+          "text": "The title of the whole page.",
+          "instead": "PageHeader"
+        }
+      ],
+      "a11y": [
+        "The heading names the section landmark; keep it unique on the page.",
+        "Pick level so headings never skip a level."
+      ]
+    }
+  }
+}

@@ -28,6 +28,11 @@
 @import "./textarea/textarea.css";
 @import "./toolbar/toolbar.css";
 @import "./tabbar/tabbar.css";
+@import "./layout/layout.css";
+@import "./section/section.css";
+@import "./pageheader/pageheader.css";
+@import "./sidebar/sidebar.css";
+@import "./shell/shell.css";
 
 @layer orrery.kit {
   /* Kit-local properties. Only the Iris springs are dialed tokens today, so the kit's own

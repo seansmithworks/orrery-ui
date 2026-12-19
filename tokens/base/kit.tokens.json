@@ -30,6 +30,66 @@
       "$type": "dimension",
       "$value": "{radius.radius-round}",
       "$description": "The corner of Chip, set apart from radius-round so a brand can square its chips and keep round radios and switches. A step of the radius scale."
+    },
+    "layout-max-width": {
+      "$type": "dimension",
+      "$value": { "value": 1024, "unit": "px" },
+      "$description": "Page: the widest the content column grows. Grid character, with layout-lead: a wide cap with small gutters reads full-bleed, a narrower cap with large gutters an inset column. A spacing token or a px length."
+    },
+    "layout-gutter": {
+      "$type": "dimension",
+      "$value": "{spacing.space-40}",
+      "$description": "Page: the least space between the content column and the window edge, and the inline padding of AppShell's header row. Density. A step of the space scale."
+    },
+    "layout-lead": {
+      "$type": "number",
+      "$value": 0.5,
+      "$description": "Page: the share of the free width that sits before the content column, from 0 to 1. 0.5 centers it (inset column, even grid, full bleed); 0 anchors it to the start and leaves the open space after it (asymmetric)."
+    },
+    "layout-split": {
+      "$type": "number",
+      "$value": 2,
+      "$description": "Split: how many times wider the main pane is than the side pane. 1 is an even grid of two peers; 2 or more is a lead pane with a rail."
+    },
+    "layout-gap": {
+      "$type": "dimension",
+      "$value": "{spacing.space-16}",
+      "$description": "Stack's default gap and the gap inside Split, PageHeader and Section. Density. A step of the space scale."
+    },
+    "layout-section-gap": {
+      "$type": "dimension",
+      "$value": "{spacing.space-48}",
+      "$description": "The space between Sections in a Page. Density. A step of the space scale."
+    },
+    "layout-rule": {
+      "$type": "dimension",
+      "$value": { "value": 0, "unit": "px" },
+      "$description": "Surface: the width of the rule drawn between regions (sidebar, header, aside) and between Sections. 0px for flat and layered surfaces; the line width for ruled ones. A border token or 0px."
+    },
+    "layout-step": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "Surface: how far the sidebar and aside step off the page toward layer-1, from 0 (flat: one ground) to 1 (layered: panes on the first layer)."
+    },
+    "sidebar-width": {
+      "$type": "dimension",
+      "$value": { "value": 256, "unit": "px" },
+      "$description": "AppShell: the sidebar's width on a wide screen. A spacing token or a px length."
+    },
+    "nav-active-fill": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "NavList: the current item's fill, 1 for the selected fill under the on-selected mark, 0 for none. Set 0 or 1."
+    },
+    "nav-active-weight": {
+      "$type": "fontWeight",
+      "$value": 500,
+      "$description": "NavList: the weight of the current item's label. Other items keep the label weight."
+    },
+    "nav-active-underline": {
+      "$type": "dimension",
+      "$value": { "value": 0, "unit": "px" },
+      "$description": "NavList: the thickness of the line under the current item's label, 0px for none. A border token or 0px. Never a bar on the item's edge."
     }
   }
 }

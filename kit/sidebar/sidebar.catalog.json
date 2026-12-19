@@ -1,0 +1,169 @@
+{
+  "example": "Sidebar.example.tsx",
+  "components": {
+    "Sidebar": {
+      "description": "An app's left column: a header, the navigation that scrolls on its own, and a footer pinned to the bottom.",
+      "passthrough": "react#ComponentProps<\"div\">",
+      "slots": ["default", "header", "footer"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "x-type": "node",
+            "description": "The top: the product or workspace name."
+          },
+          "children": {
+            "x-type": "node",
+            "description": "The navigation: one NavList.Root."
+          },
+          "footer": {
+            "x-type": "node",
+            "description": "The bottom, below a hairline: the account, a help link."
+          }
+        },
+        "required": ["children"]
+      },
+      "useWhen": [
+        "The sidebar slot of AppShell, which also reuses it in the narrow screen's drawer."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A phone layout's three to five top-level pages.",
+          "instead": "TabBar"
+        }
+      ],
+      "a11y": [
+        "Sidebar adds no landmark; the NavList inside it is the nav."
+      ]
+    },
+    "NavList": {
+      "description": "Side navigation: sentence-case sections of links with icon, label and count, nested groups, the open page current.",
+      "parts": {
+        "Root": {
+          "description": "The nav landmark; holds Sections, or Items and Groups directly.",
+          "passthrough": "react#ComponentProps<\"nav\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "description": "Names the landmark (Main), as a page can hold more than one nav. Or use aria-labelledby."
+              },
+              "aria-labelledby": {
+                "type": "string",
+                "description": "The id of a visible heading that names the landmark, in place of aria-label."
+              }
+            },
+            "required": [],
+            "anyOf": [
+              { "required": ["aria-label"] },
+              { "required": ["aria-labelledby"] }
+            ]
+          }
+        },
+        "Section": {
+          "description": "A block of links under a plain sentence-case heading that names the list.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": ["default", "title"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "x-type": "node",
+                "description": "The heading in sentence case: Workspace, Reports. Never caps, never a category label."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "The section's Items and Groups."
+              }
+            },
+            "required": ["children"]
+          }
+        },
+        "Item": {
+          "description": "One destination: a link row with an optional icon and count; the current one takes the brand's current look.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"a\">",
+          "slots": ["default", "icon", "count"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "description": "The page the link opens."
+              },
+              "current": {
+                "type": "boolean",
+                "default": false,
+                "description": "This link's page is showing: sets aria-current=\"page\" and the brand's current look. Mark exactly one."
+              },
+              "icon": {
+                "x-type": "node",
+                "description": "A glyph of about 16px before the label, in currentColor. Decoration: the label names the link."
+              },
+              "count": {
+                "x-type": "node",
+                "description": "A number after the label, such as unread items, in tabular figures."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "The label: a word or two in sentence case. It never wraps."
+              }
+            },
+            "required": ["href", "children"]
+          }
+        },
+        "Group": {
+          "description": "A nested group: a button that opens and closes a list of Items indented under it.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"li\">",
+          "slots": ["default", "label", "icon"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "x-type": "node",
+                "description": "The group's label, on its toggle button."
+              },
+              "icon": {
+                "x-type": "node",
+                "description": "A glyph of about 16px before the label, in currentColor."
+              },
+              "defaultOpen": {
+                "type": "boolean",
+                "description": "Whether it starts open. Unset, it opens when one of its Items is current."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "The nested Items."
+              }
+            },
+            "required": ["label", "children"]
+          }
+        }
+      },
+      "requiredParts": ["Root", "Item"],
+      "useWhen": [
+        "A desktop app's navigation in a Sidebar: up to a few dozen pages, in sections.",
+        "Pages that nest one level, such as Reports with Weekly and Monthly: use a Group."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Switching views inside one page.",
+          "instead": "Tabs"
+        },
+        {
+          "text": "A phone layout's bottom navigation.",
+          "instead": "TabBar"
+        }
+      ],
+      "a11y": [
+        "Name the Root with aria-label (Main) or aria-labelledby.",
+        "Mark exactly one Item current, the page that is showing.",
+        "Every row is at least 44px tall; never squeeze rows with your own CSS."
+      ]
+    }
+  }
+}
