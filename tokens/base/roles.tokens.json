@@ -2,7 +2,7 @@
   "$description": "Orrery roles: the names every brand fills. Color values come from the brand and its modes.",
   "color": {
     "$type": "color",
-    "$description": "Monochrome by design: no hue anywhere. A white page, two flat gray layers, one hairline. Accent equals text.",
+    "$description": "Monochrome by design: no hue anywhere except the status roles (`positive`, `negative`, `caution`), the one hue exception. A white page, two flat gray layers, one hairline. Accent equals text.",
     "page": {
       "$description": "Page background: the white ground every layer sits on. Also the ink on `text` fills (selected segment, solid chip) and on dark ramp steps; `on-accent` covers the primary button only."
     },
@@ -41,6 +41,24 @@
     },
     "on-selected": {
       "$description": "Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery."
+    },
+    "positive": {
+      "$description": "Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role."
+    },
+    "on-positive": {
+      "$description": "Text and marks on a `positive` fill."
+    },
+    "negative": {
+      "$description": "Status, bad outcome: failed, error, down, destructive, a financial loss. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-negative`. Always beside a word or a sign; the color never carries the status alone. Losses use this role; there is no separate loss role."
+    },
+    "on-negative": {
+      "$description": "Text and marks on a `negative` fill."
+    },
+    "caution": {
+      "$description": "Status, needs attention but not failed: warning, degraded, at risk, expiring. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-caution`. Always beside a word or a sign; the color never carries the status alone."
+    },
+    "on-caution": {
+      "$description": "Text and marks on a `caution` fill."
     },
     "floating": {
       "$description": "Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery."

@@ -32,6 +32,18 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let selected: Color
         /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
         public let onSelected: Color
+        /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
+        public let positive: Color
+        /// Text and marks on a `positive` fill.
+        public let onPositive: Color
+        /// Status, bad outcome: failed, error, down, destructive, a financial loss. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-negative`. Always beside a word or a sign; the color never carries the status alone. Losses use this role; there is no separate loss role.
+        public let negative: Color
+        /// Text and marks on a `negative` fill.
+        public let onNegative: Color
+        /// Status, needs attention but not failed: warning, degraded, at risk, expiring. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill its text is `on-caution`. Always beside a word or a sign; the color never carries the status alone.
+        public let caution: Color
+        /// Text and marks on a `caution` fill.
+        public let onCaution: Color
         /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
         public let floating: Color
         /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
@@ -127,6 +139,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            positive: Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            negative: Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            caution: Color(orreryLight: .init(0x875a00), dark: .init(0xd29922)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             floating: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             fieldBorder: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             scale1: Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e)),
@@ -174,6 +192,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x161a20)),
             selected: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
+            positive: Color(orreryLight: .init(0x0a7356), dark: .init(0x34d399)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
+            negative: Color(orreryLight: .init(0xc22727), dark: .init(0xff6b6b)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
+            caution: Color(orreryLight: .init(0x935800), dark: .init(0xfbbf24)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             floating: Color(orreryLight: .init(0xdde2ea), dark: .init(0x1e232c)),
             fieldBorder: Color(orreryLight: .init(0x4d5563), dark: .init(0x8b94a4)),
             scale1: Color(orreryLight: .init(0xe8ebef), dark: .init(0x1a1e25)),
@@ -221,6 +245,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xf4f0ff), dark: .init(0x1d1846)),
             selected: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
+            positive: Color(orreryLight: .init(0x137a3e), dark: .init(0x4ade80)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
+            negative: Color(orreryLight: .init(0xc4213b), dark: .init(0xff7a8a)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
+            caution: Color(orreryLight: .init(0x935800), dark: .init(0xf5b84a)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
             floating: Color(orreryLight: .init(0xebe5ff), dark: .init(0x2a2160)),
             fieldBorder: Color(orreryLight: .init(0x544d78), dark: .init(0xb3abde)),
             scale1: Color(orreryLight: .init(0xefeaff), dark: .init(0x221c4f)),
@@ -268,6 +298,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1713)),
             selected: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
+            positive: Color(orreryLight: .init(0x3a7408), dark: .init(0xa3e05a)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
+            negative: Color(orreryLight: .init(0xc0262d), dark: .init(0xff7b72)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
+            caution: Color(orreryLight: .init(0x8f5600), dark: .init(0xf2c14e)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
             floating: Color(orreryLight: .init(0xe2efe8), dark: .init(0x10261d)),
             fieldBorder: Color(orreryLight: .init(0x475752), dark: .init(0x8fa49b)),
             scale1: Color(orreryLight: .init(0xe6ebe9), dark: .init(0x172520)),
@@ -315,6 +351,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
             selected: Color(orreryLight: .init(0xe6005c), dark: .init(0xff3d7f)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
+            positive: Color(orreryLight: .init(0x006b2e), dark: .init(0x3dff7a)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
+            negative: Color(orreryLight: .init(0xb30000), dark: .init(0xff4b2b)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
+            caution: Color(orreryLight: .init(0x7a4a00), dark: .init(0xff9f1a)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
             floating: Color(orreryLight: .init(0xc8ff00), dark: .init(0x2a0016)),
             fieldBorder: Color(orreryLight: .init(0x000000), dark: .init(0xffe600)),
             scale1: Color(orreryLight: .init(0xffffff), dark: .init(0x1a1a1a)),
@@ -362,6 +404,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             selected: Color(orreryLight: .init(0xeef1f7), dark: .init(0xeef1f7)),
             onSelected: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            positive: Color(orreryLight: .init(0x7ee787), dark: .init(0x7ee787)),
+            onPositive: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            negative: Color(orreryLight: .init(0xff7b72), dark: .init(0xff7b72)),
+            onNegative: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            caution: Color(orreryLight: .init(0xf2cc60), dark: .init(0xf2cc60)),
+            onCaution: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             floating: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             fieldBorder: Color(orreryLight: .init(0xeef1f7, 0.62), dark: .init(0xeef1f7, 0.62)),
             scale1: Color(orreryLight: .init(0x2c2c2e), dark: .init(0x2c2c2e)),
@@ -409,6 +457,12 @@ public extension OrreryTheme {
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            positive: Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            negative: Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            caution: Color(orreryLight: .init(0x875a00), dark: .init(0xd29922)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             floating: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             fieldBorder: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             scale1: Color(orreryLight: .init(0xe5e5ea), dark: .init(0x2c2c2e)),
