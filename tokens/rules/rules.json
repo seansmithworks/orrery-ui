@@ -296,6 +296,32 @@
     }
   },
   {
+    "id": "anti-default-tokens",
+    "layer": "rule",
+    "statement": "No brand folder marked generated ($extensions.com.orrery.generated: true) uses a display face from tokens/checks/defaults.json or a light page inside its warm-paper band, nor two or more of its default tells including an overused UI or mono face, unless it waives that tell with a stated reason.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.defaults",
+      "test": "[anti-default-tokens] defaults: anti-default: a default display face fails the build, naming brand, tell, slot and family and how to escape, and writes nothing"
+    }
+  },
+  {
+    "id": "brand-round-distinct",
+    "layer": "rule",
+    "statement": "No two brands named together in one npm run brand:round match on display type class, ground band and accent hue sector, as tokens/checks/classes.json declares them.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "test",
+      "ref": "tokens/round.mjs",
+      "test": "[brand-round-distinct] roundGate: round: two brands that match on display type class, ground band and accent sector fail, naming both; one differing axis passes"
+    }
+  },
+  {
     "id": "generated-matches-source",
     "layer": "rule",
     "statement": "Every file in tokens/generated/ equals a fresh build of the token source.",

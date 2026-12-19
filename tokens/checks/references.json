@@ -1,0 +1,1771 @@
+{
+  "$description": "The seed pools for npm run brand:seed (tokens/seed.mjs). The seed reads the product line, finds its domain by keyword, and draws a non-software reference tagged for that domain (with a small chance of one from outside it, for surprise). Every other field comes from that reference's tags; randomness only breaks ties. Type ids are classes in classes.json, hue ids are its sectors. Every pool is checked against defaults.json when the seed runs, so a card can never point at a default. No ruler: ruler readouts were a Claude tell in round 1, so they are neither a signature nor a data display.",
+  "grounds": {
+    "cool-light": {
+      "label": "cool light",
+      "page": "light page in OKLCH L 0.95 to 0.99, C 0.005 to 0.03, h 200 to 260",
+      "oklch": {
+        "l": {
+          "min": 0.95,
+          "max": 0.99
+        },
+        "c": {
+          "min": 0.005,
+          "max": 0.03
+        },
+        "h": {
+          "min": 200,
+          "max": 260
+        }
+      }
+    },
+    "neutral-white": {
+      "label": "neutral white",
+      "page": "light page in OKLCH L 0.97 to 1, C under 0.004",
+      "oklch": {
+        "l": {
+          "min": 0.97,
+          "max": 1
+        },
+        "c": {
+          "min": 0,
+          "max": 0.004
+        },
+        "h": {
+          "min": 0,
+          "max": 360
+        }
+      }
+    },
+    "mid-tone": {
+      "label": "mid-tone",
+      "page": "light page in OKLCH L 0.78 to 0.88: a grey or tinted mid ground, text drawn dark on it",
+      "oklch": {
+        "l": {
+          "min": 0.78,
+          "max": 0.88
+        },
+        "c": {
+          "min": 0,
+          "max": 0.04
+        },
+        "h": {
+          "min": 0,
+          "max": 360
+        }
+      }
+    },
+    "tinted-strong": {
+      "label": "tinted strong",
+      "page": "light page in OKLCH L 0.88 to 0.95, C 0.06 to 0.12: the ground itself carries the colour",
+      "oklch": {
+        "l": {
+          "min": 0.88,
+          "max": 0.95
+        },
+        "c": {
+          "min": 0.06,
+          "max": 0.12
+        },
+        "h": {
+          "min": 0,
+          "max": 360
+        }
+      }
+    },
+    "dark-first": {
+      "label": "dark first",
+      "page": "dark is the first mode (page L 0.12 to 0.25); light mode page neutral, C under 0.004",
+      "oklch": {
+        "l": {
+          "min": 0.12,
+          "max": 0.25
+        },
+        "c": {
+          "min": 0,
+          "max": 0.03
+        },
+        "h": {
+          "min": 0,
+          "max": 360
+        }
+      }
+    }
+  },
+  "corners": {
+    "square": "square: radius 0 to 2px everywhere",
+    "tight": "tight: radius 3 to 4px, panels and controls alike",
+    "soft": "soft: radius 8 to 12px panels, 6 to 8px controls",
+    "pill-controls": "pill controls on square panels",
+    "notched": "square panels with one cut or notched corner"
+  },
+  "density": {
+    "compact": "compact: 8 to 12px card inset, tight rows",
+    "regular": "regular: 16px card inset",
+    "airy": "airy: 24px and up card inset, few items per screen"
+  },
+  "structure": {
+    "single-column": "single column, one measure wide",
+    "split": "split: two panes side by side",
+    "rail-plus-canvas": "rail plus canvas: a fixed side rail and one large working area",
+    "stacked-bands": "stacked full-width bands, each one job",
+    "full-bleed-hero": "full-bleed hero that owns the first screen",
+    "frame-grid": "a grid of equal frames"
+  },
+  "data": {
+    "ring": "a ring or dial",
+    "sentence": "a sentence: the number written into prose",
+    "table": "a dense table",
+    "chart": "a chart that owns its panel",
+    "big-number": "one big number per screen",
+    "tally": "a tally: one mark or dot per unit",
+    "diagram": "values placed on a diagram of the thing itself",
+    "stack": "stacked blocks, one block per part"
+  },
+  "body": [
+    "Source Sans 3",
+    "Atkinson Hyperlegible",
+    "Libre Franklin",
+    "Red Hat Text",
+    "Albert Sans",
+    "Karla",
+    "Fira Sans",
+    "Overpass",
+    "Mulish",
+    "Nunito Sans",
+    "Chivo",
+    "Asap"
+  ],
+  "mono": [
+    "Azeret Mono",
+    "Red Hat Mono",
+    "Overpass Mono",
+    "Courier Prime",
+    "Spline Sans Mono",
+    "Ubuntu Mono",
+    "Anonymous Pro",
+    "Cousine"
+  ],
+  "references": [
+    {
+      "id": "transit-map",
+      "name": "a transit map",
+      "borrow": "colour-coded lines, round stop markers, one disciplined sans",
+      "domains": [
+        "travel",
+        "code"
+      ],
+      "type": [
+        "grotesque",
+        "rounded",
+        "condensed"
+      ],
+      "ground": [
+        "neutral-white",
+        "cool-light"
+      ],
+      "hue": [
+        "red",
+        "green",
+        "blue",
+        "orange"
+      ],
+      "corners": [
+        "pill-controls",
+        "soft"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "rail-plus-canvas",
+        "single-column"
+      ],
+      "signature": [
+        "a route strip: the steps as stops on a coloured line",
+        "an interchange marker where two flows meet",
+        "a line badge: a coloured roundel with a short code"
+      ],
+      "data": [
+        "diagram",
+        "sentence"
+      ]
+    },
+    {
+      "id": "lab-notebook",
+      "name": "a lab notebook",
+      "borrow": "a ruled grid, a dated margin, entries written in sequence",
+      "domains": [
+        "code",
+        "learning",
+        "health"
+      ],
+      "type": [
+        "mono-led",
+        "transitional-serif"
+      ],
+      "ground": [
+        "cool-light",
+        "neutral-white"
+      ],
+      "hue": [
+        "blue",
+        "red"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "a ruled entry with a dated margin column",
+        "a taped-in specimen: a framed insert with a handwritten caption",
+        "a crossed-out line kept visible beside its correction"
+      ],
+      "data": [
+        "table",
+        "sentence"
+      ]
+    },
+    {
+      "id": "ticket-stub",
+      "name": "a ticket stub",
+      "borrow": "a perforated edge, a big serial number, one bold ink on coloured stock",
+      "domains": [
+        "commerce",
+        "media",
+        "travel"
+      ],
+      "type": [
+        "condensed",
+        "stencil",
+        "slab"
+      ],
+      "ground": [
+        "tinted-strong",
+        "mid-tone"
+      ],
+      "hue": [
+        "orange",
+        "magenta",
+        "teal"
+      ],
+      "corners": [
+        "notched",
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "stacked-bands"
+      ],
+      "signature": [
+        "a stub card with a perforated tear line",
+        "an admit-one block with a serial number",
+        "a torn-off counterfoil that stays when the item is used"
+      ],
+      "data": [
+        "big-number",
+        "table"
+      ]
+    },
+    {
+      "id": "weather-chart",
+      "name": "a synoptic weather chart",
+      "borrow": "isobar contours, front symbols, pressure readings set small along lines",
+      "domains": [
+        "finance",
+        "health",
+        "travel"
+      ],
+      "type": [
+        "grotesque",
+        "wide"
+      ],
+      "ground": [
+        "cool-light",
+        "neutral-white"
+      ],
+      "hue": [
+        "blue",
+        "red",
+        "violet"
+      ],
+      "corners": [
+        "tight"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "split"
+      ],
+      "signature": [
+        "a contour band that wraps the main figure",
+        "a front line: a border drawn with repeating triangles or half-circles",
+        "a station plot: one compact glyph that packs several readings"
+      ],
+      "data": [
+        "chart",
+        "diagram"
+      ]
+    },
+    {
+      "id": "field-guide",
+      "name": "a field guide",
+      "borrow": "a specimen plate beside its text, numbered callouts, a range map",
+      "domains": [
+        "health",
+        "learning",
+        "media"
+      ],
+      "type": [
+        "transitional-serif",
+        "slab"
+      ],
+      "ground": [
+        "mid-tone",
+        "tinted-strong"
+      ],
+      "hue": [
+        "green",
+        "lime",
+        "orange"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "split"
+      ],
+      "signature": [
+        "a specimen plate with numbered callouts",
+        "a range map thumbnail beside each entry",
+        "a similar-species box: two items compared side by side"
+      ],
+      "data": [
+        "sentence",
+        "table"
+      ]
+    },
+    {
+      "id": "nautical-chart",
+      "name": "a nautical chart",
+      "borrow": "depth soundings, a compass rose, chart magenta on pale blue water",
+      "domains": [
+        "finance",
+        "travel"
+      ],
+      "type": [
+        "condensed",
+        "transitional-serif"
+      ],
+      "ground": [
+        "cool-light",
+        "tinted-strong"
+      ],
+      "hue": [
+        "magenta",
+        "blue",
+        "teal"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a sounding grid: small numbers placed where they were measured",
+        "a compass rose that doubles as the primary control",
+        "a light characteristic label: a terse coded caption on every marker"
+      ],
+      "data": [
+        "diagram",
+        "chart"
+      ]
+    },
+    {
+      "id": "freight-manifest",
+      "name": "a freight manifest",
+      "borrow": "ruled columns, stamped codes, a barcode block",
+      "domains": [
+        "code",
+        "commerce"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "neutral-white",
+        "tinted-strong"
+      ],
+      "hue": [
+        "orange",
+        "yellow"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "stacked-bands"
+      ],
+      "signature": [
+        "a stamped code block with a barcode strip",
+        "a rubber stamp that marks state (received, held, cleared)",
+        "a hazard diamond for the one thing that needs care"
+      ],
+      "data": [
+        "table",
+        "big-number"
+      ]
+    },
+    {
+      "id": "scoreboard",
+      "name": "a stadium scoreboard",
+      "borrow": "segmented digits, lit cells on black, a home and away split",
+      "domains": [
+        "health",
+        "finance",
+        "media"
+      ],
+      "type": [
+        "condensed",
+        "wide",
+        "mono-led"
+      ],
+      "ground": [
+        "dark-first"
+      ],
+      "hue": [
+        "yellow",
+        "orange",
+        "red"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "split",
+        "stacked-bands"
+      ],
+      "signature": [
+        "a segmented score tile",
+        "a period indicator: lit pips for where in the session you are",
+        "a home and away split bar"
+      ],
+      "data": [
+        "big-number",
+        "table"
+      ]
+    },
+    {
+      "id": "seed-packet",
+      "name": "a seed packet",
+      "borrow": "a printed illustration panel, a planting calendar, a stamped variety name",
+      "domains": [
+        "health",
+        "commerce"
+      ],
+      "type": [
+        "rounded",
+        "slab"
+      ],
+      "ground": [
+        "tinted-strong",
+        "mid-tone"
+      ],
+      "hue": [
+        "green",
+        "lime",
+        "magenta"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "single-column"
+      ],
+      "signature": [
+        "a planting-calendar strip of months",
+        "a variety stamp: a name in a printed oval",
+        "a sow-by panel with three icon steps"
+      ],
+      "data": [
+        "sentence",
+        "tally"
+      ]
+    },
+    {
+      "id": "departure-board",
+      "name": "a split-flap departure board",
+      "borrow": "flap rows, amber or white on black, fixed-width columns",
+      "domains": [
+        "code",
+        "travel"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "dark-first"
+      ],
+      "hue": [
+        "yellow",
+        "orange"
+      ],
+      "corners": [
+        "tight"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "stacked-bands",
+        "single-column"
+      ],
+      "signature": [
+        "a flap row that changes one cell at a time",
+        "a status cell that flips from on time to boarding",
+        "a gate column set apart in the accent"
+      ],
+      "data": [
+        "table",
+        "big-number"
+      ]
+    },
+    {
+      "id": "survey-map",
+      "name": "a topographic survey map",
+      "borrow": "contour lines, spot heights, a grid with lettered edges",
+      "domains": [
+        "travel",
+        "finance"
+      ],
+      "type": [
+        "wide",
+        "grotesque"
+      ],
+      "ground": [
+        "mid-tone",
+        "cool-light"
+      ],
+      "hue": [
+        "orange",
+        "green",
+        "blue"
+      ],
+      "corners": [
+        "tight"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a lettered grid edge around the main panel",
+        "a spot height: a dot and a small number",
+        "a legend panel that names every mark on screen"
+      ],
+      "data": [
+        "chart",
+        "diagram"
+      ]
+    },
+    {
+      "id": "pharmacy-label",
+      "name": "a pharmacy label",
+      "borrow": "a dose in bold, warnings in a coloured band, a strict reading order",
+      "domains": [
+        "health"
+      ],
+      "type": [
+        "humanist",
+        "rounded"
+      ],
+      "ground": [
+        "neutral-white",
+        "cool-light"
+      ],
+      "hue": [
+        "blue",
+        "green",
+        "red"
+      ],
+      "corners": [
+        "pill-controls"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "a dose label: one instruction, one warning band",
+        "an auxiliary sticker: a small coloured warning set at an angle",
+        "a refill count shown as remaining boxes"
+      ],
+      "data": [
+        "sentence",
+        "tally"
+      ]
+    },
+    {
+      "id": "trading-card",
+      "name": "a sports trading card",
+      "borrow": "a full-colour frame, a stat strip on the back, a team colour per card",
+      "domains": [
+        "media",
+        "finance"
+      ],
+      "type": [
+        "condensed",
+        "wide"
+      ],
+      "ground": [
+        "tinted-strong"
+      ],
+      "hue": [
+        "magenta",
+        "blue",
+        "red",
+        "teal"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "split",
+        "frame-grid"
+      ],
+      "signature": [
+        "a framed card with a stat strip",
+        "a rarity foil corner",
+        "a card back: the same item flipped to its numbers"
+      ],
+      "data": [
+        "big-number",
+        "ring"
+      ]
+    },
+    {
+      "id": "railway-timetable",
+      "name": "a printed railway timetable",
+      "borrow": "a time column with bold hours, footnote symbols, hairline rules",
+      "domains": [
+        "code",
+        "travel"
+      ],
+      "type": [
+        "condensed",
+        "transitional-serif"
+      ],
+      "ground": [
+        "neutral-white"
+      ],
+      "hue": [
+        "red",
+        "blue"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "split",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a time column: bold hours, light minutes",
+        "footnote symbols that carry the exceptions",
+        "a connection bracket joining two rows"
+      ],
+      "data": [
+        "table",
+        "sentence"
+      ]
+    },
+    {
+      "id": "contact-sheet",
+      "name": "a darkroom contact sheet",
+      "borrow": "frames in rows, edge-print numbers, a red safelight",
+      "domains": [
+        "media",
+        "code"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "dark-first"
+      ],
+      "hue": [
+        "red",
+        "orange"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "frame-grid"
+      ],
+      "signature": [
+        "a frame with edge-print numbers",
+        "a grease-pencil circle around the chosen item",
+        "a loupe: a magnified inset of one frame"
+      ],
+      "data": [
+        "table",
+        "tally"
+      ]
+    },
+    {
+      "id": "race-bib",
+      "name": "a marathon race bib",
+      "borrow": "one huge number, pin corners, a sponsor band",
+      "domains": [
+        "health",
+        "media"
+      ],
+      "type": [
+        "wide",
+        "condensed",
+        "rounded"
+      ],
+      "ground": [
+        "neutral-white",
+        "tinted-strong"
+      ],
+      "hue": [
+        "orange",
+        "cyan",
+        "lime"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "stacked-bands"
+      ],
+      "signature": [
+        "a bib card: one huge number with pin corners",
+        "a corral letter badge",
+        "a tear-off timing strip along the bottom"
+      ],
+      "data": [
+        "big-number",
+        "ring"
+      ]
+    },
+    {
+      "id": "tide-table",
+      "name": "a printed tide table",
+      "borrow": "high and low times in pairs, moon phase symbols, a narrow almanac column",
+      "domains": [
+        "health",
+        "travel",
+        "finance"
+      ],
+      "type": [
+        "transitional-serif",
+        "condensed"
+      ],
+      "ground": [
+        "cool-light",
+        "mid-tone"
+      ],
+      "hue": [
+        "blue",
+        "teal",
+        "cyan"
+      ],
+      "corners": [
+        "tight"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column",
+        "split"
+      ],
+      "signature": [
+        "a high and low pair set as one unit",
+        "a moon phase glyph column",
+        "a slack-water band between two states"
+      ],
+      "data": [
+        "table",
+        "chart"
+      ]
+    },
+    {
+      "id": "herbarium-sheet",
+      "name": "a herbarium sheet",
+      "borrow": "one pressed specimen on a large sheet, a typed label block, linen tape",
+      "domains": [
+        "health",
+        "learning"
+      ],
+      "type": [
+        "transitional-serif",
+        "humanist"
+      ],
+      "ground": [
+        "mid-tone",
+        "neutral-white"
+      ],
+      "hue": [
+        "green",
+        "lime",
+        "vermilion"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "single-column",
+        "split"
+      ],
+      "signature": [
+        "a typed label block in the lower corner",
+        "a tape strip that pins an item to its sheet",
+        "a determination slip: a small note added later, dated"
+      ],
+      "data": [
+        "sentence",
+        "diagram"
+      ]
+    },
+    {
+      "id": "hospital-wayfinding",
+      "name": "hospital wayfinding signage",
+      "borrow": "colour-coded zones, big arrows, one sign per decision",
+      "domains": [
+        "health",
+        "travel"
+      ],
+      "type": [
+        "humanist",
+        "grotesque"
+      ],
+      "ground": [
+        "neutral-white",
+        "tinted-strong"
+      ],
+      "hue": [
+        "blue",
+        "green",
+        "yellow"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "stacked-bands",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a zone band: a full-width colour bar with a letter",
+        "a directional tile with an arrow and one destination",
+        "a you-are-here marker"
+      ],
+      "data": [
+        "big-number",
+        "sentence"
+      ]
+    },
+    {
+      "id": "recipe-card",
+      "name": "a handwritten recipe card",
+      "borrow": "a ruled index card, quantities in the margin, a stained corner",
+      "domains": [
+        "health",
+        "commerce",
+        "learning"
+      ],
+      "type": [
+        "slab",
+        "rounded"
+      ],
+      "ground": [
+        "tinted-strong",
+        "neutral-white"
+      ],
+      "hue": [
+        "vermilion",
+        "green",
+        "red"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "an ingredient margin: quantities in a left column",
+        "a method step with a large hand-set numeral",
+        "a serves-and-time header strip"
+      ],
+      "data": [
+        "sentence",
+        "stack"
+      ]
+    },
+    {
+      "id": "telegram-form",
+      "name": "a telegram form",
+      "borrow": "boxed fields, capitals in a typewriter face, a counted word charge",
+      "domains": [
+        "chat"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "tinted-strong",
+        "mid-tone"
+      ],
+      "hue": [
+        "yellow",
+        "orange",
+        "blue"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "a boxed message field with a word count in the corner",
+        "a routing header: from, to, time, set as a strip",
+        "a STOP separator between thoughts"
+      ],
+      "data": [
+        "tally",
+        "sentence"
+      ]
+    },
+    {
+      "id": "comic-strip",
+      "name": "a newspaper comic strip",
+      "borrow": "panels in a row, speech balloons, a hand-lettered rhythm",
+      "domains": [
+        "chat",
+        "media",
+        "learning"
+      ],
+      "type": [
+        "rounded",
+        "condensed"
+      ],
+      "ground": [
+        "neutral-white",
+        "tinted-strong"
+      ],
+      "hue": [
+        "red",
+        "yellow",
+        "blue"
+      ],
+      "corners": [
+        "soft",
+        "square"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "frame-grid",
+        "stacked-bands"
+      ],
+      "signature": [
+        "a speech balloon with a tail toward its speaker",
+        "a panel gutter that paces each turn",
+        "a caption box for the narrator's voice"
+      ],
+      "data": [
+        "sentence",
+        "big-number"
+      ]
+    },
+    {
+      "id": "switchboard",
+      "name": "a telephone switchboard",
+      "borrow": "rows of jacks, patch cords, lamp indicators beside each line",
+      "domains": [
+        "chat",
+        "code"
+      ],
+      "type": [
+        "condensed",
+        "mono-led"
+      ],
+      "ground": [
+        "dark-first",
+        "mid-tone"
+      ],
+      "hue": [
+        "orange",
+        "red",
+        "yellow"
+      ],
+      "corners": [
+        "pill-controls"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "rail-plus-canvas",
+        "frame-grid"
+      ],
+      "signature": [
+        "a jack row: each conversation a socket with a lamp",
+        "a patch cord drawn between two connected items",
+        "a ringing lamp that pulses once for a new turn"
+      ],
+      "data": [
+        "tally",
+        "diagram"
+      ]
+    },
+    {
+      "id": "qsl-card",
+      "name": "a ham radio QSL card",
+      "borrow": "a call sign set huge, a confirmation grid, a postcard back",
+      "domains": [
+        "chat",
+        "media"
+      ],
+      "type": [
+        "wide",
+        "stencil",
+        "slab"
+      ],
+      "ground": [
+        "tinted-strong",
+        "cool-light"
+      ],
+      "hue": [
+        "violet",
+        "red",
+        "teal"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "split"
+      ],
+      "signature": [
+        "a call sign wordmark per participant",
+        "a contact grid: date, time, signal, set as a ruled block",
+        "a postcard back: message left, address right"
+      ],
+      "data": [
+        "table",
+        "sentence"
+      ]
+    },
+    {
+      "id": "court-transcript",
+      "name": "a court stenography transcript",
+      "borrow": "numbered lines, speaker names in capitals, a page and line index",
+      "domains": [
+        "chat",
+        "learning"
+      ],
+      "type": [
+        "mono-led",
+        "transitional-serif"
+      ],
+      "ground": [
+        "neutral-white",
+        "cool-light"
+      ],
+      "hue": [
+        "blue",
+        "indigo"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "numbered lines down the margin",
+        "a speaker cue in capitals before each turn",
+        "a page and line citation chip"
+      ],
+      "data": [
+        "sentence",
+        "table"
+      ]
+    },
+    {
+      "id": "banknote",
+      "name": "an engraved banknote",
+      "borrow": "guilloche patterns, a portrait oval, microprint borders, one tint per value",
+      "domains": [
+        "finance"
+      ],
+      "type": [
+        "transitional-serif",
+        "wide"
+      ],
+      "ground": [
+        "tinted-strong",
+        "mid-tone"
+      ],
+      "hue": [
+        "green",
+        "violet",
+        "teal"
+      ],
+      "corners": [
+        "notched"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "split",
+        "full-bleed-hero"
+      ],
+      "signature": [
+        "a guilloche rosette behind the main value",
+        "a microprint border that reads as a line",
+        "a denomination numeral in every corner"
+      ],
+      "data": [
+        "big-number",
+        "ring"
+      ]
+    },
+    {
+      "id": "auction-catalogue",
+      "name": "an auction catalogue",
+      "borrow": "lot numbers, an estimate range, a provenance paragraph",
+      "domains": [
+        "finance",
+        "commerce"
+      ],
+      "type": [
+        "transitional-serif",
+        "condensed"
+      ],
+      "ground": [
+        "neutral-white",
+        "mid-tone"
+      ],
+      "hue": [
+        "vermilion",
+        "indigo"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "split",
+        "single-column"
+      ],
+      "signature": [
+        "a lot number set large beside each item",
+        "an estimate range: low and high on one line",
+        "a provenance note in small capitals"
+      ],
+      "data": [
+        "sentence",
+        "table"
+      ]
+    },
+    {
+      "id": "ships-logbook",
+      "name": "a ship's logbook",
+      "borrow": "hourly rows, wind and course columns, a watch officer's initials",
+      "domains": [
+        "finance",
+        "code",
+        "health"
+      ],
+      "type": [
+        "condensed",
+        "mono-led"
+      ],
+      "ground": [
+        "mid-tone",
+        "cool-light"
+      ],
+      "hue": [
+        "blue",
+        "red"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a watch block: every four hours ruled off",
+        "an initials cell that signs each entry",
+        "a remarks column that widens when it matters"
+      ],
+      "data": [
+        "table",
+        "sentence"
+      ]
+    },
+    {
+      "id": "circuit-silkscreen",
+      "name": "a circuit board silkscreen",
+      "borrow": "white component labels on green, reference designators, traces at 45 degrees",
+      "domains": [
+        "code"
+      ],
+      "type": [
+        "mono-led",
+        "geometric"
+      ],
+      "ground": [
+        "dark-first",
+        "tinted-strong"
+      ],
+      "hue": [
+        "green",
+        "yellow",
+        "teal"
+      ],
+      "corners": [
+        "notched",
+        "tight"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "rail-plus-canvas",
+        "frame-grid"
+      ],
+      "signature": [
+        "a reference designator (R12, U3) on every item",
+        "a trace: connectors drawn only at 45 and 90 degrees",
+        "a test point: a ringed dot you can press"
+      ],
+      "data": [
+        "diagram",
+        "table"
+      ]
+    },
+    {
+      "id": "blueprint",
+      "name": "an architectural blueprint",
+      "borrow": "white line on blue, dimension strings, a title block in the corner",
+      "domains": [
+        "code",
+        "learning"
+      ],
+      "type": [
+        "condensed",
+        "geometric"
+      ],
+      "ground": [
+        "tinted-strong",
+        "dark-first"
+      ],
+      "hue": [
+        "blue",
+        "cyan"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "full-bleed-hero",
+        "rail-plus-canvas"
+      ],
+      "signature": [
+        "a title block: project, sheet, revision in a ruled corner",
+        "a section marker: a circle split with a code",
+        "a revision cloud around what changed"
+      ],
+      "data": [
+        "diagram",
+        "table"
+      ]
+    },
+    {
+      "id": "card-catalogue",
+      "name": "a library card catalogue",
+      "borrow": "typed index cards, a call number top right, a drawer label",
+      "domains": [
+        "learning",
+        "media",
+        "code"
+      ],
+      "type": [
+        "mono-led",
+        "transitional-serif"
+      ],
+      "ground": [
+        "mid-tone",
+        "neutral-white"
+      ],
+      "hue": [
+        "vermilion",
+        "green"
+      ],
+      "corners": [
+        "soft"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "stacked-bands",
+        "frame-grid"
+      ],
+      "signature": [
+        "an index card with a call number top right",
+        "a drawer label: a brass frame around a short range",
+        "a see-also line that links two cards"
+      ],
+      "data": [
+        "table",
+        "sentence"
+      ]
+    },
+    {
+      "id": "shop-receipt",
+      "name": "a till receipt",
+      "borrow": "narrow thermal paper, a total in double height, a torn edge",
+      "domains": [
+        "commerce",
+        "finance"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "neutral-white",
+        "cool-light"
+      ],
+      "hue": [
+        "red",
+        "blue"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "a double-height total line",
+        "a torn zigzag edge at the end of a list",
+        "a dashed rule between sections"
+      ],
+      "data": [
+        "table",
+        "big-number"
+      ]
+    },
+    {
+      "id": "message-pad",
+      "name": "a while-you-were-out message pad",
+      "borrow": "a printed form with tick boxes, a carbon copy, handwriting in the gaps",
+      "domains": [
+        "chat",
+        "commerce"
+      ],
+      "type": [
+        "humanist",
+        "slab"
+      ],
+      "ground": [
+        "tinted-strong",
+        "neutral-white"
+      ],
+      "hue": [
+        "vermilion",
+        "blue",
+        "magenta"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "single-column",
+        "stacked-bands"
+      ],
+      "signature": [
+        "a tick-box row: called, will call again, urgent",
+        "a carbon copy: the same message shown faint underneath",
+        "a perforated slip per message"
+      ],
+      "data": [
+        "tally",
+        "sentence"
+      ]
+    },
+    {
+      "id": "signal-flags",
+      "name": "a maritime signal flag chart",
+      "borrow": "one bold flag per letter, a grid of flags with names, primary colours only",
+      "domains": [
+        "chat",
+        "travel",
+        "learning"
+      ],
+      "type": [
+        "wide",
+        "geometric"
+      ],
+      "ground": [
+        "neutral-white",
+        "cool-light"
+      ],
+      "hue": [
+        "red",
+        "yellow",
+        "blue"
+      ],
+      "corners": [
+        "square"
+      ],
+      "density": [
+        "regular"
+      ],
+      "structure": [
+        "frame-grid",
+        "split"
+      ],
+      "signature": [
+        "a flag tile: a two-colour square per sender",
+        "a hoist: a vertical stack of tiles that reads as one message",
+        "a meaning caption under each tile"
+      ],
+      "data": [
+        "stack",
+        "sentence"
+      ]
+    },
+    {
+      "id": "airmail-letter",
+      "name": "an airmail letter",
+      "borrow": "a striped border, a stamp and postmark, thin paper and a typed address",
+      "domains": [
+        "chat",
+        "media"
+      ],
+      "type": [
+        "transitional-serif",
+        "mono-led"
+      ],
+      "ground": [
+        "cool-light",
+        "neutral-white"
+      ],
+      "hue": [
+        "red",
+        "blue"
+      ],
+      "corners": [
+        "notched"
+      ],
+      "density": [
+        "airy"
+      ],
+      "structure": [
+        "single-column"
+      ],
+      "signature": [
+        "a striped airmail border around the open thread",
+        "a postmark that dates each message",
+        "a stamp tile for each participant"
+      ],
+      "data": [
+        "sentence",
+        "tally"
+      ]
+    },
+    {
+      "id": "dispatch-log",
+      "name": "a radio dispatcher's log",
+      "borrow": "unit call signs, status codes, a clock column, one line per transmission",
+      "domains": [
+        "chat",
+        "code"
+      ],
+      "type": [
+        "mono-led",
+        "condensed"
+      ],
+      "ground": [
+        "dark-first",
+        "mid-tone"
+      ],
+      "hue": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "corners": [
+        "tight"
+      ],
+      "density": [
+        "compact"
+      ],
+      "structure": [
+        "rail-plus-canvas",
+        "stacked-bands"
+      ],
+      "signature": [
+        "a status code chip (10-4, en route, clear)",
+        "a unit board: every agent as a row with its current state",
+        "a clock column set apart on the left"
+      ],
+      "data": [
+        "table",
+        "tally"
+      ]
+    }
+  ],
+  "domains": {
+    "code": {
+      "label": "developer tools",
+      "keywords": [
+        "code",
+        "coding",
+        "git",
+        "repo",
+        "repository",
+        "developer",
+        "developers",
+        "devtool",
+        "deploy",
+        "deployment",
+        "ci",
+        "api",
+        "terminal",
+        "pull request",
+        "hosting",
+        "infrastructure",
+        "database"
+      ]
+    },
+    "chat": {
+      "label": "conversation",
+      "keywords": [
+        "chat",
+        "message",
+        "messaging",
+        "messenger",
+        "assistant",
+        "ai",
+        "conversation",
+        "inbox",
+        "support",
+        "llm",
+        "copilot",
+        "agent",
+        "email"
+      ]
+    },
+    "health": {
+      "label": "health and body",
+      "keywords": [
+        "health",
+        "fitness",
+        "sleep",
+        "heart",
+        "medical",
+        "doctor",
+        "clinic",
+        "wellness",
+        "workout",
+        "meditation",
+        "nutrition",
+        "cycle",
+        "steps",
+        "run",
+        "running",
+        "therapy",
+        "patient"
+      ]
+    },
+    "finance": {
+      "label": "money",
+      "keywords": [
+        "invest",
+        "investing",
+        "investment",
+        "finance",
+        "bank",
+        "banking",
+        "money",
+        "budget",
+        "trading",
+        "stock",
+        "stocks",
+        "portfolio",
+        "payment",
+        "payments",
+        "wallet",
+        "crypto",
+        "tax",
+        "accounting",
+        "savings",
+        "budgeting",
+        "spending",
+        "invoice",
+        "invoicing",
+        "expenses"
+      ]
+    },
+    "commerce": {
+      "label": "buying and selling",
+      "keywords": [
+        "shop",
+        "store",
+        "commerce",
+        "marketplace",
+        "retail",
+        "checkout",
+        "order",
+        "orders",
+        "grocery",
+        "delivery"
+      ]
+    },
+    "travel": {
+      "label": "going places",
+      "keywords": [
+        "travel",
+        "flight",
+        "flights",
+        "trip",
+        "booking",
+        "hotel",
+        "map",
+        "maps",
+        "transit",
+        "ride",
+        "commute"
+      ]
+    },
+    "learning": {
+      "label": "learning",
+      "keywords": [
+        "learn",
+        "learning",
+        "course",
+        "school",
+        "study",
+        "education",
+        "quiz",
+        "language",
+        "tutor"
+      ]
+    },
+    "media": {
+      "label": "media",
+      "keywords": [
+        "music",
+        "video",
+        "podcast",
+        "news",
+        "reading",
+        "photo",
+        "photos",
+        "stream",
+        "streaming",
+        "books",
+        "film"
+      ]
+    }
+  }
+}

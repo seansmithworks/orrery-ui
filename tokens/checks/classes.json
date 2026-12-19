@@ -1,0 +1,199 @@
+{
+  "$description": "The three axes brands are compared on, declared once: display type class, ground band and accent hue sector. Read by the round check (tokens/round.mjs), the defaults learner (tokens/learn-defaults.mjs) and the seed (tokens/seed.mjs). A family not listed here is compared by its own name and reported as unclassified, so add it to its class.",
+  "type": {
+    "display-serif": {
+      "label": "contemporary display serif",
+      "generic": "serif",
+      "families": [
+        "Fraunces",
+        "Newsreader",
+        "Instrument Serif",
+        "Playfair Display",
+        "EB Garamond",
+        "Cormorant",
+        "Cormorant Garamond",
+        "DM Serif Display",
+        "Lora",
+        "Crimson Pro",
+        "Libre Caslon Text",
+        "Young Serif"
+      ]
+    },
+    "transitional-serif": {
+      "label": "transitional serif",
+      "generic": "serif",
+      "families": [
+        "Libre Baskerville",
+        "Source Serif 4",
+        "Spectral",
+        "Literata",
+        "Merriweather",
+        "PT Serif"
+      ]
+    },
+    "slab": {
+      "label": "slab serif",
+      "generic": "serif",
+      "families": [
+        "Zilla Slab",
+        "Arvo",
+        "Bitter",
+        "Roboto Slab",
+        "Rokkitt",
+        "Aleo"
+      ]
+    },
+    "grotesque": {
+      "label": "grotesque sans",
+      "generic": "sans-serif",
+      "families": [
+        "Archivo",
+        "Bricolage Grotesque",
+        "Familjen Grotesk",
+        "Space Grotesk",
+        "Hanken Grotesk",
+        "Schibsted Grotesk",
+        "Instrument Sans",
+        "Inter",
+        "Inter Tight",
+        "Geist",
+        "Manrope",
+        "Plus Jakarta Sans",
+        "Public Sans",
+        "Work Sans",
+        "Libre Franklin",
+        "IBM Plex Sans",
+        "Albert Sans",
+        "Figtree",
+        "DM Sans",
+        "Archivo Black"
+      ]
+    },
+    "humanist": {
+      "label": "humanist sans",
+      "generic": "sans-serif",
+      "families": [
+        "Fira Sans",
+        "Alegreya Sans",
+        "Source Sans 3",
+        "Atkinson Hyperlegible",
+        "Karla",
+        "Red Hat Text",
+        "Overpass"
+      ]
+    },
+    "geometric": {
+      "label": "geometric sans",
+      "generic": "sans-serif",
+      "families": [
+        "Jost",
+        "League Spartan",
+        "Lexend",
+        "Urbanist",
+        "Outfit",
+        "Poppins"
+      ]
+    },
+    "mono-led": {
+      "label": "monospace display",
+      "generic": "monospace",
+      "families": [
+        "Space Mono",
+        "Azeret Mono",
+        "Red Hat Mono",
+        "Overpass Mono",
+        "Courier Prime",
+        "Spline Sans Mono",
+        "Source Code Pro",
+        "JetBrains Mono",
+        "DM Mono",
+        "IBM Plex Mono",
+        "Fragment Mono",
+        "Martian Mono"
+      ]
+    },
+    "wide": {
+      "label": "wide or extended sans",
+      "generic": "sans-serif",
+      "families": [
+        "Unbounded",
+        "Syncopate",
+        "Krona One",
+        "Michroma",
+        "Lexend Zetta"
+      ]
+    },
+    "condensed": {
+      "label": "condensed sans",
+      "generic": "sans-serif",
+      "families": [
+        "Barlow Condensed",
+        "Oswald",
+        "Big Shoulders Display",
+        "Anton",
+        "Saira Condensed",
+        "Sofia Sans Condensed"
+      ]
+    },
+    "rounded": {
+      "label": "rounded sans",
+      "generic": "sans-serif",
+      "families": ["Nunito", "M PLUS Rounded 1c", "Varela Round", "Quicksand"]
+    },
+    "stencil": {
+      "label": "stencil",
+      "generic": "sans-serif",
+      "families": [
+        "Big Shoulders Stencil Display",
+        "Stardos Stencil",
+        "Allerta Stencil"
+      ]
+    },
+    "system": {
+      "label": "system UI face",
+      "generic": "sans-serif",
+      "families": [
+        "system-ui",
+        "-apple-system",
+        "ui-sans-serif",
+        "SF Pro Text",
+        "SF Pro Display",
+        "ui-monospace",
+        "SF Mono"
+      ]
+    }
+  },
+  "ground": {
+    "$description": "A ground band is a lightness band plus a temperature, measured on the page color of the brand's first mode in OKLCH. The first entry that matches wins; an entry with no range matches anything.",
+    "lightness": [
+      { "id": "light", "l": { "min": 0.9 } },
+      { "id": "mid", "l": { "min": 0.6, "max": 0.9 } },
+      { "id": "dark" }
+    ],
+    "temperature": [
+      { "id": "neutral", "c": { "max": 0.008 } },
+      { "id": "warm", "h": { "min": 20, "max": 120 } },
+      { "id": "green", "h": { "min": 120, "max": 180 } },
+      { "id": "cool", "h": { "min": 180, "max": 300 } },
+      { "id": "rose" }
+    ]
+  },
+  "hue": {
+    "$description": "The accent hue sector: OKLCH hue of color.accent in the brand's first mode, in twelve 30 degree sectors. An accent under the achromatic chroma has no sector.",
+    "achromatic": { "c": { "max": 0.03 } },
+    "sectors": [
+      { "id": "red", "h": { "min": 0, "max": 30 } },
+      { "id": "vermilion", "h": { "min": 30, "max": 60 } },
+      { "id": "orange", "h": { "min": 60, "max": 90 } },
+      { "id": "yellow", "h": { "min": 90, "max": 120 } },
+      { "id": "lime", "h": { "min": 120, "max": 150 } },
+      { "id": "green", "h": { "min": 150, "max": 180 } },
+      { "id": "teal", "h": { "min": 180, "max": 210 } },
+      { "id": "cyan", "h": { "min": 210, "max": 240 } },
+      { "id": "blue", "h": { "min": 240, "max": 270 } },
+      { "id": "indigo", "h": { "min": 270, "max": 300 } },
+      { "id": "violet", "h": { "min": 300, "max": 330 } },
+      { "id": "magenta", "h": { "min": 330, "max": 360 } }
+    ]
+  }
+}
