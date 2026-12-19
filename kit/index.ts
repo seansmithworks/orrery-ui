@@ -61,3 +61,25 @@ export {
 } from "./thread/Thread";
 export { Composer, type ComposerProps } from "./composer/Composer";
 export { CodeBlock, type CodeBlockProps } from "./codeblock/CodeBlock";
+export {
+  Stack,
+  Split,
+  Page,
+  type SpaceStep,
+  type StackProps,
+  type SplitProps,
+  type PageProps,
+} from "./layout/Layout";
+export { Section, type SectionProps } from "./section/Section";
+export { PageHeader, type PageHeaderProps } from "./pageheader/PageHeader";
+export {
+  Sidebar,
+  NavList,
+  type SidebarProps,
+  type NavListRootProps,
+  type NavListSectionProps,
+  type NavListItemProps,
+  type NavListGroupProps,
+} from "./sidebar/Sidebar";
+export { AppShell, type AppShellProps } from "./shell/AppShell";
+export { Icon, type IconName, type IconProps, type IconSize } from "./icon/Icon";

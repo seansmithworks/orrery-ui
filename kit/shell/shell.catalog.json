@@ -1,0 +1,60 @@
+{
+  "example": "AppShell.example.tsx",
+  "components": {
+    "AppShell": {
+      "description": "The frame of an app screen: sidebar, header, main and an aside; narrow screens move the sidebar to a drawer or a TabBar.",
+      "passthrough": "react#ComponentProps<\"div\">",
+      "slots": ["default", "sidebar", "header", "aside", "tabBar"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "sidebar": {
+            "x-type": "node",
+            "description": "The left column: a Sidebar. Under 768px it opens in a drawer from the header's menu button."
+          },
+          "header": {
+            "x-type": "node",
+            "description": "The top bar across the content: search, a workspace switcher, global actions."
+          },
+          "children": {
+            "x-type": "node",
+            "description": "The screen's content in <main>: a Page holding a PageHeader and Sections."
+          },
+          "aside": {
+            "x-type": "node",
+            "description": "A right column on wide screens (details, activity); it drops below main on narrow ones."
+          },
+          "asideLabel": {
+            "type": "string",
+            "default": "Details",
+            "description": "The name of the aside landmark."
+          },
+          "tabBar": {
+            "x-type": "node",
+            "description": "A TabBar for narrow screens; set, it replaces the drawer and the menu button there."
+          },
+          "menuLabel": {
+            "type": "string",
+            "default": "Menu",
+            "description": "The name of the narrow screen's menu button and of the drawer it opens."
+          }
+        },
+        "required": ["children"]
+      },
+      "useWhen": [
+        "The outermost element of every app screen, desktop and phone, so the brand's composition holds.",
+        "A screen with navigation: pass a Sidebar, and a TabBar if phones should get bottom tabs."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A dialog or a panel inside a page.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "It renders the banner (header), main and aside landmarks; render one AppShell per page.",
+        "The drawer is a modal Dialog: focus is trapped, Escape closes it, and following a link in it closes it."
+      ]
+    }
+  }
+}

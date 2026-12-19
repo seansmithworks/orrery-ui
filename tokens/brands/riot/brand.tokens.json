@@ -97,6 +97,69 @@
     "card-padding": {
       "$value": "{spacing.space-24}"
     },
+    "layout-max-width": {
+      "$value": {
+        "value": 880,
+        "unit": "px"
+      }
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-lead": {
+      "$value": 0
+    },
+    "layout-split": {
+      "$value": 2
+    },
+    "layout-gap": {
+      "$value": "{spacing.space-16}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-48}"
+    },
+    "layout-rule": {
+      "$value": "{border.line-width}"
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "sidebar-width": {
+      "$value": {
+        "value": 256,
+        "unit": "px"
+      }
+    },
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 700
+    },
+    "nav-active-underline": {
+      "$value": "{border.ring-width}"
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 2.5,
+        "unit": "px"
+      }
+    },
+    "icon-linecap": {
+      "$value": "square"
+    },
+    "icon-linejoin": {
+      "$value": "miter"
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "icon-fill": {
+      "$value": 0
+    },
     "message-label-width": {
       "$value": {
         "value": 0,

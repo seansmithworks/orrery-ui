@@ -223,3 +223,33 @@
     outline-offset: calc(var(--ring-width) * -1);
   }
 }
+
+/* kit/pageheader/pageheader.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-pageheader__breadcrumb :where(a)[data-preview~="hover"] {
+      color: var(--text);
+    }
+  }
+  .orr-pageheader__breadcrumb :where(a)[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/sidebar/sidebar.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-navlist__item:not([aria-current="page"])[data-preview~="hover"] {
+      --orr-mix: var(--orr-hover-mix);
+      color: var(--text);
+    }
+  }
+  .orr-navlist__item:not([aria-current="page"])[data-preview~="active"] {
+    --orr-mix: var(--orr-press-mix);
+  }
+  .orr-navlist__item[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+}

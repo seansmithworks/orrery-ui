@@ -1,0 +1,108 @@
+{
+  "example": "Layout.example.tsx",
+  "components": {
+    "Page": {
+      "description": "The content column of a screen; its width, gutters and placement come from the brand, so pages compose differently per brand.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": ["default"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<article />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "The body of every screen: put a PageHeader first, then Sections or a Split.",
+        "Inside AppShell's main, so the brand's grid character (full-bleed, inset column, asymmetric, even grid) applies."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Stacking a few items inside a card or a section.",
+          "instead": "Stack"
+        }
+      ],
+      "a11y": [
+        "Page adds no landmark; AppShell's main is the landmark. Give the page one h1, usually through PageHeader."
+      ]
+    },
+    "Stack": {
+      "description": "Children in a column, or a wrapping row, with one gap between them; the gap defaults to the brand's layout gap.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": ["default"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "gap": {
+            "type": "number",
+            "enum": [4, 8, 12, 16, 20, 24, 32, 40, 48, 72],
+            "description": "A step of the space scale. Leave it unset for the brand's gap, which follows its density."
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["column", "row"],
+            "default": "column",
+            "description": "column stacks top to bottom; row lays children side by side, centered, and wraps."
+          },
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<ul />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A list of paragraphs, fields or rows that need even spacing.",
+        "A row of buttons: direction=\"row\" gap={12}."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Two panes side by side, a main one and a rail.",
+          "instead": "Split"
+        }
+      ],
+      "a11y": [
+        "Stack adds no role. Render it as ul or ol with render when its children are list items.",
+        "Keep a row of controls at least gap={12} apart, so each owns its hit area."
+      ]
+    },
+    "Split": {
+      "description": "A main pane and a side pane in the brand's ratio; the side drops below the main pane when both no longer fit.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": ["default", "side"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "x-type": "node",
+            "description": "The side pane: a rail of Sections such as upcoming items, filters or details."
+          },
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element."
+          }
+        },
+        "required": ["side"]
+      },
+      "useWhen": [
+        "A dashboard body: the main list or chart beside a rail of summaries.",
+        "Two peer panes; a brand with an even grid draws them at equal width with no prop."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A column that sits beside main on every page of the app.",
+          "instead": "AppShell"
+        }
+      ],
+      "a11y": [
+        "The main pane comes first in reading order, on every screen width."
+      ]
+    }
+  }
+}
