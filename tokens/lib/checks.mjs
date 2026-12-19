@@ -1,5 +1,5 @@
-// Build-time token checks: the brand lock list, opt-outs, required roles and WCAG contrast.
-// Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json); the required roles are
+// Build-time token checks: the brand lock list, opt-outs, required roles, WCAG contrast and the anti-default tells.
+// Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json, defaults.json); the required roles are
 // the leaves of base/roles.tokens.json. Every check returns failure lines; none of them writes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,13 +28,14 @@ export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === 
 
 const optOutLabel = (o, i) => {
   const what = !isObj(o) ? 'not an object'
+    : o.check === 'anti-default' ? `anti-default ${o.tell}`
     : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}`)
     : o.role !== undefined ? `role ${o.role}` : 'empty';
   return `opt-out ${i + 1} (${what})`;
 };
 
 /** Reads a merged document's opt-outs. Returns the valid ones and a failure line for each bad one. */
-export function readOptOuts(doc, brand, { schema, pairs, required }) {
+export function readOptOuts(doc, brand, { schema, pairs, required, defaults }) {
   const raw = ext(doc).optOut ?? [];
   if (!Array.isArray(raw)) return { list: [], bad: [`opt-out: brand ${brand}: $extensions.com.orrery.optOut must be a list`] };
   const list = [], bad = [];
@@ -43,7 +44,12 @@ export function readOptOuts(doc, brand, { schema, pairs, required }) {
     const fail = (why) => bad.push(`opt-out: brand ${brand}: ${label} ${why}`);
     if (!isObj(o)) return fail('must be an object');
     if (typeof o.reason !== 'string' || !o.reason.trim()) return fail('has no reason');
-    if (o.check !== undefined) {
+    if (o.check === 'anti-default') {
+      // A waiver names one tell and nothing else; it covers that tell in every mode.
+      const ids = defaults.tells.map((t) => t.id);
+      if (!ids.includes(o.tell)) return fail(`names an unknown tell (known: ${ids.join(', ')})`);
+      if (o.role !== undefined || o.surface !== undefined || o.mode !== undefined) return fail('names a role, surface or mode; an anti-default opt-out names only its tell');
+    } else if (o.check !== undefined) {
       if (!schema.optOut.checks.includes(o.check)) return fail(`names an unknown check (known: ${schema.optOut.checks.join(', ')})`);
       const onePair = o.role !== undefined || o.surface !== undefined;
       if (onePair && !pairs.pairs.some((p) => p.role === o.role && p.surface === o.surface)) return fail('names a pair that is not in tokens/checks/contrast.pairs.json');
@@ -67,10 +73,101 @@ export function contrastRatio(fg, bg) {
 }
 const two = (r) => (Math.floor(r * 100) / 100).toFixed(2);
 
+const srgbDecode = (v) => Math.sign(v) * (Math.abs(v) <= 0.04045 ? Math.abs(v) / 12.92 : ((Math.abs(v) + 0.055) / 1.055) ** 2.4);
+const mul = (M, v) => M.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+// CSS Color 4 matrices: XYZ D65 to linear sRGB, linear Display P3 to XYZ D65, Bradford D50 to D65.
+const XYZ_TO_SRGB = [[3.2409699419, -1.5373831776, -0.4986107603], [-0.9692436363, 1.8759675015, 0.0415550574], [0.0556300797, -0.2039769589, 1.0569715142]];
+const P3_TO_XYZ = [[0.4865709486, 0.2656676932, 0.1982172852], [0.2289745641, 0.6917385218, 0.0792869141], [0, 0.0451133819, 1.0439443689]];
+const D50_TO_D65 = [[0.9554734527, -0.0230985368, 0.0632593086], [-0.0283697069, 1.009995458, 0.0210413989], [0.0123140016, -0.0205076964, 1.3303659366]];
+const hslToSrgb = (h, s, l) => {
+  const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+};
+const labToXyzD50 = ([L, a, b]) => {
+  const k = 24389 / 27, e = 216 / 24389, fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+  const inv = (f) => (f ** 3 > e ? f ** 3 : (116 * f - 16) / k);
+  return [inv(fx) * 0.3457 / 0.3585, L > k * e ? fy ** 3 : L / k, inv(fz) * (1 - 0.3457 - 0.3585) / 0.3585];
+};
+const polar = ([L, C, h]) => [L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)];
+const lch = ([L, A, B]) => [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+
+/** Linear sRGB (out of gamut allowed) of a DTCG color in any space the check reads; null for a space it cannot read. */
+function linearSrgb({ colorSpace: cs, components: c }) {
+  switch (cs) {
+    case 'srgb': return c.map(srgbDecode);
+    case 'srgb-linear': return c;
+    case 'hsl': return hslToSrgb(c[0], c[1] / 100, c[2] / 100).map(srgbDecode);
+    case 'hwb': { const [w, b] = [c[1] / 100, c[2] / 100]; return w + b >= 1 ? Array(3).fill(srgbDecode(w / (w + b))) : hslToSrgb(c[0], 1, 0.5).map((v) => srgbDecode(v * (1 - w - b) + w)); }
+    case 'display-p3': return mul(XYZ_TO_SRGB, mul(P3_TO_XYZ, c.map(srgbDecode)));
+    case 'xyz-d65': return mul(XYZ_TO_SRGB, c);
+    case 'xyz-d50': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, c));
+    case 'lab': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, labToXyzD50(c)));
+    case 'lch': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, labToXyzD50(polar(c))));
+    default: return null;
+  }
+}
+
+/** OKLCH of a DTCG color in any space the check reads (srgb, srgb-linear, hsl, hwb, display-p3, xyz-d65, xyz-d50, lab, lch, oklab, oklch); null otherwise. */
+export function colorOklch(color) {
+  if (color.colorSpace === 'oklch') return [color.components[0], color.components[1], ((color.components[2] % 360) + 360) % 360];
+  if (color.colorSpace === 'oklab') return lch(color.components);
+  const lin = linearSrgb(color);
+  return lin && oklabOklch(lin);
+}
+
+/** OKLCH of sRGB components (0 to 1): [lightness 0 to 1, chroma, hue in degrees 0 to 360]. Björn Ottosson's OKLab matrices. */
+export const oklch = (components) => oklabOklch(components.map(srgbDecode));
+function oklabOklch([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return lch([L, A, B]);
+}
+const within = (v, { min = -Infinity, max = Infinity } = {}) => v >= min && v <= max;
+const range = ({ min, max } = {}) => (min !== undefined && max !== undefined ? `${min} to ${max}` : min !== undefined ? `>= ${min}` : `<= ${max}`);
+/** True when an OKLCH color sits inside a band of { l, c, h } ranges (a missing range is open). */
+export const inBand = ([L, C, h], band) => within(L, band.l) && within(C, band.c) && within(h, band.h);
+
+/** The tells one built brand trips: { tell, where, measured } per hit. Reads the resolved tokens of each mode. */
+export function defaultTells(b, defaults) {
+  const hits = [];
+  const fonts = new Map(); // font slot -> primary family, from the first mode that sets it
+  for (const m of b.modes) {
+    for (const [id, t] of Object.entries(m.tokens)) {
+      if (t.type !== 'fontFamily' || !id.startsWith('font.') || fonts.has(id)) continue;
+      fonts.set(id, [].concat(t.value)[0]);
+    }
+  }
+  for (const tell of defaults.tells) {
+    if (tell.kind === 'font') {
+      for (const [id, family] of fonts) {
+        if (tell.slots !== '*' && !tell.slots.includes(id.slice('font.'.length))) continue;
+        if (tell.families.some((f) => f.toLowerCase() === String(family).toLowerCase())) hits.push({ tell, where: id, measured: `"${family}"` });
+      }
+    } else if (tell.kind === 'ground') {
+      const v = b.modes.find((x) => x.id === tell.mode)?.tokens[tell.role]?.value;
+      if (!v) continue;
+      const c = colorOklch(v);
+      if (!c) { hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, unread: v.colorSpace }); continue; }
+      if (inBand(c, tell.oklch)) hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, measured: `oklch(${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(1)})` });
+    }
+  }
+  return hits;
+}
+
+/** What puts a font or a color inside a tell, in words. */
+export const tellRule = (tell) => tell.kind === 'ground'
+  ? `L ${range(tell.oklch.l)}, C ${range(tell.oklch.c)}, h ${range(tell.oklch.h)}`
+  : tell.families.join(', ');
+
 /** One checker per build. `root` holds base/ and brands/. */
 export function checker(root = TOKENS) {
   const schema = readJson(path.join(CHECKS, 'brand.schema.json'));
   const pairs = readJson(path.join(CHECKS, 'contrast.pairs.json'));
+  const defaults = readJson(path.join(CHECKS, 'defaults.json'));
   // The required roles, declared in one place: every leaf of base/roles.tokens.json.
   const required = leafPaths(readJson(path.join(root, 'base/roles.tokens.json')));
   const brandsDir = path.join(root, 'brands');
@@ -104,7 +201,7 @@ export function checker(root = TOKENS) {
     source(b) {
       const bad = new Set();
       for (const m of b.modes) {
-        const o = readOptOuts(m.doc, b.name, { schema, pairs, required });
+        const o = readOptOuts(m.doc, b.name, { schema, pairs, required, defaults });
         o.bad.forEach((line) => bad.add(line));
         optOuts.set(`${b.name}/${m.id}`, o.list);
         const dropped = o.list.filter((x) => x.check === undefined).map((x) => x.role);
@@ -134,6 +231,30 @@ export function checker(root = TOKENS) {
         if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
+      return bad;
+    },
+
+    /**
+     * Anti-default: a generated brand folder may not land on a Claude-default tell (tokens/checks/defaults.json).
+     * An "always" tell fails on its own; a "co-occur" tell fails when the brand trips coOccur or more tells in all.
+     * An anti-default opt-out with a reason waives one tell.
+     */
+    defaults(b) {
+      // Only generated brands: a brand marks itself with $extensions.com.orrery.generated: true. Hand-made brands skip the check.
+      const marker = ext(b.modes[0].doc).generated;
+      if (marker !== undefined && typeof marker !== 'boolean') return [`anti-default: brand ${b.name}: $extensions.com.orrery.generated must be true or false`];
+      if (marker !== true) return [];
+      const hits = defaultTells(b, defaults);
+      const ids = [...new Set(hits.map((h) => h.tell.id))];
+      const waived = new Set(b.modes.flatMap((m) => optOuts.get(`${b.name}/${m.id}`) ?? []).filter((o) => o.check === 'anti-default').map((o) => o.tell));
+      const bad = [];
+      for (const h of hits) {
+        if (h.unread) { bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is in color space ${h.unread}, which the check cannot read; write it in srgb, display-p3, oklch or another space tokens/lib/checks.mjs converts`); continue; }
+        if (waived.has(h.tell.id) || (h.tell.fails === 'co-occur' && ids.length < defaults.coOccur)) continue;
+        const why = `${h.tell.kind === 'ground' ? 'inside ' : ''}${h.tell.label} (${tellRule(h.tell)})`;
+        const also = h.tell.fails === 'co-occur' ? `, and the brand trips ${ids.length} default tells (${ids.join(', ')})` : '';
+        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction), or waive it in $extensions.com.orrery.optOut with { "check": "anti-default", "tell": "${h.tell.id}", "reason": "<why>" }`);
+      }
       return bad;
     },
 

@@ -2,7 +2,8 @@
 
 This is an internal comparison of one product space built twice from the same brief. The product, its name and its content are fictional. Never use a real company's name, logo, mascot, icon set or trade dress, and never reproduce a real product's layout pixel for pixel. Meet what users of this kind of product expect, but in your own design.
 
-- Build exactly ONE screen, using ALL the content in the brief and inventing nothing beyond it. Small extras like an avatar initial are fine.
+- Build exactly ONE screen. Every item in the brief must appear, and you invent nothing beyond it. Small extras like an avatar initial are fine.
+- The brief's bullet order is NOT the layout (round 2 onward). You decide the hierarchy: pick one hero, demote, merge, group or move items (below the fold, into a secondary area, inline in a sentence), and choose how each number is shown. Before building, write three lines: the hero, what you demoted and why, and the one move a typical product in this space would not make.
 - Viewport: as stated in the brief. Light appearance only.
 - No placeholder text, no lorem ipsum, no "SAMPLE" badges.
 - Deliver a screenshot at that viewport with deviceScaleFactor 2 to the path you are given, as PNG, first viewport only (not full page). Playwright is preinstalled: `require('playwright')` works if you set NODE_PATH=/Users/seansmith/Code/orrery-ui/node_modules, or use a local install.

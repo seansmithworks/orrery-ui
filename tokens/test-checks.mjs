@@ -3,12 +3,19 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
-import { checker, setPaths, unlocks, contrastRatio } from './lib/checks.mjs';
+import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells } from './lib/checks.mjs';
+import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
+import { poolProblems, draw, card } from './seed.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const PAIRS = readJson(path.join(TOKENS, 'checks/contrast.pairs.json'));
 const SCHEMA = readJson(path.join(TOKENS, 'checks/brand.schema.json'));
+const DEFAULTS = readJson(path.join(TOKENS, 'checks/defaults.json'));
+const srgb = (hex) => ({ colorSpace: 'srgb', components: [1, 3, 5].map((i) => +(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)), hex });
+// hatchway's light page (lineup round 1): warm cream, inside the warm-paper band.
+const CREAM = srgb('#f2ede3');
 // scale-2 light (#c7c7cc): as text-muted it sits 1.68:1 on the white page.
 const TOO_PALE = { colorSpace: 'srgb', components: [0.7804, 0.7804, 0.8], hex: '#c7c7cc' };
 
@@ -28,6 +35,8 @@ export function checkTests({ tmp, run }) {
     return { out, r: run('build.mjs', '--source', src, '--out', out) };
   }
   const brandExt = (doc) => doc.$extensions['com.orrery'];
+  // Marks a seeded brand as generated, so the anti-default check runs on it.
+  const gen = (e) => { e.generated = true; };
   const paleMuted = (edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; d.color['field-border'].$value = '{color.text}'; });
   // A second product brand: brand orrery's files under another name.
   const addBrand = (edit, src, name, change = () => {}) => {
@@ -178,7 +187,7 @@ export function checkTests({ tmp, run }) {
 
     'opt-out: one that names an unknown check, pair or role fails instead of silently doing nothing'() {
       const cases = [
-        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast\)$/m],
+        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default\)$/m],
         [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
         [{ role: 'color.nope', reason: 'x' }, /opt-out 3 \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
       ];
@@ -189,10 +198,218 @@ export function checkTests({ tmp, run }) {
       }
     },
 
+    '[anti-default-tokens] defaults: anti-default: a default display face fails the build, naming brand, tell, slot and family and how to escape, and writes nothing'() {
+      const { out, r } = seeded((edit, src) => {
+        addBrand(edit, src, 'acme', gen);
+        edit('brands/acme/brand.tokens.json', (d) => { d.font.display = { $value: ['Fraunces', 'Georgia', 'serif'] }; });
+      });
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^anti-default: brand acme: default-display: font\.display is "Fraunces", a Claude-default display face \(Fraunces, Newsreader, .*\)\. Pick outside tokens\/checks\/defaults\.json .*or waive it in \$extensions\.com\.orrery\.optOut with \{ "check": "anti-default", "tell": "default-display", "reason": "<why>" \}$/m);
+      assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr);
+      assert.equal(fs.existsSync(out), false);
+    },
+
+    'anti-default: a warm paper light page fails, naming the measured OKLCH; the same page in a dark mode does not'() {
+      const { r } = seeded((edit, src) => {
+        addBrand(edit, src, 'acme', gen);
+        edit('brands/acme/modes/light.tokens.json', (d) => { d.color.page.$value = CREAM; });
+      });
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^anti-default: brand acme: warm-paper-ground: color\.page, mode light is oklch\(0\.947 0\.014 84\.6\), inside the warm paper ground \(L >= 0\.93, C 0\.005 to 0\.05, h 45 to 115\)\. /m);
+      const dark = seeded((edit, src) => {
+        addBrand(edit, src, 'acme', gen);
+        edit('brands/acme/modes/dark.tokens.json', (d) => { d.color.page.$value = CREAM; d.color['layer-1'].$value = CREAM; });
+      });
+      assert.doesNotMatch(dark.r.stderr, /anti-default/);
+    },
+
+    'anti-default: only generated brands are checked: Inter with JetBrains Mono builds clean unmarked and fails marked; Inter alone passes marked'() {
+      const fonts = (mono) => (d) => { d.font.sans = { $value: ['Inter', 'sans-serif'] }; if (mono) d.font.mono = { $value: ['JetBrains Mono', 'monospace'] }; };
+      const unmarked = seeded((edit, src) => { addBrand(edit, src, 'acme'); edit('brands/acme/brand.tokens.json', fonts(true)); });
+      assert.equal(unmarked.r.status, 0, unmarked.r.stderr);
+      const alone = seeded((edit, src) => { addBrand(edit, src, 'acme', gen); edit('brands/acme/brand.tokens.json', fonts(false)); });
+      assert.equal(alone.r.status, 0, alone.r.stderr);
+      const pair = seeded((edit, src) => { addBrand(edit, src, 'acme', gen); edit('brands/acme/brand.tokens.json', fonts(true)); });
+      assert.equal(pair.r.status, 1, pair.r.stderr);
+      assert.match(pair.r.stderr, /^anti-default: brand acme: overused-sans: font\.sans is "Inter", an overused UI face \(.*\), and the brand trips 2 default tells \(overused-sans, overused-mono\)\. /m);
+      assert.match(pair.r.stderr, /^anti-default: brand acme: overused-mono: font\.mono is "JetBrains Mono", /m);
+      const bad = seeded((edit, src) => addBrand(edit, src, 'acme', (e) => { e.generated = 'yes'; }));
+      assert.match(bad.r.stderr, /^anti-default: brand acme: \$extensions\.com\.orrery\.generated must be true or false$/m);
+    },
+
+    'anti-default: the warm-paper band edges: chroma from 0.005, hue 45 to 115, in OKLCH'() {
+      const paper = (L, C, h) => ({ name: 'x', modes: [{ id: 'light', tokens: { 'color.page': { value: { colorSpace: 'oklch', components: [L, C, h] } } } }] });
+      const hit = (L, C, h) => defaultTells(paper(L, C, h), DEFAULTS).some((x) => x.tell.id === 'warm-paper-ground');
+      assert.equal(hit(0.95, 0.0055, 80), true, 'chroma just over the floor');
+      assert.equal(hit(0.95, 0.0045, 80), false, 'chroma just under the floor');
+      assert.equal(hit(0.95, 0.02, 46), true, 'hue just over 45');
+      assert.equal(hit(0.95, 0.02, 44), false, 'hue just under 45');
+      assert.equal(hit(0.95, 0.02, 114), true, 'hue just under 115');
+      assert.equal(hit(0.95, 0.02, 116), false, 'hue just over 115');
+      assert.equal(hit(0.925, 0.02, 80), false, 'lightness under 0.93');
+    },
+
+    'anti-default: a page in another color space is converted, not skipped; a space the check cannot read fails, naming it'() {
+      const page = (value) => ({ name: 'acme', modes: [{ id: 'light', doc: { $extensions: { 'com.orrery': { generated: true } } }, tokens: { 'color.page': { value }, 'font.sans': { type: 'fontFamily', value: ['Karla'] } } }] });
+      // hatchway's cream, #f2ede3, written four other ways.
+      for (const value of [
+        { colorSpace: 'display-p3', components: [0.9452, 0.9294, 0.8946] },
+        { colorSpace: 'hsl', components: [40, 36.4, 91.6] },
+        { colorSpace: 'srgb-linear', components: [0.8879, 0.8469, 0.7682] },
+        { colorSpace: 'oklch', components: [0.947, 0.014, 84.6] },
+      ]) assert.match(checker().defaults(page(value)).join('\n'), /^anti-default: brand acme: warm-paper-ground: color\.page, mode light is oklch\(0\.94\d 0\.01\d 8\d\.\d\)/, value.colorSpace);
+      assert.equal(colorOklch({ colorSpace: 'hwb', components: [0, 0, 0] }).map((v) => v.toFixed(3)).join(' '), '0.628 0.258 29.234');
+      assert.deepEqual(checker().defaults(page({ colorSpace: 'rec2100-pq', components: [0.5, 0.5, 0.5] })), ['anti-default: brand acme: warm-paper-ground: color.page, mode light is in color space rec2100-pq, which the check cannot read; write it in srgb, display-p3, oklch or another space tokens/lib/checks.mjs converts']);
+    },
+
+    'anti-default: a waiver with a reason lets its one tell through and is listed in the report; with no reason or an unknown tell it fails'() {
+      const brand = (waiver) => seeded((edit, src) => {
+        // The cream page drops text-muted under AA; that check is not under test here.
+        addBrand(edit, src, 'acme', (e) => { gen(e); e.optOut.push({ check: 'contrast', reason: 'seeded cream page' }, waiver); });
+        edit('brands/acme/brand.tokens.json', (d) => { d.font.display = { $value: ['Fraunces', 'serif'] }; });
+        edit('brands/acme/modes/light.tokens.json', (d) => { d.color.page.$value = CREAM; });
+      });
+      const one = brand({ check: 'anti-default', tell: 'default-display', reason: 'seeded reason' });
+      assert.equal(one.r.status, 1, one.r.stderr);
+      assert.doesNotMatch(one.r.stderr, /default-display:/);
+      assert.match(one.r.stderr, /^anti-default: brand acme: warm-paper-ground: /m);
+      const both = seeded((edit, src) => {
+        addBrand(edit, src, 'acme', (e) => { gen(e); e.optOut.push({ check: 'contrast', reason: 'seeded cream page' }, ...['default-display', 'warm-paper-ground'].map((tell) => ({ check: 'anti-default', tell, reason: 'pre-dates the gate' }))); });
+        edit('brands/acme/brand.tokens.json', (d) => { d.font.display = { $value: ['Fraunces', 'serif'] }; });
+        edit('brands/acme/modes/light.tokens.json', (d) => { d.color.page.$value = CREAM; });
+      });
+      assert.equal(both.r.status, 0, both.r.stderr);
+      assert.match(fs.readFileSync(path.join(both.out, 'checks.md'), 'utf8'), /^- brand acme: opt-out 4 \(anti-default default-display\): pre-dates the gate$/m);
+      const noReason = brand({ check: 'anti-default', tell: 'default-display', reason: '' });
+      assert.match(noReason.r.stderr, /^opt-out: brand acme: opt-out 4 \(anti-default default-display\) has no reason$/m);
+      const unknown = brand({ check: 'anti-default', tell: 'serif', reason: 'x' });
+      assert.match(unknown.r.stderr, new RegExp(`^opt-out: brand acme: opt-out 4 \\(anti-default serif\\) names an unknown tell \\(known: ${DEFAULTS.tells.map((t) => t.id).join(', ')}\\)$`, 'm'));
+    },
+
+    'anti-default: hand-made brands skip the check: the real tree passes with no waiver, and brand ledger copied with the marker fails'() {
+      const { out, r } = seeded(() => {});
+      assert.equal(r.status, 0, r.stderr);
+      assert.doesNotMatch(fs.readFileSync(path.join(out, 'checks.md'), 'utf8'), /anti-default/);
+      const marked = seeded((edit, src) => {
+        fs.cpSync(path.join(src, 'brands/ledger'), path.join(src, 'brands/ledger2'), { recursive: true });
+        edit('brands/ledger2/brand.tokens.json', (d) => { Object.assign(brandExt(d), { name: 'ledger2', generated: true }); });
+      });
+      assert.equal(marked.r.status, 1, marked.r.stderr);
+      assert.match(marked.r.stderr, /^anti-default: brand ledger2: overused-sans: font\.sans is "Manrope", /m);
+    },
+
+    '[brand-round-distinct] roundGate: round: two brands that match on display type class, ground band and accent sector fail, naming both; one differing axis passes'() {
+      const classes = readClasses();
+      const axes = (brand, display, page, accent) => ({ brand, display, type: typeClass(classes, display), ground: groundBand(classes, oklch(srgb(page).components)), hue: hueSector(classes, oklch(srgb(accent).components)) });
+      // hatchway and steady (lineup round 1): Fraunces on cream with a burnt orange accent.
+      const hatchway = axes('hatchway', 'Fraunces', '#f2ede3', '#b33d16'), steady = axes('steady', 'Fraunces', '#f1eee5', '#a63f1b');
+      assert.deepEqual([hatchway.type, hatchway.ground, hatchway.hue], ['display-serif', 'light-warm', 'vermilion']);
+      assert.deepEqual(roundGate([hatchway, steady]), ['round: brands hatchway and steady match on all three axes: display type display-serif (Fraunces, Fraunces), ground light-warm, accent sector vermilion. Change at least one axis on one of them (npm run brand:seed draws a different direction).']);
+      // Newsreader is the same class as Fraunces, so a different family alone does not escape.
+      assert.equal(roundGate([hatchway, axes('parley', 'Newsreader', '#f2ede3', '#b33d16')]).length, 1);
+      assert.deepEqual(roundGate([hatchway, axes('x', 'Fraunces', '#f2ede3', '#1f5f8b')]), []);
+      assert.deepEqual(roundGate([hatchway, axes('x', 'Fraunces', '#e9ebee', '#b33d16')]), []);
+      assert.deepEqual(roundGate([hatchway, axes('x', 'Zilla Slab', '#f2ede3', '#b33d16')]), []);
+      assert.equal(typeClass(classes, 'No Such Face'), 'unclassified: No Such Face');
+    },
+
+    'round: the CLI prints each brand\'s axes and passes on the real brand folders; fewer than two folders is a usage error'() {
+      const dirs = checker().brands.map((b) => path.join(TOKENS, 'brands', b));
+      const r = run('round.mjs', ...dirs);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /^\| orrery \| system-ui \| system \| light-neutral \(light\) \| achromatic \|$/m);
+      assert.equal(run('round.mjs').status, 2);
+    },
+
+    'seed: every pool passes the anti-default list, and a pool that points at a default is caught'() {
+      assert.deepEqual(poolProblems(), []);
+      const pools = readJson(path.join(TOKENS, 'checks/references.json'));
+      pools.body.push('Inter');
+      pools.grounds.cream = { label: 'cream', page: 'x', oklch: { l: { min: 0.94, max: 0.97 }, c: { min: 0.01, max: 0.03 }, h: { min: 70, max: 90 } } };
+      pools.references[0].type.push('display-serif');
+      pools.mono.push('Space Mono');
+      pools.references[1].signature = ['a ruler readout under the figure', 'a stamp'];
+      pools.references[2].signature = ['only one'];
+      pools.data.ruler = 'a ruler: values as ticks on one scale';
+      const bad = poolProblems(pools);
+      assert.ok(bad.some((l) => /^seed: body pool family Inter is in tokens\/checks\/defaults\.json$/.test(l)), bad.join('\n'));
+      assert.ok(bad.some((l) => /^seed: ground cream overlaps warm-paper-ground /.test(l)), bad.join('\n'));
+      assert.ok(bad.some((l) => /names type class display-serif, which a card may never draw$/.test(l)), bad.join('\n'));
+      assert.ok(bad.includes('seed: mono pool family Space Mono is in tokens/checks/defaults.json'), bad.join('\n'));
+      assert.ok(bad.some((l) => /offers a ruler signature, a round-1 Claude tell: a ruler readout under the figure$/.test(l)), bad.join('\n'));
+      assert.ok(bad.some((l) => /must offer 2 to 4 candidate signature components$/.test(l)), bad.join('\n'));
+      assert.ok(bad.includes('seed: data display ruler offers a ruler readout, a round-1 Claude tell'), bad.join('\n'));
+    },
+
+    'seed: a seed always prints the same card, every draw avoids the defaults, and seeds 1 to 4 are four references that pass the round check'() {
+      assert.equal(card(3, 'p'), card(3, 'p'));
+      const classes = readClasses();
+      const families = new Set(DEFAULTS.tells.filter((t) => t.kind === 'font').flatMap((t) => t.families));
+      for (let seed = 1; seed <= 40; seed++) {
+        const d = draw(seed);
+        for (const f of [...d.faces, d.body, d.mono]) assert.ok(!families.has(f), `seed ${seed} draws default ${f}`);
+        assert.ok(d.ref.type.includes(d.type) && d.ref.hue.includes(d.hue) && d.ref.ground.includes(d.ground), `seed ${seed} strays from its reference`);
+        assert.ok(classes.type[d.type].families.includes(d.faces[0]));
+      }
+      const round = [1, 2, 3, 4].map((seed) => draw(seed));
+      assert.equal(new Set(round.map((d) => d.ref.id)).size, 4);
+      assert.equal(new Set(round.map((d) => d.type)).size, 4);
+      const r = spawnSync(process.execPath, [path.join(TOKENS, 'seed.mjs'), '--seed', '1', '--product', 'a code host'], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /^## Brand seed 1: /);
+      assert.match(r.stdout, /^Product: a code host\. World: developer tools/m);
+      for (const field of ['Reference', 'Display type', 'Body and mono', 'Ground', 'Accent hue', 'Corners', 'Density', 'Page structure', 'Signature component, pick one', 'Data shown as']) assert.match(r.stdout, new RegExp(`^- \\*\\*${field}\\*\\*: `, 'm'));
+    },
+
+    'seed: the product picks the reference world; cards offer two signatures, never a ruler, and never one family for display and body'() {
+      const refs = readJson(path.join(TOKENS, 'checks/references.json')).references;
+      for (const [product, domain] of [['personal health app', 'health'], ['code hosting', 'code'], ['AI chat', 'chat'], ['a budgeting tool for freelancers', 'finance']]) {
+        let inside = 0;
+        for (let seed = 1; seed <= 40; seed++) {
+          const d = draw(seed, product);
+          assert.deepEqual(d.domains, [domain], product);
+          assert.equal(d.cross, !d.ref.domains.includes(domain), `${product} seed ${seed}: cross is flagged exactly when the reference is outside ${domain}`);
+          if (!d.cross) inside++;
+          assert.equal(d.signatures.length, 2);
+          assert.notEqual(d.signatures[0], d.signatures[1]);
+          assert.ok(d.signatures.every((x) => d.ref.signature.includes(x)));
+          assert.ok(!d.faces.includes(d.body) && !d.faces.includes(d.mono), `${product} seed ${seed}: ${d.body} or ${d.mono} is also a display option`);
+          assert.doesNotMatch(card(seed, product), /\bruler/i);
+        }
+        assert.ok(inside >= 26, `${product}: ${inside} of 40 draws in its own world`);
+      }
+      // Seed 19, no product, offered Albert Sans for display and body before the fix.
+      for (let seed = 1; seed <= 200; seed++) { const d = draw(seed); assert.ok(!d.faces.includes(d.body), `seed ${seed}`); }
+      assert.equal(draw(1, 'something unheard of').domains.length, 0);
+      assert.ok(refs.length >= 30);
+      assert.ok(refs.every((r) => r.signature.length >= 2 && r.signature.length <= 4));
+    },
+
+    'learn: families used by two or more builds without Orrery are proposed, placed by class or generic, and nothing is written without --write'() {
+      const dir = path.join(tmp, `learn-${++n}`);
+      const page = (fonts, bg) => `<style>:root{--paper:${bg};--serif:${fonts[0]};--sans:${fonts[1]}}body{background:var(--paper)}h1{font-family:var(--serif)}p{font-family:var(--sans)}</style>`;
+      for (const [name, html] of [['a', page(['"Sora Serif", Georgia, serif', 'Inter, sans-serif'], '#f2ede3')], ['b', page(['"Sora Serif", serif', '"Mona Sans", sans-serif'], '#ffffff')], ['c', page(['Zilla Slab, serif', '"Mona Sans", sans-serif'], '#f2ede3')]]) {
+        fs.mkdirSync(path.join(dir, name), { recursive: true });
+        fs.writeFileSync(path.join(dir, name, 'index.html'), html);
+      }
+      const before = fs.readFileSync(path.join(TOKENS, 'checks/defaults.json'), 'utf8');
+      const r = run('learn-defaults.mjs', dir);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /^- Sora Serif to default-display \(a, b\)$/m);
+      assert.match(r.stdout, /^- Mona Sans to overused-sans \(b, c\)$/m);
+      assert.doesNotMatch(r.stdout, /^- (Zilla Slab|Inter) /m);
+      assert.match(r.stdout, /^\| a \| 0\.947 0\.014 84\.6 \| light-warm \| inside \|$/m);
+      assert.match(r.stdout, /^\| b \| 1\.000 0\.000 \d+\.\d \| light-neutral \| outside \|$/m);
+      assert.equal(fs.readFileSync(path.join(TOKENS, 'checks/defaults.json'), 'utf8'), before);
+    },
+
     'checks: the real source passes every check with no failure line'() {
       const checks = checker();
       assert.deepEqual(checks.locks(), []);
-      assert.deepEqual(checks.brands, ['console', 'launch', 'ledger', 'orrery', 'riot', 'solar']);
+      // The checker lists every folder under brands/ and nothing else, sorted; derived here so a new brand needs no edit.
+      const folders = fs.readdirSync(path.join(TOKENS, 'brands'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+      assert.deepEqual(checks.brands, folders);
+      assert.ok(folders.includes('orrery'));
     },
   };
 }
