@@ -1,0 +1,109 @@
+/* Lineup, shared Settings screen in brand hatchway. Layout only, over code.css (the pull request page's chrome).
+   Roles, tokens and kit hooks, never literals, and never a kit class. */
+
+/* The section list on the left, the open section as one card at reading width. */
+.hs-columns {
+  display: grid;
+  grid-template-columns: calc(var(--layout-label) + var(--space-72)) minmax(
+      0,
+      var(--layout-read)
+    );
+  gap: var(--space-40);
+  align-items: start;
+}
+.hs-sections {
+  display: flex;
+  flex-direction: column;
+  border-top: var(--line-width) solid var(--line);
+}
+.hs-section {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-12);
+  border-bottom: var(--line-width) solid var(--line);
+  color: var(--text-muted);
+  font-weight: var(--kit-weight-label);
+  text-decoration: none;
+}
+.hs-section:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * var(--ring-width));
+}
+.hs-section[aria-current="page"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.hs-heading {
+  margin: 0;
+}
+
+/* Four switches, ruled apart like the merge gate's checks. */
+.hs-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hs-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding-block: var(--space-16);
+  border-top: var(--line-width) solid var(--line);
+}
+.hs-row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.hs-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  background: var(--layer-2);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+
+/* Where and when: delivery beside quiet hours, under a heavier rule. */
+.hs-where {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-40);
+  margin-top: var(--space-8);
+  padding-top: var(--space-24);
+  border-top: var(--line-width) solid var(--line-strong);
+}
+.hs-quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.hs-quiet__label {
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+.hs-quiet__time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+
+.hs-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-inline-end: auto;
+  font-weight: var(--kit-weight-label);
+}
