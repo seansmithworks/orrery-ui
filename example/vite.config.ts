@@ -67,6 +67,7 @@ export default defineConfig({
         kitExamples: resolve(import.meta.dirname, "fixtures/kit-examples.html"),
         world: resolve(import.meta.dirname, "world.html"),
         lineupHealth: resolve(import.meta.dirname, "lineup/health.html"),
+        lineupHealthSettings: resolve(import.meta.dirname, "lineup/health-settings.html"),
       },
     },
   },

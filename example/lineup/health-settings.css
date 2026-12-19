@@ -1,0 +1,108 @@
+/* Steady, Settings: layout only, over health.css (the Today screen's column, header and tab bar). Roles and
+   tokens, never a literal colour, and never a kit class. */
+
+/* Room under the column for the save bar and the tab bar it sits on. */
+.ss-main {
+  padding-block-end: calc(var(--space-72) * 3);
+}
+
+/* The section list: wrapped pills, the open one filled like the tab bar's current glyph. */
+.ss-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.ss-section {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-32);
+  padding-inline: var(--space-12);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.ss-section:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: var(--ring-width);
+}
+.ss-section[aria-current="page"] {
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.ss-notify {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.ss-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ss-heading {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+
+.ss-rows {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+.ss-row {
+  padding-block: var(--space-8);
+}
+.ss-row:first-child {
+  padding-block-start: 0;
+}
+.ss-row:last-child {
+  padding-block-end: 0;
+}
+.ss-row + .ss-row {
+  border-block-start: var(--line-width) solid var(--line);
+}
+
+.ss-where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-16);
+}
+.ss-quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.ss-quiet__time {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+
+/* Save bar: pinned on the tab bar, so the footer and its saved line are always in reach. */
+.ss-save {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(var(--space-72) + var(--space-8));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-20);
+  border-block-start: var(--line-width) solid var(--line);
+  background: var(--layer-1);
+}
+.ss-status {
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+.ss-save__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
