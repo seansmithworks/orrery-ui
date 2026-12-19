@@ -47,6 +47,29 @@ export {
   type TabBarItemProps,
   type TabBarRootProps,
 } from "./tabbar/TabBar";
+export { Figure, type FigureProps, type FigureSize, type FigureTone } from "./figure/Figure";
+export {
+  DataList,
+  RowList,
+  type DataListItemProps,
+  type RowListRowProps,
+} from "./datalist/DataList";
+export {
+  Table,
+  type TableCellProps,
+  type TableHeaderProps,
+  type TableRootProps,
+  type TableSort,
+} from "./table/Table";
+export {
+  BarChart,
+  LineChart,
+  Sparkline,
+  type BarChartProps,
+  type ChartX,
+  type LineChartProps,
+  type SparklineProps,
+} from "./chart/Chart";
 export {
   Message,
   type MessageFeedback,

@@ -1,0 +1,86 @@
+import { DataList, RowList } from "../../../kit";
+import type { SpecimenProps } from "../specimen";
+
+export const block = "DataList";
+export const note = "strawman";
+
+function Avatar() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="currentColor" opacity="0.15" />
+    </svg>
+  );
+}
+
+export default function DataListSpecimen({ panel }: SpecimenProps) {
+  return (
+    <div className="spec-fields">
+      <div className="spec-cell" data-cell="pairs">
+        <span className="spec-label" aria-hidden="true">
+          pairs
+        </span>
+        <DataList.Root>
+          <DataList.Item label="Plan" value="Team" />
+          <DataList.Item label="Seats" value="12 of 20" />
+          <DataList.Item label="Renews" value="Mar 1, 2027" />
+        </DataList.Root>
+      </div>
+      <div className="spec-cell" data-cell="static rows">
+        <span className="spec-label" aria-hidden="true">
+          static rows
+        </span>
+        <RowList.Root aria-label="Crew">
+          <RowList.Row
+            leading={<Avatar />}
+            title="Ada Okafor"
+            secondary="Flight engineer"
+            trailing="12"
+            meta="tasks"
+          />
+          <RowList.Row
+            leading={<Avatar />}
+            title="Lin Chen"
+            secondary="Navigator"
+            trailing="4"
+            meta="tasks"
+          />
+        </RowList.Root>
+      </div>
+      <div className="spec-cell" data-cell="link rows" data-live-row="">
+        <span className="spec-label" aria-hidden="true">
+          link rows
+        </span>
+        <RowList.Root aria-label="Payments">
+          <RowList.Row
+            href={`#${panel.id}-1042`}
+            title="Northwind"
+            secondary="Invoice 1042"
+            trailing="$1,280.00"
+          />
+          <RowList.Row
+            href={`#${panel.id}-1041`}
+            title="Kiln & Co."
+            secondary="Invoice 1041"
+            trailing="$640.50"
+            current
+          />
+          <RowList.Row
+            href={`#${panel.id}-1040`}
+            title="Harbor"
+            secondary="Invoice 1040"
+            trailing="$95.00"
+          />
+        </RowList.Root>
+      </div>
+      <div className="spec-cell" data-cell="button rows">
+        <span className="spec-label" aria-hidden="true">
+          button rows
+        </span>
+        <RowList.Root aria-label="Projects">
+          <RowList.Row onClick={() => {}} title="Orbit 7" trailing="Live" />
+          <RowList.Row onClick={() => {}} title="Orbit 8" trailing="Draft" />
+        </RowList.Root>
+      </div>
+    </div>
+  );
+}

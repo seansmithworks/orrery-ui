@@ -148,6 +148,42 @@
     "icon-fill": {
       "$value": 0
     },
+    "figure-weight": {
+      "$value": 600
+    },
+    "figure-fraction-mix": {
+      "$value": 1
+    },
+    "row-rule": {
+      "$value": "{border.line-width}"
+    },
+    "row-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-8}"
+    },
+    "chart-stroke": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
+    "chart-curve": {
+      "$value": 0
+    },
+    "chart-area-opacity": {
+      "$value": 0.06
+    },
+    "chart-grid": {
+      "$value": "{border.line-width}"
+    },
+    "chart-grid-dash": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
     "message-label-width": {
       "$value": {
         "value": 0,

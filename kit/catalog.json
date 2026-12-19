@@ -285,6 +285,209 @@
         "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"quiet\">Remove from crew</Button>\n        <Button variant=\"primary\">Save changes</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
       }
     },
+    "LineChart": {
+      "description": "One series as a line in hand-drawn SVG, full width; the brand sets stroke, curve, area fill and gridlines. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The data array, in x order. Any item shape; x and y read it."
+          },
+          "y": {
+            "x-type": "function",
+            "description": "Reads a datum's value: (d) => d.visitors."
+          },
+          "x": {
+            "x-type": "function",
+            "description": "Reads a datum's x, a number, Date or string. Without it data is evenly spaced in order."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name: one sentence stating what the chart shows and its key numbers."
+          },
+          "area": {
+            "type": "boolean",
+            "description": "Fills under the line at the brand's area opacity; a brand at 0 draws none."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one datum to mark with a dot, such as the latest day."
+          },
+          "xLabels": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn under the chart, such as [\"Dec 1\", \"Dec 12\"]."
+          },
+          "yLabels": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn at the end of the chart. Pair it with yDomain so the labels are true."
+          },
+          "yDomain": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+          },
+          "table": {
+            "x-type": "object",
+            "description": "{ x, y } column headers; adds the data as a visually hidden table for screen readers."
+          },
+          "formatX": {
+            "x-type": "function",
+            "description": "Formats an x value in the hidden table. Dates default to Dec 1."
+          },
+          "formatY": {
+            "x-type": "function",
+            "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          }
+        },
+        "required": [
+          "data",
+          "y",
+          "summary"
+        ]
+      },
+      "useWhen": [
+        "A value over time where the shape matters: visitors per day, balance per month.",
+        "The trend behind a Figure, placed under it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A few separate amounts compared with each other.",
+          "instead": "BarChart"
+        },
+        {
+          "text": "A trend the size of a word, inside text or a row.",
+          "instead": "Sparkline"
+        }
+      ],
+      "a11y": [
+        "Write summary as the finding with its numbers, not the chart type: Visitors rose from 1,204 to 1,688.",
+        "Pass table when the exact values matter, so a screen reader can read every point.",
+        "The range labels sit inside the picture and are not read; put their numbers in summary."
+      ],
+      "example": {
+        "file": "kit/chart/Chart.example.tsx",
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+      }
+    },
+    "BarChart": {
+      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The data array, one bar per item, in order."
+          },
+          "y": {
+            "x-type": "function",
+            "description": "Reads a bar's value: (d) => d.count. Negative values hang below zero."
+          },
+          "x": {
+            "x-type": "function",
+            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name: one sentence with the key numbers."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one bar to draw in the selected color, such as this week."
+          },
+          "xLabels": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn under the bars."
+          },
+          "yLabels": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+          },
+          "yDomain": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent and zero."
+          },
+          "table": {
+            "x-type": "object",
+            "description": "{ x, y } column headers; adds the data as a visually hidden table."
+          },
+          "formatX": {
+            "x-type": "function",
+            "description": "Formats an x value in the hidden table."
+          },
+          "formatY": {
+            "x-type": "function",
+            "description": "Formats a value in the hidden table."
+          }
+        },
+        "required": [
+          "data",
+          "y",
+          "summary"
+        ]
+      },
+      "useWhen": [
+        "A handful of amounts compared side by side: signups per week, spend per category.",
+        "One period to call out against the rest, with highlight."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Many points where the shape over time matters more than each value.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
+        "Pass table when each bar's exact value matters."
+      ],
+      "example": {
+        "file": "kit/chart/Chart.example.tsx",
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Sparkline": {
+      "description": "A word-sized trend line that sits in text, a list row or a table cell; the brand sets its stroke and curve. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"span\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The values, in order, as an array of numbers."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name, a few words with the key number: Up from 2.9% six weeks ago."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one value to mark with a dot, usually the last."
+          }
+        },
+        "required": [
+          "data",
+          "summary"
+        ]
+      },
+      "useWhen": [
+        "A trend beside a number in a sentence, a RowList trailing slot or a Table cell.",
+        "Many small trends compared down a list, each the same size."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A chart the person reads values from, with ranges.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write summary as the direction and the number; the line has no labels to read."
+      ],
+      "example": {
+        "file": "kit/chart/Chart.example.tsx",
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+      }
+    },
     "Checkbox": {
       "description": "A checkbox on UI SDK; inside Field.Root it takes the field's label, description, error and state, and shows a dash when mixed.",
       "passthrough": "@ui-sdk/react/checkbox#Checkbox",
@@ -549,6 +752,160 @@
       "example": {
         "file": "kit/composer/Composer.example.tsx",
         "code": "// Golden example: an empty chat. Three suggested prompts sit over the composer; pressing one sends it, as typing it\n// and pressing Enter would. An attach button sits in the composer's tool slot. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Button, Composer, IconButton } from \"../index\";\n\nconst SUGGESTIONS = [\n  \"Summarize this week's releases\",\n  \"Draft a reply to the open ticket\",\n  \"Find slow pages\",\n];\n\nfunction AttachGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M14.5 9.5l-5 5a3 3 0 0 1-4.2-4.2l5.6-5.6a2 2 0 0 1 2.8 2.8l-5.5 5.5a1 1 0 0 1-1.4-1.4l4.7-4.7\" />\n    </svg>\n  );\n}\n\nexport default function EmptyChat() {\n  const [sent, setSent] = useState<string | null>(null);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <h2 style={{ margin: 0 }}>What can I help with?</h2>\n      <div\n        role=\"group\"\n        aria-label=\"Suggested prompts\"\n        style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n      >\n        {SUGGESTIONS.map((s) => (\n          <Button key={s} size=\"s\" onClick={() => setSent(s)}>\n            {s}\n          </Button>\n        ))}\n      </div>\n      <Composer\n        onSend={setSent}\n        tools={\n          <IconButton size=\"s\" variant=\"quiet\" aria-label=\"Attach a file\">\n            <AttachGlyph />\n          </IconButton>\n        }\n      />\n      <p role=\"status\" style={{ margin: 0 }}>\n        {sent ? `Sent: ${sent}` : \"\"}\n      </p>\n    </div>\n  );\n}\n"
+      }
+    },
+    "DataList": {
+      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "parts": {
+        "Root": {
+          "description": "The dl, which holds DataList.Item rows only.",
+          "passthrough": "react#ComponentPropsWithRef<\"dl\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Item": {
+          "description": "One pair: the label as dt at the start, the value as dd at the end; they stack when the row is narrow.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "x-type": "node",
+                "description": "What the value is, in sentence case: Plan, Seats, Renews."
+              },
+              "value": {
+                "x-type": "node",
+                "description": "The value: text, a number, a time element or a static Chip."
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Item"
+      ],
+      "useWhen": [
+        "Facts about one thing: plan details, an order summary, a server's settings.",
+        "Several small numbers that would otherwise become a row of stat tiles."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Many records with the same columns, compared down the page.",
+          "instead": "Table"
+        },
+        {
+          "text": "Items with a name, a secondary line and a value, or rows that open something.",
+          "instead": "RowList"
+        }
+      ],
+      "a11y": [
+        "Name the list with a heading before it.",
+        "Keep each label short and unique within the list: it is the only name the value has."
+      ],
+      "example": {
+        "file": "kit/datalist/DataList.example.tsx",
+        "code": "// Golden example: the side panel of a billing page. A description list of plan details, then recent payments as\n// rich rows, each one link to its invoice. Spacing is token variables only; the headings name both lists.\nimport { useId } from \"react\";\nimport { DataList, RowList } from \"../index\";\n\nconst PAYMENTS = [\n  {\n    id: \"1042\",\n    client: \"Northwind Traders\",\n    what: \"Invoice 1042\",\n    amount: \"$1,280.00\",\n    when: \"Today\",\n  },\n  {\n    id: \"1041\",\n    client: \"Kiln & Co.\",\n    what: \"Invoice 1041\",\n    amount: \"$640.50\",\n    when: \"Dec 12\",\n  },\n  {\n    id: \"1039\",\n    client: \"Harbor Supply\",\n    what: \"Invoice 1039, refunded\",\n    amount: \"-$95.00\",\n    when: \"Dec 9\",\n  },\n];\n\nexport default function BillingSummary() {\n  const planId = useId();\n  const paymentsId = useId();\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <section aria-labelledby={planId}>\n        <h3 id={planId} style={{ margin: 0 }}>\n          Plan\n        </h3>\n        <DataList.Root>\n          <DataList.Item label=\"Plan\" value=\"Team, billed yearly\" />\n          <DataList.Item label=\"Seats\" value=\"12 of 20\" />\n          <DataList.Item\n            label=\"Renews\"\n            value={<time dateTime=\"2027-03-01\">Mar 1, 2027</time>}\n          />\n        </DataList.Root>\n      </section>\n      <section aria-labelledby={paymentsId}>\n        <h3 id={paymentsId} style={{ margin: 0 }}>\n          Recent payments\n        </h3>\n        <RowList.Root aria-labelledby={paymentsId}>\n          {PAYMENTS.map((p) => (\n            <RowList.Row\n              key={p.id}\n              href={`#invoice-${p.id}`}\n              title={p.client}\n              secondary={p.what}\n              trailing={p.amount}\n              meta={p.when}\n            />\n          ))}\n        </RowList.Root>\n      </section>\n    </div>\n  );\n}\n"
+      }
+    },
+    "RowList": {
+      "description": "Rich rows: a leading mark, a title and a secondary line, and a trailing value and meta; a row can be one link or button.",
+      "parts": {
+        "Root": {
+          "description": "The ul, which holds RowList.Row items only.",
+          "passthrough": "react#ComponentPropsWithRef<\"ul\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "One li: given href the whole row is a link, given onClick a button, otherwise static text.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"li\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "x-type": "node",
+                "description": "The row's name: a person, a file, a payee. It wraps rather than truncates."
+              },
+              "secondary": {
+                "x-type": "node",
+                "description": "A muted line under the title: an email, an invoice number, a path."
+              },
+              "leading": {
+                "x-type": "node",
+                "description": "An avatar or icon before the text. Mark a decorative icon aria-hidden."
+              },
+              "trailing": {
+                "x-type": "node",
+                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip."
+              },
+              "meta": {
+                "x-type": "node",
+                "description": "A muted line under the trailing value, such as a time."
+              },
+              "href": {
+                "type": "string",
+                "description": "Makes the whole row one link to this URL."
+              },
+              "onClick": {
+                "x-type": "function",
+                "description": "Makes the whole row one button, called on press. Ignored when href is set."
+              },
+              "current": {
+                "type": "boolean",
+                "description": "Marks the row as the open one with aria-current and the selected fill."
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Row"
+      ],
+      "useWhen": [
+        "A feed of records with a name and a value: recent payments, members, deploys.",
+        "A list where each row opens its item: give every row href, or every row onClick."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Records compared column by column, or sorted by a column.",
+          "instead": "Table"
+        },
+        {
+          "text": "Plain label and value facts about one thing.",
+          "instead": "DataList"
+        }
+      ],
+      "a11y": [
+        "Name the list with aria-label or aria-labelledby pointing at its heading.",
+        "Do not put a Button or link inside a row that has href or onClick; the row is already the control.",
+        "Give an interactive row a title that names where it goes; the whole row's text is its name."
+      ],
+      "example": {
+        "file": "kit/datalist/DataList.example.tsx",
+        "code": "// Golden example: the side panel of a billing page. A description list of plan details, then recent payments as\n// rich rows, each one link to its invoice. Spacing is token variables only; the headings name both lists.\nimport { useId } from \"react\";\nimport { DataList, RowList } from \"../index\";\n\nconst PAYMENTS = [\n  {\n    id: \"1042\",\n    client: \"Northwind Traders\",\n    what: \"Invoice 1042\",\n    amount: \"$1,280.00\",\n    when: \"Today\",\n  },\n  {\n    id: \"1041\",\n    client: \"Kiln & Co.\",\n    what: \"Invoice 1041\",\n    amount: \"$640.50\",\n    when: \"Dec 12\",\n  },\n  {\n    id: \"1039\",\n    client: \"Harbor Supply\",\n    what: \"Invoice 1039, refunded\",\n    amount: \"-$95.00\",\n    when: \"Dec 9\",\n  },\n];\n\nexport default function BillingSummary() {\n  const planId = useId();\n  const paymentsId = useId();\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <section aria-labelledby={planId}>\n        <h3 id={planId} style={{ margin: 0 }}>\n          Plan\n        </h3>\n        <DataList.Root>\n          <DataList.Item label=\"Plan\" value=\"Team, billed yearly\" />\n          <DataList.Item label=\"Seats\" value=\"12 of 20\" />\n          <DataList.Item\n            label=\"Renews\"\n            value={<time dateTime=\"2027-03-01\">Mar 1, 2027</time>}\n          />\n        </DataList.Root>\n      </section>\n      <section aria-labelledby={paymentsId}>\n        <h3 id={paymentsId} style={{ margin: 0 }}>\n          Recent payments\n        </h3>\n        <RowList.Root aria-labelledby={paymentsId}>\n          {PAYMENTS.map((p) => (\n            <RowList.Row\n              key={p.id}\n              href={`#invoice-${p.id}`}\n              title={p.client}\n              secondary={p.what}\n              trailing={p.amount}\n              meta={p.when}\n            />\n          ))}\n        </RowList.Root>\n      </section>\n    </div>\n  );\n}\n"
       }
     },
     "Dialog": {
@@ -973,6 +1330,98 @@
       "example": {
         "file": "kit/field/Field.example.tsx",
         "code": "// Golden example: sign in with an emailed link. The workspace is read-only, the email field explains its\n// format up front and says what to fix in words when the address is incomplete. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Input } from \"../index\";\n\nconst check = (email: string) =>\n  /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)\n    ? null\n    : \"Add the part after the @, for example ada@orbit.dev.\";\n\nexport default function SignInWithLink() {\n  const [email, setEmail] = useState(\"ada@orbit\");\n  const [error, setError] = useState<string | null>(check(\"ada@orbit\"));\n  const [sent, setSent] = useState(false);\n\n  function submit(event: FormEvent) {\n    event.preventDefault();\n    const problem = check(email);\n    setError(problem);\n    setSent(!problem);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root name=\"workspace\">\n        <Field.Label>Workspace</Field.Label>\n        <Input readOnly value=\"orbit-lab\" />\n        <Field.Description>\n          You were invited to this workspace.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root name=\"email\" invalid={error !== null}>\n        <Field.Label>Email</Field.Label>\n        <Input\n          type=\"email\"\n          autoComplete=\"email\"\n          value={email}\n          onChange={(event) => {\n            setEmail(event.target.value);\n            setSent(false);\n          }}\n        />\n        <Field.Description>\n          We send a sign-in link to this address. No password needed.\n        </Field.Description>\n        <Field.Error match={error !== null}>{error}</Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Send sign-in link\n        </Button>\n        <span role=\"status\">{sent ? `Link sent to ${email}.` : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+      }
+    },
+    "Figure": {
+      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign, arrow and color.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "The number. A number is formatted with format, en-US; a string such as 99.9% is drawn as given."
+          },
+          "format": {
+            "x-type": "object",
+            "description": "Intl.NumberFormat options for a number value: { style: \"currency\", currency: \"USD\" }, { notation: \"compact\" }."
+          },
+          "unit": {
+            "x-type": "node",
+            "description": "A unit after the number, smaller and muted: ms, kg, seats. A currency symbol goes in format instead."
+          },
+          "label": {
+            "x-type": "node",
+            "description": "What the number counts, drawn under it in sentence case: Available balance."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m",
+              "l",
+              "display"
+            ],
+            "default": "m",
+            "description": "The type step: s heading, m stat, l title, display the brand's hero step, once per page."
+          },
+          "change": {
+            "type": "number",
+            "description": "The change, a fraction by default (0.042 reads +4.2%). Always drawn with its sign and an arrow."
+          },
+          "changeFormat": {
+            "x-type": "object",
+            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal. The sign is always shown."
+          },
+          "changeTone": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "caution",
+              "neutral"
+            ],
+            "description": "The status role of the change. By default up is positive and down negative; set it when a rise is bad."
+          },
+          "changeLabel": {
+            "x-type": "node",
+            "description": "Words after the change that say what it is measured against: vs last month."
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "useWhen": [
+        "The one number a screen exists to show: a balance, a score, a count of open incidents.",
+        "A key number with its trend, where the sign and arrow say which way it moved.",
+        "A balance whose cents the brand fades: the split comes from the brand, never from a prop."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A row of four or more small numbers with labels, a stat-tile row.",
+          "instead": "DataList"
+        },
+        {
+          "text": "A number inside running text or a table cell.",
+          "instead": "data"
+        }
+      ],
+      "a11y": [
+        "Give label words that name the number; never place a small label above it, which reads as an eyebrow.",
+        "Set changeTone when a rise is bad (cost, latency), so the color matches the meaning the sign carries.",
+        "Use size display at most once per page."
+      ],
+      "example": {
+        "file": "kit/figure/Figure.example.tsx",
+        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n    </section>\n  );\n}\n"
       }
     },
     "Icon": {
@@ -2977,6 +3426,151 @@
       "example": {
         "file": "kit/tabbar/TabBar.example.tsx",
         "code": "// Golden example: the bottom bar of a phone app with four top-level pages. Activity is the page showing, so it is\n// current. Each link has a one-word label under its glyph. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { TabBar } from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      width=\"20\"\n      height=\"20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst PAGES = [\n  { href: \"#home\", label: \"Home\", d: \"M3.5 9 10 3.5 16.5 9v7.5h-13z\" },\n  { href: \"#activity\", label: \"Activity\", d: \"M2.5 10h3l2-5 5 10 2-5h3\" },\n  { href: \"#accounts\", label: \"Accounts\", d: \"M3 6h14v9H3zM3 9h14\" },\n  {\n    href: \"#settings\",\n    label: \"Settings\",\n    d: \"M10 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2\",\n  },\n];\n\nexport default function AppTabBar() {\n  const [page, setPage] = useState(\"#activity\");\n  return (\n    <TabBar.Root aria-label=\"Main\">\n      {PAGES.map((p) => (\n        <TabBar.Item\n          key={p.href}\n          href={p.href}\n          current={page === p.href}\n          icon={<Glyph d={p.d} />}\n          onClick={(event) => {\n            event.preventDefault();\n            setPage(p.href);\n          }}\n        >\n          {p.label}\n        </TabBar.Item>\n      ))}\n    </TabBar.Root>\n  );\n}\n"
+      }
+    },
+    "Table": {
+      "description": "A semantic table: numeric columns end-aligned in tabular numerals, brand density, an optional sticky header and sort buttons.",
+      "parts": {
+        "Root": {
+          "description": "The table, full width of its container.",
+          "passthrough": "react#ComponentPropsWithRef<\"table\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "stickyHeader": {
+                "type": "boolean",
+                "description": "Keeps the header row at the top of the nearest scrolling ancestor, filled with the page or card color."
+              }
+            },
+            "required": []
+          }
+        },
+        "Head": {
+          "description": "The thead; holds one Table.Row of Table.Header cells.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"thead\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Body": {
+          "description": "The tbody; rows are parted by the brand's row rule.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"tbody\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "A tr, in Table.Head or Table.Body.",
+          "inside": "Body",
+          "passthrough": "react#ComponentPropsWithRef<\"tr\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Header": {
+          "description": "A th with scope col; given onSort its text becomes a sort button, and sort is announced as aria-sort.",
+          "inside": "Row",
+          "passthrough": "react#ComponentPropsWithRef<\"th\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "numeric": {
+                "type": "boolean",
+                "description": "Aligns the column header to the end. Set it on the column's cells too."
+              },
+              "sort": {
+                "type": "string",
+                "enum": [
+                  "ascending",
+                  "descending",
+                  "none"
+                ],
+                "description": "The column's sort state, set as aria-sort and drawn by the glyph. The kit never sorts; you do."
+              },
+              "onSort": {
+                "x-type": "function",
+                "description": "Makes the header a sort button, called on press. Flip sort and reorder the rows here."
+              }
+            },
+            "required": []
+          }
+        },
+        "Cell": {
+          "description": "A td whose text wraps, except a numeric cell, which stays on one line.",
+          "inside": "Row",
+          "passthrough": "react#ComponentPropsWithRef<\"td\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "numeric": {
+                "type": "boolean",
+                "description": "Aligns the cell to the end with tabular numerals: amounts, counts, percentages."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Head",
+        "Body",
+        "Row",
+        "Header",
+        "Cell"
+      ],
+      "useWhen": [
+        "Records with the same fields, compared down columns: invoices, deploys, members.",
+        "A column the person sorts: pass sort and onSort and reorder the rows yourself."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Facts about one record, as label and value.",
+          "instead": "DataList"
+        },
+        {
+          "text": "Rows that each open an item and show only a name and a value.",
+          "instead": "RowList"
+        },
+        {
+          "text": "Laying out a page or a form in columns.",
+          "instead": "div"
+        }
+      ],
+      "a11y": [
+        "Name the table with aria-label or aria-labelledby pointing at its heading.",
+        "Give a sortable header sort on every render, none when another column is sorted, so aria-sort stays true.",
+        "Set numeric on the header and every cell of a number column, so the column lines up."
+      ],
+      "example": {
+        "file": "kit/table/Table.example.tsx",
+        "code": "// Golden example: a list of invoices the person can sort by amount or due date. The kit draws the sort button\n// and announces aria-sort; the rows are sorted here. Numeric columns align to the end with tabular numerals.\nimport { useState } from \"react\";\nimport { Table, type TableSort } from \"../index\";\n\nconst INVOICES = [\n  { id: \"1042\", client: \"Northwind Traders\", due: \"2026-12-28\", amount: 1280 },\n  { id: \"1041\", client: \"Kiln & Co.\", due: \"2026-12-20\", amount: 640.5 },\n  { id: \"1040\", client: \"Harbor Supply\", due: \"2027-01-04\", amount: 2315.25 },\n  { id: \"1038\", client: \"Fieldnote Studio\", due: \"2026-12-31\", amount: 480 },\n];\n\ntype Key = \"due\" | \"amount\";\nconst money = new Intl.NumberFormat(\"en-US\", {\n  style: \"currency\",\n  currency: \"USD\",\n});\nconst date = new Intl.DateTimeFormat(\"en-US\", {\n  month: \"short\",\n  day: \"numeric\",\n  timeZone: \"UTC\",\n});\n\nexport default function InvoiceTable() {\n  const [sort, setSort] = useState<{ key: Key; dir: TableSort }>({\n    key: \"due\",\n    dir: \"ascending\",\n  });\n  const by = (key: Key) => () =>\n    setSort((s) => ({\n      key,\n      dir: s.key === key && s.dir === \"ascending\" ? \"descending\" : \"ascending\",\n    }));\n  const rows = [...INVOICES].sort((a, b) => {\n    const d =\n      sort.key === \"amount\" ? a.amount - b.amount : a.due.localeCompare(b.due);\n    return sort.dir === \"descending\" ? -d : d;\n  });\n  const state = (key: Key) => (sort.key === key ? sort.dir : \"none\");\n  return (\n    <Table.Root aria-label=\"Open invoices\">\n      <Table.Head>\n        <Table.Row>\n          <Table.Header>Client</Table.Header>\n          <Table.Header sort={state(\"due\")} onSort={by(\"due\")}>\n            Due\n          </Table.Header>\n          <Table.Header numeric sort={state(\"amount\")} onSort={by(\"amount\")}>\n            Amount\n          </Table.Header>\n        </Table.Row>\n      </Table.Head>\n      <Table.Body>\n        {rows.map((r) => (\n          <Table.Row key={r.id}>\n            <Table.Cell>{r.client}</Table.Cell>\n            <Table.Cell>\n              <time dateTime={r.due}>{date.format(new Date(r.due))}</time>\n            </Table.Cell>\n            <Table.Cell numeric>{money.format(r.amount)}</Table.Cell>\n          </Table.Row>\n        ))}\n      </Table.Body>\n    </Table.Root>\n  );\n}\n"
       }
     },
     "Tabs": {

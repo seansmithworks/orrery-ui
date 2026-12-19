@@ -1,0 +1,379 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  PANELS,
+  openSpecimen,
+  panel,
+  violations,
+  focusRing,
+  expectRing,
+} from "./kit-test";
+
+/**
+ * data-display.kit.spec.ts: Figure, DataList and RowList, Table, and the charts.
+ *
+ * On the specimen page, once per panel: semantics (dl, ul, table, role img and its hidden data table), the change's
+ * sign and arrow beside its status color, row links and buttons with their ring and hit area, the sort button's
+ * aria-sort and keys, the one curve the brand picks, axe.
+ *
+ * On example/fixtures/kit-data-display.html, once per brand and mode: the golden examples render with that brand's
+ * kit hooks (row rule, figure weight, chart stroke and curve), and a full-page screenshot is attached to the
+ * report. Pixels are evidence, not a gate: CI is Linux and development is macOS.
+ */
+
+const block = (page: Page, id: string, name: string) =>
+  panel(page, id).locator(`[data-block="${name}"]`);
+const cell = (page: Page, id: string, name: string, c: string) =>
+  block(page, id, name).locator(`[data-cell="${c}"]`);
+
+/** In-page: the computed value of a custom property on an element. Passed with its name as the argument. */
+const prop = (el: Element, name: string) =>
+  getComputedStyle(el).getPropertyValue(name).trim();
+
+test.describe("specimen", () => {
+  test.beforeEach(({ page }) => openSpecimen(page));
+
+  for (const id of PANELS) {
+    test.describe(id, () => {
+      test("Figure: the number is tabular data, its label sits under it, the change carries a sign and an arrow", async ({
+        page,
+      }) => {
+        const money = cell(page, id, "Figure", "split currency");
+        const data = money.locator("data");
+        await expect(data).toHaveAttribute("value", "48312.07");
+        await expect(data).toHaveText("$48,312.07");
+        await expect(money.locator(".orr-figure__fraction")).toHaveText(".07");
+        expect(
+          await money
+            .locator(".orr-figure__value")
+            .evaluate((el) => getComputedStyle(el).fontVariantNumeric),
+        ).toBe("tabular-nums");
+        // Label after the number, never above it.
+        expect(
+          await money
+            .locator(".orr-figure")
+            .evaluate((el) =>
+              [...el.children].map((c) =>
+                c.className.replace("orr-figure__", ""),
+              ),
+            ),
+        ).toEqual(["value", "label"]);
+
+        for (const [c, text, role] of [
+          ["positive", "+4.2%", "--positive"],
+          ["negative", "-12%", "--negative"],
+          ["caution", "+40%", "--caution"],
+          ["flat", "0%", "--text-muted"],
+        ] as const) {
+          const change = cell(page, id, "Figure", c).locator(
+            ".orr-figure__change",
+          );
+          await expect(change).toHaveText(text);
+          await expect(change.locator("svg[aria-hidden='true']")).toHaveCount(
+            1,
+          );
+          const [color, expected] = await change.evaluate((el, r) => {
+            const probe = document.createElement("span");
+            probe.style.color = `var(${r})`;
+            el.append(probe);
+            const e = getComputedStyle(probe).color;
+            probe.remove();
+            return [getComputedStyle(el).color, e];
+          }, role);
+          expect(color).toBe(expected);
+        }
+      });
+
+      test("DataList: a dl of dt and dd pairs, values in tabular numerals", async ({
+        page,
+      }) => {
+        const list = cell(page, id, "DataList", "pairs").locator(
+          "dl.orr-datalist",
+        );
+        await expect(list.locator("> div > dt")).toHaveText([
+          "Plan",
+          "Seats",
+          "Renews",
+        ]);
+        await expect(list.locator("> div > dd")).toHaveText([
+          "Team",
+          "12 of 20",
+          "Mar 1, 2027",
+        ]);
+        expect(
+          await list
+            .locator("dd")
+            .first()
+            .evaluate((el) => getComputedStyle(el).fontVariantNumeric),
+        ).toBe("tabular-nums");
+        // Rows are parted by the brand's row rule.
+        const [rule, width] = await list
+          .locator(".orr-datalist__item")
+          .nth(1)
+          .evaluate((el) => [
+            getComputedStyle(el).getPropertyValue("--kit-row-rule").trim(),
+            getComputedStyle(el).borderTopWidth,
+          ]);
+        expect(width).toBe(rule === "0" ? "0px" : rule);
+      });
+
+      test("RowList: static rows are text, link rows are links, button rows are buttons, current is announced", async ({
+        page,
+      }) => {
+        const stat = cell(page, id, "DataList", "static rows");
+        await expect(stat.getByRole("list", { name: "Crew" })).toBeVisible();
+        await expect(stat.getByRole("link")).toHaveCount(0);
+        await expect(stat.getByRole("button")).toHaveCount(0);
+
+        const links = cell(page, id, "DataList", "link rows").getByRole("link");
+        await expect(links).toHaveCount(3);
+        await expect(links.nth(0)).toHaveAccessibleName(/Northwind/);
+        await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
+        await expect(links.nth(0)).not.toHaveAttribute("aria-current", /.*/);
+
+        const buttons = cell(page, id, "DataList", "button rows").getByRole(
+          "button",
+        );
+        await expect(buttons).toHaveCount(2);
+        await expect(buttons.nth(0)).toHaveAttribute("type", "button");
+      });
+
+      test("RowList: an interactive row draws the ring and is at least the hit target tall", async ({
+        page,
+      }) => {
+        for (const row of [
+          cell(page, id, "DataList", "link rows").getByRole("link").first(),
+          cell(page, id, "DataList", "button rows").getByRole("button").first(),
+        ]) {
+          await row.focus();
+          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press("Tab");
+          await expect(row).toBeFocused();
+          expectRing(await focusRing(page, id));
+          const box = (await row.boundingBox())!;
+          const min = parseFloat(await row.evaluate(prop, "--hit-target-min"));
+          expect(box.height).toBeGreaterThanOrEqual(min);
+        }
+      });
+
+      test("Table: headers are column headers, sort states are aria-sort, numeric columns align to the end", async ({
+        page,
+      }) => {
+        const states = cell(page, id, "Table", "sort states");
+        const headers = states.getByRole("columnheader");
+        await expect(headers).toHaveCount(3);
+        for (const [i, sort] of ["ascending", "none", "descending"].entries()) {
+          await expect(headers.nth(i)).toHaveAttribute("scope", "col");
+          await expect(headers.nth(i)).toHaveAttribute("aria-sort", sort);
+        }
+        await expect(
+          states.getByRole("button", { name: "Amount" }),
+        ).toBeVisible();
+        const plain = cell(page, id, "Table", "plain");
+        await expect(plain.getByRole("button")).toHaveCount(0);
+        await expect(
+          plain.getByRole("columnheader").first(),
+        ).not.toHaveAttribute("aria-sort", /.*/);
+        const align = await plain
+          .getByRole("cell", { name: "14" })
+          .evaluate((el) => [
+            getComputedStyle(el).textAlign,
+            getComputedStyle(el).fontVariantNumeric,
+          ]);
+        expect(align).toEqual(["end", "tabular-nums"]);
+      });
+
+      test("Table: the sort button flips aria-sort with Enter, Space and a press; the caller reorders the rows", async ({
+        page,
+      }) => {
+        const live = cell(page, id, "Table", "live");
+        const header = live.getByRole("columnheader", { name: "Amount" });
+        const button = live.getByRole("button", { name: "Amount" });
+        const clients = live.locator("tbody tr td:first-child");
+        await expect(header).toHaveAttribute("aria-sort", "none");
+        await button.focus();
+        await page.keyboard.press("Enter");
+        await expect(header).toHaveAttribute("aria-sort", "ascending");
+        await expect(clients).toHaveText(["Kiln & Co.", "Northwind", "Harbor"]);
+        await page.keyboard.press("Space");
+        await expect(header).toHaveAttribute("aria-sort", "descending");
+        await expect(clients).toHaveText(["Harbor", "Northwind", "Kiln & Co."]);
+        await button.click();
+        await expect(header).toHaveAttribute("aria-sort", "ascending");
+      });
+
+      test("Table: the sort button draws the ring and reaches the hit target through its pseudo-element", async ({
+        page,
+      }) => {
+        const button = cell(page, id, "Table", "live").getByRole("button", {
+          name: "Amount",
+        });
+        await button.focus();
+        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press("Tab");
+        await expect(button).toBeFocused();
+        expectRing(await focusRing(page, id));
+        const reach = await button.evaluate((el) => {
+          const a = getComputedStyle(el, "::after");
+          const r = el.getBoundingClientRect();
+          return {
+            w: r.width - 2 * parseFloat(a.left),
+            h: r.height - 2 * parseFloat(a.top),
+            min: parseFloat(
+              getComputedStyle(el).getPropertyValue("--hit-target-min"),
+            ),
+          };
+        });
+        expect(reach.w).toBeGreaterThanOrEqual(reach.min - 0.5);
+        expect(reach.h).toBeGreaterThanOrEqual(reach.min - 0.5);
+      });
+
+      test("Charts: a picture named by its summary, a hidden data table, one curve drawn, the brand's stroke", async ({
+        page,
+      }) => {
+        const line = cell(page, id, "Chart", "line");
+        await expect(
+          line.getByRole("img", { name: "Builds per day rose from 12 to 34." }),
+        ).toBeVisible();
+        const table = line.locator(".orr-chart__table table");
+        await expect(table.getByRole("row")).toHaveCount(10);
+        await expect(table.getByRole("rowheader").first()).toHaveText("1");
+        await expect(table.getByRole("cell").last()).toHaveText("34");
+        const box = (await line.locator(".orr-chart__table").boundingBox())!;
+        expect(box.width).toBeLessThanOrEqual(1);
+        // The plot's text and marks are inside role img; nothing in it is read on its own.
+        await expect(
+          line.locator(".orr-chart__figure svg:not([aria-hidden='true'])"),
+        ).toHaveCount(0);
+
+        const curves = await line
+          .locator(".orr-chart__line")
+          .evaluateAll((els) =>
+            els.map((el) => ({
+              k: el.getAttribute("data-curve"),
+              opacity: getComputedStyle(el).opacity,
+              stroke: getComputedStyle(el).strokeWidth,
+              want: getComputedStyle(el)
+                .getPropertyValue("--kit-chart-curve")
+                .trim(),
+              width: getComputedStyle(el)
+                .getPropertyValue("--kit-chart-stroke")
+                .trim(),
+            })),
+          );
+        expect(curves).toHaveLength(3);
+        for (const c of curves) {
+          expect(c.opacity).toBe(c.k === c.want ? "1" : "0");
+          expect(c.stroke).toBe(c.width);
+        }
+
+        await expect(
+          cell(page, id, "Chart", "bar").getByRole("img", {
+            name: /Net seats per week/,
+          }),
+        ).toBeVisible();
+        await expect(
+          cell(page, id, "Chart", "bar").locator(
+            ".orr-chart__bar[data-highlight]",
+          ),
+        ).toHaveCount(1);
+        await expect(
+          cell(page, id, "Chart", "sparkline").getByRole("img", {
+            name: "Up from 12 to 34",
+          }),
+        ).toBeVisible();
+        // Charts draw with the selected role, not the accent.
+        const [stroke, selected] = await line
+          .locator(".orr-chart__line")
+          .first()
+          .evaluate((el) => {
+            const probe = document.createElement("span");
+            probe.style.color = "var(--selected)";
+            el.closest("[data-brand]")!.append(probe);
+            const s = getComputedStyle(probe).color;
+            probe.remove();
+            return [getComputedStyle(el).stroke, s];
+          });
+        expect(stroke).toBe(selected);
+      });
+
+      test("axe: the panel, data display blocks included, has no violations", async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        expect(await violations(page, id)).toEqual([]);
+      });
+    });
+  }
+});
+
+// Brands with a kit section of their own, plus orrery; each in both of its modes.
+const BRANDS = ["orrery", "launch", "ledger", "console", "riot"] as const;
+const THEMES = ["light", "dark"] as const;
+
+test.describe("brands", () => {
+  for (const brand of BRANDS) {
+    for (const theme of THEMES) {
+      test(`${brand} ${theme}: the golden examples draw with the brand's kit hooks`, async ({
+        page,
+      }, info) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(
+          `/fixtures/kit-data-display.html?brand=${brand}&theme=${theme}`,
+        );
+        await expect(
+          page.locator("[data-component=Chart] .orr-chart__line").first(),
+        ).toBeAttached();
+
+        const root = page.locator("html");
+        await expect(root).toHaveAttribute("data-brand", brand);
+        const hook = (name: string) => root.evaluate(prop, name);
+
+        const weight = await page
+          .locator(".orr-figure__value")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fontWeight);
+        expect(weight).toBe(await hook("--kit-figure-weight"));
+
+        const rule = await hook("--kit-row-rule");
+        const rowBorder = await page
+          .locator(".orr-row + .orr-row")
+          .first()
+          .evaluate((el) => getComputedStyle(el).borderTopWidth);
+        expect(rowBorder).toBe(rule === "0" ? "0px" : rule);
+
+        const want = await hook("--kit-chart-curve");
+        const shown = await page
+          .locator("[data-component=Chart] .orr-chart .orr-chart__line")
+          .evaluateAll((els) =>
+            els
+              .filter((el) => getComputedStyle(el).opacity === "1")
+              .map((el) => el.getAttribute("data-curve")),
+          );
+        // Line chart and sparkline: one curve each, the brand's.
+        expect(shown).toEqual([want]);
+        const spark = await page
+          .locator(".orr-sparkline .orr-chart__line")
+          .evaluateAll((els) =>
+            els
+              .filter((el) => getComputedStyle(el).opacity === "1")
+              .map((el) => el.getAttribute("data-curve")),
+          );
+        expect(spark).toEqual([want]);
+
+        // No sideways scroll at a phone width either.
+        await page.setViewportSize({ width: 375, height: 800 });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await info.attach(`${brand}-${theme}`, {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: "image/png",
+        });
+      });
+    }
+  }
+});

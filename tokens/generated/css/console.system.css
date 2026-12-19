@@ -81,6 +81,16 @@
   --kit-icon-linejoin: miter;
   --kit-icon-corner: 0;
   --kit-icon-fill: 0;
+  --kit-figure-weight: 500;
+  --kit-figure-fraction-mix: 0;
+  --kit-row-rule: var(--line-width);
+  --kit-row-pad: var(--space-8);
+  --kit-table-cell-pad: var(--space-4);
+  --kit-chart-stroke: var(--line-width);
+  --kit-chart-curve: 1;
+  --kit-chart-area-opacity: 0;
+  --kit-chart-grid: var(--line-width);
+  --kit-chart-grid-dash: var(--space-4);
   --kit-message-label-width: var(--space-72);
   --kit-message-align-user: 0;
   --kit-message-bubble: 0;

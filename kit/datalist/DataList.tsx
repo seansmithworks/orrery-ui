@@ -1,0 +1,156 @@
+import type {
+  ComponentPropsWithRef,
+  MouseEventHandler,
+  ReactNode,
+} from "react";
+import { cx } from "../cx";
+
+type Own<T extends keyof React.JSX.IntrinsicElements> = Omit<
+  ComponentPropsWithRef<T>,
+  "className"
+> & { className?: string };
+
+// ---- DataList: label and value pairs, a <dl>.
+
+function DataListRoot({ className, ...props }: Own<"dl">) {
+  return <dl {...props} className={cx("orr-datalist", className)} />;
+}
+
+export type DataListItemProps = Omit<Own<"div">, "children"> & {
+  /** What the value is: Plan, Region, Renews. */
+  label: ReactNode;
+  /** The value, aligned to the end with tabular numerals. */
+  value: ReactNode;
+};
+
+function DataListItem({
+  label,
+  value,
+  className,
+  ...props
+}: DataListItemProps) {
+  return (
+    <div {...props} className={cx("orr-datalist__item", className)}>
+      <dt className="orr-datalist__term">{label}</dt>
+      <dd className="orr-datalist__value">{value}</dd>
+    </div>
+  );
+}
+
+/**
+ * DataList: label and value pairs as a description list. Styles: kit.css (.orr-datalist).
+ * Rows are ruled or spaced by the brand (--kit-row-rule, --kit-row-pad), never by a prop.
+ *
+ * ```tsx
+ * <DataList.Root>
+ *   <DataList.Item label="Plan" value="Team" />
+ *   <DataList.Item label="Seats" value="12 of 20" />
+ * </DataList.Root>
+ * ```
+ */
+export const DataList = { Root: DataListRoot, Item: DataListItem };
+
+// ---- RowList: rich rows, a <ul>.
+
+function RowListRoot({ className, ...props }: Own<"ul">) {
+  return <ul {...props} className={cx("orr-rows", className)} />;
+}
+
+export type RowListRowProps = Omit<
+  Own<"li">,
+  "title" | "children" | "onClick"
+> & {
+  /** The row's name, one line or wrapping. */
+  title: ReactNode;
+  /** A muted line under the title. */
+  secondary?: ReactNode;
+  /** An avatar or icon before the text. Decorative marks need aria-hidden. */
+  leading?: ReactNode;
+  /** The value at the end, such as an amount or a status chip. */
+  trailing?: ReactNode;
+  /** A muted line under the trailing value, such as a time. */
+  meta?: ReactNode;
+  /** Makes the whole row one link. */
+  href?: string;
+  /** Makes the whole row one button. Ignored when href is set. */
+  onClick?: MouseEventHandler<HTMLButtonElement>;
+  /** Marks the row as the current one (aria-current) and fills it with the selected role. */
+  current?: boolean;
+};
+
+function RowListRow({
+  title,
+  secondary,
+  leading,
+  trailing,
+  meta,
+  href,
+  onClick,
+  current,
+  className,
+  ...props
+}: RowListRowProps) {
+  // Spans only: a row that is a button may hold phrasing content alone.
+  const content = (
+    <>
+      {leading !== undefined && (
+        <span className="orr-row__leading">{leading}</span>
+      )}
+      <span className="orr-row__text">
+        <span className="orr-row__title">{title}</span>
+        {secondary !== undefined && (
+          <span className="orr-row__secondary">{secondary}</span>
+        )}
+      </span>
+      {(trailing !== undefined || meta !== undefined) && (
+        <span className="orr-row__end">
+          {trailing !== undefined && (
+            <span className="orr-row__trailing">{trailing}</span>
+          )}
+          {meta !== undefined && <span className="orr-row__meta">{meta}</span>}
+        </span>
+      )}
+    </>
+  );
+  const aria = current ? ({ "aria-current": "true" } as const) : {};
+  return (
+    <li {...props} className={cx("orr-row", className)}>
+      {href !== undefined ? (
+        <a
+          {...aria}
+          href={href}
+          className="orr-row__main"
+          data-interactive=""
+          data-current={current ? "" : undefined}
+        >
+          {content}
+        </a>
+      ) : onClick ? (
+        <button
+          {...aria}
+          type="button"
+          onClick={onClick}
+          className="orr-row__main"
+          data-interactive=""
+          data-current={current ? "" : undefined}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="orr-row__main">{content}</div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * RowList: rich rows with a leading mark, a title and a secondary line, and a trailing value and meta.
+ * Styles: kit.css (.orr-rows). Given href a row is one link; given onClick, one button; otherwise static.
+ *
+ * ```tsx
+ * <RowList.Root aria-label="Recent payments">
+ *   <RowList.Row title="Northwind" secondary="Invoice 1042" trailing="$1,280.00" meta="Today" href="/p/1042" />
+ * </RowList.Root>
+ * ```
+ */
+export const RowList = { Root: RowListRoot, Row: RowListRow };

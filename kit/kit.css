@@ -33,6 +33,10 @@
 @import "./thread/thread.css";
 @import "./composer/composer.css";
 @import "./codeblock/codeblock.css";
+@import "./figure/figure.css";
+@import "./datalist/datalist.css";
+@import "./table/table.css";
+@import "./chart/chart.css";
 @import "./layout/layout.css";
 @import "./section/section.css";
 @import "./pageheader/pageheader.css";
