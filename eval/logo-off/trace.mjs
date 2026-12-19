@@ -18,17 +18,26 @@ export const GATES = ['p0', 'p1', 'p2', 'final'];
 export const CAP_USD = 0.5; // Claude spend per brand per round
 const JUDGE_EDGE = 1000; // judge images are downscaled to this long edge: fewer image tokens, same craft read
 // A finding that names these is a clutter/ornament/noise finding: the builder may fix it or dispute it to the judges, never rebut it alone.
-export const NOISE = /clutter|ornament|decorat|\bnoise|\bbusy\b|too many|pin ?hole|double rule|extra rule|competing/i;
+export const NOISE = /clutter|ornament|decorat|\bnois(?:e|y)\b|\bbusy\b|too much going on|too many (?:marks|elements|details|borders|rules|lines|accents|pins)|pin ?hole|double rule|extra rule|competing (?:marks|elements|rules|borders|accents)/i;
+const isNoise = (f) => f.noise === true || NOISE.test(`${f.kind ?? ''} ${f.text ?? ''}`);
 
 const brandDir = (out, round, brand) => path.join(out, round, brand);
 const tracePath = (out, round, brand) => path.join(brandDir(out, round, brand), 'trace.json');
 const load = (out, round, brand) => (fs.existsSync(tracePath(out, round, brand)) ? readJson(tracePath(out, round, brand)) : { round, brand, screens: {}, costUsd: 0 });
 const save = (out, t) => writeJson(tracePath(out, t.round, t.brand), t);
 
-/** Findings the builder may not close: a noise finding must end `fixed` or `kept` (kept = the judges preferred the screen with the element). */
-export function vetoProblems(findings = []) {
-  return findings.filter((f) => NOISE.test(`${f.kind ?? ''} ${f.text ?? ''}`) && !['fixed', 'kept'].includes(f.status))
-    .map((f) => `finding ${f.id ?? f.text}: names clutter/ornament/noise and is "${f.status}"; fix it, or run \`dispute\` and keep it only if the judges prefer it`);
+/**
+ * Noise findings the builder has not legitimately closed. `kept` needs a recorded dispute the judges won (score > 0); `fixed` needs a
+ * snapshot taken after the p2 one that differs from it (`finalShot` is the final snapshot, being recorded or already recorded).
+ */
+export function vetoProblems(findings = [], { p2Shot, finalShot } = {}) {
+  const changed = p2Shot && finalShot && !fs.readFileSync(p2Shot).equals(fs.readFileSync(finalShot));
+  return findings.filter(isNoise).flatMap((f) => {
+    const id = f.id ?? f.text;
+    if (f.status === 'kept') return f.dispute?.score > 0 ? [] : [`finding ${id}: marked kept with no dispute the judges won; run \`dispute\``];
+    if (f.status === 'fixed') return changed ? [] : [`finding ${id}: marked fixed but no final snapshot that differs from the p2 one exists`];
+    return [`finding ${id}: names clutter/ornament/noise and is "${f.status}"; fix it, or run \`dispute\` and keep it only if the judges prefer it`];
+  });
 }
 
 /** Copies a screenshot in as one gate of one screen and merges what the gate found. Returns the trace. */
@@ -38,15 +47,19 @@ export function recordGate({ out = TRACE, round, brand, screen, gate, shot, data
   const t = load(out, round, brand);
   const s = (t.screens[screen] ??= { gates: {} });
   if (gate === 'p2' && data.findings) {
-    const prev = s.gates.p2?.findings ?? [];
-    const merged = [...prev];
-    for (const f of data.findings) { const i = merged.findIndex((p) => f.id && p.id === f.id); if (i === -1) merged.push(f); else merged[i] = { ...merged[i], ...f }; }
-    const bad = merged.filter((f) => f.status === 'rebutted' && NOISE.test(`${f.kind ?? ''} ${f.text ?? ''}`));
+    // A finding's text and kind are fixed at first record, and only dispute() can write `dispute` or the `kept` verdict.
+    const merged = [...(s.gates.p2?.findings ?? [])];
+    for (const f of data.findings) {
+      const i = merged.findIndex((p) => f.id && p.id === f.id);
+      if (i === -1) merged.push({ ...f, dispute: undefined, status: f.status === 'kept' ? 'open' : f.status, noise: isNoise(f) });
+      else { const { text, kind, noise, dispute: _d, ...rest } = f; merged[i] = { ...merged[i], ...rest, status: f.status === 'kept' ? merged[i].status : (f.status ?? merged[i].status) }; }
+    }
+    const bad = merged.filter((f) => f.status === 'rebutted' && isNoise(f));
     if (bad.length) throw new Error(`critic veto: ${bad.map((f) => f.id ?? f.text).join(', ')} names clutter/ornament/noise and cannot be rebutted by the builder; fix it or \`dispute\` it`);
     data = { ...data, findings: merged };
   }
   if (gate === 'final') {
-    const open = Object.entries(t.screens).flatMap(([n, sc]) => vetoProblems(sc.gates.p2?.findings).map((p) => `${n}: ${p}`));
+    const open = Object.entries(t.screens).flatMap(([n, sc]) => vetoProblems(sc.gates.p2?.findings, { p2Shot: sc.gates.p2 && path.join(brandDir(out, round, brand), sc.gates.p2.shot), finalShot: n === screen ? shot : sc.gates.final && path.join(brandDir(out, round, brand), sc.gates.final.shot) }).map((p) => `${n}: ${p}`));
     if (open.length) throw new Error(`critic veto still open:\n  ${open.join('\n  ')}`);
   }
   const dest = path.join(brandDir(out, round, brand), screen, `${gate}.png`);

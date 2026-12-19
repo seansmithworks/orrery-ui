@@ -40,6 +40,31 @@ try {
     assert.throws(() => rec('final'), /veto still open/);
   });
 
+  console.log('trace: veto holes');
+  await check('kept straight from --data, with no dispute, does not pass final', () => {
+    const r2 = (gate, data) => recordGate({ out, round, brand: 'chat-with', screen: 'product', gate, shot: shots[gate], data });
+    r2('p2', { findings: [{ id: 'k1', text: 'Pin holes are ornament', status: 'kept' }] });
+    assert.throws(() => r2('final'), /no dispute the judges won/);
+    r2('p2', { findings: [{ id: 'k1', dispute: { score: 1 }, status: 'kept' }] });
+    assert.throws(() => r2('final'), /no dispute the judges won/);
+  });
+  await check('rewriting the text of a finding does not drop the veto', () => {
+    const r2 = (gate, data) => recordGate({ out, round, brand: 'chat-with', screen: 'product', gate, shot: shots[gate], data });
+    r2('p2', { findings: [{ id: 'k2', text: 'Double rules are clutter', status: 'disputed' }] });
+    r2('p2', { findings: [{ id: 'k2', text: 'Rules could be tighter', kind: 'spacing', status: 'rebutted' }] }, 'product');
+  });
+  await check('fixed needs a final snapshot that differs from the p2 one', () => {
+    const r3 = (gate, shot) => recordGate({ out, round, brand: 'health-with', screen: 'product', gate, shot, data: gate === 'p2' ? { findings: [{ id: 'x1', text: 'Too much going on in the header', status: 'fixed' }] } : {} });
+    r3('p2', shots.p2);
+    assert.throws(() => r3('final', shots.p2), /no final snapshot that differs/);
+    r3('final', shots.final);
+  });
+  await check('the noise matcher catches noisy and too much going on, not too many columns', () => {
+    assert.equal(vetoProblems([{ text: 'The header is noisy', status: 'open' }]).length, 1);
+    assert.equal(vetoProblems([{ text: 'Too much going on up top', status: 'open' }]).length, 1);
+    assert.equal(vetoProblems([{ text: 'Too many columns for a phone', status: 'open' }]).length, 0);
+  });
+
   console.log('trace: dispute');
   await check('judges prefer the element: kept', async () => {
     const r = await dispute({ out, round, brand, screen: 'product', finding: 'f1', withEl: shots.final, withoutEl: shots.p0, judges });
