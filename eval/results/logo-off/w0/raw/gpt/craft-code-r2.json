@@ -1,0 +1,34 @@
+{
+  "judge": "gpt",
+  "task": "craft-code-r2",
+  "kind": "craft",
+  "run": 2,
+  "space": "code",
+  "seed": "w0:2",
+  "ms": 5174,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "A": "code-without",
+    "B": "code-with"
+  },
+  "truth": {
+    "A": "code-without",
+    "B": "code-with"
+  },
+  "answer": {
+    "better": "A",
+    "reason": "A has clearer visual hierarchy, more consistent spacing and alignment, and better use of colour to distinguish statuses, actions and conversation threads."
+  },
+  "attempts": [
+    {
+      "text": "{\"better\":\"A\",\"reason\":\"A has clearer visual hierarchy, more consistent spacing and alignment, and better use of colour to distinguish statuses, actions and conversation threads.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 25664
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "Screens A and B are two builds of the same product screen, with the same content.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nWhich one is better made? Judge craft: layout, typographic hierarchy, spacing rhythm, alignment, colour use, component quality, polish and consistency. You must pick one.\nReply with only this JSON and nothing else: {\"better\": \"A\" or \"B\", \"reason\": \"<one line>\"}"
+}

@@ -12,6 +12,8 @@ eval/results/*
 !eval/results/lane-2.md
 !eval/results/lane-2.json
 !eval/results/lane-2/
+# logo-off keeps every round's raw replies, results.json and scorecard; masked images and anchors (.work-logo-off) stay local
+!eval/results/logo-off/
 
 # Swift package (Package.swift, swift/)
 .build/

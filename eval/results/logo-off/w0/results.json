@@ -1,0 +1,414 @@
+{
+  "round": "w0",
+  "judges": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "matchRuns": 3,
+      "craftRuns": 12,
+      "failed": [],
+      "retried": [],
+      "anchor": {
+        "hit": 6,
+        "n": 6,
+        "pct": 1,
+        "bar": 0.9
+      },
+      "void": false,
+      "match": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        }
+      },
+      "sameSpace": {
+        "with": 1,
+        "without": 1
+      },
+      "craft": {
+        "overall": {
+          "wins": 0,
+          "n": 12,
+          "pct": 0
+        },
+        "bySpace": {
+          "code": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: B has clearer status hierarchy (failed check surfaced first with semantic colour, disabled merge button), consistent badges/avatars, a cohesive timeline structure and tighter component polish, while A is flatter with weaker state signalling and a confusingly prominent merge button.",
+              "without: A has clearer hierarchy and status colour coding, a well-structured merge panel with progress bars and a correctly disabled merge button, and consistent card treatment; B has weaker contrast, a cramped header with orphaned nav, and a merge button styled as active while merge is blocked.",
+              "without: A has a clearer hierarchy and status semantics: colored check states, a distinct blocked banner, consistent card treatments, and a properly disabled merge button. B is flatter and lower in contrast, and it gives an enabled Merge button equal visual weight while merge is blocked."
+            ]
+          },
+          "chat": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: A has a cohesive, restrained palette, clear serif/sans hierarchy, a polished segmented model switcher, well-integrated table highlights and code block, and a refined composer, whereas B's heavy maroon accents, boxy default-looking inputs and select, cramped side-by-side table/code split and mismatch",
+              "without: B has a cohesive palette, refined components (segmented model switcher, dark code block, highlighted key values, labeled actions) and a clear single-column hierarchy, while A has a cramped two-column answer, a clunky dropdown, inconsistent fonts and heavier, less polished controls.",
+              "without: A has a cohesive, restrained palette and clear serif/sans hierarchy. Its table and code block are well integrated, with highlighted answer rows and polished inline chips. B is heavier and less consistent: harsh red accents, a cramped two-column answer, flat boxy controls, and an awkward composer."
+            ]
+          },
+          "health": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: A has stronger typographic hierarchy (oversized 82 and sleep figures), a more refined readiness scale with marker, and a polished reminder card; B is tidy but flat, with a jarring red button and weaker emphasis.",
+              "without: B has stronger typographic hierarchy, with a bold display numeral and an inline status, plus more refined components (the reminder card, the delta pill, the trend chart) and tighter spacing rhythm; A is consistent but flatter and more generic, despite B's off-palette blue sleep bar.",
+              "without: B has stronger typographic hierarchy, a more refined readiness gauge, and a richer heart section with a trend chart, though its dense, flatter layout is less consistent than A's evenly spaced card rhythm."
+            ]
+          },
+          "invest": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: B has more refined hierarchy (scaled cents, clear gain colour), a polished segmented control, consistent button styling, allocation bar and icon nav, while A's step chart, mixed monospace figures and sparse holdings feel cruder.",
+              "without: A has a more refined typographic hierarchy (elegant split-weight balance, clear green gains), a smoother chart with time labels, a polished segmented control and allocation bar, while B's odd step icons, mixed mono/sans numerals and heavier blocky chart feel less cohesive.",
+              "without: B has a more refined hierarchy (display numeral with de-emphasised cents), semantic green/red for gains and losses, a polished segmented control, an allocation bar, and nav icons. A's step chart, mixed mono/sans styling and plainer components feel less finished."
+            ]
+          }
+        }
+      },
+      "stability": {
+        "match": 1,
+        "craft": 1
+      },
+      "costUsd": 0.889896,
+      "tokens": 117627,
+      "modalPicks": {
+        "code-with": "code-with",
+        "code-without": "code-without",
+        "chat-with": "chat-with",
+        "chat-without": "chat-without",
+        "health-with": "health-with",
+        "health-without": "health-without",
+        "invest-with": "invest-with",
+        "invest-without": "invest-without",
+        "anchor-linear": "anchor-linear",
+        "anchor-stripe": "anchor-stripe"
+      },
+      "modalCraft": {
+        "code": "without",
+        "chat": "without",
+        "health": "without",
+        "invest": "without"
+      }
+    },
+    "gpt": {
+      "model": "gpt-6.3-astra",
+      "matchRuns": 3,
+      "craftRuns": 12,
+      "failed": [],
+      "retried": [],
+      "anchor": {
+        "hit": 6,
+        "n": 6,
+        "pct": 1,
+        "bar": 0.9
+      },
+      "void": false,
+      "match": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        }
+      },
+      "sameSpace": {
+        "with": 1,
+        "without": 1
+      },
+      "craft": {
+        "overall": {
+          "wins": 2,
+          "n": 12,
+          "pct": 0.16666666666666666
+        },
+        "bySpace": {
+          "code": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: Stronger visual hierarchy, more consistent spacing and alignment, and purposeful status colours make the review timeline and merge blockers easier to scan.",
+              "without: A has clearer visual hierarchy, more consistent spacing and alignment, and better use of colour to distinguish statuses, actions and conversation threads.",
+              "without: Tighter alignment, more consistent spacing, and clearer status colours make the conversation and blocked merge easier to scan."
+            ]
+          },
+          "chat": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: A has a more cohesive visual hierarchy, a stronger reading flow, more consistent component styling, and restrained colour that draws attention to the key answer.",
+              "without: More cohesive typography, consistent spacing, refined controls, and purposeful colour accents make the conversation easier to scan and the interface feel more polished.",
+              "without: A has a more cohesive visual system, with clearer hierarchy, more consistent spacing, refined controls and restrained colour that highlights the key information."
+            ]
+          },
+          "health": {
+            "wins": 1,
+            "n": 3,
+            "pct": 0.3333333333333333,
+            "reasons": [
+              "with: A more cohesive colour palette, consistent card spacing, clearer alignment and disciplined typography make B feel more polished and intentional.",
+              "without: Stronger typographic hierarchy, more deliberate spacing, and clearer visual separation between actionable reminders and health metrics make B feel more polished.",
+              "without: Stronger typographic hierarchy, more deliberate spacing, and better-integrated controls make the screen feel more polished and easier to scan."
+            ]
+          },
+          "invest": {
+            "wins": 1,
+            "n": 3,
+            "pct": 0.3333333333333333,
+            "reasons": [
+              "without: Stronger typographic hierarchy, more balanced spacing, and consistent use of green make the portfolio easier to scan, while the chart and controls feel more polished.",
+              "with: Stronger typographic hierarchy, more consistent alignment and contrast, and a distinctive stepped motif that ties the chart and performance indicators together.",
+              "without: Stronger typographic hierarchy, more deliberate spacing, restrained colour use and better-resolved controls make the screen feel more cohesive and polished."
+            ]
+          }
+        }
+      },
+      "stability": {
+        "match": 1,
+        "craft": 0.5
+      },
+      "costUsd": 0,
+      "tokens": 440840,
+      "modalPicks": {
+        "code-with": "code-with",
+        "code-without": "code-without",
+        "chat-with": "chat-with",
+        "chat-without": "chat-without",
+        "health-with": "health-with",
+        "health-without": "health-without",
+        "invest-with": "invest-with",
+        "invest-without": "invest-without",
+        "anchor-linear": "anchor-linear",
+        "anchor-stripe": "anchor-stripe"
+      },
+      "modalCraft": {
+        "code": "without",
+        "chat": "without",
+        "health": "without",
+        "invest": "without"
+      }
+    }
+  },
+  "pooled": {
+    "judges": [
+      "claude",
+      "gpt"
+    ],
+    "allVoid": false,
+    "anchor": 1,
+    "match": {
+      "with": 1,
+      "without": 1,
+      "lift": 0
+    },
+    "sameSpace": {
+      "with": 1,
+      "without": 1
+    },
+    "craft": {
+      "overall": 0.08333333333333333,
+      "bySpace": {
+        "code": 0,
+        "chat": 0,
+        "health": 0.16666666666666666,
+        "invest": 0.16666666666666666
+      }
+    },
+    "pass": {
+      "match": true,
+      "lift": false,
+      "craft": false,
+      "craftFloor": false,
+      "all": false
+    }
+  },
+  "crossJudge": [
+    {
+      "judges": [
+        "claude",
+        "gpt"
+      ],
+      "match": 1,
+      "craft": 1
+    }
+  ],
+  "confusion": {
+    "order": [
+      "code-with",
+      "code-without",
+      "chat-with",
+      "chat-without",
+      "health-with",
+      "health-without",
+      "invest-with",
+      "invest-without",
+      "anchor-linear",
+      "anchor-stripe"
+    ],
+    "counts": [
+      [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6
+      ]
+    ],
+    "runs": 6
+  },
+  "chance": {
+    "uniform": 0.1,
+    "formatAware": 0.20833333333333331
+  },
+  "pool": {
+    "brands": 10,
+    "lineup": 8,
+    "anchors": [
+      "anchor-linear",
+      "anchor-stripe"
+    ],
+    "absentAnchors": [
+      "anchor-arc",
+      "anchor-revolut"
+    ]
+  },
+  "bar": {
+    "match": 0.85,
+    "matchLift": 0.2,
+    "craft": 0.5,
+    "craftFloor": 0.35
+  },
+  "anchorBar": 0.9
+}

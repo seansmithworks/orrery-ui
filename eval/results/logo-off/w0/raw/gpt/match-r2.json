@@ -1,0 +1,70 @@
+{
+  "judge": "gpt",
+  "task": "match-r2",
+  "kind": "match",
+  "run": 2,
+  "seed": "w0:2",
+  "ms": 7022,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "P1": "anchor-stripe",
+    "P2": "invest-with",
+    "P3": "chat-without",
+    "P4": "anchor-linear",
+    "P5": "health-with",
+    "P6": "health-without",
+    "P7": "chat-with",
+    "P8": "invest-without",
+    "P9": "code-without",
+    "P10": "code-with",
+    "S1": "invest-with",
+    "S2": "health-with",
+    "S3": "chat-with",
+    "S4": "anchor-stripe",
+    "S5": "code-with",
+    "S6": "health-without",
+    "S7": "code-without",
+    "S8": "invest-without",
+    "S9": "anchor-linear",
+    "S10": "chat-without"
+  },
+  "truth": {
+    "P1": "S4",
+    "P2": "S1",
+    "P3": "S10",
+    "P4": "S9",
+    "P5": "S2",
+    "P6": "S6",
+    "P7": "S3",
+    "P8": "S8",
+    "P9": "S7",
+    "P10": "S5"
+  },
+  "answer": {
+    "pairs": {
+      "P1": "S4",
+      "P2": "S1",
+      "P3": "S10",
+      "P4": "S9",
+      "P5": "S2",
+      "P6": "S6",
+      "P7": "S3",
+      "P8": "S8",
+      "P9": "S7",
+      "P10": "S5"
+    },
+    "note": "Matched typography, colour palettes, navigation, spacing, border radii, and control styling."
+  },
+  "attempts": [
+    {
+      "text": "{\"pairs\":{\"P1\":\"S4\",\"P2\":\"S1\",\"P3\":\"S10\",\"P4\":\"S9\",\"P5\":\"S2\",\"P6\":\"S6\",\"P7\":\"S3\",\"P8\":\"S8\",\"P9\":\"S7\",\"P10\":\"S5\"},\"note\":\"Matched typography, colour palettes, navigation, spacing, border radii, and control styling.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 45442
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "You will see 10 product screens (P1 to P10) and 10 Settings screens (S1 to S10) from 10 different software products.\nEach product has exactly one product screen and one Settings screen. The Settings screens of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product screen with the Settings screen from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 10 product labels...}, \"note\": \"<one line on what you matched by>\"}"
+}

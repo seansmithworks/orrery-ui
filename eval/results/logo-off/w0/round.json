@@ -1,0 +1,62 @@
+{
+  "round": "w0",
+  "judges": [
+    "claude",
+    "gpt"
+  ],
+  "runs": 3,
+  "brands": [
+    "code-with",
+    "code-without",
+    "chat-with",
+    "chat-without",
+    "health-with",
+    "health-without",
+    "invest-with",
+    "invest-without",
+    "anchor-linear",
+    "anchor-stripe"
+  ],
+  "lineup": [
+    "code-with",
+    "code-without",
+    "chat-with",
+    "chat-without",
+    "health-with",
+    "health-without",
+    "invest-with",
+    "invest-without"
+  ],
+  "anchors": [
+    "anchor-linear",
+    "anchor-stripe"
+  ],
+  "absentAnchors": [
+    "anchor-arc",
+    "anchor-revolut"
+  ],
+  "spaces": [
+    "code",
+    "chat",
+    "health",
+    "invest"
+  ],
+  "formats": {
+    "code-with": "landscape",
+    "code-without": "landscape",
+    "chat-with": "landscape",
+    "chat-without": "landscape",
+    "health-with": "portrait",
+    "health-without": "portrait",
+    "invest-with": "portrait",
+    "invest-without": "portrait",
+    "anchor-linear": "landscape",
+    "anchor-stripe": "landscape"
+  },
+  "estimate": {
+    "claudeCalls": 15,
+    "claudeInputTokens": 108552,
+    "claudeUsd": 0.83
+  },
+  "masks": "../../fixtures/logo-off/masks.json"
+}

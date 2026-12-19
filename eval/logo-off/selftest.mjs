@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// npm run eval:logo-off:selftest   No model spend. Runs the whole harness (mask, judge, score, scorecard) end to end on a
+// tiny generated fixture with the stub judge, once clean and once with a judge whose first reply is never valid JSON.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { startImages } from './images.mjs';
+import { runRound } from './run.mjs';
+import { matchTask, parseReply } from './tasks.mjs';
+import { readJson } from './common.mjs';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-off-selftest-'));
+const screens = path.join(tmp, 'screens'), anchors = path.join(tmp, 'anchors');
+const spaces = ['alpha', 'beta'];
+const colours = { 'alpha-with': '#2a6', 'alpha-without': '#a26', 'beta-with': '#26a', 'beta-without': '#aa2', 'anchor-linear': '#555' };
+let failures = 0;
+const check = (name, fn) => { try { fn(); console.log(`  ok   ${name}`); } catch (e) { failures++; console.log(`  FAIL ${name}: ${e.message}`); } };
+
+try {
+  const img = await startImages();
+  try {
+    for (const [brand, c] of Object.entries(colours)) for (const kind of ['product', 'settings']) {
+      const f = brand.startsWith('anchor-') ? path.join(anchors, `${brand}-${kind}.png`) : path.join(screens, kind === 'product' ? `${brand}.png` : `${brand}-settings.png`);
+      await img.renderHtml(`<body style="margin:0;width:320px;height:200px;background:${c}"><b style="font:20px sans-serif">${brand} ${kind}</b></body>`, f, { width: 320, scale: 1 });
+    }
+  } finally { await img.close(); }
+  const masks = path.join(tmp, 'masks.json');
+  fs.writeFileSync(masks, JSON.stringify({ 'alpha-with.png': [{ x: 0, y: 0, w: 0.5, h: 0.2 }] }));
+
+  console.log('logo-off: parser');
+  const t = matchTask(['a', 'b'], 's', () => '');
+  check('rejects a reused Settings label', () => assert.throws(() => parseReply(t, '{"pairs":{"P1":"S1","P2":"S1"}}'), /more than once/));
+  check('reads JSON inside a code fence', () => assert.equal(Object.keys(parseReply(t, '```json\n{"pairs":{"P1":"S2","P2":"S1"}}\n```').pairs).length, 2));
+
+  for (const mode of ['clean', 'flaky']) {
+    console.log(`logo-off: end to end, stub judge (${mode})`);
+    process.env.LOGO_OFF_STUB = mode;
+    const out = path.join(tmp, `out-${mode}`), work = path.join(tmp, `work-${mode}`), card = path.join(tmp, `card-${mode}.png`);
+    const { results: r } = await runRound({ round: 'st', judges: ['stub'], runs: 2, screens, anchors, out, work, spaces, masks, scorecardPath: card });
+    const j = r.judges.stub;
+    check('every task answered', () => { assert.equal(j.matchRuns, 2); assert.equal(j.craftRuns, 4); assert.deepEqual(j.failed, []); });
+    check('oracle scores 100% on both arms and anchors', () => { assert.equal(j.match.with.pct, 1); assert.equal(j.match.without.pct, 1); assert.equal(j.anchor.pct, 1); assert.equal(j.void, false); });
+    check('craft counts the with arm', () => assert.equal(r.pooled.craft.overall, 1));
+    check('confusion is diagonal', () => r.confusion.counts.forEach((row, i) => row.forEach((v, k) => assert.equal(v, i === k ? 2 : 0))));
+    check('stable across runs', () => { assert.equal(j.stability.match, 1); assert.equal(j.stability.craft, 1); });
+    check('retries recorded', () => assert.equal(j.retried.length, mode === 'flaky' ? 6 : 0));
+    check('results.json and scorecard written', () => { assert.ok(readJson(path.join(out, 'st', 'results.json')).pooled); assert.ok(fs.statSync(card).size > 10000); });
+    check('masked images used', () => assert.ok(fs.existsSync(path.join(work, 'st', 'masked', 'alpha-with-product.png'))));
+  }
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+console.log(failures === 0 ? 'LOGO-OFF SELFTEST OK' : `LOGO-OFF SELFTEST FAILED (${failures})`);
+process.exit(failures === 0 ? 0 : 1);

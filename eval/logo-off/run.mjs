@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--runs 3] [--max-usd 5] [--estimate]
+// Masks every screen, then asks each judge, RUNS times with a different seeded order each run, to (1) pair every product
+// screen with its Settings screen and (2) pick the better-made of each space's with/without product screens. Every reply
+// lands in eval/results/logo-off/<round>/raw/<judge>/<task>.json (resumable: done tasks are skipped). Scores and the
+// scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces.
+import fs from 'node:fs';
+import path from 'node:path';
+import { ANCHOR_DIR, MASKS, OUT, RUNS, SCREENS, SPACES, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
+import { craftTask, matchTask } from './tasks.mjs';
+import { ask, defaultJudges } from './judges.mjs';
+import { startImages } from './images.mjs';
+import { scoreRound } from './score.mjs';
+import { renderScorecard } from './scorecard.mjs';
+
+const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? dflt : process.argv[i + 1]; };
+
+export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, scorecardPath }) {
+  const P = pool({ screens, anchors, spaces });
+  if (P.missing.length) throw new Error(`lineup screens missing:\n  ${P.missing.join('\n  ')}`);
+  const roundDir = path.join(out, round);
+  const maskedDir = path.join(work, round, 'masked');
+  const maskMap = readJson(masks);
+
+  // 1. Masked copies: the only images any judge sees.
+  const img = await startImages();
+  try {
+    for (const brand of P.brands) for (const kind of ['product', 'settings']) {
+      const src = screenFile(brand, kind, { screens, anchors });
+      const dst = path.join(maskedDir, `${brand}-${kind}.png`);
+      if (!fs.existsSync(dst)) await img.transform(src, dst, { rects: maskMap[path.basename(src)] ?? [] });
+    }
+  } finally {
+    await img.close();
+  }
+  const file = (brand, kind) => path.join(maskedDir, `${brand}-${kind}.png`);
+
+  // 2. Tasks: per run, one match over the whole pool and one craft per space, all seeded by round + run.
+  const tasks = [];
+  for (let r = 1; r <= runs; r++) {
+    tasks.push({ id: `match-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, file) });
+    for (const s of spaces) tasks.push({ id: `craft-${s}-r${r}`, run: r, ...craftTask(s, `${round}:${r}`, file) });
+  }
+
+  // Cost estimate (Claude only; codex runs on the ChatGPT plan login). Image tokens ~ w*h/750 at the judge size.
+  const imgTokens = (p) => { const b = fs.readFileSync(p); return Math.ceil((b.readUInt32BE(16) * b.readUInt32BE(20)) / 750); };
+  const inTok = tasks.reduce((n, t) => n + t.images.reduce((m, i) => m + imgTokens(i.path), 0) + 600, 0);
+  const estimate = { claudeCalls: judges.includes('claude') ? tasks.length : 0, claudeInputTokens: judges.includes('claude') ? inTok : 0 };
+  estimate.claudeUsd = +((estimate.claudeInputTokens * 6.25) / 1e6 + estimate.claudeCalls * 0.01).toFixed(2); // cache-write rate, plus output
+  console.log(`round ${round}: ${P.brands.length} brands (${P.anchors.length} anchors; absent: ${P.absentAnchors.join(', ') || 'none'}), ${tasks.length} tasks x ${judges.join(', ')}`);
+  console.log(`estimate: ${estimate.claudeCalls} Claude calls, ~${estimate.claudeInputTokens} input tokens, ~$${estimate.claudeUsd} (retries not included)`);
+  if (estimateOnly) return { estimate };
+  if (estimate.claudeUsd > maxUsd) throw new Error(`estimate $${estimate.claudeUsd} is over --max-usd ${maxUsd}; not running`);
+
+  // Portrait (phone) vs landscape (desktop) per brand: a judge can pair by format alone, so the scorer reports that chance too.
+  const formats = Object.fromEntries(P.brands.map((b) => { const h = fs.readFileSync(file(b, 'product')); return [b, h.readUInt32BE(20) > h.readUInt32BE(16) ? 'portrait' : 'landscape']; }));
+  writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, masks: path.relative(out, masks) });
+
+  // 3. Judge. Judges in parallel, each judge's tasks in order. A judge stops on a hard Claude spend cap.
+  let spent = 0;
+  await Promise.all(judges.map(async (judge) => {
+    for (const t of tasks) {
+      const rec = path.join(roundDir, 'raw', judge, `${t.id}.json`);
+      if (fs.existsSync(rec)) { spent += readJson(rec).costUsd ?? 0; continue; }
+      if (spent > maxUsd) { console.log(`${judge}: spend cap reached, skipping ${t.id}`); continue; }
+      const t0 = Date.now();
+      const r = await ask(judge, t);
+      const costUsd = r.attempts.reduce((n, a) => n + (a.costUsd ?? 0), 0);
+      spent += costUsd;
+      writeJson(rec, {
+        judge, task: t.id, kind: t.kind, run: t.run, space: t.space, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
+        labels: Object.fromEntries(t.images.map((i) => [i.label, i.brand])), truth: t.truth, answer: r.answer, attempts: r.attempts, prompt: t.prompt,
+      });
+      console.log(`${judge.padEnd(7)} ${t.id.padEnd(18)} ${r.ok ? 'ok' : 'FAILED'}${r.attempts.length > 1 ? ' (retried)' : ''}  ${((Date.now() - t0) / 1000).toFixed(0)}s  $${costUsd.toFixed(3)}`);
+    }
+  }));
+
+  // 4. Score and draw.
+  const results = scoreRound(roundDir);
+  writeJson(path.join(roundDir, 'results.json'), results);
+  await renderScorecard(roundDir, results, file, scorecardPath ?? path.join(roundDir, 'scorecard.png'));
+  return { estimate, results };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const round = arg('round');
+  if (!round) { console.error('usage: npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--estimate]'); process.exit(2); }
+  const opts = {
+    round, runs: Number(arg('runs', RUNS)), maxUsd: Number(arg('max-usd', 5)), estimateOnly: process.argv.includes('--estimate'),
+    judges: arg('judges')?.split(','), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
+  };
+  for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
+  try { await runRound(opts); } catch (e) { console.error(e.message); process.exit(1); }
+}

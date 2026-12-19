@@ -23,3 +23,20 @@ Lane 1 always had the kit installed, so it never measured "no Orrery". Lane 2 do
 - `npm run eval:lane2 -- [--reps 3]` runs the grid (resumable); `--workspaces` builds, lists and deletes one workspace per condition (isolation evidence). `npm run eval:lane2:score` scores (thumbnails to `<run>/shots/`, full size to `L2_FULL`), `npm run eval:lane2:report` writes `eval/results/lane-2.md|json`, `node eval/lane2/compare.mjs` writes the blind `eval/results/lane-2/compare.html`.
 - Headline scorers, fair to all conditions: `build`, `axe` (serious/critical, three brands, before and after the steps), `keyboard`, `hit-target`, `brand`. Lane 1's `kit-only`, `literals`, `catalog` are secondary columns for `orrery` only. `eval:selftest` also proves one positive control per condition at 1.00 and one bad fixture per new scorer (`eval/fixtures/lane2/`).
 - Every run's source, scores and thumbnails are committed under `eval/results/lane-2/<run>/`.
+
+## Logo-off: can judges tell the brands apart, and is Orrery better made?
+
+`eval/logo-off/`. Each brand has a product screen and a shared Settings screen (`docs/plans/lineup/briefs/settings.md`). Names and logos are blanked before any judge sees a screen.
+
+- Match: a judge sees every product screen and every Settings screen, each list shuffled, and pairs them. Score = % of product screens paired with their own Settings screen, per arm (`with` = built with Orrery, `without` = not).
+- Craft: per space, the with and without product screens side by side, order seeded; "which is better made?" (binary, one-line reason). Score = with-arm win %.
+- Calibration: real anchor products (Linear, Stripe, Arc, Revolut) join the match pool. A judge pairing anchors under 90% across its runs is void for the round and left out of pooled numbers.
+- Judges: Claude (`claude -p`, lean flags, images inline over stream-json, subscription auth) and GPT (`codex exec -i`, ChatGPT plan login, read-only sandbox). Gemini joins when `GEMINI_API_KEY` and `GEMINI_MODEL` are set (REST call, not yet run live). Strict JSON, validated, one retry with the error on a bad reply. 3 runs per judge, each with its own seeded order.
+- Pass bar: with ≥ 85% match and ≥ 20 points over without; craft ≥ 50% overall and no space under 35%.
+
+Run:
+
+- `node eval/logo-off/import.mjs <dir>` copies `{space}-{arm}.png` and `{space}-{arm}-settings.png` into `eval/fixtures/logo-off/screens/` (committed) and `anchor-{name}-{product|settings}.png` into `eval/results/.work-logo-off/anchors/` (local only: real products' UI, never committed). Missing anchors drop out of the pool and are reported.
+- `eval/fixtures/logo-off/masks.json`: mask rectangles per screen as fractions of width/height. Each is painted with the median colour of the ring around it. Check the masked copies in `eval/results/.work-logo-off/<round>/masked/` after adding screens.
+- `npm run eval:logo-off -- --round <id> --estimate` prints the Claude call count and cost; `npm run eval:logo-off -- --round <id> [--scorecard <png>]` runs (resumable, `--max-usd 5` cap) and writes `eval/results/logo-off/<id>/raw/<judge>/<task>.json`, `results.json` and the scorecard PNG. `npm run eval:logo-off:score -- <id>` re-scores.
+- `npm run eval:logo-off:selftest`: no model spend; the whole pipeline end to end on a generated fixture with a stub judge, clean and with a first reply that is never valid JSON.
