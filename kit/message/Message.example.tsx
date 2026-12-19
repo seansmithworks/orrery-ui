@@ -33,7 +33,8 @@ export default function DeployAnswer() {
       >
         <p>
           The build stopped at the type check. Two files still import{" "}
-          <code>legacyTheme</code>, which was removed on Tuesday:
+          <code>legacyTheme</code>, a color theme that was removed from the kit
+          in last Tuesday's release:
         </p>
         <ul>
           <li>Settings page</li>
