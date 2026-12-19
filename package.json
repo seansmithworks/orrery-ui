@@ -117,6 +117,9 @@
     "eval:selftest": "node eval/selftest.mjs",
     "eval:lane2": "node eval/lane2/run.mjs",
     "eval:lane2:score": "node eval/lane2/score.mjs",
-    "eval:lane2:report": "node eval/lane2/report.mjs"
+    "eval:lane2:report": "node eval/lane2/report.mjs",
+    "eval:logo-off": "node eval/logo-off/run.mjs",
+    "eval:logo-off:score": "node eval/logo-off/score.mjs",
+    "eval:logo-off:selftest": "node eval/logo-off/selftest.mjs"
   }
 }
