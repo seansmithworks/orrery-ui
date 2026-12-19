@@ -6,7 +6,7 @@
 // scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANCHOR_DIR, MASKS, OUT, RUNS, SCREENS, SPACES, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
+import { ANCHOR_DIR, CROPS, MASKS, OUT, RUNS, SCREENS, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
 import { craftTask, matchTask } from './tasks.mjs';
 import { ask, defaultJudges } from './judges.mjs';
 import { startImages } from './images.mjs';
@@ -15,30 +15,38 @@ import { renderScorecard } from './scorecard.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? dflt : process.argv[i + 1]; };
 
-export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, scorecardPath }) {
+export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, crops = CROPS, scorecardPath }) {
   const P = pool({ screens, anchors, spaces });
   if (P.missing.length) throw new Error(`lineup screens missing:\n  ${P.missing.join('\n  ')}`);
   const roundDir = path.join(out, round);
   const maskedDir = path.join(work, round, 'masked');
-  const maskMap = readJson(masks);
+  const tileDir = path.join(work, round, 'tiles');
+  const maskMap = readJson(masks), cropMap = readJson(crops);
 
-  // 1. Masked copies: the only images any judge sees.
+  // 1. Masked full screens (craft, and the secondary "chrome" match) and masked content tiles (the headline match).
+  // These are the only images any judge sees. Every screen needs a crop.
   const img = await startImages();
   try {
     for (const brand of P.brands) for (const kind of ['product', 'settings']) {
       const src = screenFile(brand, kind, { screens, anchors });
-      const dst = path.join(maskedDir, `${brand}-${kind}.png`);
-      if (!fs.existsSync(dst)) await img.transform(src, dst, { rects: maskMap[path.basename(src)] ?? [] });
+      const key = path.basename(src), rects = maskMap[key] ?? [];
+      if (!cropMap[key]) throw new Error(`no crop for ${key} in ${crops}`);
+      const full = path.join(maskedDir, `${brand}-${kind}.png`), tile = path.join(tileDir, `${brand}-${kind}.png`);
+      await img.transform(src, full, { rects }); // always regenerated, so an edited masks.json or crops.json takes effect
+      await img.transform(src, tile, { rects, crop: cropMap[key], tile: TILE });
     }
   } finally {
     await img.close();
   }
   const file = (brand, kind) => path.join(maskedDir, `${brand}-${kind}.png`);
+  const tileFile = (brand, kind) => path.join(tileDir, `${brand}-${kind}.png`);
 
-  // 2. Tasks: per run, one match over the whole pool and one craft per space, all seeded by round + run.
+  // 2. Tasks: per run, the crop match and the full-screen (chrome) match over the whole pool, and one craft per space, all
+  // seeded by round + run.
   const tasks = [];
   for (let r = 1; r <= runs; r++) {
-    tasks.push({ id: `match-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, file) });
+    tasks.push({ id: `match-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, tileFile, 'crop') });
+    tasks.push({ id: `chrome-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, file, 'chrome') });
     for (const s of spaces) tasks.push({ id: `craft-${s}-r${r}`, run: r, ...craftTask(s, `${round}:${r}`, file) });
   }
 
@@ -52,7 +60,8 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
   if (estimateOnly) return { estimate };
   if (estimate.claudeUsd > maxUsd) throw new Error(`estimate $${estimate.claudeUsd} is over --max-usd ${maxUsd}; not running`);
 
-  // Portrait (phone) vs landscape (desktop) per brand: a judge can pair by format alone, so the scorer reports that chance too.
+  // Portrait (phone) vs landscape (desktop) per brand: on full screens a judge can pair by format alone, so the scorer
+  // reports that chance for the chrome match. Crop tiles are all square.
   const formats = Object.fromEntries(P.brands.map((b) => { const h = fs.readFileSync(file(b, 'product')); return [b, h.readUInt32BE(20) > h.readUInt32BE(16) ? 'portrait' : 'landscape']; }));
   writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, masks: path.relative(out, masks) });
 
@@ -68,7 +77,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
       const costUsd = r.attempts.reduce((n, a) => n + (a.costUsd ?? 0), 0);
       spent += costUsd;
       writeJson(rec, {
-        judge, task: t.id, kind: t.kind, run: t.run, space: t.space, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
+        judge, task: t.id, kind: t.kind, variant: t.variant, run: t.run, space: t.space, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
         labels: Object.fromEntries(t.images.map((i) => [i.label, i.brand])), truth: t.truth, answer: r.answer, attempts: r.attempts, prompt: t.prompt,
       });
       console.log(`${judge.padEnd(7)} ${t.id.padEnd(18)} ${r.ok ? 'ok' : 'FAILED'}${r.attempts.length > 1 ? ' (retried)' : ''}  ${((Date.now() - t0) / 1000).toFixed(0)}s  $${costUsd.toFixed(3)}`);
@@ -78,7 +87,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
   // 4. Score and draw.
   const results = scoreRound(roundDir);
   writeJson(path.join(roundDir, 'results.json'), results);
-  await renderScorecard(roundDir, results, file, scorecardPath ?? path.join(roundDir, 'scorecard.png'));
+  await renderScorecard(roundDir, results, tileFile, file, scorecardPath ?? path.join(roundDir, 'scorecard.png'));
   return { estimate, results };
 }
 
@@ -87,7 +96,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!round) { console.error('usage: npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--estimate]'); process.exit(2); }
   const opts = {
     round, runs: Number(arg('runs', RUNS)), maxUsd: Number(arg('max-usd', 5)), estimateOnly: process.argv.includes('--estimate'),
-    judges: arg('judges')?.split(','), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
+    judges: arg('judges')?.split(','), crops: arg('crops'), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
   };
   for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
   try { await runRound(opts); } catch (e) { console.error(e.message); process.exit(1); }

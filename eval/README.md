@@ -28,15 +28,16 @@ Lane 1 always had the kit installed, so it never measured "no Orrery". Lane 2 do
 
 `eval/logo-off/`. Each brand has a product screen and a shared Settings screen (`docs/plans/lineup/briefs/settings.md`). Names and logos are blanked before any judge sees a screen.
 
-- Match: a judge sees every product screen and every Settings screen, each list shuffled, and pairs them. Score = % of product screens paired with their own Settings screen, per arm (`with` = built with Orrery, `without` = not).
+- Match (headline): a judge sees a content crop of every product screen and of every Settings panel, each list shuffled, and pairs them. Score = % of product crops paired with their own Settings crop, per arm (`with` = built with Orrery, `without` = not). Crops (`eval/fixtures/logo-off/crops.json`) cut away nav, sidebars, tab bars, headers, breadcrumbs, avatars and repeated content, are about 390 CSS px square on every screen (one type scale), and are fitted into one square tile size, so neither shared chrome nor phone vs desktop format is a cue.
+- Chrome match (secondary): the same task on full screens, kept so the effect of chrome is visible.
 - Craft: per space, the with and without product screens side by side, order seeded; "which is better made?" (binary, one-line reason). Score = with-arm win %.
-- Calibration: real anchor products (Linear, Stripe, Arc, Revolut) join the match pool. A judge pairing anchors under 90% across its runs is void for the round and left out of pooled numbers.
+- Calibration: real anchor products (Linear, Stripe, Vercel, Notion) join the match pool. Arc and Revolut were replaced by Vercel and Notion: unreachable (Arc's site is a shutdown page and its help centre is behind a bot challenge; Revolut returns 403). Anchor screenshots are trimmed of docs frames. A judge pairing anchors under 90% in the crop match across its runs is void for the round and left out of pooled numbers.
 - Judges: Claude (`claude -p`, lean flags, images inline over stream-json, subscription auth) and GPT (`codex exec -i`, ChatGPT plan login, read-only sandbox). Gemini joins when `GEMINI_API_KEY` and `GEMINI_MODEL` are set (REST call, not yet run live). Strict JSON, validated, one retry with the error on a bad reply. 3 runs per judge, each with its own seeded order.
 - Pass bar: with ≥ 85% match and ≥ 20 points over without; craft ≥ 50% overall and no space under 35%.
 
 Run:
 
 - `node eval/logo-off/import.mjs <dir>` copies `{space}-{arm}.png` and `{space}-{arm}-settings.png` into `eval/fixtures/logo-off/screens/` (committed) and `anchor-{name}-{product|settings}.png` into `eval/results/.work-logo-off/anchors/` (local only: real products' UI, never committed). Missing anchors drop out of the pool and are reported.
-- `eval/fixtures/logo-off/masks.json`: mask rectangles per screen as fractions of width/height. Each is painted with the median colour of the ring around it. Check the masked copies in `eval/results/.work-logo-off/<round>/masked/` after adding screens.
+- `eval/fixtures/logo-off/masks.json`: mask rectangles per screen as fractions of width/height. Each is painted with the median colour of the ring around it. Every screen also needs a crop in `crops.json`. Check the masked screens and tiles in `eval/results/.work-logo-off/<round>/masked/` and `tiles/` after adding screens (they are regenerated on every run).
 - `npm run eval:logo-off -- --round <id> --estimate` prints the Claude call count and cost; `npm run eval:logo-off -- --round <id> [--scorecard <png>]` runs (resumable, `--max-usd 5` cap) and writes `eval/results/logo-off/<id>/raw/<judge>/<task>.json`, `results.json` and the scorecard PNG. `npm run eval:logo-off:score -- <id>` re-scores.
 - `npm run eval:logo-off:selftest`: no model spend; the whole pipeline end to end on a generated fixture with a stub judge, clean and with a first reply that is never valid JSON.

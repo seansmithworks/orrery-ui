@@ -27,6 +27,9 @@ try {
   } finally { await img.close(); }
   const masks = path.join(tmp, 'masks.json');
   fs.writeFileSync(masks, JSON.stringify({ 'alpha-with.png': [{ x: 0, y: 0, w: 0.5, h: 0.2 }] }));
+  const crops = path.join(tmp, 'crops.json');
+  const names = Object.keys(colours).flatMap((b) => (b.startsWith('anchor-') ? [`${b}-product.png`, `${b}-settings.png`] : [`${b}.png`, `${b}-settings.png`]));
+  fs.writeFileSync(crops, JSON.stringify(Object.fromEntries(names.map((n) => [n, { x: 0.1, y: 0.1, w: 0.5, h: 0.8 }]))));
 
   console.log('logo-off: parser');
   const t = matchTask(['a', 'b'], 's', () => '');
@@ -37,16 +40,21 @@ try {
     console.log(`logo-off: end to end, stub judge (${mode})`);
     process.env.LOGO_OFF_STUB = mode;
     const out = path.join(tmp, `out-${mode}`), work = path.join(tmp, `work-${mode}`), card = path.join(tmp, `card-${mode}.png`);
-    const { results: r } = await runRound({ round: 'st', judges: ['stub'], runs: 2, screens, anchors, out, work, spaces, masks, scorecardPath: card });
+    const { results: r } = await runRound({ round: 'st', judges: ['stub'], runs: 2, screens, anchors, out, work, spaces, masks, crops, scorecardPath: card });
     const j = r.judges.stub;
-    check('every task answered', () => { assert.equal(j.matchRuns, 2); assert.equal(j.craftRuns, 4); assert.deepEqual(j.failed, []); });
+    check('every task answered', () => { assert.equal(j.matchRuns, 2); assert.equal(j.chromeRuns, 2); assert.equal(j.craftRuns, 4); assert.deepEqual(j.failed, []); });
     check('oracle scores 100% on both arms and anchors', () => { assert.equal(j.match.with.pct, 1); assert.equal(j.match.without.pct, 1); assert.equal(j.anchor.pct, 1); assert.equal(j.void, false); });
+    check('chrome match scored apart', () => { assert.equal(j.chrome.with.pct, 1); assert.equal(r.pooled.chrome.anchor, 1); });
     check('craft counts the with arm', () => assert.equal(r.pooled.craft.overall, 1));
     check('confusion is diagonal', () => r.confusion.counts.forEach((row, i) => row.forEach((v, k) => assert.equal(v, i === k ? 2 : 0))));
     check('stable across runs', () => { assert.equal(j.stability.match, 1); assert.equal(j.stability.craft, 1); });
-    check('retries recorded', () => assert.equal(j.retried.length, mode === 'flaky' ? 6 : 0));
+    check('retries recorded', () => assert.equal(j.retried.length, mode === 'flaky' ? 8 : 0));
     check('results.json and scorecard written', () => { assert.ok(readJson(path.join(out, 'st', 'results.json')).pooled); assert.ok(fs.statSync(card).size > 10000); });
-    check('masked images used', () => assert.ok(fs.existsSync(path.join(work, 'st', 'masked', 'alpha-with-product.png'))));
+    check('masked screens and square tiles written', () => {
+      assert.ok(fs.existsSync(path.join(work, 'st', 'masked', 'alpha-with-product.png')));
+      const t = fs.readFileSync(path.join(work, 'st', 'tiles', 'alpha-with-product.png'));
+      assert.equal(t.readUInt32BE(16), t.readUInt32BE(20));
+    });
   }
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

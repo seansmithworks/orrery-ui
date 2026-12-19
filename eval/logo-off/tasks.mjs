@@ -3,19 +3,25 @@ import { shuffle } from './common.mjs';
 
 const RULES = 'Product names and logos have been blanked out. Do not guess names; judge only what you see.';
 
-/** Match task: every product screen and every Settings screen, each list in its own seeded order. */
-export function matchTask(brands, seed, file) {
+/**
+ * Match task: every product image and every Settings image, each list in its own seeded order.
+ * variant 'crop' (the headline test): square content crops, no navigation or shared chrome. 'chrome': full screens.
+ */
+export function matchTask(brands, seed, file, variant = 'crop') {
   const products = shuffle(brands, `${seed}:P`).map((brand, i) => ({ label: `P${i + 1}`, brand, path: file(brand, 'product') }));
   const settings = shuffle(brands, `${seed}:S`).map((brand, i) => ({ label: `S${i + 1}`, brand, path: file(brand, 'settings') }));
   const n = brands.length;
+  const what = variant === 'crop'
+    ? `${n} square crops of product screens (P1 to P${n}) and ${n} square crops of Settings panels (S1 to S${n}) from ${n} different software products. Each crop shows only content: navigation, headers and sidebars are cut away.`
+    : `${n} product screens (P1 to P${n}) and ${n} Settings screens (S1 to S${n}) from ${n} different software products.`;
   const prompt = [
-    `You will see ${n} product screens (P1 to P${n}) and ${n} Settings screens (S1 to S${n}) from ${n} different software products.`,
-    'Each product has exactly one product screen and one Settings screen. The Settings screens of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.',
+    `You will see ${what}`,
+    'Each product has exactly one product image and one Settings image. The Settings images of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.',
     RULES,
-    `Pair every product screen with the Settings screen from the same product. Use each S label exactly once.`,
+    `Pair every product image with the Settings image from the same product. Use each S label exactly once.`,
     `Reply with only this JSON and nothing else: {"pairs": {"P1": "S?", ...all ${n} product labels...}, "note": "<one line on what you matched by>"}`,
   ].join('\n');
-  return { kind: 'match', seed, prompt, images: [...products, ...settings], truth: Object.fromEntries(products.map((p) => [p.label, settings.find((s) => s.brand === p.brand).label])) };
+  return { kind: 'match', variant, seed, prompt, images: [...products, ...settings], truth: Object.fromEntries(products.map((p) => [p.label, settings.find((s) => s.brand === p.brand).label])) };
 }
 
 /** Craft task: the with-Orrery and without-Orrery product screens of one space, left/right order seeded. */
