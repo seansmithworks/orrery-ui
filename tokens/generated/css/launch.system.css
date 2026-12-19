@@ -83,7 +83,7 @@
   --kit-icon-fill: 0.18;
   --kit-figure-weight: 800;
   --kit-figure-fraction-mix: 0.6;
-  --kit-row-rule: var(--line-width);
+  --kit-row-rule: 0;
   --kit-row-pad: var(--space-16);
   --kit-table-cell-pad: var(--space-16);
   --kit-chart-stroke: 2.5px;

@@ -154,6 +154,10 @@
       "$value": 0.6
     },
     "row-rule": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     },
     "message-label-width": {
       "$value": {

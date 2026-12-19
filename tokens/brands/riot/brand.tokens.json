@@ -185,6 +185,10 @@
       "$value": 1
     },
     "chart-grid": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     },
     "message-label-width": {
       "$value": {

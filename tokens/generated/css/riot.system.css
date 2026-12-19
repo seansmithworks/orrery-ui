@@ -89,7 +89,7 @@
   --kit-chart-stroke: var(--line-width);
   --kit-chart-curve: 1;
   --kit-chart-area-opacity: 1;
-  --kit-chart-grid: var(--line-width);
+  --kit-chart-grid: 0;
   --kit-chart-grid-dash: 0;
   --kit-message-label-width: 0;
   --kit-message-align-user: 1;
