@@ -1,0 +1,95 @@
+{
+  "$description": "Brand hatchway (lineup, code hosting): chart-paper ground, deep sea-teal ink, signal vermilion for the one primary action; Fraunces titles over Hanken Grotesk, Martian Mono for hashes and paths; tight 4px corners; compact 16 card inset.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "hatchway",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Hanken Grotesk",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Martian Mono",
+        "ui-monospace",
+        "SF Mono",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Fraunces",
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 600
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    }
+  }
+}

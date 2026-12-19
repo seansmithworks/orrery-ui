@@ -1,0 +1,377 @@
+/* Lineup, code hosting: page layout only. Roles, tokens and kit hooks, never literals, and never a kit class.
+   Kit parts take their look from brand hatchway's token CSS alone. */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+a {
+  color: var(--text);
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: var(--space-4);
+}
+code {
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+p {
+  margin: 0;
+}
+.h-grow {
+  flex: 1;
+}
+.h-muted {
+  color: var(--text-muted);
+}
+.h-strong {
+  font-weight: var(--kit-weight-label);
+}
+.h-glyph {
+  flex: none;
+  width: var(--space-16);
+  height: var(--space-16);
+}
+.h-count {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top: brand, repository, social counts, then the repository's sections. */
+.h-top {
+  padding-inline: var(--grid-margin-laptop);
+  border-bottom: var(--line-width) solid var(--line);
+  background: var(--layer-1);
+}
+.h-top__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-24);
+  padding-block: var(--space-12);
+}
+.h-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.h-brand__mark {
+  width: var(--space-24);
+  height: var(--space-24);
+  color: var(--selected);
+}
+.h-crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.h-crumbs a {
+  text-decoration: none;
+}
+.h-repo {
+  font-weight: var(--kit-weight-title);
+}
+.h-sep {
+  color: var(--line-strong);
+}
+.h-social {
+  display: flex;
+  gap: var(--space-12);
+}
+.h-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+.h-nav__link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  color: var(--text-muted);
+  font-weight: var(--kit-weight-label);
+  text-decoration: none;
+}
+.h-nav__link[aria-current="page"] {
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 var(--line-width) 0 var(--page);
+}
+
+/* Page: the pull request's head over two columns, the conversation and the merge gate with its details. */
+.h-page {
+  max-width: var(--grid-max-width);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: var(--space-32) var(--grid-margin-laptop) var(--space-72);
+}
+.h-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-24);
+}
+.h-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.h-num {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.h-title {
+  margin: 0;
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: var(--kit-weight-title);
+  text-wrap: balance;
+}
+.h-sub {
+  color: var(--text-muted);
+}
+.h-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  background: var(--layer-2);
+  color: var(--text);
+}
+[role="tab"] .h-count {
+  margin-inline-start: var(--space-8);
+}
+.h-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(
+      var(--layout-rail) + var(--space-72)
+    );
+  gap: var(--space-40);
+  align-items: start;
+}
+.h-diff {
+  margin-inline-start: var(--space-8);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+
+/* Conversation: the description, then a log of events, each with its mark in a gutter. */
+.h-convo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.h-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.h-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.h-avatar {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-round);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+  font-weight: var(--kit-weight-title);
+}
+.h-avatar--2 {
+  background: var(--scale-2);
+  color: var(--scale-2-ink);
+}
+.h-avatar--3 {
+  background: var(--scale-3);
+  color: var(--scale-3-ink);
+}
+.h-avatar--4 {
+  background: var(--scale-4);
+  color: var(--scale-4-ink);
+}
+.h-prose {
+  max-width: var(--layout-measure);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+  text-wrap: pretty;
+}
+.h-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-event {
+  display: grid;
+  grid-template-columns: var(--space-32) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+.h-event__mark {
+  display: grid;
+  place-items: center;
+  height: var(--space-32);
+  color: var(--text-muted);
+}
+.h-commits {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-commit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  justify-content: space-between;
+  min-height: var(--space-32);
+}
+.h-sha {
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  background: var(--layer-2);
+  color: var(--text-muted);
+}
+.h-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  background: var(--layer-2);
+  font-weight: var(--kit-weight-label);
+}
+.h-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.h-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.h-reply--next {
+  margin-top: var(--space-8);
+  padding-top: var(--space-16);
+  border-top: var(--line-width) solid var(--line);
+}
+
+/* Side: the merge gate first, so a blocked merge is the first thing read; then the details. */
+.h-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.h-checks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-check {
+  display: grid;
+  grid-template-columns: var(--space-16) minmax(0, 1fr) auto auto;
+  column-gap: var(--space-8);
+  align-items: center;
+  padding-block: var(--space-8);
+  border-top: var(--line-width) solid var(--line);
+}
+.h-check__name {
+  color: var(--text);
+}
+.h-check__state {
+  color: var(--text-muted);
+}
+.h-check__time {
+  min-width: var(--space-48);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.h-check--failed {
+  margin-inline: calc(-1 * var(--space-8));
+  padding-inline: var(--space-8);
+  border-radius: var(--radius-tick);
+  border-top-color: transparent;
+  background: var(--layer-2);
+}
+.h-check--failed .h-check__state {
+  color: var(--text);
+  font-weight: var(--kit-weight-title);
+}
+.h-check__note {
+  grid-column: 2 / -1;
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+.h-meta {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.h-meta__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+  border-top: var(--line-width) solid var(--line);
+}
+.h-meta dt {
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+}
+.h-meta dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+}
+.h-meta .h-chips {
+  justify-content: flex-start;
+  gap: var(--space-12);
+}
+.h-meta .h-verdict {
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}

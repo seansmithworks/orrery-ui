@@ -205,6 +205,53 @@ public extension OrreryTheme {
         hitTarget: 44,
         fixedScheme: nil
     )
+    static let hatchway = OrreryTheme(
+        id: "hatchway",
+        colors: .init(
+            page: Color(orreryLight: .init(0xf2ede3), dark: .init(0xf2ede3)),
+            layer1: Color(orreryLight: .init(0xfaf7f0), dark: .init(0xfaf7f0)),
+            layer2: Color(orreryLight: .init(0xe7dfcf), dark: .init(0xe7dfcf)),
+            line: Color(orreryLight: .init(0x132a30, 0.16), dark: .init(0x132a30, 0.16)),
+            lineStrong: Color(orreryLight: .init(0x6e6658), dark: .init(0x6e6658)),
+            lineDashed: Color(orreryLight: .init(0x8a8170), dark: .init(0x8a8170)),
+            text: Color(orreryLight: .init(0x132a30), dark: .init(0x132a30)),
+            textMuted: Color(orreryLight: .init(0x4c5856), dark: .init(0x4c5856)),
+            accent: Color(orreryLight: .init(0xb33d16), dark: .init(0xb33d16)),
+            onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff)),
+            field: Color(orreryLight: .init(0xfffdf8), dark: .init(0xfffdf8)),
+            selected: Color(orreryLight: .init(0x1f5a60), dark: .init(0x1f5a60)),
+            onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff)),
+            floating: Color(orreryLight: .init(0xfffdf8), dark: .init(0xfffdf8)),
+            fieldBorder: Color(orreryLight: .init(0x4c5856), dark: .init(0x4c5856)),
+            scale1: Color(orreryLight: .init(0xe7dfcf), dark: .init(0xe7dfcf)),
+            scale2: Color(orreryLight: .init(0xc9dcd6), dark: .init(0xc9dcd6)),
+            scale3: Color(orreryLight: .init(0xecc3a4), dark: .init(0xecc3a4)),
+            scale4: Color(orreryLight: .init(0x1f5a60), dark: .init(0x1f5a60)),
+            scale5: Color(orreryLight: .init(0x132a30), dark: .init(0x132a30)),
+            scale1Ink: Color(orreryLight: .init(0x132a30), dark: .init(0x132a30)),
+            scale2Ink: Color(orreryLight: .init(0x132a30), dark: .init(0x132a30)),
+            scale3Ink: Color(orreryLight: .init(0x132a30), dark: .init(0x132a30)),
+            scale4Ink: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff)),
+            scale5Ink: Color(orreryLight: .init(0xf2ede3), dark: .init(0xf2ede3))
+        ),
+        spacing: .init(space4: 4, space8: 8, space12: 12, space16: 16, space20: 20, space24: 24, space32: 32, space40: 40, space48: 48, space72: 72, layoutRead: 760, layoutReport: 1240, layoutWide: 1600, layoutGutter: 56, layoutRail: 300, layoutLabel: 140),
+        radius: .init(panel: 4, control: 4, round: 9999, tick: 2),
+        border: .init(lineWidth: 1, ringWidth: 2),
+        typography: .init(
+            title: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 44, lineHeight: 1.06, weight: .bold, letterSpacing: -0.03),
+            lead: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 25, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.02),
+            heading: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 22, lineHeight: 1.25, weight: .semibold, letterSpacing: -0.015),
+            subhead: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 17, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.01),
+            body: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 16, lineHeight: 1.6, weight: .regular, letterSpacing: 0),
+            bodySm: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
+            caption: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
+            stat: OrreryTypeStyle(family: ["Hanken Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
+            label: OrreryTypeStyle(family: ["Martian Mono","ui-monospace","SF Mono","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
+            data: OrreryTypeStyle(family: ["Martian Mono","ui-monospace","SF Mono","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+        ),
+        hitTarget: 44,
+        fixedScheme: .light
+    )
     static let launch = OrreryTheme(
         id: "launch",
         colors: .init(
@@ -442,5 +489,5 @@ public extension OrreryTheme {
     )
 
     /// Every brand, in build order.
-    static let all: [OrreryTheme] = [.orrery, .console, .launch, .ledger, .riot, .solar, .northwindKiln]
+    static let all: [OrreryTheme] = [.orrery, .console, .hatchway, .launch, .ledger, .riot, .solar, .northwindKiln]
 }
