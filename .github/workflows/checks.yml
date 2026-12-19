@@ -62,9 +62,7 @@ jobs:
   # is recorded. The full npm run test:geometry is not run here yet.
   roles:
     runs-on: ubuntu-latest
-    # 30, not 20: kit.spec.ts alone took 17.9 minutes on main 0c953cb (572 passed), and the job was canceled at 20
-    # twice with no test failed. The suite grows with each component; sharding it is the next step (BACKLOG).
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,8 +72,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:roles
-      # Kit exemplars (example/kit.spec.ts): axe, keyboard, focus ring, hit area, reduced motion. Chromium only.
-      - run: npx playwright test -c example/playwright.config.ts kit.spec.ts --project=chromium
       # Kit specimen look lock (example/kit-baseline.spec.ts): computed styles of every specimen cell in all
       # three panels plus the open live dialog, against example/kit-baseline/<block>.json. Computed styles, not pixels,
       # because this runner is Linux and development is macOS. Deliberately excluded: text-derived width and
@@ -99,6 +95,26 @@ jobs:
       # and 1280 wide. No lone last word, no one-word heading line, labels on one whole line, every tab stop draws
       # the ring, every hit area meets --hit-target-min. Last, so a failure here skips none of the gates above.
       - run: npx playwright test -c example/playwright.config.ts kit-text --project=chromium
+
+  # Kit exemplars (example/kit.spec.ts): axe, keyboard, focus ring, hit area, reduced motion. Chromium only.
+  # Sharded four ways: the file alone took 17.9 minutes on main 0c953cb (572 tests) as one job. The Vite dev server
+  # starts from the Playwright config's webServer, so no build step is needed.
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test -c example/playwright.config.ts kit.spec.ts --project=chromium --shard=${{ matrix.shard }}/4
 
   # Which paths changed, so the macOS job below runs only for Swift work. The tokens job above already guards
   # tokens/generated/ (OrreryTheme.swift included) on every PR.
