@@ -11,6 +11,7 @@ import { readSignatures, runRound } from './run.mjs';
 import { matchTask, parseReply, signatureTask } from './tasks.mjs';
 import { REPO, readJson } from './common.mjs';
 import { JUDGES, claudeModel, judgedPaths } from './judges.mjs';
+import { execFileSync } from 'node:child_process';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'logo-off-selftest-'));
 const screens = path.join(tmp, 'screens'), anchors = path.join(tmp, 'anchors');
@@ -70,6 +71,16 @@ try {
     check(`--model ${want} is passed and recorded`, () => { assert.match(r.text, new RegExp(`--model ${want}$`)); assert.equal(r.pinnedModel, want); });
   }
   delete process.env.CLAUDE_BIN; delete process.env.CLAUDE_MODEL;
+
+  console.log('logo-off: CLI --masks');
+  {
+    const cli = (m, w) => execFileSync(process.execPath, [path.join(REPO, 'eval/logo-off/run.mjs'), '--round', 'cli', '--estimate', '--judges', 'stub', '--screens', screens, '--anchors', anchors, '--out', path.join(tmp, 'out-cli'), '--work', w, '--spaces', spaces.join(','), '--crops', crops, '--signatures', path.join(tmp, 'absent.json'), '--masks', m], { stdio: 'pipe' });
+    const none = path.join(tmp, 'no-masks.json');
+    fs.writeFileSync(none, '{}');
+    cli(masks, path.join(tmp, 'work-cli-m')); cli(none, path.join(tmp, 'work-cli-n'));
+    const read = (w) => fs.readFileSync(path.join(tmp, w, 'cli', 'masked', 'alpha-with-product.png'));
+    check('--masks picks the mask file the masked screens use', () => assert.ok(!read('work-cli-m').equals(read('work-cli-n'))));
+  }
 
   for (const mode of ['clean', 'flaky']) {
     console.log(`logo-off: end to end, stub judge (${mode})`);

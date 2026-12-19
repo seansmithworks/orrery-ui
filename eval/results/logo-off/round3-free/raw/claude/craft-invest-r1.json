@@ -1,0 +1,70 @@
+{
+  "judge": "claude",
+  "task": "craft-invest-r1",
+  "kind": "craft",
+  "run": 1,
+  "space": "invest",
+  "seed": "round3-free:1",
+  "ms": 6110,
+  "costUsd": 0.026848,
+  "ok": true,
+  "labels": {
+    "A": "invest-with",
+    "B": "invest-without"
+  },
+  "judgeFiles": [
+    "A.png",
+    "B.png"
+  ],
+  "truth": {
+    "A": "invest-with",
+    "B": "invest-without"
+  },
+  "answer": {
+    "better": "B",
+    "reason": "B has stronger typographic hierarchy (display price with de-emphasized cents, labelled Today/All-time stats), polished segmented control and button pair, cohesive warm palette with chart fill, and an allocation bar that adds structure, while A feels plainer with an awkward sentence-style summary and"
+  },
+  "attempts": [
+    {
+      "text": "{\"better\": \"B\", \"reason\": \"B has stronger typographic hierarchy (display price with de-emphasized cents, labelled Today/All-time stats), polished segmented control and button pair, cohesive warm palette with chart fill, and an allocation bar that adds structure, while A feels plainer with an awkward sentence-style summary and weaker components.\"}",
+      "costUsd": 0.026848,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3065,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 116,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 3065,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 116,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 3065,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3065
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Screens A and B are two builds of the same product screen, with the same content.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nWhich one is better made? Judge craft: layout, typographic hierarchy, spacing rhythm, alignment, colour use, component quality, polish and consistency. You must pick one.\nReply with only this JSON and nothing else: {\"better\": \"A\" or \"B\", \"reason\": \"<one line>\"}"
+}

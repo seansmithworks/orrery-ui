@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=390" />
+    <title>Portfolio</title>
+    <link rel="stylesheet" href="./shadcn.css" />
+    <style>
+      main {
+        padding: 48px 16px 96px;
+        display: grid;
+        gap: 20px;
+      }
+      .card {
+        gap: 12px;
+        padding: 16px 0;
+      }
+      .card-header,
+      .card-content {
+        padding: 0 16px;
+      }
+      .holding {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 0;
+      }
+      .holding + .holding {
+        border-top: 1px solid var(--border);
+      }
+      .ranges {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+      }
+      .ranges .tab {
+        padding: 4px 0;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="between">
+        <span class="semibold" style="font-size: 16px" data-mask>Foothold</span
+        ><span class="avatar">S</span>
+      </div>
+      <div class="stack" data-crop>
+        <span class="muted">Total value</span>
+        <span
+          class="tabular"
+          style="
+            font-size: 36px;
+            line-height: 40px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+          "
+          >$48,312.07</span
+        >
+        <span class="sm"
+          ><span class="green medium tabular">+$412.88 (+0.86%)</span>
+          <span class="muted">Today</span></span
+        >
+        <span class="sm"
+          ><span class="green medium tabular">+$9,104.50 (+23.22%)</span>
+          <span class="muted">All time</span></span
+        >
+      </div>
+      <div style="display: grid; gap: 8px">
+        <svg
+          viewBox="0 0 358 140"
+          width="358"
+          height="140"
+          style="display: block"
+        >
+          <line
+            x1="0"
+            x2="358"
+            y1="128"
+            y2="128"
+            stroke="var(--muted-foreground)"
+            stroke-dasharray="3 3"
+            stroke-width="1"
+          />
+          <defs>
+            <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0"
+                stop-color="oklch(0.627 0.194 149.214)"
+                stop-opacity="0.25"
+              />
+              <stop
+                offset="1"
+                stop-color="oklch(0.627 0.194 149.214)"
+                stop-opacity="0"
+              />
+            </linearGradient>
+          </defs>
+          <path id="p" d="" fill="none" />
+        </svg>
+        <div class="between xs muted">
+          <span>09:30</span><span>Previous close $47,899.19</span
+          ><span>16:00</span>
+        </div>
+        <div class="tabs-list ranges">
+          <span class="tab active">1D</span><span class="tab">1W</span
+          ><span class="tab">1M</span><span class="tab">3M</span
+          ><span class="tab">YTD</span><span class="tab">1Y</span
+          ><span class="tab">ALL</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-content between">
+          <div class="stack" style="gap: 0">
+            <span class="muted sm">Buying power</span
+            ><span class="semibold tabular" style="font-size: 18px"
+              >$2,150.00</span
+            >
+          </div>
+          <div class="row">
+            <button class="btn outline size-sm">Deposit</button
+            ><button class="btn size-sm">Trade</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Holdings</div></div>
+        <div class="card-content">
+          <div class="holding">
+            <div class="stack" style="gap: 0">
+              <span class="semibold">NVDA</span
+              ><span class="muted xs">40 shares · $142.18</span>
+            </div>
+            <div class="stack" style="gap: 0; text-align: right">
+              <span class="medium tabular">$5,687.20</span
+              ><span class="xs green tabular">+2.41%</span>
+            </div>
+          </div>
+          <div class="holding">
+            <div class="stack" style="gap: 0">
+              <span class="semibold">AAPL</span
+              ><span class="muted xs">52 shares · $248.30</span>
+            </div>
+            <div class="stack" style="gap: 0; text-align: right">
+              <span class="medium tabular">$12,911.60</span
+              ><span class="xs red tabular">−0.37%</span>
+            </div>
+          </div>
+          <div class="holding">
+            <div class="stack" style="gap: 0">
+              <span class="semibold">VTI</span
+              ><span class="muted xs">61 shares · $296.52</span>
+            </div>
+            <div class="stack" style="gap: 0; text-align: right">
+              <span class="medium tabular">$18,087.72</span
+              ><span class="xs green tabular">+0.88%</span>
+            </div>
+          </div>
+          <div class="holding">
+            <div class="stack" style="gap: 0">
+              <span class="semibold">MSFT</span
+              ><span class="muted xs">18 shares · $447.10</span>
+            </div>
+            <div class="stack" style="gap: 0; text-align: right">
+              <span class="medium tabular">$8,047.80</span
+              ><span class="xs green tabular">+0.52%</span>
+            </div>
+          </div>
+          <div class="holding">
+            <span class="semibold">Cash</span
+            ><span class="medium tabular">$3,577.75</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Watchlist</div></div>
+        <div class="card-content">
+          <div class="holding">
+            <span class="semibold">TSLA</span>
+            <div class="row">
+              <span class="medium tabular">$431.20</span
+              ><span class="badge" style="background: var(--red-600)"
+                >−1.94%</span
+              >
+            </div>
+          </div>
+          <div class="holding">
+            <span class="semibold">AMZN</span>
+            <div class="row">
+              <span class="medium tabular">$226.65</span
+              ><span class="badge" style="background: var(--green-600)"
+                >+1.12%</span
+              >
+            </div>
+          </div>
+          <div class="holding">
+            <span class="semibold">COST</span>
+            <div class="row">
+              <span class="medium tabular">$955.40</span
+              ><span class="badge" style="background: var(--green-600)"
+                >+0.21%</span
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="alert">
+        <svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4M12 8h.01" />
+        </svg>
+        <div class="alert-title">Dividend from VTI, $41.20, pays 24 Dec.</div>
+      </div>
+      <p class="muted xs" style="text-align: center">
+        Prices delayed 15 min. Fictional demo.
+      </p>
+    </main>
+    <nav class="tabbar">
+      <a href="#" class="active"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg
+        >Home</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" /></svg
+        >Discover</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg
+        >Activity</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" /></svg
+        >Account</a
+      >
+    </nav>
+    <script>
+      const v = [
+        47899, 47950, 48020, 47980, 48110, 48160, 48090, 48200, 48250, 48190,
+        48280, 48300, 48290, 48312,
+      ];
+      const lo = 47850,
+        hi = 48340,
+        W = 358,
+        H = 140;
+      const pts = v.map((y, i) => [
+        (i / (v.length - 1)) * W,
+        H - 8 - ((y - lo) / (hi - lo)) * (H - 16),
+      ]);
+      const d = pts
+        .map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+        .join(" ");
+      const svg = document.querySelector('svg[viewBox="0 0 358 140"]');
+      const ns = "http://www.w3.org/2000/svg";
+      const area = document.createElementNS(ns, "path");
+      area.setAttribute("d", `${d} L${W},${H} L0,${H} Z`);
+      area.setAttribute("fill", "url(#g)");
+      svg.appendChild(area);
+      const line = document.createElementNS(ns, "path");
+      line.setAttribute("d", d);
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke", "oklch(0.627 0.194 149.214)");
+      line.setAttribute("stroke-width", "2");
+      svg.appendChild(line);
+      const prev = 128 - 0; // previous close sits on the first point
+      svg.querySelector("line").setAttribute("y1", pts[0][1]);
+      svg.querySelector("line").setAttribute("y2", pts[0][1]);
+    </script>
+  </body>
+</html>

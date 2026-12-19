@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=390" />
+    <title>Settings, Notifications</title>
+    <link rel="stylesheet" href="./shadcn.css" />
+    <style>
+      main {
+        padding: 48px 16px 96px;
+        display: grid;
+        gap: 20px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .card {
+        gap: 16px;
+        padding: 4px 0;
+      }
+      .card-content {
+        padding: 0 16px;
+      }
+      .setting {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 0;
+      }
+      .setting + .setting {
+        border-top: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="between">
+        <span class="semibold" style="font-size: 16px" data-mask>Foothold</span
+        ><span class="avatar">S</span>
+      </div>
+      <h1
+        style="
+          font-size: 24px;
+          line-height: 32px;
+          font-weight: 600;
+          letter-spacing: -0.01em;
+        "
+      >
+        Settings
+      </h1>
+      <div class="chips">
+        <span class="btn outline size-sm">Account</span>
+        <span class="btn size-sm">Notifications</span>
+        <span class="btn outline size-sm">Privacy</span>
+        <span class="btn outline size-sm">Billing</span>
+        <span class="btn outline size-sm">Connected apps</span>
+      </div>
+      <div class="stack" data-crop>
+        <h2 style="font-size: 18px; line-height: 28px; font-weight: 600">
+          Notifications
+        </h2>
+        <p class="muted">Choose what reaches you, and where.</p>
+      </div>
+      <div class="card">
+        <div class="card-content">
+          <div class="setting">
+            <div class="stack">
+              <span class="medium">Daily summary</span
+              ><span class="muted">A short digest at 08:00.</span>
+            </div>
+            <span class="switch on"></span>
+          </div>
+          <div class="setting">
+            <div class="stack">
+              <span class="medium">Mentions and replies</span
+              ><span class="muted">When someone addresses you directly.</span>
+            </div>
+            <span class="switch on"></span>
+          </div>
+          <div class="setting">
+            <div class="stack">
+              <span class="medium">Product news</span
+              ><span class="muted">New features, at most twice a month.</span>
+            </div>
+            <span class="switch"></span>
+          </div>
+          <div class="setting">
+            <div class="stack">
+              <span class="medium">Security alerts</span
+              ><span class="muted"
+                >Sign-ins from a new device. Can't be turned off.</span
+              >
+            </div>
+            <span class="switch on disabled"></span>
+          </div>
+        </div>
+      </div>
+      <div class="stack" style="gap: 12px">
+        <span class="medium">Delivery</span>
+        <div
+          class="tabs-list"
+          style="
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+          "
+        >
+          <span class="tab">Email</span><span class="tab">Push</span
+          ><span class="tab active">Both</span>
+        </div>
+      </div>
+      <div class="card">
+        <div
+          class="card-content between"
+          style="padding-top: 12px; padding-bottom: 12px"
+        >
+          <div class="stack">
+            <span class="medium">Quiet hours</span
+            ><span class="muted tabular">22:00 to 07:00</span>
+          </div>
+          <button class="btn outline size-sm">Edit</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn outline grow">Discard</button
+        ><button class="btn grow">Save changes</button>
+      </div>
+      <span class="row green sm" style="justify-content: center"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" /></svg
+        >Saved. Changes apply to new notifications.</span
+      >
+    </main>
+    <nav class="tabbar">
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg
+        >Home</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" /></svg
+        >Discover</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg
+        >Activity</a
+      >
+      <a href="#" class="active"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" /></svg
+        >Account</a
+      >
+    </nav>
+  </body>
+</html>

@@ -5,29 +5,23 @@
   },
   "moves": [
     {
-      "name": "Pin holes",
-      "what": "Every white card carries four small pin holes, one in each corner, like a race bib pinned to a shirt.",
+      "name": "Figure first",
+      "what": "Each card opens on its figure at display size, with the card's name and its detail set under the figure.",
       "where": "both",
-      "see": "Four small ringed holes sit in the corners of each white card on the product screen and of the Notifications card on Settings."
+      "see": "On the product screen 82, 7 h 24 m and 54 bpm each sit at the top of their card above the words Readiness, Sleep and Heart; on Settings 22:00 to 07:00 sits at the top of its card above the words Quiet hours."
     },
     {
-      "name": "Bib numerals",
-      "what": "The key figure of a card is set very large in the heavy rounded display face, with its unit small beside it.",
+      "name": "Small units",
+      "what": "A unit sits small and muted right beside its figure, on the same baseline.",
       "where": "both",
-      "see": "On the product screen 82, 7h 24m and 54 bpm are set in huge rounded numerals; on Settings the quiet hours, 22:00 to 07:00, are set in the same huge numerals."
-    },
-    {
-      "name": "Ring dials",
-      "what": "Progress toward a goal is drawn as a thick open ring with rounded ends around its figure.",
-      "where": "product",
-      "see": "Readiness, steps, energy and exercise each show a thick ring, part filled, with rounded ends."
+      "see": "of 100, h, m and bpm resting on the product screen, and to between 22:00 and 07:00 on Settings, are small and muted beside the big figures."
     }
   ],
   "composition": {
     "density": "airy",
     "hierarchy": "grid-led",
     "grid": "full-bleed",
-    "surface": "layered",
-    "numbers": "ring"
+    "surface": "ruled",
+    "numbers": "big-number"
   }
 }

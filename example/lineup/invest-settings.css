@@ -1,4 +1,4 @@
-/* Lineup round 2, shared Settings screen in brand foothold. Layout only, over invest.css.
+/* Lineup round 3, shared Settings screen in brand foothold. Layout only, over invest.css.
    Roles, tokens and kit hooks, never literals, and never a kit class. */
 
 .fs-sections {
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
-  font-weight: var(--kit-weight-label);
+  font-weight: 500;
   font-size: var(--type-size-16);
   line-height: var(--type-line-height-16);
 }
@@ -57,8 +57,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: var(--space-12);
-  border-top: var(--line-width) solid var(--line);
 }
 .fs-quiet p {
   display: grid;
@@ -72,4 +70,7 @@
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: var(--space-8);
+}
+.fs-leaf {
+  padding-block: var(--space-16);
 }

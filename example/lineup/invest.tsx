@@ -1,14 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Chip, TabBar } from "../../kit";
+import { Button, TabBar } from "../../kit";
 import "../../kit/kit.css";
 import "./invest.css";
 import { installBrand } from "./install";
 import footholdCss from "../../tokens/generated/css/foothold.css?raw";
 import footholdSystemCss from "../../tokens/generated/css/foothold.system.css?raw";
 
-// Lineup round 2, investing: Portfolio home in brand foothold (seed 704, an auction catalogue).
-// Signature (tokens/brands/foothold/signature.json): lot numbers, double rules, figures in prose.
+// Lineup round 3, investing: Portfolio home in brand foothold (seed 704, an auction catalogue).
+// Signature (tokens/brands/foothold/signature.json): catalogue lots (every list is numbered lots, the number in
+// its own margin column), and serif figures over the sans labels.
 // Kit parts are never restyled; invest.css lays the page out with tokens only.
 installBrand(footholdCss, footholdSystemCss);
 
@@ -50,13 +51,13 @@ function Home() {
       <div className="fh-app">
         <div className="fh-status" aria-hidden="true" />
         <header className="fh-top">
-          <span className="fh-brand">Foothold</span>
+          <span className="fh-brand" data-mask>Foothold</span>
           <span className="fh-muted">Portfolio</span>
         </header>
 
-        <section className="fh-leaf fh-hero" aria-label="Portfolio value">
+        <section className="fh-leaf fh-hero" aria-label="Portfolio value" data-crop>
           <h1 className="fh-total">$48,312.07</h1>
-          {/* Move 3: figures in prose. */}
+          {/* The day and all-time change, written as a sentence. */}
           <p className="fh-prose">
             Up <span className="fh-up">$412.88</span> today, or <span className="fh-up">+0.86%</span>; up{" "}
             <span className="fh-up">$9,104.50</span> all time, or <span className="fh-up">+23.22%</span>.
@@ -75,27 +76,26 @@ function Home() {
           </figure>
           <div className="fh-ranges" role="group" aria-label="Chart range">
             {RANGES.map((r) => (
-              <Chip key={r} defaultSelected={r === "1D"} onSelectedChange={() => {}}>
+              <button key={r} type="button" className="fh-range" aria-pressed={r === "1D"}>
                 {r}
-              </Chip>
+              </button>
             ))}
           </div>
-        </section>
-
-        <section className="fh-leaf fh-cash" aria-label="Buying power">
-          <p>
-            <span className="fh-muted">Buying power</span>
-            <strong className="fh-num fh-cash__v">$2,150.00</strong>
-          </p>
-          <div className="fh-cash__do">
-            <Button variant="secondary" size="s">Deposit</Button>
-            <Button variant="primary" size="s">Trade</Button>
+          <div className="fh-cash">
+            <p>
+              <span className="fh-muted">Buying power</span>
+              <strong className="fh-num fh-cash__v">$2,150.00</strong>
+            </p>
+            <div className="fh-cash__do">
+              <Button variant="quiet" size="s">Deposit</Button>
+              <Button variant="primary" size="s">Trade</Button>
+            </div>
           </div>
         </section>
 
         <section className="fh-leaf" aria-labelledby="h-hold">
           <h2 id="h-hold" className="fh-h">Holdings</h2>
-          {/* Move 1: lot numbers, one per item. */}
+          {/* Move 1: catalogue lots, the number in its own margin column. */}
           <ol className="fh-lots">
             {HOLDINGS.map((h, i) => (
               <li key={h.sym} className="fh-lot">

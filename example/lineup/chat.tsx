@@ -7,8 +7,9 @@ import { installBrand } from "./install";
 import parleyCss from "../../tokens/generated/css/parley.css?raw";
 import parleySystemCss from "../../tokens/generated/css/parley.system.css?raw";
 
-// Lineup round 2, AI chat: one open conversation in brand parley (seed 702, a radio dispatcher's log).
-// Signature (tokens/brands/parley/signature.json): status code chips, the call-sign column, log rules.
+// Lineup round 3, AI chat: one open conversation in brand parley (seed 702, a radio dispatcher's log).
+// Signature (tokens/brands/parley/signature.json): the speaker column (who speaks sits in its own narrow column,
+// the words beside it, no bubbles), and condensed names and headings over the text face.
 // Kit parts are never restyled; chat.css lays the page out with tokens only.
 installBrand(parleyCss, parleySystemCss);
 
@@ -29,11 +30,6 @@ const COPY = "M7 7h9v9H7zM4 13V4h9";
 const REGEN = "M15.5 8A6 6 0 1 0 16 11M16 4v4h-4";
 const UP = "M7 9l3-6c1 0 2 1 2 2v3h4l-1.5 8H7zM4 9h3v8H4z";
 const DOWN = "M13 11l-3 6c-1 0-2-1-2-2v-3H4l1.5-8H13zM16 11h-3V3h3z";
-
-/** Move 1: a status code chip, square, in condensed bold. */
-function Code({ tone, children }: { tone: "on" | "off" | "locked"; children: ReactNode }) {
-  return <span className={`pl-code pl-code--${tone}`}>{children}</span>;
-}
 
 const MODELS = { p4: "Parley 4", mini: "Parley 4 Mini", reason: "Parley Reason" };
 const GROUPS = [
@@ -56,7 +52,7 @@ function Rail() {
   return (
     <aside className="pl-rail" aria-label="Chats">
       <div className="pl-rail__top">
-        <span className="pl-brand">
+        <span className="pl-brand" data-mask>
           <span className="pl-brand__mark" aria-hidden="true" />
           Parley
         </span>
@@ -88,13 +84,13 @@ function Rail() {
       <div className="pl-account">
         <span className="pl-avatar" aria-hidden="true">A</span>
         <span className="pl-account__name">Ana Ruiz</span>
-        <Code tone="on">Plus</Code>
+        <span className="pl-plan">Plus</span>
       </div>
     </aside>
   );
 }
 
-/** Moves 2 and 3: one ruled log entry, the call sign in its own narrow column. */
+/** Move 1, the speaker column: one entry per turn, who speaks in a narrow column, the words beside it. */
 function Entry({ who, children, you }: { who: string; children: ReactNode; you?: boolean }) {
   return (
     <li className={you ? "pl-entry pl-entry--you" : "pl-entry"}>
@@ -106,7 +102,7 @@ function Entry({ who, children, you }: { who: string; children: ReactNode; you?:
 
 function Conversation() {
   return (
-    <ol className="pl-log" aria-label="Conversation">
+    <ol className="pl-log" aria-label="Conversation" data-crop>
       <Entry who="Ana" you>
         <p>
           I want a 75% hydration loaf with 500g flour total. I use a 100% hydration starter at 20% of the flour. How
@@ -155,7 +151,7 @@ function Conversation() {
           <IconButton aria-label="Good answer" size="s" variant="quiet"><Glyph d={UP} /></IconButton>
           <IconButton aria-label="Bad answer" size="s" variant="quiet"><Glyph d={DOWN} /></IconButton>
           <span className="pl-sources">
-            Sources <Code tone="off">None</Code>
+            Sources: none
           </span>
         </div>
       </Entry>
@@ -176,20 +172,19 @@ function Composer() {
   return (
     <form className="pl-composer" onSubmit={(e) => e.preventDefault()}>
       <div className="pl-composer__box">
-        <Textarea bare rows={1} placeholder="Message Parley" aria-label="Message Parley" />
+        <div data-mask><Textarea bare rows={1} placeholder="Message Parley" aria-label="Message Parley" /></div>
         <div className="pl-composer__row">
           <IconButton aria-label="Attach" size="s" variant="quiet"><Glyph d={CLIP} /></IconButton>
           <label className="pl-web">
             <Switch />
             Search the web
-            <Code tone="off">Off</Code>
           </label>
           <span className="pl-grow" />
           <IconButton aria-label="Voice" size="s" variant="quiet"><Glyph d={MIC} /></IconButton>
           <IconButton aria-label="Send" size="s" variant="primary" type="submit"><Glyph d={SEND} /></IconButton>
         </div>
       </div>
-      <p className="pl-fine">Parley can make mistakes. Check important info.</p>
+      <p className="pl-fine"><span data-mask>Parley</span> can make mistakes. Check important info.</p>
     </form>
   );
 }
@@ -200,7 +195,7 @@ function Page() {
       <Rail />
       <main className="pl-main">
         <header className="pl-bar">
-          <div className="pl-model">
+          <div className="pl-model" data-mask>
           <Select.Root items={MODELS} defaultValue="p4">
             <Select.Trigger aria-label="Model" size="s" />
             <Select.Popup>

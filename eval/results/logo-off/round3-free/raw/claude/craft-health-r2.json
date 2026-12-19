@@ -1,0 +1,70 @@
+{
+  "judge": "claude",
+  "task": "craft-health-r2",
+  "kind": "craft",
+  "run": 2,
+  "space": "health",
+  "seed": "round3-free:2",
+  "ms": 5953,
+  "costUsd": 0.029027999999999998,
+  "ok": true,
+  "labels": {
+    "A": "health-without",
+    "B": "health-with"
+  },
+  "judgeFiles": [
+    "A.png",
+    "B.png"
+  ],
+  "truth": {
+    "A": "health-without",
+    "B": "health-with"
+  },
+  "answer": {
+    "better": "A",
+    "reason": "A has a more refined typographic hierarchy (serif numerals with small units), a detailed readiness scale, a polished reminder card and a calm, consistent palette. B is clean but generic, and its reminder card breaks the content margins."
+  },
+  "attempts": [
+    {
+      "text": "{\"better\": \"A\", \"reason\": \"A has a more refined typographic hierarchy (serif numerals with small units), a detailed readiness scale, a polished reminder card and a calm, consistent palette. B is clean but generic, and its reminder card breaks the content margins.\"}",
+      "costUsd": 0.029027999999999998,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 3065,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 225,
+        "output_tokens_details": {
+          "thinking_tokens": 136
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 3065,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 225,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 3065,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 3065
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Screens A and B are two builds of the same product screen, with the same content.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nWhich one is better made? Judge craft: layout, typographic hierarchy, spacing rhythm, alignment, colour use, component quality, polish and consistency. You must pick one.\nReply with only this JSON and nothing else: {\"better\": \"A\" or \"B\", \"reason\": \"<one line>\"}"
+}

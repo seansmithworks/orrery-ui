@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Sourdough hydration math</title>
+    <link rel="stylesheet" href="./shadcn.css" />
+    <style>
+      body {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .sidebar {
+        height: 100vh;
+      }
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      header.top {
+        height: 56px;
+        border-bottom: 1px solid var(--border);
+        padding: 0 16px;
+      }
+      .thread {
+        flex: 1;
+        overflow: hidden;
+      }
+      .col {
+        max-width: 768px;
+        margin: 0 auto;
+        padding: 32px 24px;
+        display: grid;
+        gap: 24px;
+      }
+      .user {
+        justify-self: end;
+        max-width: 70%;
+        background: var(--muted);
+        border-radius: 18px;
+        padding: 10px 16px;
+      }
+      .assistant {
+        display: grid;
+        gap: 12px;
+      }
+      .assistant h3 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      pre {
+        background: var(--muted);
+        border-radius: var(--radius);
+        padding: 12px 16px;
+        font-size: 13px;
+        line-height: 20px;
+        margin: 0;
+      }
+      .composer {
+        max-width: 768px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 0 24px 12px;
+      }
+      .box {
+        border: 1px solid var(--input);
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: var(--shadow-xs);
+        display: grid;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="between" style="height: 40px; padding: 0 8px">
+        <span class="semibold" style="font-size: 16px" data-mask>Parley</span>
+      </div>
+      <button
+        class="btn outline"
+        style="width: 100%; justify-content: flex-start"
+      >
+        <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg
+        >New chat
+      </button>
+      <div class="input">
+        <svg class="i" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" /></svg
+        >Search chats
+      </div>
+      <div>
+        <div class="sidebar-group-label">Projects</div>
+        <div class="sidebar-item">
+          <svg class="i" viewBox="0 0 24 24">
+            <path
+              d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            /></svg
+          >Kitchen renovation
+        </div>
+        <div class="sidebar-item">
+          <svg class="i" viewBox="0 0 24 24">
+            <path
+              d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            /></svg
+          >Grant application
+        </div>
+      </div>
+      <div>
+        <div class="sidebar-group-label">Today</div>
+        <div class="sidebar-item active">Sourdough hydration math</div>
+      </div>
+      <div>
+        <div class="sidebar-group-label">Yesterday</div>
+        <div class="sidebar-item">Explain SQL window functions</div>
+        <div class="sidebar-item">Birthday toast for Dad</div>
+      </div>
+      <div>
+        <div class="sidebar-group-label">Previous 7 days</div>
+        <div class="sidebar-item">Trip to Lisbon in March</div>
+        <div class="sidebar-item">Fix my resume summary</div>
+      </div>
+      <div style="margin-top: auto" class="row">
+        <span class="avatar">AR</span>
+        <div class="stack" style="gap: 0">
+          <span class="medium">Ana Ruiz</span><span class="muted xs">Plus</span>
+        </div>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="top between">
+        <button class="btn ghost">
+          <span data-mask>Parley 4</span
+          ><svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <button class="btn outline size-sm">
+          <svg class="i" viewBox="0 0 24 24">
+            <path
+              d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"
+            /></svg
+          >Share
+        </button>
+      </header>
+      <div class="thread">
+        <div class="col" data-crop>
+          <div class="user">
+            I want a 75% hydration loaf with 500g flour total. I use a 100%
+            hydration starter at 20% of the flour. How much water do I add?
+          </div>
+          <div class="assistant">
+            <h3>Count the starter's flour and water in the totals.</h3>
+            <div
+              style="
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                overflow: hidden;
+              "
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ingredient</th>
+                    <th style="text-align: right">Grams</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Total flour</td>
+                    <td class="tabular" style="text-align: right">500</td>
+                  </tr>
+                  <tr>
+                    <td>Total water (75%)</td>
+                    <td class="tabular" style="text-align: right">375</td>
+                  </tr>
+                  <tr>
+                    <td>Starter (20% of flour), holds 50 flour + 50 water</td>
+                    <td class="tabular" style="text-align: right">100</td>
+                  </tr>
+                  <tr>
+                    <td>Flour to add</td>
+                    <td class="tabular" style="text-align: right">450</td>
+                  </tr>
+                  <tr>
+                    <td>Water to add</td>
+                    <td class="tabular" style="text-align: right">325</td>
+                  </tr>
+                  <tr>
+                    <td>Salt (2%)</td>
+                    <td class="tabular" style="text-align: right">10</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              So add <strong>325 g water</strong> to 450 g flour and your 100 g
+              starter.
+            </p>
+            <pre><span class="muted xs">python</span>
+flour, hyd, starter = 500, 0.75, 100
+water_to_add = flour * hyd - starter / 2   # 325.0</pre>
+            <div class="row muted">
+              <button class="btn ghost icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="12" height="12" rx="2" />
+                  <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                </svg>
+              </button>
+              <button class="btn ghost icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
+                </svg>
+              </button>
+              <button class="btn ghost icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path
+                    d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 8a2 2 0 0 1-2 1.7H7V10l4-8a3 3 0 0 1 4 3.9z"
+                  />
+                </svg>
+              </button>
+              <button class="btn ghost icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path
+                    d="M17 14V2M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.6 2H17v12l-4 8a3 3 0 0 1-4-3.9z"
+                  />
+                </svg>
+              </button>
+              <span class="xs" style="margin-left: 8px">Sources: none</span>
+            </div>
+          </div>
+          <div class="user">And if I bump it to 80%?</div>
+          <div class="assistant">
+            <p>
+              Total water becomes 400 g, so add <strong>350 g</strong> water.
+              Expect a slacker dough; give it one extra set of folds.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="box">
+          <span class="muted">Message <span data-mask>Parley</span></span>
+          <div class="between">
+            <div class="row">
+              <button class="btn outline icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path
+                    d="m21 12-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5"
+                  />
+                </svg>
+              </button>
+              <span class="row sm"
+                ><span class="switch"></span>Search the web</span
+              >
+            </div>
+            <div class="row">
+              <button class="btn ghost icon size-sm">
+                <svg class="i" viewBox="0 0 24 24">
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
+                </svg>
+              </button>
+              <button class="btn icon size-sm" style="border-radius: 999px">
+                <svg class="i" viewBox="0 0 24 24">
+                  <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="muted xs" style="text-align: center; margin-top: 8px">
+          <span data-mask>Parley</span> can make mistakes. Check important info.
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

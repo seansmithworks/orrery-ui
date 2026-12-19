@@ -7,8 +7,9 @@ import { installBrand } from "./install";
 import steadyCss from "../../tokens/generated/css/steady.css?raw";
 import steadySystemCss from "../../tokens/generated/css/steady.system.css?raw";
 
-// Lineup round 2, personal health: Today in brand steady (seed 703, a marathon race bib).
-// Signature (tokens/brands/steady/signature.json): pin holes, bib numerals, ring dials.
+// Lineup round 3, personal health: Today in brand steady (seed 703, a marathon race bib).
+// Signature (tokens/brands/steady/signature.json): figure first (each card opens on its figure, the name and
+// detail under it), and small units beside the figures.
 // Kit parts are never restyled; health.css lays the page out with tokens only.
 installBrand(steadyCss, steadySystemCss);
 
@@ -24,35 +25,20 @@ const TRENDS = "M3 17l6-6l4 4l8-8M15 7h6v6";
 const LOG = "M12 5v14M5 12h14";
 const PROFILE = "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 20c1-4 4-6 8-6s7 2 8 6";
 
-/** Move 1: a bib card, white, with a pin hole in each corner. */
-function Bib({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
+/** Move 1, figure first: a white card that opens on its figure; the card's name and detail sit under it. */
+function Card({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
   return (
-    <section className={`st-bib${className ? ` ${className}` : ""}`} aria-label={label}>
-      <span className="st-pin st-pin--tl" aria-hidden="true" />
-      <span className="st-pin st-pin--tr" aria-hidden="true" />
-      <span className="st-pin st-pin--bl" aria-hidden="true" />
-      <span className="st-pin st-pin--br" aria-hidden="true" />
+    <section className={`st-card${className ? ` ${className}` : ""}`} aria-label={label}>
       {children}
     </section>
   );
 }
 
-/** Move 3: a thick open ring with rounded ends, filled to share. */
-function Ring({ share, size, tone = 1, children }: { share: number; size: "l" | "s"; tone?: 1 | 2 | 4; children?: ReactNode }) {
+/** A thin meter for progress toward a goal. */
+function Meter({ share }: { share: number }) {
   return (
-    <span className={`st-ring st-ring--${size}`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle className="st-ring__track" cx="50" cy="50" r="42" pathLength={100} />
-        <circle
-          className={`st-ring__fill st-ring__fill--${tone}`}
-          cx="50"
-          cy="50"
-          r="42"
-          pathLength={100}
-          strokeDasharray={`${share * 100} 100`}
-        />
-      </svg>
-      {children && <span className="st-ring__in">{children}</span>}
+    <span className="st-meter" aria-hidden="true">
+      <span style={{ ["--share" as string]: share }} />
     </span>
   );
 }
@@ -77,16 +63,15 @@ function Today() {
         <h1 className="st-greet">Good morning, Sam</h1>
       </header>
 
-      <Bib className="st-ready" label="Readiness">
-        <Ring share={0.82} size="l">
+      <Card className="st-ready" label="Readiness">
+        <p className="st-figure" data-crop>
           <span className="st-big">82</span>
           <span className="st-unit">of 100</span>
-        </Ring>
-        <div className="st-ready__text">
-          <h2 className="st-h">Readiness</h2>
-          <p>Well recovered. A hard workout is fine today.</p>
-        </div>
-      </Bib>
+        </p>
+        <h2 className="st-h">Readiness</h2>
+        <p className="st-lede">Well recovered. A hard workout is fine today.</p>
+        <Meter share={0.82} />
+      </Card>
 
       <section className="st-dose" aria-label="Medication reminder">
         <p className="st-dose__what">
@@ -98,15 +83,17 @@ function Today() {
         </div>
       </section>
 
-      <Bib label="Sleep">
-        <h2 className="st-h">Sleep</h2>
+      <Card label="Sleep">
         <p className="st-figure">
           <span className="st-mid">7</span>
-          <span className="st-unit">h</span> <span className="st-mid">24</span>
+          <span className="st-unit">h</span>
+          <span className="st-mid">24</span>
           <span className="st-unit">m</span>
         </p>
+        <h2 className="st-h">Sleep</h2>
         <p className="st-muted">
-          In bed <span className="st-num">23:10</span> to <span className="st-num">06:52</span>
+          In bed <span className="st-num">23:10</span> to <span className="st-num">06:52</span>.{" "}
+          <span className="st-good">38 min more than your weekly average.</span>
         </p>
         <div className="st-stages" aria-hidden="true">
           <span className="st-stage st-stage--deep" />
@@ -118,15 +105,14 @@ function Today() {
           <div><dt><span className="st-key st-key--rem" />REM</dt><dd>1h 41m</dd></div>
           <div><dt><span className="st-key st-key--light" />Light</dt><dd>4h 25m</dd></div>
         </dl>
-        <p className="st-good">38 min more than your weekly average.</p>
-      </Bib>
+      </Card>
 
-      <Bib label="Heart">
-        <h2 className="st-h">Heart</h2>
+      <Card label="Heart">
         <p className="st-figure">
           <span className="st-mid">54</span>
           <span className="st-unit">bpm resting</span>
         </p>
+        <h2 className="st-h">Heart</h2>
         <p className="st-muted">
           Down 2 from last week. HRV <strong className="st-num">68 ms</strong>.
         </p>
@@ -139,25 +125,26 @@ function Today() {
             </li>
           ))}
         </ol>
-      </Bib>
+      </Card>
 
-      <Bib label="Activity">
+      <Card label="Activity">
         <h2 className="st-h">Activity</h2>
-        <ul className="st-rings">
-          <li>
-            <Ring share={6240 / 9000} size="s" tone={1} />
-            <span className="st-ring__label"><strong className="st-num">6,240</strong> of 9,000 steps</span>
-          </li>
-          <li>
-            <Ring share={410 / 600} size="s" tone={4} />
-            <span className="st-ring__label"><strong className="st-num">410</strong> of 600 kcal</span>
-          </li>
-          <li>
-            <Ring share={22 / 30} size="s" tone={2} />
-            <span className="st-ring__label"><strong className="st-num">22</strong> of 30 min exercise</span>
-          </li>
+        <ul className="st-goals">
+          {[
+            ["6,240", "of 9,000 steps", 6240 / 9000],
+            ["410", "of 600 kcal", 410 / 600],
+            ["22", "of 30 min exercise", 22 / 30],
+          ].map(([n, of, share]) => (
+            <li key={of as string}>
+              <p className="st-figure">
+                <span className="st-small">{n}</span>
+                <span className="st-unit">{of}</span>
+              </p>
+              <Meter share={share as number} />
+            </li>
+          ))}
         </ul>
-      </Bib>
+      </Card>
     </div>
       <TabBar.Root aria-label="Steady">
         <TabBar.Item href="#today" current icon={<Icon d={TODAY} />}>Today</TabBar.Item>

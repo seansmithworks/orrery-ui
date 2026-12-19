@@ -7,8 +7,9 @@ import { installBrand } from "./install";
 import hatchwayCss from "../../tokens/generated/css/hatchway.css?raw";
 import hatchwaySystemCss from "../../tokens/generated/css/hatchway.system.css?raw";
 
-// Lineup round 2, code hosting: one pull request in brand hatchway (seed 701, a transit map).
-// Signature (tokens/brands/hatchway/signature.json): the route line, the interchange marker, line roundels.
+// Lineup round 3, code hosting: one pull request in brand hatchway (seed 701, a transit map).
+// Signature (tokens/brands/hatchway/signature.json): state first (the merge state and its actions lead the page),
+// and display-face headings over the text face.
 // Kit parts are never restyled; code.css lays the page out with tokens only.
 installBrand(hatchwayCss, hatchwaySystemCss);
 
@@ -56,21 +57,12 @@ function Person({ who }: { who: string }) {
   );
 }
 
-/** Move 2, the interchange marker: two stops joined in one capsule where two lines meet. */
-function Interchange({ from, to }: { from: string; to: string }) {
+function Branches({ from, to }: { from: string; to: string }) {
   return (
-    <span className="hw-change" aria-label={`${from} into ${to}`}>
-      <span className="hw-change__stop">
-        <span className="hw-change__dot" aria-hidden="true" />
-        <code>{to}</code>
-      </span>
-      <span className="hw-change__dir" aria-hidden="true">
-        &larr;
-      </span>
-      <span className="hw-change__stop">
-        <span className="hw-change__dot" aria-hidden="true" />
-        <code>{from}</code>
-      </span>
+    <span className="hw-branches">
+      <code className="hw-branch">{to}</code>
+      <span>from</span>
+      <code className="hw-branch">{from}</code>
     </span>
   );
 }
@@ -83,26 +75,18 @@ const REPO_NAV = [
   { label: "Settings" },
 ];
 
-// Move 3, line roundels: each check has its own line colour and code.
 const CHECKS = [
-  { code: "T", name: "test", ok: true, time: "3m 12s", line: 3 },
-  { code: "L", name: "lint", ok: true, time: "41s", line: 2 },
-  { code: "TC", name: "typecheck", ok: true, time: "58s", line: 5 },
-  {
-    code: "IN",
-    name: "integration",
-    ok: false,
-    time: "6m 40s",
-    line: 1,
-    note: "2 tests failed in webhooks.spec.ts",
-  },
+  { name: "test", ok: true, time: "3m 12s" },
+  { name: "lint", ok: true, time: "41s" },
+  { name: "typecheck", ok: true, time: "58s" },
+  { name: "integration", ok: false, time: "6m 40s", note: "2 tests failed in webhooks.spec.ts" },
 ];
 
 function Header() {
   return (
     <header className="hw-top">
       <div className="hw-top__row">
-        <span className="hw-brand">
+        <span className="hw-brand" data-mask>
           <span className="hw-brand__mark" aria-hidden="true" />
           Hatchway
         </span>
@@ -147,8 +131,8 @@ function Header() {
   );
 }
 
-/** The hero: the checks drawn as stations on the line into main; values sit on the diagram. */
-function MergeLine() {
+/** Move 1, state first: the merge state, its reason and its actions lead the page; the checks sit under it as one row. */
+function MergeState() {
   return (
     <section className="hw-board" aria-labelledby="merge-title">
       <div className="hw-board__head">
@@ -162,7 +146,7 @@ function MergeLine() {
           </p>
         </div>
         <span className="hw-grow" />
-        <Button variant="primary">
+        <Button variant="secondary">
           <Glyph d={RERUN} />
           Re-run failed jobs
         </Button>
@@ -170,35 +154,19 @@ function MergeLine() {
           Merge pull request
         </Button>
       </div>
-      <ol className="hw-strip" aria-label="Checks on the way to main">
+      <ol className="hw-checks" aria-label="Checks">
         {CHECKS.map((c) => (
-          <li
-            key={c.name}
-            className={`hw-station${c.ok ? "" : " hw-station--failed"}`}
-          >
-            <span
-              className={`hw-roundel hw-roundel--${c.line}`}
-              aria-hidden="true"
-            >
-              {c.code}
+          <li key={c.name} className={`hw-check${c.ok ? "" : " hw-check--failed"}`}>
+            <span className="hw-check__name">
+              <span className={c.ok ? "hw-dot hw-dot--ok" : "hw-dot hw-dot--bad"} aria-hidden="true" />
+              {c.name}
             </span>
-            <code className="hw-station__name">{c.name}</code>
-            <span
-              className={
-                c.ok ? "hw-station__state" : "hw-station__state hw-bad"
-              }
-            >
-              {c.ok ? "passed" : "failed"}{" "}
-              <span className="hw-num">{c.time}</span>
+            <span className={c.ok ? "hw-muted" : "hw-bad"}>
+              {c.ok ? "Passed" : "Failed"} in <span className="hw-num">{c.time}</span>
             </span>
-            {c.note && <span className="hw-station__note">{c.note}</span>}
+            {c.note && <span className="hw-bad">{c.note}</span>}
           </li>
         ))}
-        <li className="hw-station hw-station--end">
-          <span className="hw-terminus" aria-hidden="true" />
-          <code className="hw-station__name">main</code>
-          <span className="hw-station__state hw-muted">not reached</span>
-        </li>
       </ol>
     </section>
   );
@@ -206,10 +174,7 @@ function MergeLine() {
 
 function Stop({ children, small }: { children: ReactNode; small?: boolean }) {
   return (
-    <li className={small ? "hw-stop hw-stop--small" : "hw-stop"}>
-      <span className="hw-stop__dot" aria-hidden="true" />
-      <div className="hw-stop__body">{children}</div>
-    </li>
+    <li className={small ? "hw-stop hw-stop--small" : "hw-stop"}>{children}</li>
   );
 }
 
@@ -294,7 +259,6 @@ function Timeline() {
         </p>
       </Stop>
       <li className="hw-stop hw-stop--compose">
-        <span className="hw-stop__dot" aria-hidden="true" />
         <form className="hw-compose" onSubmit={(e) => e.preventDefault()}>
           <Tabs.Root defaultValue="write">
             <Tabs.List>
@@ -371,7 +335,7 @@ function Page() {
     <>
       <Header />
       <main className="hw-main">
-        <section className="hw-head">
+        <section className="hw-head" data-crop>
           <p className="hw-head__state">
             <span className="hw-state hw-state--open">Open</span>
             <span className="hw-muted hw-num">#482</span>
@@ -382,10 +346,10 @@ function Page() {
           <p className="hw-head__sub">
             <span className="hw-strong">maya-okafor</span> wants to merge 6
             commits into
-            <Interchange from="maya/webhook-retries" to="main" />
+            <Branches from="maya/webhook-retries" to="main" />
           </p>
         </section>
-        <MergeLine />
+        <MergeState />
         <div className="hw-cols">
           <div className="hw-conv">
             <nav className="hw-pr-tabs" aria-label="Pull request">

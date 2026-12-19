@@ -4,7 +4,7 @@
 // screen with its Settings screen, (2) pick the better-made of each space's with/without product screens and (3) for every
 // lineup brand with a signature.json (eval/fixtures/logo-off/signatures.json), say per move whether it shows on each screen. Every reply
 // lands in eval/results/logo-off/<round>/raw/<judge>/<task>.json (resumable: done tasks are skipped). Scores and the
-// scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces, --signatures.
+// scorecard follow (score.mjs, scorecard.mjs). Overrides: --screens, --masks, --crops (another arm's fixture set, e.g. eval/fixtures/logo-off/free/); test-only: --anchors, --out, --work, --spaces, --signatures.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ANCHOR_DIR, CROPS, MASKS, OUT, REPO, RUNS, SCREENS, SIGNATURES, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
@@ -117,7 +117,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!round) { console.error('usage: npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--estimate]'); process.exit(2); }
   const opts = {
     round, runs: Number(arg('runs', RUNS)), maxUsd: Number(arg('max-usd', 5)), estimateOnly: process.argv.includes('--estimate'),
-    judges: arg('judges')?.split(','), crops: arg('crops'), signatures: arg('signatures'), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
+    judges: arg('judges')?.split(','), crops: arg('crops'), masks: arg('masks'), signatures: arg('signatures'), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
   };
   for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
   try { await runRound(opts); } catch (e) { console.error(e.message); process.exit(1); }

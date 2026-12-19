@@ -5,22 +5,16 @@
   },
   "moves": [
     {
-      "name": "Lot numbers",
-      "what": "Each item in a list is led by a large serif lot number in its own column, as in a sale catalogue.",
+      "name": "Catalogue lots",
+      "what": "Every list is a run of numbered lots, the lot number in serif in a margin column of its own and the item beside it, divided by hairlines.",
       "where": "both",
-      "see": "On the product screen each holding and watchlist row starts with a large serif number in its own column; on Settings the four notification rows are numbered 1 to 4 the same way."
+      "see": "On the product screen the holdings are lots 1 to 5 with the number in a left margin column; on Settings the four notification rows are lots 1 to 4 in the same column."
     },
     {
-      "name": "Double rules",
-      "what": "Sections are divided by a catalogue double rule, one heavy line over one thin line across the full column.",
+      "name": "Serif figures",
+      "what": "Money, times and headings are set in the serif display face, and labels and hints in the sans.",
       "where": "both",
-      "see": "A thick line with a thin line just under it separates the sections on the product screen and the groups on Settings."
-    },
-    {
-      "name": "Figures in prose",
-      "what": "Headline figures are written into a serif sentence instead of being set in tiles or badges.",
-      "where": "product",
-      "see": "Under the total value, today's and all-time changes read as one serif sentence."
+      "see": "$48,312.07, the holding values and Holdings on the product screen, and Notifications and 22:00 to 07:00 on Settings, are in serif; names and hints are in sans."
     }
   ],
   "composition": {

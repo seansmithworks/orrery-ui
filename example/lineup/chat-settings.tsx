@@ -8,8 +8,8 @@ import { installBrand } from "./install";
 import parleyCss from "../../tokens/generated/css/parley.css?raw";
 import parleySystemCss from "../../tokens/generated/css/parley.system.css?raw";
 
-// Lineup round 2, shared Settings screen in brand parley. All three signature moves carry here: status code
-// chips (On, Off, Locked on each row), the call-sign column (each label), and log rules (between the rows).
+// Lineup round 3, shared Settings screen in brand parley. The speaker column carries here as the label column
+// (each setting's name in the same narrow condensed column as the speakers), with condensed names and headings.
 // Kit parts are never restyled; chat-settings.css lays the page out with tokens only.
 installBrand(parleyCss, parleySystemCss);
 
@@ -19,10 +19,6 @@ const TOGGLES = [
   { name: "mentions", label: "Mentions and replies", hint: "When someone addresses you directly.", on: true },
   { name: "news", label: "Product news", hint: "New features, at most twice a month.", on: false },
 ];
-
-function Code({ tone, children }: { tone: "on" | "off" | "locked"; children: ReactNode }) {
-  return <span className={`pl-code pl-code--${tone}`}>{children}</span>;
-}
 
 function Row({ name, label, hint, children }: { name: string; label: string; hint: ReactNode; children: ReactNode }) {
   return (
@@ -41,7 +37,7 @@ function Settings() {
     <div className="pl-app">
       <aside className="pl-rail" aria-label="Settings sections">
         <div className="pl-rail__top">
-          <span className="pl-brand">
+          <span className="pl-brand" data-mask>
             <span className="pl-brand__mark" aria-hidden="true" />
             Parley
           </span>
@@ -63,24 +59,22 @@ function Settings() {
         <div className="pl-account">
           <span className="pl-avatar" aria-hidden="true">A</span>
           <span className="pl-account__name">Ana Ruiz</span>
-          <Code tone="on">Plus</Code>
+          <span className="pl-plan">Plus</span>
         </div>
       </aside>
       <main className="pl-main">
         <form className="ps-form" onSubmit={(e) => e.preventDefault()} aria-labelledby="n-title">
-          <header className="ps-head">
+          <header className="ps-head" data-crop>
             <h1 id="n-title" className="pl-h">Notifications</h1>
             <p className="ps-lede">Choose what reaches you, and where.</p>
           </header>
           <ol className="ps-log">
             {TOGGLES.map((t) => (
               <Row key={t.name} name={t.name} label={t.label} hint={t.hint}>
-                <Code tone={t.on ? "on" : "off"}>{t.on ? "On" : "Off"}</Code>
                 <Switch defaultChecked={t.on} aria-label={t.label} />
               </Row>
             ))}
             <Row name="security" label="Security alerts" hint={<>Sign-ins from a new device. Can&rsquo;t be turned off.</>}>
-              <Code tone="locked">Locked</Code>
               <Switch defaultChecked locked aria-label="Security alerts" />
             </Row>
             <li className="ps-row">
@@ -107,7 +101,7 @@ function Settings() {
           </ol>
           <footer className="ps-foot">
             <p className="ps-status" role="status">
-              <Code tone="on">Saved</Code>
+              <span className="ps-dot" aria-hidden="true" />
               Saved. Changes apply to new notifications.
             </p>
             <Button type="reset" variant="secondary">Discard</Button>

@@ -1,11 +1,10 @@
-/* Lineup round 2, personal health, brand steady: page layout only. Roles, tokens and kit hooks, never literals,
-   and never a kit class. Pin holes, bib numerals and ring dials are the brand's signature
-   (tokens/brands/steady/signature.json). */
+/* Lineup round 3, personal health, brand steady: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. Figure first is the brand's signature (tokens/brands/steady/signature.json). */
 
 html,
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--layer-1);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--type-size-14);
@@ -37,7 +36,7 @@ ol {
 }
 .st-app {
   display: grid;
-  gap: var(--space-16);
+  gap: 0;
   padding: 0 var(--space-16) calc(var(--hit-target-min) + var(--space-48));
 }
 .st-status {
@@ -46,7 +45,14 @@ ol {
 .st-hello {
   display: grid;
   gap: var(--space-4);
-  padding-inline: var(--space-8);
+  padding: 0 var(--space-8) var(--space-24);
+}
+.st-hello + .st-card {
+  border-top: 0;
+  padding-top: 0;
+}
+.st-dose {
+  margin-block: var(--space-4) var(--space-24);
 }
 .st-date {
   color: var(--text-muted);
@@ -59,40 +65,15 @@ ol {
   font-weight: var(--kit-weight-title);
 }
 
-/* Move 1: the bib card, white with four pin holes. */
-.st-bib {
-  position: relative;
+/* Move 1, figure first: a white card that opens on its figure. */
+.st-card {
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-24);
-  border-radius: var(--radius-panel);
-  background: var(--layer-1);
+  padding: var(--space-24) var(--space-8);
+  border-top: var(--line-width) solid var(--line);
 }
-.st-pin {
-  position: absolute;
-  width: var(--space-12);
-  height: var(--space-12);
-  box-sizing: border-box;
-  border-radius: var(--radius-round);
-  background: var(--page);
-  border: var(--ring-width) solid var(--layer-2);
-  box-shadow: 0 0 0 var(--line-width) var(--line-strong), inset 0 var(--line-width) var(--line-width) var(--line-strong);
-}
-.st-pin--tl {
-  top: var(--space-12);
-  left: var(--space-12);
-}
-.st-pin--tr {
-  top: var(--space-12);
-  right: var(--space-12);
-}
-.st-pin--bl {
-  bottom: var(--space-12);
-  left: var(--space-12);
-}
-.st-pin--br {
-  bottom: var(--space-12);
-  right: var(--space-12);
+.st-card .st-figure + .st-h {
+  margin-top: calc(var(--space-4) * -1);
 }
 .st-h {
   font-family: var(--font-display);
@@ -101,7 +82,7 @@ ol {
   font-weight: var(--kit-weight-title);
 }
 
-/* Move 2: bib numerals, huge and rounded, the unit small beside. */
+/* The figures: display face, heavy and rounded; the unit small beside (move 2). */
 .st-big {
   font-family: var(--font-display);
   font-size: var(--type-size-display);
@@ -133,63 +114,34 @@ ol {
   flex-wrap: wrap;
 }
 
-/* Move 3: ring dials. */
-.st-ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
+.st-small {
+  font-family: var(--font-display);
+  font-size: var(--type-size-25);
+  line-height: var(--type-line-height-25);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
 }
-.st-ring--l {
-  width: calc(var(--layout-label) + var(--space-32));
-  height: calc(var(--layout-label) + var(--space-32));
-}
-.st-ring--s {
-  width: var(--space-48);
-  height: var(--space-48);
-}
-.st-ring svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.st-ring circle {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: var(--space-12);
-}
-.st-ring__track {
-  stroke: var(--layer-2);
-}
-.st-ring__fill--1 {
-  stroke: var(--scale-1);
-}
-.st-ring__fill--2 {
-  stroke: var(--scale-2);
-}
-.st-ring__fill--4 {
-  stroke: var(--scale-4);
-}
-.st-ring__in {
-  display: grid;
-  justify-items: center;
-}
-.st-ring__in .st-unit {
-  margin: 0;
-}
-.st-ready {
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: var(--space-20);
-}
-.st-ready__text {
-  display: grid;
-  gap: var(--space-8);
+.st-lede {
   font-size: var(--type-size-16);
   line-height: var(--type-line-height-16);
 }
+.st-meter {
+  display: block;
+  height: var(--space-8);
+  margin-top: var(--space-4);
+  border-radius: var(--radius-round);
+  background: var(--layer-2);
+  overflow: hidden;
+}
+.st-meter > span {
+  display: block;
+  height: 100%;
+  width: calc(var(--share) * 100%);
+  border-radius: var(--radius-round);
+  background: var(--accent);
+}
 
-/* The reminder: a dark strip, the one thing to act on now. */
+/* The reminder: the one thing to act on now, a short card. */
 .st-dose {
   display: grid;
   gap: var(--space-12);
@@ -197,7 +149,6 @@ ol {
   border-radius: var(--radius-panel);
   background: var(--layer-2);
   color: var(--text);
-  border: var(--line-width) solid var(--line-strong);
 }
 .st-dose__what {
   font-size: var(--type-size-16);
@@ -286,19 +237,8 @@ ol {
   color: var(--text-muted);
 }
 
-.st-rings {
+.st-goals {
   display: grid;
-  gap: var(--space-12);
-}
-.st-rings li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-.st-rings .st-ring circle {
-  stroke-width: var(--space-16);
-}
-.st-ring__label {
-  font-size: var(--type-size-16);
-  line-height: var(--type-line-height-16);
+  gap: var(--space-16);
+  margin-top: var(--space-4);
 }

@@ -1,0 +1,57 @@
+{
+  "judge": "gpt",
+  "task": "signature-code-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "code",
+  "brand": "code-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "State first",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Display headings",
+      "where": "both"
+    }
+  ],
+  "seed": "round3:2",
+  "ms": 20132,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "P1": "code-with",
+    "S1": "code-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      }
+    },
+    "note": "Both screens lead their main panels with state and adjacent actions, and use heavier, tighter headings above plainer detail text."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\":{\"m1\":{\"product\":true,\"settings\":true},\"m2\":{\"product\":true,\"settings\":true}},\"note\":\"Both screens lead their main panels with state and adjacent actions, and use heavier, tighter headings above plainer detail text.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 25908
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. State first: Every screen opens on its current state as a heading and one sentence, with the actions for that state beside it and the detail below. How to see it: On the product screen the Merge is blocked panel, with Re-run failed jobs and Merge pull request beside it and the four checks in one row under it, sits above the conversation; on Settings the Saved line with Discard and Save changes beside it opens the Notifications panel, above the rows.\nm2. Display headings: Titles and state headings are set in the heavy display face, and everything else in the plainer text face. How to see it: The pull request title and Merge is blocked on the product screen, and Settings and Notifications on Settings, are in the heavier, tighter display face; rows and hints are in the text face.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

@@ -1,26 +1,20 @@
 {
   "origin": {
     "reference": "dispatch-log",
-    "signature": "a status code chip (10-4, en route, clear)"
+    "signature": "a clock column set apart on the left"
   },
   "moves": [
     {
-      "name": "Status code chips",
-      "what": "Every on or off state is printed as a small square-cornered chip with a short code in condensed bold, as a dispatcher logs a unit's status.",
+      "name": "Speaker column",
+      "what": "Who speaks, or what a row is, sits in a narrow column of its own on the left, with the words or the control in a wide column beside it, never in bubbles or cards.",
       "where": "both",
-      "see": "On the product screen chips read Off beside Search the web and None beside Sources; on Settings each notification row ends in an On, Off or Locked chip beside its switch."
+      "see": "On the product screen Ana and Assistant stand in a narrow left column with each message beside them; on Settings each setting's name stands in the same kind of left column with its hint and switch beside it."
     },
     {
-      "name": "Call-sign column",
-      "what": "Each entry opens with its speaker or name in condensed bold in a fixed narrow column, and its text runs in a second column beside it.",
+      "name": "Condensed names",
+      "what": "Speaker names, setting names and headings are set in the condensed display face, and message text in the text face.",
       "where": "both",
-      "see": "On the product screen Ana and Assistant sit in a narrow column with each message to their right; on Settings each row's label sits in the same narrow column with its hint to the right."
-    },
-    {
-      "name": "Log rules",
-      "what": "Entries are divided by full-width hairline rules, with no bubbles or cards around them, one entry per ruled line.",
-      "where": "both",
-      "see": "Thin rules run the full width between the messages on the product screen and between the notification rows on Settings, with no boxes around entries."
+      "see": "Ana, Assistant and the answer heading on the product screen, and Daily summary, Delivery and Notifications on Settings, are in a narrow condensed face."
     }
   ],
   "composition": {

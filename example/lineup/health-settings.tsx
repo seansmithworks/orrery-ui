@@ -8,8 +8,8 @@ import { installBrand } from "./install";
 import steadyCss from "../../tokens/generated/css/steady.css?raw";
 import steadySystemCss from "../../tokens/generated/css/steady.system.css?raw";
 
-// Lineup round 2, shared Settings screen in brand steady. Signature moves carried here: pin holes (both white
-// cards) and bib numerals (quiet hours). Ring dials are product only.
+// Lineup round 3, shared Settings screen in brand steady. Figure first carries here: the quiet hours card opens
+// on 22:00 to 07:00, its name and action under it; small units sit beside the figures.
 // Kit parts are never restyled; health-settings.css lays the page out with tokens only.
 installBrand(steadyCss, steadySystemCss);
 
@@ -32,13 +32,9 @@ const TOGGLES = [
   { name: "news", label: "Product news", hint: "New features, at most twice a month.", on: false },
 ];
 
-function Bib({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
+function Card({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
   return (
-    <section className={`st-bib${className ? ` ${className}` : ""}`} aria-label={label}>
-      <span className="st-pin st-pin--tl" aria-hidden="true" />
-      <span className="st-pin st-pin--tr" aria-hidden="true" />
-      <span className="st-pin st-pin--bl" aria-hidden="true" />
-      <span className="st-pin st-pin--br" aria-hidden="true" />
+    <section className={`st-card${className ? ` ${className}` : ""}`} aria-label={label}>
       {children}
     </section>
   );
@@ -59,18 +55,18 @@ function Settings() {
             </a>
           ))}
         </nav>
-        <Bib label="Quiet hours" className="ss-quiet">
-          <div className="ss-quiet__head">
-            <h2 className="st-h">Quiet hours</h2>
-            <Button size="s" variant="secondary">Edit</Button>
-          </div>
-          <p className="st-figure">
+        <Card label="Quiet hours" className="ss-quiet">
+          <p className="st-figure" data-crop>
             <span className="st-mid">22:00</span>
             <span className="st-unit">to</span>
             <span className="st-mid">07:00</span>
           </p>
-        </Bib>
-        <Bib label="Notifications">
+          <div className="ss-quiet__head">
+            <h2 className="st-h">Quiet hours</h2>
+            <Button size="s" variant="secondary">Edit</Button>
+          </div>
+        </Card>
+        <Card label="Notifications">
           <h2 className="st-h ss-title">Notifications</h2>
           <p className="st-muted">Choose what reaches you, and where.</p>
           <ul className="ss-rows">
@@ -103,7 +99,7 @@ function Settings() {
               <Radio.Item value="both">Both</Radio.Item>
             </Radio.Group>
           </Field.Root>
-        </Bib>
+        </Card>
         <div className="ss-foot">
           <p className="ss-status" role="status">
             <span className="ss-status__dot" aria-hidden="true" />

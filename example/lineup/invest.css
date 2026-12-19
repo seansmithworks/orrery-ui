@@ -1,11 +1,10 @@
-/* Lineup round 2, investing, brand foothold: page layout only. Roles, tokens and kit hooks, never literals,
-   and never a kit class. Lot numbers, double rules and figures in prose are the brand's signature
-   (tokens/brands/foothold/signature.json). */
+/* Lineup round 3, investing, brand foothold: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. Catalogue lots are the brand's signature (tokens/brands/foothold/signature.json). */
 
 html,
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--field);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--type-size-14);
@@ -38,7 +37,7 @@ ol {
 }
 .fh-app {
   display: grid;
-  padding: 0 var(--space-16) calc(var(--hit-target-min) + var(--space-48));
+  padding: 0 var(--space-20) calc(var(--hit-target-min) + var(--space-48));
 }
 .fh-status {
   height: var(--space-40);
@@ -56,16 +55,14 @@ ol {
   font-weight: var(--kit-weight-title);
 }
 
-/* The catalogue leaf: one pale sheet, its sections divided by the double rule (move 2). */
+/* The catalogue leaf: sections on the page ground, one hairline between them. */
 .fh-leaf {
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-24) var(--space-20);
-  background: var(--layer-1);
+  padding-block: var(--space-24);
 }
 .fh-leaf + .fh-leaf {
-  border-top: var(--ring-width) solid var(--line-strong);
-  box-shadow: inset 0 var(--ring-width) 0 var(--layer-1), inset 0 calc(var(--ring-width) + var(--line-width)) 0 var(--line-strong);
+  border-top: var(--line-width) solid var(--line);
 }
 .fh-total {
   font-family: var(--font-display);
@@ -115,16 +112,40 @@ ol {
 .fh-ranges {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-4);
+}
+/* orrery-control */
+.fh-range {
+  min-width: var(--hit-target-min);
+  min-height: var(--hit-target-min);
+  padding: 0;
+  border: 0;
+  border-bottom: var(--ring-width) solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fh-range[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: var(--kit-weight-label);
+  border-bottom-color: var(--accent);
+}
+.fh-range:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * var(--ring-width));
 }
 .fh-cash {
+  display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
+  padding-top: var(--space-12);
 }
 .fh-cash p {
   display: grid;
 }
 .fh-cash__v {
+  font-family: var(--font-display);
   font-size: var(--type-size-17);
   line-height: var(--type-line-height-17);
 }
@@ -139,10 +160,10 @@ ol {
   font-weight: var(--kit-weight-title);
 }
 
-/* Move 1: lot numbers in their own column. */
+/* Move 1: catalogue lots, the number in its own margin column. */
 .fh-lot {
   display: grid;
-  grid-template-columns: var(--space-40) minmax(0, 1fr) auto;
+  grid-template-columns: var(--space-32) minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--space-12);
   padding-block: var(--space-12);
@@ -150,10 +171,9 @@ ol {
 }
 .fh-lot__no {
   font-family: var(--font-display);
-  font-size: var(--type-size-30);
-  line-height: var(--type-line-height-30);
-  font-weight: var(--kit-weight-title);
-  color: var(--accent);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .fh-lot__what,
@@ -167,6 +187,16 @@ ol {
 }
 .fh-lot__val {
   justify-items: end;
+}
+/* Move 2: serif figures. */
+.fh-lot__val strong {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  font-weight: var(--kit-weight-label);
+}
+.fh-lot:first-child {
+  border-top: 0;
 }
 .fh-note {
   font-family: var(--font-display);

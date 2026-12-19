@@ -8,8 +8,8 @@ import { installBrand } from "./install";
 import footholdCss from "../../tokens/generated/css/foothold.css?raw";
 import footholdSystemCss from "../../tokens/generated/css/foothold.system.css?raw";
 
-// Lineup round 2, shared Settings screen in brand foothold. Signature moves carried here: lot numbers (the four
-// notification rows, 1 to 4) and double rules (between the groups). Figures in prose is product only.
+// Lineup round 3, shared Settings screen in brand foothold. Catalogue lots carry here: the four notification rows
+// are lots 1 to 4, the number in its own margin column; serif figures set quiet hours.
 // Kit parts are never restyled; invest-settings.css lays the page out with tokens only.
 installBrand(footholdCss, footholdSystemCss);
 
@@ -39,7 +39,7 @@ function Settings() {
       <form className="fh-app" onSubmit={(e) => e.preventDefault()}>
         <div className="fh-status" aria-hidden="true" />
         <header className="fh-top">
-          <span className="fh-brand">Foothold</span>
+          <span className="fh-brand" data-mask>Foothold</span>
           <span className="fh-muted">Settings</span>
         </header>
         <nav className="fs-sections" aria-label="Settings">
@@ -50,7 +50,7 @@ function Settings() {
           ))}
         </nav>
         <section className="fh-leaf" aria-labelledby="n-title">
-          <h1 id="n-title" className="fh-h">Notifications</h1>
+          <h1 id="n-title" className="fh-h" data-crop>Notifications</h1>
           <p className="fh-prose fs-lede">Choose what reaches you, and where.</p>
           <ol className="fh-lots">
             {TOGGLES.map((t, i) => (
@@ -67,7 +67,7 @@ function Settings() {
             ))}
           </ol>
         </section>
-        <section className="fh-leaf" aria-label="Delivery and quiet hours">
+        <section className="fh-leaf fs-leaf" aria-label="Delivery and quiet hours">
           <Field.Root className="fs-delivery">
             <Field.Label>Delivery</Field.Label>
             <Radio.Group name="delivery" defaultValue="both" orientation="horizontal">
@@ -84,10 +84,10 @@ function Settings() {
             <Button size="s" variant="secondary">Edit</Button>
           </div>
         </section>
-        <section className="fh-leaf fs-foot" aria-label="Save">
+        <section className="fh-leaf fs-leaf fs-foot" aria-label="Save">
           <p className="fs-status" role="status">Saved. Changes apply to new notifications.</p>
           <div className="fs-foot__do">
-            <Button type="reset" variant="secondary">Discard</Button>
+            <Button type="reset" variant="quiet">Discard</Button>
             <Button variant="primary" type="submit">Save changes</Button>
           </div>
         </section>

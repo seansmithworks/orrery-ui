@@ -1,5 +1,5 @@
-/* Lineup round 2, code hosting, brand hatchway: page layout only. Roles, tokens and kit hooks, never literals,
-   and never a kit class. The route line is the brand's signature (tokens/brands/hatchway/signature.json). */
+/* Lineup round 3, code hosting, brand hatchway: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. State first is the brand's signature (tokens/brands/hatchway/signature.json). */
 
 html,
 body {
@@ -176,38 +176,19 @@ ol {
   border: var(--line-width) solid var(--caution);
 }
 
-/* Move 2: the interchange marker, two stops joined in one capsule. */
-.hw-change {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-4);
-  border: var(--ring-width) solid var(--text);
-  border-radius: var(--radius-round);
-  background: var(--page);
-  color: var(--text);
-}
-.hw-change__stop {
+.hw-branches {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
 }
-.hw-change__dir {
-  color: var(--text-muted);
-}
-.hw-change__dot {
-  width: var(--space-16);
-  height: var(--space-16);
-  box-sizing: border-box;
-  border-radius: var(--radius-round);
-  border: var(--space-4) solid var(--accent);
-  background: var(--page);
-}
-.hw-change__stop:first-child .hw-change__dot {
-  border-color: var(--scale-2);
+.hw-branch {
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-control);
+  background: var(--layer-2);
+  color: var(--text);
 }
 
-/* The hero board: checks as stations on the line into main. */
+/* Move 1, state first: the merge state and its actions lead, the checks in one row under them. */
 .hw-board {
   display: grid;
   gap: var(--space-24);
@@ -227,101 +208,32 @@ ol {
   line-height: var(--type-line-height-22);
   font-weight: var(--kit-weight-title);
 }
-.hw-strip {
-  position: relative;
+.hw-checks {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-24);
 }
-/* The line itself: orange through the passed checks, dashed from the failed one to main. */
-.hw-strip::before,
-.hw-strip::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--space-16) - var(--space-4) / 2);
-  height: var(--space-4);
-}
-.hw-strip::before {
-  left: 10%;
-  width: 60%;
-  background: var(--accent);
-}
-.hw-strip::after {
-  left: 70%;
-  width: 20%;
-  border-top: var(--space-4) dashed var(--line-dashed);
-}
-.hw-station {
-  position: relative;
-  z-index: 1;
+.hw-check {
   display: grid;
-  justify-items: center;
   align-content: start;
   gap: var(--space-4);
-  text-align: center;
 }
-.hw-roundel {
-  display: grid;
-  place-items: center;
-  width: var(--space-32);
-  height: var(--space-32);
-  border-radius: var(--radius-round);
-  box-shadow: 0 0 0 var(--space-4) var(--layer-1);
-  font-family: var(--font-display);
-  font-size: var(--type-size-12-5);
-  line-height: var(--type-line-height-12-5);
-  font-weight: var(--kit-weight-title);
-  margin-bottom: var(--space-8);
-}
-.hw-roundel--1 {
-  background: var(--scale-1);
-  color: var(--scale-1-ink);
-}
-.hw-roundel--2 {
-  background: var(--scale-2);
-  color: var(--scale-2-ink);
-}
-.hw-roundel--3 {
-  background: var(--scale-3);
-  color: var(--scale-3-ink);
-}
-.hw-roundel--5 {
-  background: var(--scale-5);
-  color: var(--scale-5-ink);
-}
-.hw-station--failed .hw-roundel {
-  box-shadow:
-    0 0 0 var(--space-4) var(--layer-1),
-    0 0 0 calc(var(--space-4) + var(--ring-width)) var(--negative);
-}
-.hw-station__name {
-  font-weight: 700;
-}
-.hw-station__state {
-  font-size: var(--type-size-13);
-  line-height: var(--type-line-height-13);
-  color: var(--positive);
-}
-.hw-station__state.hw-muted {
-  color: var(--text-muted);
-}
-.hw-station__state.hw-bad {
-  color: var(--negative);
+.hw-check__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
   font-weight: var(--kit-weight-label);
 }
-.hw-station__note {
-  max-width: 24ch;
-  font-size: var(--type-size-12-5);
-  line-height: var(--type-line-height-12-5);
-  color: var(--negative);
-}
-.hw-terminus {
-  width: var(--space-32);
-  height: var(--space-32);
-  box-sizing: border-box;
+.hw-dot {
+  width: var(--space-8);
+  height: var(--space-8);
   border-radius: var(--radius-round);
-  border: var(--space-8) solid var(--text);
-  background: var(--layer-1);
-  margin-bottom: var(--space-8);
+}
+.hw-dot--ok {
+  background: var(--positive);
+}
+.hw-dot--bad {
+  background: var(--negative);
 }
 
 /* Below the hero: the conversation and its details. */
@@ -360,52 +272,16 @@ ol {
   line-height: var(--type-line-height-13);
 }
 
-/* Move 1: the route line, a thick orange line with a ringed stop at each event. */
+/* The conversation: one stack of notes; commits sit as a quiet indented list between them. */
 .hw-route {
-  position: relative;
   display: grid;
-  gap: var(--space-20);
-}
-.hw-route::before {
-  content: "";
-  position: absolute;
-  top: var(--space-16);
-  bottom: var(--space-32);
-  left: calc(var(--space-12) - var(--space-4) / 2);
-  width: var(--space-4);
-  background: var(--accent);
-  border-radius: var(--radius-round);
-}
-.hw-stop {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--space-24) minmax(0, 1fr);
-  gap: var(--space-20);
-  align-items: start;
-}
-.hw-stop__dot {
-  position: relative;
-  z-index: 1;
-  width: var(--space-24);
-  height: var(--space-24);
-  box-sizing: border-box;
-  border-radius: var(--radius-round);
-  border: var(--space-4) solid var(--accent);
-  background: var(--page);
-  margin-top: var(--space-12);
-}
-.hw-stop--small .hw-stop__dot {
-  width: var(--space-16);
-  height: var(--space-16);
-  margin: var(--space-4) var(--space-4) 0;
-  border-width: var(--ring-width);
+  gap: var(--space-16);
 }
 .hw-stop--small {
-  margin-block: calc(var(--space-12) * -1 + var(--space-4));
+  padding-left: var(--space-16);
+  margin-block: calc(var(--space-8) * -1);
 }
-.hw-stop--compose .hw-stop__dot {
-  border-color: var(--line-strong);
-}
+
 .hw-note {
   border: var(--line-width) solid var(--line);
   border-radius: var(--radius-panel);
@@ -492,8 +368,7 @@ ol {
 .hw-meta__row {
   display: grid;
   gap: var(--space-8);
-  padding-block: var(--space-16);
-  border-bottom: var(--line-width) solid var(--line);
+  padding-block: var(--space-12);
 }
 .hw-meta__row:first-child {
   padding-top: var(--space-12);

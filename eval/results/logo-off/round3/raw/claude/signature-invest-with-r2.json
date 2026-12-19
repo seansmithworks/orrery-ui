@@ -1,0 +1,89 @@
+{
+  "judge": "claude",
+  "task": "signature-invest-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "invest",
+  "brand": "invest-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Catalogue lots",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Serif figures",
+      "where": "both"
+    }
+  ],
+  "seed": "round3:2",
+  "ms": 8794,
+  "costUsd": 0.016779799999999997,
+  "ok": true,
+  "labels": {
+    "P1": "invest-with",
+    "S1": "invest-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": false
+      }
+    },
+    "note": "Both screens use serif-numbered lots in a margin column with hairlines (only lots 1–3 are visible on product); Settings sets the Notifications heading in serif, but '22:00 to 07:00', 'Delivery' and 'Quiet hours' are in sans."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\": {\"m1\": {\"product\": true, \"settings\": true}, \"m2\": {\"product\": true, \"settings\": false}}, \"note\": \"Both screens use serif-numbered lots in a margin column with hairlines (only lots 1–3 are visible on product); Settings sets the Notifications heading in serif, but '22:00 to 07:00', 'Delivery' and 'Quiet hours' are in sans.\"}",
+      "costUsd": 0.016779799999999997,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 647,
+        "cache_read_input_tokens": 2679,
+        "output_tokens": 553,
+        "output_tokens_details": {
+          "thinking_tokens": 417
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 647,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 553,
+            "cache_read_input_tokens": 2679,
+            "cache_creation_input_tokens": 647,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 647
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Catalogue lots: Every list is a run of numbered lots, the lot number in serif in a margin column of its own and the item beside it, divided by hairlines. How to see it: On the product screen the holdings are lots 1 to 5 with the number in a left margin column; on Settings the four notification rows are lots 1 to 4 in the same column.\nm2. Serif figures: Money, times and headings are set in the serif display face, and labels and hints in the sans. How to see it: $48,312.07, the holding values and Holdings on the product screen, and Notifications and 22:00 to 07:00 on Settings, are in serif; names and hints are in sans.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

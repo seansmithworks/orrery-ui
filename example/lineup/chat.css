@@ -1,10 +1,10 @@
-/* Lineup round 2, AI chat, brand parley: page layout only. Roles, tokens and kit hooks, never literals,
-   and never a kit class. The log's moves are the brand's signature (tokens/brands/parley/signature.json). */
+/* Lineup round 3, AI chat, brand parley: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. The speaker column is the brand's signature (tokens/brands/parley/signature.json). */
 
 html,
 body {
   margin: 0;
-  background: var(--page);
+  background: var(--field);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--type-size-14);
@@ -34,33 +34,11 @@ ol {
   height: var(--space-16);
 }
 
-/* Move 1: status code chips, square and condensed. */
-.pl-code {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-20);
-  padding-inline: var(--space-8);
-  border-radius: var(--radius-tick);
-  font-family: var(--font-display);
-  font-size: var(--type-size-14);
-  line-height: var(--type-line-height-14);
-  font-weight: var(--kit-weight-title);
-  font-variant-numeric: tabular-nums;
-}
-.pl-code--on {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.pl-code--off {
-  border: var(--line-width) solid var(--line-strong);
+.pl-plan {
   color: var(--text-muted);
 }
-.pl-code--locked {
-  background: var(--selected);
-  color: var(--on-selected);
-}
 
-/* The console: a rail on the grey ground, the log sheet beside it. */
+/* The rail on a light layer, the log beside it on the field ground. */
 .pl-app {
   display: grid;
   grid-template-columns: calc(var(--layout-rail) - var(--space-32)) minmax(0, 1fr);
@@ -75,6 +53,7 @@ ol {
   box-sizing: border-box;
   padding: var(--space-16);
   gap: var(--space-16);
+  background: var(--layer-2);
 }
 .pl-rail__top {
   display: grid;
@@ -131,8 +110,8 @@ ol {
   text-decoration: none;
 }
 .pl-thread[aria-current="page"] {
-  background: var(--selected);
-  color: var(--on-selected);
+  background: var(--field);
+  color: var(--text);
   font-weight: var(--kit-weight-label);
 }
 .pl-account {
@@ -140,7 +119,7 @@ ol {
   align-items: center;
   gap: var(--space-8);
   padding-top: var(--space-12);
-  border-top: var(--line-width) solid var(--line-strong);
+  border-top: var(--line-width) solid var(--line);
 }
 .pl-account__name {
   flex: 1;
@@ -162,8 +141,8 @@ ol {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--layer-1);
-  border-left: var(--line-width) solid var(--line-strong);
+  background: var(--field);
+  border-left: var(--line-width) solid var(--line);
 }
 .pl-bar {
   position: sticky;
@@ -173,8 +152,8 @@ ol {
   align-items: center;
   gap: var(--space-16);
   padding: var(--space-12) var(--space-24);
-  background: var(--layer-1);
-  border-bottom: var(--line-width) solid var(--line-strong);
+  background: var(--field);
+  border-bottom: var(--line-width) solid var(--line);
 }
 .pl-model {
   width: calc(var(--layout-label) + var(--space-48));
@@ -187,7 +166,7 @@ ol {
   color: var(--text-muted);
 }
 
-/* Moves 2 and 3: the log. One entry per ruled line, the call sign in a narrow fixed column. */
+/* Move 1, the speaker column: one entry per turn, the speaker in a narrow fixed column. */
 .pl-log {
   flex: 1;
 }
@@ -195,12 +174,9 @@ ol {
   display: grid;
   grid-template-columns: var(--layout-label) minmax(0, var(--layout-report));
   gap: var(--space-16);
-  padding: var(--space-16) var(--space-24);
-  border-bottom: var(--line-width) solid var(--line);
+  padding: var(--space-24) var(--space-24) var(--space-24) var(--space-32);
 }
-.pl-entry--you {
-  background: var(--layer-2);
-}
+
 .pl-sign {
   font-family: var(--font-display);
   font-size: var(--type-size-17);
@@ -261,21 +237,17 @@ ol {
 .pl-key th,
 .pl-key td {
   font-weight: 700;
-  border-top: var(--ring-width) solid var(--text);
-  border-bottom: var(--ring-width) solid var(--text);
 }
 .pl-side {
   display: grid;
   gap: var(--space-12);
 }
 .pl-code-block {
-  border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--layer-2);
 }
 .pl-code-block figcaption {
-  padding: var(--space-4) var(--space-12);
-  border-bottom: var(--line-width) solid var(--line);
+  padding: var(--space-8) var(--space-12) 0;
   font-size: var(--type-size-12-5);
   line-height: var(--type-line-height-12-5);
   color: var(--text-muted);
@@ -309,9 +281,8 @@ ol {
   bottom: 0;
   display: grid;
   gap: var(--space-8);
-  padding: var(--space-12) var(--space-24) var(--space-12) calc(var(--layout-label) + var(--space-40));
-  background: var(--layer-1);
-  border-top: var(--line-width) solid var(--line-strong);
+  padding: var(--space-12) var(--space-24) var(--space-12) calc(var(--layout-label) + var(--space-48));
+  background: var(--field);
 }
 .pl-composer__box {
   display: grid;
@@ -320,7 +291,7 @@ ol {
   padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
   border: var(--line-width) solid var(--field-border);
   border-radius: var(--radius-control);
-  background: var(--field);
+  background: var(--floating);
 }
 .pl-composer__row {
   display: flex;
