@@ -146,7 +146,7 @@ export function card(seed, product) {
     '',
     `Product: ${product || '(none given)'}. World: ${world}.`,
     '',
-    'The reference comes first and every line below comes from it. Write each token from its line and say which part of the reference it borrows (docs/plans/lineup/brand-brief.md). Mark the brand generated: `"generated": true` in `$extensions.com.orrery` of its brand.tokens.json, so the anti-default gate checks it.',
+    'The reference comes first and every line below comes from it. Write each token from its line and say which part of the reference it borrows (docs/plans/lineup/brand-brief.md). Start with `npm run brand:new`, which marks the brand generated (`"generated": true` in `$extensions.com.orrery` of its brand.tokens.json) so the anti-default gate checks it; a brand made by hand must set it.',
     '',
     `- **Reference**: ${ref.name}. Borrow: ${ref.borrow}.`,
     `- **Display type**: ${CLASSES.type[d.type].label}. Try ${or(d.faces)}.`,

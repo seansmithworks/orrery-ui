@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ANCHOR_DIR, CROPS, MASKS, OUT, RUNS, SCREENS, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
 import { craftTask, matchTask } from './tasks.mjs';
-import { ask, defaultJudges } from './judges.mjs';
+import { JUDGE_PINS, ask, defaultJudges } from './judges.mjs';
 import { startImages } from './images.mjs';
 import { scoreRound } from './score.mjs';
 import { renderScorecard } from './scorecard.mjs';
@@ -63,7 +63,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
   // Portrait (phone) vs landscape (desktop) per brand: on full screens a judge can pair by format alone, so the scorer
   // reports that chance for the chrome match. Crop tiles are all square.
   const formats = Object.fromEntries(P.brands.map((b) => { const h = fs.readFileSync(file(b, 'product')); return [b, h.readUInt32BE(20) > h.readUInt32BE(16) ? 'portrait' : 'landscape']; }));
-  writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, masks: path.relative(out, masks) });
+  writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, pins: JUDGE_PINS(), masks: path.relative(out, masks) });
 
   // 3. Judge. Judges in parallel, each judge's tasks in order. A judge stops on a hard Claude spend cap.
   let spent = 0;
@@ -78,7 +78,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
       spent += costUsd;
       writeJson(rec, {
         judge, task: t.id, kind: t.kind, variant: t.variant, run: t.run, space: t.space, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
-        labels: Object.fromEntries(t.images.map((i) => [i.label, i.brand])), truth: t.truth, answer: r.answer, attempts: r.attempts, prompt: t.prompt,
+        labels: Object.fromEntries(t.images.map((i) => [i.label, i.brand])), judgeFiles: t.images.map((i) => `${i.label}.png`), truth: t.truth, answer: r.answer, attempts: r.attempts, prompt: t.prompt,
       });
       console.log(`${judge.padEnd(7)} ${t.id.padEnd(18)} ${r.ok ? 'ok' : 'FAILED'}${r.attempts.length > 1 ? ' (retried)' : ''}  ${((Date.now() - t0) / 1000).toFixed(0)}s  $${costUsd.toFixed(3)}`);
     }
