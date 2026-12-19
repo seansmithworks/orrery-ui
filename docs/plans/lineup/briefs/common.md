@@ -9,3 +9,5 @@ This is an internal comparison of one product space built twice from the same br
 - No placeholder text, no lorem ipsum, no "SAMPLE" badges.
 - Deliver a screenshot at that viewport with deviceScaleFactor 2 to the path you are given, as PNG, first viewport only (not full page). Playwright is preinstalled: `require('playwright')` works if you set NODE_PATH=/Users/seansmith/Code/orrery-ui/node_modules, or use a local install.
 - In your final report give: the files you made, the screenshot path, and three lines on what makes the design its own.
+- Gate trace: after P0, P1, P2 and the final screen, run `npm run eval:trace -- record ...` as `docs/plans/lineup/briefs/phases.md` says. Without it the round has no gate impact row.
+- Critic veto: a P2 critic finding that names clutter, ornament or noise (pin holes, double rules, busy, decorative) cannot be rebutted by you alone. Fix it, or run `npm run eval:trace -- dispute` (the screen with the element against the screen without it, blind judges) and keep the element only if the judges prefer it. The outcome goes in `trace.json`.

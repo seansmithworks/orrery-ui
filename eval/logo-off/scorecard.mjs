@@ -52,6 +52,11 @@ export async function renderScorecard(roundDir, res, tileFile, file, outPath) {
       <td>${esc(m.name)}</td><td class="muted">${esc(m.where)}</td><td class="num">${P(m.product)}</td><td class="num">${P(m.settings)}</td><td class="num">${P(m.both)}</td></tr>`)).join('');
     const sigSection = sig.runs ? `<h2>Signature <span class="muted">(share of runs each move was seen; pooled judges)</span></h2>
       <table class="craft"><tr><th></th><th class="muted">move</th><th class="muted">claimed for</th><th class="muted">product</th><th class="muted">Settings</th><th class="muted">both</th></tr>${sigRows}</table>` : '';
+    const SG = { 1: ['+1', 'pos'], 0: ['0', 'muted'], '-1': ['\u22121', 'neg'] };
+    const gi = res.gateImpact ?? {};
+    const giCell = (d) => (d == null ? '<td class="num muted">n/a</td>' : `<td class="num ${SG[d][1]}">${SG[d][0]}</td>`);
+    const gateSection = Object.keys(gi).length ? `<h2>Gate impact <span class="muted">(blind pairwise craft, each gate against the one before: +1 better, 0 tie, \u22121 worse)</span></h2>
+      <table class="craft"><tr><th></th><th class="muted">P1 lint</th><th class="muted">P2 critic</th><th class="muted">final</th><th class="muted">Claude cost</th></tr>${Object.entries(gi).map(([b, g]) => `<tr><th class="sp">${esc(label(b))}</th>${giCell(g.gates.p1)}${giCell(g.gates.p2)}${giCell(g.gates.final)}<td class="num muted">$${g.costUsd.toFixed(2)} / $${g.capUsd.toFixed(2)}${g.skipped ? ` (${g.skipped} skipped)` : ''}</td></tr>`).join('')}</table>` : '';
     const notes = [
       `Pool: ${res.pool.brands} brands (${res.pool.lineup} lineup + anchors ${res.pool.anchors.map((a) => a.replace('anchor-', '')).join(', ') || 'none'}). Missing anchors: ${res.pool.absentAnchors.map((a) => a.replace('anchor-', '')).join(', ') || 'none'}.`,
       `Crop match: content tiles only (no nav, sidebars, headers, avatars), all one square size at one type scale. Chance ${P(res.chance.crop)}.`,
@@ -96,6 +101,7 @@ export async function renderScorecard(roundDir, res, tileFile, file, outPath) {
       <h2>Craft <span class="muted">(share of comparisons the with-Orrery screen won)</span></h2>
       <table class="craft"><tr><th></th><th class="muted">with</th><th class="muted">without</th>${judges.map(([n]) => `<th class="muted">${n}</th>`).join('')}<th class="muted">pooled</th></tr>${craftRows}</table>
       ${sigSection}
+      ${gateSection}
       <h2>Notes</h2><ul class="notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
     </body></html>`;
     await img.renderHtml(html, outPath, { width: 1400, scale: 2 });
