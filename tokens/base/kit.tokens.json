@@ -30,6 +30,37 @@
       "$type": "dimension",
       "$value": "{radius.radius-round}",
       "$description": "The corner of Chip, set apart from radius-round so a brand can square its chips and keep round radios and switches. A step of the radius scale."
+    },
+    "icon-stroke": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$description": "Icon's stroke width, in units of its 24 grid: it scales with the icon, so 1.5px is 1px at size 16."
+    },
+    "icon-linecap": {
+      "$type": "string",
+      "$value": "round",
+      "$description": "How Icon's open strokes end: round, square or butt."
+    },
+    "icon-linejoin": {
+      "$type": "string",
+      "$value": "round",
+      "$description": "How Icon's corners turn: round or miter. Icon paths keep sharp vertices, so this is what a corner looks like."
+    },
+    "icon-corner": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "The corner of Icon's rounded rectangles (calendar, chat, lock, wallet), in units of its 24 grid. 0 is square."
+    },
+    "icon-fill": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "The opacity of Icon's duotone fill: its own color (the text role it sits in) under closed shapes. 0 draws outline only."
     }
   }
 }
