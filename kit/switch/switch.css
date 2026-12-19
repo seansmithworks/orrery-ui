@@ -68,14 +68,14 @@
   /* hover (only where the pointer can hover, so touch never sticks): off firms to the text color, on tints the
      track toward the thumb by the kit's hover share */
   @media (hover: hover) {
-    .orr-switch:not([data-disabled]):hover {
+    .orr-switch:not([data-disabled], [data-readonly]):hover {
       border-color: var(--text);
     }
-    .orr-switch:not([data-disabled]):hover
+    .orr-switch:not([data-disabled], [data-readonly]):hover
       > .orr-switch__thumb[data-unchecked] {
       background-color: var(--text);
     }
-    .orr-switch[data-checked]:not([data-disabled]):hover {
+    .orr-switch[data-checked]:not([data-disabled], [data-readonly]):hover {
       --orr-switch-on-fill: color-mix(
         in srgb,
         var(--orr-selected-fill),
@@ -87,7 +87,7 @@
   }
 
   /* pressed: the thumb gives, as a pressed Button does */
-  .orr-switch:not([data-disabled]):active > .orr-switch__thumb {
+  .orr-switch:not([data-disabled], [data-readonly]):active > .orr-switch__thumb {
     scale: var(--orr-press-scale);
   }
 
@@ -113,6 +113,38 @@
   .orr-switch[data-disabled][data-checked] {
     border-color: var(--text-muted);
     background-color: var(--text-muted);
+  }
+
+  /* read-only: keeps its on or off look and its focus ring, and takes no press, so it shows no hover or give. */
+  .orr-switch[data-readonly],
+  .orr-field__label:has(> .orr-switch[data-readonly]) {
+    cursor: default;
+  }
+  /* locked: a read-only switch with a lock in the thumb, drawn in the track's color so it reads on the thumb. */
+  .orr-switch__thumb:has(> .orr-switch__lock) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--field);
+  }
+  .orr-switch__thumb[data-checked]:has(> .orr-switch__lock) {
+    color: var(--orr-selected-fill);
+  }
+  .orr-switch__lock {
+    flex: none;
+    width: calc(var(--orr-switch-thumb-size) - 2 * var(--line-width));
+    height: calc(var(--orr-switch-thumb-size) - 2 * var(--line-width));
+  }
+
+  /* placement end: a settings row, the text on the left and the switch on the right, centered on the text's first
+     line. The description and error sit under the text from its start edge, below the switch's line. */
+  .orr-field__label:has(> .orr-switch[data-placement="end"]) {
+    justify-content: space-between;
+    gap: var(--space-16);
+  }
+  .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
+    > :is(.orr-field__description, .orr-field__error) {
+    margin-inline-start: 0;
   }
 
   /* The track's drawn size, for the shared row in control.css. */

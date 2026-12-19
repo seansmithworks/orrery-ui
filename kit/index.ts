@@ -42,3 +42,8 @@ export {
   type ToolbarItemProps,
   type ToolbarRootProps,
 } from "./toolbar/Toolbar";
+export {
+  TabBar,
+  type TabBarItemProps,
+  type TabBarRootProps,
+} from "./tabbar/TabBar";

@@ -14,21 +14,22 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 **Space and grid**
 - Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rule: `space-scale-only`.
 - Pages use `--grid-columns` columns, a gutter from `--grid-gutter-tight`, `-standard` or `-roomy`, margins from `--grid-margin-mobile` to `--grid-margin-wide`, capped at `--grid-max-width`. (prose) Rule: `grid-system`.
-- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. Rule: `hit-target-rendered`.
+- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept; an input, which takes no pseudo-element, carries it in transparent block borders. Rule: `hit-target-rendered`.
 
 **Type**
-- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat (sans); label, data (mono). Rule: `type-role-size`.
+- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat (sans); label, data (mono). One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.
 - A `--type-size-*` always travels with its own `--type-line-height-*`; never set a line height by hand. Rule: `type-line-height-pair`.
+- Letter-spacing comes from `--tracking-tight` (large type), `--tracking-normal` (running text) or `--tracking-wide` (small caps and labels), never set by hand. Rule: `tracking-scale`.
 - Prose caps at `--layout-measure`. Rule: `prose-measure`.
 - Headings balance. Paragraphs never end on a lone word. Labels, buttons and tabs are one line; they never wrap or truncate. Rule: `text-wrap-rendered`.
-- Two families, `--font-sans` and `--font-mono`: the system faces in brand Orrery. No serif and no web font unless a brand sets one. Mono is for data and labels only. Rule: `font-family-token`.
+- Two families, `--font-sans` and `--font-mono`: the system faces in brand Orrery. No serif and no web font unless a brand sets one. Mono is for data and labels only. `--font-display` is the brand's display face for titles and the hero, usable in page CSS: a brand sets `font.display`, and without one it is the kit's title face, `--kit-font-display`. Rule: `font-family-token`.
 - Numbers that line up (tables, stats, times) use tabular numerals. Rule: `tabular-numerals`.
 
 **Color**
 - Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Rule: `color-roles-only`.
 - Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through a brand file, and through the status roles, the one hue exception. Rule: `brand-orrery-neutral`.
 - Status roles are the one hue exception, in every brand and on Artifact pages too: `color.positive` for a good outcome (passed, done, healthy, up, a gain), `color.negative` for a bad one (failed, error, down, destructive, a loss), `color.caution` for needs attention but not failed (warning, degraded, at risk). Each reads as text on page, layer-1 and layer-2, and as a fill (badge, chip, toast) with its ink `color.on-positive`, `color.on-negative`, `color.on-caution`. Finance gain and loss use positive and negative; there are no separate gain or loss roles. Status color backs a word or a sign and never carries the status alone. Never spend a status role on decoration, emphasis or brand.
-- The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, with floating equal to field, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
+- The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on, current and highlighted states (the current TabBar item included) read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, with floating equal to field, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
 - No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
 - No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 

@@ -38,6 +38,8 @@
   --type-line-height-80: 1.02;
   --type-size-96: 96px;
   --type-line-height-96: 1.02;
+  --type-size-display: 80px;
+  --type-line-height-display: 1.02;
   --grid-columns: 12;
   --grid-gutter-tight: 16px;
   --grid-gutter-standard: 24px;
@@ -54,10 +56,15 @@
   --breakpoint-1280: 1280px;
   --breakpoint-1600: 1600px;
   --hit-target-min: 44px;
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.08em;
   --kit-font-display: var(--font-sans);
   --kit-weight-title: 800;
   --kit-weight-label: 600;
   --kit-card-padding: var(--space-32);
+  --kit-radius-chip: var(--radius-round);
+  --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;
   --elevation-0-shadow: none;

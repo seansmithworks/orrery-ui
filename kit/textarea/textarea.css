@@ -72,4 +72,18 @@
       transition: border-color var(--orr-dur) var(--orr-ease);
     }
   }
+
+  /* bare: no border, fill or padding, so a composer can draw one box around the text and its buttons. The focus
+     ring stays on the textarea. Invalid, read-only and disabled draw no stroke or layer here; the box around it and
+     the Field's error words say them. */
+  .orr-textarea[data-bare] {
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+    resize: none;
+  }
+  .orr-textarea[data-bare]:is([data-invalid], [readonly], [data-disabled]) {
+    background-color: transparent;
+    box-shadow: none;
+  }
 }

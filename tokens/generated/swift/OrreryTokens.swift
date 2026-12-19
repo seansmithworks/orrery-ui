@@ -316,6 +316,7 @@ public extension OrreryTokens.Orrery {
         public static let step64 = OrreryTypeStep(size: 64, lineHeight: 1.05)
         public static let step80 = OrreryTypeStep(size: 80, lineHeight: 1.02)
         public static let step96 = OrreryTypeStep(size: 96, lineHeight: 1.02)
+        public static let stepDisplay = OrreryTypeStep(size: 80, lineHeight: 1.02)
     }
     enum Grid {
         public static let columns: Int = 12
@@ -376,6 +377,7 @@ public extension OrreryTokens.NorthwindKiln {
         public static let step64 = OrreryTypeStep(size: 64, lineHeight: 1.05)
         public static let step80 = OrreryTypeStep(size: 80, lineHeight: 1.02)
         public static let step96 = OrreryTypeStep(size: 96, lineHeight: 1.02)
+        public static let stepDisplay = OrreryTypeStep(size: 80, lineHeight: 1.02)
     }
     enum Grid {
         public static let columns: Int = 12

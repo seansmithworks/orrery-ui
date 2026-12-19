@@ -115,6 +115,12 @@
             "type": "string",
             "x-from": "ui-sdk",
             "description": "The autofill hint, such as email, name or current-password."
+          },
+          "size": {
+            "type": "string",
+            "enum": ["s", "m"],
+            "default": "m",
+            "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
           }
         },
         "required": []

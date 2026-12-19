@@ -35,6 +35,22 @@
           "uncheckedValue": {
             "type": "string",
             "description": "The value submitted when it is off. Without it, an off switch submits nothing, as a native checkbox does."
+          },
+          "placement": {
+            "type": "string",
+            "enum": ["start", "end"],
+            "default": "start",
+            "description": "start leads the text. end is a settings row, text left and switch right; put the Switch after its text in Field.Label."
+          },
+          "locked": {
+            "type": "boolean",
+            "default": false,
+            "description": "Read-only with a lock in the thumb: keeps its on or off look, stays focusable, is announced read-only, ignores presses."
+          },
+          "readOnly": {
+            "type": "boolean",
+            "x-from": "ui-sdk",
+            "description": "Keeps its look and focus and ignores presses, announced read-only, with no lock. The kit turns it on while locked."
           }
         },
         "required": []
@@ -59,7 +75,8 @@
       ],
       "a11y": [
         "Wrap the Switch and its text in Field.Label inside Field.Root, so the text names it and a click on it toggles.",
-        "Name what turns on (Show grid lines), never the state: the switch already says on or off."
+        "Name what turns on (Show grid lines), never the state: the switch already says on or off.",
+        "A locked switch says why in Field.Description (Set by your workspace admin): the lock alone is not a reason."
       ]
     }
   }

@@ -57,6 +57,15 @@
           "unit": "px"
         },
         "$description": "Full-bleed hero."
+      },
+      "display": {
+        "$value": "{type.size.80}",
+        "$description": "The hero step: one display number or headline per page, such as a score or a balance. Brand orrery points it at the page-hero step; a brand may point it at another hero step (64 or 96).",
+        "$extensions": {
+          "com.orrery": {
+            "hero": true
+          }
+        }
       }
     },
     "line-height": {
@@ -115,6 +124,9 @@
       "$description": "Default line height for each font-size step, as a multiple of the size. A type role may set its own.",
       "12-5": {
         "$value": 1.5
+      },
+      "display": {
+        "$value": "{type.line-height.80}"
       }
     }
   },
@@ -261,6 +273,36 @@
         "unit": "px"
       },
       "$description": "Smallest hit area for anything pressable, on each axis. A brand may raise it; the build refuses anything under 44."
+    }
+  },
+  "tracking": {
+    "$type": "dimension",
+    "$description": "Letter-spacing steps for page and kit CSS: tight for large type, normal for running text, wide for small caps and labels. Each value is the tracking a type role already carries.",
+    "$extensions": {
+      "com.orrery": {
+        "system": true
+      }
+    },
+    "tracking-tight": {
+      "$value": {
+        "value": -0.02,
+        "unit": "em"
+      },
+      "$description": "Large type: the lead and stat roles' tracking."
+    },
+    "tracking-normal": {
+      "$value": {
+        "value": 0,
+        "unit": "em"
+      },
+      "$description": "Running text: the body role's tracking."
+    },
+    "tracking-wide": {
+      "$value": {
+        "value": 0.08,
+        "unit": "em"
+      },
+      "$description": "Small caps and labels: the label role's tracking."
     }
   },
   "elevation": {

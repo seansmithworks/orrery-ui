@@ -78,6 +78,12 @@
               "placeholder": {
                 "type": "string",
                 "description": "Shown, muted, while nothing is selected. It is not a label; Field.Label still names the select."
+              },
+              "size": {
+                "type": "string",
+                "enum": ["s", "m"],
+                "default": "m",
+                "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
               }
             },
             "required": []

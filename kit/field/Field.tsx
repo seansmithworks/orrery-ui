@@ -63,9 +63,21 @@ function ErrorMessage({
  */
 export const Field = { Root, Label, Description, Error: ErrorMessage };
 
-export type InputProps = WithClass<ComponentProps<typeof SdkInput>>;
+// size is the kit's drawn size, so the native size attribute (a width in characters) is not taken.
+export type InputProps = WithClass<
+  Omit<ComponentProps<typeof SdkInput>, "size">
+> & {
+  /** m draws at the hit target (44px); s draws 32px, for a dense header or toolbar, and keeps a 44px hit area. */
+  size?: "s" | "m";
+};
 
 /** Text input. Inside Field.Root it takes the field's label, description, error and state. */
-export function Input({ className, ...props }: InputProps) {
-  return <SdkInput {...props} className={cx("orr-input", className)} />;
+export function Input({ className, size = "m", ...props }: InputProps) {
+  return (
+    <SdkInput
+      {...props}
+      data-size={size === "s" ? "s" : undefined}
+      className={cx("orr-input", className)}
+    />
+  );
 }

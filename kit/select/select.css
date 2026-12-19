@@ -99,6 +99,32 @@
     cursor: not-allowed;
   }
 
+  /* size s: draws --space-32 for a dense header or toolbar, as Button size s does, and keeps a --hit-target-min hit
+     area by reaching past its box. */
+  .orr-select[data-size="s"] {
+    position: relative;
+    height: var(--space-32);
+    padding: 0 var(--space-4) 0 var(--space-12);
+    gap: var(--space-4);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  @media (any-pointer: coarse) {
+    .orr-select[data-size="s"] {
+      font-size: var(--type-size-16);
+      line-height: var(--type-line-height-16);
+    }
+  }
+  .orr-select[data-size="s"]::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
+  }
+  .orr-select[data-size="s"] .orr-select__icon svg {
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+
   /* popup: below the trigger, never narrower than it. UI SDK opens it in the browser's top layer,
      so it needs no z-index; the positioner only holds the kit-local properties above, and draws no
      box of its own (a box would add a gap inside the Field). */
