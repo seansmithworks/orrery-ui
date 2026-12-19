@@ -9,7 +9,7 @@ Orrery is a design system meant to make AI-built product UI recognizable with th
 
 The moments worth building an article around, strongest first.
 
-- **The control beat the system.** Screens built without Orrery won 11 of 12 blind craft comparisons in round 2. Same model, fewer rules, 26 steps against 86. (confirmed)
+- **The control beat the system.** Screens built without Orrery won 11 of 12 blind craft comparisons in round 2. Same model, fewer rules. In round 1 the control's code-hosting builder took 26 model turns against 86 for the Orrery one. (confirmed)
 - **The critic was right and got overruled.** The in-loop critic called the brand's signature moves noise. The builder rebutted it. The blind judges then failed the round for that same clutter. (confirmed that it happened; inferred that it caused the failure)
 - **The test was rigged against us, by us.** The "without Orrery" screens came from a skilled, unconstrained builder, not the generic default the test exists to beat. Both arms matched their product 100%, so lift could never show. (confirmed)
 - **Four brands, one skeleton.** A script over the four generated brands found 72% of tokens identical and 100% of component code shared. Only color, font and radius differed. The type scale, spacing, grid and motion were the same everywhere. (confirmed)
