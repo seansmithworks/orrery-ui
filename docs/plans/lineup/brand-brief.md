@@ -28,6 +28,7 @@ One line per choice: the value, then the part of the reference it comes from.
 - **Page and layers**: <OKLCH> from <part>
 - **Text and lines**: <OKLCH> from <part>
 - **Accent**: <OKLCH, in the card's sector> from <part>
+- **Status (positive, negative, caution, each with its on- pair)**: <OKLCH, kept apart from the accent> from <part>
 - **Corners**: <radii> from <part>
 - **Density**: <card inset, row height> from <part>
 - **Border and elevation**: <line width, how levels are drawn> from <part>

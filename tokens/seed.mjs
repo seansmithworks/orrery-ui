@@ -158,6 +158,7 @@ export function card(seed, product) {
     `- **Page structure**: ${POOLS.structure[d.structure]}.`,
     `- **Signature component, pick one**: ${d.signatures[0]}; or ${d.signatures[1]}.`,
     `- **Data shown as**: ${POOLS.data[d.data]}.`,
+    '- **Status colours**: define positive, negative and caution (each with its on- pair) in every mode; keep each clearly apart from the accent.',
     '',
     `Avoiding (tokens/checks/defaults.json): a display face from ${display.join(', ')}; the warm paper ground (light page L ${paper.l.min} and up, C ${paper.c.min} to ${paper.c.max}, h ${paper.h.min} to ${paper.h.max}); an overused UI and mono pair (${ui.join(', ')}).`,
     '',
