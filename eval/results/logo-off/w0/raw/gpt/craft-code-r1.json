@@ -5,7 +5,7 @@
   "run": 1,
   "space": "code",
   "seed": "w0:1",
-  "ms": 5013,
+  "ms": 5279,
   "costUsd": 0,
   "ok": true,
   "labels": {
@@ -18,14 +18,14 @@
   },
   "answer": {
     "better": "B",
-    "reason": "Stronger visual hierarchy, more consistent spacing and alignment, and purposeful status colours make the review timeline and merge blockers easier to scan."
+    "reason": "Stronger visual hierarchy, more consistent spacing and alignment, and clearer status colours make the conversation and blocked merge easier to scan."
   },
   "attempts": [
     {
-      "text": "{\"better\":\"B\",\"reason\":\"Stronger visual hierarchy, more consistent spacing and alignment, and purposeful status colours make the review timeline and merge blockers easier to scan.\"}",
+      "text": "{\"better\":\"B\",\"reason\":\"Stronger visual hierarchy, more consistent spacing and alignment, and clearer status colours make the conversation and blocked merge easier to scan.\"}",
       "costUsd": 0,
       "tokens": {
-        "total": 25666
+        "total": 25663
       },
       "model": "gpt-6.3-astra"
     }

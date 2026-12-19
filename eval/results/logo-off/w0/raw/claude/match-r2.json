@@ -2,71 +2,80 @@
   "judge": "claude",
   "task": "match-r2",
   "kind": "match",
+  "variant": "crop",
   "run": 2,
   "seed": "w0:2",
-  "ms": 5543,
-  "costUsd": 0.205332,
+  "ms": 10857,
+  "costUsd": 0.07201199999999999,
   "ok": true,
   "labels": {
-    "P1": "anchor-stripe",
-    "P2": "invest-with",
-    "P3": "chat-without",
-    "P4": "anchor-linear",
-    "P5": "health-with",
-    "P6": "health-without",
-    "P7": "chat-with",
-    "P8": "invest-without",
-    "P9": "code-without",
-    "P10": "code-with",
-    "S1": "invest-with",
-    "S2": "health-with",
+    "P1": "chat-without",
+    "P2": "health-with",
+    "P3": "code-with",
+    "P4": "invest-without",
+    "P5": "anchor-vercel",
+    "P6": "anchor-linear",
+    "P7": "health-without",
+    "P8": "invest-with",
+    "P9": "chat-with",
+    "P10": "anchor-stripe",
+    "P11": "anchor-notion",
+    "P12": "code-without",
+    "S1": "anchor-linear",
+    "S2": "chat-without",
     "S3": "chat-with",
-    "S4": "anchor-stripe",
-    "S5": "code-with",
+    "S4": "invest-with",
+    "S5": "anchor-notion",
     "S6": "health-without",
-    "S7": "code-without",
+    "S7": "code-with",
     "S8": "invest-without",
-    "S9": "anchor-linear",
-    "S10": "chat-without"
+    "S9": "code-without",
+    "S10": "anchor-stripe",
+    "S11": "anchor-vercel",
+    "S12": "health-with"
   },
   "truth": {
-    "P1": "S4",
-    "P2": "S1",
-    "P3": "S10",
-    "P4": "S9",
-    "P5": "S2",
-    "P6": "S6",
-    "P7": "S3",
-    "P8": "S8",
-    "P9": "S7",
-    "P10": "S5"
+    "P1": "S2",
+    "P2": "S12",
+    "P3": "S7",
+    "P4": "S8",
+    "P5": "S11",
+    "P6": "S1",
+    "P7": "S6",
+    "P8": "S4",
+    "P9": "S3",
+    "P10": "S10",
+    "P11": "S5",
+    "P12": "S9"
   },
   "answer": {
     "pairs": {
-      "P1": "S4",
-      "P2": "S1",
-      "P3": "S10",
-      "P4": "S9",
-      "P5": "S2",
-      "P6": "S6",
-      "P7": "S3",
+      "P1": "S2",
+      "P2": "S12",
+      "P3": "S7",
+      "P4": "S4",
+      "P5": "S11",
+      "P6": "S1",
+      "P7": "S6",
       "P8": "S8",
-      "P9": "S7",
-      "P10": "S5"
+      "P9": "S9",
+      "P10": "S10",
+      "P11": "S5",
+      "P12": "S3"
     },
-    "note": "Matched by shared visual language: typefaces (condensed vs. regular serif, monospace use), accent colours (crimson, dark teal, orange-red, purple), header and nav styling, avatar treatment, and dark vs. light theme."
+    "note": "Matched on serif vs sans headings, monospace use for numbers, accent colour (teal, green, maroon, rust), card and background treatment, dark vs light theme, and button and toggle styling."
   },
   "attempts": [
     {
-      "text": "{\"pairs\": {\"P1\": \"S4\", \"P2\": \"S1\", \"P3\": \"S10\", \"P4\": \"S9\", \"P5\": \"S2\", \"P6\": \"S6\", \"P7\": \"S3\", \"P8\": \"S8\", \"P9\": \"S7\", \"P10\": \"S5\"}, \"note\": \"Matched by shared visual language: typefaces (condensed vs. regular serif, monospace use), accent colours (crimson, dark teal, orange-red, purple), header and nav styling, avatar treatment, and dark vs. light theme.\"}",
-      "costUsd": 0.205332,
+      "text": "{\"pairs\": {\"P1\": \"S2\", \"P2\": \"S12\", \"P3\": \"S7\", \"P4\": \"S4\", \"P5\": \"S11\", \"P6\": \"S1\", \"P7\": \"S6\", \"P8\": \"S8\", \"P9\": \"S9\", \"P10\": \"S10\", \"P11\": \"S5\", \"P12\": \"S3\"}, \"note\": \"Matched on serif vs sans headings, monospace use for numbers, accent colour (teal, green, maroon, rust), card and background treatment, dark vs light theme, and button and toggle styling.\"}",
+      "costUsd": 0.07201199999999999,
       "tokens": {
         "input_tokens": 2,
-        "cache_creation_input_tokens": 24693,
+        "cache_creation_input_tokens": 6743,
         "cache_read_input_tokens": 0,
-        "output_tokens": 389,
+        "output_tokens": 903,
         "output_tokens_details": {
-          "thinking_tokens": 216
+          "thinking_tokens": 728
         },
         "server_tool_use": {
           "web_search_requests": 0,
@@ -74,19 +83,19 @@
         },
         "service_tier": "standard",
         "cache_creation": {
-          "ephemeral_1h_input_tokens": 24693,
+          "ephemeral_1h_input_tokens": 6743,
           "ephemeral_5m_input_tokens": 0
         },
         "inference_geo": "global",
         "iterations": [
           {
             "input_tokens": 2,
-            "output_tokens": 389,
+            "output_tokens": 903,
             "cache_read_input_tokens": 0,
-            "cache_creation_input_tokens": 24693,
+            "cache_creation_input_tokens": 6743,
             "cache_creation": {
               "ephemeral_5m_input_tokens": 0,
-              "ephemeral_1h_input_tokens": 24693
+              "ephemeral_1h_input_tokens": 6743
             },
             "type": "message"
           }
@@ -97,5 +106,5 @@
       "model": "claude-opus-5-5"
     }
   ],
-  "prompt": "You will see 10 product screens (P1 to P10) and 10 Settings screens (S1 to S10) from 10 different software products.\nEach product has exactly one product screen and one Settings screen. The Settings screens of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product screen with the Settings screen from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 10 product labels...}, \"note\": \"<one line on what you matched by>\"}"
+  "prompt": "You will see 12 square crops of product screens (P1 to P12) and 12 square crops of Settings panels (S1 to S12) from 12 different software products. Each crop shows only content: navigation, headers and sidebars are cut away.\nEach product has exactly one product image and one Settings image. The Settings images of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product image with the Settings image from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 12 product labels...}, \"note\": \"<one line on what you matched by>\"}"
 }

@@ -5,8 +5,8 @@
   "run": 1,
   "space": "invest",
   "seed": "w0:1",
-  "ms": 2277,
-  "costUsd": 0.026388,
+  "ms": 3715,
+  "costUsd": 0.0075276,
   "ok": true,
   "labels": {
     "A": "invest-with",
@@ -18,16 +18,16 @@
   },
   "answer": {
     "better": "B",
-    "reason": "B has more refined hierarchy (scaled cents, clear gain colour), a polished segmented control, consistent button styling, allocation bar and icon nav, while A's step chart, mixed monospace figures and sparse holdings feel cruder."
+    "reason": "B has stronger typographic hierarchy, cleaner segmented control and pill buttons, purposeful green for gains, nav icons and an allocation bar, while A's stepped chart, mixed mono values and plain text tabs feel less refined."
   },
   "attempts": [
     {
-      "text": "{\"better\": \"B\", \"reason\": \"B has more refined hierarchy (scaled cents, clear gain colour), a polished segmented control, consistent button styling, allocation bar and icon nav, while A's step chart, mixed monospace figures and sparse holdings feel cruder.\"}",
-      "costUsd": 0.026388,
+      "text": "{\"better\": \"B\", \"reason\": \"B has stronger typographic hierarchy, cleaner segmented control and pill buttons, purposeful green for gains, nav icons and an allocation bar, while A's stepped chart, mixed mono values and plain text tabs feel less refined.\"}",
+      "costUsd": 0.0075276,
       "tokens": {
         "input_tokens": 2,
-        "cache_creation_input_tokens": 3065,
-        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 647,
+        "cache_read_input_tokens": 2418,
         "output_tokens": 93,
         "output_tokens_details": {
           "thinking_tokens": 0
@@ -38,7 +38,7 @@
         },
         "service_tier": "standard",
         "cache_creation": {
-          "ephemeral_1h_input_tokens": 3065,
+          "ephemeral_1h_input_tokens": 647,
           "ephemeral_5m_input_tokens": 0
         },
         "inference_geo": "global",
@@ -46,11 +46,11 @@
           {
             "input_tokens": 2,
             "output_tokens": 93,
-            "cache_read_input_tokens": 0,
-            "cache_creation_input_tokens": 3065,
+            "cache_read_input_tokens": 2418,
+            "cache_creation_input_tokens": 647,
             "cache_creation": {
               "ephemeral_5m_input_tokens": 0,
-              "ephemeral_1h_input_tokens": 3065
+              "ephemeral_1h_input_tokens": 647
             },
             "type": "message"
           }

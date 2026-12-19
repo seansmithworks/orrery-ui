@@ -15,7 +15,9 @@
     "invest-with",
     "invest-without",
     "anchor-linear",
-    "anchor-stripe"
+    "anchor-stripe",
+    "anchor-vercel",
+    "anchor-notion"
   ],
   "lineup": [
     "code-with",
@@ -29,12 +31,11 @@
   ],
   "anchors": [
     "anchor-linear",
-    "anchor-stripe"
+    "anchor-stripe",
+    "anchor-vercel",
+    "anchor-notion"
   ],
-  "absentAnchors": [
-    "anchor-arc",
-    "anchor-revolut"
-  ],
+  "absentAnchors": [],
   "spaces": [
     "code",
     "chat",
@@ -51,12 +52,14 @@
     "invest-with": "portrait",
     "invest-without": "portrait",
     "anchor-linear": "landscape",
-    "anchor-stripe": "landscape"
+    "anchor-stripe": "landscape",
+    "anchor-vercel": "landscape",
+    "anchor-notion": "landscape"
   },
   "estimate": {
-    "claudeCalls": 15,
-    "claudeInputTokens": 108552,
-    "claudeUsd": 0.83
+    "claudeCalls": 18,
+    "claudeInputTokens": 140799,
+    "claudeUsd": 1.06
   },
   "masks": "../../fixtures/logo-off/masks.json"
 }

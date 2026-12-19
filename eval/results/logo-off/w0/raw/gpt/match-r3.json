@@ -2,69 +2,78 @@
   "judge": "gpt",
   "task": "match-r3",
   "kind": "match",
+  "variant": "crop",
   "run": 3,
   "seed": "w0:3",
-  "ms": 7149,
+  "ms": 6271,
   "costUsd": 0,
   "ok": true,
   "labels": {
-    "P1": "chat-without",
-    "P2": "anchor-linear",
+    "P1": "chat-with",
+    "P2": "invest-with",
     "P3": "health-with",
-    "P4": "anchor-stripe",
+    "P4": "health-without",
     "P5": "code-with",
-    "P6": "code-without",
-    "P7": "invest-without",
-    "P8": "chat-with",
-    "P9": "health-without",
-    "P10": "invest-with",
-    "S1": "invest-without",
-    "S2": "code-with",
-    "S3": "code-without",
-    "S4": "anchor-stripe",
-    "S5": "anchor-linear",
+    "P6": "anchor-linear",
+    "P7": "anchor-vercel",
+    "P8": "code-without",
+    "P9": "anchor-stripe",
+    "P10": "chat-without",
+    "P11": "anchor-notion",
+    "P12": "invest-without",
+    "S1": "invest-with",
+    "S2": "code-without",
+    "S3": "anchor-stripe",
+    "S4": "code-with",
+    "S5": "anchor-notion",
     "S6": "chat-without",
-    "S7": "health-without",
+    "S7": "anchor-linear",
     "S8": "health-with",
-    "S9": "invest-with",
-    "S10": "chat-with"
+    "S9": "anchor-vercel",
+    "S10": "health-without",
+    "S11": "invest-without",
+    "S12": "chat-with"
   },
   "truth": {
-    "P1": "S6",
-    "P2": "S5",
+    "P1": "S12",
+    "P2": "S1",
     "P3": "S8",
-    "P4": "S4",
-    "P5": "S2",
-    "P6": "S3",
-    "P7": "S1",
-    "P8": "S10",
-    "P9": "S7",
-    "P10": "S9"
+    "P4": "S10",
+    "P5": "S4",
+    "P6": "S7",
+    "P7": "S9",
+    "P8": "S2",
+    "P9": "S3",
+    "P10": "S6",
+    "P11": "S5",
+    "P12": "S11"
   },
   "answer": {
     "pairs": {
-      "P1": "S6",
-      "P2": "S5",
+      "P1": "S12",
+      "P2": "S1",
       "P3": "S8",
-      "P4": "S4",
-      "P5": "S2",
-      "P6": "S3",
-      "P7": "S1",
-      "P8": "S10",
-      "P9": "S7",
-      "P10": "S9"
+      "P4": "S10",
+      "P5": "S4",
+      "P6": "S7",
+      "P7": "S9",
+      "P8": "S2",
+      "P9": "S3",
+      "P10": "S6",
+      "P11": "S5",
+      "P12": "S11"
     },
-    "note": "Matched typography, colour palettes, navigation patterns, button shapes, spacing and component styling."
+    "note": "Matched typography, background tones, accent colours, corner radii, spacing and component styling."
   },
   "attempts": [
     {
-      "text": "{\"pairs\":{\"P1\":\"S6\",\"P2\":\"S5\",\"P3\":\"S8\",\"P4\":\"S4\",\"P5\":\"S2\",\"P6\":\"S3\",\"P7\":\"S1\",\"P8\":\"S10\",\"P9\":\"S7\",\"P10\":\"S9\"},\"note\":\"Matched typography, colour palettes, navigation patterns, button shapes, spacing and component styling.\"}",
+      "text": "{\"pairs\":{\"P1\":\"S12\",\"P2\":\"S1\",\"P3\":\"S8\",\"P4\":\"S10\",\"P5\":\"S4\",\"P6\":\"S7\",\"P7\":\"S9\",\"P8\":\"S2\",\"P9\":\"S3\",\"P10\":\"S6\",\"P11\":\"S5\",\"P12\":\"S11\"},\"note\":\"Matched typography, background tones, accent colours, corner radii, spacing and component styling.\"}",
       "costUsd": 0,
       "tokens": {
-        "total": 45441
+        "total": 29364
       },
       "model": "gpt-6.3-astra"
     }
   ],
-  "prompt": "You will see 10 product screens (P1 to P10) and 10 Settings screens (S1 to S10) from 10 different software products.\nEach product has exactly one product screen and one Settings screen. The Settings screens of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product screen with the Settings screen from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 10 product labels...}, \"note\": \"<one line on what you matched by>\"}"
+  "prompt": "You will see 12 square crops of product screens (P1 to P12) and 12 square crops of Settings panels (S1 to S12) from 12 different software products. Each crop shows only content: navigation, headers and sidebars are cut away.\nEach product has exactly one product image and one Settings image. The Settings images of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product image with the Settings image from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 12 product labels...}, \"note\": \"<one line on what you matched by>\"}"
 }

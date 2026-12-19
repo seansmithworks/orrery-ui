@@ -5,7 +5,7 @@
   "run": 3,
   "space": "invest",
   "seed": "w0:3",
-  "ms": 5244,
+  "ms": 5535,
   "costUsd": 0,
   "ok": true,
   "labels": {
@@ -18,14 +18,14 @@
   },
   "answer": {
     "better": "B",
-    "reason": "Stronger typographic hierarchy, more deliberate spacing, restrained colour use and better-resolved controls make the screen feel more cohesive and polished."
+    "reason": "Stronger typographic hierarchy, more balanced spacing, and more refined chart and controls make the portfolio easier to scan."
   },
   "attempts": [
     {
-      "text": "{\"better\":\"B\",\"reason\":\"Stronger typographic hierarchy, more deliberate spacing, restrained colour use and better-resolved controls make the screen feel more cohesive and polished.\"}",
+      "text": "{\"better\":\"B\",\"reason\":\"Stronger typographic hierarchy, more balanced spacing, and more refined chart and controls make the portfolio easier to scan.\"}",
       "costUsd": 0,
       "tokens": {
-        "total": 25093
+        "total": 25102
       },
       "model": "gpt-6.3-astra"
     }
