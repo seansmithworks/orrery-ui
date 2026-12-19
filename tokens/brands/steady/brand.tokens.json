@@ -1,0 +1,95 @@
+{
+  "$description": "Brand steady (lineup: personal health app): limestone paper and spruce ink, a burnt persimmon accent spent only on the ring and the one action; Fraunces numerals over Hanken Grotesk with DM Mono labels; small radii, tight card inset, ruler-like hairlines.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "steady",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Hanken+Grotesk:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Hanken Grotesk",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "DM Mono",
+        "ui-monospace",
+        "SF Mono",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Fraunces",
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 400
+    },
+    "weight-label": {
+      "$value": 500
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    }
+  }
+}

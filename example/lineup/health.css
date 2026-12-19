@@ -1,0 +1,401 @@
+/* Steady, Today: page layout and page-local charts only. Roles, scales and kit hooks, never a literal
+   colour, and never a kit class: kit parts look the way brand steady's tokens draw them. */
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+
+p,
+h1,
+h2,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+.s-num,
+.s-stat,
+.s-score__value,
+.s-trend__bpm {
+  font-variant-numeric: tabular-nums;
+}
+.s-muted {
+  color: var(--text-muted);
+}
+.s-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The phone column. The top space stands in for the status bar; the bottom keeps the last card clear of the tab bar. */
+.s-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-48) var(--space-20)
+    calc(var(--space-72) + var(--space-32));
+}
+
+.s-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding-block-end: var(--space-8);
+}
+.s-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.s-date {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.s-greet {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-25);
+  line-height: var(--type-line-height-25);
+  font-weight: var(--kit-weight-title);
+  text-wrap-style: balance;
+}
+.s-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-40);
+  height: var(--space-40);
+  border-radius: var(--radius-round);
+  background: var(--layer-2);
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+
+.s-label {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-weight: 400;
+}
+
+/* Readiness: the hero sits on the page itself, no surface. */
+.s-ready {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-block-end: var(--space-16);
+}
+.s-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+.s-score__value {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-44);
+  line-height: var(--type-line-height-44);
+  font-weight: 300;
+}
+.s-score__of {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+.s-ready__note {
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  text-wrap-style: pretty;
+  max-width: var(--layout-measure);
+}
+
+.s-ruler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block-start: var(--space-8);
+}
+.s-ruler__svg {
+  display: block;
+  width: 100%;
+  height: var(--space-24);
+  overflow: visible;
+}
+.s-tick {
+  stroke: var(--line-strong);
+  stroke-width: var(--line-width);
+}
+.s-tick--major {
+  stroke: var(--text);
+}
+.s-ruler__run {
+  stroke: var(--scale-4);
+  stroke-width: var(--space-4);
+}
+.s-ruler__mark {
+  stroke: var(--text);
+  stroke-width: var(--ring-width);
+}
+.s-ruler__scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+}
+
+/* Medication: one line of copy, the two actions on its right. */
+.s-med {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.s-med__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.s-med__name {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  font-weight: var(--kit-weight-title);
+}
+.s-med__actions {
+  display: flex;
+  gap: var(--space-8);
+  flex: none;
+}
+
+.s-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+.s-stat {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-30);
+  line-height: var(--type-line-height-30);
+  font-weight: var(--kit-weight-title);
+}
+.s-stat__unit {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+
+/* Sleep strip and its stages. */
+.s-strip {
+  display: block;
+  width: 100%;
+  height: var(--space-12);
+  margin-block: var(--space-4);
+}
+.s-stage--deep {
+  fill: var(--scale-5);
+  background: var(--scale-5);
+}
+.s-stage--rem {
+  fill: var(--scale-4);
+  background: var(--scale-4);
+}
+.s-stage--light {
+  fill: var(--scale-2);
+  background: var(--scale-2);
+}
+.s-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.s-stages__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.s-stages__item dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--text-muted);
+}
+.s-stages__item dd {
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.s-swatch {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-tick);
+}
+
+/* Heart: two readings side by side, then the week. */
+.s-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+.s-pair > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.s-trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-block-start: var(--space-8);
+}
+.s-trend__caption {
+  color: var(--text-muted);
+}
+.s-trend__values {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  text-align: center;
+}
+.s-trend__values li {
+  display: flex;
+  flex-direction: column;
+}
+.s-trend__bpm {
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.s-trend__day {
+  color: var(--text-muted);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+}
+.s-trend__svg {
+  display: block;
+  width: 100%;
+  height: var(--space-48);
+  overflow: visible;
+}
+.s-trend__line {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: var(--line-width);
+}
+.s-trend__dot {
+  stroke: var(--text);
+  stroke-width: var(--space-8);
+  stroke-linecap: round;
+}
+.s-trend__dot--now {
+  stroke: var(--scale-4);
+  stroke-width: var(--space-12);
+}
+
+/* Activity: a ruler per goal, the goal itself a tick at the right end. */
+.s-moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  list-style: none;
+}
+.s-move {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.s-move__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.s-meter {
+  display: block;
+  width: 100%;
+  height: var(--space-8);
+  overflow: visible;
+}
+.s-meter__track {
+  stroke: var(--layer-2);
+  stroke-width: var(--space-4);
+}
+.s-meter__fill {
+  stroke: var(--scale-4);
+  stroke-width: var(--space-4);
+}
+.s-meter__goal {
+  stroke: var(--text);
+  stroke-width: var(--ring-width);
+}
+
+/* Tab bar: app navigation (links to other screens), so a nav of links, not Tabs. */
+.s-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-start: var(--line-width) solid var(--line);
+  background: var(--page);
+  padding: var(--space-8) var(--space-12) var(--space-24);
+}
+.s-tabbar__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+}
+.s-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--hit-target-min);
+  color: var(--text-muted);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+.s-tab:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: var(--ring-width);
+}
+.s-tab__glyph {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-48) + var(--space-8));
+  height: var(--space-32);
+  border-radius: var(--radius-control);
+}
+.s-tab__glyph svg {
+  width: var(--space-20);
+  height: var(--space-20);
+}
+.s-tab[aria-current="page"] {
+  color: var(--text);
+}
+.s-tab[aria-current="page"] .s-tab__glyph {
+  background: var(--selected);
+  color: var(--on-selected);
+}
