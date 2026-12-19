@@ -1,0 +1,95 @@
+{
+  "$description": "Brand parley (AI chat assistant): cool fog ground, oxblood accent and selection; Schibsted Grotesk for the asker, Newsreader serif for the answer, DM Mono speaker marks and figures; near-square 3px corners; compact 16 card inset.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "parley",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Schibsted Grotesk",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "DM Mono",
+        "ui-monospace",
+        "SF Mono",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Newsreader",
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 500
+    },
+    "weight-label": {
+      "$value": 500
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    }
+  }
+}

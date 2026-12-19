@@ -1,0 +1,248 @@
+{
+  "$extensions": {
+    "com.orrery": {
+      "mode": {
+        "id": "light",
+        "name": "Light"
+      }
+    }
+  },
+  "color": {
+    "$type": "color",
+    "page": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9137,
+          0.9216,
+          0.9333
+        ],
+        "hex": "#e9ebee"
+      }
+    },
+    "layer-1": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9765,
+          0.9765,
+          0.9804
+        ],
+        "hex": "#f9f9fa"
+      }
+    },
+    "layer-2": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8745,
+          0.8863,
+          0.9059
+        ],
+        "hex": "#dfe2e7"
+      }
+    },
+    "line": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0824,
+          0.0902,
+          0.1098
+        ],
+        "alpha": 0.12
+      }
+    },
+    "line-strong": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3725,
+          0.4,
+          0.4471
+        ],
+        "hex": "#5f6672"
+      }
+    },
+    "line-dashed": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.4353,
+          0.4627,
+          0.5098
+        ],
+        "hex": "#6f7682"
+      }
+    },
+    "text": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0824,
+          0.0902,
+          0.1098
+        ],
+        "hex": "#15171c"
+      }
+    },
+    "text-muted": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.3098,
+          0.3333,
+          0.3804
+        ],
+        "hex": "#4f5561"
+      }
+    },
+    "accent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.549,
+          0.1098,
+          0.1804
+        ],
+        "hex": "#8c1c2e"
+      }
+    },
+    "on-accent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "field": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.549,
+          0.1098,
+          0.1804
+        ],
+        "hex": "#8c1c2e"
+      }
+    },
+    "on-selected": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "floating": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "field-border": {
+      "$value": "{color.line-strong}"
+    },
+    "scale-1": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9137,
+          0.9216,
+          0.9333
+        ],
+        "hex": "#e9ebee"
+      }
+    },
+    "scale-2": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.9373,
+          0.8275,
+          0.8471
+        ],
+        "hex": "#efd3d8"
+      }
+    },
+    "scale-3": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.8431,
+          0.4588,
+          0.5255
+        ],
+        "hex": "#d77586"
+      }
+    },
+    "scale-4": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.549,
+          0.1098,
+          0.1804
+        ],
+        "hex": "#8c1c2e"
+      }
+    },
+    "scale-5": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0824,
+          0.0902,
+          0.1098
+        ],
+        "hex": "#15171c"
+      }
+    },
+    "scale-1-ink": {
+      "$value": "{color.text}"
+    },
+    "scale-2-ink": {
+      "$value": "{color.text}"
+    },
+    "scale-3-ink": {
+      "$value": "{color.text}"
+    },
+    "scale-4-ink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "hex": "#ffffff"
+      }
+    },
+    "scale-5-ink": {
+      "$value": "{color.page}"
+    }
+  }
+}

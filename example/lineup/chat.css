@@ -1,0 +1,326 @@
+/* Parley chat screen: page layout only. Tokens and kit hooks, never literals, and never a kit class.
+   The asker writes in the sans; Parley answers in the display serif, so a turn's voice is its face. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+#root,
+.p-app {
+  height: 100%;
+}
+.p-app {
+  display: grid;
+  grid-template-columns: var(--layout-rail) minmax(0, 1fr);
+}
+.p-grow {
+  flex: 1;
+}
+/* Glyphs outside kit parts (the kit sizes its own). */
+.p-thread > svg {
+  width: var(--space-20);
+  height: var(--space-20);
+  flex: none;
+}
+
+/* ---- Sidebar: on the page ground, the open chat marked with the selected role */
+.p-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-height: 0;
+  padding: var(--space-16) var(--space-16) var(--space-12);
+}
+.p-side__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-start: var(--space-8);
+}
+.p-wordmark {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-25);
+  line-height: var(--type-line-height-25);
+  font-style: italic;
+  font-weight: var(--kit-weight-title);
+}
+.p-groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-height: 0;
+  overflow: auto;
+}
+.p-group__label {
+  margin: 0;
+  padding: 0 var(--space-8) var(--space-4);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  font-weight: 400;
+}
+.p-threads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.p-thread {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--hit-target-min);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.p-thread > svg {
+  color: var(--text-muted);
+}
+.p-thread:hover {
+  background: var(--layer-2);
+}
+.p-thread:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(var(--ring-width) * -1);
+}
+.p-thread[aria-current="page"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.p-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-8) 0;
+  border-top: var(--line-width) solid var(--line);
+}
+.p-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-control);
+  background: var(--layer-2);
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  font-style: italic;
+}
+.p-account__name {
+  flex: 1;
+  font-weight: var(--kit-weight-label);
+}
+
+/* ---- Main: one sheet on the ground, bar, transcript, composer */
+.p-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: var(--space-8) var(--space-8) var(--space-8) 0;
+  border: var(--elevation-1-border);
+  border-radius: var(--radius-panel);
+  background: var(--elevation-1-fill);
+}
+.p-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16) var(--space-8) var(--space-24);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.p-title {
+  margin: 0;
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+.p-model {
+  width: calc(var(--space-72) * 3);
+}
+.p-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* A transcript, not bubbles: a speaker column, then the turn. Turns part with a hairline. */
+.p-transcript,
+.p-composer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--layout-read) + var(--space-72) * 2);
+  margin-inline: auto;
+  padding-inline: var(--space-32);
+}
+.p-turn {
+  display: grid;
+  grid-template-columns: var(--space-72) minmax(0, 1fr);
+  gap: var(--space-24);
+  padding-block: var(--space-16);
+}
+.p-turn + .p-turn {
+  border-top: var(--line-width) solid var(--line);
+}
+.p-speaker {
+  padding-top: var(--space-4);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.p-turn--answer .p-speaker {
+  color: var(--text);
+}
+.p-turn__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.p-turn__body p {
+  margin: 0;
+  max-width: var(--layout-measure);
+}
+.p-turn--ask .p-turn__body {
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+  font-weight: var(--kit-weight-label);
+}
+.p-turn--answer .p-turn__body {
+  font-family: var(--kit-font-display);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.p-turn--answer strong {
+  font-weight: var(--kit-weight-title);
+}
+
+/* The worked answer: the table, and beside it the verdict and its code. */
+.p-work {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: var(--space-32);
+  align-items: start;
+}
+.p-work > section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.p-answer__heading {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: 600;
+}
+.p-verdict {
+  padding-bottom: var(--space-8);
+}
+.p-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+.p-table th,
+.p-table td {
+  padding: var(--space-4) 0;
+  border-bottom: var(--line-width) solid var(--line);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: baseline;
+}
+.p-table thead th {
+  border-bottom-color: var(--line-strong);
+  color: var(--text-muted);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.p-table .p-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.p-note {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.p-key th,
+.p-key td {
+  font-weight: 600;
+}
+.p-code {
+  margin: 0;
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  border-radius: var(--radius-panel);
+  background: var(--layer-2);
+}
+.p-code figcaption {
+  padding-bottom: var(--space-4);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-11);
+  line-height: var(--type-line-height-11);
+}
+.p-code pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+.p-comment {
+  color: var(--text-muted);
+}
+.p-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-inline-start: calc(var(--space-12) * -1);
+}
+.p-sources {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
+
+/* ---- Composer: a plain form under the transcript, set in the speaker grid */
+.p-composer {
+  display: grid;
+  grid-template-columns: var(--space-72) minmax(0, 1fr);
+  column-gap: var(--space-24);
+  padding-block: var(--space-12) var(--space-8);
+}
+.p-composer > * {
+  grid-column: 2;
+}
+.p-composer__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+}
+.p-disclaimer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+}
