@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // npm run brand:new -- <name> --seed <n> --product "<one line>"
 // Scaffolds tokens/brands/<name>/: brand.tokens.json (marked generated, so the anti-default gate runs on it),
-// elevation.tokens.json, modes/light.tokens.json and seed.md (the seed card). Every font and color the builder must choose is a
-// placeholder; tokens:build fails, naming each one, until it is replaced (tokens/lib/checks.mjs, PLACEHOLDER_*).
+// elevation.tokens.json, modes/light.tokens.json, signature.json and seed.md (the seed card). Every font and color the builder must
+// choose is a placeholder, and so is every signature move and the reference signature it draws from; tokens:build fails, naming
+// each one, until it is replaced (tokens/lib/checks.mjs, PLACEHOLDER_*; tokens/lib/signature.mjs, PLACEHOLDER_TEXT). The
+// signature's composition axes are written as the seed card proposes them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOKENS } from './lib/source.mjs';
 import { PLACEHOLDER_COLOR, PLACEHOLDER_FONT, leafPaths } from './lib/checks.mjs';
-import { card } from './seed.mjs';
+import { PLACEHOLDER_TEXT, SIGNATURE_FILE } from './lib/signature.mjs';
+import { card, composition, draw } from './seed.mjs';
 
 const write = (file, doc) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -43,6 +46,18 @@ export function scaffold(name, seed, product, root = TOKENS) {
     $extensions: { 'com.orrery': { mode: { id: 'light', name: 'Light' } } },
     color: { $type: 'color', ...Object.fromEntries(roles.map((r) => [r, { $value: PLACEHOLDER_COLOR }])) },
   });
+  const d = draw(seed, product);
+  const move = (n) => ({
+    name: `${PLACEHOLDER_TEXT} move ${n}: a short name`,
+    what: `${PLACEHOLDER_TEXT} what it is, in one concrete sentence${n === 1 ? ', drawn from the signature component you picked' : ''}`,
+    where: 'both',
+    see: `${PLACEHOLDER_TEXT} how a reviewer can see it in a screenshot of each screen it appears on`,
+  });
+  write(path.join(dir, SIGNATURE_FILE), {
+    origin: { reference: d.ref.id, signature: `${PLACEHOLDER_TEXT} one of: ${d.signatures.join('; ')}` },
+    moves: [move(1), move(2)],
+    composition: composition(d),
+  });
   write(path.join(dir, 'seed.md'), card(seed, product) + '\n');
   return dir;
 }
@@ -68,7 +83,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const into = rest.includes('--into') ? path.resolve(value('--into')) : TOKENS; // --into: a folder holding base/ and brands/ (the tests use it)
   try {
     const dir = scaffold(name, Number(seed), product, into);
-    console.log(`brand:new: wrote ${path.relative(process.cwd(), dir)} (brand.tokens.json, elevation.tokens.json, modes/light.tokens.json, seed.md), marked generated.\nnpm run tokens:build fails, naming each placeholder, until every font and color is replaced. Next: read seed.md and docs/plans/lineup/brand-brief.md.`);
+    console.log(`brand:new: wrote ${path.relative(process.cwd(), dir)} (brand.tokens.json, elevation.tokens.json, modes/light.tokens.json, signature.json, seed.md), marked generated.\nnpm run tokens:build fails, naming each placeholder, until every font, color and signature move is replaced. Next: read seed.md and docs/plans/lineup/brand-brief.md.`);
   } catch (e) {
     console.error(`brand:new: ${e.message}`);
     process.exit(1);

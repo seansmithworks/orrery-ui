@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/seansmithworks/orrery-ui/tokens/checks/signature.schema.json",
+  "title": "Orrery brand signature",
+  "description": "tokens/brands/<name>/signature.json: the owned moves a builder must carry onto every screen, and the composition the screens share. Tokens reach shape, type and colour; this file carries what weighs more for recognition: the signature moves, then composition and density. Read by npm run tokens:build (tokens/lib/signature.mjs) for every brand folder that has one; a brand marked generated must have one. The x-orrery-lint block is checked by the same code: banned patterns in move text, and one sentence per `what`.",
+  "type": "object",
+  "required": ["origin", "moves", "composition"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "origin": {
+      "description": "The reference signature the moves were drawn from, so the brand is reference-driven rather than random. `reference` is a reference id in tokens/checks/references.json; `signature` is one of that reference's `signature` entries, verbatim.",
+      "type": "object",
+      "required": ["reference", "signature"],
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string", "minLength": 1 },
+        "signature": { "type": "string", "minLength": 1 }
+      }
+    },
+    "moves": {
+      "description": "Two or three signature moves.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": { "$ref": "#/$defs/move" }
+    },
+    "composition": {
+      "description": "One chosen value per axis. npm run brand:seed proposes each from the drawn reference (tokens/checks/references.json, composition).",
+      "type": "object",
+      "required": ["density", "hierarchy", "grid", "surface", "numbers"],
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "description": "How much sits on one screen.",
+          "enum": ["airy", "regular", "dense"]
+        },
+        "hierarchy": {
+          "description": "What leads: one hero, two panes of equal weight, or a grid of peers.",
+          "enum": ["single-hero", "split", "grid-led"]
+        },
+        "grid": {
+          "description": "Grid character.",
+          "enum": ["full-bleed", "inset-column", "asymmetric", "even-grid"]
+        },
+        "surface": {
+          "description": "How regions are separated: no drawn edges, stepped layers, or rules.",
+          "enum": ["flat", "layered", "ruled"]
+        },
+        "numbers": {
+          "description": "How figures are shown: a key of `data` in tokens/checks/references.json.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "move": {
+      "type": "object",
+      "required": ["name", "what", "where", "see"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "A short name for the move.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "what": {
+          "description": "What it is, in one sentence, concrete enough to draw.",
+          "type": "string",
+          "minLength": 1
+        },
+        "where": {
+          "description": "The screens it must appear on: the product screen, the Settings screen, or both.",
+          "enum": ["product", "settings", "both"]
+        },
+        "see": {
+          "description": "How a reviewer can see it in a screenshot.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "x-orrery-lint": {
+    "fields": ["name", "what", "see"],
+    "oneSentence": ["what"],
+    "banned": [
+      {
+        "id": "edge-band",
+        "pattern": "\\b(?:left|leading|side|edge)[- ]?(?:edge[- ]?)?(?:bands?|stripes?|bars?|borders?)\\b|\\bborder-left\\b|\\b(?:edge|accent)[- ](?:bands?|bars?|stripes?)\\b|\\b(?:bands?|stripes?|bars?)\\b[^.]{0,30}\\b(?:on|at|along|down)\\s+(?:the|its|each|every)\\s+(?:left|leading)\\b",
+        "why": "edge bands and left stripes on blocks and rows are banned"
+      },
+      {
+        "id": "eyebrow",
+        "pattern": "\\b(?:eyebrows?|kickers?|overlines?|pretitles?)\\b",
+        "why": "eyebrows are banned: nothing sits above a heading or a stat to categorize, date or restate it"
+      },
+      {
+        "id": "mono-caps",
+        "pattern": "\\b(?:mono(?:space)?d?|tracked|letter-spaced|small)[- ](?:caps|capitals|uppercase)\\b|\\b(?:caps|capitals|uppercase|all-caps)\\b[^.]{0,30}\\bmono(?:space)?d?\\b",
+        "why": "decorative mono caps and tracked caps labels are banned"
+      },
+      {
+        "id": "mono-outside-code",
+        "pattern": "\\bmono(?:space)?d?\\b",
+        "unless": "\\b(?:code|commands?|hash(?:es)?|file paths?)\\b",
+        "why": "mono is for code only: a move that sets anything else in mono is banned"
+      },
+      {
+        "id": "mood",
+        "pattern": "\\b(?:a sense of|feels?|feeling|vibes?|mood|calm(?:ing)?|elegant|premium|sleek|modern|clean|minimal(?:ist)?|delightful)\\b",
+        "why": "a mood is not a move: say what is drawn and where, so a reviewer can point at it"
+      }
+    ]
+  }
+}

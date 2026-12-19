@@ -10,6 +10,7 @@ export const FIXTURES = path.join(EVAL, 'fixtures/logo-off');
 export const SCREENS = path.join(FIXTURES, 'screens'); // committed lineup screens, unmasked, long edge MAX_EDGE
 export const MASKS = path.join(FIXTURES, 'masks.json'); // per-image mask rectangles, as fractions of width/height
 export const CROPS = path.join(FIXTURES, 'crops.json'); // per-image content crop for the match test, as fractions
+export const SIGNATURES = path.join(FIXTURES, 'signatures.json'); // optional: lineup brand -> its brand's signature.json (repo-relative), for the signature task
 export const OUT = path.join(RESULTS, 'logo-off'); // committed: one folder per round (raw replies, results.json)
 export const WORK = path.join(RESULTS, '.work-logo-off'); // gitignored: anchors and masked judge images
 export const ANCHOR_DIR = path.join(WORK, 'anchors'); // real-product screenshots, never committed

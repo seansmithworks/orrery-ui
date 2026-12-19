@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--runs 3] [--max-usd 5] [--estimate]
 // Masks every screen, then asks each judge, RUNS times with a different seeded order each run, to (1) pair every product
-// screen with its Settings screen and (2) pick the better-made of each space's with/without product screens. Every reply
+// screen with its Settings screen, (2) pick the better-made of each space's with/without product screens and (3) for every
+// lineup brand with a signature.json (eval/fixtures/logo-off/signatures.json), say per move whether it shows on each screen. Every reply
 // lands in eval/results/logo-off/<round>/raw/<judge>/<task>.json (resumable: done tasks are skipped). Scores and the
-// scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces.
+// scorecard follow (score.mjs, scorecard.mjs). Test-only overrides: --screens, --anchors, --out, --work, --spaces, --signatures.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANCHOR_DIR, CROPS, MASKS, OUT, RUNS, SCREENS, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
-import { craftTask, matchTask } from './tasks.mjs';
+import { ANCHOR_DIR, CROPS, MASKS, OUT, REPO, RUNS, SCREENS, SIGNATURES, SPACES, TILE, WORK, pool, readJson, screenFile, writeJson } from './common.mjs';
+import { craftTask, matchTask, signatureTask } from './tasks.mjs';
+import { signatureProblems } from '../../tokens/lib/signature.mjs';
 import { JUDGE_PINS, ask, defaultJudges } from './judges.mjs';
 import { startImages } from './images.mjs';
 import { scoreRound } from './score.mjs';
@@ -15,9 +17,27 @@ import { renderScorecard } from './scorecard.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? dflt : process.argv[i + 1]; };
 
-export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, crops = CROPS, scorecardPath }) {
+/**
+ * The signature moves per lineup brand: `map` is a JSON file of lineup brand -> signature.json path (relative to the repo, or
+ * absolute). A missing map means no signature task. Each signature.json must pass the build's own check (tokens/lib/signature.mjs).
+ */
+export function readSignatures(map, lineup) {
+  if (!map || !fs.existsSync(map)) return {};
+  const entries = Object.entries(readJson(map));
+  const unknown = entries.filter(([b]) => !lineup.includes(b)).map(([b]) => b);
+  if (unknown.length) throw new Error(`${map} names brands not in the lineup: ${unknown.join(', ')}`);
+  return Object.fromEntries(entries.map(([brand, rel]) => {
+    const f = path.resolve(REPO, rel);
+    const doc = readJson(f), bad = signatureProblems(doc, brand);
+    if (bad.length) throw new Error(`${f}:\n  ${bad.join('\n  ')}`);
+    return [brand, doc.moves];
+  }));
+}
+
+export async function runRound({ round, judges = defaultJudges(), runs = RUNS, maxUsd = 5, estimateOnly = false, screens = SCREENS, anchors = ANCHOR_DIR, out = OUT, work = WORK, spaces = SPACES, masks = MASKS, crops = CROPS, signatures = SIGNATURES, scorecardPath }) {
   const P = pool({ screens, anchors, spaces });
   if (P.missing.length) throw new Error(`lineup screens missing:\n  ${P.missing.join('\n  ')}`);
+  const sigMoves = readSignatures(signatures, P.lineup);
   const roundDir = path.join(out, round);
   const maskedDir = path.join(work, round, 'masked');
   const tileDir = path.join(work, round, 'tiles');
@@ -41,13 +61,14 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
   const file = (brand, kind) => path.join(maskedDir, `${brand}-${kind}.png`);
   const tileFile = (brand, kind) => path.join(tileDir, `${brand}-${kind}.png`);
 
-  // 2. Tasks: per run, the crop match and the full-screen (chrome) match over the whole pool, and one craft per space, all
-  // seeded by round + run.
+  // 2. Tasks: per run, the crop match and the full-screen (chrome) match over the whole pool, one craft per space, and one
+  // signature check per brand with a signature.json (on the masked full screens), all seeded by round + run.
   const tasks = [];
   for (let r = 1; r <= runs; r++) {
     tasks.push({ id: `match-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, tileFile, 'crop') });
     tasks.push({ id: `chrome-r${r}`, run: r, ...matchTask(P.brands, `${round}:${r}`, file, 'chrome') });
     for (const s of spaces) tasks.push({ id: `craft-${s}-r${r}`, run: r, ...craftTask(s, `${round}:${r}`, file) });
+    for (const [b, moves] of Object.entries(sigMoves)) tasks.push({ id: `signature-${b}-r${r}`, run: r, ...signatureTask(b, moves, `${round}:${r}`, file) });
   }
 
   // Cost estimate (Claude only; codex runs on the ChatGPT plan login). Image tokens ~ w*h/750 at the judge size.
@@ -63,7 +84,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
   // Portrait (phone) vs landscape (desktop) per brand: on full screens a judge can pair by format alone, so the scorer
   // reports that chance for the chrome match. Crop tiles are all square.
   const formats = Object.fromEntries(P.brands.map((b) => { const h = fs.readFileSync(file(b, 'product')); return [b, h.readUInt32BE(20) > h.readUInt32BE(16) ? 'portrait' : 'landscape']; }));
-  writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, pins: JUDGE_PINS(), masks: path.relative(out, masks) });
+  writeJson(path.join(roundDir, 'round.json'), { round, judges, runs, brands: P.brands, lineup: P.lineup, anchors: P.anchors, absentAnchors: P.absentAnchors, spaces, formats, estimate, pins: JUDGE_PINS(), masks: path.relative(out, masks), signatures: Object.keys(sigMoves) });
 
   // 3. Judge. Judges in parallel, each judge's tasks in order. A judge stops on a hard Claude spend cap.
   let spent = 0;
@@ -77,7 +98,7 @@ export async function runRound({ round, judges = defaultJudges(), runs = RUNS, m
       const costUsd = r.attempts.reduce((n, a) => n + (a.costUsd ?? 0), 0);
       spent += costUsd;
       writeJson(rec, {
-        judge, task: t.id, kind: t.kind, variant: t.variant, run: t.run, space: t.space, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
+        judge, task: t.id, kind: t.kind, variant: t.variant, run: t.run, space: t.space, brand: t.brand, moves: t.moves, seed: t.seed, ms: Date.now() - t0, costUsd, ok: r.ok,
         labels: Object.fromEntries(t.images.map((i) => [i.label, i.brand])), judgeFiles: t.images.map((i) => `${i.label}.png`), truth: t.truth, answer: r.answer, attempts: r.attempts, prompt: t.prompt,
       });
       console.log(`${judge.padEnd(7)} ${t.id.padEnd(18)} ${r.ok ? 'ok' : 'FAILED'}${r.attempts.length > 1 ? ' (retried)' : ''}  ${((Date.now() - t0) / 1000).toFixed(0)}s  $${costUsd.toFixed(3)}`);
@@ -96,7 +117,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!round) { console.error('usage: npm run eval:logo-off -- --round <id> [--judges claude,gpt] [--estimate]'); process.exit(2); }
   const opts = {
     round, runs: Number(arg('runs', RUNS)), maxUsd: Number(arg('max-usd', 5)), estimateOnly: process.argv.includes('--estimate'),
-    judges: arg('judges')?.split(','), crops: arg('crops'), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
+    judges: arg('judges')?.split(','), crops: arg('crops'), signatures: arg('signatures'), screens: arg('screens'), anchors: arg('anchors'), out: arg('out'), work: arg('work'), spaces: arg('spaces')?.split(','), scorecardPath: arg('scorecard'),
   };
   for (const k of Object.keys(opts)) if (opts[k] === undefined) delete opts[k];
   try { await runRound(opts); } catch (e) { console.error(e.message); process.exit(1); }

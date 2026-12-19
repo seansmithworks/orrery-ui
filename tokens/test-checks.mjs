@@ -7,12 +7,15 @@ import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
 import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells } from './lib/checks.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
-import { poolProblems, draw, card } from './seed.mjs';
+import { poolProblems, draw, card, composition } from './seed.mjs';
+import { signatureProblems, validate } from './lib/signature.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const PAIRS = readJson(path.join(TOKENS, 'checks/contrast.pairs.json'));
 const SCHEMA = readJson(path.join(TOKENS, 'checks/brand.schema.json'));
 const DEFAULTS = readJson(path.join(TOKENS, 'checks/defaults.json'));
+const SIGNATURE_SCHEMA = readJson(path.join(TOKENS, 'checks/signature.schema.json'));
+const SIGNATURE_EXAMPLE = readJson(path.join(TOKENS, 'checks/signature.example.json'));
 const srgb = (hex) => ({ colorSpace: 'srgb', components: [1, 3, 5].map((i) => +(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)), hex });
 // hatchway's light page (lineup round 1): warm cream, inside the warm-paper band.
 const CREAM = srgb('#f2ede3');
@@ -38,9 +41,10 @@ export function checkTests({ tmp, run }) {
   // Marks a seeded brand as generated, so the anti-default check runs on it.
   const gen = (e) => { e.generated = true; };
   const paleMuted = (edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; d.color['field-border'].$value = '{color.text}'; });
-  // A second product brand: brand orrery's files under another name.
+  // A second product brand: brand orrery's files under another name, carrying the worked signature example (a generated brand needs one).
   const addBrand = (edit, src, name, change = () => {}) => {
     fs.cpSync(path.join(src, 'brands/orrery'), path.join(src, 'brands', name), { recursive: true });
+    fs.copyFileSync(path.join(TOKENS, 'checks/signature.example.json'), path.join(src, 'brands', name, 'signature.json'));
     edit(`brands/${name}/brand.tokens.json`, (d) => { brandExt(d).name = name; change(brandExt(d)); });
   };
 
@@ -364,6 +368,12 @@ export function checkTests({ tmp, run }) {
       assert.ok(bad.some((l) => /offers a ruler signature, a round-1 Claude tell: a ruler readout under the figure$/.test(l)), bad.join('\n'));
       assert.ok(bad.some((l) => /must offer 2 to 4 candidate signature components$/.test(l)), bad.join('\n'));
       assert.ok(bad.includes('seed: data display ruler offers a ruler readout, a round-1 Claude tell'), bad.join('\n'));
+      const unmapped = readJson(path.join(TOKENS, 'checks/references.json'));
+      unmapped.composition.surface.soft = 'glossy';
+      delete unmapped.composition.grid['frame-grid'];
+      const lines = poolProblems(unmapped);
+      assert.ok(lines.includes('seed: corners soft proposes composition.surface "glossy", which tokens/checks/signature.schema.json does not accept (flat, layered, ruled)'), lines.join('\n'));
+      assert.ok(lines.some((l) => l.startsWith('seed: structure frame-grid proposes composition.grid undefined')), lines.join('\n'));
     },
 
     'seed: a seed always prints the same card, every draw avoids the defaults, and seeds 1 to 4 are four references that pass the round check'() {
@@ -434,7 +444,11 @@ export function checkTests({ tmp, run }) {
       const made = run('new-brand.mjs', 'acme', '--seed', '3', '--product', 'a shipping tracker', '--into', src);
       assert.equal(made.status, 0, made.stderr);
       const dir = path.join(src, 'brands/acme');
-      for (const f of ['brand.tokens.json', 'elevation.tokens.json', 'modes/light.tokens.json', 'seed.md']) assert.ok(fs.existsSync(path.join(dir, f)), f);
+      for (const f of ['brand.tokens.json', 'elevation.tokens.json', 'modes/light.tokens.json', 'signature.json', 'seed.md']) assert.ok(fs.existsSync(path.join(dir, f)), f);
+      const sig = readJson(path.join(dir, 'signature.json'));
+      assert.equal(sig.origin.reference, draw(3, 'a shipping tracker').ref.id);
+      assert.deepEqual(sig.composition, composition(draw(3, 'a shipping tracker')), 'the composition axes are the seed card\'s proposal');
+      assert.deepEqual(validate(SIGNATURE_SCHEMA, sig), [], 'the scaffold has the schema\'s shape; only its placeholders fail');
       assert.equal(brandExt(readJson(path.join(dir, 'brand.tokens.json'))).generated, true);
       assert.equal(fs.readFileSync(path.join(dir, 'seed.md'), 'utf8'), card(3, 'a shipping tracker') + '\n');
       assert.equal(run('new-brand.mjs', 'acme', '--seed', '3', '--product', 'x', '--into', src).status, 1, 'an existing brand is not overwritten');
@@ -446,6 +460,8 @@ export function checkTests({ tmp, run }) {
       assert.match(bad.stderr, /^placeholder: brand acme, mode light: color\.accent is still the scaffold placeholder #ff00ff; replace it /m);
       assert.match(bad.stderr, /^placeholder: brand acme: font\.sans is still the scaffold placeholder "REPLACE-sans"; /m);
       assert.match(bad.stderr, /^placeholder: brand acme: font\.mono is still the scaffold placeholder "REPLACE-mono"; /m);
+      for (const p of ['origin.signature', 'moves[0].name', 'moves[0].what', 'moves[0].see', 'moves[1].name', 'moves[1].what', 'moves[1].see']) assert.match(bad.stderr, new RegExp(`^placeholder: brand acme: signature\\.json ${p.replace(/[.[\]]/g, '\\$&')} is still the scaffold placeholder; `, 'm'));
+      assert.doesNotMatch(bad.stderr, /^signature: /m, 'placeholders are reported alone');
       assert.equal(fs.existsSync(out), false);
       // Replace every placeholder: ledger's light colors and two families outside tokens/checks/defaults.json. Only then does it build, with the anti-default gate on.
       const filled = readJson(path.join(TOKENS, 'brands/ledger/modes/light.tokens.json'));
@@ -456,6 +472,11 @@ export function checkTests({ tmp, run }) {
       brand.font.sans = { $value: ['Sora', 'sans-serif'] };
       brand.font.mono = { $value: ['Commit Mono', 'monospace'] };
       fs.writeFileSync(path.join(dir, 'brand.tokens.json'), JSON.stringify(brand, null, 2));
+      const sigOnly = run('build.mjs', '--source', src, '--out', out);
+      assert.equal(sigOnly.status, 1, 'fonts and colors filled, signature still placeholders');
+      assert.deepEqual(sigOnly.stderr.trim().split('\n').filter((l) => !l.startsWith('placeholder: brand acme: signature.json ')), []);
+      const ref = readJson(path.join(TOKENS, 'checks/references.json')).references.find((r) => r.id === sig.origin.reference);
+      fs.writeFileSync(path.join(dir, 'signature.json'), JSON.stringify({ ...sig, origin: { ...sig.origin, signature: ref.signature[0] }, moves: SIGNATURE_EXAMPLE.moves }, null, 2));
       const ok = run('build.mjs', '--source', src, '--out', out);
       assert.equal(ok.status, 0, ok.stderr);
       assert.ok(fs.existsSync(path.join(out, 'css/acme.css')));
@@ -472,6 +493,59 @@ export function checkTests({ tmp, run }) {
       assert.equal(r.status, 1, r.stderr);
       assert.match(r.stderr, /^brand:round: brand ledger is not marked generated; add "generated": true under \$extensions\.com\.orrery in tokens\/brands\/ledger\/brand\.tokens\.json /m);
       assert.doesNotMatch(r.stderr, /brand console/);
+    },
+
+    '[signature-moves] signatureGate: signature: a banned move (edge band, left stripe, eyebrow, mono caps, mono outside code, a mood) fails the build, naming the brand, the move, the field and the pattern; the worked example passes'() {
+      const clean = seeded((edit, src) => addBrand(edit, src, 'acme', gen));
+      assert.equal(clean.r.status, 0, clean.r.stderr);
+      const cases = [
+        ['what', 'Every row carries a 3px accent stripe on its left edge.', 'edge-band'],
+        ['see', 'Each block has a left-edge band in the accent colour.', 'edge-band'],
+        ['what', 'Each list row gets a border-left in the brand hue.', 'edge-band'],
+        ['what', 'A coloured bar runs down the left of every card.', 'edge-band'],
+        ['name', 'Section eyebrows', 'eyebrow'],
+        ['what', 'A kicker above each heading names its group.', 'eyebrow'],
+        ['what', 'Every section title is set in tracked caps.', 'mono-caps'],
+        ['see', 'Small labels in uppercase monospace above each figure.', 'mono-caps'],
+        ['what', 'Figures and dates are set in monospaced type so columns align.', 'mono-outside-code'],
+        ['what', 'The page carries a sense of calm through generous spacing.', 'mood'],
+        ['see', 'It feels premium.', 'mood'],
+      ];
+      for (const [field, text, id] of cases) {
+        const { out, r } = seeded((edit, src) => {
+          addBrand(edit, src, 'acme', gen);
+          const f = path.join(src, 'brands/acme/signature.json'), doc = readJson(f);
+          doc.moves[1][field] = text;
+          fs.writeFileSync(f, JSON.stringify(doc, null, 2));
+        });
+        assert.equal(r.status, 1, `${text}\n${r.stderr}`);
+        assert.match(r.stderr, new RegExp(`^signature: brand acme: signature\\.json moves\\[1\\]\\.${field} names a banned move \\(${id}: "[^"]+"\\): `, 'm'), text);
+        assert.equal(fs.existsSync(out), false);
+      }
+      // Concrete moves that only sound close pass: a shared rule at the column edge, mono for code, a rule between rows.
+      const ok = (what) => signatureProblems({ ...SIGNATURE_EXAMPLE, moves: [{ ...SIGNATURE_EXAMPLE.moves[0], what }, SIGNATURE_EXAMPLE.moves[1]] }, 'x');
+      for (const what of ['Every list row hangs off a 2px rule at the left of the content column.', 'Commands and file paths are set in mono, as code.', 'A hairline rule separates rows, with 2.5px gaps, e.g. in tables.']) assert.deepEqual(ok(what), [], what);
+    },
+
+    'signature: a generated brand needs one and a hand-made brand does not; shape, reference, numbers and one-sentence errors are named'() {
+      const missing = seeded((edit, src) => { addBrand(edit, src, 'acme', gen); fs.rmSync(path.join(src, 'brands/acme/signature.json')); });
+      assert.equal(missing.r.status, 1);
+      assert.match(missing.r.stderr, /^signature: brand acme is marked generated but has no signature\.json; /m);
+      const handMade = seeded((edit, src) => { addBrand(edit, src, 'acme'); fs.rmSync(path.join(src, 'brands/acme/signature.json')); });
+      assert.equal(handMade.r.status, 0, handMade.r.stderr);
+      const problems = (change) => { const d = structuredClone(SIGNATURE_EXAMPLE); change(d); return signatureProblems(d, 'acme'); };
+      assert.deepEqual(problems((d) => { d.moves = d.moves.slice(0, 1); }), ['signature: brand acme: signature.json moves has 1; it needs 2 to 3']);
+      assert.deepEqual(problems((d) => { d.moves.push(d.moves[0]); }), ['signature: brand acme: signature.json moves has 4; it needs 2 to 3']);
+      assert.deepEqual(problems((d) => { d.moves[0].where = 'everywhere'; }), ['signature: brand acme: signature.json moves[0].where is "everywhere"; use one of product, settings, both']);
+      assert.deepEqual(problems((d) => { delete d.moves[1].see; d.mood = 'x'; }), ['signature: brand acme: signature.json moves[1].see is missing', 'signature: brand acme: signature.json mood is not a field of the signature schema']);
+      assert.deepEqual(problems((d) => { d.composition.density = 'compact'; }), ['signature: brand acme: signature.json composition.density is "compact"; use one of airy, regular, dense']);
+      assert.deepEqual(problems((d) => { d.origin.reference = 'moon'; }), ['signature: brand acme: signature.json origin.reference "moon" is not a reference id in tokens/checks/references.json']);
+      assert.match(problems((d) => { d.origin.signature = 'a timetable'; })[0], /^signature: brand acme: signature\.json origin\.signature is not one of reference railway-timetable's signatures \("a time column: bold hours, light minutes"; /);
+      assert.match(problems((d) => { d.composition.numbers = 'sparkline'; })[0], /^signature: brand acme: signature\.json composition\.numbers is "sparkline"; use a key of data /);
+      assert.deepEqual(problems((d) => { d.moves[0].what = 'Bold hours. Light minutes.'; }), ['signature: brand acme: signature.json moves[0].what is more than one sentence; say what the move is in one']);
+      assert.deepEqual(problems((d) => { d.moves[1].name = d.moves[0].name.toUpperCase(); }), ['signature: brand acme: signature.json two moves share a name']);
+      const notJson = seeded((edit, src) => { addBrand(edit, src, 'acme'); fs.writeFileSync(path.join(src, 'brands/acme/signature.json'), '{'); });
+      assert.match(notJson.r.stderr, /^signature: brand acme: signature\.json is not valid JSON: /m);
     },
 
     'checks: the real source passes every check with no failure line'() {

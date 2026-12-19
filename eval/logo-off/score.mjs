@@ -4,11 +4,32 @@
 // the crop match (content tiles); the full-screen "chrome" match is kept as a secondary number. Anchors are scored apart:
 // a judge whose crop-match anchor accuracy across its runs is under ANCHOR_BAR is void for the round and left out of the
 // pooled numbers. Craft: % of with/without comparisons the with arm won. Stability: agreement across a judge's runs.
+// Signature: per brand with a signature.json, the share of its moves (over runs) the judge saw on both the product and the
+// Settings screen; `asClaimed` is the looser share seen on every screen the move's own `where` names.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ANCHOR_BAR, OUT, PASS, armOf, isAnchor, readJson, spaceOf, writeJson } from './common.mjs';
 
 const pct = (a, b) => (b ? a / b : null);
+/** Signature tallies over a set of signature records: per brand and overall, both-screens and as-claimed, and per move. */
+function signatureTally(rs) {
+  const by = {};
+  for (const r of rs) {
+    const b = (by[r.brand] ??= { both: { hit: 0, n: 0 }, asClaimed: { hit: 0, n: 0 }, moves: {} });
+    for (const m of r.moves) {
+      const a = r.answer.moves[m.id], both = a.product && a.settings;
+      const claimed = (m.where !== 'settings' ? a.product : true) && (m.where !== 'product' ? a.settings : true);
+      b.both.n++; b.asClaimed.n++; if (both) b.both.hit++; if (claimed) b.asClaimed.hit++;
+      const mv = (b.moves[m.id] ??= { name: m.name, where: m.where, n: 0, product: 0, settings: 0, both: 0 });
+      mv.n++; if (a.product) mv.product++; if (a.settings) mv.settings++; if (both) mv.both++;
+    }
+  }
+  const fin = (t) => ({ ...t, pct: pct(t.hit, t.n) });
+  const brands = Object.fromEntries(Object.entries(by).map(([b, t]) => [b, { both: fin(t.both), asClaimed: fin(t.asClaimed), moves: Object.values(t.moves).map((m) => ({ ...m, product: pct(m.product, m.n), settings: pct(m.settings, m.n), both: pct(m.both, m.n) })) }]));
+  const total = (k) => fin(Object.values(by).reduce((a, t) => ({ hit: a.hit + t[k].hit, n: a.n + t[k].n }), { hit: 0, n: 0 }));
+  return { runs: rs.length, overall: { both: total('both'), asClaimed: total('asClaimed') }, byBrand: brands };
+}
+
 const mode = (xs) => { const c = {}; for (const x of xs) c[x] = (c[x] ?? 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; };
 
 export function scoreRound(roundDir) {
@@ -24,6 +45,7 @@ export function scoreRound(roundDir) {
     const matchesOf = (variant) => recs[j].filter((r) => r.kind === 'match' && (r.variant ?? 'crop') === variant && r.ok).sort((a, b) => a.run - b.run).map(picksOf);
     const matches = matchesOf('crop'), chrome = matchesOf('chrome');
     const crafts = recs[j].filter((r) => r.kind === 'craft' && r.ok);
+    const signature = signatureTally(recs[j].filter((r) => r.kind === 'signature' && r.ok));
     const tally = (pred, ms = matches) => { let hit = 0, n = 0; for (const m of ms) for (const [p, s] of Object.entries(m)) if (pred(p)) { n++; if (p === s) hit++; } return { hit, n, pct: pct(hit, n) }; };
     const spaceTally = (arm, ms = matches) => { let hit = 0, n = 0; for (const m of ms) for (const [p, s] of Object.entries(m)) if (armOf(p) === arm) { n++; if (spaceOf(p) === spaceOf(s)) hit++; } return pct(hit, n); };
     const anchor = tally(isAnchor);
@@ -46,6 +68,7 @@ export function scoreRound(roundDir) {
       sameSpace: { with: spaceTally('with'), without: spaceTally('without') },
       chrome: { with: tally((p) => armOf(p) === 'with', chrome), without: tally((p) => armOf(p) === 'without', chrome), anchor: tally(isAnchor, chrome), sameSpace: { with: spaceTally('with', chrome), without: spaceTally('without', chrome) } },
       craft: { overall: { wins: cw, n: cn, pct: pct(cw, cn) }, bySpace: craftBy },
+      signature,
       stability: {
         match: pct(products.filter((p) => unanimous(matches.map((m) => m[p]))).length, products.length),
         craft: pct(round.spaces.filter((s) => unanimous(crafts.filter((r) => r.space === s).map((r) => r.labels[r.answer.better]))).length, round.spaces.length),
@@ -71,6 +94,7 @@ export function scoreRound(roundDir) {
     match: { with: mWith, without: mWithout, lift: mWith != null && mWithout != null ? mWith - mWithout : null },
     sameSpace: { with: pct(sum((p) => (p.sameSpace.with ?? 0) * p.match.with.n), sum((p) => p.match.with.n)), without: pct(sum((p) => (p.sameSpace.without ?? 0) * p.match.without.n), sum((p) => p.match.without.n)) },
     craft: { overall: craftAll, bySpace: craftBy },
+    signature: signatureTally(pooledOver.flatMap((j) => recs[j].filter((r) => r.kind === 'signature' && r.ok))),
   };
   const cWith = pct(sum((p) => p.chrome.with.hit), sum((p) => p.chrome.with.n)), cWithout = pct(sum((p) => p.chrome.without.hit), sum((p) => p.chrome.without.n));
   pooled.chrome = { with: cWith, without: cWithout, lift: cWith != null && cWithout != null ? cWith - cWithout : null, anchor: pct(sum((p) => p.chrome.anchor.hit), sum((p) => p.chrome.anchor.n)) };
@@ -118,5 +142,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   writeJson(path.join(dir, 'results.json'), res);
   const f = (x) => (x == null ? '  -' : `${Math.round(x * 100)}%`.padStart(4));
   for (const [j, p] of Object.entries(res.judges)) console.log(`${j.padEnd(7)} crop match with ${f(p.match.with.pct)} without ${f(p.match.without.pct)}  anchors ${f(p.anchor.pct)}${p.void ? ' VOID' : ''}  | chrome with ${f(p.chrome.with.pct)} without ${f(p.chrome.without.pct)} anchors ${f(p.chrome.anchor.pct)}  | craft ${f(p.craft.overall.pct)}`);
+  for (const [b, s] of Object.entries(res.pooled.signature.byBrand)) console.log(`signature ${b}: moves on both screens ${f(s.both.pct)}, as claimed ${f(s.asClaimed.pct)} (${s.both.n} move checks)`);
   console.log(`pooled  crop match with ${f(res.pooled.match.with)} without ${f(res.pooled.match.without)}  | chrome with ${f(res.pooled.chrome.with)} without ${f(res.pooled.chrome.without)}  | craft ${f(res.pooled.craft.overall)}  pass ${res.pooled.pass.all}`);
 }

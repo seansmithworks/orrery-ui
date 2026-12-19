@@ -335,6 +335,19 @@
     }
   },
   {
+    "id": "signature-moves",
+    "layer": "floor",
+    "statement": "Every brand folder marked generated has a signature.json, and every brand folder's signature.json matches tokens/checks/signature.schema.json (two or three moves, each with a name, a one-sentence what, where and how to see it; the five composition axes), names a reference and one of its signatures from tokens/checks/references.json, and has no move whose text matches a banned pattern in the schema's x-orrery-lint (edge bands and left stripes, eyebrows, mono caps, mono outside code, moods); it does not show that a screen carries the moves.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/signature.mjs#signatureGate",
+      "test": "[signature-moves] signatureGate: signature: a banned move (edge band, left stripe, eyebrow, mono caps, mono outside code, a mood) fails the build, naming the brand, the move, the field and the pattern; the worked example passes"
+    }
+  },
+  {
     "id": "generated-matches-source",
     "layer": "floor",
     "statement": "Every file in tokens/generated/ equals a fresh build of the token source.",

@@ -7,6 +7,8 @@
 // A round is up to ROUND consecutive seeds for one product (1 to 10, 11 to 20...): within it a reference is never
 // repeated while an unused one is left, and ties prefer values earlier seeds of the round did not take.
 // Every pool is checked against tokens/checks/defaults.json first, so a card cannot point at a Claude default.
+// The card also proposes the composition axes of signature.json from the drawn values (references.json, composition) and asks
+// for the signature moves; npm run brand:new writes both into the scaffold.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +16,7 @@ import { TOKENS } from './lib/source.mjs';
 import { readClasses } from './lib/round.mjs';
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks', f), 'utf8'));
-const DEFAULTS = read('defaults.json'), POOLS = read('references.json'), CLASSES = readClasses();
+const DEFAULTS = read('defaults.json'), POOLS = read('references.json'), CLASSES = readClasses(), SIGNATURE = read('signature.schema.json');
 const lower = (s) => s.toLowerCase();
 const fontFamilies = (defaults) => new Set(defaults.tells.filter((t) => t.kind === 'font').flatMap((t) => t.families.map(lower)));
 const defaultFamilies = fontFamilies(DEFAULTS);
@@ -36,6 +38,14 @@ export function poolProblems(pools = POOLS, defaults = DEFAULTS, classes = CLASS
     if (['l', 'c', 'h'].every((k) => overlaps(g.oklch[k], paper.oklch[k]))) bad.push(`seed: ground ${id} overlaps ${paper.id} (${JSON.stringify(paper.oklch)})`);
   }
   for (const pool of ['body', 'mono']) for (const f of pools[pool]) if (families.has(lower(f))) bad.push(`seed: ${pool} pool family ${f} is in tokens/checks/defaults.json`);
+  // Every drawable density, structure and corner value proposes a composition value the signature schema accepts.
+  const axes = SIGNATURE.properties.composition.properties;
+  for (const [axis, from] of [['density', 'density'], ['hierarchy', 'structure'], ['grid', 'structure'], ['surface', 'corners']]) {
+    for (const v of Object.keys(pools[from])) {
+      const to = pools.composition?.[axis]?.[v];
+      if (!axes[axis].enum.includes(to)) bad.push(`seed: ${from} ${v} proposes composition.${axis} ${JSON.stringify(to)}, which tokens/checks/signature.schema.json does not accept (${axes[axis].enum.join(', ')})`);
+    }
+  }
   for (const [id, text] of Object.entries(pools.data)) if (BANNED.test(text) || BANNED.test(id)) bad.push(`seed: data display ${id} offers a ruler readout, a round-1 Claude tell`);
   const sectors = classes.hue.sectors.map((s) => s.id), domains = Object.keys(pools.domains);
   for (const d of domains) if (!pools.references.some((r) => r.domains.includes(d))) bad.push(`seed: domain ${d} has no reference`);
@@ -131,9 +141,15 @@ export function draw(seed, product) {
   return d;
 }
 
+/** The composition axes a draw proposes for signature.json: each read from a value the reference drew. */
+export function composition(d) {
+  const c = POOLS.composition;
+  return { density: c.density[d.density], hierarchy: c.hierarchy[d.structure], grid: c.grid[d.structure], surface: c.surface[d.corners], numbers: d.data };
+}
+
 /** The card for one seed, as Markdown. */
 export function card(seed, product) {
-  const d = draw(seed, product), ref = d.ref;
+  const d = draw(seed, product), ref = d.ref, comp = composition(d);
   const hue = CLASSES.hue.sectors.find((s) => s.id === d.hue).h;
   const paper = DEFAULTS.tells.find((t) => t.kind === 'ground').oklch;
   const display = DEFAULTS.tells.find((t) => t.id === 'default-display').families;
@@ -158,6 +174,8 @@ export function card(seed, product) {
     `- **Page structure**: ${POOLS.structure[d.structure]}.`,
     `- **Signature component, pick one**: ${d.signatures[0]}; or ${d.signatures[1]}.`,
     `- **Data shown as**: ${POOLS.data[d.data]}.`,
+    `- **Composition (signature.json)**: density ${comp.density}, hierarchy ${comp.hierarchy}, grid ${comp.grid}, surface ${comp.surface}, numbers ${comp.numbers}. Drawn from the reference's density, page structure, corners and data; keep each or change it from the reference.`,
+    `- **Signature moves (signature.json), write 2 or 3**: the first draws from the signature component you picked, and \`origin.signature\` names it. Each move is one concrete sentence a reviewer can point at in a screenshot, says where it appears (product, settings or both), and how to see it. Every "both" move must show on the product screen and on Settings. No edge bands or left stripes, no eyebrows, no mono caps, no mono outside code, no moods.`,
     '- **Status colours**: define positive, negative and caution (each with its on- pair) in every mode; keep each clearly apart from the accent.',
     '',
     `Avoiding (tokens/checks/defaults.json): a display face from ${display.join(', ')}; the warm paper ground (light page L ${paper.l.min} and up, C ${paper.c.min} to ${paper.c.max}, h ${paper.h.min} to ${paper.h.max}); an overused UI and mono pair (${ui.join(', ')}).`,
