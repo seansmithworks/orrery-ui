@@ -35,11 +35,12 @@ One line per choice: the value, then the part of the reference it comes from.
 ## Composition, traced the same way
 
 - **Page structure**: <from the card> from <part>
-- **Signature component**: <from the card, as this brand draws it> from <part>
+- **Signature component**: <one of the card's two options, as this brand draws it> from <part>
 - **Data shown as**: <from the card> from <part>
 
 ## Checks before hand-off
 
+- **Generated marker**: the brand's `brand.tokens.json` sets `"generated": true` in `$extensions.com.orrery`; without it the anti-default gate skips the brand.
 - **Anti-default gate**: `npm run tokens:build` passes with no `anti-default:` line, or each waiver has a reason.
 - **Round check**: `npm run brand:round -- <every brand folder in this round>` passes.
 - **Logo-off test**: the line at the top still holds on the built screen with the name and logo hidden.

@@ -73,16 +73,58 @@ export function contrastRatio(fg, bg) {
 }
 const two = (r) => (Math.floor(r * 100) / 100).toFixed(2);
 
+const srgbDecode = (v) => Math.sign(v) * (Math.abs(v) <= 0.04045 ? Math.abs(v) / 12.92 : ((Math.abs(v) + 0.055) / 1.055) ** 2.4);
+const mul = (M, v) => M.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+// CSS Color 4 matrices: XYZ D65 to linear sRGB, linear Display P3 to XYZ D65, Bradford D50 to D65.
+const XYZ_TO_SRGB = [[3.2409699419, -1.5373831776, -0.4986107603], [-0.9692436363, 1.8759675015, 0.0415550574], [0.0556300797, -0.2039769589, 1.0569715142]];
+const P3_TO_XYZ = [[0.4865709486, 0.2656676932, 0.1982172852], [0.2289745641, 0.6917385218, 0.0792869141], [0, 0.0451133819, 1.0439443689]];
+const D50_TO_D65 = [[0.9554734527, -0.0230985368, 0.0632593086], [-0.0283697069, 1.009995458, 0.0210413989], [0.0123140016, -0.0205076964, 1.3303659366]];
+const hslToSrgb = (h, s, l) => {
+  const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+};
+const labToXyzD50 = ([L, a, b]) => {
+  const k = 24389 / 27, e = 216 / 24389, fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+  const inv = (f) => (f ** 3 > e ? f ** 3 : (116 * f - 16) / k);
+  return [inv(fx) * 0.3457 / 0.3585, L > k * e ? fy ** 3 : L / k, inv(fz) * (1 - 0.3457 - 0.3585) / 0.3585];
+};
+const polar = ([L, C, h]) => [L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)];
+const lch = ([L, A, B]) => [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+
+/** Linear sRGB (out of gamut allowed) of a DTCG color in any space the check reads; null for a space it cannot read. */
+function linearSrgb({ colorSpace: cs, components: c }) {
+  switch (cs) {
+    case 'srgb': return c.map(srgbDecode);
+    case 'srgb-linear': return c;
+    case 'hsl': return hslToSrgb(c[0], c[1] / 100, c[2] / 100).map(srgbDecode);
+    case 'hwb': { const [w, b] = [c[1] / 100, c[2] / 100]; return w + b >= 1 ? Array(3).fill(srgbDecode(w / (w + b))) : hslToSrgb(c[0], 1, 0.5).map((v) => srgbDecode(v * (1 - w - b) + w)); }
+    case 'display-p3': return mul(XYZ_TO_SRGB, mul(P3_TO_XYZ, c.map(srgbDecode)));
+    case 'xyz-d65': return mul(XYZ_TO_SRGB, c);
+    case 'xyz-d50': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, c));
+    case 'lab': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, labToXyzD50(c)));
+    case 'lch': return mul(XYZ_TO_SRGB, mul(D50_TO_D65, labToXyzD50(polar(c))));
+    default: return null;
+  }
+}
+
+/** OKLCH of a DTCG color in any space the check reads (srgb, srgb-linear, hsl, hwb, display-p3, xyz-d65, xyz-d50, lab, lch, oklab, oklch); null otherwise. */
+export function colorOklch(color) {
+  if (color.colorSpace === 'oklch') return [color.components[0], color.components[1], ((color.components[2] % 360) + 360) % 360];
+  if (color.colorSpace === 'oklab') return lch(color.components);
+  const lin = linearSrgb(color);
+  return lin && oklabOklch(lin);
+}
+
 /** OKLCH of sRGB components (0 to 1): [lightness 0 to 1, chroma, hue in degrees 0 to 360]. Björn Ottosson's OKLab matrices. */
-export function oklch(components) {
-  const [r, g, b] = components.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+export const oklch = (components) => oklabOklch(components.map(srgbDecode));
+function oklabOklch([r, g, b]) {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
   const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+  return lch([L, A, B]);
 }
 const within = (v, { min = -Infinity, max = Infinity } = {}) => v >= min && v <= max;
 const range = ({ min, max } = {}) => (min !== undefined && max !== undefined ? `${min} to ${max}` : min !== undefined ? `>= ${min}` : `<= ${max}`);
@@ -107,8 +149,9 @@ export function defaultTells(b, defaults) {
       }
     } else if (tell.kind === 'ground') {
       const v = b.modes.find((x) => x.id === tell.mode)?.tokens[tell.role]?.value;
-      if (!v || v.colorSpace !== 'srgb') continue;
-      const c = oklch(v.components);
+      if (!v) continue;
+      const c = colorOklch(v);
+      if (!c) { hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, unread: v.colorSpace }); continue; }
       if (inBand(c, tell.oklch)) hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, measured: `oklch(${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(1)})` });
     }
   }
@@ -192,16 +235,21 @@ export function checker(root = TOKENS) {
     },
 
     /**
-     * Anti-default: a brand folder may not land on a Claude-default tell (tokens/checks/defaults.json).
+     * Anti-default: a generated brand folder may not land on a Claude-default tell (tokens/checks/defaults.json).
      * An "always" tell fails on its own; a "co-occur" tell fails when the brand trips coOccur or more tells in all.
      * An anti-default opt-out with a reason waives one tell.
      */
     defaults(b) {
+      // Only generated brands: a brand marks itself with $extensions.com.orrery.generated: true. Hand-made brands skip the check.
+      const marker = ext(b.modes[0].doc).generated;
+      if (marker !== undefined && typeof marker !== 'boolean') return [`anti-default: brand ${b.name}: $extensions.com.orrery.generated must be true or false`];
+      if (marker !== true) return [];
       const hits = defaultTells(b, defaults);
       const ids = [...new Set(hits.map((h) => h.tell.id))];
       const waived = new Set(b.modes.flatMap((m) => optOuts.get(`${b.name}/${m.id}`) ?? []).filter((o) => o.check === 'anti-default').map((o) => o.tell));
       const bad = [];
       for (const h of hits) {
+        if (h.unread) { bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is in color space ${h.unread}, which the check cannot read; write it in srgb, display-p3, oklch or another space tokens/lib/checks.mjs converts`); continue; }
         if (waived.has(h.tell.id) || (h.tell.fails === 'co-occur' && ids.length < defaults.coOccur)) continue;
         const why = `${h.tell.kind === 'ground' ? 'inside ' : ''}${h.tell.label} (${tellRule(h.tell)})`;
         const also = h.tell.fails === 'co-occur' ? `, and the brand trips ${ids.length} default tells (${ids.join(', ')})` : '';

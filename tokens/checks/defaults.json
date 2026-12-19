@@ -1,5 +1,5 @@
 {
-  "$description": "Claude-default tells: the choices brand generation collapses to when nothing pushes it elsewhere. Measured 2026-12-18: four brands generated for four different products all took a display serif, three took Fraunces, three a warm cream ground. Read by the anti-default check in tokens/lib/checks.mjs and by tokens/seed.mjs, which draws only outside these lists. A brand escapes a tell by choosing outside it, or by an opt-out { \"check\": \"anti-default\", \"tell\": \"<id>\", \"reason\" } in its brand.tokens.json.",
+  "$description": "Claude-default tells: the choices brand generation collapses to when nothing pushes it elsewhere. Measured 2026-12-18: four brands generated for four different products all took a display serif, three took Fraunces, three a warm cream ground. Read by the anti-default check in tokens/lib/checks.mjs and by tokens/seed.mjs, which draws only outside these lists. The check runs only on brands marked generated ($extensions.com.orrery.generated: true, which npm run brand:seed and the brand brief tell builders to set); hand-made brands skip it. A generated brand escapes a tell by choosing outside it, or by an opt-out { \"check\": \"anti-default\", \"tell\": \"<id>\", \"reason\" } in its brand.tokens.json.",
   "coOccur": 2,
   "$coOccur": "A tell with \"fails\": \"co-occur\" fails only when the brand trips at least this many tells in all (waived or not).",
   "tells": [
@@ -29,23 +29,22 @@
           "min": 0.93
         },
         "c": {
-          "min": 0.008,
+          "min": 0.005,
           "max": 0.05
         },
         "h": {
-          "min": 55,
-          "max": 105
+          "min": 45,
+          "max": 115
         }
       },
-      "fails": "always"
+      "fails": "always",
+      "$mode": "Light mode only. No dark warm-paper tell yet: of the lineup brands only foothold ships a dark mode, and its page is a green-tinted near-black (OKLCH h 157), and no build made without Orrery ships dark. Add a dark-mode tell here when a round shows one."
     },
     {
       "id": "overused-sans",
       "label": "an overused UI face",
       "kind": "font",
-      "slots": [
-        "sans"
-      ],
+      "slots": "*",
       "families": [
         "Inter",
         "Inter Tight",
@@ -54,7 +53,13 @@
         "Schibsted Grotesk",
         "Figtree",
         "DM Sans",
-        "Geist"
+        "Geist",
+        "Space Grotesk",
+        "Manrope",
+        "Plus Jakarta Sans",
+        "Bricolage Grotesque",
+        "Work Sans",
+        "Public Sans"
       ],
       "fails": "co-occur"
     },
@@ -62,17 +67,18 @@
       "id": "overused-mono",
       "label": "an overused mono face",
       "kind": "font",
-      "slots": [
-        "mono"
-      ],
+      "slots": "*",
       "families": [
         "JetBrains Mono",
         "DM Mono",
         "IBM Plex Mono",
         "Fragment Mono",
-        "Martian Mono"
+        "Martian Mono",
+        "Space Mono",
+        "Source Code Pro"
       ],
       "fails": "co-occur"
     }
-  ]
+  ],
+  "$overused": "Round 1 review (2026-12-18) added Space Grotesk, Space Mono, Manrope, Plus Jakarta Sans, Bricolage Grotesque, Work Sans, Public Sans and Source Code Pro: the faces the seed and the hand-made brands reached for once the first list was out. Overused faces count in any font slot."
 }

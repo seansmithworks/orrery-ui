@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TOKENS } from './source.mjs';
-import { oklch, inBand } from './checks.mjs';
+import { colorOklch, inBand } from './checks.mjs';
 
 export const readClasses = () => JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/classes.json'), 'utf8'));
 
@@ -25,7 +25,7 @@ export const hueSector = (classes, c) => (inBand(c, classes.hue.achromatic) ? 'a
 export function brandAxes(b, classes) {
   const m = b.modes[0];
   const display = [].concat(m.tokens['kit.font-display']?.value ?? m.tokens['font.sans'].value)[0];
-  const page = oklch(m.tokens['color.page'].value.components), accent = oklch(m.tokens['color.accent'].value.components);
+  const page = colorOklch(m.tokens['color.page'].value), accent = colorOklch(m.tokens['color.accent'].value);
   return { brand: b.name, mode: m.id, display, type: typeClass(classes, display), ground: groundBand(classes, page), hue: hueSector(classes, accent) };
 }
 

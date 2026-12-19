@@ -298,7 +298,7 @@
   {
     "id": "anti-default-tokens",
     "layer": "rule",
-    "statement": "No brand folder uses a display face from tokens/checks/defaults.json or a light page inside its warm-paper band, nor two or more of its default tells including an overused UI or mono face, unless it waives that tell with a stated reason.",
+    "statement": "No brand folder marked generated ($extensions.com.orrery.generated: true) uses a display face from tokens/checks/defaults.json or a light page inside its warm-paper band, nor two or more of its default tells including an overused UI or mono face, unless it waives that tell with a stated reason.",
     "applies": [
       "tokens"
     ],
