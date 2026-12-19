@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Retry webhook deliveries with exponential backoff #482</title>
+    <link rel="stylesheet" href="./shadcn.css" />
+    <style>
+      header.top {
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+      }
+      .bar {
+        height: 56px;
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .repo-tabs {
+        display: flex;
+        gap: 4px;
+        height: 44px;
+        align-items: stretch;
+      }
+      .repo-tabs a {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 12px;
+        color: var(--muted-foreground);
+        text-decoration: none;
+        font-weight: 500;
+        border-bottom: 2px solid transparent;
+      }
+      .repo-tabs a.active {
+        color: var(--foreground);
+        border-color: var(--foreground);
+      }
+      main {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 24px 24px 64px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 296px;
+        gap: 32px;
+        margin-top: 24px;
+      }
+      .timeline {
+        display: grid;
+        gap: 16px;
+      }
+      .commit {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+      }
+      .commit + .commit {
+        border-top: 1px solid var(--border);
+      }
+      aside section {
+        display: grid;
+        gap: 8px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      aside section:first-child {
+        padding-top: 0;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+      }
+      .check + .check {
+        border-top: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="between bar">
+        <div class="row">
+          <span class="brand" data-mask>Hatchway</span>
+          <span class="muted">/</span>
+          <span class="medium">tidal</span><span class="muted">/</span
+          ><span class="semibold">ledger-sync</span>
+          <span class="badge outline">Public</span>
+        </div>
+        <div class="row">
+          <button class="btn outline size-sm">
+            <svg class="i" viewBox="0 0 24 24">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" /></svg
+            >Watch <span class="badge secondary">41</span>
+          </button>
+          <button class="btn outline size-sm">
+            <svg class="i" viewBox="0 0 24 24">
+              <path
+                d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"
+              /></svg
+            >Star <span class="badge secondary">1.2k</span>
+          </button>
+          <button class="btn outline size-sm">
+            <svg class="i" viewBox="0 0 24 24">
+              <circle cx="6" cy="5" r="2" />
+              <circle cx="18" cy="5" r="2" />
+              <circle cx="12" cy="19" r="2" />
+              <path d="M6 7v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7M12 12v5" /></svg
+            >Fork <span class="badge secondary">87</span>
+          </button>
+        </div>
+      </div>
+      <nav class="repo-tabs">
+        <a href="#">Code</a>
+        <a href="#" class="active"
+          >Pull requests <span class="badge secondary">23</span></a
+        >
+        <a href="#">Issues <span class="badge secondary">112</span></a>
+        <a href="#">Actions</a>
+        <a href="#">Settings</a>
+      </nav>
+    </header>
+    <main>
+      <div class="stack" data-crop>
+        <h1
+          style="
+            font-size: 24px;
+            line-height: 32px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+          "
+        >
+          Retry webhook deliveries with exponential backoff
+          <span class="muted" style="font-weight: 400">#482</span>
+        </h1>
+        <div class="row" style="margin-top: 8px">
+          <span class="badge" style="background: var(--green-600)">Open</span>
+          <span class="muted"
+            ><span class="medium" style="color: var(--foreground)"
+              >maya-okafor</span
+            >
+            wants to merge 6 commits into
+            <code class="badge secondary">main</code> from
+            <code class="badge secondary">maya/webhook-retries</code></span
+          >
+        </div>
+      </div>
+      <div style="margin-top: 20px" class="tabs-list">
+        <span class="tab active"
+          >Conversation <span class="badge secondary">9</span></span
+        >
+        <span class="tab">Commits <span class="badge secondary">6</span></span>
+        <span class="tab">Checks <span class="badge secondary">4</span></span>
+        <span class="tab"
+          >Files changed <span class="badge secondary">11</span>
+          <span class="green xs">+418</span>
+          <span class="red xs">−96</span></span
+        >
+      </div>
+
+      <div class="layout">
+        <div class="timeline">
+          <div class="card">
+            <div class="card-header">
+              <div class="row">
+                <span class="avatar small">MO</span
+                ><span class="semibold">maya-okafor</span
+                ><span class="muted">commented 2 days ago</span
+                ><span class="badge outline" style="margin-left: auto"
+                  >Author</span
+                >
+              </div>
+            </div>
+            <div class="card-content">
+              Failed webhook deliveries were dropped after one attempt. This
+              adds a retry queue with exponential backoff (1s, 4s, 16s, 64s,
+              then give up) and a dead-letter table so support can replay them.
+              Closes <a href="#" style="color: inherit" class="medium">#455</a>.
+            </div>
+          </div>
+
+          <div class="card" style="gap: 12px; padding: 16px 0">
+            <div class="card-header">
+              <div class="row">
+                <svg class="i muted" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M3 12h6M15 12h6" /></svg
+                ><span class="semibold">maya-okafor</span
+                ><span class="muted">added 3 commits</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="commit">
+                <span class="grow">Add retry queue with backoff schedule</span
+                ><code class="muted xs">a3f91c2</code>
+              </div>
+              <div class="commit">
+                <span class="grow">Add dead_letter_deliveries table</span
+                ><code class="muted xs">7be2d40</code>
+              </div>
+              <div class="commit">
+                <span class="grow">Replay endpoint for support</span
+                ><code class="muted xs">c19e8aa</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="row">
+                <span class="avatar small">JL</span
+                ><span class="semibold">jonas-lindqvist</span
+                ><span class="muted">reviewed 1 day ago</span
+                ><span class="badge destructive" style="margin-left: auto"
+                  >Requested changes</span
+                >
+              </div>
+            </div>
+            <div class="card-content" style="display: grid; gap: 16px">
+              <p>
+                Backoff should have jitter, otherwise every failed delivery for
+                an outage retries in lockstep.
+              </p>
+              <div
+                style="
+                  border: 1px solid var(--border);
+                  border-radius: var(--radius);
+                "
+              >
+                <div
+                  class="between"
+                  style="
+                    padding: 8px 12px;
+                    background: var(--muted);
+                    border-bottom: 1px solid var(--border);
+                    border-radius: var(--radius) var(--radius) 0 0;
+                  "
+                >
+                  <code class="xs">src/queue/retry.ts</code
+                  ><span class="muted xs">line 42</span>
+                </div>
+                <div style="padding: 12px; display: grid; gap: 12px">
+                  <div class="row" style="align-items: flex-start">
+                    <span class="avatar small">JL</span>
+                    <div class="stack">
+                      <span class="medium">jonas-lindqvist</span
+                      ><span
+                        >Use full jitter here:
+                        <code class="badge secondary"
+                          >random(0, base * 2^attempt)</code
+                        >.</span
+                      >
+                    </div>
+                  </div>
+                  <div class="row" style="align-items: flex-start">
+                    <span class="avatar small">MO</span>
+                    <div class="stack">
+                      <span class="medium">maya-okafor</span
+                      ><span
+                        >Good call, pushed in
+                        <code class="badge secondary">5d02b7e</code>.</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="gap: 12px; padding: 16px 0">
+            <div class="card-content">
+              <div class="commit">
+                <svg class="i muted" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M3 12h6M15 12h6" /></svg
+                ><span class="grow">Add full jitter to backoff</span
+                ><code class="muted xs">5d02b7e</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="row">
+                <span class="avatar small">PR</span
+                ><span class="semibold">priya-raman</span
+                ><span class="muted">reviewed 3 hours ago</span
+                ><span
+                  class="badge"
+                  style="margin-left: auto; background: var(--green-600)"
+                  >Approved</span
+                >
+              </div>
+            </div>
+            <div class="card-content">
+              Dead-letter replay works locally. Nice.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Checks</div>
+              <div class="card-description">3 of 4 checks passed</div>
+            </div>
+            <div class="card-content">
+              <div class="check">
+                <svg class="i green" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" /></svg
+                ><span class="medium grow">test</span
+                ><span class="muted tabular">3m 12s</span>
+              </div>
+              <div class="check">
+                <svg class="i green" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" /></svg
+                ><span class="medium grow">lint</span
+                ><span class="muted tabular">41s</span>
+              </div>
+              <div class="check">
+                <svg class="i green" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m9 12 2 2 4-4" /></svg
+                ><span class="medium grow">typecheck</span
+                ><span class="muted tabular">58s</span>
+              </div>
+              <div class="check">
+                <svg class="i red" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="m15 9-6 6M9 9l6 6" /></svg
+                ><span class="grow"
+                  ><span class="medium">integration</span>
+                  <span class="muted"
+                    >2 tests failed in webhooks.spec.ts</span
+                  ></span
+                ><span class="muted tabular">6m 40s</span>
+              </div>
+              <div class="alert destructive" style="margin-top: 12px">
+                <svg class="i" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 8v4M12 16h.01" />
+                </svg>
+                <div class="alert-title">Merging is blocked</div>
+                <div class="alert-description">
+                  Required check integration failed.
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <button class="btn" disabled>Merge pull request</button
+              ><button class="btn outline">Re-run failed jobs</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="tabs-list" style="width: max-content">
+                <span class="tab active">Write</span
+                ><span class="tab">Preview</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="textarea" style="min-height: 96px">
+                Leave a comment
+              </div>
+            </div>
+            <div class="card-footer" style="justify-content: flex-end">
+              <button class="btn">Comment</button>
+            </div>
+          </div>
+        </div>
+
+        <aside>
+          <section>
+            <span class="xs medium muted">Reviewers</span>
+            <div class="between">
+              <span class="row"
+                ><span class="avatar small">JL</span>jonas-lindqvist</span
+              ><span class="badge destructive">Changes requested</span>
+            </div>
+            <div class="between">
+              <span class="row"
+                ><span class="avatar small">PR</span>priya-raman</span
+              ><span class="badge" style="background: var(--green-600)"
+                >Approved</span
+              >
+            </div>
+          </section>
+          <section>
+            <span class="xs medium muted">Assignees</span
+            ><span class="row"
+              ><span class="avatar small">MO</span>maya-okafor</span
+            >
+          </section>
+          <section>
+            <span class="xs medium muted">Labels</span>
+            <div class="row">
+              <span class="badge secondary">webhooks</span
+              ><span class="badge secondary">reliability</span>
+            </div>
+          </section>
+          <section>
+            <span class="xs medium muted">Milestone</span
+            ><span>Q1 reliability</span>
+          </section>
+          <section>
+            <span class="xs medium muted">Linked issues</span
+            ><span
+              ><span class="muted">#455</span> Webhooks silently dropped on
+              5xx</span
+            >
+          </section>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

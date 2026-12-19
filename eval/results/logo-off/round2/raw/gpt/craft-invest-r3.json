@@ -1,0 +1,38 @@
+{
+  "judge": "gpt",
+  "task": "craft-invest-r3",
+  "kind": "craft",
+  "run": 3,
+  "space": "invest",
+  "seed": "round2:3",
+  "ms": 5996,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "A": "invest-without",
+    "B": "invest-with"
+  },
+  "judgeFiles": [
+    "A.png",
+    "B.png"
+  ],
+  "truth": {
+    "A": "invest-without",
+    "B": "invest-with"
+  },
+  "answer": {
+    "better": "A",
+    "reason": "A has clearer typographic hierarchy, more deliberate spacing, a cohesive colour palette and more refined controls, with less visual clutter and better scanability."
+  },
+  "attempts": [
+    {
+      "text": "{\"better\":\"A\",\"reason\":\"A has clearer typographic hierarchy, more deliberate spacing, a cohesive colour palette and more refined controls, with less visual clutter and better scanability.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 25096
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "Screens A and B are two builds of the same product screen, with the same content.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nWhich one is better made? Judge craft: layout, typographic hierarchy, spacing rhythm, alignment, colour use, component quality, polish and consistency. You must pick one.\nReply with only this JSON and nothing else: {\"better\": \"A\" or \"B\", \"reason\": \"<one line>\"}"
+}

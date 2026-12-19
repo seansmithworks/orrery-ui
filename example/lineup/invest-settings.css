@@ -1,0 +1,76 @@
+/* Lineup round 3, shared Settings screen in brand foothold. Layout only, over invest.css.
+   Roles, tokens and kit hooks, never literals, and never a kit class. */
+
+.fs-sections {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-12);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  padding-bottom: var(--space-8);
+}
+/* orrery-control */
+.fs-section {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-target-min);
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: var(--ring-width) solid transparent;
+  box-sizing: border-box;
+}
+.fs-section[aria-current="page"] {
+  font-weight: var(--kit-weight-label);
+  border-bottom-color: var(--accent);
+}
+.fs-lede {
+  color: var(--text-muted);
+}
+.fs-lot {
+  align-items: start;
+}
+.fs-field {
+  display: grid;
+  gap: var(--space-4);
+  grid-column: 2 / -1;
+}
+.fs-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-weight: 500;
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.fs-delivery {
+  display: grid;
+  gap: var(--space-12);
+}
+.fs-delivery > label,
+.fs-quiet__label {
+  font-weight: var(--kit-weight-label);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.fs-quiet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fs-quiet p {
+  display: grid;
+  gap: var(--space-4);
+}
+.fs-status {
+  color: var(--positive);
+  font-weight: var(--kit-weight-label);
+}
+.fs-foot__do {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-8);
+}
+.fs-leaf {
+  padding-block: var(--space-16);
+}

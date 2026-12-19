@@ -1,0 +1,101 @@
+{
+  "$description": "Brand steady (lineup, personal health), from seed 703, a marathon race bib: a strong sky-blue ground, white bib cards with pin holes, deep navy ink, race cyan for the one primary action; Nunito for the big bib numerals and titles over Mulish; soft 12/8 corners; airy 24 inset.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "steady",
+      "modes": [
+        "light"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Mulish:wght@400;500;600;700&family=Cousine:wght@400&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Mulish",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Cousine",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Nunito",
+        "ui-rounded",
+        "sans-serif"
+      ]
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    },
+    "radius-round": {
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "kit": {
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 800
+    },
+    "weight-label": {
+      "$value": 700
+    },
+    "card-padding": {
+      "$value": "{spacing.space-24}"
+    }
+  }
+}

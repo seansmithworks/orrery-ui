@@ -1,0 +1,134 @@
+/* Lineup round 3, shared Settings screen in brand hatchway. Layout only, over code.css.
+   Roles, tokens and kit hooks, never literals, and never a kit class. */
+
+.hw-top__row--solo {
+  padding-block: var(--space-16);
+}
+.hs-title {
+  padding-bottom: var(--space-24);
+}
+.hs-columns {
+  display: grid;
+  grid-template-columns: calc(var(--layout-label) + var(--space-72)) minmax(0, var(--layout-read));
+  gap: var(--space-48);
+  align-items: start;
+}
+.hs-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* orrery-control */
+.hs-section {
+  display: flex;
+  align-items: center;
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.hs-section:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * var(--ring-width));
+}
+.hs-section[aria-current="page"] {
+  background: var(--layer-2);
+  color: var(--text);
+}
+
+.hs-panel {
+  display: grid;
+  gap: var(--space-32);
+  padding: var(--space-32);
+  border-radius: var(--radius-panel);
+  background: var(--layer-1);
+  border: var(--line-width) solid var(--line);
+}
+.hs-panel__head {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.hs-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hs-row {
+  padding-block: var(--space-16);
+}
+.hs-row + .hs-row {
+  border-top: var(--line-width) solid var(--line);
+}
+.hs-field {
+  display: grid;
+  gap: var(--space-4);
+}
+.hs-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  font-weight: var(--kit-weight-label);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+
+.hs-group {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-32);
+  align-items: end;
+  padding-top: var(--space-24);
+  border-top: var(--line-width) solid var(--line);
+}
+.hs-delivery {
+  display: grid;
+  gap: var(--space-12);
+}
+.hs-delivery > label {
+  font-weight: var(--kit-weight-label);
+}
+.hs-quiet {
+  display: grid;
+  gap: var(--space-12);
+}
+.hs-quiet__label {
+  font-weight: var(--kit-weight-label);
+}
+.hs-quiet__time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+
+/* Move 1 on Settings, state first: the saved state and its actions lead the panel. */
+.hs-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-bottom: var(--space-24);
+  border-bottom: var(--line-width) solid var(--line);
+}
+.hs-status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--positive);
+  font-weight: var(--kit-weight-label);
+}
+.hs-state__dot {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-round);
+  background: var(--positive);
+}
+.hs-avatar {
+  background: var(--layer-2);
+  color: var(--text);
+}

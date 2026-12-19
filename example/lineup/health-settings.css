@@ -1,0 +1,86 @@
+/* Lineup round 3, shared Settings screen in brand steady. Layout only, over health.css.
+   Roles, tokens and kit hooks, never literals, and never a kit class. */
+
+.ss-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding: 0 var(--space-4) var(--space-16);
+}
+/* orrery-control */
+.ss-section {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-target-min);
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-round);
+  background: var(--layer-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.ss-section[aria-current="page"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.ss-title {
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+}
+.ss-rows {
+  display: grid;
+  margin-top: var(--space-8);
+}
+.ss-rows li {
+  padding-block: var(--space-12);
+}
+.ss-field {
+  display: grid;
+  gap: var(--space-4);
+}
+.ss-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  font-weight: var(--kit-weight-label);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.ss-delivery {
+  display: grid;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+}
+.ss-delivery > label {
+  font-weight: var(--kit-weight-label);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.ss-quiet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ss-foot {
+  display: grid;
+  gap: var(--space-12);
+  padding-inline: var(--space-4);
+}
+.ss-foot__do {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-8);
+}
+.ss-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--positive);
+  font-weight: var(--kit-weight-label);
+}
+.ss-status__dot {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-round);
+  background: var(--positive);
+}

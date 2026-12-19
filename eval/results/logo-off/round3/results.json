@@ -1,0 +1,930 @@
+{
+  "round": "round3",
+  "judges": {
+    "claude": {
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5",
+      "matchRuns": 3,
+      "chromeRuns": 3,
+      "craftRuns": 12,
+      "failed": [],
+      "retried": [],
+      "anchor": {
+        "hit": 12,
+        "n": 12,
+        "pct": 1,
+        "bar": 0.9
+      },
+      "void": false,
+      "match": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 4,
+          "n": 12,
+          "pct": 0.3333333333333333
+        }
+      },
+      "sameSpace": {
+        "with": 1,
+        "without": 0.3333333333333333
+      },
+      "chrome": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "anchor": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "sameSpace": {
+          "with": 1,
+          "without": 1
+        }
+      },
+      "craft": {
+        "overall": {
+          "wins": 8,
+          "n": 12,
+          "pct": 0.6666666666666666
+        },
+        "bySpace": {
+          "code": {
+            "wins": 2,
+            "n": 3,
+            "pct": 0.6666666666666666,
+            "reasons": [
+              "without: A is more consistent: every timeline item sits in a uniform card with steady spacing and clean alignment, while B mixes carded and loose timeline items and has a mismatched orange tab underline.",
+              "with: B has a stronger hierarchy, with a prominent title, a clear merge-blocked status panel and restrained outlined status pills, while A's heavy solid red badges and uniform cards make it flatter, though B's unboxed commit list is less consistent.",
+              "with: B has stronger hierarchy with a prominent title and merge-status panel, consistent avatars and pill badges, and a cohesive restrained palette, while A uses heavy red badges, repetitive boxed cards and flatter emphasis."
+            ]
+          },
+          "chat": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: A has a cleaner, more consistent chat layout with balanced spacing, well-contained table and code components, and a clear hierarchy. B's side-by-side table and code split is cramped and awkward, its condensed headings clash with the body type, and it leaves large empty areas.",
+              "without: A has a cleaner, consistent chat layout with clear bubbles, a well-contained table, an even spacing rhythm and polished components; B's condensed display headings, cramped side-by-side table and code layout, and mismatched speaker labels feel less cohesive.",
+              "without: B has a cohesive centered conversation column, clear user/assistant bubble distinction, consistent spacing and polished components. A's layout is cramped, with a side-by-side table and code block, a condensed display font clashing with the body text, and a misaligned header and composer."
+            ]
+          },
+          "health": {
+            "wins": 3,
+            "n": 3,
+            "pct": 1,
+            "reasons": [
+              "with: B has stronger typographic hierarchy with hero numerals, a cohesive colour system, a sleep-stage visual bar and a tidier reminder card, while A is a generic card stack with an awkwardly wrapped reminder line and flat emphasis.",
+              "with: B has stronger typographic hierarchy with dominant hero metrics, purposeful colour coding (sleep stage bar, accent actions), clearer primary-action ordering, and a more distinctive, polished system, while A is clean but generic, with an awkwardly wrapped medication row and flat card repetition.",
+              "with: A has stronger typographic hierarchy with dominant metrics, purposeful colour in the sleep-stage bar and highlights, and a clean reminder layout, while B is generic and flat, with an awkwardly wrapped Vitamin D line and the readiness description placed above its score."
+            ]
+          },
+          "invest": {
+            "wins": 3,
+            "n": 3,
+            "pct": 1,
+            "reasons": [
+              "with: B has a more distinctive, cohesive system: serif/sans pairing, restrained accent colour, endpoint dot, and an underline tab indicator. Its open layout uses dividers instead of stacked cards, giving cleaner hierarchy than A's generic boxed template.",
+              "with: A has a stronger typographic hierarchy, consistent edge alignment, a calm spacing rhythm and restrained colour, while B relies on generic stacked bordered cards that feel heavier and less refined.",
+              "with: A has a more deliberate typographic hierarchy, consistent left alignment and restrained, consistent colour, while B relies on generic stacked cards with weaker spacing rhythm."
+            ]
+          }
+        }
+      },
+      "signature": {
+        "runs": 12,
+        "overall": {
+          "both": {
+            "hit": 21,
+            "n": 24,
+            "pct": 0.875
+          },
+          "asClaimed": {
+            "hit": 21,
+            "n": 24,
+            "pct": 0.875
+          }
+        },
+        "byBrand": {
+          "chat-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "Speaker column",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Condensed names",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "code-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "State first",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Display headings",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "health-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "Figure first",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Small units",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "invest-with": {
+            "both": {
+              "hit": 3,
+              "n": 6,
+              "pct": 0.5
+            },
+            "asClaimed": {
+              "hit": 3,
+              "n": 6,
+              "pct": 0.5
+            },
+            "moves": [
+              {
+                "name": "Catalogue lots",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Serif figures",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 0,
+                "both": 0
+              }
+            ]
+          }
+        }
+      },
+      "stability": {
+        "match": 0.8333333333333334,
+        "craft": 0.75
+      },
+      "costUsd": 1.4419300000000002,
+      "tokens": 203123,
+      "modalPicks": {
+        "code-with": "code-with",
+        "code-without": "code-without",
+        "chat-with": "chat-with",
+        "chat-without": "chat-without",
+        "health-with": "health-with",
+        "health-without": "invest-without",
+        "invest-with": "invest-with",
+        "invest-without": "health-without",
+        "anchor-linear": "anchor-linear",
+        "anchor-stripe": "anchor-stripe",
+        "anchor-vercel": "anchor-vercel",
+        "anchor-notion": "anchor-notion"
+      },
+      "modalCraft": {
+        "code": "with",
+        "chat": "without",
+        "health": "with",
+        "invest": "with"
+      }
+    },
+    "gpt": {
+      "model": "gpt-6.3-astra",
+      "pinnedModel": null,
+      "matchRuns": 3,
+      "chromeRuns": 3,
+      "craftRuns": 12,
+      "failed": [],
+      "retried": [],
+      "anchor": {
+        "hit": 12,
+        "n": 12,
+        "pct": 1,
+        "bar": 0.9
+      },
+      "void": false,
+      "match": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 4,
+          "n": 12,
+          "pct": 0.3333333333333333
+        }
+      },
+      "sameSpace": {
+        "with": 1,
+        "without": 0.3333333333333333
+      },
+      "chrome": {
+        "with": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "without": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "anchor": {
+          "hit": 12,
+          "n": 12,
+          "pct": 1
+        },
+        "sameSpace": {
+          "with": 1,
+          "without": 1
+        }
+      },
+      "craft": {
+        "overall": {
+          "wins": 6,
+          "n": 12,
+          "pct": 0.5
+        },
+        "bySpace": {
+          "code": {
+            "wins": 3,
+            "n": 3,
+            "pct": 1,
+            "reasons": [
+              "with: Stronger typographic hierarchy, more deliberate spacing, restrained status colours and clearer grouping make the screen easier to scan and more polished.",
+              "with: Stronger typographic hierarchy, more deliberate spacing, and restrained status colours make the screen easier to scan, with less visual clutter from repeated cards and shadows.",
+              "with: Stronger typographic hierarchy, more deliberate spacing, restrained status colours and clearer grouping make the screen easier to scan and more cohesive."
+            ]
+          },
+          "chat": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: A has a more cohesive typographic hierarchy, consistent component styling, and a tighter spacing rhythm that makes the conversation easier to follow.",
+              "without: A has a more cohesive reading column, clearer conversational hierarchy, more consistent spacing, and better-resolved controls.",
+              "without: A consistent single-column layout, clearer conversational hierarchy, balanced spacing, and more refined controls make B feel cohesive and polished."
+            ]
+          },
+          "health": {
+            "wins": 3,
+            "n": 3,
+            "pct": 1,
+            "reasons": [
+              "with: Stronger typographic hierarchy, more deliberate spacing, and consistent colour coding make the metrics easier to scan and the actions clearer.",
+              "with: Stronger typographic hierarchy, more deliberate spacing, and purposeful colour make key metrics easier to scan and give the screen a more cohesive visual identity.",
+              "with: Stronger typographic hierarchy, more purposeful colour, and clearer data visualisation create a cohesive, polished screen with less visual clutter."
+            ]
+          },
+          "invest": {
+            "wins": 0,
+            "n": 3,
+            "pct": 0,
+            "reasons": [
+              "without: Clearer typographic hierarchy, more consistent spacing, and better-grouped components make the financial data easier to scan, while B’s prose-heavy summary and oversized row numbers compete for attention.",
+              "without: Clearer typographic hierarchy, more consistent spacing, better-aligned holdings, and cohesive controls make the financial data easier to scan.",
+              "without: Clearer typographic hierarchy, more consistent spacing and alignment, and better-defined controls make the portfolio easier to scan."
+            ]
+          }
+        }
+      },
+      "signature": {
+        "runs": 12,
+        "overall": {
+          "both": {
+            "hit": 22,
+            "n": 24,
+            "pct": 0.9166666666666666
+          },
+          "asClaimed": {
+            "hit": 22,
+            "n": 24,
+            "pct": 0.9166666666666666
+          }
+        },
+        "byBrand": {
+          "chat-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "Speaker column",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Condensed names",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "code-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "State first",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Display headings",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "health-with": {
+            "both": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "asClaimed": {
+              "hit": 6,
+              "n": 6,
+              "pct": 1
+            },
+            "moves": [
+              {
+                "name": "Figure first",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Small units",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              }
+            ]
+          },
+          "invest-with": {
+            "both": {
+              "hit": 4,
+              "n": 6,
+              "pct": 0.6666666666666666
+            },
+            "asClaimed": {
+              "hit": 4,
+              "n": 6,
+              "pct": 0.6666666666666666
+            },
+            "moves": [
+              {
+                "name": "Catalogue lots",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 1,
+                "both": 1
+              },
+              {
+                "name": "Serif figures",
+                "where": "both",
+                "n": 3,
+                "product": 1,
+                "settings": 0.3333333333333333,
+                "both": 0.3333333333333333
+              }
+            ]
+          }
+        }
+      },
+      "stability": {
+        "match": 0.8333333333333334,
+        "craft": 1
+      },
+      "costUsd": 0,
+      "tokens": 812079,
+      "modalPicks": {
+        "code-with": "code-with",
+        "code-without": "code-without",
+        "chat-with": "chat-with",
+        "chat-without": "chat-without",
+        "health-with": "health-with",
+        "health-without": "invest-without",
+        "invest-with": "invest-with",
+        "invest-without": "health-without",
+        "anchor-linear": "anchor-linear",
+        "anchor-stripe": "anchor-stripe",
+        "anchor-vercel": "anchor-vercel",
+        "anchor-notion": "anchor-notion"
+      },
+      "modalCraft": {
+        "code": "with",
+        "chat": "without",
+        "health": "with",
+        "invest": "without"
+      }
+    }
+  },
+  "pooled": {
+    "judges": [
+      "claude",
+      "gpt"
+    ],
+    "allVoid": false,
+    "anchor": 1,
+    "match": {
+      "with": 1,
+      "without": 0.3333333333333333,
+      "lift": 0.6666666666666667
+    },
+    "sameSpace": {
+      "with": 1,
+      "without": 0.3333333333333333
+    },
+    "craft": {
+      "overall": 0.5833333333333334,
+      "bySpace": {
+        "code": 0.8333333333333334,
+        "chat": 0,
+        "health": 1,
+        "invest": 0.5
+      }
+    },
+    "signature": {
+      "runs": 24,
+      "overall": {
+        "both": {
+          "hit": 43,
+          "n": 48,
+          "pct": 0.8958333333333334
+        },
+        "asClaimed": {
+          "hit": 43,
+          "n": 48,
+          "pct": 0.8958333333333334
+        }
+      },
+      "byBrand": {
+        "chat-with": {
+          "both": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "asClaimed": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "moves": [
+            {
+              "name": "Speaker column",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            },
+            {
+              "name": "Condensed names",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            }
+          ]
+        },
+        "code-with": {
+          "both": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "asClaimed": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "moves": [
+            {
+              "name": "State first",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            },
+            {
+              "name": "Display headings",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            }
+          ]
+        },
+        "health-with": {
+          "both": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "asClaimed": {
+            "hit": 12,
+            "n": 12,
+            "pct": 1
+          },
+          "moves": [
+            {
+              "name": "Figure first",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            },
+            {
+              "name": "Small units",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            }
+          ]
+        },
+        "invest-with": {
+          "both": {
+            "hit": 7,
+            "n": 12,
+            "pct": 0.5833333333333334
+          },
+          "asClaimed": {
+            "hit": 7,
+            "n": 12,
+            "pct": 0.5833333333333334
+          },
+          "moves": [
+            {
+              "name": "Catalogue lots",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 1,
+              "both": 1
+            },
+            {
+              "name": "Serif figures",
+              "where": "both",
+              "n": 6,
+              "product": 1,
+              "settings": 0.16666666666666666,
+              "both": 0.16666666666666666
+            }
+          ]
+        }
+      }
+    },
+    "chrome": {
+      "with": 1,
+      "without": 1,
+      "lift": 0,
+      "anchor": 1
+    },
+    "pass": {
+      "match": true,
+      "lift": true,
+      "craft": true,
+      "craftFloor": false,
+      "all": false
+    }
+  },
+  "crossJudge": [
+    {
+      "judges": [
+        "claude",
+        "gpt"
+      ],
+      "match": 1,
+      "craft": 0.75
+    }
+  ],
+  "confusion": {
+    "order": [
+      "code-with",
+      "code-without",
+      "chat-with",
+      "chat-without",
+      "health-with",
+      "health-without",
+      "invest-with",
+      "invest-without",
+      "anchor-linear",
+      "anchor-stripe",
+      "anchor-vercel",
+      "anchor-notion"
+    ],
+    "counts": [
+      [
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6
+      ]
+    ],
+    "runs": 6
+  },
+  "chance": {
+    "crop": 0.08333333333333333,
+    "chromeFormatAware": 0.1875
+  },
+  "pool": {
+    "brands": 12,
+    "lineup": 8,
+    "anchors": [
+      "anchor-linear",
+      "anchor-stripe",
+      "anchor-vercel",
+      "anchor-notion"
+    ],
+    "absentAnchors": []
+  },
+  "bar": {
+    "match": 0.85,
+    "matchLift": 0.2,
+    "craft": 0.5,
+    "craftFloor": 0.35
+  },
+  "anchorBar": 0.9
+}

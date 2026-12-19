@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=390" />
+    <title>Today</title>
+    <link rel="stylesheet" href="./shadcn.css" />
+    <style>
+      main {
+        padding: 48px 16px 96px;
+        display: grid;
+        gap: 16px;
+      }
+      .card {
+        gap: 16px;
+        padding: 20px 0;
+      }
+      .card-header {
+        padding: 0 20px;
+      }
+      .card-content {
+        padding: 0 20px;
+      }
+      .card-footer {
+        padding: 0 20px;
+      }
+      .big {
+        font-size: 36px;
+        line-height: 40px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .mid {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 700;
+      }
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+        align-items: end;
+        height: 72px;
+      }
+      .bars div {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+      }
+      .bars span.b {
+        width: 100%;
+        border-radius: 4px;
+        background: var(--chart-2);
+      }
+      .metric {
+        display: grid;
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="stack">
+        <p class="muted">Thursday, 18 December</p>
+        <h1
+          style="
+            font-size: 24px;
+            line-height: 32px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+          "
+        >
+          Good morning, Sam
+        </h1>
+      </div>
+
+      <div class="card" data-crop>
+        <div class="card-header">
+          <div class="card-title">Readiness</div>
+          <div class="card-description">
+            Well recovered. A hard workout is fine today.
+          </div>
+        </div>
+        <div class="card-content" style="display: grid; gap: 12px">
+          <div class="row" style="align-items: baseline; gap: 4px">
+            <span class="big tabular">82</span><span class="muted">/ 100</span>
+          </div>
+          <div class="progress"><span style="width: 82%"></span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-content between">
+          <div class="row">
+            <svg class="i" viewBox="0 0 24 24">
+              <path
+                d="m10.5 20.5-7-7a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7zM8.5 8.5l7 7"
+              />
+            </svg>
+            <div class="stack" style="gap: 0">
+              <span class="medium">Vitamin D</span
+              ><span class="muted">1 capsule, due 08:00</span>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn outline size-sm">Snooze</button
+            ><button class="btn size-sm">Taken</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Sleep</div>
+          <div class="card-description">In bed 23:10 to 06:52</div>
+        </div>
+        <div class="card-content" style="display: grid; gap: 12px">
+          <span class="mid tabular">7h 24m</span>
+          <div class="grid3">
+            <div class="stack">
+              <span class="muted xs">Deep</span
+              ><span class="medium tabular">1h 18m</span>
+            </div>
+            <div class="stack">
+              <span class="muted xs">REM</span
+              ><span class="medium tabular">1h 41m</span>
+            </div>
+            <div class="stack">
+              <span class="muted xs">Light</span
+              ><span class="medium tabular">4h 25m</span>
+            </div>
+          </div>
+          <p class="muted sm">38 min more than your weekly average.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Heart</div></div>
+        <div class="card-content" style="display: grid; gap: 16px">
+          <div class="grid3" style="grid-template-columns: 1fr 1fr">
+            <div class="stack">
+              <span class="muted xs">Resting heart rate</span
+              ><span class="mid tabular"
+                >54
+                <span class="sm muted" style="font-weight: 400">bpm</span></span
+              ><span class="xs green">Down 2 from last week</span>
+            </div>
+            <div class="stack">
+              <span class="muted xs">HRV</span
+              ><span class="mid tabular"
+                >68
+                <span class="sm muted" style="font-weight: 400">ms</span></span
+              >
+            </div>
+          </div>
+          <div class="bars">
+            <div>
+              <span class="b" style="height: 50px"></span
+              ><span class="xs muted">Mon</span>
+            </div>
+            <div>
+              <span class="b" style="height: 44px"></span
+              ><span class="xs muted">Tue</span>
+            </div>
+            <div>
+              <span class="b" style="height: 44px"></span
+              ><span class="xs muted">Wed</span>
+            </div>
+            <div>
+              <span class="b" style="height: 38px"></span
+              ><span class="xs muted">Thu</span>
+            </div>
+            <div>
+              <span class="b" style="height: 38px"></span
+              ><span class="xs muted">Fri</span>
+            </div>
+            <div>
+              <span class="b" style="height: 32px"></span
+              ><span class="xs muted">Sat</span>
+            </div>
+            <div>
+              <span class="b" style="height: 32px"></span
+              ><span class="xs muted">Sun</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">Activity</div></div>
+        <div class="card-content" style="display: grid; gap: 16px">
+          <div class="metric">
+            <div class="between">
+              <span class="medium">Steps</span
+              ><span class="muted tabular">6,240 / 9,000</span>
+            </div>
+            <div class="progress"><span style="width: 69%"></span></div>
+          </div>
+          <div class="metric">
+            <div class="between">
+              <span class="medium">Active energy</span
+              ><span class="muted tabular">410 / 600 kcal</span>
+            </div>
+            <div class="progress"><span style="width: 68%"></span></div>
+          </div>
+          <div class="metric">
+            <div class="between">
+              <span class="medium">Exercise</span
+              ><span class="muted tabular">22 / 30 min</span>
+            </div>
+            <div class="progress"><span style="width: 73%"></span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <nav class="tabbar">
+      <a href="#" class="active"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></svg
+        >Today</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <path d="M3 3v18h18M7 14l4-4 4 4 5-5" /></svg
+        >Trends</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v8M8 12h8" /></svg
+        >Log</a
+      >
+      <a href="#"
+        ><svg class="i" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" /></svg
+        >Profile</a
+      >
+    </nav>
+  </body>
+</html>

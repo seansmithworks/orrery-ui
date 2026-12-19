@@ -1,0 +1,27 @@
+{
+  "origin": {
+    "reference": "dispatch-log",
+    "signature": "a clock column set apart on the left"
+  },
+  "moves": [
+    {
+      "name": "Speaker column",
+      "what": "Who speaks, or what a row is, sits in a narrow column of its own on the left, with the words or the control in a wide column beside it, never in bubbles or cards.",
+      "where": "both",
+      "see": "On the product screen Ana and Assistant stand in a narrow left column with each message beside them; on Settings each setting's name stands in the same kind of left column with its hint and switch beside it."
+    },
+    {
+      "name": "Condensed names",
+      "what": "Speaker names, setting names and headings are set in the condensed display face, and message text in the text face.",
+      "where": "both",
+      "see": "Ana, Assistant and the answer heading on the product screen, and Daily summary, Delivery and Notifications on Settings, are in a narrow condensed face."
+    }
+  ],
+  "composition": {
+    "density": "dense",
+    "hierarchy": "grid-led",
+    "grid": "full-bleed",
+    "surface": "flat",
+    "numbers": "table"
+  }
+}

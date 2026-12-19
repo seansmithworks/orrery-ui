@@ -1,0 +1,27 @@
+{
+  "origin": {
+    "reference": "auction-catalogue",
+    "signature": "a lot number set large beside each item"
+  },
+  "moves": [
+    {
+      "name": "Catalogue lots",
+      "what": "Every list is a run of numbered lots, the lot number in serif in a margin column of its own and the item beside it, divided by hairlines.",
+      "where": "both",
+      "see": "On the product screen the holdings are lots 1 to 5 with the number in a left margin column; on Settings the four notification rows are lots 1 to 4 in the same column."
+    },
+    {
+      "name": "Serif figures",
+      "what": "Money, times and headings are set in the serif display face, and labels and hints in the sans.",
+      "where": "both",
+      "see": "$48,312.07, the holding values and Holdings on the product screen, and Notifications and 22:00 to 07:00 on Settings, are in serif; names and hints are in sans."
+    }
+  ],
+  "composition": {
+    "density": "airy",
+    "hierarchy": "split",
+    "grid": "asymmetric",
+    "surface": "ruled",
+    "numbers": "sentence"
+  }
+}

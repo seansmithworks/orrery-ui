@@ -1,0 +1,211 @@
+/* Lineup round 3, investing, brand foothold: page layout only. Roles, tokens and kit hooks, never literals,
+   and never a kit class. Catalogue lots are the brand's signature (tokens/brands/foothold/signature.json). */
+
+html,
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+p,
+h1,
+h2,
+ol,
+figure {
+  margin: 0;
+}
+ol {
+  padding: 0;
+  list-style: none;
+}
+.fh-muted {
+  color: var(--text-muted);
+}
+.fh-num {
+  font-variant-numeric: tabular-nums;
+}
+.fh-up {
+  color: var(--positive);
+  font-variant-numeric: tabular-nums;
+}
+.fh-down {
+  color: var(--negative);
+  font-variant-numeric: tabular-nums;
+}
+.fh-app {
+  display: grid;
+  padding: 0 var(--space-20) calc(var(--hit-target-min) + var(--space-48));
+}
+.fh-status {
+  height: var(--space-40);
+}
+.fh-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: var(--space-12);
+}
+.fh-brand {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+
+/* The catalogue leaf: sections on the page ground, one hairline between them. */
+.fh-leaf {
+  display: grid;
+  gap: var(--space-12);
+  padding-block: var(--space-24);
+}
+.fh-leaf + .fh-leaf {
+  border-top: var(--line-width) solid var(--line);
+}
+.fh-total {
+  font-family: var(--font-display);
+  font-size: var(--type-size-44);
+  line-height: var(--type-line-height-44);
+  font-weight: var(--kit-weight-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+}
+.fh-prose {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.fh-chart {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+.fh-chart svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.fh-chart__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: var(--ring-width);
+  stroke-linejoin: round;
+}
+.fh-chart__prev {
+  stroke: var(--line-dashed);
+  stroke-width: var(--line-width);
+  stroke-dasharray: var(--space-4) var(--space-4);
+}
+.fh-chart__dot {
+  fill: var(--accent);
+}
+.fh-chart__cap {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fh-ranges {
+  display: flex;
+  justify-content: space-between;
+}
+/* orrery-control */
+.fh-range {
+  min-width: var(--hit-target-min);
+  min-height: var(--hit-target-min);
+  padding: 0;
+  border: 0;
+  border-bottom: var(--ring-width) solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fh-range[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: var(--kit-weight-label);
+  border-bottom-color: var(--accent);
+}
+.fh-range:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: calc(-1 * var(--ring-width));
+}
+.fh-cash {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding-top: var(--space-12);
+}
+.fh-cash p {
+  display: grid;
+}
+.fh-cash__v {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+}
+.fh-cash__do {
+  display: flex;
+  gap: var(--space-8);
+}
+.fh-h {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  font-weight: var(--kit-weight-title);
+}
+
+/* Move 1: catalogue lots, the number in its own margin column. */
+.fh-lot {
+  display: grid;
+  grid-template-columns: var(--space-32) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-12);
+  padding-block: var(--space-12);
+  border-top: var(--line-width) solid var(--line);
+}
+.fh-lot__no {
+  font-family: var(--font-display);
+  font-size: var(--type-size-22);
+  line-height: var(--type-line-height-22);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.fh-lot__what,
+.fh-lot__val {
+  display: grid;
+  gap: var(--space-4);
+}
+.fh-lot__what strong {
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.fh-lot__val {
+  justify-items: end;
+}
+/* Move 2: serif figures. */
+.fh-lot__val strong {
+  font-family: var(--font-display);
+  font-size: var(--type-size-17);
+  line-height: var(--type-line-height-17);
+  font-weight: var(--kit-weight-label);
+}
+.fh-lot:first-child {
+  border-top: 0;
+}
+.fh-note {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--text-muted);
+}
+.fh-fine {
+  padding: var(--space-16) var(--space-4);
+  font-size: var(--type-size-12-5);
+  line-height: var(--type-line-height-12-5);
+  color: var(--text-muted);
+}

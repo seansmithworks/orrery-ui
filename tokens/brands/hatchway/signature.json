@@ -1,0 +1,27 @@
+{
+  "origin": {
+    "reference": "transit-map",
+    "signature": "a route strip: the steps as stops on a coloured line"
+  },
+  "moves": [
+    {
+      "name": "State first",
+      "what": "Every screen opens on its current state as a heading and one sentence, with the actions for that state beside it and the detail below.",
+      "where": "both",
+      "see": "On the product screen the Merge is blocked panel, with Re-run failed jobs and Merge pull request beside it and the four checks in one row under it, sits above the conversation; on Settings the Saved line with Discard and Save changes beside it opens the Notifications panel, above the rows."
+    },
+    {
+      "name": "Display headings",
+      "what": "Titles and state headings are set in the heavy display face, and everything else in the plainer text face.",
+      "where": "both",
+      "see": "The pull request title and Merge is blocked on the product screen, and Settings and Notifications on Settings, are in the heavier, tighter display face; rows and hints are in the text face."
+    }
+  ],
+  "composition": {
+    "density": "regular",
+    "hierarchy": "single-hero",
+    "grid": "inset-column",
+    "surface": "layered",
+    "numbers": "tally"
+  }
+}

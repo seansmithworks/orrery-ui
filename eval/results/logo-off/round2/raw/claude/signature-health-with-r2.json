@@ -1,0 +1,98 @@
+{
+  "judge": "claude",
+  "task": "signature-health-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "health",
+  "brand": "health-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Pin holes",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Bib numerals",
+      "where": "both"
+    },
+    {
+      "id": "m3",
+      "name": "Ring dials",
+      "where": "product"
+    }
+  ],
+  "seed": "round2:2",
+  "ms": 5121,
+  "costUsd": 0.0131962,
+  "ok": true,
+  "labels": {
+    "P1": "health-with",
+    "S1": "health-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      },
+      "m3": {
+        "product": true,
+        "settings": false
+      }
+    },
+    "note": "Pin holes appear on the white cards on both screens; the Notifications card's lower corners are cut off but Quiet hours shows all four. Huge numerals appear for 82, 7h 24m and 22:00 to 07:00, though 54 bpm is not visible. The only ring is Readiness on the product screen; Settings has none."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\": {\"m1\": {\"product\": true, \"settings\": true}, \"m2\": {\"product\": true, \"settings\": true}, \"m3\": {\"product\": true, \"settings\": false}}, \"note\": \"Pin holes appear on the white cards on both screens; the Notifications card's lower corners are cut off but Quiet hours shows all four. Huge numerals appear for 82, 7h 24m and 22:00 to 07:00, though 54 bpm is not visible. The only ring is Readiness on the product screen; Settings has none.\"}",
+      "costUsd": 0.0131962,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 647,
+        "cache_read_input_tokens": 2761,
+        "output_tokens": 373,
+        "output_tokens_details": {
+          "thinking_tokens": 201
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 647,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 373,
+            "cache_read_input_tokens": 2761,
+            "cache_creation_input_tokens": 647,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 647
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Pin holes: Every white card carries four small pin holes, one in each corner, like a race bib pinned to a shirt. How to see it: Four small ringed holes sit in the corners of each white card on the product screen and of the Notifications card on Settings.\nm2. Bib numerals: The key figure of a card is set very large in the heavy rounded display face, with its unit small beside it. How to see it: On the product screen 82, 7h 24m and 54 bpm are set in huge rounded numerals; on Settings the quiet hours, 22:00 to 07:00, are set in the same huge numerals.\nm3. Ring dials: Progress toward a goal is drawn as a thick open ring with rounded ends around its figure. How to see it: Readiness, steps, energy and exercise each show a thick ring, part filled, with rounded ends.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}, \"m3\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

@@ -1,0 +1,98 @@
+{
+  "judge": "claude",
+  "task": "signature-code-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "code",
+  "brand": "code-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Route line",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Interchange marker",
+      "where": "both"
+    },
+    {
+      "id": "m3",
+      "name": "Line roundels",
+      "where": "product"
+    }
+  ],
+  "seed": "round2:2",
+  "ms": 4192,
+  "costUsd": 0.011167400000000001,
+  "ok": true,
+  "labels": {
+    "P1": "code-with",
+    "S1": "code-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      },
+      "m3": {
+        "product": true,
+        "settings": false
+      }
+    },
+    "note": "Route line and interchange capsule appear on both screens; the lettered check roundels (T, L, TC, IN) appear only on the product screen, since Settings has no checks list."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\": {\"m1\": {\"product\": true, \"settings\": true}, \"m2\": {\"product\": true, \"settings\": true}, \"m3\": {\"product\": true, \"settings\": false}}, \"note\": \"Route line and interchange capsule appear on both screens; the lettered check roundels (T, L, TC, IN) appear only on the product screen, since Settings has no checks list.\"}",
+      "costUsd": 0.011167400000000001,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 647,
+        "cache_read_input_tokens": 3417,
+        "output_tokens": 265,
+        "output_tokens_details": {
+          "thinking_tokens": 145
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 647,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 265,
+            "cache_read_input_tokens": 3417,
+            "cache_creation_input_tokens": 647,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 647
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Route line: Steps in a sequence sit as ringed round stops on one thick orange line, the way a transit map draws a route. How to see it: On the product screen the pull request's history runs down a thick orange line with a ringed stop at each event; on Settings the four notification rows hang from the same line, one stop per row.\nm2. Interchange marker: Where two flows meet, two stops are joined into one capsule, the way a map marks a change between lines. How to see it: On the product screen the branch maya/webhook-retries and main are two stops joined in one capsule; on Settings the Both delivery option is drawn as the Email and Push stops joined in one capsule.\nm3. Line roundels: Each check is led by a coloured roundel holding a one- or two-letter line code. How to see it: The checks list shows a coloured circle with a short code (T, L, TC, IN) before each check name.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}, \"m3\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

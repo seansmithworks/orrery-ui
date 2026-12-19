@@ -1,0 +1,57 @@
+{
+  "judge": "gpt",
+  "task": "signature-chat-with-r2",
+  "kind": "signature",
+  "run": 2,
+  "space": "chat",
+  "brand": "chat-with",
+  "moves": [
+    {
+      "id": "m1",
+      "name": "Speaker column",
+      "where": "both"
+    },
+    {
+      "id": "m2",
+      "name": "Condensed names",
+      "where": "both"
+    }
+  ],
+  "seed": "round3:2",
+  "ms": 17910,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "P1": "chat-with",
+    "S1": "chat-with"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "S1.png"
+  ],
+  "truth": null,
+  "answer": {
+    "moves": {
+      "m1": {
+        "product": true,
+        "settings": true
+      },
+      "m2": {
+        "product": true,
+        "settings": true
+      }
+    },
+    "note": "Both screens use a narrow left label column and visibly condensed names and headings alongside regular-width body text."
+  },
+  "attempts": [
+    {
+      "text": "{\"moves\":{\"m1\":{\"product\":true,\"settings\":true},\"m2\":{\"product\":true,\"settings\":true}},\"note\":\"Both screens use a narrow left label column and visibly condensed names and headings alongside regular-width body text.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 25877
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "Image P1 is a product screen and image S1 is the Settings screen of the same software product.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nThe product claims the signature moves below. For each move, say whether it is visibly present on each screen: present means you could point at it in that image. A loose resemblance, or something the move only implies, is not present.\nm1. Speaker column: Who speaks, or what a row is, sits in a narrow column of its own on the left, with the words or the control in a wide column beside it, never in bubbles or cards. How to see it: On the product screen Ana and Assistant stand in a narrow left column with each message beside them; on Settings each setting's name stands in the same kind of left column with its hint and switch beside it.\nm2. Condensed names: Speaker names, setting names and headings are set in the condensed display face, and message text in the text face. How to see it: Ana, Assistant and the answer heading on the product screen, and Daily summary, Delivery and Notifications on Settings, are in a narrow condensed face.\nReply with only this JSON and nothing else: {\"moves\": {\"m1\": {\"product\": true or false, \"settings\": true or false}, \"m2\": {\"product\": true or false, \"settings\": true or false}}, \"note\": \"<one line>\"}"
+}

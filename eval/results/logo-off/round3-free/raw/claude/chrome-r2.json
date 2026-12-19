@@ -1,0 +1,137 @@
+{
+  "judge": "claude",
+  "task": "chrome-r2",
+  "kind": "match",
+  "variant": "chrome",
+  "run": 2,
+  "seed": "round3-free:2",
+  "ms": 9745,
+  "costUsd": 0.244088,
+  "ok": true,
+  "labels": {
+    "P1": "chat-without",
+    "P2": "anchor-stripe",
+    "P3": "health-with",
+    "P4": "invest-without",
+    "P5": "code-with",
+    "P6": "health-without",
+    "P7": "invest-with",
+    "P8": "chat-with",
+    "P9": "anchor-notion",
+    "P10": "anchor-vercel",
+    "P11": "code-without",
+    "P12": "anchor-linear",
+    "S1": "chat-with",
+    "S2": "code-with",
+    "S3": "anchor-linear",
+    "S4": "invest-with",
+    "S5": "code-without",
+    "S6": "anchor-notion",
+    "S7": "chat-without",
+    "S8": "health-without",
+    "S9": "invest-without",
+    "S10": "anchor-vercel",
+    "S11": "health-with",
+    "S12": "anchor-stripe"
+  },
+  "judgeFiles": [
+    "P1.png",
+    "P2.png",
+    "P3.png",
+    "P4.png",
+    "P5.png",
+    "P6.png",
+    "P7.png",
+    "P8.png",
+    "P9.png",
+    "P10.png",
+    "P11.png",
+    "P12.png",
+    "S1.png",
+    "S2.png",
+    "S3.png",
+    "S4.png",
+    "S5.png",
+    "S6.png",
+    "S7.png",
+    "S8.png",
+    "S9.png",
+    "S10.png",
+    "S11.png",
+    "S12.png"
+  ],
+  "truth": {
+    "P1": "S7",
+    "P2": "S12",
+    "P3": "S11",
+    "P4": "S9",
+    "P5": "S2",
+    "P6": "S8",
+    "P7": "S4",
+    "P8": "S1",
+    "P9": "S6",
+    "P10": "S10",
+    "P11": "S5",
+    "P12": "S3"
+  },
+  "answer": {
+    "pairs": {
+      "P1": "S7",
+      "P2": "S12",
+      "P3": "S11",
+      "P4": "S9",
+      "P5": "S2",
+      "P6": "S8",
+      "P7": "S4",
+      "P8": "S1",
+      "P9": "S6",
+      "P10": "S10",
+      "P11": "S5",
+      "P12": "S3"
+    },
+    "note": "Matched by fonts (serif vs. condensed vs. rounded sans), colours, button and toggle styling, nav structure and avatar initials."
+  },
+  "attempts": [
+    {
+      "text": "{\"pairs\": {\"P1\": \"S7\", \"P2\": \"S12\", \"P3\": \"S11\", \"P4\": \"S9\", \"P5\": \"S2\", \"P6\": \"S8\", \"P7\": \"S4\", \"P8\": \"S1\", \"P9\": \"S6\", \"P10\": \"S10\", \"P11\": \"S5\", \"P12\": \"S3\"}, \"note\": \"Matched by fonts (serif vs. condensed vs. rounded sans), colours, button and toggle styling, nav structure and avatar initials.\"}",
+      "costUsd": 0.244088,
+      "tokens": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 29600,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 364,
+        "output_tokens_details": {
+          "thinking_tokens": 205
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 29600,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 364,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 29600,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 29600
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "model": "claude-opus-5-5",
+      "pinnedModel": "claude-opus-5-5"
+    }
+  ],
+  "prompt": "You will see 12 product screens (P1 to P12) and 12 Settings screens (S1 to S12) from 12 different software products.\nEach product has exactly one product image and one Settings image. The Settings images of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product image with the Settings image from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 12 product labels...}, \"note\": \"<one line on what you matched by>\"}"
+}
