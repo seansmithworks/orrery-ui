@@ -256,11 +256,11 @@
           "fontWeight": 500,
           "lineHeight": 1.4,
           "letterSpacing": {
-            "value": 0.08,
+            "value": 0,
             "unit": "em"
           }
         },
-        "$description": "Small label for data headers only: table and tally headers, scale steps, row keys, the toc, chips. Never an eyebrow, kicker or section head, and never directly above a heading or a stat. The brand's sans, not mono. Class `label`; bundle.css adds uppercase and `text-muted`.",
+        "$description": "Small label for data headers only: table and tally headers, scale steps, row keys, the toc, chips. Sentence case at normal tracking, never uppercase or tracked; never an eyebrow, kicker or section head, and never directly above a heading or a stat. The brand's sans, not mono. Class `label`; bundle.css adds `text-muted`.",
         "$extensions": {
           "com.orrery": {
             "sample": "Version · Shipped · Days to a fix"

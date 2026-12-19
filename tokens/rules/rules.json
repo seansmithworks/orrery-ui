@@ -143,14 +143,14 @@
   {
     "id": "no-eyebrow-kickers",
     "layer": "floor",
-    "statement": "In HTML, JSX and TSX files given to the source checker, no element sits directly above an h1, h2 or h3, a heading role, a title, heading, stat or display class, or a Title or Heading component, when it carries an eyebrow, kicker, overline, label, caption or pretitle class (or is a component so named), or is set in uppercase with a small size or tracking by its style attribute or a class rule in the file's <style> blocks or an imported CSS file; a rendered page whose classes say nothing is not checked.",
+    "statement": "In HTML, JSX and TSX files given to the source checker, no element sits directly above an h1, h2 or h3, a heading role, a title, heading, stat or display class, or a Title or Heading component, when it carries an eyebrow, kicker, overline, label, caption or pretitle class (or is a component so named), or is set in uppercase with a small size or tracking (a positive em or px letter-spacing, or var(--tracking-wide)) by its style attribute or a class rule in the file's <style> blocks or an imported CSS file; a rendered page whose classes say nothing is not checked.",
     "applies": [
       "source"
     ],
     "check": {
       "kind": "source-check",
       "ref": "eyebrow-label",
-      "test": "[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption or tracked caps line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header"
+      "test": "[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header"
     }
   },
   {
@@ -493,14 +493,14 @@
   {
     "id": "type-role-size",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, a font-size is var(--type-size-<step>) for a step one of the type roles in tokens/base/roles.tokens.json uses; a literal size, a calc() or a step no role uses fails.",
+    "statement": "In CSS files given to the source checker, a font-size is var(--type-size-<step>) for a step one of the type roles in tokens/base/roles.tokens.json uses, or the hero step (var(--type-size-display), a type.size token marked hero in tokens/base/scales.tokens.json) in one rule selector per file; a literal size, a calc(), a step no role uses and a second selector on the hero step fail. One hero per page is checked per file, not per rendered page.",
     "applies": [
       "source"
     ],
     "check": {
       "kind": "source-check",
       "ref": "type-role-size",
-      "test": "[type-role-size] source rules: type-role-size fails a literal size, a calc() and a step no type role uses, and passes every step a role uses and a CSS-wide keyword"
+      "test": "[type-role-size] source rules: type-role-size fails a literal size, a calc(), a step no type role uses and a second rule on the hero step, and passes every step a role uses, one hero rule and a CSS-wide keyword"
     }
   },
   {
@@ -544,14 +544,28 @@
   {
     "id": "font-family-token",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, every font-family is var(--font-<name>) for a font token that exists, var(--kit-font-<name>) for a kit font hook that exists, or a CSS-wide keyword; a named face, a generic family, a literal stack, a var() fallback and the font shorthand fail.",
+    "statement": "In CSS files given to the source checker, every font-family is var(--font-<name>) for a font token that exists (--font-display included, which every brand's system CSS or brand CSS defines), var(--kit-font-<name>) for a kit font hook that exists, or a CSS-wide keyword; a named face, a generic family, a literal stack, a var() fallback and the font shorthand fail.",
     "applies": [
       "source"
     ],
     "check": {
       "kind": "source-check",
       "ref": "font-family-token",
-      "test": "[font-family-token] source rules: font-family-token fails a named face, a generic family, a literal stack, a fallback, an unknown token and the font shorthand, naming the line, and passes the font tokens, the kit font hook and a CSS-wide keyword"
+      "test": "[font-family-token] source rules: font-family-token fails a named face, a generic family, a literal stack, a fallback, an unknown token and the font shorthand, naming the line, and passes the font tokens, the display font, the kit font hook and a CSS-wide keyword"
+    }
+  },
+  {
+    "id": "tracking-scale",
+    "layer": "floor",
+    "statement": "Letter-spacing in page and kit CSS is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword.",
+    "applies": [
+      "source",
+      "page"
+    ],
+    "check": null,
+    "reason": {
+      "kind": "not-built",
+      "text": "No source check reads letter-spacing yet; the tracking tokens in tokens/base/scales.tokens.json exist so page and kit CSS stop setting it by hand."
     }
   },
   {

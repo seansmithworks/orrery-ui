@@ -97,13 +97,11 @@ a {
   text-wrap: pretty;
 }
 .label {
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .label samp {
   font: inherit;
   font-family: var(--font-mono);
-  text-transform: none;
 }
 .data,
 .stat {
@@ -1254,8 +1252,6 @@ body[data-mode="gallery"] .os-plate-media img {
     content: attr(data-l);
     font-size: 0.79em;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-muted);
   }
   .os-table td:not([data-l]) {

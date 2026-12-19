@@ -31,6 +31,15 @@
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
+  @media (hover: hover) {
+    .orr-input[data-size="s"]:not([data-disabled], [readonly])[data-preview~="hover"] {
+      border-color: transparent;
+      --orr-input-stroke: var(--text);
+    }
+  }
+  .orr-input[data-size="s"]:not([data-disabled])[data-preview~="focus"] {
+    outline-offset: calc(var(--ring-width) - var(--orr-input-reach));
+  }
 }
 
 /* kit/dialog/dialog.css */
@@ -118,13 +127,13 @@
 /* kit/switch/switch.css */
 @layer orrery.kit {
   @media (hover: hover) {
-    .orr-switch:not([data-disabled])[data-preview~="hover"] {
+    .orr-switch:not([data-disabled], [data-readonly])[data-preview~="hover"] {
       border-color: var(--text);
     }
-    .orr-switch:not([data-disabled])[data-preview~="hover"] > .orr-switch__thumb[data-unchecked] {
+    .orr-switch:not([data-disabled], [data-readonly])[data-preview~="hover"] > .orr-switch__thumb[data-unchecked] {
       background-color: var(--text);
     }
-    .orr-switch[data-checked]:not([data-disabled])[data-preview~="hover"] {
+    .orr-switch[data-checked]:not([data-disabled], [data-readonly])[data-preview~="hover"] {
       --orr-switch-on-fill: color-mix(
       in srgb,
       var(--orr-selected-fill),
@@ -134,7 +143,7 @@
       background-color: var(--orr-switch-on-fill);
     }
   }
-  .orr-switch:not([data-disabled])[data-preview~="active"] > .orr-switch__thumb {
+  .orr-switch:not([data-disabled], [data-readonly])[data-preview~="active"] > .orr-switch__thumb {
     scale: var(--orr-press-scale);
   }
   .orr-switch[data-preview~="focus"] {
@@ -170,5 +179,22 @@
   .orr-textarea:not([data-disabled])[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/tabbar/tabbar.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-tabbar__item:not([aria-current="page"])[data-preview~="hover"] {
+      --orr-mix: var(--orr-hover-mix);
+      color: var(--text);
+    }
+  }
+  .orr-tabbar__item:not([aria-current="page"])[data-preview~="active"] {
+    --orr-mix: var(--orr-press-mix);
+  }
+  .orr-tabbar__item[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
   }
 }

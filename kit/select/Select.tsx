@@ -161,12 +161,23 @@ export type SelectTriggerProps = WithClass<
 > & {
   /** Shown in the trigger, muted, while nothing is selected. */
   placeholder?: string;
+  /** m draws at the hit target (44px); s draws 32px, for a dense header or toolbar, and keeps a 44px hit area. */
+  size?: "s" | "m";
 };
 
 /** The button that opens the list. It shows the selected item's label (or the placeholder) and a chevron. */
-function Trigger({ placeholder, className, ...props }: SelectTriggerProps) {
+function Trigger({
+  placeholder,
+  size = "m",
+  className,
+  ...props
+}: SelectTriggerProps) {
   return (
-    <SdkSelectTrigger {...props} className={cx("orr-select", className)}>
+    <SdkSelectTrigger
+      {...props}
+      data-size={size === "s" ? "s" : undefined}
+      className={cx("orr-select", className)}
+    >
       <SdkSelectValue className="orr-select__value" placeholder={placeholder} />
       <span className="orr-select__icon" aria-hidden="true">
         <ChevronGlyph />

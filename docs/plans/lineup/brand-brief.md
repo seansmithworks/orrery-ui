@@ -1,12 +1,12 @@
 # Brand brief: <brand name>
 
-Fill this in before writing any token. A blank line or a line that names no part of the reference means the brief is not done.
+Start with `npm run brand:new -- <name> --seed <n> --product "<one line>"`: it scaffolds `tokens/brands/<name>/`, already marked generated, with the seed card in `seed.md` and placeholder fonts and colors that fail `tokens:build` until you replace them. Then fill this in before choosing any value. A blank line or a line that names no part of the reference means the brief is not done.
 
 **Recognisable with the logo removed because:** <one line: the one thing on screen nobody else in the round has>
 
 ## Seed card
 
-<paste the output of `npm run brand:seed -- --seed <n> --product "<one line>"`; one round of brands takes consecutive seeds>
+<paste `tokens/brands/<name>/seed.md` (the output of `npm run brand:seed -- --seed <n> --product "<one line>"`); one round of brands takes consecutive seeds>
 
 ## Defaults this brand avoids
 
@@ -41,7 +41,7 @@ One line per choice: the value, then the part of the reference it comes from.
 
 ## Checks before hand-off
 
-- **Generated marker**: the brand's `brand.tokens.json` sets `"generated": true` in `$extensions.com.orrery`; without it the anti-default gate skips the brand.
+- **Generated marker**: `npm run brand:new` sets `"generated": true` in the brand's `brand.tokens.json`; without it the anti-default gate skips the brand, and `brand:round` rejects it.
 - **Anti-default gate**: `npm run tokens:build` passes with no `anti-default:` line, or each waiver has a reason.
 - **Round check**: `npm run brand:round -- <every brand folder in this round>` passes.
 - **Logo-off test**: the line at the top still holds on the built screen with the name and logo hidden.

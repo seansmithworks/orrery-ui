@@ -97,16 +97,19 @@ body {
   font-weight: 600;
 }
 
-/* small caps: data labels only (state and variant names), in the panel's sans */
+/* data labels only (state and variant names): the panel's sans, sentence case */
 .spec-label {
   font-size: var(--type-size-11);
   line-height: var(--type-line-height-11);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-muted);
   text-align: start;
   white-space: nowrap;
+}
+
+/* Sentence case: state and variant names are lowercase keys in the specimen data. */
+.spec-label::first-letter {
+  text-transform: uppercase;
 }
 
 /* strong chip: needs attention */

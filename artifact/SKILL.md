@@ -47,8 +47,8 @@ For a client page whose owner supplied a brand. Build the head with `python3 -I 
 - No eyebrow or kicker: nothing sits above a title, heading or stat to categorize, date or restate it, in any type (a small label, caption or tracked caps line directly above a heading is the pattern).
 - Say it once: status goes in the lead sentence; date, branch and source go in the footer line, never a meta line, key-value rows or a chip.
 - A label, chip or count stays only if the reader acts on it or it holds data nothing beside it holds. A chip marks the exception row, never every row; no count of what is in view.
-- `label` is a small sans data header only: table and tally headers, scale steps, row keys, the toc. Never a kicker, a header over a note, or a sentence.
-- Mono is for literal code, hashes, file paths and commands only (`code`, `samp`, `kbd`, `pre`). Dates, IDs, counts and table cells are `data`: the sans with tabular numerals. No small mono labels.
+- `label` is a small sans data header only, in sentence case at normal tracking: table and tally headers, scale steps, row keys, the toc. Never uppercase or tracked caps, never a kicker, a header over a note, or a sentence.
+- Mono is for literal code, hashes, file paths and commands only (`code`, `samp`, `kbd`, `pre`). Dates, IDs, counts and table cells are `data`: the sans with tabular numerals. No small mono labels and no tracked caps labels.
 - Section headings only where the reader jumps or would misread the block; no numerals on headings or index cards. Add no label the source doesn't supply.
 
 ## Artifact contract

@@ -27,6 +27,14 @@ dirs = dirs.map((d) => path.resolve(d));
 if (dirs.length < 2) usage('name at least two brand folders');
 for (const d of dirs) if (!fs.existsSync(path.join(d, 'brand.tokens.json'))) usage(`${d} is not a brand folder (no brand.tokens.json)`);
 
+// Only generated brands are held to the anti-default gate, so a round may list nothing else.
+const unmarked = dirs.map((d) => [path.basename(d), loadBrand(path.basename(d), null, path.dirname(path.dirname(d)))])
+  .filter(([, b]) => b.modes[0].doc.$extensions?.['com.orrery']?.generated !== true).map(([name]) => name);
+if (unmarked.length) {
+  console.error(unmarked.map((n) => `brand:round: brand ${n} is not marked generated; add "generated": true under $extensions.com.orrery in tokens/brands/${n}/brand.tokens.json (npm run brand:new scaffolds it already set), or the anti-default gate skips it`).join('\n'));
+  process.exit(1);
+}
+
 const classes = readClasses();
 const axes = [];
 for (const d of dirs) {

@@ -159,7 +159,7 @@ public extension OrreryTokens {
             public static let bodySm = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
             public static let caption = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0)
             public static let stat = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02)
-            public static let label = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
+            public static let label = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0)
             public static let data = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         }
         public enum Motion {
@@ -271,7 +271,7 @@ public extension OrreryTokens {
             public static let bodySm = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
             public static let caption = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0)
             public static let stat = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02)
-            public static let label = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
+            public static let label = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0)
             public static let data = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         }
         public enum Motion {
@@ -316,6 +316,7 @@ public extension OrreryTokens.Orrery {
         public static let step64 = OrreryTypeStep(size: 64, lineHeight: 1.05)
         public static let step80 = OrreryTypeStep(size: 80, lineHeight: 1.02)
         public static let step96 = OrreryTypeStep(size: 96, lineHeight: 1.02)
+        public static let stepDisplay = OrreryTypeStep(size: 80, lineHeight: 1.02)
     }
     enum Grid {
         public static let columns: Int = 12
@@ -376,6 +377,7 @@ public extension OrreryTokens.NorthwindKiln {
         public static let step64 = OrreryTypeStep(size: 64, lineHeight: 1.05)
         public static let step80 = OrreryTypeStep(size: 80, lineHeight: 1.02)
         public static let step96 = OrreryTypeStep(size: 96, lineHeight: 1.02)
+        public static let stepDisplay = OrreryTypeStep(size: 80, lineHeight: 1.02)
     }
     enum Grid {
         public static let columns: Int = 12

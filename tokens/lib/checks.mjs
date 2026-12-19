@@ -10,6 +10,9 @@ const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const ext = (doc) => doc?.$extensions?.['com.orrery'] ?? {};
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const at = (doc, id) => id.split('.').reduce((n, k) => n?.[k], doc);
+// What `npm run brand:new` writes where the builder must choose a value. The build fails on any that is left (see source() below).
+export const PLACEHOLDER_COLOR = { colorSpace: 'srgb', components: [1, 0, 1], hex: '#ff00ff' };
+export const PLACEHOLDER_FONT = 'REPLACE-';
 const tokenFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.tokens.json')).sort().map((f) => path.join(dir, f)) : []);
 
 /** Dotted paths of every leaf node (a node with no child groups) in a DTCG document. */
@@ -212,6 +215,11 @@ export function checker(root = TOKENS) {
         const o = readOptOuts(m.doc, b.name, { schema, pairs, required, defaults });
         o.bad.forEach((line) => bad.add(line));
         optOuts.set(`${b.name}/${m.id}`, o.list);
+        for (const p of leafPaths(m.doc)) {
+          const v = at(m.doc, p)?.$value;
+          if (v?.hex?.toLowerCase() === PLACEHOLDER_COLOR.hex) bad.add(`placeholder: brand ${b.name}, mode ${m.id}: ${p} is still the scaffold placeholder ${PLACEHOLDER_COLOR.hex}; replace it with the value from the seed card (tokens/brands/${b.name}/seed.md)`);
+          else if (Array.isArray(v) && typeof v[0] === 'string' && v[0].startsWith(PLACEHOLDER_FONT)) bad.add(`placeholder: brand ${b.name}: ${p} is still the scaffold placeholder "${v[0]}"; replace it with the family from the seed card (tokens/brands/${b.name}/seed.md)`);
+        }
         const dropped = o.list.filter((x) => x.check === undefined).map((x) => x.role);
         for (const role of required) {
           if (dropped.includes(role)) {

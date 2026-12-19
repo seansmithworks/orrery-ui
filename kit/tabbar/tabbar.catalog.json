@@ -1,0 +1,82 @@
+{
+  "example": "TabBar.example.tsx",
+  "components": {
+    "TabBar": {
+      "description": "A phone app's bottom navigation: links with icon and label, aria-current on the open page, padded clear of the safe area.",
+      "parts": {
+        "Root": {
+          "description": "The nav landmark and its list; it sticks to the bottom of the page and pads itself clear of the home indicator.",
+          "passthrough": "react#ComponentProps<\"nav\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "description": "Names the landmark (Main), as a page can hold more than one nav. Or use aria-labelledby."
+              },
+              "aria-labelledby": {
+                "type": "string",
+                "description": "The id of a visible heading that names the landmark, in place of aria-label."
+              }
+            },
+            "required": [],
+            "anyOf": [
+              { "required": ["aria-label"] },
+              { "required": ["aria-labelledby"] }
+            ]
+          }
+        },
+        "Item": {
+          "description": "One destination: a link with an icon over its label; the current one takes the selected fill behind its icon.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"a\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "description": "The page the link opens."
+              },
+              "current": {
+                "type": "boolean",
+                "default": false,
+                "description": "This link's page is the one showing: sets aria-current=\"page\" and the selected look. Mark exactly one."
+              },
+              "icon": {
+                "x-type": "node",
+                "description": "A glyph of about 20px drawn in currentColor. It is decoration: the label names the link."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "The label under the icon: one short word, such as Home or Activity. It never wraps."
+              }
+            },
+            "required": ["href", "icon", "children"]
+          }
+        }
+      },
+      "requiredParts": ["Root", "Item"],
+      "useWhen": [
+        "A phone layout's three to five top-level pages, such as Home, Activity, Settings.",
+        "Navigation that stays on screen at the bottom of every top-level page."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The items switch panels inside one page, not pages.",
+          "instead": "Tabs"
+        },
+        {
+          "text": "A desktop layout, or more than five destinations.",
+          "instead": "nav"
+        }
+      ],
+      "a11y": [
+        "Name the bar with aria-label (Main) or aria-labelledby.",
+        "Mark exactly one Item current, the page that is showing.",
+        "Give every Item a visible one-word label; never an icon alone."
+      ]
+    }
+  }
+}

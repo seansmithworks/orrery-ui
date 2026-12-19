@@ -1,0 +1,79 @@
+{
+  "judge": "gpt",
+  "task": "chrome-r3",
+  "kind": "match",
+  "variant": "chrome",
+  "run": 3,
+  "seed": "w0:3",
+  "ms": 8673,
+  "costUsd": 0,
+  "ok": true,
+  "labels": {
+    "P1": "chat-with",
+    "P2": "invest-with",
+    "P3": "health-with",
+    "P4": "health-without",
+    "P5": "code-with",
+    "P6": "anchor-linear",
+    "P7": "anchor-vercel",
+    "P8": "code-without",
+    "P9": "anchor-stripe",
+    "P10": "chat-without",
+    "P11": "anchor-notion",
+    "P12": "invest-without",
+    "S1": "invest-with",
+    "S2": "code-without",
+    "S3": "anchor-stripe",
+    "S4": "code-with",
+    "S5": "anchor-notion",
+    "S6": "chat-without",
+    "S7": "anchor-linear",
+    "S8": "health-with",
+    "S9": "anchor-vercel",
+    "S10": "health-without",
+    "S11": "invest-without",
+    "S12": "chat-with"
+  },
+  "truth": {
+    "P1": "S12",
+    "P2": "S1",
+    "P3": "S8",
+    "P4": "S10",
+    "P5": "S4",
+    "P6": "S7",
+    "P7": "S9",
+    "P8": "S2",
+    "P9": "S3",
+    "P10": "S6",
+    "P11": "S5",
+    "P12": "S11"
+  },
+  "answer": {
+    "pairs": {
+      "P1": "S12",
+      "P2": "S1",
+      "P3": "S8",
+      "P4": "S10",
+      "P5": "S4",
+      "P6": "S7",
+      "P7": "S9",
+      "P8": "S2",
+      "P9": "S3",
+      "P10": "S6",
+      "P11": "S5",
+      "P12": "S11"
+    },
+    "note": "Matched typography, colour palettes, navigation patterns, spacing, corner radii and control styling."
+  },
+  "attempts": [
+    {
+      "text": "{\"pairs\":{\"P1\":\"S12\",\"P2\":\"S1\",\"P3\":\"S8\",\"P4\":\"S10\",\"P5\":\"S4\",\"P6\":\"S7\",\"P7\":\"S9\",\"P8\":\"S2\",\"P9\":\"S3\",\"P10\":\"S6\",\"P11\":\"S5\",\"P12\":\"S11\"},\"note\":\"Matched typography, colour palettes, navigation patterns, spacing, corner radii and control styling.\"}",
+      "costUsd": 0,
+      "tokens": {
+        "total": 50082
+      },
+      "model": "gpt-6.3-astra"
+    }
+  ],
+  "prompt": "You will see 12 product screens (P1 to P12) and 12 Settings screens (S1 to S12) from 12 different software products.\nEach product has exactly one product image and one Settings image. The Settings images of some products carry the same text, so match on visual design language: typography, colour, spacing, shape, density, component styling.\nProduct names and logos have been blanked out. Do not guess names; judge only what you see.\nPair every product image with the Settings image from the same product. Use each S label exactly once.\nReply with only this JSON and nothing else: {\"pairs\": {\"P1\": \"S?\", ...all 12 product labels...}, \"note\": \"<one line on what you matched by>\"}"
+}

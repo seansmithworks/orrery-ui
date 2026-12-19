@@ -322,9 +322,11 @@ function controlMinSize(file, text) {
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 const isCssWide = (v) => CSS_WIDE.has(v.trim().toLowerCase());
 // Font token names (font-sans, font-mono), read from the committed token output so this rule never keeps its own copy.
-// The font tokens (--font-* in orrery.css) and the kit's font hooks (--kit-font-* in orrery.system.css, which alias a font token).
+// The font tokens (--font-* in orrery.css, and --font-display in orrery.system.css) and the kit's font hooks (--kit-font-* in
+// orrery.system.css, which alias a font token).
 const fontTokens = () => new Set([
   ...[...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.css'), 'utf8').matchAll(/^\s*--(font-[\w-]+):/gm)].map((m) => m[1]),
+  ...[...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.system.css'), 'utf8').matchAll(/^\s*--(font-[\w-]+):/gm)].map((m) => m[1]),
   ...[...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.system.css'), 'utf8').matchAll(/^\s*--(kit-font-[\w-]+):/gm)].map((m) => m[1]),
 ]);
 // The type steps the roles use (title 44, lead 25, ... data 12-5), read from each role's fontSize in the token source.
@@ -339,6 +341,12 @@ function roleSteps() {
     }
   }
   return steps;
+}
+// The hero steps: a type.size token in the system scales marked $extensions.com.orrery.hero (display). One per page; the source
+// check reads one file at a time, so it allows one rule per file.
+function heroSteps() {
+  const doc = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/scales.tokens.json'), 'utf8'));
+  return new Set(Object.entries(doc.type?.size ?? {}).filter(([k, t]) => !k.startsWith('$') && t?.$extensions?.['com.orrery']?.hero).map(([k]) => k));
 }
 const SIZE_VAR = /^var\(\s*--type-size-([\w-]+)\s*\)$/;
 const LINE_VAR = /^var\(\s*--type-line-height-([\w-]+)\s*\)$/;
@@ -358,14 +366,19 @@ function fontFamilyToken(file, text) {
 }
 
 function typeRoleSize(file, text) {
-  const steps = roleSteps(), out = [];
-  const list = [...steps].sort((a, b) => parseFloat(a.replace('-', '.')) - parseFloat(b.replace('-', '.'))).join(', ');
-  for (const d of cssDecls(text)) {
+  const steps = roleSteps(), heroes = heroSteps(), out = [];
+  const list = [...steps].sort((a, b) => parseFloat(a.replace('-', '.')) - parseFloat(b.replace('-', '.'))).concat([...heroes].map((h) => `${h} (one hero per page)`)).join(', ');
+  // The hero step is one use per page: the first rule's selector that sets it; the same selector again (a media query) is the same use.
+  let hero = null;
+  for (const rule of parseCss(text)) for (const d of rule.decls) {
     const v = d.value.trim();
     if (d.prop !== 'font-size' || isCssWide(v)) continue;
     const m = SIZE_VAR.exec(v);
     if (!m) out.push({ line: d.line, message: `font-size: ${v}: pick a type role's size, var(--type-size-<step>) for a step a role uses (${list})` });
-    else if (!steps.has(m[1])) out.push({ line: d.line, message: `font-size: ${v}: no type role uses step ${m[1]}; components use only the role steps (${list})` });
+    else if (heroes.has(m[1])) {
+      hero ??= rule.selector;
+      if (rule.selector !== hero) out.push({ line: d.line, message: `font-size: ${v} in ${rule.selector}: the hero step is one use per page, and ${hero} already takes it` });
+    } else if (!steps.has(m[1])) out.push({ line: d.line, message: `font-size: ${v}: no type role uses step ${m[1]}; components use only the role steps (${list})` });
   }
   return out;
 }
@@ -520,7 +533,7 @@ function monoOutsideCode(file, text) {
 // (a) carries a class whose last hyphen- or underscore-separated segment is eyebrow, kicker, overline, label, caption or pretitle, or is a
 // component whose name ends in one of those, or (b) is uppercased by its style attribute or by a class rule (in the file's <style> blocks,
 // or in a CSS file a JSX or TSX file imports by relative path) that also sets a small size (a type step of 13 or under, 13px or under,
-// under 0.9em or 0.9rem) or tracks the letters. Read in HTML and in JSX and TSX (string className values, and the string parts of
+// under 0.9em or 0.9rem) or tracks the letters (a positive em or px letter-spacing, or var(--tracking-wide)). Read in HTML and in JSX and TSX (string className values, and the string parts of
 // templates and calls).
 const EYEBROW_WORDS = new Set(['eyebrow', 'kicker', 'overline', 'label', 'caption', 'pretitle']);
 const HEAD_CLASSES = new Set(['title', 'heading', 'stat', 'display']);
@@ -537,7 +550,7 @@ const isSmall = (v) => {
 const capsOf = (decls) => {
   const upper = decls.some((d) => d.prop === 'text-transform' && /uppercase/i.test(d.value));
   const small = decls.some((d) => d.prop === 'font-size' && isSmall(d.value));
-  const tracked = decls.some((d) => d.prop === 'letter-spacing' && /^\s*0?\.\d+em|^\s*[1-9]\d*(\.\d+)?px/.test(d.value) && !/^\s*-/.test(d.value));
+  const tracked = decls.some((d) => d.prop === 'letter-spacing' && (/var\(\s*--tracking-wide\s*\)/.test(d.value) || (/^\s*0?\.\d+em|^\s*[1-9]\d*(\.\d+)?px/.test(d.value) && !/^\s*-/.test(d.value))));
   return upper && (small || tracked);
 };
 /** Classes uppercased and set small or tracked by a rule whose subject is that one class. */

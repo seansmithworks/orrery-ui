@@ -331,7 +331,15 @@ export function checkTests({ tmp, run }) {
     },
 
     'round: the CLI prints each brand\'s axes and passes on the real brand folders; fewer than two folders is a usage error'() {
-      const dirs = checker().brands.map((b) => path.join(TOKENS, 'brands', b));
+      // brand:round only takes generated brands, so the real brands are copied and marked first.
+      const src = path.join(tmp, `round-real-${++n}`);
+      for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+      const dirs = checker().brands.map((b) => path.join(src, 'brands', b));
+      for (const d of dirs) {
+        const f = path.join(d, 'brand.tokens.json'), doc = readJson(f);
+        brandExt(doc).generated = true;
+        fs.writeFileSync(f, JSON.stringify(doc, null, 2));
+      }
       const r = run('round.mjs', ...dirs);
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.stdout, /^\| orrery \| system-ui \| system \| light-neutral \(light\) \| achromatic \|$/m);
@@ -418,6 +426,52 @@ export function checkTests({ tmp, run }) {
       assert.match(r.stdout, /^\| a \| 0\.947 0\.014 84\.6 \| light-warm \| inside \|$/m);
       assert.match(r.stdout, /^\| b \| 1\.000 0\.000 \d+\.\d \| light-neutral \| outside \|$/m);
       assert.equal(fs.readFileSync(path.join(TOKENS, 'checks/defaults.json'), 'utf8'), before);
+    },
+
+    'brand:new: scaffolds a generated brand with its seed card; the build fails naming every placeholder; replacing them builds clean'() {
+      const src = path.join(tmp, `new-brand-${++n}`);
+      for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+      const made = run('new-brand.mjs', 'acme', '--seed', '3', '--product', 'a shipping tracker', '--into', src);
+      assert.equal(made.status, 0, made.stderr);
+      const dir = path.join(src, 'brands/acme');
+      for (const f of ['brand.tokens.json', 'elevation.tokens.json', 'modes/light.tokens.json', 'seed.md']) assert.ok(fs.existsSync(path.join(dir, f)), f);
+      assert.equal(brandExt(readJson(path.join(dir, 'brand.tokens.json'))).generated, true);
+      assert.equal(fs.readFileSync(path.join(dir, 'seed.md'), 'utf8'), card(3, 'a shipping tracker') + '\n');
+      assert.equal(run('new-brand.mjs', 'acme', '--seed', '3', '--product', 'x', '--into', src).status, 1, 'an existing brand is not overwritten');
+      assert.equal(run('new-brand.mjs', 'Bad Name', '--seed', '3', '--product', 'x', '--into', src).status, 1);
+      assert.equal(run('new-brand.mjs', 'other', '--product', 'x', '--into', src).status, 2);
+      const out = path.join(tmp, `new-brand-out-${n}`);
+      const bad = run('build.mjs', '--source', src, '--out', out);
+      assert.equal(bad.status, 1, bad.stderr);
+      assert.match(bad.stderr, /^placeholder: brand acme, mode light: color\.accent is still the scaffold placeholder #ff00ff; replace it /m);
+      assert.match(bad.stderr, /^placeholder: brand acme: font\.sans is still the scaffold placeholder "REPLACE-sans"; /m);
+      assert.match(bad.stderr, /^placeholder: brand acme: font\.mono is still the scaffold placeholder "REPLACE-mono"; /m);
+      assert.equal(fs.existsSync(out), false);
+      // Replace every placeholder: ledger's light colors and two families outside tokens/checks/defaults.json. Only then does it build, with the anti-default gate on.
+      const filled = readJson(path.join(TOKENS, 'brands/ledger/modes/light.tokens.json'));
+      const mode = readJson(path.join(dir, 'modes/light.tokens.json'));
+      mode.color = filled.color;
+      fs.writeFileSync(path.join(dir, 'modes/light.tokens.json'), JSON.stringify(mode, null, 2));
+      const brand = readJson(path.join(dir, 'brand.tokens.json'));
+      brand.font.sans = { $value: ['Sora', 'sans-serif'] };
+      brand.font.mono = { $value: ['Commit Mono', 'monospace'] };
+      fs.writeFileSync(path.join(dir, 'brand.tokens.json'), JSON.stringify(brand, null, 2));
+      const ok = run('build.mjs', '--source', src, '--out', out);
+      assert.equal(ok.status, 0, ok.stderr);
+      assert.ok(fs.existsSync(path.join(out, 'css/acme.css')));
+    },
+
+    'brand:round: rejects a listed brand without the generated marker, saying how to add it, and names only that brand'() {
+      const src = path.join(tmp, `round-marker-${++n}`);
+      fs.cpSync(path.join(TOKENS, 'base'), path.join(src, 'base'), { recursive: true });
+      for (const b of ['ledger', 'console']) fs.cpSync(path.join(TOKENS, 'brands', b), path.join(src, 'brands', b), { recursive: true });
+      const f = path.join(src, 'brands/console/brand.tokens.json'), doc = readJson(f);
+      brandExt(doc).generated = true;
+      fs.writeFileSync(f, JSON.stringify(doc, null, 2));
+      const r = run('round.mjs', path.join(src, 'brands/ledger'), path.join(src, 'brands/console'));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^brand:round: brand ledger is not marked generated; add "generated": true under \$extensions\.com\.orrery in tokens\/brands\/ledger\/brand\.tokens\.json /m);
+      assert.doesNotMatch(r.stderr, /brand console/);
     },
 
     'checks: the real source passes every check with no failure line'() {
