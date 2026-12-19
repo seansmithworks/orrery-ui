@@ -96,6 +96,42 @@
     },
     "card-padding": {
       "$value": "{spacing.space-24}"
+    },
+    "figure-weight": {
+      "$value": 400
+    },
+    "figure-fraction-mix": {
+      "$value": 0
+    },
+    "row-rule": {
+      "$value": "{border.line-width}"
+    },
+    "row-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "chart-stroke": {
+      "$value": "{border.line-width}"
+    },
+    "chart-curve": {
+      "$value": 1
+    },
+    "chart-area-opacity": {
+      "$value": 1
+    },
+    "chart-grid": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "chart-grid-dash": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
     }
   }
 }

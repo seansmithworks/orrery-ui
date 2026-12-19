@@ -1,0 +1,136 @@
+{
+  "example": "DataList.example.tsx",
+  "components": {
+    "DataList": {
+      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "parts": {
+        "Root": {
+          "description": "The dl, which holds DataList.Item rows only.",
+          "passthrough": "react#ComponentPropsWithRef<\"dl\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Item": {
+          "description": "One pair: the label as dt at the start, the value as dd at the end; they stack when the row is narrow.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "x-type": "node",
+                "description": "What the value is, in sentence case: Plan, Seats, Renews."
+              },
+              "value": {
+                "x-type": "node",
+                "description": "The value: text, a number, a time element or a static Chip."
+              }
+            },
+            "required": ["label", "value"]
+          }
+        }
+      },
+      "requiredParts": ["Root", "Item"],
+      "useWhen": [
+        "Facts about one thing: plan details, an order summary, a server's settings.",
+        "Several small numbers that would otherwise become a row of stat tiles."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Many records with the same columns, compared down the page.",
+          "instead": "Table"
+        },
+        {
+          "text": "Items with a name, a secondary line and a value, or rows that open something.",
+          "instead": "RowList"
+        }
+      ],
+      "a11y": [
+        "Name the list with a heading before it.",
+        "Keep each label short and unique within the list: it is the only name the value has."
+      ]
+    },
+    "RowList": {
+      "description": "Rich rows: a leading mark, a title and a secondary line, and a trailing value and meta; a row can be one link or button.",
+      "parts": {
+        "Root": {
+          "description": "The ul, which holds RowList.Row items only.",
+          "passthrough": "react#ComponentPropsWithRef<\"ul\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "One li: given href the whole row is a link, given onClick a button, otherwise static text.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"li\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "x-type": "node",
+                "description": "The row's name: a person, a file, a payee. It wraps rather than truncates."
+              },
+              "secondary": {
+                "x-type": "node",
+                "description": "A muted line under the title: an email, an invoice number, a path."
+              },
+              "leading": {
+                "x-type": "node",
+                "description": "An avatar or icon before the text. Mark a decorative icon aria-hidden."
+              },
+              "trailing": {
+                "x-type": "node",
+                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip."
+              },
+              "meta": {
+                "x-type": "node",
+                "description": "A muted line under the trailing value, such as a time."
+              },
+              "href": {
+                "type": "string",
+                "description": "Makes the whole row one link to this URL."
+              },
+              "onClick": {
+                "x-type": "function",
+                "description": "Makes the whole row one button, called on press. Ignored when href is set."
+              },
+              "current": {
+                "type": "boolean",
+                "description": "Marks the row as the open one with aria-current and the selected fill."
+              }
+            },
+            "required": ["title"]
+          }
+        }
+      },
+      "requiredParts": ["Root", "Row"],
+      "useWhen": [
+        "A feed of records with a name and a value: recent payments, members, deploys.",
+        "A list where each row opens its item: give every row href, or every row onClick."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Records compared column by column, or sorted by a column.",
+          "instead": "Table"
+        },
+        {
+          "text": "Plain label and value facts about one thing.",
+          "instead": "DataList"
+        }
+      ],
+      "a11y": [
+        "Name the list with aria-label or aria-labelledby pointing at its heading.",
+        "Do not put a Button or link inside a row that has href or onClick; the row is already the control.",
+        "Give an interactive row a title that names where it goes; the whole row's text is its name."
+      ]
+    }
+  }
+}

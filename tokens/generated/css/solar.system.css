@@ -64,6 +64,16 @@
   --kit-weight-label: 500;
   --kit-card-padding: var(--space-24);
   --kit-radius-chip: var(--radius-round);
+  --kit-figure-weight: 600;
+  --kit-figure-fraction-mix: 0;
+  --kit-row-rule: var(--line-width);
+  --kit-row-pad: var(--space-12);
+  --kit-table-cell-pad: var(--space-12);
+  --kit-chart-stroke: 1.5px;
+  --kit-chart-curve: 2;
+  --kit-chart-area-opacity: 0.08;
+  --kit-chart-grid: var(--line-width);
+  --kit-chart-grid-dash: 0;
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

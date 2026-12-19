@@ -1,0 +1,185 @@
+{
+  "example": "Chart.example.tsx",
+  "components": {
+    "LineChart": {
+      "description": "One series as a line in hand-drawn SVG, full width; the brand sets stroke, curve, area fill and gridlines. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The data array, in x order. Any item shape; x and y read it."
+          },
+          "y": {
+            "x-type": "function",
+            "description": "Reads a datum's value: (d) => d.visitors."
+          },
+          "x": {
+            "x-type": "function",
+            "description": "Reads a datum's x, a number, Date or string. Without it data is evenly spaced in order."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name: one sentence stating what the chart shows and its key numbers."
+          },
+          "area": {
+            "type": "boolean",
+            "description": "Fills under the line at the brand's area opacity; a brand at 0 draws none."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one datum to mark with a dot, such as the latest day."
+          },
+          "xLabels": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn under the chart, such as [\"Dec 1\", \"Dec 12\"]."
+          },
+          "yLabels": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn at the end of the chart. Pair it with yDomain so the labels are true."
+          },
+          "yDomain": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+          },
+          "table": {
+            "x-type": "object",
+            "description": "{ x, y } column headers; adds the data as a visually hidden table for screen readers."
+          },
+          "formatX": {
+            "x-type": "function",
+            "description": "Formats an x value in the hidden table. Dates default to Dec 1."
+          },
+          "formatY": {
+            "x-type": "function",
+            "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          }
+        },
+        "required": ["data", "y", "summary"]
+      },
+      "useWhen": [
+        "A value over time where the shape matters: visitors per day, balance per month.",
+        "The trend behind a Figure, placed under it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A few separate amounts compared with each other.",
+          "instead": "BarChart"
+        },
+        {
+          "text": "A trend the size of a word, inside text or a row.",
+          "instead": "Sparkline"
+        }
+      ],
+      "a11y": [
+        "Write summary as the finding with its numbers, not the chart type: Visitors rose from 1,204 to 1,688.",
+        "Pass table when the exact values matter, so a screen reader can read every point.",
+        "The range labels sit inside the picture and are not read; put their numbers in summary."
+      ]
+    },
+    "BarChart": {
+      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The data array, one bar per item, in order."
+          },
+          "y": {
+            "x-type": "function",
+            "description": "Reads a bar's value: (d) => d.count. Negative values hang below zero."
+          },
+          "x": {
+            "x-type": "function",
+            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name: one sentence with the key numbers."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one bar to draw in the selected color, such as this week."
+          },
+          "xLabels": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn under the bars."
+          },
+          "yLabels": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+          },
+          "yDomain": {
+            "x-type": "object",
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent and zero."
+          },
+          "table": {
+            "x-type": "object",
+            "description": "{ x, y } column headers; adds the data as a visually hidden table."
+          },
+          "formatX": {
+            "x-type": "function",
+            "description": "Formats an x value in the hidden table."
+          },
+          "formatY": {
+            "x-type": "function",
+            "description": "Formats a value in the hidden table."
+          }
+        },
+        "required": ["data", "y", "summary"]
+      },
+      "useWhen": [
+        "A handful of amounts compared side by side: signups per week, spend per category.",
+        "One period to call out against the rest, with highlight."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Many points where the shape over time matters more than each value.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
+        "Pass table when each bar's exact value matters."
+      ]
+    },
+    "Sparkline": {
+      "description": "A word-sized trend line that sits in text, a list row or a table cell; the brand sets its stroke and curve. role img.",
+      "passthrough": "react#ComponentPropsWithRef<\"span\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "x-type": "object",
+            "description": "The values, in order, as an array of numbers."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The accessible name, a few words with the key number: Up from 2.9% six weeks ago."
+          },
+          "highlight": {
+            "type": "number",
+            "description": "The index of one value to mark with a dot, usually the last."
+          }
+        },
+        "required": ["data", "summary"]
+      },
+      "useWhen": [
+        "A trend beside a number in a sentence, a RowList trailing slot or a Table cell.",
+        "Many small trends compared down a list, each the same size."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A chart the person reads values from, with ranges.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write summary as the direction and the number; the line has no labels to read."
+      ]
+    }
+  }
+}

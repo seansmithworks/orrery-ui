@@ -1,0 +1,74 @@
+{
+  "example": "Figure.example.tsx",
+  "components": {
+    "Figure": {
+      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign, arrow and color.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "anyOf": [{ "type": "number" }, { "type": "string" }],
+            "description": "The number. A number is formatted with format, en-US; a string such as 99.9% is drawn as given."
+          },
+          "format": {
+            "x-type": "object",
+            "description": "Intl.NumberFormat options for a number value: { style: \"currency\", currency: \"USD\" }, { notation: \"compact\" }."
+          },
+          "unit": {
+            "x-type": "node",
+            "description": "A unit after the number, smaller and muted: ms, kg, seats. A currency symbol goes in format instead."
+          },
+          "label": {
+            "x-type": "node",
+            "description": "What the number counts, drawn under it in sentence case: Available balance."
+          },
+          "size": {
+            "type": "string",
+            "enum": ["s", "m", "l", "display"],
+            "default": "m",
+            "description": "The type step: s heading, m stat, l title, display the brand's hero step, once per page."
+          },
+          "change": {
+            "type": "number",
+            "description": "The change, a fraction by default (0.042 reads +4.2%). Always drawn with its sign and an arrow."
+          },
+          "changeFormat": {
+            "x-type": "object",
+            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal. The sign is always shown."
+          },
+          "changeTone": {
+            "type": "string",
+            "enum": ["positive", "negative", "caution", "neutral"],
+            "description": "The status role of the change. By default up is positive and down negative; set it when a rise is bad."
+          },
+          "changeLabel": {
+            "x-type": "node",
+            "description": "Words after the change that say what it is measured against: vs last month."
+          }
+        },
+        "required": ["value"]
+      },
+      "useWhen": [
+        "The one number a screen exists to show: a balance, a score, a count of open incidents.",
+        "A key number with its trend, where the sign and arrow say which way it moved.",
+        "A balance whose cents the brand fades: the split comes from the brand, never from a prop."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A row of four or more small numbers with labels, a stat-tile row.",
+          "instead": "DataList"
+        },
+        {
+          "text": "A number inside running text or a table cell.",
+          "instead": "data"
+        }
+      ],
+      "a11y": [
+        "Give label words that name the number; never place a small label above it, which reads as an eyebrow.",
+        "Set changeTone when a rise is bad (cost, latency), so the color matches the meaning the sign carries.",
+        "Use size display at most once per page."
+      ]
+    }
+  }
+}
