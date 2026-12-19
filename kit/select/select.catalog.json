@@ -211,7 +211,8 @@
       "a11y": [
         "Put it inside Field.Root with a Field.Label; the placeholder is not a label.",
         "Pass items on Root so the trigger reads the label, not the raw value.",
-        "When nothing valid is chosen, set invalid on Field.Root and say what to fix in Field.Error."
+        "When nothing valid is chosen, set invalid on Field.Root and say what to fix in Field.Error.",
+        "Keep a size s trigger at least --space-12 from any neighbor, stacked or in a row, so 44px hit areas never overlap."
       ]
     }
   }

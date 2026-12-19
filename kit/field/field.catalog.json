@@ -140,7 +140,8 @@
       ],
       "a11y": [
         "Place it inside Field.Root with a Field.Label; on its own it has no name unless you give it aria-label.",
-        "Set autoComplete on fields that ask for the person's own data, such as email or name."
+        "Set autoComplete on fields that ask for the person's own data, such as email or name.",
+        "Keep size s inputs at least --space-12 from any neighbor, stacked or in a row, so 44px hit areas never overlap."
       ]
     }
   }

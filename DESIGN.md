@@ -14,7 +14,7 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 **Space and grid**
 - Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rule: `space-scale-only`.
 - Pages use `--grid-columns` columns, a gutter from `--grid-gutter-tight`, `-standard` or `-roomy`, margins from `--grid-margin-mobile` to `--grid-margin-wide`, capped at `--grid-max-width`. (prose) Rule: `grid-system`.
-- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept; an input, which takes no pseudo-element, carries it in transparent block borders. Rule: `hit-target-rendered`.
+- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rule: `hit-target-rendered`.
 
 **Type**
 - Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat (sans); label, data (mono). One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.

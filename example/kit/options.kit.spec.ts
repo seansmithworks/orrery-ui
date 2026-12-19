@@ -7,7 +7,7 @@ import { TAGS } from "./kit-test";
  * riot, light). Each option sits beside its default in [data-option="<name>"], cells [data-cell="default"|"new"].
  *
  *  - size s (Input, Select.Trigger, Button): draws --space-32, answers presses over --hit-target-min each way.
- *  - Textarea bare: no border, fill or padding; keeps the focus ring.
+ *  - Textarea bare: no border, fill or padding; keeps the focus ring, at 3:1 on the field and the page.
  *  - Chip shape: --kit-radius-chip, default --radius-round; a scope that sets it changes only the chip.
  *  - TabBar: nav landmark, links, one aria-current="page", selected roles, safe-area padding, hit areas, Tab order.
  *  - Hero, tracking and display face: the tokens resolve in each brand.
@@ -31,6 +31,19 @@ const option = (page: Page, id: string, name: string, cell: string) =>
   page.locator(
     `[data-panel="${id}"] [data-option="${name}"] [data-cell="${cell}"]`,
   );
+
+/** WCAG 2.2 contrast ratio of two computed rgb() colors. */
+function contrast(a: string, b: string) {
+  const lum = (c: string) => {
+    const [r, g, bl] = c.match(/[\d.]+/g)!.slice(0, 3).map((x) => {
+      const v = Number(x) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /** A custom property of the panel, resolved to px through a probe. */
 const tokenPx = (page: Page, id: string, prop: string) =>
@@ -184,7 +197,7 @@ for (const id of PANELS) {
       );
     });
 
-    test("Textarea bare: no border, fill or padding, and the keyboard focus ring stays", async ({
+    test("Textarea bare: no border, fill or padding, and the keyboard focus ring stays, at 3:1 on the field and the page", async ({
       page,
     }) => {
       const framed = option(page, id, "bare", "default").locator(
@@ -218,6 +231,9 @@ for (const id of PANELS) {
       }));
       expect(ring.style).toBe("solid");
       expect(ring.color).toBe(await roleColor(page, id, "accent"));
+      // With no border or fill of its own, the ring reads against what a composer puts behind it: the field fill or the page.
+      for (const ground of ["field", "page"])
+        expect(contrast(ring.color, await roleColor(page, id, ground))).toBeGreaterThanOrEqual(3);
     });
 
     test("Chip shape: --kit-radius-chip defaults to --radius-round, and a scope that sets it changes the chip only", async ({
