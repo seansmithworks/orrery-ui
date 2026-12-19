@@ -237,6 +237,23 @@ export function checkTests({ tmp, run }) {
       assert.match(bad.r.stderr, /^anti-default: brand acme: \$extensions\.com\.orrery\.generated must be true or false$/m);
     },
 
+    '[anti-default-tokens] defaults: anti-default: a generated brand that sets a type role in mono fails as mono for non-code content, naming the role; the sans default passes and a waiver with a reason builds clean'() {
+      const monoData = (d) => { d.type = { sans: { data: { $value: { fontFamily: '{font.mono}', fontSize: '{type.size.12-5}', fontWeight: 400, lineHeight: 1.5, letterSpacing: { value: 0, unit: 'px' } } } } }; };
+      const clean = seeded((edit, src) => addBrand(edit, src, 'acme', gen));
+      assert.doesNotMatch(clean.r.stderr, /mono-for-non-code/);
+      const { out, r } = seeded((edit, src) => { addBrand(edit, src, 'acme', gen); edit('brands/acme/brand.tokens.json', monoData); });
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^anti-default: brand acme: mono-for-non-code: type\.sans\.data is \{font\.mono\}, mono for non-code content \(a type role in font\.mono; mono is for code only\)\. /m);
+      assert.equal(fs.existsSync(out), false);
+      const waived = seeded((edit, src) => {
+        addBrand(edit, src, 'acme', (e) => { gen(e); e.optOut = [...(e.optOut ?? []), { check: 'anti-default', tell: 'mono-for-non-code', reason: 'a terminal product: its figures are command output' }]; });
+        edit('brands/acme/brand.tokens.json', monoData);
+      });
+      assert.doesNotMatch(waived.r.stderr, /mono-for-non-code/);
+      const literal = { name: 'x', modes: [{ id: 'light', tokens: { 'type.sans.label': { type: 'typography', value: { fontFamily: ['Space Mono', 'monospace'] }, original: { fontFamily: ['Space Mono', 'monospace'] } } } }] };
+      assert.deepEqual(defaultTells(literal, DEFAULTS).map((h) => `${h.tell.id} ${h.where} ${h.measured}`), ['mono-for-non-code type.sans.label "Space Mono"']);
+    },
+
     'anti-default: the warm-paper band edges: chroma from 0.005, hue 45 to 115, in OKLCH'() {
       const paper = (L, C, h) => ({ name: 'x', modes: [{ id: 'light', tokens: { 'color.page': { value: { colorSpace: 'oklch', components: [L, C, h] } } } }] });
       const hit = (L, C, h) => defaultTells(paper(L, C, h), DEFAULTS).some((x) => x.tell.id === 'warm-paper-ground');

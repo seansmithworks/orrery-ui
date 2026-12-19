@@ -97,9 +97,8 @@ body {
   font-weight: 600;
 }
 
-/* mono caps: data labels only (state and variant names) */
+/* small caps: data labels only (state and variant names), in the panel's sans */
 .spec-label {
-  font-family: var(--font-mono);
   font-size: var(--type-size-11);
   line-height: var(--type-line-height-11);
   font-weight: 500;
@@ -112,7 +111,6 @@ body {
 
 /* strong chip: needs attention */
 .spec-chip {
-  font-family: var(--font-mono);
   font-size: var(--type-size-11);
   line-height: var(--type-line-height-11);
   padding: var(--space-4) var(--space-8);

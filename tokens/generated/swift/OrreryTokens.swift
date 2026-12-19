@@ -73,7 +73,7 @@ public extension OrreryTokens {
             public static let lineDashed = Color(orreryLight: .init(0xa1a1a6), dark: .init(0x6e6e73))
             /// Primary text, headings, numerals, and the bold lede-in that leads a muted paragraph. Reads on `page`, `layer-1` and `layer-2` in both themes.
             public static let text = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
-            /// Secondary text: support prose, meta lines, mono labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
+            /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
             public static let textMuted = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))
             /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
             public static let accent = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
@@ -159,8 +159,8 @@ public extension OrreryTokens {
             public static let bodySm = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
             public static let caption = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0)
             public static let stat = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02)
-            public static let label = OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
-            public static let data = OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            public static let label = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
+            public static let data = OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         }
         public enum Motion {
             public static let open = OrrerySpring(mass: 1.75, stiffness: 375, damping: 42.5)
@@ -185,7 +185,7 @@ public extension OrreryTokens {
             public static let lineDashed = Color(orreryLight: .init(0xa1a1a6), dark: .init(0x6e6e73))
             /// Primary text, headings, numerals, and the bold lede-in that leads a muted paragraph. Reads on `page`, `layer-1` and `layer-2` in both themes.
             public static let text = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
-            /// Secondary text: support prose, meta lines, mono labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
+            /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
             public static let textMuted = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))
             /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
             public static let accent = Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0))
@@ -271,8 +271,8 @@ public extension OrreryTokens {
             public static let bodySm = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
             public static let caption = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0)
             public static let stat = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02)
-            public static let label = OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
-            public static let data = OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            public static let label = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08)
+            public static let data = OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         }
         public enum Motion {
             public static let open = OrrerySpring(mass: 1.75, stiffness: 375, damping: 42.5)

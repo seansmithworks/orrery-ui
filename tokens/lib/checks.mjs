@@ -153,6 +153,13 @@ export function defaultTells(b, defaults) {
       const c = colorOklch(v);
       if (!c) { hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, unread: v.colorSpace }); continue; }
       if (inBand(c, tell.oklch)) hits.push({ tell, where: `${tell.role}, mode ${tell.mode}`, measured: `oklch(${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(1)})` });
+    } else if (tell.kind === 'type-family') {
+      // A type role set in this family, by alias or by a stack whose generic is monospace, in the first mode (type does not vary by mode).
+      for (const [id, t] of Object.entries(b.modes[0]?.tokens ?? {})) {
+        if (t.type !== 'typography' || !id.startsWith('type.')) continue;
+        const alias = t.original?.fontFamily, stack = [].concat(t.value?.fontFamily ?? []);
+        if (alias === `{${tell.family}}` || stack.some((f) => /^(ui-)?monospace$/i.test(f))) hits.push({ tell, where: id, measured: typeof alias === 'string' && alias.startsWith('{') ? alias : `"${stack[0]}"` });
+      }
     }
   }
   return hits;
@@ -161,6 +168,7 @@ export function defaultTells(b, defaults) {
 /** What puts a font or a color inside a tell, in words. */
 export const tellRule = (tell) => tell.kind === 'ground'
   ? `L ${range(tell.oklch.l)}, C ${range(tell.oklch.c)}, h ${range(tell.oklch.h)}`
+  : tell.kind === 'type-family' ? `a type role in ${tell.family}; mono is for code only`
   : tell.families.join(', ');
 
 /** One checker per build. `root` holds base/ and brands/. */

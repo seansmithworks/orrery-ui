@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// node tokens/rules/check-source.mjs [--only <rule-id>[,<rule-id>...]] <file-or-dir>...   (npm run rules:check -- <paths>)
+// node tokens/rules/check-source.mjs [--brand <name>] [--only <rule-id>[,<rule-id>...]] <file-or-dir>...   (npm run rules:check -- <paths>)
 // Source-level rules for the kit and the package CSS. Prints `file:line rule-id message` per violation, exits 1 if any.
 // JS, TS, JSX and TSX are parsed with the repo's TypeScript (a devDependency; parse only, no program, no type checking), and the rules
 // walk the syntax tree. A file TypeScript cannot parse is a `parse-error` finding, never a silent pass. CSS and HTML are still text
@@ -31,9 +31,12 @@ const ALLOW = /orrery-allow:\s*([\w-]+)[ \t]*(.*?)\s*(?:\*\/)?\s*$/;
 // ---- CSS reader. Rules with their declarations; comments blanked (newlines kept) so line numbers hold.
 // A comment `/* orrery-control */` directly before a selector marks that rule as an interactive control;
 // `/* orrery-hit-area: pseudo */` beside it says a pseudo-element supplies the real hit area, so the rule's own box may be small.
-export function parseCss(text) {
+// `/* orrery-code */` directly before a selector marks that rule's elements as code-like (literal code, hashes, paths, commands).
+// `start` is the line the text begins on (an HTML <style> block passes its own).
+export function parseCss(text, start = 1) {
   const rules = [], stack = [];
-  let line = 1, buf = '', bufLine = 1, paren = 0, marker = { control: false, pseudo: false }, allows = [];
+  const fresh = () => ({ control: false, pseudo: false, code: false });
+  let line = start, buf = '', bufLine = start, paren = 0, marker = fresh(), allows = [];
   const orphans = [];
   const top = () => stack[stack.length - 1];
   const flush = () => {
@@ -49,6 +52,7 @@ export function parseCss(text) {
       const body = text.slice(i, end);
       if (!buf.trim() && /orrery-control/.test(body)) marker.control = true;
       if (!buf.trim() && /orrery-hit-area:\s*pseudo/.test(body)) marker.pseudo = true;
+      if (!buf.trim() && /orrery-code\b/.test(body)) marker.code = true;
       const al = !buf.trim() && !body.includes('\n') ? ALLOW.exec(body) : null;
       if (al) allows.push({ rule: al[1], reason: al[2].trim(), line });
       for (const c of body) { if (c === '\n') { line++; if (buf.trim()) buf += '\n'; } }
@@ -69,22 +73,22 @@ export function parseCss(text) {
     if (ch === '(') paren++;
     else if (ch === ')') paren = Math.max(0, paren - 1);
     if (paren === 0 && ch === '{') {
-      const rule = { selector: buf.trim(), line: bufLine, control: marker.control, hitAreaPseudo: marker.pseudo, decls: [] };
+      const rule = { selector: buf.trim(), line: bufLine, control: marker.control, hitAreaPseudo: marker.pseudo, code: marker.code, decls: [] };
       rules.push(rule);
       stack.push(rule);
       buf = '';
-      marker = { control: false, pseudo: false };
+      marker = fresh();
       orphans.push(...allows);
       allows = [];
     } else if (paren === 0 && ch === '}') {
       flush();
       stack.pop();
-      marker = { control: false, pseudo: false };
+      marker = fresh();
       orphans.push(...allows);
       allows = [];
     } else if (paren === 0 && ch === ';') {
       flush();
-      marker = { control: false, pseudo: false };
+      marker = fresh();
       orphans.push(...allows);
       allows = [];
     } else buf += ch;
@@ -434,6 +438,230 @@ function emDash(file, text, sf) {
   return out;
 }
 
+// ---- Accent (house). DESIGN.md, House style: the accent marks the focus ring and the primary button fill, nothing else.
+// var(--accent) appears only in outline or outline-color, or in a primary button rule: a selector holding [data-variant="primary"] (the
+// kit) or .os-button (the Artifact page's one button); the kit's selected
+// and highlight hooks read --selected and --on-selected, which a brand may set to its accent.
+const ACCENT_READ = /var\(\s*--accent\s*[,)]/;
+function accentUse(file, text) {
+  const out = [];
+  for (const rule of parseCss(text)) {
+    const primary = /\[data-variant="primary"\]|\.os-button(?![\w-])/.test(rule.selector);
+    for (const d of rule.decls) {
+      const v = d.value.trim();
+      if (ACCENT_READ.test(v) && d.prop !== 'outline' && d.prop !== 'outline-color' && !primary) out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state` });
+      if (/^--orr-(selected|highlight)-fill$/.test(d.prop) && v !== 'var(--selected)') out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: use var(--selected)` });
+      if (/^--orr-(selected-mark|highlight-text)$/.test(d.prop) && v !== 'var(--on-selected)') out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: use var(--on-selected)` });
+    }
+  }
+  return out;
+}
+
+// ---- CSS in HTML: each <style> block, parsed with its own starting line, and each element's style attribute.
+const styleBlocks = (text) => [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => {
+  const at = m.index + m[0].indexOf('>') + 1;
+  return { css: m[1], line: text.slice(0, at).split('\n').length };
+});
+const cssRulesOf = (file, text) => (HTML_EXT.includes(path.extname(file)) ? styleBlocks(text).flatMap((b) => parseCss(b.css, b.line)) : parseCss(text));
+
+// ---- Mono only for code (floor). The mono face is for literal code, hashes, file paths and commands. A font-family or font that reads
+// --font-mono or --kit-font-mono, or names monospace or ui-monospace, fails unless every selector of its rule targets code, pre, kbd or
+// samp, carries [data-code], or the rule is marked /* orrery-code */. Dates, counts, labels, metadata and headings use the data role:
+// the brand's sans with tabular numerals. HTML is read in its <style> blocks and style attributes.
+const MONO = /var\(\s*--(?:kit-)?font-mono\s*[,)]|(?:^|[\s,"'])(?:ui-)?monospace(?:$|[\s,;"'])/i;
+const CODE_ELEMENT = /(?:^|[\s>+~(,])(?:code|pre|kbd|samp)(?![\w-])|\[data-code\b/;
+/** The subject compound of each selector in a list: the part after the last combinator, pseudo-elements dropped. */
+function subjects(selector) {
+  const parts = [];
+  let depth = 0, cur = '';
+  for (const ch of selector) {
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
+  }
+  parts.push(cur);
+  return parts.map((sel) => {
+    let d = 0, last = 0;
+    const t = sel.trim();
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (ch === '(' || ch === '[') d++;
+      else if (ch === ')' || ch === ']') d--;
+      else if (d === 0 && /[\s>+~]/.test(ch)) last = i + 1;
+    }
+    return ` ${t.slice(last).replace(/::[\w-]+(\([^)]*\))?$/, '').trim()}`;
+  });
+}
+const monoMessage = (where) => `mono on ${where}: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */`;
+function monoOutsideCode(file, text) {
+  const out = [];
+  for (const rule of cssRulesOf(file, text)) {
+    if (rule.code || /^@/.test(rule.selector)) continue;
+    const codeOnly = subjects(rule.selector).every((s) => CODE_ELEMENT.test(s));
+    if (codeOnly) continue;
+    for (const d of rule.decls) if ((d.prop === 'font-family' || d.prop === 'font') && MONO.test(d.value)) out.push({ line: d.line, message: monoMessage(rule.selector) });
+  }
+  if (HTML_EXT.includes(path.extname(file))) {
+    const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+    for (const m of body.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)) {
+      const style = /\bstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[2]);
+      const css = style ? style[2] ?? style[3] : '';
+      if (!/font(-family)?\s*:[^;]*/i.test(css) || !MONO.test(/font(?:-family)?\s*:([^;]*)/i.exec(css)[1])) continue;
+      if (/^(code|pre|kbd|samp)$/i.test(m[1]) || /\bdata-code\b/.test(m[2])) continue;
+      out.push({ line: body.slice(0, m.index).split('\n').length, message: monoMessage(`a <${m[1].toLowerCase()}> style attribute`) });
+    }
+  }
+  return out;
+}
+
+// ---- Eyebrows (floor). A small label set directly above a heading or a hero number is slop: the heading or the lead says it.
+// Flagged: an element immediately followed, as the next element in the same parent with no text between, by an h1, h2 or h3, an element
+// with role="heading", a class title, heading, stat or display, or a component whose name ends in Title or Heading, when the first element
+// (a) carries a class whose last hyphen- or underscore-separated segment is eyebrow, kicker, overline, label, caption or pretitle, or is a
+// component whose name ends in one of those, or (b) is uppercased by its style attribute or by a class rule (in the file's <style> blocks,
+// or in a CSS file a JSX or TSX file imports by relative path) that also sets a small size (a type step of 13 or under, 13px or under,
+// under 0.9em or 0.9rem) or tracks the letters. Read in HTML and in JSX and TSX (string className values, and the string parts of
+// templates and calls).
+const EYEBROW_WORDS = new Set(['eyebrow', 'kicker', 'overline', 'label', 'caption', 'pretitle']);
+const HEAD_CLASSES = new Set(['title', 'heading', 'stat', 'display']);
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const lastSeg = (c) => c.split(/[-_]+/).filter(Boolean).pop()?.toLowerCase() ?? '';
+const SMALL_SIZE = /var\(\s*--type-size-(\d+(?:-\d+)?)\s*\)|(\d*\.?\d+)px|(\d*\.?\d+)r?em/;
+const isSmall = (v) => {
+  const m = SMALL_SIZE.exec(v);
+  if (!m) return false;
+  if (m[1]) return parseFloat(m[1].replace('-', '.')) <= 13;
+  if (m[2]) return parseFloat(m[2]) <= 13;
+  return parseFloat(m[3]) < 0.9;
+};
+const capsOf = (decls) => {
+  const upper = decls.some((d) => d.prop === 'text-transform' && /uppercase/i.test(d.value));
+  const small = decls.some((d) => d.prop === 'font-size' && isSmall(d.value));
+  const tracked = decls.some((d) => d.prop === 'letter-spacing' && /^\s*0?\.\d+em|^\s*[1-9]\d*(\.\d+)?px/.test(d.value) && !/^\s*-/.test(d.value));
+  return upper && (small || tracked);
+};
+/** Classes uppercased and set small or tracked by a rule whose subject is that one class. */
+function capsClasses(rules) {
+  const found = new Set();
+  for (const rule of rules) {
+    if (!capsOf(rule.decls)) continue;
+    for (const s of subjects(rule.selector)) for (const m of s.matchAll(/\.([\w-]+)/g)) found.add(m[1]);
+  }
+  return found;
+}
+const isHead = (el) => /^h[1-3]$/.test(el.tag) || el.role === 'heading' || el.classes.some((c) => HEAD_CLASSES.has(c)) || /(?:^|\.)\w*(Title|Heading)$/.test(el.tag);
+const eyebrowWhy = (el, caps) => {
+  const cls = el.classes.find((c) => EYEBROW_WORDS.has(lastSeg(c)));
+  if (cls) return `class ${cls}`;
+  const comp = /(Eyebrow|Kicker|Overline|Label|Caption|Pretitle)$/.exec(el.tag);
+  if (comp && /^[A-Z]/.test(el.tag)) return `<${el.tag}>`;
+  if (el.caps) return 'uppercase small or tracked type';
+  const c = el.classes.find((x) => caps.has(x));
+  return c ? `class ${c}, uppercase small or tracked type` : null;
+};
+const headName = (el) => (/^h[1-3]$/.test(el.tag) || /^[A-Z]/.test(el.tag) ? `<${el.tag}>` : `the ${el.classes.find((c) => HEAD_CLASSES.has(c)) ?? 'heading'} element`);
+const eyebrowMessage = (why, head) => `eyebrow: an element (${why}) sits directly above ${head}; drop it and let the heading or the lead say it`;
+const inlineCaps = (style) => capsOf(style.split(';').map((x) => { const i = x.indexOf(':'); return { prop: x.slice(0, i).trim().toLowerCase(), value: x.slice(i + 1) }; }).filter((d) => d.prop));
+
+function eyebrowHtml(text) {
+  const out = [], caps = capsClasses(styleBlocks(text).flatMap((b) => parseCss(b.css, b.line)));
+  const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+  const stack = [{ tag: '#root', last: null }];
+  const re = /<(\/?)([a-zA-Z][\w-]*)\b([^>]*?)(\/?)>|([^<]+)/g;
+  for (const m of body.matchAll(re)) {
+    const top = stack[stack.length - 1];
+    if (m[5] !== undefined) { if (m[5].trim()) top.last = null; continue; }
+    const tag = m[2].toLowerCase();
+    if (m[1]) {
+      const at = stack.map((f) => f.tag).lastIndexOf(tag);
+      if (at > 0) { const el = stack[at]; stack.length = at; stack[at - 1].last = el; }
+      continue;
+    }
+    const attr = (name) => new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(m[3]);
+    const a = attr('class'), r = attr('role'), st = attr('style');
+    const el = { tag, classes: (a ? a[2] ?? a[3] : '').split(/\s+/).filter(Boolean), role: r ? r[2] ?? r[3] : '', caps: st ? inlineCaps(st[2] ?? st[3]) : false, line: body.slice(0, m.index).split('\n').length, last: null };
+    const prev = top.last;
+    if (prev && isHead(el)) { const why = eyebrowWhy(prev, caps); if (why) out.push({ line: prev.line, message: eyebrowMessage(why, headName(el)) }); }
+    if (VOID.has(tag) || m[4]) top.last = el;
+    else stack.push(el);
+  }
+  return out;
+}
+
+/** The string text of a className value: a string, a template's literal parts, or the string arguments of a call. */
+function classText(expr) {
+  const out = [], todo = expr ? [expr] : [];
+  while (todo.length) {
+    const e = todo.pop();
+    if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) out.push(e.text);
+    else if (ts.isJsxExpression(e) && e.expression) todo.push(e.expression);
+    else if (ts.isTemplateExpression(e)) out.push(e.head.text, ...e.templateSpans.map((s) => s.literal.text));
+    else if (ts.isCallExpression(e)) todo.push(...e.arguments);
+    else if (ts.isConditionalExpression(e)) todo.push(e.whenTrue, e.whenFalse);
+    else if (ts.isBinaryExpression(e)) todo.push(e.left, e.right);
+    else if (ts.isParenthesizedExpression(e)) todo.push(e.expression);
+  }
+  return out.join(' ');
+}
+function jsxEl(node, sf) {
+  const open = ts.isJsxElement(node) ? node.openingElement : node;
+  const attr = (name) => open.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText(sf) === name);
+  const cls = attr('className') ?? attr('class'), role = attr('role'), style = attr('style');
+  let caps = false;
+  const obj = style?.initializer && ts.isJsxExpression(style.initializer) && style.initializer.expression && ts.isObjectLiteralExpression(style.initializer.expression) ? style.initializer.expression : null;
+  if (obj) caps = capsOf(obj.properties.filter((p) => ts.isPropertyAssignment(p) && (ts.isStringLiteral(p.initializer) || ts.isNumericLiteral(p.initializer))).map((p) => ({ prop: p.name.getText(sf).replace(/['"]/g, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), value: ts.isNumericLiteral(p.initializer) ? `${p.initializer.text}px` : p.initializer.text })));
+  return {
+    tag: open.tagName.getText(sf),
+    classes: classText(cls?.initializer).split(/\s+/).filter(Boolean),
+    role: role?.initializer && ts.isStringLiteral(role.initializer) ? role.initializer.text : '',
+    caps,
+    line: lineOf(sf, node.getStart(sf)),
+  };
+}
+function eyebrowJsx(file, sf) {
+  const out = [];
+  const rules = [];
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue;
+    const spec = st.moduleSpecifier.text;
+    const f = path.resolve(path.dirname(file), spec);
+    if (spec.startsWith('.') && spec.endsWith('.css') && fs.existsSync(f)) rules.push(...parseCss(fs.readFileSync(f, 'utf8')));
+  }
+  const caps = capsClasses(rules);
+  for (const node of nodes(sf)) {
+    if (!ts.isJsxElement(node) && !ts.isJsxFragment(node)) continue;
+    let prev = null;
+    for (const kid of node.children) {
+      if (ts.isJsxText(kid)) { if (kid.text.trim()) prev = null; continue; }
+      if (ts.isJsxExpression(kid)) { if (kid.expression) prev = null; continue; }
+      if (!ts.isJsxElement(kid) && !ts.isJsxSelfClosingElement(kid)) { prev = null; continue; }
+      const el = jsxEl(kid, sf);
+      if (prev && isHead(el)) { const why = eyebrowWhy(prev, caps); if (why) out.push({ line: prev.line, message: eyebrowMessage(why, headName(el)) }); }
+      prev = el;
+    }
+  }
+  return out;
+}
+const eyebrowLabel = (file, text, sf) => (sf ? eyebrowJsx(file, sf) : eyebrowHtml(text));
+
+// ---- Scope. Every rule in tokens/rules/rules.json is a floor (every brand) or house style (brand orrery). A house source check runs only
+// on brand orrery's sources; a floor check runs on every file. A file's brand is, in order: the --brand flag; an `orrery-brand: <name>`
+// marker anywhere in the file (a comment); a data-brand attribute on its <html> or <body> tag; the folder under tokens/brands/; Orrery's
+// own code (kit/, src/, artifact/, example/), which is brand orrery. Any other file has no brand, so house checks skip it.
+export const HOUSE_BRAND = 'orrery';
+const ORRERY_DIRS = new Set(['kit', 'src', 'artifact', 'example']);
+/** The source-check ids of the house rules, read from the registry so scope has one home. */
+export const HOUSE = new Set(JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/rules/rules.json'), 'utf8')).filter((r) => r.layer === 'house' && r.check?.kind === 'source-check').map((r) => r.check.ref));
+/** The brand a source file belongs to, or null. */
+export function brandOf(file, text, override) {
+  if (override) return override;
+  const marked = /orrery-brand:\s*([\w-]+)/.exec(text) ?? /<(?:html|body)\b[^>]*\bdata-brand\s*=\s*["']([\w-]+)["']/i.exec(text);
+  if (marked) return marked[1];
+  const rel = path.relative(REPO, path.resolve(file)).split(path.sep);
+  if (rel[0] === 'tokens' && rel[1] === 'brands' && rel.length > 3) return rel[2];
+  return ORRERY_DIRS.has(rel[0]) ? HOUSE_BRAND : null;
+}
+
 /** Rule id -> { exts, run }. The registry's `source-check` refs are these keys. A JS/TS rule's run gets the parsed tree as its third argument. */
 export const CHECKS = {
   'literal-color': { exts: CSS_EXT, run: literalColor },
@@ -444,15 +672,20 @@ export const CHECKS = {
   'font-family-token': { exts: CSS_EXT, run: fontFamilyToken },
   'type-role-size': { exts: CSS_EXT, run: typeRoleSize },
   'type-line-height-pair': { exts: CSS_EXT, run: typeLineHeightPair },
+  'accent-use': { exts: CSS_EXT, run: accentUse },
+  'mono-outside-code': { exts: [...CSS_EXT, ...HTML_EXT], run: monoOutsideCode },
+  'eyebrow-label': { exts: ['.tsx', '.jsx', ...HTML_EXT], run: eyebrowLabel },
 };
 
 /**
  * Violations for one file's text: [{ file, line, rule, message }]. Findings excused by an orrery-allow marker go to `allowedOut` instead.
  * A JS or TS file that does not parse gives one `parse-error` finding instead of any rule's findings.
+ * A house check runs only when the file's brand (brandOf, with `brand` as the override) is brand orrery.
  */
-export function checkText(file, text, only = Object.keys(CHECKS), allowedOut = []) {
+export function checkText(file, text, only = Object.keys(CHECKS), allowedOut = [], { brand } = {}) {
   const ext = path.extname(file);
-  const ids = only.filter((id) => CHECKS[id].exts.includes(ext));
+  const house = brandOf(file, text, brand) === HOUSE_BRAND;
+  const ids = only.filter((id) => CHECKS[id].exts.includes(ext) && (house || !HOUSE.has(id)));
   let sf;
   if (JS_EXT.includes(ext) && ids.length) {
     const parsed = parseScript(file, text);
@@ -485,19 +718,19 @@ function expand(target) {
   return fs.readdirSync(target, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (SKIP_DIRS.has(e.name) ? [] : expand(path.join(target, e.name))) : [path.join(target, e.name)]));
 }
 
-export function checkPaths(targets, only, allowedOut = []) {
+export function checkPaths(targets, only, allowedOut = [], opts = {}) {
   const found = [];
   for (const f of targets.flatMap(expand).sort()) {
     if (![...CSS_EXT, ...JS_EXT, ...HTML_EXT].includes(path.extname(f))) continue;
-    for (const v of checkText(f, fs.readFileSync(f, 'utf8'), only, allowedOut)) found.push(v);
+    for (const v of checkText(f, fs.readFileSync(f, 'utf8'), only, allowedOut, opts)) found.push(v);
   }
   return found.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  const usage = (why) => { console.error(`rules:check: ${why}\nusage: node tokens/rules/check-source.mjs [--only <rule-id>[,<rule-id>...]] <file-or-dir>...\nrules: ${Object.keys(CHECKS).join(', ')}`); process.exit(2); };
-  let only;
+  const usage = (why) => { console.error(`rules:check: ${why}\nusage: node tokens/rules/check-source.mjs [--brand <name>] [--only <rule-id>[,<rule-id>...]] <file-or-dir>...\nrules: ${Object.keys(CHECKS).join(', ')}\nhouse rules (brand ${HOUSE_BRAND} only): ${[...HOUSE].join(', ')}`); process.exit(2); };
+  let only, brand;
   const targets = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--only') {
@@ -506,6 +739,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       only = v.split(',');
       const unknown = only.filter((id) => !CHECKS[id]);
       if (unknown.length) usage(`unknown rule ${unknown.join(', ')}`);
+    } else if (args[i] === '--brand') {
+      brand = args[++i];
+      if (!brand || brand.startsWith('--')) usage('--brand needs a brand name');
     } else if (args[i].startsWith('--')) usage(`unknown flag ${args[i]}`);
     else targets.push(args[i]);
   }
@@ -516,7 +752,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (fs.statSync(t).isFile() && !supported.includes(path.extname(t))) usage(`${t} is not a file type any rule reads (${supported.join(' ')})`);
   }
   const allowed = [];
-  const found = checkPaths(targets, only, allowed);
+  const found = checkPaths(targets, only, allowed, { brand });
   const excused = `${allowed.length} allowed exception(s)`;
   for (const v of found) console.error(`${path.relative(process.cwd(), v.file)}:${v.line} ${v.rule} ${v.message}`);
   allowed.sort((a, b) => (a.file === b.file ? a.markerLine - b.markerLine : a.file < b.file ? -1 : 1));

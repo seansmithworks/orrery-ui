@@ -148,8 +148,8 @@ body { background: var(--page); color: var(--text); }
 .body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-weight: 400; }
 .caption { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; font-weight: 400; }
 .stat { font-family: var(--font-sans); font-size: 30px; line-height: 1.0; font-weight: 700; letter-spacing: -0.02em; }
-.label { font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 500; letter-spacing: 0.08em; }
-.data { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 11px; line-height: 1.4; font-weight: 500; letter-spacing: 0.08em; }
+.data { font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
 /* bundle.css */
 /* Orrery Artifact — layer classes. Loads after tokens.css.
    Every value is a token var from tokens.css, except the literals listed in
@@ -255,6 +255,7 @@ a {
 }
 .label samp {
   font: inherit;
+  font-family: var(--font-mono);
   text-transform: none;
 }
 .data,
@@ -692,7 +693,6 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
 }
 .os-steps > li::before {
   content: counter(os-step, decimal-leading-zero);
-  font-family: var(--font-mono);
   font-size: 0.78em;
   font-variant-numeric: tabular-nums;
   line-height: inherit;
@@ -887,7 +887,6 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
 }
 .os-disclosure > summary::after {
   content: "+";
-  font-family: var(--font-mono);
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -1406,7 +1405,6 @@ body[data-mode="gallery"] .os-plate-media img {
   }
   .os-table td::before {
     content: attr(data-l);
-    font-family: var(--font-mono);
     font-size: 0.79em;
     font-weight: 500;
     letter-spacing: 0.08em;

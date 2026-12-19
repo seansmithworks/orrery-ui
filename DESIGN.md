@@ -9,30 +9,30 @@ Preset `refined-minimal`, with motion governed by §4 below instead of the prese
 
 ## Foundations
 
-Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's choices. Lines marked (prose) are unproven until the eval loop shows they change output. Each line ends with its rule in `tokens/rules/rules.json`, which names the check that enforces it or says why none can.
+Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every brand. **House style** is Orrery's own taste and binds brand orrery and Artifact pages only; another brand makes its own calls there. Theory is assumed; these are Orrery's choices. Lines marked (prose) are unproven until the eval loop shows they change output. Each line ends with its rule in `tokens/rules/rules.json`, whose `layer` (floor or house) says which part it is in and which names the check that enforces it or says why none can.
 
-**Space and grid**
+### Floors (every brand)
+
+**Space**
 - Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rule: `space-scale-only`.
-- Pages use `--grid-columns` columns, a gutter from `--grid-gutter-tight`, `-standard` or `-roomy`, margins from `--grid-margin-mobile` to `--grid-margin-wide`, capped at `--grid-max-width`. (prose) Rule: `grid-system`.
 - Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. Rule: `hit-target-rendered`.
 
 **Type**
-- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat (sans); label, data (mono). Rule: `type-role-size`.
+- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. Rule: `type-role-size`.
 - A `--type-size-*` always travels with its own `--type-line-height-*`; never set a line height by hand. Rule: `type-line-height-pair`.
 - Prose caps at `--layout-measure`. Rule: `prose-measure`.
 - Headings balance. Paragraphs never end on a lone word. Labels, buttons and tabs are one line; they never wrap or truncate. Rule: `text-wrap-rendered`.
-- Two families, `--font-sans` and `--font-mono`: the system faces in brand Orrery. No serif and no web font unless a brand sets one. Mono is for data and labels only. Rule: `font-family-token`.
+- Families come only from the font tokens, `--font-sans` and `--font-mono`, which the brand sets. Rule: `font-family-token`.
+- Mono is for literal code, hashes, file paths and commands only. Numbers, dates, IDs, labels, metadata and headings are the sans; `data` is the sans with tabular numerals. A brand that wants mono data sets it and waives the anti-default tell with its reason. Rules: `mono-code-only`, `anti-default-tokens`.
+- No small mono labels, and no eyebrows: nothing sits directly above a heading or a stat to categorize, date or restate it, in any type. `label` heads data (table and tally headers, row keys, scale steps), never a heading. Rule: `no-eyebrow-kickers`.
 - Numbers that line up (tables, stats, times) use tabular numerals. Rule: `tabular-numerals`.
 
 **Color**
-- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Rule: `color-roles-only`.
-- Brand Orrery is neutral: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through a brand file, and through the status roles, the one hue exception. Rule: `brand-orrery-neutral`.
-- Status roles are the one hue exception, in every brand and on Artifact pages too: `color.positive` for a good outcome (passed, done, healthy, up, a gain), `color.negative` for a bad one (failed, error, down, destructive, a loss), `color.caution` for needs attention but not failed (warning, degraded, at risk). Each reads as text on page, layer-1 and layer-2, and as a fill (badge, chip, toast) with its ink `color.on-positive`, `color.on-negative`, `color.on-caution`. Finance gain and loss use positive and negative; there are no separate gain or loss roles. Status color backs a word or a sign and never carries the status alone. Never spend a status role on decoration, emphasis or brand.
-- The accent marks two things: the focus ring and the primary button fill. Components never read it for anything else. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values, and may set `color.selected` to its accent. Brand Orrery sets them to text on page, with floating equal to field, so selection inverts to ink. Rule: `accent-primary-and-ring-only`.
-- No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
+- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Selected, on and highlighted states read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values. Rule: `color-roles-only`.
+- Status roles, in every brand and on Artifact pages too: `color.positive` for a good outcome (passed, done, healthy, up, a gain), `color.negative` for a bad one (failed, error, down, destructive, a loss), `color.caution` for needs attention but not failed (warning, degraded, at risk). Each reads as text on page, layer-1 and layer-2, and as a fill (badge, chip, toast) with its ink `color.on-positive`, `color.on-negative`, `color.on-caution`. Finance gain and loss use positive and negative; there are no separate gain or loss roles. Status color backs a word or a sign and never carries the status alone. Never spend a status role on decoration, emphasis or brand. Rule: `status-is-a-word`.
 - No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 
-**Accessibility floor**
+**Accessibility**
 - Text meets AA in every brand and mode. Rules: `contrast-aa-tokens`, `contrast-aa-page`.
 - Focus is a `--ring-width` outline in `--accent`, on keyboard focus, never removed. Rules: `focus-ring-drawn`, `focus-ring-contrast`.
 - Under reduced motion every spring falls back to its declared reduced form; nothing moves by transform. Rules: `reduced-motion-form`, `reduced-motion-implemented`.
@@ -40,11 +40,19 @@ Applies to kit, Iris and Artifact pages. Theory is assumed; these are Orrery's c
 **Motion**
 - §4 governs. Agents never add a duration or easing; kit timing waits for the Tuner. (prose) Rule: `motion-no-new-timing`.
 
+### House style (brand orrery)
+
+- Pages use `--grid-columns` columns, a gutter from `--grid-gutter-tight`, `-standard` or `-roomy`, margins from `--grid-margin-mobile` to `--grid-margin-wide`, capped at `--grid-max-width`. (prose) Rule: `grid-system`.
+- The system faces, `--font-sans` and `--font-mono`, and no web font. Rule: `orrery-system-faces`.
+- Near-monochrome: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through the status roles. Brand Orrery sets selected to text on page, with floating equal to field, so selection inverts to ink. Rule: `brand-orrery-neutral`.
+- The accent marks two things: the focus ring and the primary button fill. Orrery's components never read it for anything else; a brand may set `color.selected` to its accent. Rules: `accent-primary-and-ring-only`, `accent-branded-pages`.
+- No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
+
 ## 1. Visual Theme
 
 A bare disc that becomes a sheet. Everything else on screen is quiet so the morph is the only event. Neutral by default, so the motion, not the palette, is what a viewer reads; Warm paper (the seansmithdesign.com origin) is an alternate palette a consumer opts into.
 
-- Near-monochrome. Iris's one accent, `--orrery-iris-accent`, marks only its focus rings: Iris has no primary button. Kit components spend the accent as Foundations → Color says, on the focus ring and the primary button fill.
+- Near-monochrome. Iris's one accent, `--orrery-iris-accent`, marks only its focus rings: Iris has no primary button. Kit components spend the accent as Foundations → House style says, on the focus ring and the primary button fill.
 - Whitespace and a hairline border carry structure; the sheet's one shadow is the only substantial shadow on the page.
 - No gradients or decorative color inside the package. The demo's iridescent glow is a recording aid behind a toggle, never a default.
 
