@@ -47,3 +47,4 @@ export {
   type TabBarItemProps,
   type TabBarRootProps,
 } from "./tabbar/TabBar";
+export { Icon, type IconName, type IconProps, type IconSize } from "./icon/Icon";

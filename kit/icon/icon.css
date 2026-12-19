@@ -1,0 +1,52 @@
+/* Icon. Every value is a token: the space scale for size, the brand's kit icon hooks for the drawing.
+   --kit-icon-stroke     stroke width in units of the 24 grid, so it scales with the icon
+   --kit-icon-linecap    how open strokes end
+   --kit-icon-linejoin   how path corners turn (paths keep sharp vertices, so this is the corner)
+   --kit-icon-corner     the corner of rectangles
+   --kit-icon-fill       the opacity of the duotone fill under closed shapes, in the icon's color; 0 is outline only
+
+   An icon takes the text color. Inside .orr-button the button's own svg rule sets its size (button.css). */
+
+@layer orrery.kit {
+  .orr-icon {
+    flex: none;
+    box-sizing: content-box;
+    display: inline-block;
+    width: var(--space-20);
+    height: var(--space-20);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--kit-icon-stroke);
+    stroke-linecap: var(--kit-icon-linecap);
+    stroke-linejoin: var(--kit-icon-linejoin);
+    vertical-align: middle;
+    overflow: visible;
+  }
+
+  .orr-icon[data-size="16"] {
+    width: var(--space-16);
+    height: var(--space-16);
+  }
+  .orr-icon[data-size="24"] {
+    width: var(--space-24);
+    height: var(--space-24);
+  }
+
+  .orr-icon rect {
+    rx: var(--kit-icon-corner);
+    ry: var(--kit-icon-corner);
+  }
+
+  /* duotone: the closed shapes again, under the strokes, in the icon's own color */
+  .orr-icon__fill {
+    fill: currentColor;
+    fill-opacity: var(--kit-icon-fill);
+    stroke: none;
+  }
+
+  /* dots: solid, so no line cap can hide them */
+  .orr-icon__dot {
+    fill: currentColor;
+    stroke: none;
+  }
+}

@@ -84,6 +84,27 @@
     },
     "card-padding": {
       "$value": "{spacing.space-20}"
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 1.75,
+        "unit": "px"
+      }
+    },
+    "icon-linecap": {
+      "$value": "butt"
+    },
+    "icon-linejoin": {
+      "$value": "miter"
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
+    "icon-fill": {
+      "$value": 0
     }
   }
 }

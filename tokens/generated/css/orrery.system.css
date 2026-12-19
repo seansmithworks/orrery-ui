@@ -64,6 +64,11 @@
   --kit-weight-label: 500;
   --kit-card-padding: var(--space-24);
   --kit-radius-chip: var(--radius-round);
+  --kit-icon-stroke: 1.5px;
+  --kit-icon-linecap: round;
+  --kit-icon-linejoin: round;
+  --kit-icon-corner: 2px;
+  --kit-icon-fill: 0;
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

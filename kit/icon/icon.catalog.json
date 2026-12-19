@@ -1,0 +1,102 @@
+{
+  "example": "Icon.example.tsx",
+  "components": {
+    "Icon": {
+      "description": "One drawing from the kit's own stroke set on a 24 grid; stroke, ends, corners and duotone fill come from the brand's tokens.",
+      "passthrough": "react#ComponentProps<\"svg\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "home",
+              "search",
+              "settings",
+              "bell",
+              "user",
+              "users",
+              "chat",
+              "send",
+              "attach",
+              "plus",
+              "minus",
+              "close",
+              "check",
+              "chevron-up",
+              "chevron-down",
+              "chevron-left",
+              "chevron-right",
+              "arrow-up",
+              "arrow-down",
+              "more",
+              "edit",
+              "copy",
+              "retry",
+              "trash",
+              "filter",
+              "sort",
+              "calendar",
+              "clock",
+              "chart",
+              "wallet",
+              "heart",
+              "activity",
+              "sleep",
+              "pill",
+              "code",
+              "branch",
+              "pull-request",
+              "merge",
+              "issue",
+              "star",
+              "eye",
+              "lock",
+              "external-link",
+              "sun",
+              "moon"
+            ],
+            "description": "Which drawing. The set covers navigation, actions, chat, health, money, code review and themes."
+          },
+          "size": {
+            "type": "number",
+            "enum": [
+              16,
+              20,
+              24
+            ],
+            "default": 20,
+            "description": "The drawn size, a step of the space scale. Inside a Button or IconButton the button sets the size."
+          },
+          "label": {
+            "type": "string",
+            "description": "What the icon means when nothing else says it: role img with this name. Leave it off beside a text label."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "useWhen": [
+        "Beside a text label, to help scanning: a nav item, a menu item, a row's status.",
+        "Alone, with a label, when the icon itself carries the meaning: a lock on a private item.",
+        "Inside IconButton, through its icon prop, for a familiar action: close, more, edit."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The icon is pressable on its own.",
+          "instead": "IconButton"
+        },
+        {
+          "text": "The drawing is a picture, a logo or a chart, not a symbol.",
+          "instead": "img"
+        }
+      ],
+      "a11y": [
+        "Beside text, leave label off: the icon is hidden from screen readers and the text names the thing.",
+        "Alone and meaningful, give label a noun or state (Private, Unread), not the shape (Lock icon).",
+        "It takes the text color, so it inherits the contrast of the text it sits with."
+      ]
+    }
+  }
+}
