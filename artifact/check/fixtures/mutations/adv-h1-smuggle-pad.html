@@ -148,8 +148,8 @@ body { background: var(--page); color: var(--text); }
 .body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; font-weight: 400; }
 .caption { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; font-weight: 400; }
 .stat { font-family: var(--font-sans); font-size: 30px; line-height: 1.0; font-weight: 700; letter-spacing: -0.02em; }
-.label { font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 500; letter-spacing: 0.08em; }
-.data { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 11px; line-height: 1.4; font-weight: 500; }
+.data { font-family: var(--font-sans); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
 /* bundle.css */
 /* Orrery Artifact — layer classes. Loads after tokens.css.
    Every value is a token var from tokens.css, except the literals listed in
@@ -250,12 +250,11 @@ a {
   text-wrap: pretty;
 }
 .label {
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 .label samp {
   font: inherit;
-  text-transform: none;
+  font-family: var(--font-mono);
 }
 .data,
 .stat {
@@ -692,7 +691,6 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
 }
 .os-steps > li::before {
   content: counter(os-step, decimal-leading-zero);
-  font-family: var(--font-mono);
   font-size: 0.78em;
   font-variant-numeric: tabular-nums;
   line-height: inherit;
@@ -887,7 +885,6 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
 }
 .os-disclosure > summary::after {
   content: "+";
-  font-family: var(--font-mono);
   font-weight: 400;
   color: var(--text-muted);
 }
@@ -1406,11 +1403,8 @@ body[data-mode="gallery"] .os-plate-media img {
   }
   .os-table td::before {
     content: attr(data-l);
-    font-family: var(--font-mono);
     font-size: 0.79em;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-muted);
   }
   .os-table td:not([data-l]) {
@@ -1551,11 +1545,11 @@ body[data-mode="gallery"] .os-plate-media img {
 <section class="os-sec" id="k-chip">
   <h2 class="os-sh heading">Chip</h2>
 <ul class="os-list os-list--status">
-  <li><span class="os-chip os-chip--outline label">done</span><div><strong>Settled.</strong> done, pass, secured, ready, covered</div></li>
+  <li><span class="os-chip os-chip--outline label">Done</span><div><strong>Settled.</strong> done, pass, secured, ready, covered</div></li>
   <li><span class="os-chip os-chip--fill label">PR #4</span><div><strong>Neutral tag.</strong> PR numbers, counts not already in view. A chip marks the exception row, never every row.</div></li>
-  <li><span class="os-chip os-chip--dashed label">next</span><div><strong>Absent or pending.</strong> next, not started, optional, missing, waived</div></li>
-  <li><span class="os-chip os-chip--strong label">you</span><div><strong>Needs attention.</strong> you, running, partial</div></li>
-  <li><span class="os-chip os-chip--solid label">blocker</span><div><strong>Blocked.</strong> blocker, fail, blocked; this meaning only</div></li>
+  <li><span class="os-chip os-chip--dashed label">Next</span><div><strong>Absent or pending.</strong> next, not started, optional, missing, waived</div></li>
+  <li><span class="os-chip os-chip--strong label">You</span><div><strong>Needs attention.</strong> you, running, partial</div></li>
+  <li><span class="os-chip os-chip--solid label">Blocker</span><div><strong>Blocked.</strong> blocker, fail, blocked; this meaning only</div></li>
 </ul>
 </section>
 <section class="os-sec" id="k-controls">
@@ -1633,9 +1627,9 @@ body[data-mode="gallery"] .os-plate-media img {
   <li><strong>No written rubric existed, so each pass got re-briefed by hand.</strong> You retyped the brief, assigned tiers and rebuilt a gallery every time.</li>
 </ul>
 <ul class="os-list os-list--status">
-  <li><span class="os-chip os-chip--outline label">done</span><div><strong>Ladder mode written.</strong> Tiers use your words, and every card names the rule it breaks.</div></li>
-  <li><span class="os-chip os-chip--strong label">you</span><div><strong>Pick the first pass to arm on.</strong> Pencil or HTML, whichever brief comes first.</div></li>
-  <li><span class="os-chip os-chip--dashed label">not started</span><div><strong>Pick logging.</strong> Rounds-to-pick and the pick's tier, per run.</div></li>
+  <li><span class="os-chip os-chip--outline label">Done</span><div><strong>Ladder mode written.</strong> Tiers use your words, and every card names the rule it breaks.</div></li>
+  <li><span class="os-chip os-chip--strong label">You</span><div><strong>Pick the first pass to arm on.</strong> Pencil or HTML, whichever brief comes first.</div></li>
+  <li><span class="os-chip os-chip--dashed label">Not started</span><div><strong>Pick logging.</strong> Rounds-to-pick and the pick's tier, per run.</div></li>
 </ul>
 </div>
 </section>

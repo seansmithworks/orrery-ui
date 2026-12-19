@@ -35,7 +35,7 @@ For a client page whose owner supplied a brand. Build the head with `python3 -I 
 - Text and focus rings meet contrast; the page works at 375px with a 16px gutter and no horizontal scroll.
 - Menus, popovers and dialogs stay inside the window with an 8px gutter.
 - No edge bands: no side stripe or bar on any block, quote, callout or row.
-- No emoji, no icon fonts, no icons; words, mono labels and → ← only.
+- No emoji, no icon fonts, no icons; words and → ← only.
 - Don't invent new `os-` classes; use page-local names (tokens only, `var(--…)`).
 - Decisions sheet (`.os-decisions.os-lift`): required only when the page asks the reader to decide something; otherwise optional.
 - Script is allowed for interaction and state. Styling and theme never come from script: dark mode is `prefers-color-scheme` from head.py; `[data-theme]` on `<html>` is a manual override only.
@@ -44,10 +44,11 @@ For a client page whose owner supplied a brand. Build the head with `python3 -I 
 
 ## Labels
 
-- No eyebrow or kicker: nothing sits above a title or heading to categorize, date or restate it.
+- No eyebrow or kicker: nothing sits above a title, heading or stat to categorize, date or restate it, in any type (a small label, caption or tracked caps line directly above a heading is the pattern).
 - Say it once: status goes in the lead sentence; date, branch and source go in the footer line, never a meta line, key-value rows or a chip.
 - A label, chip or count stays only if the reader acts on it or it holds data nothing beside it holds. A chip marks the exception row, never every row; no count of what is in view.
-- Mono caps (`label`) is for data only: table and tally headers, scale steps, row keys, the toc. Never a kicker, a header over a note, or a sentence.
+- `label` is a small sans data header only, in sentence case at normal tracking: table and tally headers, scale steps, row keys, the toc. Never uppercase or tracked caps, never a kicker, a header over a note, or a sentence.
+- Mono is for literal code, hashes, file paths and commands only (`code`, `samp`, `kbd`, `pre`). Dates, IDs, counts and table cells are `data`: the sans with tabular numerals. No small mono labels and no tracked caps labels.
 - Section headings only where the reader jumps or would misread the block; no numerals on headings or index cards. Add no label the source doesn't supply.
 
 ## Artifact contract

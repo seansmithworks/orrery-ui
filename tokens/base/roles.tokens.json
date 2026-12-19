@@ -25,7 +25,7 @@
       "$description": "Primary text, headings, numerals, and the bold lede-in that leads a muted paragraph. Reads on `page`, `layer-1` and `layer-2` in both themes."
     },
     "text-muted": {
-      "$description": "Secondary text: support prose, meta lines, mono labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`."
+      "$description": "Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`."
     },
     "accent": {
       "$description": "Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset."
@@ -242,33 +242,25 @@
             "unit": "em"
           }
         },
-        "$description": "Tally numerals above a mono label. Class `stat`; tabular numerals. In panel mode use `title` for hero numbers.",
+        "$description": "Tally numerals above a label. Class `stat`; tabular numerals. In panel mode use `title` for hero numbers.",
         "$extensions": {
           "com.orrery": {
             "sample": "20"
           }
         }
-      }
-    },
-    "mono": {
-      "$type": "typography",
-      "$extensions": {
-        "com.orrery": {
-          "name": "Mono"
-        }
       },
       "label": {
         "$value": {
-          "fontFamily": "{font.mono}",
+          "fontFamily": "{font.sans}",
           "fontSize": "{type.size.11}",
           "fontWeight": 500,
           "lineHeight": 1.4,
           "letterSpacing": {
-            "value": 0.08,
+            "value": 0,
             "unit": "em"
           }
         },
-        "$description": "Mono data role only: table and tally headers, scale steps, row keys, the toc, chips. Never an eyebrow, kicker or section head. Class `label`; bundle.css adds uppercase and `text-muted`.",
+        "$description": "Small label for data headers only: table and tally headers, scale steps, row keys, the toc, chips. Sentence case at normal tracking, never uppercase or tracked; never an eyebrow, kicker or section head, and never directly above a heading or a stat. The brand's sans, not mono. Class `label`; bundle.css adds `text-muted`.",
         "$extensions": {
           "com.orrery": {
             "sample": "Version · Shipped · Days to a fix"
@@ -277,7 +269,7 @@
       },
       "data": {
         "$value": {
-          "fontFamily": "{font.mono}",
+          "fontFamily": "{font.sans}",
           "fontSize": "{type.size.12-5}",
           "fontWeight": 400,
           "lineHeight": 1.5,
@@ -286,7 +278,7 @@
             "unit": "px"
           }
         },
-        "$description": "Mono cells: dates, IDs, counts, first table column, kv values. Class `data`; tabular numerals.",
+        "$description": "Data cells: dates, IDs, counts, first table column, kv values. The brand's sans with tabular numerals, not mono: mono is for literal code, hashes, file paths and commands only. Class `data`; tabular numerals.",
         "$extensions": {
           "com.orrery": {
             "sample": "2026-10-16 · r3 · 20 cards"

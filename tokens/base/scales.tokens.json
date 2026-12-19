@@ -277,7 +277,7 @@
   },
   "tracking": {
     "$type": "dimension",
-    "$description": "Letter-spacing steps for page and kit CSS: tight for large type, normal for running text, wide for small caps and labels. Each value is the tracking a type role already carries.",
+    "$description": "Letter-spacing steps for page and kit CSS: tight for large type, normal for running text, wide for a brand's own short uppercase text. Tight and normal are the tracking a type role already carries; no Orrery role uses wide.",
     "$extensions": {
       "com.orrery": {
         "system": true
@@ -295,14 +295,14 @@
         "value": 0,
         "unit": "em"
       },
-      "$description": "Running text: the body role's tracking."
+      "$description": "Running text and labels: the body and label roles' tracking."
     },
     "tracking-wide": {
       "$value": {
         "value": 0.08,
         "unit": "em"
       },
-      "$description": "Small caps and labels: the label role's tracking."
+      "$description": "A brand's own short uppercase text; no Orrery role uses it, and the label role is sentence case at normal tracking."
     }
   },
   "elevation": {

@@ -20,7 +20,7 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let lineDashed: Color
         /// Primary text, headings, numerals, and the bold lede-in that leads a muted paragraph. Reads on `page`, `layer-1` and `layer-2` in both themes.
         public let text: Color
-        /// Secondary text: support prose, meta lines, mono labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
+        /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
         public let textMuted: Color
         /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
         public let accent: Color
@@ -170,8 +170,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["system-ui","-apple-system","SF Pro Text","SF Pro Display","Helvetica Neue","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -223,8 +223,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["IBM Plex Mono","ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["IBM Plex Mono","ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -276,8 +276,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["Plus Jakarta Sans","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["Plus Jakarta Sans","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["Plus Jakarta Sans","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["Plus Jakarta Sans","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Plus Jakarta Sans","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -329,8 +329,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["Manrope","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["Manrope","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["Manrope","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","SF Mono","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","SF Mono","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["Manrope","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Manrope","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -382,8 +382,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["Space Mono","ui-monospace","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["Space Mono","ui-monospace","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -435,8 +435,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["JetBrains Mono","ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Space Grotesk","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: .dark
@@ -488,8 +488,8 @@ public extension OrreryTheme {
             bodySm: OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
             caption: OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
             stat: OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
-            label: OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0.08),
-            data: OrreryTypeStyle(family: ["ui-monospace","SF Mono","Menlo","monospace"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+            label: OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Source Sans 3","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil

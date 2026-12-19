@@ -78,6 +78,14 @@
         "Source Code Pro"
       ],
       "fails": "co-occur"
+    },
+    {
+      "id": "mono-for-non-code",
+      "label": "mono for non-code content",
+      "kind": "type-family",
+      "family": "font.mono",
+      "fails": "always",
+      "$why": "Round 1 (2026-12-18) set every number in mono on all four pages. The type roles hold no code role, so a role in the mono family (a label, data, a stat) is mono on non-code content. Mono stays for code, hashes, paths and commands; a brand that wants mono data sets it and waives this tell with its reason."
     }
   ],
   "$overused": "Round 1 review (2026-12-18) added Space Grotesk, Space Mono, Manrope, Plus Jakarta Sans, Bricolage Grotesque, Work Sans, Public Sans and Source Code Pro: the faces the seed and the hand-made brands reached for once the first list was out. Overused faces count in any font slot."

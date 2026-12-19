@@ -129,7 +129,7 @@
   },
   {
     "id": "no-nested-scrolls",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "A scrolling region does not sit inside another scrolling region.",
     "applies": [
       "page"
@@ -142,20 +142,33 @@
   },
   {
     "id": "no-eyebrow-kickers",
-    "layer": "rule",
-    "statement": "Nothing sits above a title or heading only to categorize, date or restate it.",
+    "layer": "floor",
+    "statement": "In HTML, JSX and TSX files given to the source checker, no element sits directly above an h1, h2 or h3, a heading role, a title, heading, stat or display class, or a Title or Heading component, when it carries an eyebrow, kicker, overline, label, caption or pretitle class (or is a component so named), or is set in uppercase with a small size or tracking (a positive em or px letter-spacing, or var(--tracking-wide)) by its style attribute or a class rule in the file's <style> blocks or an imported CSS file; a rendered page whose classes say nothing is not checked.",
     "applies": [
-      "page"
+      "source"
     ],
-    "check": null,
-    "reason": {
-      "kind": "judgment",
-      "text": "Whether a line is a kicker depends on its role beside a heading; artifact/SKILL.md states the rule but artifact/check has no rule for it."
+    "check": {
+      "kind": "source-check",
+      "ref": "eyebrow-label",
+      "test": "[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header"
+    }
+  },
+  {
+    "id": "mono-code-only",
+    "layer": "floor",
+    "statement": "In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "mono-outside-code",
+      "test": "[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule"
     }
   },
   {
     "id": "no-em-dashes",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "CSS, JS, TS and HTML files given to the source checker contain no em dash (character, entity or escape) outside comments.",
     "applies": [
       "source"
@@ -168,7 +181,7 @@
   },
   {
     "id": "status-is-a-word",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Status is written as a word, never carried by color or an icon alone.",
     "applies": [
       "page"
@@ -181,7 +194,7 @@
   },
   {
     "id": "accent-branded-pages",
-    "layer": "rule",
+    "layer": "house",
     "statement": "On an Artifact page checked with --brand, a rendered color that equals the brand accent or on-accent and equals no other token appears only as an .os-button fill or ink.",
     "applies": [
       "page"
@@ -193,20 +206,20 @@
   },
   {
     "id": "accent-primary-and-ring-only",
-    "layer": "rule",
-    "statement": "In kit CSS, var(--accent) appears only in a focus outline or the primary button rule, and the selected and highlight colors read --selected and --on-selected, which a brand may set to its accent; Artifact pages are not checked.",
+    "layer": "house",
+    "statement": "In CSS of brand orrery's sources given to the source checker (the kit, src, artifact and example folders, or a file marked orrery-brand: orrery), var(--accent) appears only in outline or outline-color or in a primary button rule (a selector holding [data-variant=\"primary\"], or .os-button on Artifact pages), and the kit's selected and highlight hooks read --selected and --on-selected, which a brand may set to its accent; other brands' sources are not checked.",
     "applies": [
-      "source",
-      "tokens"
+      "source"
     ],
     "check": {
-      "kind": "test",
-      "ref": "tokens/rules/test-rules.mjs"
+      "kind": "source-check",
+      "ref": "accent-use",
+      "test": "[accent-primary-and-ring-only] source rules: accent-use fails --accent outside a focus outline or the primary button rule and a selected or highlight hook not on --selected or --on-selected, and passes the ring, the primary fill and the kit"
     }
   },
   {
     "id": "no-literal-color",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In CSS files given to the source checker, a color is a var(); a hex, color function, named color or system color appears only as a var() fallback, or on a declaration excused by an orrery-allow marker with a reason.",
     "applies": [
       "source"
@@ -219,7 +232,7 @@
   },
   {
     "id": "no-literal-spacing",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In CSS files given to the source checker, a px value that a space or radius token already holds is written as that token, including negative values and custom properties with a name segment of pad, padding, gap, gutter, margin, space, spacing, inset, offset, indent, radius or radii; other custom properties and declarations excused by an orrery-allow marker with a reason are skipped.",
     "applies": [
       "source"
@@ -232,7 +245,7 @@
   },
   {
     "id": "inline-style-literal",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In JSX and TSX files given to the source checker, an object literal in a style, animate, initial, exit, whileHover or whileTap attribute of a JSX tag (directly, as a ternary, &&, || or ?? branch, or as a call argument) holds no literal color and no spacing or radius value a token already holds, with no escape; not read are style={identifier}, values computed by a call, computed keys, spreads, casts of a single value (a whole-object cast is read), nested objects, transform and translate offsets, and TS outside those attributes.",
     "applies": [
       "source"
@@ -245,7 +258,7 @@
   },
   {
     "id": "no-gradients",
-    "layer": "rule",
+    "layer": "house",
     "statement": "No gradients or decorative color inside the package.",
     "applies": [
       "source"
@@ -258,7 +271,7 @@
   },
   {
     "id": "required-roles",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every role in tokens/base/roles.tokens.json is set by each brand and mode, or opted out of with a stated reason.",
     "applies": [
       "tokens"
@@ -271,7 +284,7 @@
   },
   {
     "id": "brand-lock",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "A brand sets only the token paths its lock list unlocks.",
     "applies": [
       "tokens"
@@ -284,7 +297,7 @@
   },
   {
     "id": "opt-out-reasons",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "An opt-out names a known check, pair or role and gives a reason.",
     "applies": [
       "tokens"
@@ -297,7 +310,7 @@
   },
   {
     "id": "anti-default-tokens",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "No brand folder marked generated ($extensions.com.orrery.generated: true) uses a display face from tokens/checks/defaults.json or a light page inside its warm-paper band, nor two or more of its default tells including an overused UI or mono face, unless it waives that tell with a stated reason.",
     "applies": [
       "tokens"
@@ -310,7 +323,7 @@
   },
   {
     "id": "brand-round-distinct",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "No two brands named together in one npm run brand:round match on display type class, ground band and accent hue sector, as tokens/checks/classes.json declares them.",
     "applies": [
       "tokens"
@@ -323,7 +336,7 @@
   },
   {
     "id": "generated-matches-source",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every file in tokens/generated/ equals a fresh build of the token source.",
     "applies": [
       "tokens"
@@ -336,7 +349,7 @@
   },
   {
     "id": "hex-matches-components",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "A srgb color's hex equals its components.",
     "applies": [
       "tokens"
@@ -349,7 +362,7 @@
   },
   {
     "id": "artifact-contract-matches",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "The generated Artifact contract equals artifact/snapshot/tokens.json.",
     "applies": [
       "tokens"
@@ -362,7 +375,7 @@
   },
   {
     "id": "head-py-matches",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "The generated CSS declares the same tokens as artifact/head.py, for no brand and for each client brand.",
     "applies": [
       "tokens"
@@ -375,7 +388,7 @@
   },
   {
     "id": "springs-match-src",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Each promoted spring equals its constant in src/motion.ts.",
     "applies": [
       "tokens",
@@ -388,7 +401,7 @@
   },
   {
     "id": "css-var-audit",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every --orrery-iris-* variable the package CSS reads is written by the package or documented in README.md, and every documented one is read.",
     "applies": [
       "source"
@@ -401,7 +414,7 @@
   },
   {
     "id": "iris-bridge-matches-fallbacks",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every variable in the opt-in Iris bridge is documented in README.md, maps to a role that exists, and that role's brand-orrery light value equals Iris's literal fallback in src/styles.module.css; it does not show how Iris looks in dark.",
     "applies": [
       "tokens"
@@ -415,7 +428,7 @@
   },
   {
     "id": "design-md-names",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every --custom-property, token path and SCREAMING_SNAKE src/ export that DESIGN.md writes in code formatting exists in the code (tokens/generated/css or src/styles.module.css, the token source, src/), and DESIGN.md states no hex or rgb/hsl/oklch color and no px or ms number outside its \"Values not yet in code\" list and lines marked allow-literal; this does not show that the prose describes a value correctly.",
     "applies": [
       "source"
@@ -428,7 +441,7 @@
   },
   {
     "id": "catalog-matches-kit",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Every value export of kit/index.ts has one catalog entry in its folder; every kit-owned prop is listed with its real type, enum, optionality and default; compound parts match the real object; kit/catalog.json equals a fresh build.",
     "applies": [
       "source"
@@ -440,7 +453,7 @@
   },
   {
     "id": "golden-example-valid",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Each kit folder's golden example exists, default-exports a component, imports the kit only from ../index and uses every component in its folder and every required part; example/kit.spec.ts proves each one renders with no console error and no axe violation.",
     "applies": [
       "source",
@@ -453,7 +466,7 @@
   },
   {
     "id": "space-scale-only",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Space comes only from the --space-* scale; 8 is the rhythm between components, and --space-4, --space-12 and --space-20 are fine steps inside one.",
     "applies": [
       "source"
@@ -466,7 +479,7 @@
   },
   {
     "id": "grid-system",
-    "layer": "rule",
+    "layer": "house",
     "statement": "Pages use --grid-columns columns, a gutter from --grid-gutter-tight, -standard or -roomy, margins from --grid-margin-mobile to --grid-margin-wide, capped at --grid-max-width.",
     "applies": [
       "page"
@@ -479,7 +492,7 @@
   },
   {
     "id": "type-role-size",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In CSS files given to the source checker, a font-size is var(--type-size-<step>) for a step one of the type roles in tokens/base/roles.tokens.json uses, or the hero step (var(--type-size-display), a type.size token marked hero in tokens/base/scales.tokens.json) in one rule selector per file; a literal size, a calc(), a step no role uses and a second selector on the hero step fail. One hero per page is checked per file, not per rendered page.",
     "applies": [
       "source"
@@ -492,7 +505,7 @@
   },
   {
     "id": "type-line-height-pair",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In CSS files given to the source checker, a rule that sets font-size: var(--type-size-<step>) also sets line-height: var(--type-line-height-<step>) for the same step, and a line-height other than a CSS-wide keyword is only ever that pair; a rule inside a media query is its own rule.",
     "applies": [
       "source"
@@ -505,7 +518,7 @@
   },
   {
     "id": "prose-measure",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Prose caps at --layout-measure.",
     "applies": [
       "page"
@@ -518,7 +531,7 @@
   },
   {
     "id": "text-wrap-rendered",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "On every kit golden example and the kit specimen (all three panels and their held-open frames), at 375 and 1280 wide in Chromium: a paragraph or list item of two lines or more ends on two words or more, a heading of two words or more has no one-word line, and button, tab, field label and select value text is one line that is not truncated, cut by a clipping ancestor or past the viewport.",
     "applies": [
       "page"
@@ -530,7 +543,7 @@
   },
   {
     "id": "font-family-token",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "In CSS files given to the source checker, every font-family is var(--font-<name>) for a font token that exists (--font-display included, which every brand's system CSS or brand CSS defines), var(--kit-font-<name>) for a kit font hook that exists, or a CSS-wide keyword; a named face, a generic family, a literal stack, a var() fallback and the font shorthand fail.",
     "applies": [
       "source"
@@ -543,7 +556,7 @@
   },
   {
     "id": "tracking-scale",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Letter-spacing in page and kit CSS is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword.",
     "applies": [
       "source",
@@ -557,7 +570,7 @@
   },
   {
     "id": "tabular-numerals",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Numbers that line up (tables, stats, times) use tabular numerals.",
     "applies": [
       "source",
@@ -571,7 +584,7 @@
   },
   {
     "id": "color-roles-only",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Components read color roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles.",
     "applies": [
       "source",
@@ -585,7 +598,7 @@
   },
   {
     "id": "brand-orrery-neutral",
-    "layer": "rule",
+    "layer": "house",
     "statement": "Brand orrery's page, layer-1, layer-2, text and text-muted roles each have an OKLCH chroma under 0.01 in light and dark; client brands layered on orrery and other brand folders are not checked, and this does not show the light page is white rather than a neutral off-white.",
     "applies": [
       "tokens"
@@ -597,8 +610,21 @@
     }
   },
   {
+    "id": "orrery-system-faces",
+    "layer": "house",
+    "statement": "Brand orrery sets the system faces, sans and mono, and loads no web font.",
+    "applies": [
+      "tokens"
+    ],
+    "check": null,
+    "reason": {
+      "kind": "not-built",
+      "text": "Brand orrery's font tokens are system stacks today and no gate pins them; a token gate on font.sans and font.mono in brands/orrery could, and is not built in this lane."
+    }
+  },
+  {
     "id": "no-edge-bands",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "On an Artifact page, no element has a left or right border 2px or wider whose other borders are at most half as wide or transparent, no horizontal gradient is a side bar with a hard stop within 6px, and no absolutely positioned bar 2 to 6px wide is pinned to the side of its parent (best effort); an inset shadow bar and kit CSS are not checked.",
     "applies": [
       "page"
@@ -610,7 +636,7 @@
   },
   {
     "id": "no-decorative-effects",
-    "layer": "rule",
+    "layer": "house",
     "statement": "No decorative gradients, glows or tinted shadows.",
     "applies": [
       "source",
@@ -624,7 +650,7 @@
   },
   {
     "id": "motion-no-new-timing",
-    "layer": "rule",
+    "layer": "floor",
     "statement": "Agents never add a duration or easing; kit timing waits for the Tuner.",
     "applies": [
       "source"

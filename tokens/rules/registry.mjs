@@ -13,7 +13,8 @@ import { CHECKS } from './check-source.mjs';
 
 export const RULES_FILE = path.join(REPO, 'tokens/rules/rules.json');
 const KINDS = ['token-gate', 'source-check', 'artifact-checker', 'test'];
-const LAYERS = ['floor', 'rule'];
+// floor: binds every brand (accessibility, tokens not literals, role not size, the system's own integrity). house: Orrery's taste, brand orrery and Artifact pages only.
+const LAYERS = ['floor', 'house'];
 const APPLIES = ['tokens', 'source', 'page'];
 // Token gates live in these modules. A ref is `<file>#<export>` or `<file>#<export>.<method>` (a method on what the export returns).
 const MODULES = { 'tokens/lib/system.mjs': system, 'tokens/lib/checks.mjs': checks, 'tokens/lib/gates.mjs': gates, 'tokens/lib/bridge.mjs': bridge, 'tokens/lib/designmd.mjs': designmd };

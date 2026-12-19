@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
-import { checkText, parseCss } from './check-source.mjs';
+import { brandOf, checkText, HOUSE } from './check-source.mjs';
 import { artifactRules, registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
 import { designMdGate } from '../lib/designmd.mjs';
 
@@ -32,34 +32,135 @@ export function ruleTests({ tmp, run }) {
   const withRule = (change) => { const list = rules(); change(list); return list; };
   const checkOf = (list, id) => list.find((r) => r.id === id).check;
 
-  // accent-primary-and-ring-only: where a CSS file reads --accent outside a focus outline or the primary button rule,
-  // and which selected or highlight property reads something other than --selected / --on-selected.
-  const accentStrays = (text) => {
-    const out = [];
-    for (const rule of parseCss(text)) {
-      for (const d of rule.decls) {
-        const ring = d.prop === 'outline' || d.prop === 'outline-color';
-        const primary = /\[data-variant="primary"\]/.test(rule.selector);
-        if (/var\(\s*--accent\s*[,)]/.test(d.value) && !ring && !primary) out.push(`${d.line} ${d.prop}: ${d.value}`);
-        if (/^--orr-(selected|highlight)-fill$/.test(d.prop) && d.value.trim() !== 'var(--selected)') out.push(`${d.line} ${d.prop}: ${d.value}`);
-        if (/^--orr-(selected-mark|highlight-text)$/.test(d.prop) && d.value.trim() !== 'var(--on-selected)') out.push(`${d.line} ${d.prop}: ${d.value}`);
-      }
-    }
-    return out;
-  };
-  const cssUnder = (dir) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => path.join(dir, f));
+  const ORRERY_SRC = path.join(REPO, 'kit/seeded.css'); // Orrery's own code: brand orrery, so house checks run
+  const LINEUP_SRC = path.join(tmp, 'lineup/ledger/page.css'); // outside the repo: no brand unless it says one
 
   return {
-    '[accent-primary-and-ring-only] kit CSS reads --accent only in a focus outline or the primary button rule, and its selected and highlight colors read --selected and --on-selected; a seeded stray fails'() {
-      const strays = cssUnder(path.join(REPO, 'kit')).flatMap((f) => accentStrays(fs.readFileSync(f, 'utf8')).map((s) => `${path.relative(REPO, f)}:${s}`));
-      assert.deepEqual(strays, []);
-      const sample = [
+    '[accent-primary-and-ring-only] source rules: accent-use fails --accent outside a focus outline or the primary button rule and a selected or highlight hook not on --selected or --on-selected, and passes the ring, the primary fill and the kit'() {
+      const bad = [
         '.a:focus-visible { outline: var(--ring-width) solid var(--accent); }',
         '.b[data-variant="primary"] { --orr-fill: var(--accent); }',
         '.c[data-checked] { background-color: var(--accent); }',
         '.d { --orr-selected-fill: var(--text); --orr-highlight-text: var(--page); }',
+        '.os-button { background: var(--accent); }',
+        '.os-button-ish { border-color: var(--accent); }',
       ].join('\n');
-      assert.deepEqual(accentStrays(sample), ['3 background-color: var(--accent)', '4 --orr-selected-fill: var(--text)', '4 --orr-highlight-text: var(--page)']);
+      assert.deepEqual(hits(ORRERY_SRC, bad, 'accent-use'), [
+        '3 accent-use background-color: var(--accent) in .c[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
+        '4 accent-use --orr-selected-fill: var(--text) in .d: use var(--selected)',
+        '4 accent-use --orr-highlight-text: var(--page) in .d: use var(--on-selected)',
+        '6 accent-use border-color: var(--accent) in .os-button-ish: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
+      ]);
+      const r = spawnSync(process.execPath, [CLI, '--only', 'accent-use', path.join(REPO, 'kit'), path.join(REPO, 'artifact/snapshot/bundle.css')], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+    },
+
+    '[accent-primary-and-ring-only] scope: accent-use is house style, so it fires on an orrery source and not on a lineup page for another brand, marked or flagged'() {
+      const css = '.chip[data-on] { background: var(--accent); }';
+      assert.equal(hits(ORRERY_SRC, css, 'accent-use').length, 1);
+      assert.deepEqual(hits(LINEUP_SRC, css, 'accent-use'), []);
+      assert.deepEqual(hits(ORRERY_SRC, `/* orrery-brand: ledger */\n${css}`, 'accent-use'), []);
+      assert.equal(hits(LINEUP_SRC, `/* orrery-brand: orrery */\n${css}`, 'accent-use').length, 1);
+      assert.deepEqual(checkText(ORRERY_SRC, css, ['accent-use'], [], { brand: 'ledger' }), []);
+      assert.deepEqual(hits(path.join(REPO, 'tokens/brands/ledger/page.css'), css, 'accent-use'), []);
+      assert.deepEqual(hits(path.join(tmp, 'page.html'), '<html data-brand="ledger"><style>.x { color: var(--text); }</style></html>', 'accent-use'), []);
+      assert.ok(HOUSE.has('accent-use'));
+      assert.equal(brandOf(path.join(tmp, 'page.html'), '<body class="body" data-brand="riot">'), 'riot');
+      assert.equal(brandOf(path.join(REPO, 'artifact/x.html'), ''), 'orrery');
+      assert.equal(brandOf(LINEUP_SRC, ''), null);
+    },
+
+    'scope: a floor rule fires on an orrery source and on a lineup page for another brand alike'() {
+      const css = '.a { color: #fff; font-family: var(--font-mono); }';
+      for (const rule of ['literal-color', 'mono-outside-code']) {
+        assert.equal(hits(ORRERY_SRC, css, rule).length, 1, rule);
+        assert.equal(hits(LINEUP_SRC, `/* orrery-brand: ledger */\n${css}`, rule).length, 1, rule);
+        assert.equal(checkText(LINEUP_SRC, css, [rule], [], { brand: 'riot' }).length, 1, rule);
+      }
+      const html = '<body data-brand="ledger"><p class="eyebrow">New</p><h1>Ledger</h1></body>';
+      assert.equal(hits(path.join(tmp, 'p.html'), html, 'eyebrow-label').length, 1);
+    },
+
+    'scope: the CLI takes --brand, and a house rule skips a lineup file given another brand while a floor rule still fails it'() {
+      const dir = path.join(tmp, 'cli-brand');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'page.css'), '.chip[data-on] { background: var(--accent); }\n.n { font-family: var(--font-mono); }\n');
+      const cli = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8', cwd: dir });
+      const ledger = cli('--brand', 'ledger', 'page.css');
+      assert.equal(ledger.status, 1);
+      assert.doesNotMatch(ledger.stderr, /accent-use/);
+      assert.match(ledger.stderr, /^page\.css:2 mono-outside-code mono on \.n: /m);
+      const orrery = cli('--brand', 'orrery', 'page.css');
+      assert.match(orrery.stderr, /^page\.css:1 accent-use background: var\(--accent\) in \.chip\[data-on\]: /m);
+      assert.equal(cli('--brand').status, 2);
+    },
+
+    '[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule'() {
+      const bad = ['.label { font-family: var(--font-mono); }', '.stat-figure { font: 500 var(--type-size-25) var(--kit-font-mono); }', 'h2 { font-family: ui-monospace, monospace; }', '.table td::before { font-family: var(--font-mono); }', 'code, .meta { font-family: var(--font-mono); }'].join('\n');
+      assert.deepEqual(hits('k.css', bad, 'mono-outside-code').map((h) => h.split(':')[0]), ['1 mono-outside-code mono on .label', '2 mono-outside-code mono on .stat-figure', '3 mono-outside-code mono on h2', '4 mono-outside-code mono on .table td', '5 mono-outside-code mono on code, .meta']);
+      assert.match(hits('k.css', bad, 'mono-outside-code')[0], /mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans \(the data role, with tabular numerals\)/);
+      const html = ['<html><head><style>', '.data { font-family: var(--font-mono); }', '</style></head>', '<body><span style="font-family: var(--font-mono)">09-25</span>', '<code style="font-family: var(--font-mono)">a1b2c3</code></body></html>'].join('\n');
+      assert.deepEqual(hits('p.html', html, 'mono-outside-code').map((h) => h.split(':')[0]), ['2 mono-outside-code mono on .data', '4 mono-outside-code mono on a <span> style attribute']);
+      const ok = ['code { font-family: var(--font-mono); }', 'pre code, kbd { font-family: var(--font-mono); }', '.label samp { font: inherit; font-family: var(--font-mono); }', '.sha[data-code] { font-family: var(--font-mono); }', '/* orrery-code */', '.cmd-line { font-family: var(--font-mono); }', '.data { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }', ':is(code, pre)::before { font-family: var(--font-mono); }'].join('\n');
+      assert.deepEqual(hits('k.css', ok, 'mono-outside-code'), []);
+      assert.deepEqual(hits('p.html', '<p><kbd style="font-family: monospace">K</kbd><span data-code style="font-family: var(--font-mono)">ab12</span></p>', 'mono-outside-code'), []);
+    },
+
+    '[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header'() {
+      const html = [
+        '<html><head><style>.tag { text-transform: uppercase; font-size: var(--type-size-11); } .over { text-transform: uppercase; letter-spacing: var(--tracking-wide); }</style></head><body>',
+        '<header><p class="label">Report</p>',
+        '<h1 class="title">Ship it</h1></header>',
+        '<section><span class="hero__kicker">Q3</span><h2>Revenue</h2></section>',
+        '<div><span class="tag">New</span><b class="stat">20</b></div>',
+        '<div><small style="text-transform: uppercase; letter-spacing: 0.1em">Draft</small><h3>Notes</h3></div>',
+        '<div><p class="caption">Fig 1</p><div role="heading" aria-level="2">Map</div></div>',
+        '<div><span class="over">Roadmap</span><h2>Next quarter</h2></div>',
+        '</body></html>',
+      ].join('\n');
+      assert.deepEqual(hits('p.html', html, 'eyebrow-label'), [
+        '2 eyebrow-label eyebrow: an element (class label) sits directly above <h1>; drop it and let the heading or the lead say it',
+        '4 eyebrow-label eyebrow: an element (class hero__kicker) sits directly above <h2>; drop it and let the heading or the lead say it',
+        '5 eyebrow-label eyebrow: an element (class tag, uppercase small or tracked type) sits directly above the stat element; drop it and let the heading or the lead say it',
+        '6 eyebrow-label eyebrow: an element (uppercase small or tracked type) sits directly above <h3>; drop it and let the heading or the lead say it',
+        '7 eyebrow-label eyebrow: an element (class caption) sits directly above the heading element; drop it and let the heading or the lead say it',
+        '8 eyebrow-label eyebrow: an element (class over, uppercase small or tracked type) sits directly above <h2>; drop it and let the heading or the lead say it',
+      ]);
+      const okHtml = [
+        '<header><h2 class="spec-panel__title">orrery</h2><span class="label">Light</span></header>',
+        '<div class="os-tally"><div><b class="stat">20</b><span class="label">Findings</span></div></div>',
+        '<section><p class="label">Read</p> the notes first. <h2>Notes</h2></section>',
+        '<table><thead class="label"><tr><th>Date</th></tr></thead></table>',
+        '<div><span class="tag">New</span><h2>Plain tag, no caps rule</h2></div>',
+        '<!-- <p class="eyebrow">x</p><h1>y</h1> -->',
+      ].join('\n');
+      assert.deepEqual(hits('p.html', okHtml, 'eyebrow-label'), []);
+      const tsx = [
+        'export default function A() {',
+        '  return (<Card.Root>',
+        '    <span className={cx("card__eyebrow", x)}>Pinned</span>',
+        '    <Card.Title>Orbit</Card.Title>',
+        '    <h2>Plain</h2><p className="label">after a heading</p>',
+        '    <section><Eyebrow>New</Eyebrow>{/* note */}<h3>Third</h3></section>',
+        '    <section><p className="caption">Fig</p>{label}<h3>Fourth</h3></section>',
+        '  </Card.Root>);',
+        '}',
+      ].join('\n');
+      assert.deepEqual(hits('A.tsx', tsx, 'eyebrow-label'), [
+        '3 eyebrow-label eyebrow: an element (class card__eyebrow) sits directly above <Card.Title>; drop it and let the heading or the lead say it',
+        '6 eyebrow-label eyebrow: an element (<Eyebrow>) sits directly above <h3>; drop it and let the heading or the lead say it',
+      ]);
+      // A class uppercased and set small in a CSS file the TSX imports by relative path.
+      const dir = path.join(tmp, 'eyebrow-import');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'x.css'), '.over { text-transform: uppercase; font-size: var(--type-size-12); }\n');
+      const imported = 'import "./x.css";\nexport const B = () => (<div><span className="over">Beta</span><h2>Plan</h2></div>);\n';
+      assert.deepEqual(hits(path.join(dir, 'B.tsx'), imported, 'eyebrow-label'), ['2 eyebrow-label eyebrow: an element (class over, uppercase small or tracked type) sits directly above <h2>; drop it and let the heading or the lead say it']);
+    },
+
+    'source rules: kit, the Artifact snapshot and template and the kit specimen pass mono-outside-code and eyebrow-label'() {
+      const r = spawnSync(process.execPath, [CLI, '--only', 'mono-outside-code,eyebrow-label', ...['kit', 'artifact/snapshot', 'artifact/template.html', 'example/kit'].map((p) => path.join(REPO, p))], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
     },
 
     '[accent-primary-and-ring-only] a brand may spend its accent on the selected role: selected aliased to accent and on-selected to on-accent builds clean'() {
@@ -251,7 +352,7 @@ export function ruleTests({ tmp, run }) {
     },
 
     'registry: a rule with neither a check nor a reason fails, naming the rule'() {
-      const bad = registryProblems(withRule((l) => { l.push({ id: 'floating', layer: 'rule', statement: 'A rule with nothing behind it.', applies: ['page'], check: null }); }));
+      const bad = registryProblems(withRule((l) => { l.push({ id: 'floating', layer: 'floor', statement: 'A rule with nothing behind it.', applies: ['page'], check: null }); }));
       assert.deepEqual(bad, ['rules registry: floating has no check and no reason; give it a check, or say why none is possible']);
     },
 
@@ -262,6 +363,11 @@ export function ruleTests({ tmp, run }) {
       assert.match(swap('no-em-dashes', { kind: 'source-check', ref: 'no-such-check', test: 'x' }), /^rules registry: no-em-dashes check ref does not resolve: no source check no-such-check in tokens\/rules\/check-source\.mjs$/m);
       assert.match(swap('accent-branded-pages', { kind: 'artifact-checker', ref: 'no-such-rule' }), /^rules registry: accent-branded-pages check ref does not resolve: artifact\/check\/check\.mjs has no rule no-such-rule \(it has: token-colors, /m);
       assert.match(swap('springs-match-src', { kind: 'test', ref: 'tokens/missing.test.mjs' }), /^rules registry: springs-match-src check ref does not resolve: file tokens\/missing\.test\.mjs does not exist$/m);
+    },
+
+    'registry: a rule whose layer is neither floor nor house fails, naming the rule'() {
+      const bad = registryProblems(withRule((l) => { l.find((r) => r.id === 'no-em-dashes').layer = 'rule'; }));
+      assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
     },
 
     'registry: a duplicate id fails, naming the id'() {
