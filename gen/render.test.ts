@@ -53,9 +53,29 @@ describe("gen/render: refuses", () => {
       const r = renderTree(load(f));
       expect(r.ok).toBe(false);
       expect(r.element).toBeNull();
-      expect(r.errors.length).toBeGreaterThan(0);
+      const rule = /^invalid-(r\d)/.exec(f)![1].toUpperCase();
+      expect(r.errors.map((e) => e.rule)).toContain(rule);
     });
   }
+
+  it("refuses a 5000-deep tree without throwing", () => {
+    let node: unknown = { type: "Stack" };
+    for (let i = 0; i < 5000; i++) node = { type: "Stack", children: [node] };
+    const r = renderTree({ brand: "orrery", root: node });
+    expect(r.ok).toBe(false);
+    expect(r.element).toBeNull();
+    expect(r.errors.map((e) => e.rule)).toContain("R9");
+  });
+
+  it("refuses hostile prop keys on a Button", () => {
+    const keys = ["__proto__", "constructor", "dangerouslySetInnerHTML", "ref", "key", "onClick", "style", "className"];
+    for (const k of keys) {
+      const props = JSON.parse(`{${JSON.stringify(k)}: "x"}`);
+      const r = renderTree({ brand: "orrery", root: { type: "Button", text: "Go", props } });
+      expect(r.ok, k).toBe(false);
+      expect(r.element, k).toBeNull();
+    }
+  });
 
   it("refuses inherited type names", () => {
     for (const type of ["toString", "constructor", "__proto__"]) {

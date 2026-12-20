@@ -31,6 +31,7 @@ A screen is a JSON tree of kit components. A model writes the tree, `check.mjs` 
 6. R6: `action` uses an allowed verb.
 7. R7: at most one `primary` Button per tree.
 8. R8: no literal colours or sizes in prop values, no `className` or `style`.
+9. R9: nesting is at most 32 levels deep (the root is level 1); one error at the first node past the limit.
 
 Each message is one sentence: what is wrong, the JSON path, and the allowed values.
 

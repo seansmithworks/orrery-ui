@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module with no types
-import { checkTree } from "./check.mjs";
+import { checkTree, MAX_DEPTH } from "./check.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("../kit/catalog.json", import.meta.url), "utf8"));
 const dir = new URL("./examples/", import.meta.url);
@@ -75,5 +75,21 @@ describe("gen/check: invalid trees", () => {
     const msgs = r.errors.map((e: { message: string }) => e.message).join("\n");
     expect(msgs).toContain("array of objects");
     expect(msgs).not.toContain("fields .");
+  });
+
+  const nest = (depth: number) => {
+    let node: unknown = { type: "Stack" };
+    for (let i = 1; i < depth; i++) node = { type: "Stack", children: [node] };
+    return root(node);
+  };
+
+  it("allows depth 32 and refuses 33 with one R9 error", () => {
+    expect(MAX_DEPTH).toBe(32);
+    expect(checkTree(nest(32), catalog).ok).toBe(true);
+    expect(rules(checkTree(nest(33), catalog))).toEqual(["R9"]);
+  });
+
+  it("returns R9 for a 20000-deep tree without throwing", () => {
+    expect(rules(checkTree(nest(20000), catalog))).toEqual(["R9"]);
   });
 });

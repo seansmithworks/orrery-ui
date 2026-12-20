@@ -14,7 +14,9 @@ export const RULES = {
   R6: 'action uses an allowed verb',
   R7: 'at most one primary Button per tree',
   R8: 'no literal colour or size values, no className or style',
+  R9: 'nesting is at most 32 levels deep',
 };
+export const MAX_DEPTH = 32;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
@@ -78,11 +80,12 @@ export function checkTree(tree, catalog) {
     return { ok: false, errors };
   }
 
-  const walk = (node, p, ancestors, push) => {
+  const walk = (node, p, ancestors, depth, push) => {
     if (typeof node === 'string') {
       if (COLOUR_LITERAL.test(node.trim())) err(p, 'R8', `String ${JSON.stringify(node)} at ${p} is a literal colour; use an enum value or leave it out so brand tokens apply.`);
       return;
     }
+    if (depth > MAX_DEPTH && isObj(node)) return err(p, 'R9', `Node at ${p} is nested ${depth} levels deep; a tree may nest at most ${MAX_DEPTH} levels, so flatten it.`);
     if (!isObj(node)) return err(p, 'R1', `Node at ${p} must be an object { type, props?, children?, text?, action? } or a string; got ${Array.isArray(node) ? 'an array' : typeof node}.`);
     for (const k of Object.keys(node)) if (!['type', 'props', 'children', 'text', 'action'].includes(k)) err(`${p}.${k}`, 'R2', `Node key "${k}" at ${p}.${k} is not allowed; use only type, props, children, text, action.`);
 
@@ -183,13 +186,13 @@ export function checkTree(tree, catalog) {
 
     if (Array.isArray(kids)) {
       const next = typeof type === 'string' ? [...ancestors, type] : ancestors;
-      for (let i = kids.length - 1; i >= 0; i--) push(kids[i], `${p}.children[${i}]`, next);
+      for (let i = kids.length - 1; i >= 0; i--) push(kids[i], `${p}.children[${i}]`, next, depth + 1);
     }
   };
 
   // Explicit stack, so nesting depth never overflows the call stack; children are pushed reversed to keep document order.
-  const stack = [[tree.root, '$.root', []]];
-  const push = (n, p, a) => stack.push([n, p, a]);
+  const stack = [[tree.root, '$.root', [], 1]];
+  const push = (n, p, a, d) => stack.push([n, p, a, d]);
   while (stack.length) walk(...stack.pop(), push);
   return { ok: errors.length === 0, errors };
 }
