@@ -1,0 +1,188 @@
+// checkTree(tree, catalog) validates a screen-as-data tree against kit/catalog.json.
+// The catalog rules mirror eval/lib/scorers.mjs `catalog` (which reads TSX); this reads JSON.
+// CLI: node gen/check.mjs <file.json>   exits 0 when valid, 1 otherwise, one JSON error per line.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const RULES = {
+  R1: 'type is a catalog component or part',
+  R2: 'every prop is in the catalog and its value is valid',
+  R3: 'required props and required parts are present',
+  R4: 'a part sits inside the parent its catalog entry names',
+  R5: 'no function, element or code-like prop; chart accessors are data field names',
+  R6: 'action uses an allowed verb',
+  R7: 'at most one primary Button per tree',
+  R8: 'no literal colour or size values, no className or style',
+};
+export const ACTION_VERBS = ['send', 'copy', 'retry'];
+
+const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
+const SIZE = /(?:^|[^\w.-])-?\d*\.?\d+(?:px|rem|em|vh|vw|pt)\b/i;
+// kit/catalog.json says Table.Row sits inside Body only, but its description and golden example also put it in Head.
+const ALSO_INSIDE = { 'Table.Row': ['Head'] };
+const ACCESSORS = ['x', 'y'];
+const CHARTS = ['LineChart', 'BarChart'];
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const list = (a) => a.map((v) => JSON.stringify(v)).join(', ');
+
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+function allTypes(components) {
+  const out = [];
+  for (const [name, e] of Object.entries(components)) {
+    if (e.parts) for (const p of Object.keys(e.parts)) out.push(`${name}.${p}`);
+    else out.push(name);
+  }
+  return out;
+}
+
+function closeMatches(type, types) {
+  const t = type.toLowerCase();
+  return types
+    .map((n) => ({ n, s: n.toLowerCase().includes(t) || t.includes(n.toLowerCase().split('.')[0]) ? 0 : distance(t, n.toLowerCase()) }))
+    .filter((x) => x.s <= Math.max(2, Math.floor(t.length / 3)))
+    .sort((a, b) => a.s - b.s)
+    .slice(0, 4)
+    .map((x) => x.n);
+}
+
+const matches = (schema, v) => {
+  if (schema.anyOf) return schema.anyOf.some((b) => matches(b, v));
+  if (schema.enum) return schema.enum.includes(v);
+  if (schema.type === 'string') return typeof v === 'string';
+  if (schema.type === 'number') return typeof v === 'number';
+  if (schema.type === 'boolean') return typeof v === 'boolean';
+  if (schema.type === 'object') return isObj(v);
+  return true;
+};
+const describe = (schema) => schema.anyOf ? schema.anyOf.map(describe).join(' or ') : schema.enum ? `one of ${list(schema.enum)}` : (schema.type ?? schema['x-type'] ?? 'a value');
+
+export function checkTree(tree, catalog) {
+  const components = catalog.components ?? catalog;
+  const errors = [];
+  const err = (p, rule, message) => errors.push({ path: p, rule, message });
+  const types = allTypes(components);
+  let primaries = 0;
+
+  if (!isObj(tree) || typeof tree.brand !== 'string' || !tree.brand || !isObj(tree.root)) {
+    err('$', 'R1', 'The tree must be an object { "brand": string, "root": node } with a non-empty brand and one root node.');
+    return { ok: false, errors };
+  }
+
+  const walk = (node, p, ancestors) => {
+    if (typeof node === 'string') return;
+    if (!isObj(node)) return err(p, 'R1', `Node at ${p} must be an object { type, props?, children?, text?, action? } or a string; got ${Array.isArray(node) ? 'an array' : typeof node}.`);
+    for (const k of Object.keys(node)) if (!['type', 'props', 'children', 'text', 'action'].includes(k)) err(`${p}.${k}`, 'R2', `Node key "${k}" at ${p}.${k} is not allowed; use only type, props, children, text, action.`);
+
+    const type = node.type;
+    const [name, part] = typeof type === 'string' ? type.split('.') : [];
+    const entry = components[name];
+    let spec;
+    let ok = false;
+    if (typeof type !== 'string' || !entry) {
+      const near = typeof type === 'string' ? closeMatches(type, types) : [];
+      err(`${p}.type`, 'R1', `Unknown type ${JSON.stringify(type)} at ${p}.type; ${near.length ? `close matches: ${near.join(', ')}` : 'no close match in the catalog'}; top-level types are ${Object.keys(components).join(', ')}.`);
+    } else if (part) {
+      spec = entry.parts?.[part];
+      if (!spec) err(`${p}.type`, 'R1', `"${type}" at ${p}.type is not a part; ${entry.parts ? `${name} has parts ${Object.keys(entry.parts).map((x) => `${name}.${x}`).join(', ')}` : `${name} has no parts, use "${name}"`}.`);
+      else ok = true;
+    } else if (entry.parts) {
+      err(`${p}.type`, 'R1', `"${name}" at ${p}.type is a compound component; use one of its parts: ${Object.keys(entry.parts).map((x) => `${name}.${x}`).join(', ')}.`);
+    } else {
+      spec = entry;
+      ok = true;
+    }
+
+    const kids = node.children === undefined ? [] : node.children;
+    if (node.children !== undefined && !Array.isArray(node.children)) err(`${p}.children`, 'R2', `children at ${p}.children must be an array of nodes or strings.`);
+    if (node.text !== undefined && typeof node.text !== 'string') err(`${p}.text`, 'R2', `text at ${p}.text must be a string.`);
+
+    if (node.action !== undefined) {
+      const m = typeof node.action === 'string' ? /^([a-z]+):(.+)$/.exec(node.action) : null;
+      if (!m || !ACTION_VERBS.includes(m[1])) err(`${p}.action`, 'R6', `action at ${p}.action must be "verb:payload" with verb one of ${list(ACTION_VERBS)}; got ${JSON.stringify(node.action)}.`);
+    }
+
+    if (ok) {
+      const props = isObj(node.props) ? node.props : {};
+      if (node.props !== undefined && !isObj(node.props)) err(`${p}.props`, 'R2', `props at ${p}.props must be an object.`);
+      const defs = spec.props?.properties ?? {};
+      const hasContent = (Array.isArray(kids) && kids.length > 0) || typeof node.text === 'string';
+
+      if (part && spec.inside) {
+        const parents = [...String(spec.inside).split(',').map((s) => s.trim()), ...(ALSO_INSIDE[type] ?? [])];
+        if (!ancestors.some((a) => parents.some((q) => a === `${name}.${q}`))) err(`${p}.type`, 'R4', `"${type}" at ${p}.type must sit inside ${parents.map((q) => `${name}.${q}`).join(' or ')}.`);
+      }
+
+      for (const [key, val] of Object.entries(props)) {
+        const pp = `${p}.props.${key}`;
+        if (key === 'className' || key === 'style') { err(pp, 'R8', `Prop "${key}" at ${pp} is not allowed; styling comes from brand tokens, so remove it.`); continue; }
+        if (/^aria-/.test(key)) continue;
+        const def = defs[key];
+        if (!def) { err(pp, 'R2', `Unknown prop "${key}" at ${pp} on ${type}; allowed props: ${Object.keys(defs).join(', ') || '(none)'}.`); continue; }
+        const xt = def['x-type'];
+        if (typeof val === 'function' || xt === 'element') { err(pp, 'R5', `Prop "${key}" at ${pp} takes ${xt === 'element' ? 'a React element' : 'a function'}, which a tree cannot hold; remove it.`); continue; }
+        if (xt === 'function') {
+          if (CHARTS.includes(name) && ACCESSORS.includes(key)) {
+            if (typeof val !== 'string') err(pp, 'R5', `Chart accessor "${key}" at ${pp} must be a field-name string that exists in every row of data.`);
+            else if (Array.isArray(props.data) && props.data.length && !props.data.every((r) => isObj(r) && val in r)) {
+              const fields = [...new Set(props.data.flatMap((r) => (isObj(r) ? Object.keys(r) : [])))];
+              err(pp, 'R5', `Chart accessor "${key}" at ${pp} is ${JSON.stringify(val)}, which is missing from some data rows; use one of the fields ${list(fields)}.`);
+            }
+          } else err(pp, 'R5', `Prop "${key}" at ${pp} takes a function, which a tree cannot hold; remove it.`);
+          continue;
+        }
+        if (xt === 'node') {
+          if (typeof val !== 'string' && typeof val !== 'number') err(pp, 'R2', `Prop "${key}" at ${pp} must be a string or number; put richer content in children.`);
+        } else if (xt === 'object') {
+          if (key === 'data' ? !(Array.isArray(val) && (name === 'Sparkline' ? val.every((n) => typeof n === 'number') : val.every(isObj))) : !(isObj(val) || Array.isArray(val))) err(pp, 'R2', `Prop "${key}" at ${pp} must be ${key === 'data' ? (name === 'Sparkline' ? 'an array of numbers' : 'an array of row objects') : 'plain JSON data'}.`);
+        } else if (!matches(def, val)) {
+          err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
+        }
+        if (typeof val === 'string' && key !== 'summary' && (COLOUR.test(val) || SIZE.test(val))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${JSON.stringify(val)}); use an enum value or leave it out so brand tokens apply.`);
+      }
+
+      for (const req of spec.props?.required ?? []) {
+        if (req in props || (req === 'children' && hasContent)) continue;
+        if (!(spec.passthrough && !(req in defs))) err(`${p}.props`, 'R3', `${type} at ${p} is missing required ${req === 'children' ? 'content (children or text)' : `prop "${req}"`}.`);
+      }
+      const alts = spec.props?.anyOf;
+      if (alts && !alts.some((x) => (x.required ?? []).every((r) => r in props))) err(`${p}.props`, 'R3', `${type} at ${p} needs one of these prop sets: ${alts.map((x) => (x.required ?? []).join(' + ')).join(' | ')}.`);
+
+      if (name === 'Button' && !part && props.variant === 'primary') {
+        primaries++;
+        if (primaries === 2) err(`${p}.props.variant`, 'R7', `A second primary Button at ${p}.props.variant; a tree may hold one, so set this one to "secondary" or "quiet".`);
+      }
+
+      if (part && entry.requiredParts?.[0] === part) {
+        const used = new Set();
+        const collect = (n) => { if (isObj(n)) { if (typeof n.type === 'string' && n.type.startsWith(`${name}.`)) used.add(n.type.split('.')[1]); (Array.isArray(n.children) ? n.children : []).forEach(collect); } };
+        (Array.isArray(kids) ? kids : []).forEach(collect);
+        for (const req of entry.requiredParts) if (req !== part && !used.has(req)) err(p, 'R3', `${type} at ${p} needs a ${name}.${req} part inside it; required parts are ${entry.requiredParts.map((x) => `${name}.${x}`).join(', ')}.`);
+      }
+    }
+
+    if (Array.isArray(kids)) kids.forEach((c, i) => walk(c, `${p}.children[${i}]`, typeof type === 'string' ? [...ancestors, type] : ancestors));
+  };
+
+  walk(tree.root, '$.root', []);
+  return { ok: errors.length === 0, errors };
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const loadCatalog = () => JSON.parse(fs.readFileSync(path.join(here, '../kit/catalog.json'), 'utf8'));
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const file = process.argv[2];
+  if (!file) { console.error('usage: node gen/check.mjs <file.json>'); process.exit(2); }
+  let tree;
+  try { tree = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.log(JSON.stringify({ path: '$', rule: 'R1', message: `File is not valid JSON: ${e.message}.` })); process.exit(1); }
+  const { ok, errors } = checkTree(tree, loadCatalog());
+  for (const e of errors) console.log(JSON.stringify(e));
+  process.exit(ok ? 0 : 1);
+}

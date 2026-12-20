@@ -4,6 +4,12 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   test: {
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "kit/**/*.test.tsx", "example/**/*.test.ts"],
+    include: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "kit/**/*.test.tsx",
+      "example/**/*.test.ts",
+      "gen/**/*.test.ts",
+    ],
   },
 });

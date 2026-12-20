@@ -1,0 +1,75 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Section",
+    "props": {
+      "title": "Weekly signups"
+    },
+    "children": [
+      {
+        "type": "BarChart",
+        "props": {
+          "data": [
+            {
+              "d": "Mon",
+              "n": 12
+            },
+            {
+              "d": "Tue",
+              "n": 18
+            },
+            {
+              "d": "Wed",
+              "n": 9
+            }
+          ],
+          "y": "n",
+          "x": "d",
+          "summary": "Tuesday had the most signups, 18."
+        }
+      },
+      {
+        "type": "Sparkline",
+        "props": {
+          "data": [
+            3,
+            5,
+            4,
+            8,
+            7
+          ],
+          "summary": "Signups trended up across the week."
+        }
+      },
+      {
+        "type": "RowList.Root",
+        "children": [
+          {
+            "type": "RowList.Row",
+            "props": {
+              "title": "Invite sent",
+              "secondary": "Tue 14:02"
+            }
+          },
+          {
+            "type": "RowList.Row",
+            "props": {
+              "title": "Trial started",
+              "secondary": "Wed 09:30"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Button",
+        "props": {
+          "variant": "secondary"
+        },
+        "action": "retry:sync",
+        "children": [
+          "Retry sync"
+        ]
+      }
+    ]
+  }
+}
