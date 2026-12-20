@@ -39,7 +39,7 @@ Plan: https://claude.ai/artifact/7kMCrjoXjvnxZqCd2aoEPh. Sean, verbatim: "one of
 - [ ] **Every lineup example runs the phases** (Sean 2026-12-18): P0 build → P1 lint → P2 critic → P3 logo-off → P4 pick, screenshot per phase, shown as a strip.
 - [ ] **Marketing-site layer** (Sean 2026-12-18: "take a bunch of the YC sites that again are super generic and have a generative system that really levels up ... not just YC ... Big companies fall into it as well"). Four fictional archetypes (AI agent startup Relay, Postgres platform Stratum, spend management Tillwise, enterprise security Northgate); before = expected version, after = Orrery + phases, judged against award-level reference sites. Gap: Orrery has no art-direction layer (imagery, composition, display type, scroll motion) yet.
 - [ ] **Logo-off loop.** Build → lint (sameness tells as rules) → adversarial critic (findings recurring twice become rules) → blind logo-off lineup vs plain Claude, shadcn default and real products Sean rates highly → Sean's pick. Scores: distinct, coherent across platforms, usable.
-- [x] **Signature layer (PR 79 `f6ffdf6`), gate scoring + critic veto (PR 81 `bf4032f`), kit icons (PR 82 `f7d4fc2`), shell/layout (PR 84 `994a08f`), data display (PR 85 `5c7612b`): merged 2026-12-19.** Kit chat (PR 86) in review.
+- [x] **Signature layer (PR 79 `f6ffdf6`), gate scoring + critic veto (PR 81 `bf4032f`), kit icons (PR 82 `f7d4fc2`), shell/layout (PR 84 `994a08f`), data display (PR 85 `5c7612b`): merged 2026-12-19.** Kit chat (PR 86, `2510151`) merged.
 - [ ] **Round 2 and round 3 scored (PR 80, `visual-change`, needs Sean's card).** Round 3 vs stock shadcn: match 100% vs 33%, lift +67, craft 58% (chat 0%, fails the 35% floor). Vs a skilled free builder: craft 0 of 24. Bar not met.
 - [ ] **Kit A/B (Sean 2026-12-19, "Keep, then A/B test").** Same brand built twice from the round-3 commit, with and without the new kit pieces; blind pairwise craft. Chat and invest first. One run per arm.
 - [ ] **Fault injection (Sean 2026-12-19, T21).** Plant known flaws per level (eyebrow, mono label, edge band, stat-tile row, card soup, purple gradient, misaligned spacing, shadcn swap, swapped brand tokens, removed signature move); report a catch rate per gate. Builds on `eval:trace`. Not built.
@@ -294,3 +294,47 @@ Sean wants the agent-interaction system from the Kin prototype carried into Orre
 - [ ] **Rules layer candidates** (fit the existing rules layer, #23): the agent points and the person decides (no `click` in the agent's hands); voice never authorizes; captions always on, spoken replies opt-in; every agent action logged with sources, assumptions flagged; any pointer move >4px, press, wheel or key stops the agent ("Nothing changed"); agent colour marks only agent work; dashed edge = proposal.
 - [ ] **Generic API to port:** page context (`suggestions`, ordered `intents` with match/respond/script, `fallback`) + four hands (`wait`, `scrollTo`, `moveTo`, `highlight`), each resolving false once the person takes over. Kin-specific bits to strip: `page: "today" | "caldwell"`, Kin's AgentMark and type roles.
 - [ ] **Open conflicts to settle first:** the dock adds a shadow and tokens `--dock-width`, `--panel-width`, `--shadow-dock`; the thread's gradient fade; motion values must come from Orrery's Tuner (rule `motion-no-new-timing`), not Kin's.
+
+## Logo-off phase 1 findings (added 2026-12-20)
+
+**Kit**
+- [ ] LineChart needs a previous-close reference line.
+- [ ] The icon set has no microphone.
+- [ ] Thread opens at the latest message with no option to start at the top.
+- [ ] A message's Copy action cannot be turned off, and CodeBlock draws a second Copy.
+- [ ] TabBar's current pill is fixed round, which clashes with square brands.
+- [ ] `kit/index` does not export the thumbs glyphs (GoodGlyph, BadGlyph).
+- [ ] Kit toggles, radios and buttons ignore a brand's corner rule.
+
+**Tokens and type**
+- [ ] The type scale has no 18-20px reading size and uses a fixed 1.25 line height at 22px.
+- [ ] No 34px large-title step for iOS.
+- [ ] Missing token role: a brand-owned bold cover colour and display-face treatment.
+- [ ] `tokens:build` rewrites `tokens/brands/foothold/modes/light.tokens.json` as a side effect.
+
+**Rules**
+- [ ] `accent-use` blocks the accent on selected states, which judges marked down.
+- [ ] Builders apply `accent-use` to non-Orrery brands unless files carry the `orrery-brand:` marker; the docs and briefs should say the rule is scoped to Orrery's own brand.
+- [ ] Signature `origin.reference` must come from references.json, so new identities borrow a loose-fit reference.
+
+**Build process**
+- [ ] The critic must not be overruled by the builder.
+- [ ] Critics push builds to strip accent from selected items against the brand file.
+- [ ] Seed-required signature moves cost craft; make them optional.
+- [ ] Forced kit use costs craft; make it optional.
+- [ ] The chat content brief forces the answer three times and a five-control reply row.
+
+**Brand**
+- [ ] Brand identity needs a home beyond tokens (mark, promise, voice).
+- [ ] Seed generator: stop offering "mid-tone" ground as a random draw; grey only as a deliberate brand choice.
+
+**Test harness**
+- [ ] Blind judges lean to the second-shown image (55% Claude, 63% GPT on the 2x2); balance order and report it.
+- [ ] Baselines and text checks recorded on macOS fail on CI's Linux fonts.
+- [ ] `npm run typecheck` does not cover `example/`.
+- [ ] `text-wrap-style: pretty` does not reliably prevent stranded last words.
+- [ ] Evals do not run in CI.
+
+**Ideas**
+- [ ] Each brand generates its own components in the open, judges pick winners, winners become that brand's closed set.
+- [ ] Measure whether Orrery repeats a brand across separate builds better than free builds do.
