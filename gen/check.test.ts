@@ -32,4 +32,48 @@ describe("gen/check: invalid trees", () => {
     const r = checkTree({ brand: "orrery", root: { type: "Stak" } }, catalog);
     expect(r.errors[0].message).toContain("close matches: Stack");
   });
+
+  const root = (n: unknown) => ({ brand: "orrery", root: n });
+  const rules = (r: { errors: { rule: string }[] }) => r.errors.map((e) => e.rule);
+
+  it("rejects inherited type names", () => {
+    for (const type of ["toString", "constructor"]) {
+      const r = checkTree(root({ type, text: "x" }), catalog);
+      expect(r.ok).toBe(false);
+      expect(rules(r)).toEqual(["R1"]);
+    }
+  });
+
+  it("rejects __proto__ and inherited prop names", () => {
+    for (const props of ['{"__proto__":{"a":1}}', '{"hasOwnProperty":1}']) {
+      const r = checkTree(root({ type: "Button", text: "Go", props: JSON.parse(props) }), catalog);
+      expect(r.ok).toBe(false);
+      expect(rules(r)).toContain("R2");
+    }
+  });
+
+  it("returns errors for a 2000-deep tree without throwing", () => {
+    let node: unknown = { type: "Stack" };
+    for (let i = 0; i < 2000; i++) node = { type: "Stack", children: [node, { type: "Nope" }] };
+    const r = checkTree(root(node), catalog);
+    expect(r.ok).toBe(false);
+    expect(rules(r)).toContain("R1");
+  });
+
+  it("flags a text that is wholly a colour literal", () => {
+    const r = checkTree(root({ type: "Chip", text: "#ff0000" }), catalog);
+    expect(rules(r)).toEqual(["R8"]);
+  });
+
+  it("does not flag prose that mentions a colour", () => {
+    const r = checkTree(root({ type: "Chip", text: "The colour #ff0000 is red." }), catalog);
+    expect(r.errors).toEqual([]);
+  });
+
+  it("says data must be an array of objects when chart rows are not objects", () => {
+    const r = checkTree(root({ type: "LineChart", props: { data: [1, 2, 3], x: "a", y: "b" } }), catalog);
+    const msgs = r.errors.map((e: { message: string }) => e.message).join("\n");
+    expect(msgs).toContain("array of objects");
+    expect(msgs).not.toContain("fields .");
+  });
 });

@@ -17,6 +17,7 @@ export const RULES = {
 };
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
+const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
 const SIZE = /(?:^|[^\w.-])-?\d*\.?\d+(?:px|rem|em|vh|vw|pt)\b/i;
 // kit/catalog.json says Table.Row sits inside Body only, but its description and golden example also put it in Head.
@@ -33,9 +34,9 @@ function distance(a, b) {
   return d[a.length][b.length];
 }
 
-function allTypes(components) {
+function allTypes(comps) {
   const out = [];
-  for (const [name, e] of Object.entries(components)) {
+  for (const [name, e] of comps) {
     if (e.parts) for (const p of Object.keys(e.parts)) out.push(`${name}.${p}`);
     else out.push(name);
   }
@@ -65,9 +66,11 @@ const describe = (schema) => schema.anyOf ? schema.anyOf.map(describe).join(' or
 
 export function checkTree(tree, catalog) {
   const components = catalog.components ?? catalog;
+  // Own-property lookups only: Maps built from the catalog once, so inherited Object.prototype members never resolve.
+  const comps = new Map(Object.entries(components));
   const errors = [];
   const err = (p, rule, message) => errors.push({ path: p, rule, message });
-  const types = allTypes(components);
+  const types = allTypes(comps);
   let primaries = 0;
 
   if (!isObj(tree) || typeof tree.brand !== 'string' || !tree.brand || !isObj(tree.root)) {
@@ -75,21 +78,24 @@ export function checkTree(tree, catalog) {
     return { ok: false, errors };
   }
 
-  const walk = (node, p, ancestors) => {
-    if (typeof node === 'string') return;
+  const walk = (node, p, ancestors, push) => {
+    if (typeof node === 'string') {
+      if (COLOUR_LITERAL.test(node.trim())) err(p, 'R8', `String ${JSON.stringify(node)} at ${p} is a literal colour; use an enum value or leave it out so brand tokens apply.`);
+      return;
+    }
     if (!isObj(node)) return err(p, 'R1', `Node at ${p} must be an object { type, props?, children?, text?, action? } or a string; got ${Array.isArray(node) ? 'an array' : typeof node}.`);
     for (const k of Object.keys(node)) if (!['type', 'props', 'children', 'text', 'action'].includes(k)) err(`${p}.${k}`, 'R2', `Node key "${k}" at ${p}.${k} is not allowed; use only type, props, children, text, action.`);
 
     const type = node.type;
     const [name, part] = typeof type === 'string' ? type.split('.') : [];
-    const entry = components[name];
+    const entry = comps.get(name);
     let spec;
     let ok = false;
     if (typeof type !== 'string' || !entry) {
       const near = typeof type === 'string' ? closeMatches(type, types) : [];
       err(`${p}.type`, 'R1', `Unknown type ${JSON.stringify(type)} at ${p}.type; ${near.length ? `close matches: ${near.join(', ')}` : 'no close match in the catalog'}; top-level types are ${Object.keys(components).join(', ')}.`);
     } else if (part) {
-      spec = entry.parts?.[part];
+      spec = entry.parts && Object.hasOwn(entry.parts, part) ? entry.parts[part] : undefined;
       if (!spec) err(`${p}.type`, 'R1', `"${type}" at ${p}.type is not a part; ${entry.parts ? `${name} has parts ${Object.keys(entry.parts).map((x) => `${name}.${x}`).join(', ')}` : `${name} has no parts, use "${name}"`}.`);
       else ok = true;
     } else if (entry.parts) {
@@ -102,6 +108,7 @@ export function checkTree(tree, catalog) {
     const kids = node.children === undefined ? [] : node.children;
     if (node.children !== undefined && !Array.isArray(node.children)) err(`${p}.children`, 'R2', `children at ${p}.children must be an array of nodes or strings.`);
     if (node.text !== undefined && typeof node.text !== 'string') err(`${p}.text`, 'R2', `text at ${p}.text must be a string.`);
+    else if (typeof node.text === 'string' && COLOUR_LITERAL.test(node.text.trim())) err(`${p}.text`, 'R8', `text at ${p}.text is a literal colour (${JSON.stringify(node.text)}); use an enum value or leave it out so brand tokens apply.`);
 
     if (node.action !== undefined) {
       const m = typeof node.action === 'string' ? /^([a-z]+):(.+)$/.exec(node.action) : null;
@@ -111,11 +118,12 @@ export function checkTree(tree, catalog) {
     if (ok) {
       const props = isObj(node.props) ? node.props : {};
       if (node.props !== undefined && !isObj(node.props)) err(`${p}.props`, 'R2', `props at ${p}.props must be an object.`);
-      const defs = spec.props?.properties ?? {};
+      const defs = new Map(Object.entries(spec.props?.properties ?? {}));
+      const has = (o, k) => Object.hasOwn(o, k);
       const hasContent = (Array.isArray(kids) && kids.length > 0) || typeof node.text === 'string';
 
       if (part && spec.inside) {
-        const parents = [...String(spec.inside).split(',').map((s) => s.trim()), ...(ALSO_INSIDE[type] ?? [])];
+        const parents = [...String(spec.inside).split(',').map((s) => s.trim()), ...(has(ALSO_INSIDE, type) ? ALSO_INSIDE[type] : [])];
         if (!ancestors.some((a) => parents.some((q) => a === `${name}.${q}`))) err(`${p}.type`, 'R4', `"${type}" at ${p}.type must sit inside ${parents.map((q) => `${name}.${q}`).join(' or ')}.`);
       }
 
@@ -123,15 +131,16 @@ export function checkTree(tree, catalog) {
         const pp = `${p}.props.${key}`;
         if (key === 'className' || key === 'style') { err(pp, 'R8', `Prop "${key}" at ${pp} is not allowed; styling comes from brand tokens, so remove it.`); continue; }
         if (/^aria-/.test(key)) continue;
-        const def = defs[key];
-        if (!def) { err(pp, 'R2', `Unknown prop "${key}" at ${pp} on ${type}; allowed props: ${Object.keys(defs).join(', ') || '(none)'}.`); continue; }
+        const def = defs.get(key);
+        if (!def) { err(pp, 'R2', `Unknown prop "${key}" at ${pp} on ${type}; allowed props: ${[...defs.keys()].join(', ') || '(none)'}.`); continue; }
         const xt = def['x-type'];
         if (typeof val === 'function' || xt === 'element') { err(pp, 'R5', `Prop "${key}" at ${pp} takes ${xt === 'element' ? 'a React element' : 'a function'}, which a tree cannot hold; remove it.`); continue; }
         if (xt === 'function') {
           if (CHARTS.includes(name) && ACCESSORS.includes(key)) {
             if (typeof val !== 'string') err(pp, 'R5', `Chart accessor "${key}" at ${pp} must be a field-name string that exists in every row of data.`);
-            else if (Array.isArray(props.data) && props.data.length && !props.data.every((r) => isObj(r) && val in r)) {
-              const fields = [...new Set(props.data.flatMap((r) => (isObj(r) ? Object.keys(r) : [])))];
+            else if (Array.isArray(props.data) && props.data.length && !props.data.every(isObj)) err(pp, 'R5', `Chart accessor "${key}" at ${pp} needs data to be an array of objects; some rows of data at ${p}.props.data are not objects.`);
+            else if (Array.isArray(props.data) && props.data.length && !props.data.every((r) => has(r, val))) {
+              const fields = [...new Set(props.data.flatMap((r) => Object.keys(r)))];
               err(pp, 'R5', `Chart accessor "${key}" at ${pp} is ${JSON.stringify(val)}, which is missing from some data rows; use one of the fields ${list(fields)}.`);
             }
           } else err(pp, 'R5', `Prop "${key}" at ${pp} takes a function, which a tree cannot hold; remove it.`);
@@ -148,11 +157,11 @@ export function checkTree(tree, catalog) {
       }
 
       for (const req of spec.props?.required ?? []) {
-        if (req in props || (req === 'children' && hasContent)) continue;
-        if (!(spec.passthrough && !(req in defs))) err(`${p}.props`, 'R3', `${type} at ${p} is missing required ${req === 'children' ? 'content (children or text)' : `prop "${req}"`}.`);
+        if (has(props, req) || (req === 'children' && hasContent)) continue;
+        if (!(spec.passthrough && !defs.has(req))) err(`${p}.props`, 'R3', `${type} at ${p} is missing required ${req === 'children' ? 'content (children or text)' : `prop "${req}"`}.`);
       }
       const alts = spec.props?.anyOf;
-      if (alts && !alts.some((x) => (x.required ?? []).every((r) => r in props))) err(`${p}.props`, 'R3', `${type} at ${p} needs one of these prop sets: ${alts.map((x) => (x.required ?? []).join(' + ')).join(' | ')}.`);
+      if (alts && !alts.some((x) => (x.required ?? []).every((r) => has(props, r)))) err(`${p}.props`, 'R3', `${type} at ${p} needs one of these prop sets: ${alts.map((x) => (x.required ?? []).join(' + ')).join(' | ')}.`);
 
       if (name === 'Button' && !part && props.variant === 'primary') {
         primaries++;
@@ -161,16 +170,27 @@ export function checkTree(tree, catalog) {
 
       if (part && entry.requiredParts?.[0] === part) {
         const used = new Set();
-        const collect = (n) => { if (isObj(n)) { if (typeof n.type === 'string' && n.type.startsWith(`${name}.`)) used.add(n.type.split('.')[1]); (Array.isArray(n.children) ? n.children : []).forEach(collect); } };
-        (Array.isArray(kids) ? kids : []).forEach(collect);
+        const todo = Array.isArray(kids) ? [...kids] : [];
+        while (todo.length) {
+          const n = todo.pop();
+          if (!isObj(n)) continue;
+          if (typeof n.type === 'string' && n.type.startsWith(`${name}.`)) used.add(n.type.split('.')[1]);
+          if (Array.isArray(n.children)) todo.push(...n.children);
+        }
         for (const req of entry.requiredParts) if (req !== part && !used.has(req)) err(p, 'R3', `${type} at ${p} needs a ${name}.${req} part inside it; required parts are ${entry.requiredParts.map((x) => `${name}.${x}`).join(', ')}.`);
       }
     }
 
-    if (Array.isArray(kids)) kids.forEach((c, i) => walk(c, `${p}.children[${i}]`, typeof type === 'string' ? [...ancestors, type] : ancestors));
+    if (Array.isArray(kids)) {
+      const next = typeof type === 'string' ? [...ancestors, type] : ancestors;
+      for (let i = kids.length - 1; i >= 0; i--) push(kids[i], `${p}.children[${i}]`, next);
+    }
   };
 
-  walk(tree.root, '$.root', []);
+  // Explicit stack, so nesting depth never overflows the call stack; children are pushed reversed to keep document order.
+  const stack = [[tree.root, '$.root', []]];
+  const push = (n, p, a) => stack.push([n, p, a]);
+  while (stack.length) walk(...stack.pop(), push);
   return { ok: errors.length === 0, errors };
 }
 
