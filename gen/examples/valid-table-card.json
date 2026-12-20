@@ -1,0 +1,102 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Card.Root",
+    "children": [
+      {
+        "type": "Card.Header",
+        "children": [
+          {
+            "type": "Chip",
+            "children": [
+              "EMEA"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Card.Body",
+        "children": [
+          {
+            "type": "Table.Root",
+            "children": [
+              {
+                "type": "Table.Head",
+                "children": [
+                  {
+                    "type": "Table.Row",
+                    "children": [
+                      {
+                        "type": "Table.Header",
+                        "text": "Region"
+                      },
+                      {
+                        "type": "Table.Header",
+                        "props": {
+                          "numeric": true
+                        },
+                        "text": "Revenue (M)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "Table.Body",
+                "children": [
+                  {
+                    "type": "Table.Row",
+                    "children": [
+                      {
+                        "type": "Table.Cell",
+                        "text": "EMEA"
+                      },
+                      {
+                        "type": "Table.Cell",
+                        "props": {
+                          "numeric": true
+                        },
+                        "text": "1.9"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Table.Row",
+                    "children": [
+                      {
+                        "type": "Table.Cell",
+                        "text": "Americas"
+                      },
+                      {
+                        "type": "Table.Cell",
+                        "props": {
+                          "numeric": true
+                        },
+                        "text": "1.6"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Card.Footer",
+        "children": [
+          {
+            "type": "Button",
+            "props": {
+              "variant": "quiet"
+            },
+            "action": "copy:regions",
+            "children": [
+              "Copy table"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

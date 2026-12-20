@@ -1,0 +1,104 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Stack",
+    "props": {
+      "gap": 15
+    },
+    "children": [
+      {
+        "type": "PageHeader",
+        "props": {
+          "title": "Quarter summary",
+          "description": "Revenue grew 12% this quarter, led by EMEA."
+        }
+      },
+      {
+        "type": "Stack",
+        "props": {
+          "direction": "row",
+          "gap": 16
+        },
+        "children": [
+          {
+            "type": "Figure",
+            "props": {
+              "value": 4.2,
+              "unit": "M",
+              "label": "Revenue",
+              "change": 0.12,
+              "changeTone": "positive"
+            }
+          },
+          {
+            "type": "Figure",
+            "props": {
+              "value": 318,
+              "label": "New accounts"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Section",
+        "props": {
+          "title": "Trend",
+          "level": 3
+        },
+        "children": [
+          {
+            "type": "LineChart",
+            "props": {
+              "data": [
+                {
+                  "m": "Jul",
+                  "v": 3.6
+                },
+                {
+                  "m": "Aug",
+                  "v": 3.9
+                },
+                {
+                  "m": "Sep",
+                  "v": 4.2
+                }
+              ],
+              "y": "v",
+              "x": "m",
+              "summary": "Revenue rose each month, Jul to Sep."
+            }
+          }
+        ]
+      },
+      {
+        "type": "DataList.Root",
+        "children": [
+          {
+            "type": "DataList.Item",
+            "props": {
+              "label": "Top region",
+              "value": "EMEA"
+            }
+          },
+          {
+            "type": "DataList.Item",
+            "props": {
+              "label": "Churn",
+              "value": "1.8%"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Button",
+        "props": {
+          "variant": "primary"
+        },
+        "action": "send:Break down by region",
+        "children": [
+          "Break down by region"
+        ]
+      }
+    ]
+  }
+}
