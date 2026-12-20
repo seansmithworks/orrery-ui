@@ -15,8 +15,10 @@ export const RULES = {
   R7: 'at most one primary Button per tree',
   R8: 'no literal colour or size values, no className or style',
   R9: 'nesting is at most 32 levels deep',
+  R10: 'a tree holds at most 2000 nodes',
 };
 export const MAX_DEPTH = 32;
+export const MAX_NODES = 2000;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
@@ -178,7 +180,7 @@ export function checkTree(tree, catalog) {
           const n = todo.pop();
           if (!isObj(n)) continue;
           if (typeof n.type === 'string' && n.type.startsWith(`${name}.`)) used.add(n.type.split('.')[1]);
-          if (Array.isArray(n.children)) todo.push(...n.children);
+          if (Array.isArray(n.children)) for (const c of n.children) todo.push(c);
         }
         for (const req of entry.requiredParts) if (req !== part && !used.has(req)) err(p, 'R3', `${type} at ${p} needs a ${name}.${req} part inside it; required parts are ${entry.requiredParts.map((x) => `${name}.${x}`).join(', ')}.`);
       }
@@ -191,6 +193,19 @@ export function checkTree(tree, catalog) {
   };
 
   // Explicit stack, so nesting depth never overflows the call stack; children are pushed reversed to keep document order.
+  // Size first: nothing below may meet a tree larger than MAX_NODES.
+  let count = 0;
+  const sized = [tree.root];
+  while (sized.length && count <= MAX_NODES) {
+    const n = sized.pop();
+    count++;
+    if (isObj(n) && Array.isArray(n.children)) for (const c of n.children) { if (sized.length > MAX_NODES) break; sized.push(c); }
+  }
+  if (count > MAX_NODES) {
+    err('$.root', 'R10', `The tree holds more than ${MAX_NODES} nodes; a screen may hold at most ${MAX_NODES}, so show fewer items or summarise.`);
+    return { ok: false, errors };
+  }
+
   const stack = [[tree.root, '$.root', [], 1]];
   const push = (n, p, a, d) => stack.push([n, p, a, d]);
   while (stack.length) walk(...stack.pop(), push);

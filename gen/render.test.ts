@@ -58,14 +58,22 @@ describe("gen/render: refuses", () => {
     });
   }
 
-  it("refuses a 5000-deep tree without throwing", () => {
+  it.each([[1500, "R9"], [5000, "R10"]])("refuses a %i-deep tree with %s without throwing", (depth, rule) => {
     let node: unknown = { type: "Stack" };
-    for (let i = 0; i < 5000; i++) node = { type: "Stack", children: [node] };
-    const r = renderTree({ brand: "orrery", root: node });
-    expect(r.ok).toBe(false);
-    expect(r.element).toBeNull();
-    expect(r.errors.map((e) => e.rule)).toContain("R9");
+    for (let i = 0; i < depth; i++) node = { type: "Stack", children: [node] };
+    const out = renderTree({ brand: "orrery", root: node });
+    expect(out.ok).toBe(false);
+    expect(out.element).toBeNull();
+    expect(out.errors.map((e) => e.rule)).toEqual([rule]);
   });
+
+  it("refuses 200000 siblings with R10 without throwing", () => {
+    const out = renderTree({ brand: "orrery", root: { type: "Stack", children: Array(200000).fill("s") } });
+    expect(out.ok).toBe(false);
+    expect(out.element).toBeNull();
+    expect(out.errors.map((e) => e.rule)).toEqual(["R10"]);
+  });
+
 
   it("refuses hostile prop keys on a Button", () => {
     const keys = ["__proto__", "constructor", "dangerouslySetInnerHTML", "ref", "key", "onClick", "style", "className"];
