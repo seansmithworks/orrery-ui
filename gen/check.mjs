@@ -3,7 +3,7 @@
 // CLI: node gen/check.mjs <file.json>   exits 0 when valid, 1 otherwise, one JSON error per line.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import url from 'node:url';
 
 export const RULES = {
   R1: 'type is a catalog component or part',
@@ -194,10 +194,11 @@ export function checkTree(tree, catalog) {
   return { ok: errors.length === 0, errors };
 }
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-export const loadCatalog = () => JSON.parse(fs.readFileSync(path.join(here, '../kit/catalog.json'), 'utf8'));
+// Node-only code stays inside functions and the CLI guard, and node:url is a default import (Vite turns a named import
+// of an externalized module into a top-level property read that throws), so a browser bundle can import checkTree.
+export const loadCatalog = () => JSON.parse(fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../kit/catalog.json'), 'utf8'));
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.url.startsWith('file:') && process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) {
   const file = process.argv[2];
   if (!file) { console.error('usage: node gen/check.mjs <file.json>'); process.exit(2); }
   let tree;

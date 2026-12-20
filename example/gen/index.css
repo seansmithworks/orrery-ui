@@ -1,0 +1,20 @@
+/* Page only: a plain centred column. The tree's components take no style here. */
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.gen-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--layout-read);
+  margin: 0 auto;
+  padding: var(--space-48) var(--space-24);
+}
+.gen-errors {
+  margin: 0;
+  padding-inline-start: var(--space-20);
+  color: var(--negative);
+}
