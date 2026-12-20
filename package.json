@@ -111,6 +111,7 @@
     "catalog:build": "node kit/catalog/build.mjs",
     "catalog:check": "node kit/catalog/check.mjs",
     "gen:check": "node gen/check.mjs",
+    "gen:loop": "node gen/loop/run.mjs",
     "kit-preview:build": "node example/build-kit-preview.mjs",
     "kit-preview:check": "node example/build-kit-preview.mjs --check",
     "eval": "node eval/run.mjs",
