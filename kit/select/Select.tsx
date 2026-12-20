@@ -159,7 +159,7 @@ function Root({
 export type SelectTriggerProps = WithClass<
   Omit<ComponentProps<typeof SdkSelectTrigger>, "children" | "render">
 > & {
-  /** Shown in the trigger, muted, while nothing is selected. */
+  /** Shown in the trigger, muted, while nothing is selected. Defaults to "Choose an option". */
   placeholder?: string;
   /** m draws at the hit target (44px); s draws 32px, for a dense header or toolbar, and keeps a 44px hit area. */
   size?: "s" | "m";
@@ -167,7 +167,7 @@ export type SelectTriggerProps = WithClass<
 
 /** The button that opens the list. It shows the selected item's label (or the placeholder) and a chevron. */
 function Trigger({
-  placeholder,
+  placeholder = "Choose an option",
   size = "m",
   className,
   ...props
