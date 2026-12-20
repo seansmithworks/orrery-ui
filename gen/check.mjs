@@ -3,7 +3,7 @@
 // CLI: node gen/check.mjs <file.json>   exits 0 when valid, 1 otherwise, one JSON error per line.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import url from 'node:url';
 
 export const RULES = {
   R1: 'type is a catalog component or part',
@@ -14,12 +14,17 @@ export const RULES = {
   R6: 'action uses an allowed verb',
   R7: 'at most one primary Button per tree',
   R8: 'no literal colour or size values, no className or style',
+  R9: 'nesting is at most 32 levels deep',
+  R10: 'a tree holds at most 2000 nodes',
 };
+export const MAX_DEPTH = 32;
+export const MAX_NODES = 2000;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
-const SIZE = /(?:^|[^\w.-])-?\d*\.?\d+(?:px|rem|em|vh|vw|pt)\b/i;
+// One way to read a digit run, so a long run with no unit fails in linear time.
+const SIZE = /(?:^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)\b/i;
 // kit/catalog.json says Table.Row sits inside Body only, but its description and golden example also put it in Head.
 const ALSO_INSIDE = { 'Table.Row': ['Head'] };
 const ACCESSORS = ['x', 'y'];
@@ -44,6 +49,8 @@ function allTypes(comps) {
 }
 
 function closeMatches(type, types) {
+  // No catalog name is near a very long string, and edit distance is quadratic in its length.
+  if (type.length > 64) return [];
   const t = type.toLowerCase();
   return types
     .map((n) => ({ n, s: n.toLowerCase().includes(t) || t.includes(n.toLowerCase().split('.')[0]) ? 0 : distance(t, n.toLowerCase()) }))
@@ -78,11 +85,12 @@ export function checkTree(tree, catalog) {
     return { ok: false, errors };
   }
 
-  const walk = (node, p, ancestors, push) => {
+  const walk = (node, p, ancestors, depth, push) => {
     if (typeof node === 'string') {
       if (COLOUR_LITERAL.test(node.trim())) err(p, 'R8', `String ${JSON.stringify(node)} at ${p} is a literal colour; use an enum value or leave it out so brand tokens apply.`);
       return;
     }
+    if (depth > MAX_DEPTH && isObj(node)) return err(p, 'R9', `Node at ${p} is nested ${depth} levels deep; a tree may nest at most ${MAX_DEPTH} levels, so flatten it.`);
     if (!isObj(node)) return err(p, 'R1', `Node at ${p} must be an object { type, props?, children?, text?, action? } or a string; got ${Array.isArray(node) ? 'an array' : typeof node}.`);
     for (const k of Object.keys(node)) if (!['type', 'props', 'children', 'text', 'action'].includes(k)) err(`${p}.${k}`, 'R2', `Node key "${k}" at ${p}.${k} is not allowed; use only type, props, children, text, action.`);
 
@@ -175,7 +183,7 @@ export function checkTree(tree, catalog) {
           const n = todo.pop();
           if (!isObj(n)) continue;
           if (typeof n.type === 'string' && n.type.startsWith(`${name}.`)) used.add(n.type.split('.')[1]);
-          if (Array.isArray(n.children)) todo.push(...n.children);
+          if (Array.isArray(n.children)) for (const c of n.children) todo.push(c);
         }
         for (const req of entry.requiredParts) if (req !== part && !used.has(req)) err(p, 'R3', `${type} at ${p} needs a ${name}.${req} part inside it; required parts are ${entry.requiredParts.map((x) => `${name}.${x}`).join(', ')}.`);
       }
@@ -183,21 +191,35 @@ export function checkTree(tree, catalog) {
 
     if (Array.isArray(kids)) {
       const next = typeof type === 'string' ? [...ancestors, type] : ancestors;
-      for (let i = kids.length - 1; i >= 0; i--) push(kids[i], `${p}.children[${i}]`, next);
+      for (let i = kids.length - 1; i >= 0; i--) push(kids[i], `${p}.children[${i}]`, next, depth + 1);
     }
   };
 
   // Explicit stack, so nesting depth never overflows the call stack; children are pushed reversed to keep document order.
-  const stack = [[tree.root, '$.root', []]];
-  const push = (n, p, a) => stack.push([n, p, a]);
+  // Size first: nothing below may meet a tree larger than MAX_NODES.
+  let count = 0;
+  const sized = [tree.root];
+  while (sized.length && count <= MAX_NODES) {
+    const n = sized.pop();
+    count++;
+    if (isObj(n) && Array.isArray(n.children)) for (const c of n.children) { if (sized.length > MAX_NODES) break; sized.push(c); }
+  }
+  if (count > MAX_NODES) {
+    err('$.root', 'R10', `The tree holds more than ${MAX_NODES} nodes; a screen may hold at most ${MAX_NODES}, so show fewer items or summarise.`);
+    return { ok: false, errors };
+  }
+
+  const stack = [[tree.root, '$.root', [], 1]];
+  const push = (n, p, a, d) => stack.push([n, p, a, d]);
   while (stack.length) walk(...stack.pop(), push);
   return { ok: errors.length === 0, errors };
 }
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-export const loadCatalog = () => JSON.parse(fs.readFileSync(path.join(here, '../kit/catalog.json'), 'utf8'));
+// Node-only code stays inside functions and the CLI guard, and node:url is a default import (Vite turns a named import
+// of an externalized module into a top-level property read that throws), so a browser bundle can import checkTree.
+export const loadCatalog = () => JSON.parse(fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../kit/catalog.json'), 'utf8'));
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.url.startsWith('file:') && process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) {
   const file = process.argv[2];
   if (!file) { console.error('usage: node gen/check.mjs <file.json>'); process.exit(2); }
   let tree;
