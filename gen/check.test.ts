@@ -102,6 +102,13 @@ describe("gen/check: invalid trees", () => {
     expect(rules(checkTree(wide(1998, "s"), catalog))).toEqual(["R10"]);
   });
 
+  it("refuses a 100000-character type quickly, with no suggestions", () => {
+    const t0 = performance.now();
+    const r = checkTree(root({ type: "Stack" + "a".repeat(100000) }), catalog);
+    expect(rules(r)).toEqual(["R1"]);
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+
   it("returns R10 for 200000 siblings without throwing", () => {
     expect(rules(checkTree(wide(200000, "s"), catalog))).toEqual(["R10"]);
     expect(rules(checkTree(wide(200000, { type: "Stack" }), catalog))).toEqual(["R10"]);

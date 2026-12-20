@@ -48,6 +48,8 @@ function allTypes(comps) {
 }
 
 function closeMatches(type, types) {
+  // No catalog name is near a very long string, and edit distance is quadratic in its length.
+  if (type.length > 64) return [];
   const t = type.toLowerCase();
   return types
     .map((n) => ({ n, s: n.toLowerCase().includes(t) || t.includes(n.toLowerCase().split('.')[0]) ? 0 : distance(t, n.toLowerCase()) }))
