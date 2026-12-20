@@ -1,0 +1,91 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Stack",
+    "props": { "gap": 24 },
+    "children": [
+      {
+        "type": "Message",
+        "props": { "role": "user" },
+        "text": "Which regions grew last quarter?"
+      },
+      {
+        "type": "Message",
+        "props": {
+          "role": "assistant",
+          "copyText": "EMEA grew fastest last quarter, up 18%. Americas held steady and APAC dipped slightly."
+        },
+        "children": [
+          {
+            "type": "Stack",
+            "props": { "gap": 20 },
+            "children": [
+              "EMEA grew fastest last quarter, up 18%. Americas held steady and APAC dipped slightly.",
+              {
+                "type": "Stack",
+                "props": { "direction": "row", "gap": 32 },
+                "children": [
+                  {
+                    "type": "Figure",
+                    "props": {
+                      "value": 1.9,
+                      "unit": "M",
+                      "label": "EMEA revenue",
+                      "change": 0.18
+                    }
+                  },
+                  {
+                    "type": "Figure",
+                    "props": {
+                      "value": 1.6,
+                      "unit": "M",
+                      "label": "Americas revenue",
+                      "change": 0.01
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "BarChart",
+                "props": {
+                  "data": [
+                    { "region": "EMEA", "growth": 18 },
+                    { "region": "Americas", "growth": 1 },
+                    { "region": "APAC", "growth": -3 }
+                  ],
+                  "x": "region",
+                  "y": "growth",
+                  "highlight": 0,
+                  "summary": "Quarterly growth by region: EMEA 18%, Americas 1%, APAC down 3%."
+                }
+              },
+              {
+                "type": "DataList.Root",
+                "children": [
+                  {
+                    "type": "DataList.Item",
+                    "props": { "label": "Fastest growing", "value": "EMEA" }
+                  },
+                  {
+                    "type": "DataList.Item",
+                    "props": { "label": "Largest decline", "value": "APAC" }
+                  },
+                  {
+                    "type": "DataList.Item",
+                    "props": { "label": "Period", "value": "Q3" }
+                  }
+                ]
+              },
+              {
+                "type": "Button",
+                "props": { "variant": "primary" },
+                "action": "send:Show APAC by country",
+                "children": ["Show APAC by country"]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

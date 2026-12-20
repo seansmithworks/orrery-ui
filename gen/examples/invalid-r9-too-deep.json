@@ -1,0 +1,166 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Stack",
+    "children": [
+      {
+        "type": "Stack",
+        "children": [
+          {
+            "type": "Stack",
+            "children": [
+              {
+                "type": "Stack",
+                "children": [
+                  {
+                    "type": "Stack",
+                    "children": [
+                      {
+                        "type": "Stack",
+                        "children": [
+                          {
+                            "type": "Stack",
+                            "children": [
+                              {
+                                "type": "Stack",
+                                "children": [
+                                  {
+                                    "type": "Stack",
+                                    "children": [
+                                      {
+                                        "type": "Stack",
+                                        "children": [
+                                          {
+                                            "type": "Stack",
+                                            "children": [
+                                              {
+                                                "type": "Stack",
+                                                "children": [
+                                                  {
+                                                    "type": "Stack",
+                                                    "children": [
+                                                      {
+                                                        "type": "Stack",
+                                                        "children": [
+                                                          {
+                                                            "type": "Stack",
+                                                            "children": [
+                                                              {
+                                                                "type": "Stack",
+                                                                "children": [
+                                                                  {
+                                                                    "type": "Stack",
+                                                                    "children": [
+                                                                      {
+                                                                        "type": "Stack",
+                                                                        "children": [
+                                                                          {
+                                                                            "type": "Stack",
+                                                                            "children": [
+                                                                              {
+                                                                                "type": "Stack",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "type": "Stack",
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "type": "Stack",
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "type": "Stack",
+                                                                                            "children": [
+                                                                                              {
+                                                                                                "type": "Stack",
+                                                                                                "children": [
+                                                                                                  {
+                                                                                                    "type": "Stack",
+                                                                                                    "children": [
+                                                                                                      {
+                                                                                                        "type": "Stack",
+                                                                                                        "children": [
+                                                                                                          {
+                                                                                                            "type": "Stack",
+                                                                                                            "children": [
+                                                                                                              {
+                                                                                                                "type": "Stack",
+                                                                                                                "children": [
+                                                                                                                  {
+                                                                                                                    "type": "Stack",
+                                                                                                                    "children": [
+                                                                                                                      {
+                                                                                                                        "type": "Stack",
+                                                                                                                        "children": [
+                                                                                                                          {
+                                                                                                                            "type": "Stack",
+                                                                                                                            "children": [
+                                                                                                                              {
+                                                                                                                                "type": "Stack",
+                                                                                                                                "children": [
+                                                                                                                                  {
+                                                                                                                                    "type": "Stack"
+                                                                                                                                  }
+                                                                                                                                ]
+                                                                                                                              }
+                                                                                                                            ]
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
