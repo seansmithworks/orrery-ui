@@ -1,5 +1,5 @@
 "use client";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../icon/Icon";
@@ -65,14 +65,24 @@ type Named =
   | { "aria-label": string; "aria-labelledby"?: string }
   | { "aria-labelledby": string; "aria-label"?: string };
 
+// The glyph is required, as other content is: an icon from the set by name, or a custom glyph as children.
+type Glyph =
+  | {
+      /** An icon from the kit's set, drawn in place of children. */
+      icon: IconName;
+      children?: never;
+    }
+  | {
+      /** A custom glyph, such as an svg, when the kit's set has no fitting icon. */
+      children: ReactNode;
+    };
+
 export type IconButtonProps = Omit<
   ButtonProps,
-  "aria-label" | "aria-labelledby"
+  "aria-label" | "aria-labelledby" | "children"
 > &
-  Named & {
-    /** An icon from the kit's set, drawn in place of children. */
-    icon?: IconName;
-  };
+  Named &
+  Glyph;
 
 // The kit has no @types/node; the consumer's bundler replaces process.env.NODE_ENV (as Iris does).
 declare const process: { env: { NODE_ENV?: string } };
@@ -93,10 +103,13 @@ export function IconButton(props: IconButtonProps) {
       "[orrery kit] IconButton has no accessible name. Give it an aria-label (or aria-labelledby): it shows only an icon, so a screen reader has nothing to announce.",
     );
   }
-  const { icon, ...button } = props;
-  return (
-    <Button {...button} data-icon="">
-      {icon ? <Icon name={icon} /> : button.children}
-    </Button>
-  );
+  if ("icon" in props && props.icon) {
+    const { icon, ...button } = props;
+    return (
+      <Button {...button} data-icon="">
+        <Icon name={icon} />
+      </Button>
+    );
+  }
+  return <Button {...props} data-icon="" />;
 }

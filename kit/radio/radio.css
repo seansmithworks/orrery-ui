@@ -4,7 +4,8 @@
    One rule per state.
 
    The ring renders cx("orr-radio", "orr-control", className), its own class first (Radio.tsx). It matches Checkbox:
-   the same --space-16 size, --line-width ring, hit area, focus ring and invalid stroke, round instead of square.
+   the same --space-16 size, --line-width ring, hit area, focus ring and invalid stroke, round instead of square
+   under every brand.
    The selected colors live in control.css, shared with Checkbox and Switch. The option row is this file's: a
    Field.Label cannot label one radio of a group, since the group's own Field takes the label, the description and
    the error (UI SDK gives a Field one control), so an option is a plain label with the row control.css gives a
@@ -69,7 +70,9 @@
     margin: 0;
     padding: 0;
     border: var(--line-width) solid var(--field-border);
-    border-radius: var(--radius-round);
+    /* Always a circle, never the brand's --radius-round: the circle is what tells a radio from a checkbox, and a
+       brand that squares its corners (riot sets --radius-round to 0) would otherwise draw checkboxes. */
+    border-radius: 50%;
     background-color: var(--field);
     color: var(--orr-selected-mark);
     cursor: pointer;
@@ -91,7 +94,7 @@
     flex: none;
     width: calc(100% - 2 * var(--space-4));
     aspect-ratio: 1;
-    border-radius: var(--radius-round);
+    border-radius: 50%;
     background-color: currentColor;
   }
 

@@ -24,7 +24,9 @@ async function render(props: Record<string, unknown>) {
   const { IconButton } = await import("./Button");
   const root = createRoot(host);
   act(() =>
-    root.render(<IconButton {...(props as IconButtonProps)}>+</IconButton>),
+    root.render(
+      <IconButton {...({ ...props, children: "+" } as IconButtonProps)} />,
+    ),
   );
   return root;
 }
@@ -36,7 +38,7 @@ describe("IconButton accessible name warning (development only)", () => {
     act(() => root.render(<span />));
     const { IconButton } = await import("./Button");
     act(() =>
-      root.render(<IconButton {...({} as IconButtonProps)}>+</IconButton>),
+      root.render(<IconButton {...({ children: "+" } as IconButtonProps)} />),
     );
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/IconButton has no accessible name/);
