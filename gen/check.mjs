@@ -23,7 +23,8 @@ export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
-const SIZE = /(?:^|[^\w.-])-?\d*\.?\d+(?:px|rem|em|vh|vw|pt)\b/i;
+// One way to read a digit run, so a long run with no unit fails in linear time.
+const SIZE = /(?:^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)\b/i;
 // kit/catalog.json says Table.Row sits inside Body only, but its description and golden example also put it in Head.
 const ALSO_INSIDE = { 'Table.Row': ['Head'] };
 const ACCESSORS = ['x', 'y'];

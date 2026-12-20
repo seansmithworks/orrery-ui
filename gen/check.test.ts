@@ -109,6 +109,15 @@ describe("gen/check: invalid trees", () => {
     expect(performance.now() - t0).toBeLessThan(1000);
   });
 
+  it("reads sizes the same way and stays fast on a long digit run", () => {
+    const size = (v: string) => rules(checkTree(root({ type: "Checkbox", text: "x", props: { name: v } }), catalog));
+    for (const v of ["12px", "1.5rem", ".5em", "pad -4px", "0.25vh"]) expect(size(v)).toEqual(["R8"]);
+    for (const v of ["12", "1.5", "v1.5px", "px", "a-4px"]) expect(size(v)).toEqual([]);
+    const t0 = performance.now();
+    expect(size(" " + "1".repeat(100000))).toEqual([]);
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+
   it("returns R10 for 200000 siblings without throwing", () => {
     expect(rules(checkTree(wide(200000, "s"), catalog))).toEqual(["R10"]);
     expect(rules(checkTree(wide(200000, { type: "Stack" }), catalog))).toEqual(["R10"]);
