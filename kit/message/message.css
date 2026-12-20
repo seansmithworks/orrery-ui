@@ -49,6 +49,9 @@
     line-height: var(--type-line-height-13);
     font-weight: var(--kit-weight-label);
     overflow-wrap: anywhere;
+    /* A 0 column would wrap the name one letter per line and stretch the row to that height. The cap is 0 with the
+       column and far past any name without it, so a hidden name takes no height and a shown one wraps as before. */
+    max-height: calc(var(--kit-message-label-width) * 100);
     /* Centered on the body's first line, past the bubble's inset when there is one. */
     margin-block-start: calc(
       (

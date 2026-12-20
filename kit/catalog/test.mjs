@@ -85,7 +85,7 @@ const tests = {
       delete f.button.components.IconButton.props.anyOf;
       f.button.components.Button.props.properties.loading.type = 'string';
     }));
-    has(bad, /IconButton: the props type is a union whose members require different props \(\{aria-label\} or \{aria-labelledby\}\); state it as props\.anyOf$/);
+    has(bad, /IconButton: the props type is a union whose members require different props \(\{aria-label,icon\} or \{aria-label,children\} or \{aria-labelledby,icon\} or \{aria-labelledby,children\}\); state it as props\.anyOf$/);
     has(bad, /Button\.props\.loading type is string, but the component's type is boolean/);
   },
 

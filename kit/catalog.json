@@ -156,19 +156,37 @@
               "sun",
               "moon"
             ],
-            "description": "An Icon from the kit's set, drawn in place of children: icon=\"close\"."
+            "description": "An Icon from the kit's set: icon=\"close\". It or children is required; a bare IconButton draws an empty box."
+          },
+          "children": {
+            "x-type": "node",
+            "description": "A custom glyph, such as an svg, in place of icon when the set has no fitting icon."
           }
         },
         "required": [],
         "anyOf": [
           {
             "required": [
-              "aria-label"
+              "aria-label",
+              "icon"
             ]
           },
           {
             "required": [
-              "aria-labelledby"
+              "aria-labelledby",
+              "icon"
+            ]
+          },
+          {
+            "required": [
+              "aria-label",
+              "children"
+            ]
+          },
+          {
+            "required": [
+              "aria-labelledby",
+              "children"
             ]
           }
         ]
@@ -2792,6 +2810,7 @@
             "properties": {
               "placeholder": {
                 "type": "string",
+                "default": "Choose an option",
                 "description": "Shown, muted, while nothing is selected. It is not a label; Field.Label still names the select."
               },
               "size": {
