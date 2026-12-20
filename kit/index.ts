@@ -106,3 +106,15 @@ export {
 } from "./sidebar/Sidebar";
 export { AppShell, type AppShellProps } from "./shell/AppShell";
 export { Icon, type IconName, type IconProps, type IconSize } from "./icon/Icon";
+export {
+  Grid,
+  type GridColumns,
+  type GridMin,
+  type GridProps,
+} from "./grid/Grid";
+export { Text, type TextProps, type TextSize, type TextTone } from "./text/Text";
+export { Heading, type HeadingLevel, type HeadingProps } from "./heading/Heading";
+export { Prose, type ProseProps } from "./prose/Prose";
+export { Separator, type SeparatorProps } from "./separator/Separator";
+export { Image, type ImageProps, type ImageRatio } from "./image/Image";
+export { Callout, type CalloutProps, type CalloutTone } from "./callout/Callout";

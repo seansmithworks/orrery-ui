@@ -1,0 +1,46 @@
+/* Prose. Every value is a token or a kit hook. No states: nothing here is interactive.
+
+   The column caps at the brand's reading measure (--layout-measure). Running text is the body-sm role, as Text's
+   default is, so a Text child and a bare paragraph read alike. Blocks sit --space-12 apart; a heading after a
+   block takes --space-24 above it, so it groups with what follows. Lists indent by --space-20 with muted markers.
+   A blockquote is set in from the start and muted: no edge bar. Every selector on a child is inside :where(), so
+   a child's own class (Text's size, Heading's level) wins. */
+
+@layer orrery.kit {
+  .orr-prose {
+    box-sizing: border-box;
+    max-width: var(--layout-measure);
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-prose > :where(*) {
+    margin-block: 0;
+  }
+  .orr-prose > :where(* + *) {
+    margin-top: var(--space-12);
+  }
+  .orr-prose > :where(* + h1, * + h2, * + h3, * + h4, * + h5, * + h6) {
+    margin-top: var(--space-24);
+  }
+  .orr-prose :where(ul, ol) {
+    padding-inline-start: var(--space-20);
+  }
+  .orr-prose :where(li + li) {
+    margin-top: var(--space-4);
+  }
+  .orr-prose :where(li)::marker {
+    color: var(--text-muted);
+  }
+  .orr-prose :where(blockquote) {
+    margin-inline: var(--space-20) 0;
+    color: var(--text-muted);
+  }
+  .orr-prose :where(a) {
+    color: inherit;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: var(--space-4);
+  }
+}

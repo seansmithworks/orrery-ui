@@ -1,0 +1,73 @@
+{
+  "example": "Grid.example.tsx",
+  "components": {
+    "Grid": {
+      "description": "Children in equal columns that drop to fewer, down to one, as the screen narrows; a fixed count or as many as fit.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              6
+            ],
+            "description": "Columns on a wide screen; fewer fit as it narrows. Leave it unset to fit as many as min allows, stretched to fill."
+          },
+          "min": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "With no columns, the narrowest column: s the brand's label width, m its column floor, l its rail width."
+          },
+          "gap": {
+            "type": "number",
+            "enum": [
+              4,
+              8,
+              12,
+              16,
+              20,
+              24,
+              32,
+              40,
+              48,
+              72
+            ],
+            "description": "A step of the space scale. Leave it unset for the brand's gap, which follows its density."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "Three or four peer cards, figures or images side by side: columns={3}.",
+        "A gallery or a set of people whose count changes: leave columns unset to fit what the row holds.",
+        "Laying out an answer in columns without stacking every block in its own card."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A main pane beside a narrower rail of summaries.",
+          "instead": "Split"
+        },
+        {
+          "text": "One column of items, or a row of buttons.",
+          "instead": "Stack"
+        }
+      ],
+      "a11y": [
+        "Grid adds no role. Keep the reading order of the children the order they make sense in on one column."
+      ]
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "example": "Text.example.tsx",
+  "components": {
+    "Text": {
+      "description": "One paragraph of body text in a type role: the kit's running text, a caption or a larger body line, default or muted.",
+      "passthrough": "react#ComponentPropsWithRef<\"p\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ],
+            "default": "default",
+            "description": "default reads as body text; muted steps it back for a secondary line such as a time or a note."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "The type role: s caption, m the kit's running text, l body for a lead line or long reading."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A sentence or paragraph of body text anywhere: in a Card, a Callout, a Stack or a Grid.",
+        "A muted line under something that says when or how: tone=\"muted\" size=\"s\"."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A title that starts a part of the page.",
+          "instead": "Heading"
+        },
+        {
+          "text": "Several paragraphs, lists and headings that read as one passage.",
+          "instead": "Prose"
+        },
+        {
+          "text": "A key number with its label.",
+          "instead": "Figure"
+        }
+      ],
+      "a11y": [
+        "Never use muted for text a person must read to act; muted is for secondary detail.",
+        "Never place a small Text directly above a heading or a number to label it; that is an eyebrow."
+      ]
+    }
+  }
+}

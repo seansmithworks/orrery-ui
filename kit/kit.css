@@ -43,6 +43,13 @@
 @import "./sidebar/sidebar.css";
 @import "./shell/shell.css";
 @import "./icon/icon.css";
+@import "./grid/grid.css";
+@import "./text/text.css";
+@import "./heading/heading.css";
+@import "./prose/prose.css";
+@import "./separator/separator.css";
+@import "./image/image.css";
+@import "./callout/callout.css";
 
 @layer orrery.kit {
   /* Kit-local properties. Only the Iris springs are dialed tokens today, so the kit's own

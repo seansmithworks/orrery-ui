@@ -209,6 +209,19 @@
       "$type": "dimension",
       "$value": "{radius.radius-panel}",
       "$description": "Message: the corner of the bubble when kit.message-bubble is 1. A step of the radius scale."
+    },
+    "grid-column-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      },
+      "$description": "Grid: the narrowest a column of a fixed-count grid gets before the grid drops a column, and the m step of an auto grid. A spacing token or a px length."
+    },
+    "callout-tint": {
+      "$type": "number",
+      "$value": 0.08,
+      "$description": "Callout: how much of its tone's status role tints the fill and border, 0 to 1. 0 draws every tone as the neutral callout."
     }
   }
 }

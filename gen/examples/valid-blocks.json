@@ -1,0 +1,37 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Stack",
+    "children": [
+      { "type": "Heading", "props": { "level": 1 }, "text": "Signups this week" },
+      {
+        "type": "Callout",
+        "props": { "tone": "caution", "title": "Monday dipped" },
+        "children": [{ "type": "Text", "text": "Two regions paused campaigns over the weekend." }]
+      },
+      {
+        "type": "Grid",
+        "props": { "columns": 3 },
+        "children": [
+          { "type": "Figure", "props": { "value": 212, "label": "Monday" } },
+          { "type": "Figure", "props": { "value": 318, "label": "Tuesday" } },
+          { "type": "Figure", "props": { "value": 301, "label": "Wednesday" } }
+        ]
+      },
+      { "type": "Separator" },
+      {
+        "type": "Prose",
+        "children": [
+          { "type": "Heading", "props": { "level": 2 }, "text": "What happened" },
+          "North paused its search ads from Saturday to Monday.",
+          "West moved its newsletter from Monday to Wednesday.",
+          { "type": "Text", "props": { "tone": "muted", "size": "s" }, "text": "Tuesday is back to normal." }
+        ]
+      },
+      {
+        "type": "Image",
+        "props": { "src": "/media/orrery-iris-portrait.jpg", "alt": "The campaign banner North paused", "ratio": "3:2" }
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+/* Callout. Every value is a role, a token or a kit hook. No states: nothing here is interactive.
+
+   One box, tinted evenly: the fill mixes the tone's status role into layer-1 and the border into the line role,
+   both by --kit-callout-tint, so every edge is the same width and color. Never a bar or stripe on one edge.
+   Text stays the text role on every tone, so contrast never depends on the status color. neutral (and any
+   tone at a tint of 0) is layer-1 with the line role. */
+
+@layer orrery.kit {
+  .orr-callout {
+    --orr-callout-tone: var(--line-strong);
+    --orr-callout-share: 0%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: var(--space-12) var(--space-16);
+    border: var(--line-width) solid
+      color-mix(
+        in srgb,
+        var(--orr-callout-tone) calc(var(--orr-callout-share) * 4),
+        var(--line)
+      );
+    border-radius: var(--radius-panel);
+    background: color-mix(
+      in srgb,
+      var(--orr-callout-tone) var(--orr-callout-share),
+      var(--layer-1)
+    );
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-callout:not([data-tone="neutral"]) {
+    --orr-callout-share: calc(var(--kit-callout-tint) * 100%);
+  }
+  .orr-callout[data-tone="positive"] {
+    --orr-callout-tone: var(--positive);
+  }
+  .orr-callout[data-tone="caution"] {
+    --orr-callout-tone: var(--caution);
+  }
+  .orr-callout[data-tone="negative"] {
+    --orr-callout-tone: var(--negative);
+  }
+
+  .orr-callout__title {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-callout__body {
+    min-width: 0;
+  }
+  .orr-callout__body > :where(*) {
+    margin-block: 0;
+  }
+  .orr-callout__body > :where(* + *) {
+    margin-top: var(--space-8);
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "example": "Prose.example.tsx",
+  "components": {
+    "Prose": {
+      "description": "A passage of reading text at the brand's measure; spaces paragraphs, lists and headings, and turns bare strings into paragraphs.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "useWhen": [
+        "An answer or explanation of more than one paragraph, with headings or a list.",
+        "Plain strings that should each read as a paragraph: pass them as children."
+      ],
+      "avoidWhen": [
+        {
+          "text": "One sentence or a single short paragraph.",
+          "instead": "Text"
+        },
+        {
+          "text": "Blocks that are not text, such as cards or charts, in a column.",
+          "instead": "Stack"
+        }
+      ],
+      "a11y": [
+        "Use ul or ol for a list, never lines starting with a dash, so a screen reader counts the items.",
+        "Headings inside follow the page outline: a Prose under a Section title starts at level 3."
+      ]
+    }
+  }
+}

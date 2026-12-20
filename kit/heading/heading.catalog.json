@@ -1,0 +1,51 @@
+{
+  "example": "Heading.example.tsx",
+  "components": {
+    "Heading": {
+      "description": "A title in the page outline; level picks the h-tag and its size together, in the brand's title face and weight.",
+      "passthrough": "react#ComponentPropsWithRef<\"h2\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "default": 2,
+            "description": "The rank in the outline: 1 renders h1 at the lead step, 4 renders h4 at the body step."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A title over a part of an answer or a page: level 2 for parts, 3 for a point inside one.",
+        "The page's one title, level 1, when no PageHeader holds it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The title of the whole screen with its description and actions.",
+          "instead": "PageHeader"
+        },
+        {
+          "text": "A titled region with actions in its header.",
+          "instead": "Section"
+        },
+        {
+          "text": "Bold words inside a sentence.",
+          "instead": "strong"
+        }
+      ],
+      "a11y": [
+        "Pick level by the outline, never for size: do not skip from 2 to 4.",
+        "One level 1 per page; PageHeader's title already is one."
+      ]
+    }
+  }
+}
