@@ -25,7 +25,7 @@
             "props": {
               "value": 4.2,
               "unit": "M",
-              "label": "#ff0000 Revenue",
+              "label": "#ff0000",
               "change": 0.12,
               "changeTone": "positive"
             }

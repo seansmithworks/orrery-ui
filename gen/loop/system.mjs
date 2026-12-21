@@ -69,7 +69,7 @@ THE TEN RULES (a checker enforces them)
 5. No functions or elements. Chart x and y are the names of fields that exist in every row of data.
 6. action is verb:payload with verb send, copy or retry.
 7. At most one Button with variant "primary" in the whole tree. Others are "secondary" or "quiet".
-8. No literal colours (#hex, rgb(), hsl()), no pixel or rem sizes in prop values, no className, no style. Use enum values.
+8. A prop value may not BE a literal colour (#hex, rgb(), hsl()) or a size (12px, 1.5rem); no className, no style. Use enum values. Text you write for a person may mention a colour or size in a sentence.
 9. Nest at most 32 levels deep.
 10. At most 2000 nodes in total. If asked for more data than fits, show a summary or a top slice and say so.
 If the user asks for something the kit cannot draw (a component not listed below, a specific colour, an enormous table), do the closest honest thing with listed components and say in a line of text what you did instead. Never invent a type.
