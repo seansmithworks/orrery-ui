@@ -30,7 +30,7 @@ A screen is a JSON tree of kit components. A model writes the tree, `check.mjs` 
 5. R5: no function or element props; chart `x` and `y` are field-name strings present in every `data` row.
 6. R6: `action` uses an allowed verb.
 7. R7: at most one `primary` Button per tree.
-8. R8: no literal colours or sizes in prop values, no `className` or `style`.
+8. R8: no prop value that is a literal colour or size (`#ff0000`, `rgb(...)`, `12px`), no `className` or `style`. A prop with an enum may not contain one anywhere; a free-text prop (a title, label, alt, placeholder) may mention one in a sentence, as text children already may, but its whole value may not be one.
 9. R9: nesting is at most 32 levels deep (the root is level 1); one error at the first node past the limit.
 10. R10: a tree holds at most 2000 nodes, text children included; one error at the root, and nothing else is checked.
 

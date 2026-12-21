@@ -111,8 +111,8 @@ describe("gen/check: invalid trees", () => {
 
   it("reads sizes the same way and stays fast on a long digit run", () => {
     const size = (v: string) => rules(checkTree(root({ type: "Checkbox", text: "x", props: { name: v } }), catalog));
-    for (const v of ["12px", "1.5rem", ".5em", "pad -4px", "0.25vh"]) expect(size(v)).toEqual(["R8"]);
-    for (const v of ["12", "1.5", "v1.5px", "px", "a-4px"]) expect(size(v)).toEqual([]);
+    for (const v of ["12px", "1.5rem", ".5em", "-4px", " 0.25vh "]) expect(size(v)).toEqual(["R8"]);
+    for (const v of ["12", "1.5", "v1.5px", "px", "a-4px", "pad -4px"]) expect(size(v)).toEqual([]);
     const t0 = performance.now();
     expect(size(" " + "1".repeat(100000))).toEqual([]);
     expect(performance.now() - t0).toBeLessThan(1000);
@@ -121,5 +121,40 @@ describe("gen/check: invalid trees", () => {
   it("returns R10 for 200000 siblings without throwing", () => {
     expect(rules(checkTree(wide(200000, "s"), catalog))).toEqual(["R10"]);
     expect(rules(checkTree(wide(200000, { type: "Stack" }), catalog))).toEqual(["R10"]);
+  });
+});
+
+describe("gen/check: R8 on display text", () => {
+  const root = (n: unknown) => ({ brand: "orrery", root: n });
+  const rules = (r: { errors: { rule: string }[] }) => r.errors.map((e) => e.rule);
+  const props = (type: string, p: Record<string, unknown>, extra: Record<string, unknown> = {}) => root({ type, props: p, ...extra });
+  const prose = "Wants the logo in #ff3366 at 48px, says it pops";
+  const cases: [string, () => unknown][] = [
+    ["RowList.Row secondary", (v = prose) => root({ type: "RowList.Root", children: [{ type: "RowList.Row", props: { title: "Ana", secondary: v } }] })],
+    ["Figure label", (v = prose) => props("Figure", { value: 4, label: v })],
+    ["Callout title", (v = prose) => props("Callout", { title: v }, { text: "Body" })],
+    ["Image alt", (v = prose) => props("Image", { src: "a.png", alt: v })],
+    ["DataList.Item value", (v = prose) => root({ type: "DataList.Root", children: [{ type: "DataList.Item", props: { label: "Brief", value: v } }] })],
+    ["Select placeholder", (v = prose) => root({ type: "Select.Root", children: [{ type: "Select.Trigger", props: { placeholder: v } }] })],
+  ];
+  for (const [name, build] of cases) {
+    it(`${name}: a sentence that mentions a colour and a size passes R8`, () => {
+      expect(rules(checkTree((build as (v?: string) => unknown)(), catalog)).filter((r: string) => r === "R8")).toEqual([]);
+    });
+    for (const lit of ["#ff0000", "12px", "rgb(255, 0, 0)"]) {
+      it(`${name}: the whole value ${lit} is still R8`, () => {
+        expect(rules(checkTree((build as (v?: string) => unknown)(lit), catalog))).toContain("R8");
+      });
+    }
+  }
+
+  it("an enum prop given 12px still fails, with R2 and R8", () => {
+    const r = checkTree(props("Stack", { gap: "12px" }), catalog);
+    expect(r.ok).toBe(false);
+    expect([...new Set(rules(r))].sort()).toEqual(["R2", "R8"]);
+  });
+
+  it("an enum prop given a colour inside a sentence still fails R8", () => {
+    expect(rules(checkTree(props("Stack", { gap: "go #ff3366" }), catalog))).toContain("R8");
   });
 });
