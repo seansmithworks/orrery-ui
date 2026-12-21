@@ -72,8 +72,10 @@ if (name === "@post") {
   if (tree) draw(tree);
   else
     root.render(
-      <ul className="gen-errors">
-        <li>load $: No tree named "{name}" in gen/examples.</li>
-      </ul>,
+      <main className="gen-column">
+        <ul className="gen-errors">
+          <li>load $: No tree named "{name}" in gen/examples.</li>
+        </ul>
+      </main>,
     );
 }

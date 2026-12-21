@@ -1,0 +1,28 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Message",
+    "props": { "role": "assistant", "copyText": "Your display name is now Sam Rivera." },
+    "children": [
+      {
+        "type": "Card.Root",
+        "children": [
+          {
+            "type": "Card.Body",
+            "children": [
+              {
+                "type": "Stack",
+                "props": { "gap": 12 },
+                "children": [
+                  { "type": "Text", "props": { "size": "m" }, "text": "Your display name is now Sam Rivera." },
+                  { "type": "Text", "props": { "tone": "muted" }, "text": "The change shows on your next sign-in." },
+                  { "type": "Button", "props": { "variant": "primary" }, "action": "send:Undo the name change", "children": ["Undo"] }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
