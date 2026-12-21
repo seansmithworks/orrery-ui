@@ -144,8 +144,8 @@ describe("gen/loop/system", () => {
     expect(system).toContain(JSON.stringify(example));
     expect(buildSystem(catalog, null)).not.toContain("EXAMPLE");
   });
-  it("states the eleven rules and the output contract", () => {
-    for (let i = 1; i <= 11; i++) expect(system).toContain(`${i}. `);
+  it("states the twelve rules and the output contract", () => {
+    for (let i = 1; i <= 12; i++) expect(system).toContain(`${i}. `);
     expect(system).toContain('changeAs: "number"');
     expect(system).toContain("one JSON object and nothing else");
   });

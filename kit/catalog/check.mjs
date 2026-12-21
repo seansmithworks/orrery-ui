@@ -253,7 +253,7 @@ function propsShape(props, at) {
     if (!isObj(p)) { bad.push(`${pa} is not an object`); continue; }
     // Three forms: { type, enum?, default? }, { anyOf: [{ type, enum? }, ...] } for a value that is one of several JSON types, or { x-type }.
     const form = p.type !== undefined ? 'type' : p.anyOf !== undefined ? 'anyOf' : 'x-type';
-    const keys = { type: ['type', 'enum', 'default', 'description', 'x-from'], anyOf: ['anyOf', 'description', 'x-from'], 'x-type': ['x-type', 'description', 'x-from'] }[form];
+    const keys = { type: ['type', 'enum', 'default', 'format', 'x-loads', 'description', 'x-from'], anyOf: ['anyOf', 'description', 'x-from'], 'x-type': ['x-type', 'description', 'x-from'] }[form];
     for (const k of Object.keys(p)) if (!keys.includes(k)) bad.push(`${pa} has key ${k}, which a "${form}" prop does not take`);
     if (p.type !== undefined && !JSON_TYPES.includes(p.type)) bad.push(`${pa}.type ${JSON.stringify(p.type)} is not one of ${JSON_TYPES.join(', ')}`);
     if (form === 'anyOf' && !(Array.isArray(p.anyOf) && p.anyOf.length > 1 && p.anyOf.every((b) => isObj(b) && JSON_TYPES.includes(b.type) && Object.keys(b).every((k) => ['type', 'enum'].includes(k)) && (b.enum === undefined || (Array.isArray(b.enum) && b.enum.length && b.enum.every((v) => typeof v === b.type)))) && new Set(p.anyOf.map((b) => b.type)).size === p.anyOf.length)) bad.push(`${pa}.anyOf must be two or more { "type", "enum"? } branches, one per JSON type`);
@@ -261,6 +261,10 @@ function propsShape(props, at) {
     if (p.enum !== undefined && !(Array.isArray(p.enum) && p.enum.length && p.enum.every((v) => typeof v === p.type))) bad.push(`${pa}.enum must be a list of ${p.type} values`);
     if (p.default !== undefined && typeof p.default !== p.type) bad.push(`${pa}.default must be a ${p.type}`);
     if (p.default !== undefined && Array.isArray(p.enum) && !p.enum.includes(p.default)) bad.push(`${pa}.default ${JSON.stringify(p.default)} is not in its enum`);
+    if (p.format !== undefined && !(p.format === 'uri-reference' && p.type === 'string')) bad.push(`${pa}.format may only be "uri-reference", on a string prop`);
+    if (p['x-loads'] !== undefined && !(p['x-loads'] === true && p.format === 'uri-reference')) bad.push(`${pa}.x-loads may only be true, on a "uri-reference" prop`);
+    // A prop named like an address must carry the marker, so a new one cannot reach the page unchecked.
+    if (/^(href|src|srcSet|action|formAction|poster|url|uri|link|ping|cite|manifest)$/i.test(n) && p.format !== 'uri-reference') bad.push(`${pa} is named like an address and needs "type": "string" with "format": "uri-reference"`);
     if (typeof p.description !== 'string' || !p.description.trim()) bad.push(`${pa} has no description`);
     if (p['x-from'] !== undefined && !X_FROM.includes(p['x-from'])) bad.push(`${pa}.x-from may only be ${X_FROM.map((x) => `"${x}"`).join(' or ')}`);
   }
@@ -488,6 +492,7 @@ export const CONVENTIONS = {
   import: 'Import components from kit/index.ts and the styles once from kit/kit.css, after the brand token CSS.',
   className: 'Every component and part accepts className unless its entry says "className": false; className is never listed in props.',
   passthrough: 'Props not listed forward to the passthrough type, or to the props of the passthrough component; a listed one marked "x-from" (ui-sdk) is a passthrough prop worth knowing.',
+  format: 'A string prop with "format": "uri-reference" holds an address. gen/check.mjs R12 refuses scripts and remote hosts in it; "x-loads": true marks one the browser fetches on render (an image), which must be relative.',
   'x-type': 'A prop JSON cannot carry: node (any React child), element (one React element), function, or object (a DOM node or a ref).',
   brands: 'Brands differ through token values only. There is no brand, theme or style variant prop.',
 };

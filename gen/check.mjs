@@ -17,12 +17,14 @@ export const RULES = {
   R9: 'nesting is at most 32 levels deep',
   R10: 'a tree holds at most 2000 nodes',
   R11: 'a Figure change in percent mode is a fraction, at most 500% either way',
+  R12: 'a URL prop is a relative reference; a link may also be an https:// address',
 };
 export const MAX_DEPTH = 32;
 export const MAX_NODES = 2000;
 // 500%: real growth figures fit, and an absolute change (-81) or a whole percent (-12) written as a fraction does not.
 export const MAX_FRACTION_CHANGE = 5;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
+export const MAX_URL_LENGTH = 2048;
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
 const SIZE_LITERAL = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)$/i;
@@ -37,7 +39,51 @@ const CHARTS = ['LineChart', 'BarChart'];
 // A prop without one holds free text for a person to read; text may mention a colour or size, so only a value that IS one is refused.
 const constrained = (def) => Boolean(def.enum || def.anyOf?.some(constrained));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const list = (a) => a.map((v) => JSON.stringify(v)).join(', ');
+// Every value an error message quotes goes through here, so no input can make a message long.
+const SHOWN = 80;
+const MAX_PATH = 400;
+const MAX_MESSAGE = 1200;
+const show = (v) => {
+  if (typeof v === 'string') return JSON.stringify(v.length > SHOWN ? `${v.slice(0, SHOWN)}…` : v);
+  const t = JSON.stringify(v) ?? String(v);
+  return t.length > SHOWN ? `${t.slice(0, SHOWN)}…` : t;
+};
+const list = (a) => a.map(show).join(', ');
+
+// R12. A prop the catalog marks "format": "uri-reference" holds an address; "x-loads": true means the browser fetches it on render (an image).
+// Decided the way the URL parser reads it: drop leading and trailing C0 control and space, drop tab and newline anywhere,
+// then anything that starts like a scheme IS one. No scheme names are listed. Every step is a linear scan or an anchored match.
+const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const HTTPS = /^https:\/\/([^/?#]*)/i;
+const ENTITY = /&(?:colon|tab|newline|sol|bsol|#\d+|#x[0-9a-f]+);/i;
+const trimC0 = (s) => {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s.charCodeAt(a) <= 0x20) a++;
+  while (b > a && s.charCodeAt(b - 1) <= 0x20) b--;
+  return s.slice(a, b);
+};
+const normalise = (s) => trimC0(s).replace(/[\t\n\r]/g, '');
+// Relative: not empty, no scheme, and no two leading slashes of either kind (a browser reads those as a host).
+const isRelative = (s) => s !== '' && !SCHEME.test(s) && !/^[/\\]{2}/.test(s);
+// Returns null when the value is allowed, else a short reason.
+export function urlProblem(value, { link }) {
+  if (value.length > MAX_URL_LENGTH) return 'too long';
+  const v = normalise(value);
+  if (v === '') return 'empty';
+  if (isRelative(v)) {
+    // A browser never decodes %3A or an entity into a scheme, but a value that would become one if something downstream did is refused too.
+    if (ENTITY.test(v)) return 'entity';
+    let d = v;
+    try { d = decodeURIComponent(v); } catch { /* malformed escape: a browser leaves it as written */ }
+    return d === v || isRelative(normalise(d)) ? null : 'encoded';
+  }
+  if (!link) return 'remote';
+  const m = HTTPS.exec(v);
+  if (!m) return 'scheme';
+  if (m[1] === '' || /[@\\\s]/.test(m[1]) || v.includes('\\')) return 'authority';
+  return null;
+}
 
 function distance(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -83,7 +129,9 @@ export function checkTree(tree, catalog) {
   // Own-property lookups only: Maps built from the catalog once, so inherited Object.prototype members never resolve.
   const comps = new Map(Object.entries(components));
   const errors = [];
-  const err = (p, rule, message) => errors.push({ path: p, rule, message });
+  // The last line of defence on size: a key or path can be long too, so every error is clipped here.
+  const clip = (t, n) => (t.length > n ? `${t.slice(0, n)}…` : t);
+  const err = (p, rule, message) => errors.push({ path: clip(p, MAX_PATH), rule, message: clip(message, MAX_MESSAGE) });
   const types = allTypes(comps);
   let primaries = 0;
 
@@ -94,7 +142,7 @@ export function checkTree(tree, catalog) {
 
   const walk = (node, p, ancestors, depth, push) => {
     if (typeof node === 'string') {
-      if (COLOUR_LITERAL.test(node.trim())) err(p, 'R8', `String ${JSON.stringify(node)} at ${p} is a literal colour; use an enum value or leave it out so brand tokens apply.`);
+      if (COLOUR_LITERAL.test(node.trim())) err(p, 'R8', `String ${show(node)} at ${p} is a literal colour; use an enum value or leave it out so brand tokens apply.`);
       return;
     }
     if (depth > MAX_DEPTH && isObj(node)) return err(p, 'R9', `Node at ${p} is nested ${depth} levels deep; a tree may nest at most ${MAX_DEPTH} levels, so flatten it.`);
@@ -108,7 +156,7 @@ export function checkTree(tree, catalog) {
     let ok = false;
     if (typeof type !== 'string' || !entry) {
       const near = typeof type === 'string' ? closeMatches(type, types) : [];
-      err(`${p}.type`, 'R1', `Unknown type ${JSON.stringify(type)} at ${p}.type; ${near.length ? `close matches: ${near.join(', ')}` : 'no close match in the catalog'}; top-level types are ${Object.keys(components).join(', ')}.`);
+      err(`${p}.type`, 'R1', `Unknown type ${show(type)} at ${p}.type; ${near.length ? `close matches: ${near.join(', ')}` : 'no close match in the catalog'}; top-level types are ${Object.keys(components).join(', ')}.`);
     } else if (part) {
       spec = entry.parts && Object.hasOwn(entry.parts, part) ? entry.parts[part] : undefined;
       if (!spec) err(`${p}.type`, 'R1', `"${type}" at ${p}.type is not a part; ${entry.parts ? `${name} has parts ${Object.keys(entry.parts).map((x) => `${name}.${x}`).join(', ')}` : `${name} has no parts, use "${name}"`}.`);
@@ -123,11 +171,11 @@ export function checkTree(tree, catalog) {
     const kids = node.children === undefined ? [] : node.children;
     if (node.children !== undefined && !Array.isArray(node.children)) err(`${p}.children`, 'R2', `children at ${p}.children must be an array of nodes or strings.`);
     if (node.text !== undefined && typeof node.text !== 'string') err(`${p}.text`, 'R2', `text at ${p}.text must be a string.`);
-    else if (typeof node.text === 'string' && COLOUR_LITERAL.test(node.text.trim())) err(`${p}.text`, 'R8', `text at ${p}.text is a literal colour (${JSON.stringify(node.text)}); use an enum value or leave it out so brand tokens apply.`);
+    else if (typeof node.text === 'string' && COLOUR_LITERAL.test(node.text.trim())) err(`${p}.text`, 'R8', `text at ${p}.text is a literal colour (${show(node.text)}); use an enum value or leave it out so brand tokens apply.`);
 
     if (node.action !== undefined) {
       const m = typeof node.action === 'string' ? /^([a-z]+):(.+)$/.exec(node.action) : null;
-      if (!m || !ACTION_VERBS.includes(m[1])) err(`${p}.action`, 'R6', `action at ${p}.action must be "verb:payload" with verb one of ${list(ACTION_VERBS)}; got ${JSON.stringify(node.action)}.`);
+      if (!m || !ACTION_VERBS.includes(m[1])) err(`${p}.action`, 'R6', `action at ${p}.action must be "verb:payload" with verb one of ${list(ACTION_VERBS)}; got ${show(node.action)}.`);
     }
 
     if (ok) {
@@ -156,7 +204,7 @@ export function checkTree(tree, catalog) {
             else if (Array.isArray(props.data) && props.data.length && !props.data.every(isObj)) err(pp, 'R5', `Chart accessor "${key}" at ${pp} needs data to be an array of objects; some rows of data at ${p}.props.data are not objects.`);
             else if (Array.isArray(props.data) && props.data.length && !props.data.every((r) => has(r, val))) {
               const fields = [...new Set(props.data.flatMap((r) => Object.keys(r)))];
-              err(pp, 'R5', `Chart accessor "${key}" at ${pp} is ${JSON.stringify(val)}, which is missing from some data rows; use one of the fields ${list(fields)}.`);
+              err(pp, 'R5', `Chart accessor "${key}" at ${pp} is ${show(val)}, which is missing from some data rows; use one of the fields ${list(fields)}.`);
             }
           } else err(pp, 'R5', `Prop "${key}" at ${pp} takes a function, which a tree cannot hold; remove it.`);
           continue;
@@ -166,14 +214,21 @@ export function checkTree(tree, catalog) {
         } else if (xt === 'object') {
           if (key === 'data' ? !(Array.isArray(val) && (name === 'Sparkline' ? val.every((n) => typeof n === 'number') : val.every(isObj))) : !(isObj(val) || Array.isArray(val))) err(pp, 'R2', `Prop "${key}" at ${pp} must be ${key === 'data' ? (name === 'Sparkline' ? 'an array of numbers' : 'an array of row objects') : 'plain JSON data'}.`);
         } else if (!matches(def, val)) {
-          err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
+          err(pp, 'R2', `Prop "${key}" at ${pp} is ${show(val)}; it must be ${describe(def)}.`);
+        }
+        if (def.format === 'uri-reference' && typeof val === 'string') {
+          const bad = urlProblem(val, { link: !def['x-loads'] });
+          if (bad) {
+            const shown = show(val);
+            err(pp, 'R12', `Prop "${key}" at ${pp} is ${shown}; ${def['x-loads'] ? 'images take a relative path such as img/chart.png' : 'links take a relative path such as /orders/12 or an https:// address with a host and no user name'}.`);
+          }
         }
         // Not a catalog constraint: the schema cannot say "unless changeAs is number", and the message is advice for Figure.
         if (name === 'Figure' && key === 'change' && typeof val === 'number' && (isObj(props.changeFormat) ? props.changeFormat.style === 'percent' : props.changeAs !== 'number') && Math.abs(val) > MAX_FRACTION_CHANGE) {
           const drawn = `${val < 0 ? '-' : '+'}${Math.abs(val * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
           err(pp, 'R11', `Figure change is a fraction (0.042 draws +4.2%); ${val} would draw ${drawn}. Divide by 100 for a percent, or set changeAs: "number" for an absolute change.`);
         }
-        if (typeof val === 'string' && (constrained(def) ? COLOUR.test(val) || SIZE.test(val) : COLOUR_LITERAL.test(val.trim()) || SIZE_LITERAL.test(val.trim()))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${JSON.stringify(val)}); use an enum value or leave it out so brand tokens apply.`);
+        if (typeof val === 'string' && (constrained(def) ? COLOUR.test(val) || SIZE.test(val) : COLOUR_LITERAL.test(val.trim()) || SIZE_LITERAL.test(val.trim()))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${show(val)}); use an enum value or leave it out so brand tokens apply.`);
       }
 
       for (const req of spec.props?.required ?? []) {

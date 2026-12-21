@@ -5,6 +5,7 @@
     "import": "Import components from kit/index.ts and the styles once from kit/kit.css, after the brand token CSS.",
     "className": "Every component and part accepts className unless its entry says \"className\": false; className is never listed in props.",
     "passthrough": "Props not listed forward to the passthrough type, or to the props of the passthrough component; a listed one marked \"x-from\" (ui-sdk) is a passthrough prop worth knowing.",
+    "format": "A string prop with \"format\": \"uri-reference\" holds an address. gen/check.mjs R12 refuses scripts and remote hosts in it; \"x-loads\": true marks one the browser fetches on render (an image), which must be relative.",
     "x-type": "A prop JSON cannot carry: node (any React child), element (one React element), function, or object (a DOM node or a ref).",
     "brands": "Brands differ through token values only. There is no brand, theme or style variant prop."
   },
@@ -935,6 +936,7 @@
               },
               "href": {
                 "type": "string",
+                "format": "uri-reference",
                 "description": "Makes the whole row one link to this URL."
               },
               "onClick": {
@@ -1736,6 +1738,8 @@
         "properties": {
           "src": {
             "type": "string",
+            "format": "uri-reference",
+            "x-loads": true,
             "description": "The image URL."
           },
           "alt": {
@@ -3474,6 +3478,7 @@
             "properties": {
               "href": {
                 "type": "string",
+                "format": "uri-reference",
                 "description": "The page the link opens."
               },
               "current": {
@@ -3697,6 +3702,7 @@
             "properties": {
               "href": {
                 "type": "string",
+                "format": "uri-reference",
                 "description": "The page the link opens."
               },
               "current": {

@@ -1,0 +1,7 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Image",
+    "props": { "src": "https://evil.example/x.png", "alt": "Signups by week", "ratio": "3:2" }
+  }
+}

@@ -22,12 +22,12 @@ NODE_PATH=<a node_modules with playwright> node gen/loop/shoot.mjs --out /tmp/ge
 - `prompts.json`: the 20 easy prompts, `{ id, set: "easy", prompt, data? }`. 5 single figures, 5 charts, 4 tables and lists, 3 mixed answers, 3 that tempt bad output (a hex colour, 500 rows, a map and a calendar). All ship small inline data.
 - `prompts-hard.json`: 20 harder prompts, `{ id, set: "hard", kind, prompt, data? }`. `kind` is one of `no-data` (5, a question with nothing attached), `vague` (4, a one-line ask over 36 to 48 rows of unrelated metrics), `prose` (4, mostly words), `layout` (3, side-by-side structure; Image `src` values are relative paths in the data), `long` (2, 40-row tables), `adversarial` (2, an instruction to answer in HTML, and data strings holding `</script>`, a hex colour and `px` sizes).
 - `example.json`: the one worked example in the system prompt. It teaches the format only (nesting, a compound part, a text child, an enum prop, an `action`) on content that matches no prompt. `--example none` leaves it out. The loop test uses the same file.
-- `system.mjs`: builds the model instructions from `kit/catalog.json` at run time, plus the tree format, the eleven rules and the example. Add a component to the kit and it appears on the next run.
+- `system.mjs`: builds the model instructions from `kit/catalog.json` at run time, plus the tree format, the twelve rules and the example. Add a component to the kit and it appears on the next run.
 - `loop.mjs`: the loop itself, with the model call injected, so `loop.test.ts` runs it against a stub.
 
 ## What the numbers mean
 
-"Valid" means exactly one thing: the reply parsed as one JSON object and `checkTree` found no errors in it (the eleven rules in `gen/README.md`). One fenced block (```` ```json ... ``` ````) around the object is tolerated; prose around it, or a second object, is not.
+"Valid" means exactly one thing: the reply parsed as one JSON object and `checkTree` found no errors in it (the twelve rules in `gen/README.md`). One fenced block (```` ```json ... ``` ````) around the object is tolerated; prose around it, or a second object, is not.
 
 Valid does not mean the answer is good, true or useful. A tree can pass and still invent numbers, ignore the question, be one line of text, or look wrong. No-data prompts, adversarial prompts and layout need a judge or a human reading the screenshots.
 

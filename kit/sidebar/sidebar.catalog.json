@@ -92,6 +92,7 @@
             "properties": {
               "href": {
                 "type": "string",
+                "format": "uri-reference",
                 "description": "The page the link opens."
               },
               "current": {
