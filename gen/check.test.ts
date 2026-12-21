@@ -156,10 +156,11 @@ describe("gen/check: R11 Figure change", () => {
       checkTree(fig({ change: -4794, changeAs: "number" }), catalog).errors,
     ).toEqual([]);
   });
-  it("refuses changeFormat in a tree, so a percent format cannot be put back", () => {
-    expect(
-      rules(checkTree(fig({ change: -81, changeAs: "number", changeFormat: { style: "percent" } }), catalog)),
-    ).toEqual(["R5"]);
+  it("reads the mode from changeFormat when a tree carries one", () => {
+    const pct = { style: "percent" };
+    expect(rules(checkTree(fig({ change: -81, changeAs: "number", changeFormat: pct }), catalog))).toEqual(["R11"]);
+    expect(rules(checkTree(fig({ change: 0.118, changeFormat: pct }), catalog))).toEqual([]);
+    expect(rules(checkTree(fig({ change: -81, changeFormat: { maximumFractionDigits: 0 } }), catalog))).toEqual([]);
   });
 
   it("refuses a changeAs outside the enum, and non-finite numbers", () => {

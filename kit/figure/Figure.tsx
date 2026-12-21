@@ -84,7 +84,7 @@ function Arrow({ direction }: { direction: number }) {
  * --kit-figure-fraction-mix fades the decimal part ($48,312.07 with .07 lighter); nothing here decides that.
  * The change carries its sign and an arrow, so its color is never the only signal. change is a fraction by default
  * (0.042 reads +4.2%); changeAs="number" makes it an absolute amount in the unit of value (-81 reads -81, with
- * value's format and unit), which is how a JSON screen tree states one, since it cannot carry changeFormat.
+ * value's format and unit), the plain way for a JSON screen tree to state one.
  *
  * ```tsx
  * <Figure value={48312.07} format={{ style: "currency", currency: "USD" }} label="Balance"

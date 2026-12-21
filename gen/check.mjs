@@ -168,9 +168,8 @@ export function checkTree(tree, catalog) {
         } else if (!matches(def, val)) {
           err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
         }
-        if (name === 'Figure' && key === 'changeFormat') err(pp, 'R5', `Prop "changeFormat" at ${pp} is number-format options, which a tree cannot hold; set changeAs: "number" for an absolute change, or leave change as a fraction.`);
         // Not a catalog constraint: the schema cannot say "unless changeAs is number", and the message is advice for Figure.
-        if (name === 'Figure' && key === 'change' && typeof val === 'number' && props.changeAs !== 'number' && Math.abs(val) > MAX_FRACTION_CHANGE) {
+        if (name === 'Figure' && key === 'change' && typeof val === 'number' && (isObj(props.changeFormat) ? props.changeFormat.style === 'percent' : props.changeAs !== 'number') && Math.abs(val) > MAX_FRACTION_CHANGE) {
           const drawn = `${val < 0 ? '-' : '+'}${Math.abs(val * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
           err(pp, 'R11', `Figure change is a fraction (0.042 draws +4.2%); ${val} would draw ${drawn}. Divide by 100 for a percent, or set changeAs: "number" for an absolute change.`);
         }
