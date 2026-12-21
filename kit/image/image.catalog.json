@@ -9,6 +9,8 @@
         "properties": {
           "src": {
             "type": "string",
+            "format": "uri-reference",
+            "x-loads": true,
             "description": "The image URL."
           },
           "alt": {

@@ -1,0 +1,16 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "RowList.Root",
+    "children": [
+      {
+        "type": "RowList.Row",
+        "props": { "title": "Open the report", "href": "javascript:alert(1)" }
+      },
+      {
+        "type": "RowList.Row",
+        "props": { "title": "Open the orders", "href": "/orders/12" }
+      }
+    ]
+  }
+}

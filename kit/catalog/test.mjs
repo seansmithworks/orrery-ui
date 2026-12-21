@@ -43,6 +43,12 @@ const tests = {
     assert.deepEqual(catalogProblems(REPO, real), []);
   },
 
+  'schema: format is only "uri-reference" on a string prop, and x-loads only with it'() {
+    has(schemaProblems(seeded((f) => { f.button.components.Button.props.properties.disabled.format = 'uri-reference'; })), /Button\.props\.properties\.disabled\.format may only be "uri-reference", on a string prop$/);
+    has(schemaProblems(seeded((f) => { f.image.components.Image.props.properties.alt.format = 'email'; })), /Image\.props\.properties\.alt\.format may only be "uri-reference"/);
+    has(schemaProblems(seeded((f) => { f.image.components.Image.props.properties.alt['x-loads'] = true; })), /Image\.props\.properties\.alt\.x-loads may only be true, on a "uri-reference" prop$/);
+  },
+
   'schema: an unknown key on an entry fails, naming the entry and the key'() {
     const bad = schemaProblems(seeded((f) => { f.button.components.Button.variants = ['primary']; }));
     has(bad, /^catalog: kit\/button\/button\.catalog\.json Button has unknown key variants$/);

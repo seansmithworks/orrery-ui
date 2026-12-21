@@ -11,6 +11,7 @@ function propType(name, comp, def) {
   if (xt === 'node') return 'string or number';
   if (xt === 'object') return name === 'data' ? 'array of row objects' : 'JSON value';
   if (def.anyOf) return def.anyOf.map((b) => b.type ?? 'value').join(' or ');
+  if (def.format === 'uri-reference') return def['x-loads'] ? 'relative path such as img/chart.png' : 'relative path or https:// address';
   if (def.enum) return def.enum.map((v) => JSON.stringify(v)).join(' | ');
   return def.type ?? 'value';
 }
@@ -61,7 +62,7 @@ A node is { "type", "props"?, "children"?, "text"?, "action"? }.
 - Prose is not a component. Put words in a string child or in "text" of a Message, Section, Card part or similar.
 - Always set "brand" to "orrery". Colour and look come from the brand, not from you.
 
-THE ELEVEN RULES (a checker enforces them)
+THE TWELVE RULES (a checker enforces them)
 1. Every type must exist below. A compound component is used through its parts, never alone.
 2. Every prop must exist and its value must match: enums take only the listed values, types must match. Node keys other than type, props, children, text, action are not allowed.
 3. Required props (marked *) and required parts must be present.
@@ -73,6 +74,7 @@ THE ELEVEN RULES (a checker enforces them)
 9. Nest at most 32 levels deep.
 10. At most 2000 nodes in total. If asked for more data than fits, show a summary or a top slice and say so.
 11. Figure change is a fraction (0.042 draws +4.2%), never -81 or 4.2; for an absolute change such as -81 signups set changeAs: "number".
+12. An address prop (src, href) is a relative path such as img/chart.png or /orders/12; a link href may also be an https:// address. No other scheme, no //host, and an image src is never remote.
 If the user asks for something the kit cannot draw (a component not listed below, a specific colour, an enormous table), do the closest honest thing with listed components and say in a line of text what you did instead. Never invent a type.
 Use only the numbers in the user's data; do not invent figures. Write chart summary as the finding with its numbers.
 

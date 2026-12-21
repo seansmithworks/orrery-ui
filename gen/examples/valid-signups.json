@@ -48,7 +48,8 @@
             "type": "RowList.Row",
             "props": {
               "title": "Invite sent",
-              "secondary": "Tue 14:02"
+              "secondary": "Tue 14:02",
+              "href": "https://example.com/invites"
             }
           },
           {

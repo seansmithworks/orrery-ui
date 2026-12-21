@@ -96,6 +96,7 @@
               },
               "href": {
                 "type": "string",
+                "format": "uri-reference",
                 "description": "Makes the whole row one link to this URL."
               },
               "onClick": {

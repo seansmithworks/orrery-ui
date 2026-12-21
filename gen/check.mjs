@@ -17,12 +17,14 @@ export const RULES = {
   R9: 'nesting is at most 32 levels deep',
   R10: 'a tree holds at most 2000 nodes',
   R11: 'a Figure change in percent mode is a fraction, at most 500% either way',
+  R12: 'a URL prop is a relative reference; a link may also be an https:// address',
 };
 export const MAX_DEPTH = 32;
 export const MAX_NODES = 2000;
 // 500%: real growth figures fit, and an absolute change (-81) or a whole percent (-12) written as a fraction does not.
 export const MAX_FRACTION_CHANGE = 5;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
+export const MAX_URL_LENGTH = 2048;
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
 const SIZE_LITERAL = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)$/i;
@@ -38,6 +40,41 @@ const CHARTS = ['LineChart', 'BarChart'];
 const constrained = (def) => Boolean(def.enum || def.anyOf?.some(constrained));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (a) => a.map((v) => JSON.stringify(v)).join(', ');
+
+// R12. A prop the catalog marks "format": "uri-reference" holds an address; "x-loads": true means the browser fetches it on render (an image).
+// Decided the way the URL parser reads it: drop leading and trailing C0 control and space, drop tab and newline anywhere,
+// then anything that starts like a scheme IS one. No scheme names are listed. Every step is a linear scan or an anchored match.
+const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const HTTPS = /^https:\/\/([^/?#]*)/i;
+const ENTITY = /&(?:colon|tab|newline|sol|bsol|#\d+|#x[0-9a-f]+);/i;
+const trimC0 = (s) => {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s.charCodeAt(a) <= 0x20) a++;
+  while (b > a && s.charCodeAt(b - 1) <= 0x20) b--;
+  return s.slice(a, b);
+};
+const normalise = (s) => trimC0(s).replace(/[\t\n\r]/g, '');
+// Relative: not empty, no scheme, and no two leading slashes of either kind (a browser reads those as a host).
+const isRelative = (s) => s !== '' && !SCHEME.test(s) && !/^[/\\]{2}/.test(s);
+// Returns null when the value is allowed, else a short reason.
+export function urlProblem(value, { link }) {
+  if (value.length > MAX_URL_LENGTH) return 'too long';
+  const v = normalise(value);
+  if (v === '') return 'empty';
+  if (isRelative(v)) {
+    // A browser never decodes %3A or an entity into a scheme, but a value that would become one if something downstream did is refused too.
+    if (ENTITY.test(v)) return 'entity';
+    let d = v;
+    try { d = decodeURIComponent(v); } catch { /* malformed escape: a browser leaves it as written */ }
+    return d === v || isRelative(normalise(d)) ? null : 'encoded';
+  }
+  if (!link) return 'remote';
+  const m = HTTPS.exec(v);
+  if (!m) return 'scheme';
+  if (m[1] === '' || /[@\\\s]/.test(m[1]) || v.includes('\\')) return 'authority';
+  return null;
+}
 
 function distance(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -167,6 +204,13 @@ export function checkTree(tree, catalog) {
           if (key === 'data' ? !(Array.isArray(val) && (name === 'Sparkline' ? val.every((n) => typeof n === 'number') : val.every(isObj))) : !(isObj(val) || Array.isArray(val))) err(pp, 'R2', `Prop "${key}" at ${pp} must be ${key === 'data' ? (name === 'Sparkline' ? 'an array of numbers' : 'an array of row objects') : 'plain JSON data'}.`);
         } else if (!matches(def, val)) {
           err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
+        }
+        if (def.format === 'uri-reference' && typeof val === 'string') {
+          const bad = urlProblem(val, { link: !def['x-loads'] });
+          if (bad) {
+            const shown = JSON.stringify(val.length > 40 ? `${val.slice(0, 40)}…` : val);
+            err(pp, 'R12', `Prop "${key}" at ${pp} is ${shown}; ${def['x-loads'] ? 'images take a relative path such as img/chart.png' : 'links take a relative path such as /orders/12 or an https:// address with a host and no user name'}.`);
+          }
         }
         // Not a catalog constraint: the schema cannot say "unless changeAs is number", and the message is advice for Figure.
         if (name === 'Figure' && key === 'change' && typeof val === 'number' && (isObj(props.changeFormat) ? props.changeFormat.style === 'percent' : props.changeAs !== 'number') && Math.abs(val) > MAX_FRACTION_CHANGE) {

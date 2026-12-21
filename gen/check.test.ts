@@ -206,3 +206,151 @@ describe("gen/check: R8 on display text", () => {
     expect(rules(checkTree(props("Stack", { gap: "go #ff3366" }), catalog))).toContain("R8");
   });
 });
+
+describe("gen/check: R12 address props", () => {
+  const img = (src: unknown) => ({ brand: "orrery", root: { type: "Image", props: { src, alt: "Chart" } } });
+  const row = (href: unknown) => ({
+    brand: "orrery",
+    root: { type: "RowList.Root", children: [{ type: "RowList.Row", props: { title: "Open", href } }] },
+  });
+  const nav = (href: unknown) => ({
+    brand: "orrery",
+    root: { type: "NavList.Root", props: { "aria-label": "Main" }, children: [{ type: "NavList.Item", props: { href }, children: ["Home"] }] },
+  });
+  // TabBar.Item requires an icon element a tree cannot hold, so only its R12 errors are compared.
+  const tab = (href: unknown) => ({
+    brand: "orrery",
+    root: { type: "TabBar.Root", children: [{ type: "TabBar.Item", props: { href }, children: ["Home"] }] },
+  });
+  const r12 = (r: { errors: { rule: string }[] }) => r.errors.filter((e) => e.rule === "R12");
+
+  const relative = ["img/a.jpg", "./a", "../a", "/orders/12", "/orders/12?x=1#top", "?x=1", "#top", "/a:b", "a/b:c", "img/a%20b.jpg", "  img/a.jpg  "];
+  const httpsOk = [
+    "https://example.com/x",
+    "HTTPS://Example.com",
+    "https://例え.jp/",
+    "https://xn--r8jz45g.jp/",
+    "https://example.com:8443/a?b#c",
+  ];
+  const refusedEverywhere = [
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    " \tjavascript:alert(1)",
+    "\u0001javascript:alert(1)",
+    "java\tscript:alert(1)",
+    "java\nscript:alert(1)",
+    "java\r\nscript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:x",
+    "blob:https://a.example/b",
+    "file:///etc/passwd",
+    "http://a.example/",
+    "mailto:a@b.example",
+    "tel:+15551234",
+    "a:b",
+    "//evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "/\t/evil.example",
+    "",
+    "   ",
+    "%6Aavascript:alert(1)",
+    "java%09script:alert(1)",
+    "%2F%2Fevil.example",
+    "&#106;avascript:alert(1)",
+    "javascript&colon;alert(1)",
+    "https:example.com",
+    "https:/example.com",
+    "https://",
+    "https://user:pass@example.com/",
+    "https://example.com\\@evil.example/",
+    "https:\\\\evil.example",
+    "a".repeat(2049),
+  ];
+
+  it("passes relative references for an image and every link prop", () => {
+    for (const v of relative) {
+      expect(r12(checkTree(img(v), catalog)), v).toEqual([]);
+      expect(checkTree(row(v), catalog).errors, v).toEqual([]);
+      expect(checkTree(nav(v), catalog).errors, v).toEqual([]);
+      expect(r12(checkTree(tab(v), catalog)), v).toEqual([]);
+    }
+    expect(checkTree(img("a".repeat(2048)), catalog).errors).toEqual([]);
+  });
+
+  it("passes https addresses for links only", () => {
+    for (const v of httpsOk) {
+      expect(checkTree(row(v), catalog).errors, v).toEqual([]);
+      expect(checkTree(nav(v), catalog).errors, v).toEqual([]);
+      expect(r12(checkTree(tab(v), catalog)), v).toEqual([]);
+      const r = checkTree(img(v), catalog);
+      expect(r.errors.map((e: { rule: string }) => e.rule), v).toEqual(["R12"]);
+    }
+  });
+
+  it("refuses unsafe values on every prop with R12 only, at the prop's path", () => {
+    for (const v of refusedEverywhere) {
+      const cases: [unknown, string][] = [
+        [img(v), "$.root.props.src"],
+        [row(v), "$.root.children[0].props.href"],
+        [nav(v), "$.root.children[0].props.href"],
+        [tab(v), "$.root.children[0].props.href"],
+      ];
+      for (const [tree, path] of cases) {
+        const r = checkTree(tree, catalog);
+        const got = r12(r);
+        expect(got.map((e: { path: string }) => e.path), JSON.stringify(v.slice(0, 30))).toEqual([path]);
+        if (!(tree as { root: { type: string } }).root.type.startsWith("TabBar"))
+          expect(r.errors.map((e: { rule: string }) => e.rule)).toEqual(["R12"]);
+      }
+    }
+  });
+
+  it("gives a message a model can act on", () => {
+    expect(checkTree(img("https://evil.example/x.png"), catalog).errors).toEqual([
+      {
+        path: "$.root.props.src",
+        rule: "R12",
+        message: 'Prop "src" at $.root.props.src is "https://evil.example/x.png"; images take a relative path such as img/chart.png.',
+      },
+    ]);
+    expect(checkTree(row("javascript:alert(1)"), catalog).errors[0].message).toBe(
+      'Prop "href" at $.root.children[0].props.href is "javascript:alert(1)"; links take a relative path such as /orders/12 or an https:// address with a host and no user name.',
+    );
+    const long = checkTree(img(`x:${"y".repeat(500)}`), catalog).errors[0].message;
+    expect(long.length).toBeLessThan(220);
+  });
+
+  it("leaves a non-string value to R2", () => {
+    for (const v of [5, null, ["a"], { a: 1 }, true]) {
+      expect(checkTree(img(v), catalog).errors.map((e: { rule: string }) => e.rule)).toEqual(["R2"]);
+    }
+  });
+
+  it("is linear: 100,000-character values finish in under 250 ms", () => {
+    const shapes = [
+      " ".repeat(100000) + "x",
+      "x" + " ".repeat(100000),
+      "\t".repeat(100000),
+      "a".repeat(100000),
+      "/".repeat(100000),
+      "%".repeat(100000),
+      "a%41".repeat(25000),
+      "&#1;".repeat(25000),
+      "a:".repeat(50000),
+      "https://" + "a".repeat(100000),
+    ];
+    for (const v of shapes) {
+      const t = performance.now();
+      const r = checkTree(row(v), catalog);
+      expect(performance.now() - t).toBeLessThan(250);
+      expect(r12(r)).toHaveLength(1);
+    }
+    // The cap is what bounds work; also hold at the cap itself.
+    for (const v of [" ".repeat(2047) + "x", "%".repeat(2048), "&#1;".repeat(512), "a%41".repeat(512)]) {
+      const t = performance.now();
+      checkTree(row(v), catalog);
+      expect(performance.now() - t).toBeLessThan(250);
+    }
+  });
+});
