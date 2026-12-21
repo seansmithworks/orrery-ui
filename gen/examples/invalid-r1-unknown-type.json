@@ -7,7 +7,7 @@
     },
     "children": [
       {
-        "type": "Prose",
+        "type": "Markdown",
         "text": "Revenue grew **12%** this quarter."
       },
       {

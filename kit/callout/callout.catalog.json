@@ -1,0 +1,55 @@
+{
+  "example": "Callout.example.tsx",
+  "components": {
+    "Callout": {
+      "description": "A boxed note tinted by a status role, with a title line and a body; the whole box is tinted, never one edge.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "positive",
+              "caution",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "The status role that tints fill and border: caution needs a look, negative failed or risky, positive done."
+          },
+          "title": {
+            "type": "string",
+            "description": "One short line in the title weight above the body, in sentence case: Sync paused."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A note the reader must not miss beside the content: an expiring card, a paused sync, a risk.",
+        "Context that applies to the whole page, such as when invoices are sent: the neutral tone."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A short status inside a sentence or a row, such as Paused.",
+          "instead": "Chip"
+        },
+        {
+          "text": "An error on one form field.",
+          "instead": "Field.Error"
+        },
+        {
+          "text": "A decision that blocks everything until answered.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "The tone is color only: the title or body must say what kind of note it is.",
+        "Add role=\"alert\" only when it appears in response to an action; a static note needs no role."
+      ]
+    }
+  }
+}

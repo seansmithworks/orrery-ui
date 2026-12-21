@@ -95,6 +95,8 @@
   --kit-message-align-user: 1;
   --kit-message-bubble: 1;
   --kit-message-radius: var(--radius-panel);
+  --kit-grid-column-min: 200px;
+  --kit-callout-tint: 0.08;
   --font-display: var(--kit-font-display);
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;

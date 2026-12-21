@@ -1,0 +1,16 @@
+/* Separator. Every value is a token. No states: nothing here is interactive.
+
+   One rule of the brand's line width in the line role, full width of its container. No margin: the parent's gap
+   spaces it, so it never doubles the rhythm. align-self stretch keeps it full width inside a row Stack too. */
+
+@layer orrery.kit {
+  .orr-separator {
+    box-sizing: border-box;
+    align-self: stretch;
+    width: auto;
+    height: 0;
+    margin: 0;
+    border: 0;
+    border-top: var(--line-width) solid var(--line);
+  }
+}

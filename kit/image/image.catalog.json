@@ -1,0 +1,55 @@
+{
+  "example": "Image.example.tsx",
+  "components": {
+    "Image": {
+      "description": "A picture at its container's full width in a fixed frame, cropped to the center, so loading never shifts the layout.",
+      "passthrough": "react#ComponentPropsWithRef<\"img\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "The image URL."
+          },
+          "alt": {
+            "type": "string",
+            "description": "What the picture shows, in a sentence. An empty string marks a decorative image."
+          },
+          "ratio": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "3:2",
+              "4:3",
+              "1:1",
+              "3:4"
+            ],
+            "default": "16:9",
+            "description": "The frame, width to height. The image fills the container's width and crops to the frame."
+          }
+        },
+        "required": [
+          "src",
+          "alt"
+        ]
+      },
+      "useWhen": [
+        "A photo, screenshot or illustration in a page, a card or a Grid of them.",
+        "A Grid of thumbnails: give every Image the same ratio so the rows line up."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A small symbol beside text or in a button.",
+          "instead": "Icon"
+        },
+        {
+          "text": "A chart of numbers.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write alt as what the picture shows, not \"image of\"; use \"\" only when the text beside it says it all."
+      ]
+    }
+  }
+}

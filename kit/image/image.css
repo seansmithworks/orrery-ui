@@ -1,0 +1,32 @@
+/* Image. Every value is a token. No states: nothing here is interactive.
+
+   Full width of its container, height from the ratio, so the frame holds its space before the file arrives. The
+   picture covers the frame from the center. The frame shows layer-1 while loading and the brand's panel radius
+   at its corners. */
+
+@layer orrery.kit {
+  .orr-image {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: center;
+    border-radius: var(--radius-panel);
+    background: var(--layer-1);
+  }
+  .orr-image[data-ratio="3:2"] {
+    aspect-ratio: 3 / 2;
+  }
+  .orr-image[data-ratio="4:3"] {
+    aspect-ratio: 4 / 3;
+  }
+  .orr-image[data-ratio="1:1"] {
+    aspect-ratio: 1 / 1;
+  }
+  .orr-image[data-ratio="3:4"] {
+    aspect-ratio: 3 / 4;
+  }
+}

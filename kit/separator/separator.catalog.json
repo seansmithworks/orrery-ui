@@ -1,0 +1,30 @@
+{
+  "example": "Separator.example.tsx",
+  "components": {
+    "Separator": {
+      "description": "A horizontal rule in the brand's line width and line role; adds no margin, so the parent's gap spaces it.",
+      "passthrough": "react#ComponentPropsWithRef<\"hr\">",
+      "props": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "useWhen": [
+        "A total under its line items, or two groups in one card that spacing alone runs together."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A line between every row of a list.",
+          "instead": "RowList"
+        },
+        {
+          "text": "A line between two titled regions of a page.",
+          "instead": "Section"
+        }
+      ],
+      "a11y": [
+        "It is an hr, read as a separator. Use one only where the content changes subject; a decorative line needs aria-hidden."
+      ]
+    }
+  }
+}

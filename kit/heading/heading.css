@@ -1,0 +1,31 @@
+/* Heading. Every value is a token or a kit hook. No states: nothing here is interactive.
+
+   The level picks a type role's step with its own line height: 1 lead (PageHeader's title step), 2 heading,
+   3 subhead (Section's title step), 4 body. The face and weight are the brand's title hooks, as every kit title
+   is. Large steps take tight tracking. Balanced lines come from kit/text.css. */
+
+@layer orrery.kit {
+  .orr-heading {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--kit-font-display);
+    font-weight: var(--kit-weight-title);
+    font-size: var(--type-size-22);
+    line-height: var(--type-line-height-22);
+    letter-spacing: var(--tracking-tight);
+  }
+  .orr-heading[data-level="1"] {
+    font-size: var(--type-size-25);
+    line-height: var(--type-line-height-25);
+  }
+  .orr-heading[data-level="3"] {
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+    letter-spacing: var(--tracking-normal);
+  }
+  .orr-heading[data-level="4"] {
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+    letter-spacing: var(--tracking-normal);
+  }
+}

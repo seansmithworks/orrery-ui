@@ -1,0 +1,50 @@
+/* Grid. Every value is a token or a kit hook from the brand's system CSS. No states: nothing here is interactive.
+
+   A fixed count (data-columns 1 to 6) is auto-fill tracks whose floor is the larger of the brand's column floor
+   (--kit-grid-column-min) and an even share of the row, so a wide grid holds exactly N columns, a narrower one drops
+   a column whenever a share would fall under the floor, and a phone holds one. auto-fill keeps empty tracks, so a
+   three-column grid with two children still draws them a third wide. With no count (data-columns auto) it is
+   auto-fit tracks at the min step, stretched to fill the row. min(100%, ...) keeps a column from ever overflowing a grid narrower than the
+   floor. Cells in a row stretch to one height, so a row of cards lines up. The gap defaults to the brand's
+   layout gap, as Stack's does. */
+
+@layer orrery.kit {
+  .orr-grid {
+    --orr-grid-gap-used: var(--orr-grid-gap, var(--kit-layout-gap));
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--orr-grid-gap-used);
+    min-width: 0;
+  }
+  .orr-grid:not([data-columns="auto"]) {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          min(100%, var(--kit-grid-column-min)),
+          (100% - (var(--orr-grid-columns) - 1) * var(--orr-grid-gap-used)) /
+            var(--orr-grid-columns)
+        ),
+        1fr
+      )
+    );
+  }
+  .orr-grid[data-columns="auto"] {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--orr-grid-min)), 1fr)
+    );
+  }
+  .orr-grid[data-min="s"] {
+    --orr-grid-min: var(--layout-label);
+  }
+  .orr-grid[data-min="m"] {
+    --orr-grid-min: var(--kit-grid-column-min);
+  }
+  .orr-grid[data-min="l"] {
+    --orr-grid-min: var(--layout-rail);
+  }
+  .orr-grid > * {
+    min-width: 0;
+  }
+}

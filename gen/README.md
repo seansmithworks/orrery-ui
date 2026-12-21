@@ -39,7 +39,7 @@ Each message is one sentence: what is wrong, the JSON path, and the allowed valu
 ## Deliberately unsupported
 
 - Functions and React elements (`formatX`, `onRemove`, `render`). A tree is data.
-- Types the catalog does not contain. Prose, Grid, Text and the like fail R1 until they ship in the kit.
+- Types the catalog does not contain fail R1.
 - Literal colours, pixel sizes, `className`, `style`. Spacing and colour come from enum values and brand tokens.
 - Streaming, flat id lists and a separate data model. The tree is nested and self-contained.
 

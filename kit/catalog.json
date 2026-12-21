@@ -214,6 +214,60 @@
         "code": "// Golden example: the footer of an edit form. Cancel and Save, with Save showing progress while it works,\n// and an undo icon in the dense toolbar above. Spacing is token variables only.\nimport { useEffect, useState } from \"react\";\nimport { Button, IconButton } from \"../index\";\n\nfunction UndoGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M8 4L4 8l4 4M4 8h7a5 5 0 010 10H8\" />\n    </svg>\n  );\n}\n\nexport default function EditOrbitFooter() {\n  const [saving, setSaving] = useState(false);\n  const [edits, setEdits] = useState(2);\n\n  useEffect(() => {\n    if (!saving) return;\n    const done = setTimeout(() => {\n      setSaving(false);\n      setEdits(0);\n    }, 1200);\n    return () => clearTimeout(done);\n  }, [saving]);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n      }}\n    >\n      {/* A dense toolbar of size s controls keeps --space-12 between them, so each keeps its 44px hit area. */}\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <IconButton\n          variant=\"quiet\"\n          size=\"s\"\n          aria-label=\"Undo last edit\"\n          disabled={edits === 0 || saving}\n          onClick={() => setEdits((n) => Math.max(0, n - 1))}\n        >\n          <UndoGlyph />\n        </IconButton>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          {edits === 0 ? \"All changes saved\" : `${edits} unsaved edits`}\n        </span>\n      </div>\n      <div\n        style={{\n          display: \"flex\",\n          justifyContent: \"flex-end\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"quiet\" disabled={saving} onClick={() => setEdits(0)}>\n          Discard edits\n        </Button>\n        <Button\n          variant=\"primary\"\n          loading={saving}\n          disabled={edits === 0}\n          onClick={() => setSaving(true)}\n        >\n          Save changes\n        </Button>\n      </div>\n    </div>\n  );\n}\n"
       }
     },
+    "Callout": {
+      "description": "A boxed note tinted by a status role, with a title line and a body; the whole box is tinted, never one edge.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "positive",
+              "caution",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "The status role that tints fill and border: caution needs a look, negative failed or risky, positive done."
+          },
+          "title": {
+            "type": "string",
+            "description": "One short line in the title weight above the body, in sentence case: Sync paused."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A note the reader must not miss beside the content: an expiring card, a paused sync, a risk.",
+        "Context that applies to the whole page, such as when invoices are sent: the neutral tone."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A short status inside a sentence or a row, such as Paused.",
+          "instead": "Chip"
+        },
+        {
+          "text": "An error on one form field.",
+          "instead": "Field.Error"
+        },
+        {
+          "text": "A decision that blocks everything until answered.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "The tone is color only: the title or body must say what kind of note it is.",
+        "Add role=\"alert\" only when it appears in response to an action; a static note needs no role."
+      ],
+      "example": {
+        "file": "kit/callout/Callout.example.tsx",
+        "code": "// Golden example: notes at the top of a billing page. A caution callout with a title asks for an action; a\n// neutral one with only a body gives context. The tone tints the whole box; the title says what it is.\nimport { Button, Callout, Stack, Text } from \"../index\";\n\nexport default function BillingNotes() {\n  return (\n    <Stack>\n      <Callout tone=\"caution\" title=\"Your card expires this month\">\n        <Text>Update it before 31 December so the Team plan keeps running.</Text>\n        <Button>Update card</Button>\n      </Callout>\n      <Callout>Invoices are sent on the first of each month.</Callout>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Card": {
       "description": "A plain in-flow surface that groups related content on a raised layer; it has no role, no tab stop and no state of its own.",
       "parts": {
@@ -1442,6 +1496,128 @@
         "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n    </section>\n  );\n}\n"
       }
     },
+    "Grid": {
+      "description": "Children in equal columns that drop to fewer, down to one, as the screen narrows; a fixed count or as many as fit.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              6
+            ],
+            "description": "Columns on a wide screen; fewer fit as it narrows. Leave it unset to fit as many as min allows, stretched to fill."
+          },
+          "min": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "With no columns, the narrowest column: s the brand's label width, m its column floor, l its rail width."
+          },
+          "gap": {
+            "type": "number",
+            "enum": [
+              4,
+              8,
+              12,
+              16,
+              20,
+              24,
+              32,
+              40,
+              48,
+              72
+            ],
+            "description": "A step of the space scale. Leave it unset for the brand's gap, which follows its density."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "Three or four peer cards, figures or images side by side: columns={3}.",
+        "A gallery or a set of people whose count changes: leave columns unset to fit what the row holds.",
+        "Laying out an answer in columns without stacking every block in its own card."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A main pane beside a narrower rail of summaries.",
+          "instead": "Split"
+        },
+        {
+          "text": "One column of items, or a row of buttons.",
+          "instead": "Stack"
+        }
+      ],
+      "a11y": [
+        "Grid adds no role. Keep the reading order of the children the order they make sense in on one column."
+      ],
+      "example": {
+        "file": "kit/grid/Grid.example.tsx",
+        "code": "// Golden example: three plans side by side. Grid holds three columns on a wide screen and drops to two, then one,\n// as the screen narrows. Below it an auto grid fits as many team members as the row allows. Every gap is the\n// brand's; nothing is sized by hand.\nimport { Card, Grid, Heading, Stack, Text } from \"../index\";\n\nconst PLANS = [\n  { name: \"Starter\", note: \"Up to three seats and one workspace.\" },\n  { name: \"Team\", note: \"Unlimited seats with shared billing.\" },\n  { name: \"Scale\", note: \"Audit log, single sign-on and uptime terms.\" },\n];\n\nconst PEOPLE = [\"Ada Ortiz\", \"Ben Kaur\", \"Chen Wu\", \"Dina Rossi\", \"Eli Park\"];\n\nexport default function PlanPicker() {\n  return (\n    <Stack gap={32}>\n      <Grid columns={3}>\n        {PLANS.map((p) => (\n          <Card.Root key={p.name}>\n            <Card.Body>\n              <Heading level={3}>{p.name}</Heading>\n              <Text tone=\"muted\">{p.note}</Text>\n            </Card.Body>\n          </Card.Root>\n        ))}\n      </Grid>\n      <Grid min=\"s\" gap={12}>\n        {PEOPLE.map((name) => (\n          <Text key={name}>{name}</Text>\n        ))}\n      </Grid>\n    </Stack>\n  );\n}\n"
+      }
+    },
+    "Heading": {
+      "description": "A title in the page outline; level picks the h-tag and its size together, in the brand's title face and weight.",
+      "passthrough": "react#ComponentPropsWithRef<\"h2\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "default": 2,
+            "description": "The rank in the outline: 1 renders h1 at the lead step, 4 renders h4 at the body step."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A title over a part of an answer or a page: level 2 for parts, 3 for a point inside one.",
+        "The page's one title, level 1, when no PageHeader holds it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The title of the whole screen with its description and actions.",
+          "instead": "PageHeader"
+        },
+        {
+          "text": "A titled region with actions in its header.",
+          "instead": "Section"
+        },
+        {
+          "text": "Bold words inside a sentence.",
+          "instead": "strong"
+        }
+      ],
+      "a11y": [
+        "Pick level by the outline, never for size: do not skip from 2 to 4.",
+        "One level 1 per page; PageHeader's title already is one."
+      ],
+      "example": {
+        "file": "kit/heading/Heading.example.tsx",
+        "code": "// Golden example: the outline of a release note. One h1 for the page, h2 for each part, h3 for a change inside\n// it. Each level picks its tag and its size together, so the outline and the look never disagree.\nimport { Heading, Stack, Text } from \"../index\";\n\nexport default function ReleaseNote() {\n  return (\n    <Stack>\n      <Heading level={1}>Release 4.2</Heading>\n      <Heading level={2}>Improvements</Heading>\n      <Heading level={3}>Faster search</Heading>\n      <Text>Results now appear as you type, even in large workspaces.</Text>\n      <Heading level={4}>Known issue</Heading>\n      <Text>Saved filters from 4.0 need to be saved again.</Text>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Icon": {
       "description": "One drawing from the kit's own stroke set on a 24 grid; stroke, ends, corners and duotone fill come from the brand's tokens.",
       "passthrough": "react#ComponentProps<\"svg\">",
@@ -1541,6 +1717,60 @@
       "example": {
         "file": "kit/icon/Icon.example.tsx",
         "code": "// Golden example: a notification row. Icons sit beside their text as decoration (no label), one icon stands alone\n// and carries meaning (label), and the row's actions are icon buttons named by aria-label. No icon sets a stroke,\n// size or color: the brand's tokens draw them and they take the text color. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Icon, IconButton } from \"../index\";\n\nexport default function NotificationRow() {\n  const [starred, setStarred] = useState(false);\n  const [read, setRead] = useState(false);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n        color: \"var(--text)\",\n      }}\n    >\n      <Icon name={read ? \"check\" : \"bell\"} />\n      <div\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-4)\",\n          flex: 1,\n          minWidth: 0,\n        }}\n      >\n        <span\n          style={{\n            display: \"flex\",\n            alignItems: \"center\",\n            gap: \"var(--space-4)\",\n          }}\n        >\n          Payout to savings\n          <Icon name=\"lock\" size={16} label=\"Private\" />\n        </span>\n        <span\n          style={{\n            display: \"flex\",\n            alignItems: \"center\",\n            gap: \"var(--space-4)\",\n            color: \"var(--text-muted)\",\n          }}\n        >\n          <Icon name=\"clock\" size={16} />\n          Arrives Friday\n        </span>\n      </div>\n      <IconButton\n        variant=\"quiet\"\n        icon=\"star\"\n        aria-label={starred ? \"Unstar\" : \"Star\"}\n        aria-pressed={starred}\n        onClick={() => setStarred((s) => !s)}\n      />\n      <IconButton\n        variant=\"quiet\"\n        icon=\"check\"\n        aria-label=\"Mark as read\"\n        disabled={read}\n        onClick={() => setRead(true)}\n      />\n    </div>\n  );\n}\n"
+      }
+    },
+    "Image": {
+      "description": "A picture at its container's full width in a fixed frame, cropped to the center, so loading never shifts the layout.",
+      "passthrough": "react#ComponentPropsWithRef<\"img\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "The image URL."
+          },
+          "alt": {
+            "type": "string",
+            "description": "What the picture shows, in a sentence. An empty string marks a decorative image."
+          },
+          "ratio": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "3:2",
+              "4:3",
+              "1:1",
+              "3:4"
+            ],
+            "default": "16:9",
+            "description": "The frame, width to height. The image fills the container's width and crops to the frame."
+          }
+        },
+        "required": [
+          "src",
+          "alt"
+        ]
+      },
+      "useWhen": [
+        "A photo, screenshot or illustration in a page, a card or a Grid of them.",
+        "A Grid of thumbnails: give every Image the same ratio so the rows line up."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A small symbol beside text or in a button.",
+          "instead": "Icon"
+        },
+        {
+          "text": "A chart of numbers.",
+          "instead": "LineChart"
+        }
+      ],
+      "a11y": [
+        "Write alt as what the picture shows, not \"image of\"; use \"\" only when the text beside it says it all."
+      ],
+      "example": {
+        "file": "kit/image/Image.example.tsx",
+        "code": "// Golden example: the reference card on a display calibration page. The frame is 3:4 and fills the column's\n// width, so the layout holds its space before the file arrives; the alt says what the picture shows.\nimport { Image, Stack, Text } from \"../index\";\n\nexport default function CalibrationCard() {\n  return (\n    <Stack gap={12} style={{ maxWidth: \"var(--layout-label)\" }}>\n      <Image\n        src=\"/media/orrery-iris-portrait.jpg\"\n        alt=\"Vertical bars of red, green, yellow, blue, magenta and cyan\"\n        ratio=\"3:4\"\n      />\n      <Text size=\"s\" tone=\"muted\">\n        Each bar should look evenly lit.\n      </Text>\n    </Stack>\n  );\n}\n"
       }
     },
     "Page": {
@@ -2558,6 +2788,40 @@
         "code": "// Golden example: share a chart. The panel holds one short task beside its trigger: a title that names it,\n// a line of context and a way out. Focus moves into the panel on open and returns to Share on close.\n// Spacing is token variables only.\nimport { Popover } from \"../index\";\n\nexport default function ShareChart() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <span>Orbit of Kepler</span>\n      <Popover.Root>\n        <Popover.Trigger variant=\"secondary\">Share</Popover.Trigger>\n        <Popover.Popup>\n          <Popover.Title>Share this chart</Popover.Title>\n          <Popover.Description>\n            Anyone with the link can view it. They cannot edit it.\n          </Popover.Description>\n          <Popover.Close variant=\"primary\">Done</Popover.Close>\n        </Popover.Popup>\n      </Popover.Root>\n    </div>\n  );\n}\n"
       }
     },
+    "Prose": {
+      "description": "A passage of reading text at the brand's measure; spaces paragraphs, lists and headings, and turns bare strings into paragraphs.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "useWhen": [
+        "An answer or explanation of more than one paragraph, with headings or a list.",
+        "Plain strings that should each read as a paragraph: pass them as children."
+      ],
+      "avoidWhen": [
+        {
+          "text": "One sentence or a single short paragraph.",
+          "instead": "Text"
+        },
+        {
+          "text": "Blocks that are not text, such as cards or charts, in a column.",
+          "instead": "Stack"
+        }
+      ],
+      "a11y": [
+        "Use ul or ol for a list, never lines starting with a dash, so a screen reader counts the items.",
+        "Headings inside follow the page outline: a Prose under a Section title starts at level 3."
+      ],
+      "example": {
+        "file": "kit/prose/Prose.example.tsx",
+        "code": "// Golden example: an assistant's answer to \"why did signups dip on Monday?\". A heading, two paragraphs given as\n// plain strings, a list of the causes and a closing Text, all at the brand's reading measure. Prose spaces the\n// blocks; nothing is spaced by hand.\nimport { Heading, Prose, Text } from \"../index\";\n\nexport default function SignupAnswer() {\n  return (\n    <Prose>\n      <Heading level={2}>Why signups dipped on Monday</Heading>\n      Signups fell to 212 on Monday, about a third below the usual weekday.\n      Two of the three regions paused their campaigns over the weekend and\n      restarted them on Tuesday morning.\n      <ul>\n        <li>North paused its search ads from Saturday to Monday.</li>\n        <li>West moved its newsletter from Monday to Wednesday.</li>\n        <li>South ran as normal and grew by 4%.</li>\n      </ul>\n      <Text tone=\"muted\">\n        Tuesday is back to 318, so no change to the plan is needed.\n      </Text>\n    </Prose>\n  );\n}\n"
+      }
+    },
     "Radio": {
       "description": "Radio on UI SDK: a group of single-choice options, moved through with the arrow keys, one tab stop for the group.",
       "parts": {
@@ -2983,6 +3247,35 @@
       "example": {
         "file": "kit/select/Select.example.tsx",
         "code": "// Golden example: pick the body a new chart follows. Nothing is chosen at first, so the trigger shows a\n// placeholder. The form checks itself on submit (reportValidity): UI SDK's Field blocks the submit,\n// focuses the first invalid control, and Field.Error match=\"valueMissing\" says what to fix. Root gets\n// `items` so the trigger shows the label, not the raw value. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Select } from \"../index\";\n\nconst INNER = { mercury: \"Mercury\", venus: \"Venus\", mars: \"Mars\" };\nconst OUTER = { jupiter: \"Jupiter\", saturn: \"Saturn\", neptune: \"Neptune\" };\nconst ITEMS: Record<string, string> = { ...INNER, ...OUTER };\n\nexport default function NewChart() {\n  const [made, setMade] = useState<string | null>(null);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    const form = event.currentTarget;\n    if (!form.reportValidity()) return;\n    setMade(ITEMS[String(new FormData(form).get(\"body\"))] ?? null);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root name=\"body\">\n        <Field.Label>Body</Field.Label>\n        <Select.Root items={ITEMS} required onValueChange={() => setMade(null)}>\n          <Select.Trigger placeholder=\"Choose a body\" />\n          <Select.Popup>\n            <Select.Group>\n              <Select.GroupLabel>Inner planets</Select.GroupLabel>\n              {Object.entries(INNER).map(([value, label]) => (\n                <Select.Item key={value} value={value}>\n                  {label}\n                </Select.Item>\n              ))}\n            </Select.Group>\n            <Select.Separator />\n            <Select.Group>\n              <Select.GroupLabel>Outer planets</Select.GroupLabel>\n              {Object.entries(OUTER).map(([value, label]) => (\n                <Select.Item key={value} value={value}>\n                  {label}\n                </Select.Item>\n              ))}\n            </Select.Group>\n          </Select.Popup>\n        </Select.Root>\n        <Field.Description>\n          The chart centers on this body and follows its orbit.\n        </Field.Description>\n        <Field.Error match=\"valueMissing\">\n          Choose a body for the chart to follow.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Make chart\n        </Button>\n        <span role=\"status\">{made ? `Chart made for ${made}.` : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+      }
+    },
+    "Separator": {
+      "description": "A horizontal rule in the brand's line width and line role; adds no margin, so the parent's gap spaces it.",
+      "passthrough": "react#ComponentPropsWithRef<\"hr\">",
+      "props": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "useWhen": [
+        "A total under its line items, or two groups in one card that spacing alone runs together."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A line between every row of a list.",
+          "instead": "RowList"
+        },
+        {
+          "text": "A line between two titled regions of a page.",
+          "instead": "Section"
+        }
+      ],
+      "a11y": [
+        "It is an hr, read as a separator. Use one only where the content changes subject; a decorative line needs aria-hidden."
+      ],
+      "example": {
+        "file": "kit/separator/Separator.example.tsx",
+        "code": "// Golden example: an order summary. The line items, then a rule, then the total: the rule parts two groups that\n// spacing alone would run together. The Stack's gap spaces it; the rule adds no margin of its own.\nimport { Separator, Stack, Text } from \"../index\";\n\nexport default function OrderSummary() {\n  return (\n    <Stack gap={12}>\n      <Text>Team plan, 8 seats: $96.00</Text>\n      <Text>Extra storage, 100 GB: $12.00</Text>\n      <Separator />\n      <Text size=\"l\">Total due today: $108.00</Text>\n    </Stack>\n  );\n}\n"
       }
     },
     "AppShell": {
@@ -3727,6 +4020,64 @@
       "example": {
         "file": "kit/tabs/Tabs.example.tsx",
         "code": "// Golden example: an orbit's detail view. Three views of one orbit, read one at a time, the list named by the\n// visible heading. Each Tab has a Panel with the same value. Spacing is token variables only.\nimport { Tabs } from \"../index\";\n\nexport default function OrbitDetail() {\n  return (\n    <section\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <h2 id=\"orbit-detail-title\" style={{ margin: 0 }}>\n        Luna\n      </h2>\n      <Tabs.Root defaultValue=\"overview\">\n        <Tabs.List aria-labelledby=\"orbit-detail-title\">\n          <Tabs.Tab value=\"overview\">Overview</Tabs.Tab>\n          <Tabs.Tab value=\"passes\">Passes</Tabs.Tab>\n          <Tabs.Tab value=\"history\">History</Tabs.Tab>\n        </Tabs.List>\n        <Tabs.Panel value=\"overview\">\n          <p style={{ margin: 0 }}>Period 27.3 days. Tidally locked.</p>\n        </Tabs.Panel>\n        <Tabs.Panel value=\"passes\">\n          <p style={{ margin: 0 }}>Next close pass in four days.</p>\n        </Tabs.Panel>\n        <Tabs.Panel value=\"history\">\n          <p style={{ margin: 0 }}>\n            Charted since March, edited by three people.\n          </p>\n        </Tabs.Panel>\n      </Tabs.Root>\n    </section>\n  );\n}\n"
+      }
+    },
+    "Text": {
+      "description": "One paragraph of body text in a type role: the kit's running text, a caption or a larger body line, default or muted.",
+      "passthrough": "react#ComponentPropsWithRef<\"p\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "default",
+              "muted"
+            ],
+            "default": "default",
+            "description": "default reads as body text; muted steps it back for a secondary line such as a time or a note."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "The type role: s caption, m the kit's running text, l body for a lead line or long reading."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A sentence or paragraph of body text anywhere: in a Card, a Callout, a Stack or a Grid.",
+        "A muted line under something that says when or how: tone=\"muted\" size=\"s\"."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A title that starts a part of the page.",
+          "instead": "Heading"
+        },
+        {
+          "text": "Several paragraphs, lists and headings that read as one passage.",
+          "instead": "Prose"
+        },
+        {
+          "text": "A key number with its label.",
+          "instead": "Figure"
+        }
+      ],
+      "a11y": [
+        "Never use muted for text a person must read to act; muted is for secondary detail.",
+        "Never place a small Text directly above a heading or a number to label it; that is an eyebrow."
+      ],
+      "example": {
+        "file": "kit/text/Text.example.tsx",
+        "code": "// Golden example: the status lines under a sync job. One line of running text says what happened, a muted\n// caption says when, and a larger line leads the block. Sizes are type roles picked by name, never set by hand.\nimport { Stack, Text } from \"../index\";\n\nexport default function SyncStatus() {\n  return (\n    <Stack gap={8}>\n      <Text size=\"l\">The nightly sync finished with two skipped files.</Text>\n      <Text>Both were over the 50 MB limit and stay on your device.</Text>\n      <Text size=\"s\" tone=\"muted\">\n        Finished at 03:12, took four minutes.\n      </Text>\n    </Stack>\n  );\n}\n"
       }
     },
     "Textarea": {
