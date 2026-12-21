@@ -34,7 +34,10 @@
             "type": "Figure",
             "props": {
               "value": 318,
-              "label": "New accounts"
+              "label": "New accounts",
+              "change": -81,
+              "changeAs": "number",
+              "changeLabel": "vs Jul"
             }
           }
         ]

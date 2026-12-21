@@ -20,7 +20,7 @@ describe("gen/check: valid trees", () => {
 
 describe("gen/check: invalid trees", () => {
   for (const f of files.filter((f) => f.startsWith("invalid-"))) {
-    const rule = /^invalid-(r\d)/.exec(f)![1].toUpperCase();
+    const rule = /^invalid-(r\d+)/.exec(f)![1].toUpperCase();
     it(`${f} fails ${rule} only`, () => {
       const r = checkTree(load(f), catalog);
       expect(r.ok).toBe(false);
@@ -121,5 +121,46 @@ describe("gen/check: invalid trees", () => {
   it("returns R10 for 200000 siblings without throwing", () => {
     expect(rules(checkTree(wide(200000, "s"), catalog))).toEqual(["R10"]);
     expect(rules(checkTree(wide(200000, { type: "Stack" }), catalog))).toEqual(["R10"]);
+  });
+});
+
+describe("gen/check: R11 Figure change", () => {
+  const fig = (props: Record<string, unknown>) => ({
+    brand: "orrery",
+    root: { type: "Figure", props: { value: 213, label: "Signups", ...props } },
+  });
+  const rules = (r: { errors: { rule: string }[] }) =>
+    r.errors.map((e) => e.rule);
+
+  it("passes a fraction and the 500% boundary", () => {
+    for (const change of [0.042, -0.12, 5, -5, 0])
+      expect(checkTree(fig({ change }), catalog).errors).toEqual([]);
+  });
+  it("refuses an absolute delta in percent mode at its path, with the fix", () => {
+    const r = checkTree(fig({ change: -81, changeLabel: "vs Jul" }), catalog);
+    expect(rules(r)).toEqual(["R11"]);
+    expect(r.errors[0].path).toBe("$.root.props.change");
+    expect(r.errors[0].message).toBe(
+      'Figure change is a fraction (0.042 draws +4.2%); -81 would draw -8,100%. Divide by 100 for a percent, or set changeAs: "number" for an absolute change.',
+    );
+    expect(rules(checkTree(fig({ change: 5.01 }), catalog))).toEqual(["R11"]);
+    expect(
+      rules(checkTree(fig({ change: -4794, changeAs: "percent" }), catalog)),
+    ).toEqual(["R11"]);
+  });
+  it("passes any amount with changeAs number", () => {
+    expect(
+      checkTree(fig({ change: -81, changeAs: "number" }), catalog).errors,
+    ).toEqual([]);
+    expect(
+      checkTree(fig({ change: -4794, changeAs: "number" }), catalog).errors,
+    ).toEqual([]);
+  });
+  it("refuses a changeAs outside the enum, and non-finite numbers", () => {
+    expect(
+      rules(checkTree(fig({ change: 0.1, changeAs: "absolute" }), catalog)),
+    ).toEqual(["R2"]);
+    for (const v of [NaN, Infinity])
+      expect(rules(checkTree(fig({ value: v }), catalog))).toEqual(["R2"]);
   });
 });

@@ -31,11 +31,17 @@
           },
           "change": {
             "type": "number",
-            "description": "The change, a fraction by default (0.042 reads +4.2%). Always drawn with its sign and an arrow."
+            "description": "The change, read as changeAs says. Always drawn with its sign and an arrow."
+          },
+          "changeAs": {
+            "type": "string",
+            "enum": ["percent", "number"],
+            "default": "percent",
+            "description": "percent: change is a fraction, 0.042 draws +4.2%. number: change is an amount in value's unit, -81 draws -81."
           },
           "changeFormat": {
             "x-type": "object",
-            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal. The sign is always shown."
+            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal, and wins over changeAs. The sign is always shown."
           },
           "changeTone": {
             "type": "string",

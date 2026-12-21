@@ -33,6 +33,7 @@ A screen is a JSON tree of kit components. A model writes the tree, `check.mjs` 
 8. R8: no literal colours or sizes in prop values, no `className` or `style`.
 9. R9: nesting is at most 32 levels deep (the root is level 1); one error at the first node past the limit.
 10. R10: a tree holds at most 2000 nodes, text children included; one error at the root, and nothing else is checked.
+11. R11: a `Figure` `change` is a fraction unless `changeAs` is `"number"` (0.042 draws +4.2%), so `|change| > 5` (500%) is refused with the fix: divide by 100, or set `changeAs: "number"` for an absolute change such as -81. 500% passes real growth figures and refuses the absolute deltas and whole percents models write. It is a small explicit rule in `check.mjs`, not a catalog constraint: the catalog schema cannot say "unless `changeAs` is `number`".
 
 Each message is one sentence: what is wrong, the JSON path, and the allowed values.
 
@@ -49,4 +50,4 @@ Each message is one sentence: what is wrong, the JSON path, and the allowed valu
 npm run gen:check -- gen/examples/valid-summary.json
 ```
 
-Exit 0 when valid, 1 otherwise; errors print as JSON lines. `gen/examples/` holds three valid trees and one invalid tree per rule (`invalid-r1-...`). `npm test` runs them.
+Exit 0 when valid, 1 otherwise; errors print as JSON lines. `gen/examples/` holds valid trees and one invalid tree per rule (`invalid-r1-...`). `npm test` runs them.

@@ -61,6 +61,16 @@ export default function FigureSpecimen(_: SpecimenProps) {
           changeTone="caution"
         />
       </Cell>
+      <Cell name="number change">
+        <Figure
+          value={213}
+          unit="signups"
+          label="Signups"
+          change={-81}
+          changeAs="number"
+          changeLabel="vs July"
+        />
+      </Cell>
       <Cell name="flat">
         <Figure value="99.9%" label="Availability" change={0} />
       </Cell>
