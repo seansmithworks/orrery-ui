@@ -47,6 +47,7 @@ const tests = {
     has(schemaProblems(seeded((f) => { f.button.components.Button.props.properties.disabled.format = 'uri-reference'; })), /Button\.props\.properties\.disabled\.format may only be "uri-reference", on a string prop$/);
     has(schemaProblems(seeded((f) => { f.image.components.Image.props.properties.alt.format = 'email'; })), /Image\.props\.properties\.alt\.format may only be "uri-reference"/);
     has(schemaProblems(seeded((f) => { f.image.components.Image.props.properties.alt['x-loads'] = true; })), /Image\.props\.properties\.alt\.x-loads may only be true, on a "uri-reference" prop$/);
+    has(schemaProblems(seeded((f) => { delete f.image.components.Image.props.properties.src.format; delete f.image.components.Image.props.properties.src['x-loads']; })), /Image\.props\.properties\.src is named like an address/);
   },
 
   'schema: an unknown key on an entry fails, naming the entry and the key'() {

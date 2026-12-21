@@ -354,3 +354,33 @@ describe("gen/check: R12 address props", () => {
     }
   });
 });
+
+describe("gen/check: error size", () => {
+  const big = 2_000_000;
+  const longest = (tree: unknown) => {
+    const r = checkTree(tree, catalog);
+    expect(r.ok).toBe(false);
+    return Math.max(...r.errors.map((e) => Math.max(e.message.length, e.path.length)));
+  };
+  const node = (type: string, props: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    brand: "orrery",
+    root: { type, props, ...extra },
+  });
+
+  it("never copies a long value, key or type into an error", () => {
+    const colour = `rgb(${"x".repeat(big)})`;
+    const size = `${"1".repeat(big)}px`;
+    for (const tree of [
+      node("Image", { src: colour, alt: "a" }),
+      node("Image", { src: size, alt: "a" }),
+      node("RowList.Row", { title: "a", href: colour }),
+      node("Stack", { gap: colour }),
+      node("Stack", { gap: "y".repeat(big) }),
+      node("Stack", { ["k".repeat(big)]: 1 }),
+      node("Z".repeat(big), {}),
+      node("Stack", {}, { action: "a".repeat(big) }),
+      node("Stack", {}, { text: `#${"f".repeat(6)}` , children: [colour] }),
+    ])
+      expect(longest(tree)).toBeLessThanOrEqual(1201);
+  });
+});

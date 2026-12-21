@@ -263,6 +263,8 @@ function propsShape(props, at) {
     if (p.default !== undefined && Array.isArray(p.enum) && !p.enum.includes(p.default)) bad.push(`${pa}.default ${JSON.stringify(p.default)} is not in its enum`);
     if (p.format !== undefined && !(p.format === 'uri-reference' && p.type === 'string')) bad.push(`${pa}.format may only be "uri-reference", on a string prop`);
     if (p['x-loads'] !== undefined && !(p['x-loads'] === true && p.format === 'uri-reference')) bad.push(`${pa}.x-loads may only be true, on a "uri-reference" prop`);
+    // A prop named like an address must carry the marker, so a new one cannot reach the page unchecked.
+    if (/^(href|src|srcSet|action|formAction|poster|url|uri|link|ping|cite|manifest)$/i.test(n) && p.format !== 'uri-reference') bad.push(`${pa} is named like an address and needs "type": "string" with "format": "uri-reference"`);
     if (typeof p.description !== 'string' || !p.description.trim()) bad.push(`${pa} has no description`);
     if (p['x-from'] !== undefined && !X_FROM.includes(p['x-from'])) bad.push(`${pa}.x-from may only be ${X_FROM.map((x) => `"${x}"`).join(' or ')}`);
   }
