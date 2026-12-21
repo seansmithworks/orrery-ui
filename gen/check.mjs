@@ -13,7 +13,7 @@ export const RULES = {
   R5: 'no function, element or code-like prop; chart accessors are data field names',
   R6: 'action uses an allowed verb',
   R7: 'at most one primary Button per tree',
-  R8: 'no literal colour or size values, no className or style',
+  R8: 'no value that is a literal colour or size, no className or style; text may mention one',
   R9: 'nesting is at most 32 levels deep',
   R10: 'a tree holds at most 2000 nodes',
   R11: 'a Figure change in percent mode is a fraction, at most 500% either way',
@@ -25,6 +25,7 @@ export const MAX_FRACTION_CHANGE = 5;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
+const SIZE_LITERAL = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
 // One way to read a digit run, so a long run with no unit fails in linear time.
 const SIZE = /(?:^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)\b/i;
@@ -32,6 +33,9 @@ const SIZE = /(?:^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)\b/i;
 const ALSO_INSIDE = { 'Table.Row': ['Head'] };
 const ACCESSORS = ['x', 'y'];
 const CHARTS = ['LineChart', 'BarChart'];
+// A prop with an enum (or an enum branch) is constrained, so a colour or size anywhere in it is a styling attempt.
+// A prop without one holds free text for a person to read; text may mention a colour or size, so only a value that IS one is refused.
+const constrained = (def) => Boolean(def.enum || def.anyOf?.some(constrained));
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const list = (a) => a.map((v) => JSON.stringify(v)).join(', ');
 
@@ -164,12 +168,13 @@ export function checkTree(tree, catalog) {
         } else if (!matches(def, val)) {
           err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
         }
+        if (name === 'Figure' && key === 'changeFormat') err(pp, 'R5', `Prop "changeFormat" at ${pp} is number-format options, which a tree cannot hold; set changeAs: "number" for an absolute change, or leave change as a fraction.`);
         // Not a catalog constraint: the schema cannot say "unless changeAs is number", and the message is advice for Figure.
         if (name === 'Figure' && key === 'change' && typeof val === 'number' && props.changeAs !== 'number' && Math.abs(val) > MAX_FRACTION_CHANGE) {
           const drawn = `${val < 0 ? '-' : '+'}${Math.abs(val * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
           err(pp, 'R11', `Figure change is a fraction (0.042 draws +4.2%); ${val} would draw ${drawn}. Divide by 100 for a percent, or set changeAs: "number" for an absolute change.`);
         }
-        if (typeof val === 'string' && key !== 'summary' && (COLOUR.test(val) || SIZE.test(val))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${JSON.stringify(val)}); use an enum value or leave it out so brand tokens apply.`);
+        if (typeof val === 'string' && (constrained(def) ? COLOUR.test(val) || SIZE.test(val) : COLOUR_LITERAL.test(val.trim()) || SIZE_LITERAL.test(val.trim()))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${JSON.stringify(val)}); use an enum value or leave it out so brand tokens apply.`);
       }
 
       for (const req of spec.props?.required ?? []) {
