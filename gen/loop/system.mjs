@@ -77,7 +77,5 @@ Use only the numbers in the user's data; do not invent figures. Write chart summ
 
 COMPONENTS (* = required prop)
 ${describeCatalog(catalog)}
-
-EXAMPLE of a valid tree
-${JSON.stringify(example)}`;
+${example ? `\nEXAMPLE of a valid tree (it shows the format only; your answer should fit the question, not copy it)\n${JSON.stringify(example)}` : ''}`;
 }
