@@ -16,9 +16,12 @@ export const RULES = {
   R8: 'no value that is a literal colour or size, no className or style; text may mention one',
   R9: 'nesting is at most 32 levels deep',
   R10: 'a tree holds at most 2000 nodes',
+  R11: 'a Figure change in percent mode is a fraction, at most 500% either way',
 };
 export const MAX_DEPTH = 32;
 export const MAX_NODES = 2000;
+// 500%: real growth figures fit, and an absolute change (-81) or a whole percent (-12) written as a fraction does not.
+export const MAX_FRACTION_CHANGE = 5;
 export const ACTION_VERBS = ['send', 'copy', 'retry'];
 
 const COLOUR_LITERAL = /^(?:#[0-9a-f]{3,8}|(?:rgb|rgba|hsl|hsla)\([^)]*\))$/i;
@@ -68,7 +71,7 @@ const matches = (schema, v) => {
   if (schema.anyOf) return schema.anyOf.some((b) => matches(b, v));
   if (schema.enum) return schema.enum.includes(v);
   if (schema.type === 'string') return typeof v === 'string';
-  if (schema.type === 'number') return typeof v === 'number';
+  if (schema.type === 'number') return Number.isFinite(v);
   if (schema.type === 'boolean') return typeof v === 'boolean';
   if (schema.type === 'object') return isObj(v);
   return true;
@@ -164,6 +167,11 @@ export function checkTree(tree, catalog) {
           if (key === 'data' ? !(Array.isArray(val) && (name === 'Sparkline' ? val.every((n) => typeof n === 'number') : val.every(isObj))) : !(isObj(val) || Array.isArray(val))) err(pp, 'R2', `Prop "${key}" at ${pp} must be ${key === 'data' ? (name === 'Sparkline' ? 'an array of numbers' : 'an array of row objects') : 'plain JSON data'}.`);
         } else if (!matches(def, val)) {
           err(pp, 'R2', `Prop "${key}" at ${pp} is ${JSON.stringify(val)}; it must be ${describe(def)}.`);
+        }
+        // Not a catalog constraint: the schema cannot say "unless changeAs is number", and the message is advice for Figure.
+        if (name === 'Figure' && key === 'change' && typeof val === 'number' && (isObj(props.changeFormat) ? props.changeFormat.style === 'percent' : props.changeAs !== 'number') && Math.abs(val) > MAX_FRACTION_CHANGE) {
+          const drawn = `${val < 0 ? '-' : '+'}${Math.abs(val * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`;
+          err(pp, 'R11', `Figure change is a fraction (0.042 draws +4.2%); ${val} would draw ${drawn}. Divide by 100 for a percent, or set changeAs: "number" for an absolute change.`);
         }
         if (typeof val === 'string' && (constrained(def) ? COLOUR.test(val) || SIZE.test(val) : COLOUR_LITERAL.test(val.trim()) || SIZE_LITERAL.test(val.trim()))) err(pp, 'R8', `Prop "${key}" at ${pp} holds a literal colour or size (${JSON.stringify(val)}); use an enum value or leave it out so brand tokens apply.`);
       }

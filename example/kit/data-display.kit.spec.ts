@@ -62,6 +62,7 @@ test.describe("specimen", () => {
           ["positive", "+4.2%", "--positive"],
           ["negative", "-12%", "--negative"],
           ["caution", "+40%", "--caution"],
+          ["number change", "-81 signups", "--negative"],
           ["flat", "0%", "--text-muted"],
         ] as const) {
           const change = cell(page, id, "Figure", c).locator(

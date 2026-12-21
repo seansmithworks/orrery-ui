@@ -1446,11 +1446,20 @@
           },
           "change": {
             "type": "number",
-            "description": "The change, a fraction by default (0.042 reads +4.2%). Always drawn with its sign and an arrow."
+            "description": "The change, read as changeAs says. Always drawn with its sign and an arrow."
+          },
+          "changeAs": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "number"
+            ],
+            "default": "percent",
+            "description": "percent: change is a fraction, 0.042 draws +4.2%. number: change is an amount in value's unit, -81 draws -81."
           },
           "changeFormat": {
             "x-type": "object",
-            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal. The sign is always shown."
+            "description": "Intl.NumberFormat options for change; defaults to a percent with one decimal, and wins over changeAs. The sign is always shown."
           },
           "changeTone": {
             "type": "string",
@@ -1493,7 +1502,7 @@
       ],
       "example": {
         "file": "kit/figure/Figure.example.tsx",
-        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n    </section>\n  );\n}\n"
+        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
       }
     },
     "Grid": {

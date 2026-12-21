@@ -47,7 +47,13 @@ export {
   type TabBarItemProps,
   type TabBarRootProps,
 } from "./tabbar/TabBar";
-export { Figure, type FigureProps, type FigureSize, type FigureTone } from "./figure/Figure";
+export {
+  Figure,
+  type FigureChangeAs,
+  type FigureProps,
+  type FigureSize,
+  type FigureTone,
+} from "./figure/Figure";
 export {
   DataList,
   RowList,

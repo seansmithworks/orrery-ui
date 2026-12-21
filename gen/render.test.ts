@@ -53,7 +53,7 @@ describe("gen/render: refuses", () => {
       const r = renderTree(load(f));
       expect(r.ok).toBe(false);
       expect(r.element).toBeNull();
-      const rule = /^invalid-(r\d)/.exec(f)![1].toUpperCase();
+      const rule = /^invalid-(r\d+)/.exec(f)![1].toUpperCase();
       expect(r.errors.map((e) => e.rule)).toContain(rule);
     });
   }
