@@ -338,3 +338,33 @@ Sean wants the agent-interaction system from the Kin prototype carried into Orre
 **Ideas**
 - [ ] Each brand generates its own components in the open, judges pick winners, winners become that brand's closed set.
 - [ ] Measure whether Orrery repeats a brand across separate builds better than free builds do.
+
+## Generative loop findings (added 2026-12-20)
+
+**Checker and tree format**
+- [ ] `Table.Row` in the catalog says `inside: "Body"`; the kit and the checker both allow Head. Fix the catalog entry.
+- [ ] Image `src` is unconstrained: a generated tree can point at any remote or `data:` address. Add a rule (relative paths or an allowlist).
+- [ ] An IconButton whose glyph is a tree text child is refused; `props.anyOf` does not count tree children or `text`.
+- [ ] A tree cannot pass a node as a prop, so Split (`side`) cannot be written as data.
+- [ ] Lists cannot be written in a tree; Prose takes `ul`/`ol` in React only. No List block.
+- [ ] `eval/lib/scorers.mjs` duplicates catalog logic that `gen/check.mjs` now owns.
+- [ ] The Message author fix relies on `--kit-message-label-width` being a registered length; a brand that sets it unregistered brings the tall box back.
+
+**Kit defaults seen in generated screens**
+- [ ] BarChart and LineChart draw no category labels or values; a two-value bar chart carries almost no information.
+- [ ] A primary Button in a Stack stretches to the full column width.
+- [ ] Popups (Dialog, Menu, Popover, Select list, Tooltip) were not in the bare-defaults audit.
+- [ ] Heading levels 1 and 2 are close in size (25 and 22).
+- [ ] Grid `columns` 6 only yields six from about 1280px; `min` s, m, l are names a model cannot infer.
+- [ ] Riot's caution Callout barely shows its tone.
+- [ ] No progress or gauge block ("187 of 250"), no map, no calendar.
+- [ ] Chart `y` headroom, CodeBlock label, Page and Split spacing at narrow widths, AppShell height, Sidebar edge rule: flagged "unsure" in the audit.
+
+**Loop measurement**
+- [ ] Validity is shape only; usefulness needs a judge (phase 2 step 7).
+- [ ] Brands `parley` and `foothold` are not in `tokens/brands/`; each lacks six status colours the token build requires.
+
+**CI**
+- [ ] Kit Playwright shards are flaky: `switch.kit.spec.ts:186` timeouts, and a browser-install exit 100. Rerun before reading a red shard as real.
+- [ ] `src/naming.test.ts` times out at 5000 ms on a loaded machine.
+- [ ] `example/kit/specimens/menu.specimen.css:11` trips `type-line-height-pair` when rules:check is pointed at the specimens folder.
