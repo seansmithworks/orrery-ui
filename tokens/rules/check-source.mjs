@@ -36,6 +36,15 @@ const ALLOW = /orrery-allow:\s*([\w-]+)[ \t]*(.*?)\s*(?:\*\/)?\s*$/;
 // `/* orrery-hit-area: pseudo */` beside it says a pseudo-element supplies the real hit area, so the rule's own box may be small.
 // `/* orrery-code */` directly before a selector marks that rule's elements as code-like (literal code, hashes, paths, commands).
 // `start` is the line the text begins on (an HTML <style> block passes its own). `within` is the prelude of every block around the rule.
+// Nested CSS is resolved: `&` and a nested selector are written out from the parent's, and an at-rule nested in a rule is that rule again,
+// its markers included, inside the at-rule (`.a { @media (x) { color: y } }` reads as `@media (x) { .a { color: y } }`).
+const isAt = (selector) => selector.startsWith('@');
+/** A nested selector list written out in full: one member for every parent and child pair, or the parent as :is() when that is many. */
+function nested(parent, selector) {
+  const kids = splitTop(selector, ','), all = splitTop(parent, ',');
+  const parents = all.length * kids.length > 64 ? [`:is(${parent})`] : all;
+  return kids.flatMap((kid) => parents.map((p) => (kid.includes('&') ? kid.replaceAll('&', () => p) : `${p} ${kid}`))).join(', ');
+}
 export function parseCss(text, start = 1) {
   const rules = [], stack = [];
   const fresh = () => ({ control: false, pseudo: false, code: false });
@@ -76,7 +85,9 @@ export function parseCss(text, start = 1) {
     if (ch === '(') paren++;
     else if (ch === ')') paren = Math.max(0, paren - 1);
     if (paren === 0 && ch === '{') {
-      const rule = { selector: buf.trim(), line: bufLine, control: marker.control, hitAreaPseudo: marker.pseudo, code: marker.code, decls: [], within: stack.map((r) => r.selector) };
+      const prelude = buf.trim(), around = top() && !isAt(top().selector) ? top() : null, same = around && isAt(prelude) ? around : null;
+      const selector = same ? same.selector : around ? nested(around.selector, prelude) : prelude;
+      const rule = { selector, prelude, line: bufLine, control: marker.control || !!same?.control, hitAreaPseudo: marker.pseudo || !!same?.hitAreaPseudo, code: marker.code || !!same?.code, decls: [], within: [...stack.map((r) => r.prelude), ...(same ? [prelude] : [])] };
       rules.push(rule);
       stack.push(rule);
       buf = '';
@@ -161,9 +172,15 @@ function scaleValues() {
 }
 const RADIUS_SEGMENTS = ['radius', 'radii'];
 const SPACE_SEGMENTS = ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent'];
-const customScale = (prop, scales) => { const seg = prop.slice(2).split('-'); return seg.some((x) => RADIUS_SEGMENTS.includes(x)) ? scales.radius : seg.some((x) => SPACE_SEGMENTS.includes(x)) ? scales.space : null; };
+const NOT_SPACE = /(?:^|-)(?:letter|word|line)-spac(?:e|ing)(?:-|$)/; // type's own spacing, never a step of the space scale
+const customScale = (prop, scales) => {
+  if (NOT_SPACE.test(prop)) return null;
+  const seg = prop.slice(2).split('-');
+  return seg.some((x) => RADIUS_SEGMENTS.includes(x)) ? scales.radius : seg.some((x) => SPACE_SEGMENTS.includes(x)) ? scales.space : null;
+};
 // Which scale a property reads from, or null. A custom property is only read when its NAME says spacing or radius: it reads the radius
-// scale when a hyphen-separated segment of the name is radius or radii, the space scale for pad, padding, gap, gutter, margin, space, spacing, inset, offset or indent, and is skipped otherwise.
+// scale when a hyphen-separated segment of the name is radius or radii, the space scale for pad, padding, gap, gutter, margin, space, spacing, inset, offset or indent, and is skipped otherwise;
+// letter-spacing, word-spacing and line-spacing are type's.
 const scaleFor = (prop, scales) => (SPACE_PROP.test(prop) ? scales.space : RADIUS_PROP.test(prop) ? scales.radius : prop.startsWith('--') ? customScale(prop, scales) : null);
 
 const declKey = (d) => `${d.line}:${d.prop}`;
@@ -348,7 +365,7 @@ function declsOf(obj, sf) {
     if (key.startsWith('--')) continue; // a custom property is how a value gets from component code into CSS
     const prop = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/^(webkit|moz)-/, '-$1-');
     const line = lineOf(sf, p.name.getStart(sf));
-    for (const value of literals(p.initializer, sf)) out.push({ prop, value: UNITLESS.has(prop) ? value.replace(/^(-?[\d.]+)px$/, '$1') : value, line, allows: [] });
+    for (const value of literals(p.initializer, sf)) out.push({ prop, value: UNITLESS.has(prop) ? value.replace(/^(-?[\d.]+)px$/, '$1') : value, line, allows: [], node: p });
   }
   return out;
 }
@@ -532,10 +549,14 @@ function accentUse(file, text, sf) {
 // ---- One view of the styles in a file. Each entry is a CSS rule: { selector, line, decls, within, inline?, tag?, codeLike?, exempt? }.
 // CSS: every rule. HTML: the rules of each <style> block, then each element's style attribute as a rule of its own. JSX and TSX: the rules
 // of each <style> tag that holds one string or template, then each inline style object. Markup a script builds is not read.
-const styleBlocks = (text) => [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => {
+// The parts of a page whose text is not markup, whichever opens first: a <style> in a comment or a script's string is not a style.
+const NOT_MARKUP = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)\b[^>]*>([\s\S]*?)(?:<\/\1\s*>|$)/gi;
+const styleBlocks = (text) => [...text.matchAll(NOT_MARKUP)].filter((m) => m[1]?.toLowerCase() === 'style').map((m) => {
   const at = m.index + m[0].indexOf('>') + 1;
-  return { css: m[1], line: text.slice(0, at).split('\n').length };
+  return { css: m[2], line: text.slice(0, at).split('\n').length };
 });
+/** A page's elements and text: comments, scripts and styles blanked, newlines kept so line numbers hold. */
+const markup = (text) => text.replace(NOT_MARKUP, (m) => m.replace(/[^\n]/g, ' '));
 // An Artifact page carries the head that artifact/head.py writes: the token definitions and type role classes, then bundle.css, the one
 // place those values are literal. In a block with head.py's opening comment, everything up to the bundle.css comment is that head, and
 // after it a rule that bundle.css holds word for word. Everything else in the block is the page's own.
@@ -558,7 +579,7 @@ const styleDecls = (style, line) => parseCss(`a{${style.replace(/&quot;/g, '"')}
 /** Each element of an HTML page that has a style attribute, as a rule. `exempt` follows data-orrery-exempt down to its descendants. */
 function styleAttributes(text) {
   const out = [], stack = [];
-  const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+  const body = markup(text);
   let line = 1, at = 0;
   for (const m of body.matchAll(/<(\/?)([a-z][\w-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)) {
     for (; at < m.index; at++) if (body[at] === '\n') line++;
@@ -571,14 +592,25 @@ function styleAttributes(text) {
   }
   return out;
 }
-/** The text of a JSX <style> tag whose one child is a string or a template (its ${} parts dropped). */
+/** A string or template as CSS text: its ${} parts blanked where they stand, newlines kept so line numbers hold. */
+function cssText(e, sf) {
+  const from = e.getStart(sf) + 1;
+  let css = '', at = from;
+  for (const span of e.templateSpans ?? []) {
+    css += sf.text.slice(at, span.expression.pos - 2);
+    at = span.literal.getStart(sf) + 1;
+    css += sf.text.slice(span.expression.pos - 2, at).replace(/[^\n]/g, ' ');
+  }
+  return css + sf.text.slice(at, e.end - 1);
+}
+/** The rules of each JSX <style> tag whose child is a string or a template. */
 function styleTags(sf) {
   const out = [];
   for (const node of nodes(sf)) {
     if (!ts.isJsxElement(node) || node.openingElement.tagName.getText(sf) !== 'style') continue;
     for (const kid of node.children) {
       const e = ts.isJsxExpression(kid) ? kid.expression : undefined;
-      if (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isTemplateExpression(e))) out.push(...parseCss(sf.text.slice(e.getStart(sf) + 1, e.end - 1).replace(/\$\{[^{}]*\}/g, ' '), lineOf(sf, e.getStart(sf))));
+      if (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isTemplateExpression(e))) out.push(...parseCss(cssText(e, sf), lineOf(sf, e.getStart(sf))));
     }
   }
   return out;
@@ -632,13 +664,13 @@ function pxOf(text) {
   }
   return lengths === 1 || (parts.length === 1 && px === 0) ? px : null;
 }
-/** Splits a value at a separator outside parentheses: commas between shadows, spaces between the parts of a border. */
+/** Splits a value or a selector list at a separator outside brackets: commas between shadows, spaces between the parts of a border. */
 function splitTop(value, sep) {
   const out = [];
   let depth = 0, cur = '';
   for (const ch of value) {
-    if (ch === '(') depth++;
-    else if (ch === ')') depth--;
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
     if (depth === 0 && (sep === ',' ? ch === ',' : /\s/.test(ch))) { out.push(cur); cur = ''; } else cur += ch;
   }
   return [...out, cur].map((x) => x.trim()).filter(Boolean);
@@ -652,28 +684,31 @@ function splitTop(value, sep) {
 const MONO = /var\(\s*--(?:kit-)?font-mono\s*[,)]|(?:^|[\s,"'])(?:ui-)?monospace(?:$|[\s,;"'])/i;
 const CODE_ELEMENT = /(?:^|[\s>+~(,])(?:code|pre|kbd|samp)(?![\w-])|\[data-code\b|\.(?:[\w-]+(?:__|--))?code(?![\w-])/;
 const CODE_TAG = /^(?:code|pre|kbd|samp)$|(?:Code|Kbd|Pre|Samp)$|^CodeBlock$/;
-/** The subject compound of each selector in a list: the part after the last combinator, pseudo-elements dropped. */
-function subjects(selector) {
-  const parts = [];
-  let depth = 0, cur = '';
-  for (const ch of selector) {
-    if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') depth--;
-    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
+/** A value or selector with every call of a function `open` matches written as `to`, whatever is nested inside it. */
+function dropCalls(text, open, to) {
+  let out = '', i = 0;
+  for (const m of text.matchAll(open)) {
+    if (m.index < i) continue;
+    out += text.slice(i, m.index) + to;
+    let depth = 1;
+    for (i = m.index + m[0].length; i < text.length && depth > 0; i++) depth += text[i] === '(' ? 1 : text[i] === ')' ? -1 : 0;
   }
-  parts.push(cur);
-  return parts.map((sel) => {
-    let d = 0, last = 0;
-    const t = sel.trim();
-    for (let i = 0; i < t.length; i++) {
-      const ch = t[i];
-      if (ch === '(' || ch === '[') d++;
-      else if (ch === ')' || ch === ']') d--;
-      else if (d === 0 && /[\s>+~]/.test(ch)) last = i + 1;
-    }
-    return ` ${t.slice(last).replace(/::[\w-]+(\([^)]*\))?$/, '').trim()}`;
-  });
+  return out + text.slice(i);
 }
+/** What follows the last combinator of one selector. */
+function subjectWithPseudo(selector) {
+  let depth = 0, last = 0;
+  const t = selector.trim();
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '(' || t[i] === '[') depth++;
+    else if (t[i] === ')' || t[i] === ']') depth--;
+    else if (depth === 0 && /[\s>+~]/.test(t[i])) last = i + 1;
+  }
+  return t.slice(last);
+}
+/** The subject compound of each selector in a list: the part after the last combinator, pseudo-elements dropped, and :not() and :has(),
+ * which name what the element is not or holds. */
+const subjects = (selector) => splitTop(dropCalls(selector, /:(?:not|has)\(/gi, ''), ',').map((sel) => ` ${subjectWithPseudo(sel).replace(/::[\w-]+(\([^)]*\))?$/, '').trim()}`);
 const monoMessage = (where) => `mono on ${where}: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */`;
 function monoOutsideCode(file, text, sf) {
   const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
@@ -687,20 +722,29 @@ function monoOutsideCode(file, text, sf) {
 
 // ---- Space off the scale (floor). DESIGN.md, Foundations, Space: space comes only from --space-*. literal-spacing names the token for a px
 // value the scale holds; this is the rest: a px, rem or em length in padding, margin or gap (or a custom property named for one) that is on
-// no step, and a --space-* name that is no step. 0, percentages and viewport units pass, and so does 1px, the hairline overlap and the
-// visually hidden -1px.
+// no step, a rem that is on one (the message names the token), and a --space-* name that is no step. 0, percentages and viewport units pass,
+// and so does 1px, the hairline overlap and the visually hidden -1px.
 const GAP_PROP = /^(--(?:[\w-]+-)?(?:pad|padding|gap|gutter|margin|space|spacing)(?:-[\w-]+)?|(padding|margin)(-(top|right|bottom|left|block|inline)(-(start|end))?)?|gap|row-gap|column-gap)$/;
+// A custom property of the file that is the whole of one part of the value is read through, unless its own name says space (it is checked
+// where it is set) or offset (an inset is not on the scale), or it sets something else too: padding that follows an icon's width is no step.
 function spaceScale(file, text, sf) {
-  const { space } = scaleValues(), steps = new Set(space.values()), rules = stylesOf(file, text, sf), vars = varsOf(rules), out = [];
+  const scales = scaleValues(), { space } = scales, steps = new Set(space.values()), rules = stylesOf(file, text, sf), vars = varsOf(rules), out = [];
+  const isGap = (prop) => GAP_PROP.test(prop) && !NOT_SPACE.test(prop), names = (v) => [...v.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+  const sizes = new Set(rules.flatMap((r) => r.decls).filter((d) => !d.prop.startsWith('--') && !isGap(d.prop)).flatMap((d) => names(d.value)));
+  const held = new Map([...vars].filter(([name]) => !isGap(name) && !sizes.has(name) && !customScale(name, scales)));
   const list = [...space.values()].map((s) => s.slice(6)).join(', ');
   for (const d of rules.flatMap((r) => r.decls)) {
     for (const m of d.value.matchAll(/var\(\s*--(space-[\w-]+)\s*[,)]/g)) if (!steps.has(m[1]) && !vars.has(`--${m[1]}`)) out.push({ declKey: declKey(d), line: d.line, message: `var(--${m[1]}) in ${d.prop}: the space scale has no such step (${list})` });
-    if (!GAP_PROP.test(d.prop)) continue;
-    scanValue(d.value, (t) => {
+    if (!isGap(d.prop)) continue;
+    const read = (value, line) => scanValue(value, (t) => {
       if (t.kind !== 'px' && t.kind !== 'em') return;
-      if (t.kind === 'px' ? space.has(t.px) || t.px <= 1 : parseFloat(t.text) === 0) return;
-      out.push({ declKey: declKey(d), line: lineAt(d, t), message: `${d.prop}: ${flat(d.value)}: ${t.text} is not a step of the space scale; use var(--space-<step>) (${list})` });
+      const rem = t.text.endsWith('rem') ? parseFloat(t.text) * 16 : null, px = t.px ?? rem;
+      if (px !== null ? px <= 1 || (rem === null && space.has(px)) : parseFloat(t.text) === 0) return;
+      const what = space.has(px) ? `is ${px}px, a step of the space scale; write it var(--${space.get(px)})` : `is not a step of the space scale; use var(--space-<step>) (${list})`;
+      out.push({ declKey: declKey(d), line: line(t), message: `${d.prop}: ${flat(d.value)}: ${t.text} ${what}` });
     });
+    read(d.value, (t) => lineAt(d, t));
+    for (const part of splitTop(d.value, ' ')) if (/^var\([^()]*\)$/.test(part) && held.get(names(part)[0])) read(resolve(part, held), () => d.line);
   }
   return out;
 }
@@ -718,8 +762,9 @@ function trackingToken(file, text, sf) {
 }
 
 // ---- Labels stay whole (floor). DESIGN.md, Foundations, Type: labels, buttons and tabs are one line; they never wrap or truncate.
-// Read by name: the selector's last class ends in tab, button, btn or label, or its element is button or label; inline, the tag does.
-const LABEL_SUBJECT = /(?:^|[\s>+~(,])(?:button|label)(?![\w-])|\.(?:[\w-]*[-_])?(?:tab|button|btn|label)(?![\w-])|\[role="?(?:tab|button)"?\]/;
+// Read by name: the selector's last class ends in tab, button, btn or label (submit-button, submitButton, and button--quiet, which is still
+// the button), or its element is button or label; inline, the tag does. What :not() and :has() name is not the element.
+const LABEL_SUBJECT = /(?:^|[\s>+~(,])(?:button|label)(?![\w-])|\.(?:(?:[\w-]*[-_])?(?:tab|button|btn|label)|[\w-]*(?:Tab|Button|Btn|Label))(?:--[\w-]+)?(?![\w-])|\[role=["']?(?:tab|button)["']?\]/;
 const LABEL_TAG = /(?:^|\.)(?:button|label|\w*(?:Button|Tab|Label))$/;
 function labelOneLine(file, text, sf) {
   const out = [];
@@ -754,7 +799,8 @@ function textInkRole(file, text, sf) {
 // a left, right or inline border 2px or wider whose top and bottom are at most half as wide, or a hairline one in a status role or the
 // accent; an inset shadow pushed sideways with no blur; a ::before or ::after 2 to 8px wide, absolutely placed against a side and running
 // the height; a horizontal gradient, or a no-repeat background, that paints a strip that narrow. Widths are read through px tokens and the
-// file's own custom properties; a width the file does not show (a brand's hook) is not judged, and a transparent stripe is none.
+// file's own custom properties; a width the file does not show (a brand's hook) is not judged, and a transparent stripe is none. Two equal
+// sides are a frame, not a stripe, and a background drawn shorter than its box or repeated across it is a line or a pattern.
 const BAND_MIN = 2, BAND_MAX = 8;
 const TONE = /var\(\s*--(accent|positive|negative|caution)\s*[,)]/;
 const COLOR_ROLE = /^var\(\s*--(page|layer-\d|line|line-strong|line-dashed|text|text-muted|accent|selected|field|field-border|floating|positive|negative|caution|scale-\d|on-[\w-]+)\s*[,)]/;
@@ -790,22 +836,28 @@ function sideBands(rule, vars) {
     }
   }
   const round = rule.decls.some((d) => d.prop === 'border-radius' && /50%|--radius-round|9999?px/.test(d.value));
+  const { start, end } = side, even = start.width === end.width && flat(start.color ?? '') === flat(end.color ?? '');
+  const empty = rule.decls.some((d) => /^(width|height|(inline|block)-size)$/.test(d.prop) && pxOf(d.value) === 0);
+  const pointed = ['top', 'bottom'].some((n) => side[n].width >= (empty ? 1 : 4) && isClear(side[n].color ?? '')); // a triangle's clear sides
+  if (even || pointed) return out;
   for (const n of ['start', 'end']) {
     const { width, color = '', line } = side[n];
     if (!line || isClear(color) || round) continue;
     const across = Math.max(side.top.width ?? 0, side.bottom.width ?? 0);
     const thick = width >= BAND_MIN && across <= width / 2;
     const toned = TONE.test(color) && width !== 0 && !TONE.test(side.top.color ?? '') && !TONE.test(side.bottom.color ?? '');
-    if (thick || toned) out.push([line, `${line.prop}: ${flat(line.value)}`]);
+    if ((thick || toned) && !out.some(([d]) => d === line)) out.push([line, `${line.prop}: ${flat(line.value)}`]);
   }
   return out;
 }
-/** A box-shadow part that is a bar down one side: inset, moved sideways only, no blur. */
-function insetBar(part) {
-  if (!/(^|\s)inset(\s|$)/.test(part) || isClear(part)) return false;
-  const lengths = splitTop(part, ' ').map(pxOf).filter((x) => x !== null);
-  const [x, y, blur = 0] = lengths;
-  return lengths.length >= 2 && y === 0 && blur === 0 && (Math.abs(x) >= BAND_MIN || (x !== 0 && TONE.test(part)));
+/** Whether a box-shadow has a bar down one side: an inset part moved sideways only, no blur, and no equal part on the other side. */
+function insetBar(shadow) {
+  const bars = splitTop(shadow, ',').flatMap((part) => {
+    if (!/(^|\s)inset(\s|$)/.test(part) || isClear(part)) return [];
+    const [x, y, blur = 0] = splitTop(part, ' ').map(pxOf).filter((n) => n !== null);
+    return y === 0 && blur === 0 && (Math.abs(x) >= BAND_MIN || (x !== 0 && TONE.test(part))) ? [x] : [];
+  });
+  return bars.some((x) => !bars.includes(-x));
 }
 const inBand = (px) => px !== null && px >= BAND_MIN && px <= BAND_MAX;
 function pseudoBar(rule, vars) {
@@ -822,30 +874,49 @@ function pseudoBar(rule, vars) {
   const width = rule.decls.filter((d) => d.prop === 'width' || d.prop === 'inline-size').pop();
   const atSide = [start, end].some((x) => set(x) && Math.abs(pxOf(x) ?? 99) <= 1);
   const paint = get('background') ?? get('background-color');
-  return tall && atSide && width && inBand(pxOf(resolve(width.value, vars))) && paint && !/^(none|transparent)$/.test(paint) ? width : null;
+  return tall && atSide && width && inBand(pxOf(resolve(width.value, vars))) && paint && !/^(none|transparent)$/.test(paint) && !fades(paint) ? width : null;
 }
-/** A background that paints a strip: `linear-gradient(to right, X 4px, transparent 4px)`, or an image sized `4px 100%` and not repeated. */
-function paintedStrip(rule, vars) {
-  for (const d of rule.decls) {
-    if (!/^background(-image|-size)?$/.test(d.prop)) continue;
-    const v = flat(resolve(d.value, vars));
-    for (const m of v.matchAll(/(?<!repeating-)linear-gradient\(\s*(?:to (?:left|right)|-?(?:90|270)deg)\s*,((?:[^()]|\([^()]*\))*)\)/g)) {
-      const stops = splitTop(m[1], ',').flatMap((s) => splitTop(s, ' ').map(pxOf).filter((x) => x !== null));
-      if (stops.some((x, i) => inBand(x) && stops.indexOf(x) !== i)) return d;
+/** The px widths of the solid bands a horizontal gradient draws from either side: `X 4px, transparent 0`, `transparent calc(100% - 4px), X 0`. */
+function hardBands(args) {
+  const found = [], stops = splitTop(args, ',').map((s) => splitTop(s, ' ')), isClearStop = (i) => /^transparent$/i.test(stops[i]?.[0] ?? '');
+  const at = (t) => (t === undefined ? null : /^0%$/.test(t) ? 0 : pxOf(t)), far = (t) => at(/^calc\(\s*100% - (.+)\)$/.exec(t ?? '')?.[1]);
+  let last, from = 0; // the furthest stop so far, and where the band it ends began
+  stops.forEach(([, ...places], i) => places.forEach((t, j) => {
+    const px = at(t), before = at(last), back = px !== null && (px === 0 || (before !== null && px <= before)); // a stop never starts before the last one
+    if (j === 0 && last !== undefined && (t === last || back)) {
+      if (far(last) !== null && !isClearStop(i)) found.push(far(last));
+      if (before !== null && !isClearStop(i - 1)) found.push(before - from);
+      from = before ?? NaN;
     }
-    const still = /no-repeat/.test(v) || rule.decls.some((x) => x.prop === 'background-repeat' && /no-repeat|repeat-y/.test(x.value));
-    const size = d.prop === 'background-size' ? v : /\/\s*(.+)$/.exec(v)?.[1] ?? '';
-    const [w, h] = splitTop(size, ' ');
-    if (d.prop !== 'background-image' && still && w && h && h.startsWith('100%') && inBand(pxOf(w))) return d;
-  }
-  return null;
+    if (last === undefined || !back) last = t;
+  }));
+  return found;
+}
+/** A gradient that fades out rather than painting a color: a scroll shadow, not a stripe. */
+const fades = (image) => /gradient\(/.test(image) && /\btransparent\b/i.test(image);
+/** A background that paints a strip: `linear-gradient(to right, X 4px, transparent 4px)`, or a gradient sized `4px 100%` and not repeated. */
+function paintedStrip(rule, vars) {
+  const last = (re) => rule.decls.filter((d) => re.test(d.prop)).pop(), read = (d) => (d ? splitTop(flat(resolve(d.value, vars)), ',') : []);
+  const image = last(/^background(-image)?$/), size = last(/^background-size$/), repeat = last(/^background-repeat$/);
+  const sizes = read(size), repeats = read(repeat), strips = [];
+  read(image).forEach((layer, i) => {
+    if (!/gradient\(/.test(layer)) return;
+    const m = /(?<!repeating-)linear-gradient\(\s*(?:to (?:left|right)|-?(?:90|270)deg|0?\.[27]5turn)\s*,((?:[^()]|\([^()]*\))*)\)/.exec(layer);
+    const rest = dropCalls(layer, /[\w-]*gradient\(/gi, '');
+    const [w = 'auto', h = 'auto'] = splitTop(sizes.length ? sizes[i % sizes.length] : /\/(.*)$/.exec(rest)?.[1] ?? '', ' ').filter((p) => pxOf(p) !== null || /%|auto|calc|var/.test(p));
+    const still = /no-repeat|repeat-y/.test(repeats.length ? repeats[i % repeats.length] : rest), wide = /^(auto|100%)$/.test(w);
+    if (!/^(auto|100%)$/.test(h) || (!wide && !still)) return;
+    if (m && hardBands(m[1]).some(inBand)) strips.push(image);
+    else if (inBand(pxOf(w)) && !fades(layer)) strips.push(size ?? image);
+  });
+  return strips.length === 1 ? strips[0] : null;
 }
 function edgeBand(file, text, sf) {
   const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
   const say = (rule, line, what) => out.push({ line, message: `edge band: ${what} on ${rule.selector} is a stripe down one side; separate with a layer, the selected role or a caption` });
   for (const rule of rules) {
     for (const [d, what] of sideBands(rule, vars)) say(rule, d.line, what);
-    for (const d of rule.decls) if (d.prop === 'box-shadow' && splitTop(resolve(d.value, vars), ',').some(insetBar)) say(rule, d.line, `box-shadow: ${flat(d.value)}`);
+    for (const d of rule.decls) if (d.prop === 'box-shadow' && insetBar(resolve(d.value, vars))) say(rule, d.line, `box-shadow: ${flat(d.value)}`);
     const bar = pseudoBar(rule, vars), strip = paintedStrip(rule, vars);
     if (bar) say(rule, bar.line, `a bar with ${bar.prop}: ${flat(bar.value)}`);
     if (strip) say(rule, strip.line, `${strip.prop}: ${flat(strip.value)}`);
@@ -870,7 +941,7 @@ function literalTiming(file, text, sf) {
     const own = d.prop.startsWith('--') && !home && (/^\s*(\d*\.?\d+)m?s\s*$/.test(d.value) || /^\s*(cubic-bezier|linear)\(/.test(d.value));
     if (!own && !TIMING_PROP.test(d.prop)) continue;
     // a var() fallback only runs when the token is missing; a string is a name
-    const v = d.value.replace(/var\([^()]*(\([^()]*\)[^()]*)*\)/g, 'var()').replace(/(["']).*?\1/g, '');
+    const v = dropCalls(d.value, /(?<![\w-])var\(/gi, 'var()').replace(/(["']).*?\1/g, '');
     if ([...v.matchAll(TIME)].some((m) => ms(m) > 1) || CURVE.test(v)) out.push({ line: d.line, message: timingMessage(`${d.prop}: ${flat(d.value)}`) });
   }
   if (!sf) return out;
@@ -886,24 +957,52 @@ function literalTiming(file, text, sf) {
   return out;
 }
 
+// ---- Which element a rule draws. A selector member is reached by another when the two are the same but for spacing and quotes, their
+// subjects share a class, or the other's subject (a tag, an id, an attribute) is part of it: `button` reaches `button:hover` and `.a button`.
+const plainSelector = (s) => flat(s).replace(/["']/g, '').replace(/\s*([>+~,])\s*/g, '$1');
+const simplesOf = (subject) => plainSelector(subject).replace(/:(?!is\(|where\()[\w-]+(\([^()]*\))?/g, '').match(/\[[^\]]*\]|:\w+\([^()]*\)|[.#]?[\w-]+/g) ?? [];
+function reaches(other, member) {
+  if (plainSelector(other) === plainSelector(member)) return true;
+  const [a, b] = [other, member].map((s) => simplesOf(subjects(s)[0]));
+  return a.some((x) => x.startsWith('.') && b.includes(x)) || (a.length > 0 && a.every((x) => b.includes(x)));
+}
+const membersOf = (rule) => (rule.inline ? [] : splitTop(rule.selector, ','));
+/** Whether every member of a rule's selector is reached by a member of one of the others. */
+const allReached = (rule, others) => { const members = membersOf(rule); return members.length > 0 && members.every((m) => others.some((o) => reaches(o, m))); };
+
 // ---- Reduced motion (floor). DESIGN.md, Foundations, Accessibility: under reduced motion nothing moves by transform. A transition that
 // names transform, translate, scale or rotate, or an animation whose @keyframes in the same file set one, sits inside @media
-// (prefers-reduced-motion: no-preference), or the same file answers it in a reduce block: a rule for the same class, or for *, that sets
-// transition, animation or the moving property. A selector that leaves out a reduced-motion attribute the page sets is guarded too. An
-// inline style has no media query, so a moving transition there always fails.
+// (prefers-reduced-motion: no-preference), or the same file answers it in a reduce block or under a reduced-motion attribute: a rule that
+// reaches the same element, or *, and sets transition, animation or the moving property; or a custom property the motion reads (its
+// duration, its scale). A selector that leaves out a reduced-motion attribute the page sets is guarded too. An inline style has no media
+// query, so a moving transition there fails, unless a condition that names reduced motion chooses it.
 const MOVES = /(?<![\w-])(transform|translate|scale|rotate)(?![\w-])/;
-const classesOf = (selector) => subjects(selector).flatMap((s) => [...s.matchAll(/\.([\w-]+)/g)].map((m) => m[1]));
+const REDUCE_QUERY = /prefers-reduced-motion\s*(?::\s*reduce|\))|\bnot\b[^,]*prefers-reduced-motion\s*:\s*no-preference/;
+const MOTION_QUERY = /prefers-reduced-motion|^@media[^{]*--[\w-]*motion/, REDUCED_STATE = /^(?!.*:not\(\s*[[.][^\])]*motion).*[[.][^\]\s]*(?:reduced?-?motion|motion[\w-]*=["']?(?:reduced?|none|off))/i;
+/** Whether an inline style's property is chosen by a condition that names reduced motion, where it is written or where its const is used. */
+function motionAsked(node, sf) {
+  const names = (e) => /motion|reduced?\b/i.test(e.getText(sf));
+  const asks = (n) => (ts.isConditionalExpression(n) && names(n.condition)) || (isLogical(n) && names(n.left));
+  const around = (n) => { for (let up = n; up && !ts.isFunctionLike(up); up = up.parent) { if (asks(up)) return true; if (ts.isVariableDeclaration(up)) return up; } return false; };
+  const found = around(node);
+  if (found === true || [...nodes(node)].some(asks)) return true;
+  return !!found && [...nodes(sf)].some((n) => ts.isIdentifier(n) && n !== found.name && n.text === found.name.getText(sf) && around(n) === true);
+}
 function motionGuard(file, text, sf) {
-  const out = [], rules = stylesOf(file, text, sf);
-  const frames = new Set(rules.filter((r) => r.decls.some((d) => MOVES.test(d.prop))).flatMap((r) => r.within.map((w) => /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(w)?.[1])).filter(Boolean));
-  const reduce = rules.filter((r) => r.within.some((w) => /prefers-reduced-motion\s*:\s*reduce/.test(w)));
-  const answers = reduce.filter((r) => r.decls.some((d) => /^(transition|animation)/.test(d.prop) || MOVES.test(d.prop)));
-  const answered = new Set(answers.flatMap((r) => classesOf(r.selector))), all = answers.some((r) => subjects(r.selector).some((s) => /^\s*\*/.test(s)));
+  const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
+  const reduce = rules.filter((r) => r.within.some((w) => REDUCE_QUERY.test(w)) || REDUCED_STATE.test(r.selector));
+  // what a reduce block sets for the motion to read; a time that still runs is no answer
+  const stilled = new Set(reduce.flatMap((r) => r.decls).filter((d) => d.prop.startsWith('--') && ![...d.value.matchAll(TIME)].some((m) => ms(m) > 1)).map((d) => d.prop));
+  const still = (value) => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].some((m) => stilled.has(m[1]));
+  const frames = new Set(rules.filter((r) => r.decls.some((d) => MOVES.test(d.prop) && !still(d.value))).flatMap((r) => r.within.map((w) => /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(w)?.[1])).filter(Boolean));
+  const answers = [...reduce.filter((r) => r.decls.some((d) => /^(transition|animation)/.test(d.prop) || MOVES.test(d.prop))), ...rules.filter((r) => r.decls.some((d) => MOVES.test(d.prop) && still(d.value)))].flatMap(membersOf);
+  if (answers.some((s) => /^\s*\*/.test(subjects(s)[0]))) return out;
   for (const rule of rules) {
-    if (all || rule.within.some((w) => /prefers-reduced-motion/.test(w)) || /:not\(\[[\w-]*reduced?-motion/.test(rule.selector) || classesOf(rule.selector).some((c) => answered.has(c))) continue;
+    if (rule.within.some((w) => MOTION_QUERY.test(w)) || /:not\(\s*[[.][^\])]*motion/.test(rule.selector) || REDUCED_STATE.test(rule.selector) || allReached(rule, answers)) continue;
     for (const d of rule.decls) {
-      const moves = /^transition(-property)?$/.test(d.prop) ? MOVES.test(d.value) : /^animation(-name)?$/.test(d.prop) && [...frames].some((f) => new RegExp(`(?<![\\w-])${f}(?![\\w-])`).test(d.value));
-      if (moves) out.push({ line: d.line, message: `${d.prop}: ${flat(d.value)} in ${rule.selector} still moves under reduced motion; put it inside @media (prefers-reduced-motion: no-preference)` });
+      const v = resolve(d.value, vars);
+      const moves = /^transition(-property)?$/.test(d.prop) ? MOVES.test(v) : /^animation(-name)?$/.test(d.prop) && [...frames].some((f) => new RegExp(`(?<![\\w-])${f}(?![\\w-])`).test(v));
+      if (moves && !still(d.value) && !still(v) && !(d.node && motionAsked(d.node, sf))) out.push({ line: d.line, message: `${d.prop}: ${flat(d.value)} in ${rule.selector} still moves under reduced motion; put it inside @media (prefers-reduced-motion: no-preference)` });
     }
   }
   return out;
@@ -911,16 +1010,38 @@ function motionGuard(file, text, sf) {
 
 // ---- Hit target of a drawn control (floor). DESIGN.md, Foundations, Space: every interactive element's hit area is at least
 // --hit-target-min each way. A rule that sets cursor: pointer and a height or min-height that comes to less, with no ::before or ::after
-// rule for the same class in the file, fails. A box that adds its own padding outside the height is measured with it.
+// rule that reaches the same element in the file, fails. Block padding or a clear border outside the height is not measured; inside it
+// (border-box, here or in a * reset) a fixed height holds and a min-height grows with a line of text. A height of 0 is a flex reset. A
+// checkbox, radio or range input and a pseudo-element are drawn small inside a larger target.
+const DRAWN_SMALL = /^\s*input\[type=["']?(?:checkbox|radio|range)["']?\]|::[\w-]+(?:\([^)]*\))?\s*$/, LINE_OF_TEXT = 24;
+/** The px of block padding a rule sets, top and bottom together, or null when one cannot be read. */
+function blockPadding(rule, vars) {
+  let top = 0, bottom = 0;
+  for (const d of rule.decls) {
+    const m = /^padding(?:-(block|top|bottom|block-start|block-end))?$/.exec(d.prop);
+    if (!m) continue;
+    const parts = splitTop(resolve(d.value, vars), ' ').map(pxOf);
+    if (!/^(bottom|block-end)$/.test(m[1])) top = parts[0];
+    if (!/^(top|block-start)$/.test(m[1])) bottom = (m[1] === undefined ? parts[2] : m[1] === 'block' ? parts[1] : parts[0]) ?? parts[0];
+    if (parts.includes(null)) return null;
+  }
+  return top + bottom;
+}
 function pointerMinSize(file, text, sf) {
   const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
-  const helped = new Set(rules.filter((r) => /::?(before|after)\b/.test(r.selector)).flatMap((r) => classesOf(r.selector)));
+  const helpers = rules.filter((r) => /::?(before|after)\b/.test(r.selector)).flatMap(membersOf);
+  const isBorderBox = (r) => r.decls.some((d) => d.prop === 'box-sizing' && /border-box/.test(d.value));
+  const reset = rules.some((r) => isBorderBox(r) && subjects(r.selector).some((s) => /^\s*\*/.test(s)));
+  const sizesOf = (r) => r.decls.filter((d) => /^(min-)?(height|block-size)$/.test(d.prop)).map((d) => ({ d, px: pxOf(resolve(d.value, vars)) })).filter((s) => s.px !== 0);
+  const grown = rules.filter((r) => sizesOf(r).some((s) => s.px >= HIT_FLOOR)).flatMap(membersOf).map(plainSelector);
   for (const rule of rules) {
-    if (!rule.decls.some((d) => d.prop === 'cursor' && d.value.trim() === 'pointer') || classesOf(rule.selector).some((c) => helped.has(c))) continue;
-    const border = rule.decls.some((d) => d.prop === 'box-sizing' && /border-box/.test(d.value));
-    const padded = rule.decls.some((d) => /^padding(-block|-top|-bottom)?$/.test(d.prop) && pxOf(splitTop(resolve(d.value, vars), ' ')[0] ?? '') !== 0);
-    const sizes = rule.decls.filter((d) => /^(min-)?(height|block-size)$/.test(d.prop)).map((d) => ({ d, px: pxOf(resolve(d.value, vars)) }));
-    if ((padded && !border) || sizes.some((s) => s.px === null || s.px >= HIT_FLOOR)) continue;
+    if (!rule.decls.some((d) => d.prop === 'cursor' && d.value.trim() === 'pointer') || allReached(rule, helpers)) continue;
+    const members = membersOf(rule), pad = blockPadding(rule, vars);
+    if (rule.tag === 'input' || (members.length && (members.every((m) => DRAWN_SMALL.test(subjectWithPseudo(m))) || members.every((m) => grown.includes(plainSelector(m)))))) continue;
+    const inside = isBorderBox(rule) || reset;
+    if (inside ? pad === null : pad !== 0 || rule.decls.some((d) => /^border(-(block|top|bottom))?(-(start|end))?$/.test(d.prop) && isClear(d.value))) continue;
+    const sizes = sizesOf(rule).map((s) => ({ ...s, real: s.px === null || !pad ? s.px : Math.max(s.px, s.d.prop.startsWith('min-') ? pad + LINE_OF_TEXT : pad) }));
+    if (sizes.some((s) => s.px === null || s.real >= HIT_FLOOR)) continue;
     for (const { d, px } of sizes.slice(0, 1)) out.push({ line: d.line, message: `${d.prop}: ${d.value.trim()} on ${rule.selector}, which takes a pointer, is ${px}px; the hit target floor is ${HIT_FLOOR}px: use var(--hit-target-min), or grow the hit area with a pseudo-element` });
   }
   return out;
@@ -983,7 +1104,7 @@ const eyebrowMessage = (why, head) => `eyebrow: an element (${why}) sits directl
 // One element of a page or a JSX tree: { tag, attrs (name -> text), classes, role, decls (its inline style), line, kids, parent }. A kid is
 // an element, a string of text, or null for something the source does not show (an expression).
 function htmlTree(text) {
-  const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+  const body = markup(text);
   const root = { tag: '#root', attrs: new Map(), classes: [], role: '', decls: [], line: 1, kids: [], parent: null };
   const stack = [root];
   for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b([^>]*?)(\/?)>|([^<]+)/g)) {

@@ -434,6 +434,74 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(hits('k.css', ok, 'pointer-min-size'), []);
     },
 
+    '[reduced-motion-source] motion-guard reads nested CSS, matches a reduce block on an element, an id or an attribute, and takes a zeroed custom property, a reduced-motion attribute and a condition as an answer, and still fails an answer for something else'() {
+      const move = 'transition: transform var(--orr-dur)', reduce = '@media (prefers-reduced-motion: reduce)';
+      const ok = [
+        `.a { @media (prefers-reduced-motion: no-preference) { ${move}; } }`, `.a { ${move}; ${reduce} { transition: none; } }`, `.a { &:hover { ${move}; } ${reduce} { &, &:hover { transition: none; } } }`,
+        ...['button', '#menu', '[data-x]', 'details > summary', ':is(a, button)'].map((s) => `${s} { ${move}; } ${reduce} { ${s} { transition: none; } }`), `button:hover { ${move}; } ${reduce} { button { transition: none; } }`,
+        `.a { ${move}; } @media (prefers-reduced-motion) { .a { transition: none; } }`, `.a { ${move}; } ${reduce} { :root { --orr-dur: 0ms; } }`, `.a { ${move}; transform: scale(var(--press)); } ${reduce} { .a { --press: 1; } }`, `.a { ${move}; } [data-reduced-motion] .a { transition: none; }`,
+      ];
+      for (const css of ok) assert.deepEqual(hits('k.css', css, 'motion-guard'), [], css);
+      const bad = [`.a { @media (min-width: 40rem) { ${move}; } }`, `.a { &.b { ${move}; } }`, `button { ${move}; } ${reduce} { a { transition: none; } }`, `.a { ${move}; } ${reduce} { .b:not(.a) { transition: none; } }`, `.a, .b { ${move}; } ${reduce} { .a { transition: none; } }`, `.a { ${move}; } ${reduce} { :root { --orr-dur: 100ms; } }`, `.a { --t: transform var(--orr-dur); transition: var(--t); }`];
+      for (const css of bad) assert.equal(hits('k.css', css, 'motion-guard').length, 1, css);
+      const jsx = (value) => hits('k.tsx', `export const A = () => <p style={{ transition: ${value} }} />;`, 'motion-guard').length;
+      assert.equal(jsx('reduced ? "none" : "transform var(--orr-dur)"'), 0);
+      assert.equal(jsx('open ? "none" : "transform var(--orr-dur)"'), 1);
+    },
+
+    '[hit-target-pointer] pointer-min-size takes a nested or unclassed pseudo-element, a flex reset and any block padding, and still fails a small height beside them'() {
+      const grow = '::after { content: ""; position: absolute; inset: -6px; }';
+      const ok = [
+        `.a { cursor: pointer; height: 32px; &${grow} }`, `button { cursor: pointer; height: 32px; } button${grow}`, `[data-chip] { cursor: pointer; height: 32px; } [data-chip]${grow}`, '.a { cursor: pointer; min-height: 0; }',
+        ...['padding-block-start: 12px; padding-block-end: 12px', 'padding: 0 0 24px', 'padding-bottom: 24px', 'padding-block: 0 24px', 'border-block: 12px solid transparent'].map((d) => `.a { cursor: pointer; height: 20px; ${d}; }`),
+        '.a { box-sizing: border-box; cursor: pointer; min-height: 40px; padding: 12px; }', 'input[type="checkbox"] { cursor: pointer; height: 18px; }', '.a { cursor: pointer; height: 32px; } @media (any-pointer: coarse) { .a { height: 44px; } }',
+      ];
+      for (const css of ok) assert.deepEqual(hits('k.css', css, 'pointer-min-size'), [], css);
+      const bad = [`button { cursor: pointer; height: 32px; } a${grow}`, `.a { cursor: pointer; height: 32px; } .b:not(.a)${grow}`, '.a { @media (min-width: 40rem) { cursor: pointer; height: 32px; } }', '.a { cursor: pointer; min-height: 0; height: 32px; }', '.a { cursor: pointer; height: 32px; padding: 0 12px; }', '* { box-sizing: border-box; } .a { cursor: pointer; height: 32px; padding: 8px; }'];
+      for (const css of bad) assert.equal(hits('k.css', css, 'pointer-min-size').length, 1, css);
+    },
+
+    '[edge-bands-source] edge-band passes equal opposite sides, a dashed underline, a ruled pattern, a fade and a triangle, and fails a stop that falls back to 0 and one side of an uneven pair, once'() {
+      const ok = [
+        'border-inline: 2px solid var(--text)', 'border-width: 0 2px', 'border-left: 2px solid var(--line); border-right: 2px solid var(--line)', 'box-shadow: inset 2px 0 0 var(--line), inset -2px 0 0 var(--line)',
+        'background: linear-gradient(90deg, var(--line-dashed) 4px, transparent 4px) 0 100% / 8px 1px repeat-x', 'background-image: linear-gradient(90deg, var(--line) 2px, transparent 2px); background-size: 24px 100%', 'background: linear-gradient(to right, var(--line), transparent) left / 8px 100% no-repeat', 'background: url(chevron.svg) right / 8px 100% no-repeat',
+        'width: 0; height: 0; border-block: 5px solid transparent; border-left: 10px solid var(--text)',
+      ];
+      for (const s of ok) assert.deepEqual(hits('k.css', `.a { ${s}; }`, 'edge-band'), [], s);
+      const bad = [
+        'background: linear-gradient(to right, var(--text) 4px, transparent 0)', 'background: linear-gradient(90deg, var(--text) 0 4px, var(--layer-1) 0%)', 'background: linear-gradient(to right, transparent calc(100% - 4px), var(--text) 0)',
+        'border-inline: 3px solid transparent; border-inline-start-color: var(--text)', 'border: 3px solid transparent; border-left-color: var(--accent)', 'border-inline-width: 4px 3px', 'border-inline: 2px solid var(--text); border-inline-end: 0',
+      ];
+      for (const s of bad) assert.equal(hits('k.css', `.a { ${s}; }`, 'edge-band').length, 1, s);
+      assert.equal(hits('k.css', '.a { &::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--text); } }', 'edge-band').length, 1);
+    },
+
+    '[no-literal-color] an HTML <style> or style attribute in a comment, a script or a textarea is not read, the ones around it are, and a multi-line ${} in a JSX <style> keeps the line numbers'() {
+      const css = '<style>.t { color: #fff; }</style>';
+      for (const page of [`<!-- ${css} -->`, `<script>const s = "${css}"</script>`, `<textarea>${css}</textarea>`, '<script type="text/template"><p style="color: #fff">x</p></script>']) assert.deepEqual(hits('p.html', page, 'literal-color'), [], page);
+      assert.deepEqual(hits('p.html', `<!--\n${css}\n-->\n<script>let a = "<!--";</script>\n${css}\n<input accept="image/*"><p style="color: #000">x</p>`, 'literal-color').map((s) => s.split(' ')[0]), ['5', '6']);
+      assert.deepEqual(hits('k.tsx', 'export const A = () => <style>{`\n${pick(\n  { a: 1 },\n)}\n.a { color: #fff; }`}</style>;', 'literal-color').map((s) => s.split(' ')[0]), ['5']);
+    },
+
+    '[labels-one-line-source] label-one-line does not read :not() and :has(), and reads a camelCase class, a modifier and a nested at-rule'() {
+      for (const s of ['.file:not(button)', '.file:not(.tab, .btn)', '.row:has(button)', '.row:has(> .btn) .name', '.crosstab', '.button__path']) assert.deepEqual(hits('k.css', `${s} { text-overflow: ellipsis; }`, 'label-one-line'), [], s);
+      for (const s of ['.submitButton', '.navTab', '.btn--quiet', '.tab:not(.on)', 'button:has(svg)', "[role='tab']"]) assert.equal(hits('k.css', `${s} { text-overflow: ellipsis; }`, 'label-one-line').length, 1, s);
+      assert.equal(hits('k.css', '.tab { @media (max-width: 40rem) { text-overflow: ellipsis; } }', 'label-one-line').length, 1);
+    },
+
+    '[space-scale-only] space-scale reads through a custom property of the same file, names the token for a rem on a step, and passes a size or an offset it follows and type spacing'() {
+      for (const s of ['--x: 18px; gap: var(--x)', '--x: 18px; padding: var(--space-8) var(--x)', '--y: 0.7rem; --x: var(--y); margin-top: var(--x)']) assert.equal(hits('k.css', `.a { ${s}; }`, 'space-scale').length, 1, s);
+      assert.match(hits('k.css', '.a { gap: 0.5rem; }', 'space-scale')[0], /0\.5rem is 8px, a step of the space scale; write it var\(--space-8\)$/);
+      for (const s of ['--x: var(--space-16); gap: var(--x)', '--icon: 18px; width: var(--icon); padding-left: var(--icon)', '--icon: 18px; padding-left: calc(var(--icon) + var(--space-8))', '--thumb-inset: 2px; padding: 0 var(--thumb-inset)', '--letter-spacing: 3px; --word-spacing: 0.1em']) assert.deepEqual(hits('k.css', `.a { ${s}; }`, 'space-scale'), [], s);
+      assert.deepEqual(hits('k.css', '.a { --letter-spacing: 4px; }', 'literal-spacing'), []);
+    },
+
+    '[motion-no-new-timing] literal-timing passes a literal at any depth of a var() fallback and still fails one beside it'() {
+      const deep = 'var(--a, calc(150ms * var(--b, var(--c, 1))))';
+      assert.deepEqual(hits('k.css', `.a { transition: opacity ${deep}; }`, 'literal-timing'), []);
+      assert.equal(hits('k.css', `.a { transition: opacity ${deep}, color 150ms; }`, 'literal-timing').length, 1);
+    },
+
     '[mono-code-only] mono-outside-code follows a custom property of the same file and reads inline styles, and passes a code tag, data-code, a Code component and a .code class'() {
       assert.deepEqual(hits('k.css', ':root { --num: var(--font-mono); }\n.total { font-family: var(--num); }', 'mono-outside-code').map((s) => s.split(':')[0]), ['2 mono-outside-code mono on .total']);
       const tsx = 'const tag = { fontFamily: "var(--font-mono)" };\nexport const A = () => <>\n<Field.Label style={tag}>Name</Field.Label>\n<td style={{ fontFamily: "ui-monospace, monospace" }}>12</td>\n</>;';

@@ -54,7 +54,7 @@
   {
     "id": "hit-target-pointer",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, a rule that sets cursor: pointer and a height or min-height sets at least 44px, read through px tokens, unless a ::before or ::after rule for the same class in the file can supply the hit area; a rule with block padding outside its height, a height that cannot be read, a width, and a control with no cursor or no height of its own are not checked.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, a rule that sets cursor: pointer and a height or min-height sets at least 44px, read through px tokens, unless a ::before or ::after rule for the same class, element or attribute in the file can supply the hit area, or another rule with the same selector sets 44px or more; not checked are a rule with block padding or a clear border outside its height, a border-box min-height that its block padding and a line of text bring to 44px, a height of 0 or one that cannot be read, a width, a checkbox, radio or range input, a pseudo-element, and a control with no cursor or no height of its own. Nested CSS is read as if written out.",
     "applies": [
       "source"
     ],
@@ -143,7 +143,7 @@
   {
     "id": "reduced-motion-source",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, a transition that names transform, translate, scale or rotate, and an animation whose @keyframes in the same file set one, sits inside @media (prefers-reduced-motion: no-preference), or the same file sets the transition, animation or moving property of that class, or of *, in a reduce block; a selector that leaves out a reduced-motion attribute passes. An inline style has no media query, so it fails. Motion driven by a script or a spring, keyframes from another file and transition: all are not checked.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, a transition that names transform, translate, scale or rotate, and an animation whose @keyframes in the same file set one, sits inside @media (prefers-reduced-motion: no-preference), or the same file answers it in a reduce block or under a reduced-motion attribute: it sets the transition, animation or moving property for the same selector, class, element or attribute, or for *, or it sets a custom property the motion reads (a time only to 1ms or less); a selector that leaves out a reduced-motion attribute passes. Nested CSS is read as if written out. An inline style has no media query, so it fails unless a condition that names motion chooses it. Motion driven by a script or a spring, keyframes from another file and transition: all are not checked.",
     "applies": [
       "source"
     ],
@@ -259,7 +259,7 @@
   {
     "id": "no-literal-spacing",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags of JSX and TSX files given to the source checker, a px value that a space or radius token already holds is written as that token, including negative values and custom properties with a name segment of pad, padding, gap, gutter, margin, space, spacing, inset, offset, indent, radius or radii; other custom properties and declarations excused by an orrery-allow marker with a reason are skipped; the head artifact/head.py generates is not read, and neither is markup a script builds.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags of JSX and TSX files given to the source checker, a px value that a space or radius token already holds is written as that token, including negative values and custom properties with a name segment of pad, padding, gap, gutter, margin, space, spacing, inset, offset, indent, radius or radii (letter-spacing, word-spacing and line-spacing aside); other custom properties and declarations excused by an orrery-allow marker with a reason are skipped; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
       "source"
     ],
@@ -506,7 +506,7 @@
   {
     "id": "space-scale-only",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, space comes only from the --space-* scale: a px length over 1px, a rem or an em in padding, margin or gap (or a custom property named for one) that is on no step fails, and so does a --space-* name that is no step; a px value the scale does hold is no-literal-spacing's. Percentages, viewport units, offsets (top, left, inset) and objects from another file are not checked, nor is which step suits a gap: 8 is the rhythm between components, and --space-4, --space-12 and --space-20 are fine steps inside one.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, space comes only from the --space-* scale: a px length over 1px, a rem or an em in padding, margin or gap (or a custom property named for one) that is on no step fails, and so does a rem that equals a step and a --space-* name that is no step; a px value the scale does hold is no-literal-spacing's. A custom property the same file gives one value is read through when it is a whole part of the value, unless it is named for an offset or sets anything but space too; --letter-spacing, --word-spacing and --line-spacing are type's. Percentages, viewport units, offsets (top, left, inset) and objects from another file are not checked, nor is which step suits a gap: 8 is the rhythm between components, and --space-4, --space-12 and --space-20 are fine steps inside one.",
     "applies": [
       "source"
     ],
@@ -583,7 +583,7 @@
   {
     "id": "labels-one-line-source",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, no text-overflow ellipsis and no line clamp is set on a button or label element, a tab or button role, a class ending in tab, button, btn or label, or a component named Button, Tab or Label; a label cut by a clipping ancestor or a narrow width is text-wrap-rendered's.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, no text-overflow ellipsis and no line clamp is set on a button or label element, a tab or button role, a class ending in tab, button, btn or label (submit-button, submitButton, and a modifier such as btn--quiet), or a component named Button, Tab or Label; what a selector names inside :not() or :has() is not the element, and is not read; a label cut by a clipping ancestor or a narrow width is text-wrap-rendered's.",
     "applies": [
       "source"
     ],
@@ -701,7 +701,7 @@
   {
     "id": "edge-bands-source",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, no rule draws a stripe down one side: a left, right or inline border 2px or wider whose top and bottom are at most half as wide, or a thinner one in the accent or a status role; an inset box-shadow moved sideways by 2px or more with no blur; a ::before or ::after 2 to 8px wide, absolutely placed against a side and running the height; a horizontal gradient with a hard stop, or a background strip, that narrow. Widths are read through px tokens and the file's own custom properties; a width from a brand hook, a transparent or round border and a bar built from its own element are not checked.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags and inline styles of JSX and TSX files given to the source checker, no rule draws a stripe down one side: a left, right or inline border 2px or wider whose top and bottom are at most half as wide, or a thinner one in the accent or a status role; an inset box-shadow moved sideways by 2px or more with no blur; a ::before or ::after 2 to 8px wide, absolutely placed against a side and running the height; a horizontal gradient with a hard stop, or a gradient strip, that narrow. Two equal opposite sides (borders, inset shadows or strips) are a frame and pass, and so do a triangle, a fade to transparent, and a background drawn shorter than its box or repeated across it. Widths are read through px tokens and the file's own custom properties; a width from a brand hook, a transparent or round border and a bar built from its own element are not checked.",
     "applies": [
       "source"
     ],
