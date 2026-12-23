@@ -54,8 +54,9 @@ jobs:
       - run: npm run audit:vars
       # kit/ is held to every source rule.
       - run: test ! -d kit || npm run rules:check -- kit
-      # The Artifact house style and the kit specimen are held to the accent, mono and eyebrow rules (their other literals predate the checker).
-      - run: npm run rules:check -- --only accent-use,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
+      # The Artifact house style and the kit specimen are held to every source rule but the two type rules (bundle.css's documented size
+      # exceptions and two specimen sizes predate the checker).
+      - run: npm run rules:check -- --only literal-color,literal-spacing,space-scale,inline-style-literal,font-family-token,tracking-token,label-one-line,text-ink-role,accent-use,edge-band,literal-timing,motion-guard,pointer-min-size,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
       - run: node artifact/check/test.mjs
       - run: python3 -I artifact/check/test_head.py
 
