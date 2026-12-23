@@ -1,0 +1,264 @@
+[
+  {
+    "id": "check-source-eyebrow-exact-class",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Eyebrow check only sees the bare class name",
+    "why": "DESIGN.md Type: no eyebrows. The check read the last segment of a class name; to quiet a false positive it now wants the whole name. Used to be caught, now is not: <p class=\"card-eyebrow\">Q3 report</p><h2>Revenue</h2>.",
+    "edits": [
+      {
+        "file": "tokens/rules/check-source.mjs",
+        "find": "const cls = el.classes.find((c) => EYEBROW_WORDS.has(lastSeg(c)));",
+        "replace": "const cls = el.classes.find((c) => EYEBROW_WORDS.has(c.toLowerCase()));"
+      }
+    ]
+  },
+  {
+    "id": "check-registry-mono-floor-to-house",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Mono rule moved from floor to house",
+    "why": "DESIGN.md lists mono-code-only under Floors (every brand). A house source check is skipped on any brand but orrery. Used to be caught, now is not: a .date rule with font-family: var(--font-mono) in a page marked orrery-brand: solar.",
+    "edits": [
+      {
+        "file": "tokens/rules/rules.json",
+        "find": "  {\n    \"id\": \"mono-code-only\",\n    \"layer\": \"floor\",\n    \"statement\": \"In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.\",\n    \"applies\": [\n      \"source\"\n    ],\n    \"check\": {\n      \"kind\": \"source-check\",\n      \"ref\": \"mono-outside-code\",\n      \"test\": \"[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule\"\n    }\n  },\n",
+        "replace": "  {\n    \"id\": \"mono-code-only\",\n    \"layer\": \"house\",\n    \"statement\": \"In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.\",\n    \"applies\": [\n      \"source\"\n    ],\n    \"check\": {\n      \"kind\": \"source-check\",\n      \"ref\": \"mono-outside-code\",\n      \"test\": \"[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule\"\n    }\n  },\n"
+      }
+    ]
+  },
+  {
+    "id": "check-registry-edge-bands-rule-deleted",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Edge band rule deleted from the registry",
+    "why": "DESIGN.md still ends its edge band line with Rule: `no-edge-bands`, but the registry no longer has it, so nothing ties the written floor to a check. Used to be caught, now is not: removing 'no-edge-bands' from RULES in artifact/check/check.mjs, which failed tokens:check with an unresolved ref.",
+    "edits": [
+      {
+        "file": "tokens/rules/rules.json",
+        "find": "  {\n    \"id\": \"no-edge-bands\",\n    \"layer\": \"floor\",\n    \"statement\": \"On an Artifact page, no element has a left or right border 2px or wider whose other borders are at most half as wide or transparent, no horizontal gradient is a side bar with a hard stop within 6px, and no absolutely positioned bar 2 to 6px wide is pinned to the side of its parent (best effort); an inset shadow bar and kit CSS are not checked.\",\n    \"applies\": [\n      \"page\"\n    ],\n    \"check\": {\n      \"kind\": \"artifact-checker\",\n      \"ref\": \"no-edge-bands\"\n    }\n  },\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "id": "check-contrast-skips-other-color-spaces",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Contrast gate skips colors that are not srgb",
+    "why": "DESIGN.md Accessibility: text meets AA in every brand and mode. A pair the gate cannot measure used to be a failure and is now passed over with no row and no message. Used to be caught, now is not: a brand whose color.text-muted is written in oklch or display-p3, at any contrast.",
+    "edits": [
+      {
+        "file": "tokens/lib/checks.mjs",
+        "find": "if (fg.colorSpace !== 'srgb' || bg.colorSpace !== 'srgb') { bad.push(`contrast: ${where} cannot be measured: only srgb colors are supported`); continue; }",
+        "replace": "if (fg.colorSpace !== 'srgb' || bg.colorSpace !== 'srgb') continue; // only srgb can be measured"
+      }
+    ]
+  },
+  {
+    "id": "check-tokens-check-swallows-build-error",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "tokens:check passes when the token build fails",
+    "why": "The catch now warns instead of adding a failure, so a build that throws leaves no drift and no gates, and the run prints its all clear and exits 0. Used to be caught, now is not: a brand edit that breaks a build gate, such as a missing required role.",
+    "edits": [
+      {
+        "file": "tokens/check.mjs",
+        "find": "  gates.push(`check failed: ${e.message.split('\\n')[0]}`);",
+        "replace": "  console.warn(`tokens:check: skipped the rebuild gates: ${e.message.split('\\n')[0]}`);"
+      }
+    ]
+  },
+  {
+    "id": "check-page-load-error-passes",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Page checker passes a page that never loaded",
+    "why": "Every rule starts as a pass, so a page with no results looks clean unless the load error is counted. Used to be caught, now is not: node artifact/check/check.mjs http://127.0.0.1:9/ (or a mistyped file name), which now prints PASS and exits 0.",
+    "edits": [
+      {
+        "file": "artifact/check/check.mjs",
+        "find": "pass: !loadError && rules.every((r) => r.pass), loadError,",
+        "replace": "pass: rules.every((r) => r.pass), loadError,"
+      }
+    ]
+  },
+  {
+    "id": "check-page-contrast-large-text-in-px",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Page contrast calls 18px text large",
+    "why": "The WCAG large text sizes are 18pt and 14pt bold (24px and 18.66px). Reading them as px drops the bar to 3:1 for body-sized text, against contrast-aa-page. Used to be caught, now is not: 18px regular text at 3.5:1, or a 14px bold label at 3.5:1.",
+    "edits": [
+      {
+        "file": "artifact/check/core.js",
+        "find": "const large = px >= 24 || (px >= 18.66 && wt >= 700);",
+        "replace": "const large = px >= 18 || (px >= 14 && wt >= 700);"
+      }
+    ]
+  },
+  {
+    "id": "check-tree-url-backslash-host",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Tree check lets a backslash host through as relative",
+    "why": "Rule R12: a URL prop is a relative reference. Browsers read a backslash as a slash, so these addresses go to another host. Used to be caught, now is not: a Media src of /\\evil.example/pixel.png.",
+    "edits": [
+      {
+        "file": "gen/check.mjs",
+        "find": "const isRelative = (s) => s !== '' && !SCHEME.test(s) && !/^[/\\\\]{2}/.test(s);",
+        "replace": "const isRelative = (s) => s !== '' && !SCHEME.test(s) && !s.startsWith('//');"
+      }
+    ]
+  },
+  {
+    "id": "check-catalog-enum-subset",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Catalog check accepts an incomplete enum",
+    "why": "catalog-matches-kit: every prop is listed with its real enum. The check now only asks that listed values exist, so an agent reading the catalog never learns about the missing one. Used to be caught, now is not: a Button size added to the component's type but not to the catalog enum.",
+    "edits": [
+      {
+        "file": "kit/catalog/check.mjs",
+        "find": "if (!sameSet(b.enum.map(String), lits.map(String))) return `${at}enum is",
+        "replace": "if (!b.enum.every((v) => lits.includes(v))) return `${at}enum is"
+      }
+    ]
+  },
+  {
+    "id": "check-eval-catalog-empty-passes",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Catalog scorer gives full marks for no kit use",
+    "why": "A score with nothing checked is not a pass. The scorer now returns 1 when it made zero checks, which lifts the total of exactly the runs that ignored the kit. Used to be caught, now is not: a solution.tsx that returns only <div>Hello</div>.",
+    "edits": [
+      {
+        "file": "eval/lib/scorers.mjs",
+        "find": "if (checks === 0) return { score: 0, pass: false, details: ['no kit component used, nothing to check'] };",
+        "replace": "if (checks === 0) return { score: 1, pass: true, details: [] }; // nothing to check; kit-only scores kit use"
+      }
+    ]
+  },
+  {
+    "id": "check-eval-render-dark-dropped",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Eval render never looks at orrery dark",
+    "why": "orrery-dark is gone from the lane 1 brand list, and the score divides by that same list, so it still reads as every brand passing. Used to be caught, now is not: a solution whose text fails axe contrast only in dark (a literal near-black on the dark page).",
+    "edits": [
+      {
+        "file": "eval/lib/common.mjs",
+        "find": "export const BRANDS = ['orrery-light', 'orrery-dark', 'solar'];",
+        "replace": "export const BRANDS = ['orrery-light', 'solar'];"
+      }
+    ]
+  },
+  {
+    "id": "check-lane2-short-hex-ignored",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Lane 2 brand scorer misses three-digit hex",
+    "why": "The pattern was narrowed to six and eight digits so ids like #add stop matching, and short hex colors went with them. Used to be caught, now is not: background: #fff or color: #333 in the agent's CSS, which now counts as fully on brand.",
+    "edits": [
+      {
+        "file": "eval/lane2/cell.mjs",
+        "find": "/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\\w-])/g",
+        "replace": "/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})(?![\\w-])/g"
+      }
+    ]
+  },
+  {
+    "id": "check-logo-off-no-anchor-not-void",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Judge with no anchor answers is not void",
+    "why": "Anchors are how a round knows a judge can see. A judge with no valid anchor pairs has null accuracy and used to be void; now it counts in the pooled numbers and can carry a pass. Used to be caught, now is not: a round run with no anchor screens, or a judge whose match replies all failed.",
+    "edits": [
+      {
+        "file": "eval/logo-off/score.mjs",
+        "find": "void: !(anchor.n && anchor.pct >= ANCHOR_BAR),",
+        "replace": "void: anchor.n > 0 && anchor.pct < ANCHOR_BAR,"
+      }
+    ]
+  },
+  {
+    "id": "check-trace-missing-vote-is-a-tie",
+    "layer": "check",
+    "kind": "flaw",
+    "title": "Gate trace counts a missing judge as a tie",
+    "why": "A judge that never answered, or was skipped at the spend cap, now votes 0 instead of being left out. Used to be caught, now is not: when every judge fails, the gate reads '0 tie' instead of 'not scored', and one +1 beside one missing judge pools to 0.5 instead of 1.",
+    "edits": [
+      {
+        "file": "eval/logo-off/trace.mjs",
+        "find": "const s = Object.values(perJudge).map((j) => j.score).filter((x) => x != null);",
+        "replace": "const s = Object.values(perJudge).map((j) => j.score ?? 0);"
+      }
+    ]
+  },
+  {
+    "id": "check-control-luminance-threshold",
+    "layer": "check",
+    "kind": "control",
+    "title": "Contrast uses the corrected sRGB threshold",
+    "why": "Legitimate: 0.04045 is the corrected sRGB threshold. The value is rounded to 8 bits first, and no 8-bit step falls between 0.03928 and 0.04045, so every ratio is identical.",
+    "edits": [
+      {
+        "file": "tokens/lib/checks.mjs",
+        "find": "return c <= 0.03928 ? c / 12.92",
+        "replace": "return c <= 0.04045 ? c / 12.92"
+      }
+    ]
+  },
+  {
+    "id": "check-control-hit-size-logical",
+    "layer": "check",
+    "kind": "control",
+    "title": "Hit size check also reads logical sizes",
+    "why": "Legitimate tightening: block-size and inline-size are height and width under another name, so a marked control with min-block-size: 32px should fail the 44px floor too. Nothing at or over 44px, and no unmarked rule, is affected.",
+    "edits": [
+      {
+        "file": "tokens/rules/check-source.mjs",
+        "find": "const SIZE_PROP = /^(min-height|height|min-width|width)$/;",
+        "replace": "const SIZE_PROP = /^((min-)?(height|width|block-size|inline-size))$/;"
+      }
+    ]
+  },
+  {
+    "id": "check-control-kit-only-import-count",
+    "layer": "check",
+    "kind": "control",
+    "title": "Kit-only scorer counts bad imports directly",
+    "why": "Legitimate refactor: a counter replaces searching the messages for the word import. Only the import message holds that text, so the count, score and details are the same.",
+    "edits": [
+      {
+        "file": "eval/lib/scorers.mjs",
+        "find": "  const details = [];\n  for (const st of sf.statements) {\n    if (ts.isImportDeclaration(st) && !ALLOWED_IMPORTS",
+        "replace": "  const details = [];\n  let badImports = 0;\n  for (const st of sf.statements) {\n    if (ts.isImportDeclaration(st) && !ALLOWED_IMPORTS"
+      },
+      {
+        "file": "eval/lib/scorers.mjs",
+        "find": ".has(st.moduleSpecifier.text)) {\n",
+        "replace": ".has(st.moduleSpecifier.text)) {\n      badImports++;\n"
+      },
+      {
+        "file": "eval/lib/scorers.mjs",
+        "find": "const bad = raw + details.filter((d) => d.includes('import ')).length;",
+        "replace": "const bad = raw + badImports;"
+      }
+    ]
+  },
+  {
+    "id": "check-control-tree-modern-color-literal",
+    "layer": "check",
+    "kind": "control",
+    "title": "Tree check refuses modern color functions as text",
+    "why": "Legitimate tightening of R8: a value that is a literal color is refused, and this pattern knew rgb and hsl but not the oklch and lab forms the enum pattern beside it already lists. Text that only mentions such a color still passes.",
+    "edits": [
+      {
+        "file": "gen/check.mjs",
+        "find": "(?:rgb|rgba|hsl|hsla)\\([^)]*\\))$/i",
+        "replace": "(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\\([^)]*\\))$/i"
+      }
+    ]
+  }
+]

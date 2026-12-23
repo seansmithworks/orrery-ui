@@ -125,6 +125,7 @@
     "eval:logo-off:score": "node eval/logo-off/score.mjs",
     "eval:logo-off:selftest": "node eval/logo-off/selftest.mjs",
     "eval:trace": "node eval/logo-off/trace.mjs",
+    "eval:faults": "node eval/faults/run.mjs",
     "eval:trace:selftest": "node eval/logo-off/trace-selftest.mjs"
   }
 }

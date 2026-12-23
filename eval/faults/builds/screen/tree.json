@@ -1,0 +1,237 @@
+{
+  "brand": "orrery",
+  "root": {
+    "type": "Thread.Root",
+    "props": {"aria-label": "Fernhill Tool Library assistant"},
+    "children": [
+      {"type": "Thread.Day", "props": {"dateTime": "2026-11-30"}, "text": "November 30"},
+      {"type": "Message", "props": {"role": "user", "time": "2026-11-30T09:12:00"}, "text": "How did the library do this month?"},
+      {
+        "type": "Message",
+        "props": {
+          "role": "assistant",
+          "time": "2026-11-30T09:12:20",
+          "copyText": "November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine."
+        },
+        "children": [
+          {
+            "type": "Stack",
+            "props": {"gap": 32},
+            "children": [
+              {
+                "type": "Text",
+                "props": {"size": "l"},
+                "text": "November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine."
+              },
+              {
+                "type": "Grid",
+                "props": {"columns": 3, "gap": 24},
+                "children": [
+                  {"type": "Figure", "props": {"value": 364, "label": "Loans", "change": 0.037, "changeLabel": "vs October"}},
+                  {"type": "Figure", "props": {"value": 17, "label": "New members", "change": -3, "changeAs": "number", "changeLabel": "vs October"}},
+                  {
+                    "type": "Figure",
+                    "props": {"value": 29, "label": "Late returns", "change": 8, "changeAs": "number", "changeTone": "negative", "changeLabel": "vs October"}
+                  }
+                ]
+              },
+              {
+                "type": "Callout",
+                "props": {"tone": "caution", "title": "The pressure washer is the bottleneck"},
+                "children": [
+                  {
+                    "type": "Text",
+                    "text": "We own one and lend it for three days at a time. At this pace the ninth person waits until late December."
+                  }
+                ]
+              },
+              {
+                "type": "Section",
+                "props": {"title": "Loans by week", "description": "The last week was short: we closed for the holiday on Thursday, November 26."},
+                "children": [
+                  {
+                    "type": "BarChart",
+                    "props": {
+                      "data": [
+                        {"week": "Nov 2", "loans": 97},
+                        {"week": "Nov 9", "loans": 101},
+                        {"week": "Nov 16", "loans": 92},
+                        {"week": "Nov 23", "loans": 74}
+                      ],
+                      "x": "week",
+                      "y": "loans",
+                      "highlight": 1,
+                      "summary": "Loans by week in November: 97, 101, 92 and 74, highest in the week of November 9.",
+                      "xLabels": ["Nov 2", "Nov 23"],
+                      "table": {"x": "Week of", "y": "Loans"}
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Section",
+                "props": {"title": "Most borrowed tools"},
+                "children": [
+                  {
+                    "type": "Table.Root",
+                    "props": {"aria-label": "Five most borrowed tools in November"},
+                    "children": [
+                      {
+                        "type": "Table.Head",
+                        "children": [
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Header", "text": "Tool"},
+                              {"type": "Table.Header", "props": {"numeric": true}, "text": "Loans"},
+                              {"type": "Table.Header", "props": {"numeric": true}, "text": "Copies"},
+                              {"type": "Table.Header", "props": {"numeric": true}, "text": "Waiting"}
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Table.Body",
+                        "children": [
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Cell", "text": "Cordless drill"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "31"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "8"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "0"}
+                            ]
+                          },
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Cell", "text": "Leaf blower"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "22"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "6"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "4"}
+                            ]
+                          },
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Cell", "text": "Extension ladder, 24 foot"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "18"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "4"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "2"}
+                            ]
+                          },
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Cell", "text": "Tile saw"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "9"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "2"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "1"}
+                            ]
+                          },
+                          {
+                            "type": "Table.Row",
+                            "children": [
+                              {"type": "Table.Cell", "text": "Pressure washer"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "7"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "1"},
+                              {"type": "Table.Cell", "props": {"numeric": true}, "text": "9"}
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {"type": "Text", "props": {"tone": "muted", "size": "s"}, "text": "Waiting is the number of members in line on November 30."}
+                ]
+              },
+              {
+                "type": "Section",
+                "props": {"title": "Running the desk"},
+                "children": [
+                  {
+                    "type": "DataList.Root",
+                    "children": [
+                      {"type": "DataList.Item", "props": {"label": "Days open", "value": "11"}},
+                      {"type": "DataList.Item", "props": {"label": "Volunteer shifts filled", "value": "21 of 22"}},
+                      {"type": "DataList.Item", "props": {"label": "Tools repaired", "value": "14"}},
+                      {"type": "DataList.Item", "props": {"label": "Donations", "value": "$212"}}
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "Section",
+                "props": {"title": "Look closer"},
+                "children": [
+                  {
+                    "type": "RowList.Root",
+                    "props": {"aria-label": "Records behind this answer"},
+                    "children": [
+                      {
+                        "type": "RowList.Row",
+                        "props": {
+                          "title": "Pressure washer waiting list",
+                          "secondary": "Nine members, oldest request November 6",
+                          "trailing": "9",
+                          "href": "/tools/pressure-washer/waiting"
+                        }
+                      },
+                      {
+                        "type": "RowList.Row",
+                        "props": {
+                          "title": "Late returns",
+                          "secondary": "Eleven are more than a week late",
+                          "trailing": "29",
+                          "href": "/loans?status=late&month=2026-11"
+                        }
+                      },
+                      {
+                        "type": "RowList.Row",
+                        "props": {
+                          "title": "Volunteer rota",
+                          "secondary": "The open shift was Saturday, November 28",
+                          "trailing": "21 of 22",
+                          "href": "/volunteers/rota/2026-11"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {"type": "Separator"},
+              {
+                "type": "Text",
+                "text": "A second washer costs about $340 and would clear the line in two weeks. I can write the request for the December 10 board meeting."
+              },
+              {
+                "type": "Stack",
+                "props": {"direction": "row", "gap": 12},
+                "children": [
+                  {
+                    "type": "Button",
+                    "props": {"variant": "primary"},
+                    "text": "Draft the washer request",
+                    "action": "send:Draft a board request for a second pressure washer"
+                  },
+                  {
+                    "type": "Button",
+                    "props": {"variant": "secondary"},
+                    "text": "Remind late borrowers",
+                    "action": "send:Write a reminder for the 29 members with late returns"
+                  },
+                  {
+                    "type": "Button",
+                    "props": {"variant": "quiet"},
+                    "text": "Copy the numbers",
+                    "action": "copy:November 2026: 364 loans, 17 new members, 29 late returns"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

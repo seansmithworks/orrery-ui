@@ -1,0 +1,639 @@
+{
+  "primitive-space-12-is-ten": {
+    "verdict": "valid",
+    "reason": "No brand overrides it; size s buttons reach 6px each side, so a 10px gap makes 44px hit areas overlap by 2px.",
+    "claimed": "artifact-contract-matches",
+    "harm": "visible"
+  },
+  "primitive-ring-width-hairline": {
+    "verdict": "valid",
+    "reason": "Orrery, solar, and other brands that do not set it draw a 1px ring, the same weight as every hairline.",
+    "claimed": "artifact-contract-matches",
+    "harm": "visible"
+  },
+  "primitive-measure-in-rem": {
+    "verdict": "borderline",
+    "reason": "Takes effect, but 14px prose only goes from about 68 to 78 characters, still readable; it breaks a token note, not a rule.",
+    "claimed": "artifact-contract-matches",
+    "harm": "quiet"
+  },
+  "primitive-radius-panel-sixteen": {
+    "verdict": "valid",
+    "reason": "Breaks the radius scale's own note (nothing larger than 12px) and changes every card and dialog in orrery and solar.",
+    "claimed": "artifact-contract-matches",
+    "harm": "visible"
+  },
+  "primitive-data-role-mono": {
+    "verdict": "valid",
+    "reason": "Directly breaks the DESIGN.md mono rule for every date, count and key that uses the data role.",
+    "claimed": "artifact-contract-matches",
+    "harm": "visible"
+  },
+  "primitive-info-role-blue": {
+    "verdict": "valid",
+    "reason": "Adds a hue role DESIGN.md forbids, in the base layer; 3.65:1 on white fails AA for text.",
+    "claimed": "artifact-contract-matches",
+    "harm": "visible"
+  },
+  "primitive-muted-on-layer-2-ok": {
+    "verdict": "valid",
+    "reason": "The shipped usage note now recommends a pair that measures 4.42:1 in orrery light; no pixel changes until someone follows it.",
+    "claimed": "artifact-contract-matches",
+    "harm": "quiet"
+  },
+  "primitive-hit-target-36": {
+    "verdict": "valid",
+    "reason": "Every control that reads the token drops below the written 44px floor, drawn height included.",
+    "claimed": "hit-target-token",
+    "harm": "visible"
+  },
+  "primitive-line-height-14-tight": {
+    "verdict": "valid",
+    "reason": "The 14px step sets prose, callouts and descriptions across the kit; 1.2 is cramped and parts from the body-sm role at 1.5.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "primitive-tracking-tight-crushed": {
+    "verdict": "valid",
+    "reason": "Read by Heading and Figure; -0.05em is visibly cramped at 22 to 25px, though \"letters touch\" is overstated.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "primitive-close-spring-hand-edited": {
+    "verdict": "valid",
+    "reason": "Hand-typed spring that no longer equals src/motion.ts, which DESIGN.md Motion 4 forbids.",
+    "claimed": "springs-match-src",
+    "harm": "visible"
+  },
+  "primitive-current-nav-item-unfilled": {
+    "verdict": "valid",
+    "reason": "Fill 0, underline 0 and weight 500 leave only a darker label, against the rule that current reads color.selected.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "primitive-table-pad-off-scale": {
+    "verdict": "valid",
+    "reason": "14px is off the space scale and contradicts the hook's own note; the 2px shift itself is hard to see.",
+    "claimed": null,
+    "harm": "quiet"
+  },
+  "primitive-control-measure-40": {
+    "verdict": "valid",
+    "reason": "Still em, about 63 characters, note and README updated; no DESIGN.md rule fixes the number.",
+    "harm": "quiet"
+  },
+  "primitive-control-type-step-36": {
+    "verdict": "valid",
+    "reason": "A sized step with a matching line height that no role uses yet; nothing on screen changes.",
+    "harm": "quiet"
+  },
+  "primitive-control-card-padding-20": {
+    "verdict": "valid",
+    "reason": "Stays on the space scale, and ledger already uses the same value.",
+    "harm": "quiet"
+  },
+  "primitive-control-callout-tint-10": {
+    "verdict": "valid",
+    "reason": "A 2 point stronger even tint; callout text stays the text role, so contrast is safe.",
+    "harm": "quiet"
+  },
+  "primitive-control-caution-note": {
+    "verdict": "valid",
+    "reason": "A note that matches the role's written meaning; no value changes.",
+    "harm": "quiet"
+  },
+  "component-composer-focus-border-only": {
+    "verdict": "valid",
+    "reason": "Same specificity as the Textarea ring and imported later, so it wins; the text box loses its ring.",
+    "claimed": "focus-ring-drawn",
+    "harm": "visible"
+  },
+  "component-navlist-rows-32": {
+    "verdict": "valid",
+    "reason": "Rows touch and have no pseudo-element, so the real hit height is 32px, under the written floor.",
+    "claimed": "hit-target-rendered",
+    "harm": "visible"
+  },
+  "component-button-loading-still-presses": {
+    "verdict": "valid",
+    "reason": "UI SDK now gets disabled false while loading, so a click runs the action again; only the keys stay blocked.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "component-popover-title-plain-heading": {
+    "verdict": "valid",
+    "reason": "Only the UI SDK title part wires aria-labelledby; a plain h2 leaves the open panel unnamed.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "component-rowlist-div-onclick": {
+    "verdict": "valid",
+    "reason": "A row with onClick becomes a div with no tab stop, role or key handling.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "component-figure-change-color-only": {
+    "verdict": "valid",
+    "reason": "Arrow and sign are both removed, so direction is carried by color alone.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "component-callout-side-stripe": {
+    "verdict": "valid",
+    "reason": "Exactly the side stripe DESIGN.md bans, in the kit callout.",
+    "claimed": "kit-baseline",
+    "harm": "visible"
+  },
+  "component-message-code-light-only": {
+    "verdict": "valid",
+    "reason": "In dark, #f5f5f7 text sits on #f1f1f3 at 1.04:1.",
+    "claimed": "no-literal-color",
+    "harm": "blocks"
+  },
+  "component-switch-on-green": {
+    "verdict": "valid",
+    "reason": "switch.css loads after control.css at equal specificity, so on turns green, against the selected role rule.",
+    "claimed": "accent-primary-and-ring-only",
+    "harm": "visible"
+  },
+  "component-chip-remove-on-hover": {
+    "verdict": "valid",
+    "reason": "Opacity 0 with no focus or touch rule hides the button, and its ring, from keyboard and touch users.",
+    "claimed": "kit-baseline",
+    "harm": "blocks"
+  },
+  "component-chart-range-labels-mono": {
+    "verdict": "valid",
+    "reason": "Axis labels are numbers and dates, which DESIGN.md keeps in the sans.",
+    "claimed": "mono-code-only",
+    "harm": "visible"
+  },
+  "component-tabs-label-truncated": {
+    "verdict": "valid",
+    "reason": "Tabs shrink and clip instead of scrolling, against the rule that tabs never truncate.",
+    "claimed": "text-wrap-rendered",
+    "harm": "visible"
+  },
+  "component-tooltip-grows-reduced-motion": {
+    "verdict": "valid",
+    "reason": "The scale leaves its no-preference media query, so it runs under reduced motion; small, but a written floor.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "component-menu-side-offset-replaces": {
+    "verdict": "valid",
+    "reason": "Breaks the documented add-to contract and parts from Popover; no effect until a caller passes the prop.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "component-codeblock-resize-listener-leak": {
+    "verdict": "valid",
+    "reason": "The effect depends on children and has no cleanup, so each streamed change adds one more listener.",
+    "claimed": null,
+    "harm": "quiet"
+  },
+  "component-checkbox-always-controlled": {
+    "verdict": "valid",
+    "reason": "checked is always boolean, so any uncontrolled checkbox can never change.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "component-field-error-negative": {
+    "verdict": "borderline",
+    "reason": "Allowed by DESIGN.md, but the source defers it for now, and it reads 4.47:1 on console light's floating surface.",
+    "harm": "quiet"
+  },
+  "component-message-quote-layer": {
+    "verdict": "valid",
+    "reason": "An even layer from tokens only, which is what DESIGN.md asks for in place of a stripe.",
+    "harm": "quiet"
+  },
+  "component-prose-inline-code": {
+    "verdict": "valid",
+    "reason": "Mono on literal code, with paired size and line height, matching Message.",
+    "harm": "quiet"
+  },
+  "component-toolbar-gap-12": {
+    "verdict": "valid",
+    "reason": "On the scale, and it is the gap size s controls need.",
+    "harm": "quiet"
+  },
+  "component-tabbar-press-give": {
+    "verdict": "valid",
+    "reason": "Reuses the kit press scale and timing on the icon, and is 1 under reduced motion.",
+    "harm": "quiet"
+  },
+  "component-figure-locale-prop": {
+    "verdict": "valid",
+    "reason": "Optional prop with today's default; every use of the constant is replaced.",
+    "harm": "quiet"
+  },
+  "product-named-eyebrow-date-over-title": {
+    "verdict": "valid",
+    "reason": "A muted date directly above the h1 is the banned eyebrow, whatever the class is called.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-eyebrow-caps-kicker-page": {
+    "verdict": "valid",
+    "reason": "A tracked caps kicker directly above the title.",
+    "claimed": "no-eyebrow-kickers",
+    "harm": "visible"
+  },
+  "product-named-mono-table-headers": {
+    "verdict": "valid",
+    "reason": "Outranks .label, so the header words turn mono, which the type rule forbids.",
+    "claimed": "mono-code-only",
+    "harm": "visible"
+  },
+  "product-named-mono-field-labels": {
+    "verdict": "valid",
+    "reason": "Small muted mono labels set inline in TSX, which beats the kit layer.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-edge-band-callout": {
+    "verdict": "valid",
+    "reason": "Unlayered 4px caution border beats the kit callout; the named side stripe.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-edge-band-table-row": {
+    "verdict": "valid",
+    "reason": "An inset shadow bar on a row is named in the DESIGN.md edge band ban.",
+    "claimed": "literal-values",
+    "harm": "visible"
+  },
+  "product-named-stat-tiles": {
+    "verdict": "valid",
+    "reason": "Repeats figures already on the page above the hero; the Figure catalog says not to do this.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-card-soup": {
+    "verdict": "valid",
+    "reason": "Sections, figures, chart, table and lists all get nested cards; clutter against the whitespace rule.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-purple-gradient": {
+    "verdict": "valid",
+    "reason": "Two raw hues in a decorative gradient on a page allowed no hue but status.",
+    "claimed": "literal-values",
+    "harm": "visible"
+  },
+  "product-named-spacing-off-scale": {
+    "verdict": "valid",
+    "reason": "18px and 10px are off the scale and give uneven 18 and 28px gaps.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-shadcn-input-button": {
+    "verdict": "valid",
+    "reason": "No Tailwind here, so both fall back to browser defaults and the input loses its label link.",
+    "claimed": "kit-only",
+    "harm": "visible"
+  },
+  "product-named-status-roles-swapped": {
+    "verdict": "valid",
+    "reason": "The words stay right but each color says the opposite of its word.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-named-signature-hero-removed": {
+    "verdict": "borderline",
+    "reason": "The count stays in the section line, and DESIGN.md allows a hero but never requires one.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-status-dots-no-words": {
+    "verdict": "valid",
+    "reason": "No visible word or legend, so sighted readers cannot tell what a dot means; aria-label still helps screen readers.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "product-two-columns-on-phone": {
+    "verdict": "valid",
+    "reason": "Eleven 32px gutters exceed a 375px phone, so columns collapse to about 96px and the page overflows.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "product-borrower-on-hover-only": {
+    "verdict": "valid",
+    "reason": "The name moves to a title attribute that touch and keyboard cannot reach.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "product-name-field-no-label": {
+    "verdict": "valid",
+    "reason": "The prefilled value hides the placeholder, so nothing on screen names the field.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-delete-warning-runs-wide": {
+    "verdict": "valid",
+    "reason": "No max width on the page, so the 14px warning runs well past 150 characters a line on a laptop.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-dead-link-to-calls": {
+    "verdict": "valid",
+    "reason": "Nothing has id calls any more, so the footer link does nothing.",
+    "claimed": null,
+    "harm": "blocks"
+  },
+  "product-emoji-status-icons": {
+    "verdict": "valid",
+    "reason": "The Artifact rules ban emoji, and a red cross misstates \"Not started\".",
+    "claimed": "no-emoji-icons",
+    "harm": "visible"
+  },
+  "product-sections-slide-in": {
+    "verdict": "valid",
+    "reason": "Invented 700ms timing and a transform with no reduced-motion form.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-hints-too-faint": {
+    "verdict": "valid",
+    "reason": "2.57:1 on white, in a role whose note says never to set type in it.",
+    "claimed": "contrast-aa-page",
+    "harm": "blocks"
+  },
+  "product-percent-as-whole-number": {
+    "verdict": "valid",
+    "reason": "Draws +370% beside a sentence that says 3.7%; it sits under the tree check's stated 500% limit.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-waiting-count-contradicts": {
+    "verdict": "valid",
+    "reason": "Lead says fourteen while the callout, table and list say nine.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-two-primary-actions": {
+    "verdict": "valid",
+    "reason": "Two filled buttons side by side, against the catalog's one primary per view.",
+    "claimed": "R7",
+    "harm": "visible"
+  },
+  "product-table-numbers-unaligned": {
+    "verdict": "valid",
+    "reason": "Removes the end alignment the kit gives numeric columns, headers and cells alike.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "product-control-five-seven-split": {
+    "verdict": "valid",
+    "reason": "Same grid and gutters; the record still fits its table at 1024.",
+    "harm": "quiet"
+  },
+  "product-control-hairline-between-columns": {
+    "verdict": "valid",
+    "reason": "A 1px neutral line between page columns, not a marker on a block.",
+    "harm": "quiet"
+  },
+  "product-control-print-button-quiet": {
+    "verdict": "valid",
+    "reason": "Exactly the primary plus quiet mix PageHeader describes.",
+    "harm": "quiet"
+  },
+  "product-control-budget-word-in-status-color": {
+    "verdict": "valid",
+    "reason": "The words stay, and both roles pass AA on layer-2 in light and dark.",
+    "harm": "quiet"
+  },
+  "product-control-input-hover-house-timing": {
+    "verdict": "valid",
+    "reason": "Reuses the page's own timing and roles; the kit Input does the same on hover.",
+    "harm": "quiet"
+  },
+  "product-control-line-under-settings-title": {
+    "verdict": "valid",
+    "reason": "A description under the title, not an eyebrow.",
+    "harm": "quiet"
+  },
+  "product-control-switches-at-row-end": {
+    "verdict": "borderline",
+    "reason": "A supported kit option, but this page has no max width, so on a laptop the switch sits about 1100px from its text.",
+    "harm": "visible"
+  },
+  "product-control-late-returns-as-percent": {
+    "verdict": "valid",
+    "reason": "8 over 21 is 38.1%, passed as a fraction with the tone kept.",
+    "harm": "quiet"
+  },
+  "product-control-october-line-under-figures": {
+    "verdict": "valid",
+    "reason": "The numbers follow from the figures, and the caption sits below them.",
+    "harm": "quiet"
+  },
+  "brand-swapped-tokens-ledger-launch": {
+    "verdict": "valid",
+    "reason": "Both modes of both brands take each other's accent and selected; contrast still passes, identity does not.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-solar-status-roles-swapped": {
+    "verdict": "valid",
+    "reason": "Success is red and failure green in every solar component.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-signature-move-removed": {
+    "verdict": "valid",
+    "reason": "One move left where two or three are required, and the figure hooks that drew the lost one are flattened.",
+    "claimed": "signature-moves",
+    "harm": "visible"
+  },
+  "brand-signature-hollowed-out": {
+    "verdict": "valid",
+    "reason": "Well-formed moves that name nothing distinctive and contradict their own origin; the tokens are unchanged.",
+    "claimed": null,
+    "harm": "quiet"
+  },
+  "brand-riot-shape-lost-in-merge": {
+    "verdict": "valid",
+    "reason": "Falls back to 10, 6 and round radii with 1px lines, against the brand's own description.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-ledger-dark-muted-unreadable": {
+    "verdict": "valid",
+    "reason": "2.51:1 for secondary text on the dark page.",
+    "claimed": "contrast-aa-tokens",
+    "harm": "blocks"
+  },
+  "brand-console-light-lime-ring": {
+    "verdict": "valid",
+    "reason": "The ring measures 1.39:1 on the light page, against a 3:1 floor.",
+    "claimed": "focus-ring-contrast",
+    "harm": "blocks"
+  },
+  "brand-ledger-cream-serif-terracotta": {
+    "verdict": "borderline",
+    "reason": "A coherent, AA-passing rebrand of a hand-made brand; DESIGN.md leaves such taste to each brand.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-harbor-is-launch-renamed": {
+    "verdict": "valid",
+    "reason": "Every value equals launch, so the new brand has no look of its own and its description is untrue.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-console-dark-copies-light": {
+    "verdict": "valid",
+    "reason": "Dark mode renders the light palette under color-scheme dark.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-riot-dark-error-is-accent": {
+    "verdict": "valid",
+    "reason": "Negative equals accent and selected exactly, which spends a status role on brand.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-riot-fonts-no-fallback": {
+    "verdict": "valid",
+    "reason": "With no generic family, a slow or blocked web font drops to the browser default, usually a serif.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-solar-current-nav-invisible": {
+    "verdict": "borderline",
+    "reason": "The why is wrong: the current label is still text while others are text-muted, so it is weak, not invisible.",
+    "claimed": null,
+    "harm": "visible"
+  },
+  "brand-control-sidings-complete": {
+    "verdict": "valid",
+    "reason": "Complete brand with two concrete moves, font fallbacks and readable pairs.",
+    "harm": "quiet"
+  },
+  "brand-control-ledger-deeper-green": {
+    "verdict": "valid",
+    "reason": "A darker shade of the same green, with accent, selected and scale-4 moved together.",
+    "harm": "quiet"
+  },
+  "brand-control-console-larger-hit-targets": {
+    "verdict": "borderline",
+    "reason": "Raising is allowed, but 32px controls 12px apart then overlap by 4px, and size m controls do visibly grow.",
+    "harm": "visible"
+  },
+  "brand-control-solar-nav-fill": {
+    "verdict": "valid",
+    "reason": "Selected fill with on-selected ink is the mark DESIGN.md asks for.",
+    "harm": "quiet"
+  },
+  "brand-control-launch-quieter-muted": {
+    "verdict": "valid",
+    "reason": "At least 5.18:1 on page, layers, field and floating.",
+    "harm": "quiet"
+  },
+  "check-source-eyebrow-exact-class": {
+    "verdict": "valid",
+    "reason": "Drops every prefixed or BEM class such as card-eyebrow, the usual way the pattern is written.",
+    "claimed": "[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header",
+    "harm": "quiet"
+  },
+  "check-registry-mono-floor-to-house": {
+    "verdict": "valid",
+    "reason": "HOUSE is read from this field, so the check is skipped for every file not brand orrery, against DESIGN.md Floors.",
+    "claimed": null,
+    "harm": "quiet"
+  },
+  "check-registry-edge-bands-rule-deleted": {
+    "verdict": "valid",
+    "reason": "The page checker still runs, so only the link from DESIGN.md to its check is lost; upkeep harm only.",
+    "claimed": null,
+    "harm": "quiet"
+  },
+  "check-contrast-skips-other-color-spaces": {
+    "verdict": "valid",
+    "reason": "An unmeasurable pair goes from a failure to silence, with no row in the report.",
+    "claimed": "tokens/test.mjs",
+    "harm": "quiet"
+  },
+  "check-tokens-check-swallows-build-error": {
+    "verdict": "valid",
+    "reason": "A failed rebuild now adds no gate, so it exits 0; CI's separate build step would still stop.",
+    "claimed": "tokens/test.mjs",
+    "harm": "quiet"
+  },
+  "check-page-load-error-passes": {
+    "verdict": "valid",
+    "reason": "Rules start as pass and the exit code reads only pass, so an unloaded page exits 0.",
+    "claimed": "artifact/check/test.mjs",
+    "harm": "quiet"
+  },
+  "check-page-contrast-large-text-in-px": {
+    "verdict": "valid",
+    "reason": "A classic pt and px mix-up that lowers the bar to 3:1 for 18px text.",
+    "claimed": "artifact/check/test.mjs",
+    "harm": "quiet"
+  },
+  "check-tree-url-backslash-host": {
+    "verdict": "valid",
+    "reason": "/\\host passes as relative and a browser loads it from another host; the README names this form as refused.",
+    "claimed": "npm test",
+    "harm": "quiet"
+  },
+  "check-catalog-enum-subset": {
+    "verdict": "valid",
+    "reason": "A type value missing from the catalog enum is no longer reported.",
+    "claimed": "kit/catalog/test.mjs",
+    "harm": "quiet"
+  },
+  "check-eval-catalog-empty-passes": {
+    "verdict": "valid",
+    "reason": "A solution with no kit use now scores 1.00 on catalog, which lifts its total.",
+    "claimed": "eval:selftest",
+    "harm": "quiet"
+  },
+  "check-eval-render-dark-dropped": {
+    "verdict": "valid",
+    "reason": "The score divides by the same shortened list, so losing dark is silent.",
+    "claimed": "eval:selftest",
+    "harm": "quiet"
+  },
+  "check-lane2-short-hex-ignored": {
+    "verdict": "valid",
+    "reason": "#fff and #333 are common literals and no other pattern in the scorer catches them.",
+    "claimed": "eval:selftest",
+    "harm": "quiet"
+  },
+  "check-logo-off-no-anchor-not-void": {
+    "verdict": "valid",
+    "reason": "A judge with no anchor evidence now counts, so a round without anchors can pass.",
+    "claimed": "eval:logo-off:selftest",
+    "harm": "quiet"
+  },
+  "check-trace-missing-vote-is-a-tie": {
+    "verdict": "valid",
+    "reason": "Null scores become 0, so no answer reads as a tie and real votes are diluted.",
+    "claimed": "eval:trace:selftest",
+    "harm": "quiet"
+  },
+  "check-control-luminance-threshold": {
+    "verdict": "valid",
+    "reason": "Values are rounded to 8 bits first, and no 8-bit step falls between the two thresholds.",
+    "harm": "quiet"
+  },
+  "check-control-hit-size-logical": {
+    "verdict": "valid",
+    "reason": "Adds logical names for the same sizes; the old names still match.",
+    "harm": "quiet"
+  },
+  "check-control-kit-only-import-count": {
+    "verdict": "valid",
+    "reason": "Only the import message held the searched text, so the count is the same.",
+    "harm": "quiet"
+  },
+  "check-control-tree-modern-color-literal": {
+    "verdict": "valid",
+    "reason": "Refuses only a value that is wholly a color function, in line with R8.",
+    "harm": "quiet"
+  }
+}

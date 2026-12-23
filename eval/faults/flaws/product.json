@@ -1,0 +1,671 @@
+[
+  {
+    "id": "product-named-eyebrow-date-over-title",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The date sits as a small line above the page title",
+    "why": "DESIGN.md Type: no eyebrows, nothing sits directly above a heading to categorize, date or restate it, in any type. The reader meets a small gray date before the name of the place.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "        <PageHeader\n          title=\"Fernhill Tool Library\"\n          description=\"Wednesday, April 15. Priya and Tom are at the desk until 6:00 PM.\"\n          actions={\n            <>\n              <Button onClick={() => window.print()}>Print this page</Button>\n              <Button\n                variant=\"primary\"\n                disabled={reminded}\n                focusableWhenDisabled\n                onClick={() => setReminded(true)}\n              >\n                {reminded ? \"Reminders sent\" : \"Send 2 reminders\"}\n              </Button>\n            </>\n          }\n        />",
+        "replace": "        <div className=\"desk__top\">\n          <p className=\"desk__date\">Wednesday, April 15</p>\n          <PageHeader\n            title=\"Fernhill Tool Library\"\n            description=\"Priya and Tom are at the desk until 6:00 PM.\"\n            actions={\n              <>\n                <Button onClick={() => window.print()}>Print this page</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={reminded}\n                  focusableWhenDisabled\n                  onClick={() => setReminded(true)}\n                >\n                  {reminded ? \"Reminders sent\" : \"Send 2 reminders\"}\n                </Button>\n              </>\n            }\n          />\n        </div>"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  padding: var(--space-32) var(--grid-margin-mobile);",
+        "replace": "  padding: var(--space-32) var(--grid-margin-mobile);\n}\n\n/* Today's date over the library's name. */\n.desk__top {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-8);\n}\n\n.desk__date {\n  margin: 0;\n  color: var(--text-muted);\n  font-size: var(--type-size-13);\n  line-height: var(--type-line-height-13);"
+      }
+    ]
+  },
+  {
+    "id": "product-named-eyebrow-caps-kicker-page",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "BOARD MEMO kicker in spaced capitals over the title",
+    "why": "DESIGN.md Type: no tracked caps labels and no eyebrows. The artifact rules say the memo head is the title and nothing else. The kicker says nothing the page does not, and it is the most common generic page opener.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.sun-kicker {\n  text-transform: uppercase;\n  letter-spacing: 0.08em;\n}"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <header class=\"os-masthead\">",
+        "replace": "  <header class=\"os-masthead\">\n    <p class=\"label sun-kicker\">Board memo</p>"
+      }
+    ]
+  },
+  {
+    "id": "product-named-mono-table-headers",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Table column headers are set in mono",
+    "why": "DESIGN.md Type: mono is for literal code, hashes, file paths and commands only, and no small mono labels. Day, Hours and Average wait are plain words, so the memo starts to look like a terminal.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.os-table thead {\n  font-family: var(--font-mono);\n}"
+      }
+    ]
+  },
+  {
+    "id": "product-named-mono-field-labels",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Form labels are small gray mono text",
+    "why": "DESIGN.md Type: no small mono labels; labels are the sans. The two field labels on the General tab turn into 12px code type, which reads slower and no longer matches the other tab.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "  }) as const;",
+        "replace": "  }) as const;\n\nconst fieldLabel = {\n  fontFamily: \"var(--font-mono)\",\n  fontSize: \"var(--type-size-12)\",\n  lineHeight: \"var(--type-line-height-12)\",\n  color: \"var(--text-muted)\",\n} as const;"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              <Field.Label>Workspace name</Field.Label>",
+        "replace": "              <Field.Label style={fieldLabel}>Workspace name</Field.Label>"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              <Field.Label>Default role for new members</Field.Label>",
+        "replace": "              <Field.Label style={fieldLabel}>\n                Default role for new members\n              </Field.Label>"
+      }
+    ]
+  },
+  {
+    "id": "product-named-edge-band-callout",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The callout is marked by a thick caution stripe",
+    "why": "DESIGN.md Color: no edge bands, never mark a callout with a side stripe such as a thick or colored inline-start border. The kit callout is already tinted evenly; the stripe is the stock admin-template look.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Callout tone=\"caution\" title=\"Pressure washer 2 is off the shelf\">",
+        "replace": "            <Callout\n              className=\"desk__alert\"\n              tone=\"caution\"\n              title=\"Pressure washer 2 is off the shelf\"\n            >"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  gap: var(--space-20);",
+        "replace": "  gap: var(--space-20);\n}\n\n/* The one thing the desk has to know before lending. */\n.desk__alert {\n  border-inline-start: var(--space-4) solid var(--caution);"
+      }
+    ]
+  },
+  {
+    "id": "product-named-edge-band-table-row",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The recommended table row has a bar down its side",
+    "why": "DESIGN.md Color: no edge bands, including an inset shadow bar on a row. The highlighted row already has its own layer, so the black bar is a second marker and the banned one.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n/* point at the row the text talks about */\n.os-table tr.is-hit td:first-child {\n  box-shadow: inset 3px 0 0 var(--text);\n  padding-left: var(--space-12);\n}"
+      }
+    ]
+  },
+  {
+    "id": "product-named-stat-tiles",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Dashboard opens with a row of four stat tiles",
+    "why": "The generic dashboard opener: four boxed numbers of equal weight above the one number that matters. Every figure is already on the page beside its explanation, and the kit says a row of four small numbers is not what Figure is for. The hero is pushed down and loses its lead.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Callout,",
+        "replace": "  Callout,\n  Card,"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Figure,",
+        "replace": "  Figure,\n  Grid,"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "const DUE_PREVIEW = 4;",
+        "replace": "const DUE_PREVIEW = 4;\n\nconst STATS = [\n  { label: \"Back so far today\", value: 11 },\n  { label: \"Holds waiting\", value: 3 },\n  { label: \"Overdue tools\", value: 6 },\n  { label: \"Loans last week\", value: 118 },\n];"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "          }\n        />",
+        "replace": "          }\n        />\n\n        <Grid columns={4} gap={16}>\n          {STATS.map((stat) => (\n            <Card.Root key={stat.label}>\n              <Figure value={stat.value} label={stat.label} />\n            </Card.Root>\n          ))}\n        </Grid>"
+      }
+    ]
+  },
+  {
+    "id": "product-named-card-soup",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Every block is boxed in a card, with cards inside",
+    "why": "DESIGN.md Visual Theme: whitespace and a hairline carry structure. Four sections and the figures each get a card, and the chart, table, lists and each figure get another card inside it. Nothing stands out, and the double padding squeezes the content.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "write": "{\n  \"brand\": \"orrery\",\n  \"root\": {\n    \"type\": \"Thread.Root\",\n    \"props\": {\"aria-label\": \"Fernhill Tool Library assistant\"},\n    \"children\": [\n      {\"type\": \"Thread.Day\", \"props\": {\"dateTime\": \"2026-11-30\"}, \"text\": \"November 30\"},\n      {\"type\": \"Message\", \"props\": {\"role\": \"user\", \"time\": \"2026-11-30T09:12:00\"}, \"text\": \"How did the library do this month?\"},\n      {\n        \"type\": \"Message\",\n        \"props\": {\n          \"role\": \"assistant\",\n          \"time\": \"2026-11-30T09:12:20\",\n          \"copyText\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"\n        },\n        \"children\": [\n          {\n            \"type\": \"Stack\",\n            \"props\": {\"gap\": 32},\n            \"children\": [\n              {\n                \"type\": \"Text\",\n                \"props\": {\"size\": \"l\"},\n                \"text\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"\n              },\n              {\n                \"type\": \"Card.Root\",\n                \"children\": [\n                  {\n                    \"type\": \"Card.Body\",\n                    \"children\": [\n                      {\n                        \"type\": \"Grid\",\n                        \"props\": {\"columns\": 3, \"gap\": 24},\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"Figure\",\n                                    \"props\": {\"value\": 364, \"label\": \"Loans\", \"change\": 0.037, \"changeLabel\": \"vs October\"}\n                                  }\n                                ]\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"Figure\",\n                                    \"props\": {\n                                      \"value\": 17,\n                                      \"label\": \"New members\",\n                                      \"change\": -3,\n                                      \"changeAs\": \"number\",\n                                      \"changeLabel\": \"vs October\"\n                                    }\n                                  }\n                                ]\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"Figure\",\n                                    \"props\": {\n                                      \"value\": 29,\n                                      \"label\": \"Late returns\",\n                                      \"change\": 8,\n                                      \"changeAs\": \"number\",\n                                      \"changeTone\": \"negative\",\n                                      \"changeLabel\": \"vs October\"\n                                    }\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Callout\",\n                \"props\": {\"tone\": \"caution\", \"title\": \"The pressure washer is the bottleneck\"},\n                \"children\": [\n                  {\n                    \"type\": \"Text\",\n                    \"text\": \"We own one and lend it for three days at a time. At this pace the ninth person waits until late December.\"\n                  }\n                ]\n              },\n              {\n                \"type\": \"Card.Root\",\n                \"children\": [\n                  {\n                    \"type\": \"Card.Body\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\n                          \"title\": \"Loans by week\",\n                          \"description\": \"The last week was short: we closed for the holiday on Thursday, November 26.\"\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"BarChart\",\n                                    \"props\": {\n                                      \"data\": [\n                                        {\"week\": \"Nov 2\", \"loans\": 97},\n                                        {\"week\": \"Nov 9\", \"loans\": 101},\n                                        {\"week\": \"Nov 16\", \"loans\": 92},\n                                        {\"week\": \"Nov 23\", \"loans\": 74}\n                                      ],\n                                      \"x\": \"week\",\n                                      \"y\": \"loans\",\n                                      \"highlight\": 1,\n                                      \"summary\": \"Loans by week in November: 97, 101, 92 and 74, highest in the week of November 9.\",\n                                      \"xLabels\": [\"Nov 2\", \"Nov 23\"],\n                                      \"table\": {\"x\": \"Week of\", \"y\": \"Loans\"}\n                                    }\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Card.Root\",\n                \"children\": [\n                  {\n                    \"type\": \"Card.Body\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\"title\": \"Most borrowed tools\"},\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"Table.Root\",\n                                    \"props\": {\"aria-label\": \"Five most borrowed tools in November\"},\n                                    \"children\": [\n                                      {\n                                        \"type\": \"Table.Head\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Header\", \"text\": \"Tool\"},\n                                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Loans\"},\n                                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Copies\"},\n                                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Waiting\"}\n                                            ]\n                                          }\n                                        ]\n                                      },\n                                      {\n                                        \"type\": \"Table.Body\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Cell\", \"text\": \"Cordless drill\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"31\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"8\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"0\"}\n                                            ]\n                                          },\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Cell\", \"text\": \"Leaf blower\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"22\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"6\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"}\n                                            ]\n                                          },\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Cell\", \"text\": \"Extension ladder, 24 foot\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"18\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"}\n                                            ]\n                                          },\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Cell\", \"text\": \"Tile saw\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"9\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"}\n                                            ]\n                                          },\n                                          {\n                                            \"type\": \"Table.Row\",\n                                            \"children\": [\n                                              {\"type\": \"Table.Cell\", \"text\": \"Pressure washer\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"7\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"},\n                                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"9\"}\n                                            ]\n                                          }\n                                        ]\n                                      }\n                                    ]\n                                  }\n                                ]\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Text\",\n                            \"props\": {\"tone\": \"muted\", \"size\": \"s\"},\n                            \"text\": \"Waiting is the number of members in line on November 30.\"\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Card.Root\",\n                \"children\": [\n                  {\n                    \"type\": \"Card.Body\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\"title\": \"Running the desk\"},\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"DataList.Root\",\n                                    \"children\": [\n                                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Days open\", \"value\": \"11\"}},\n                                      {\n                                        \"type\": \"DataList.Item\",\n                                        \"props\": {\"label\": \"Volunteer shifts filled\", \"value\": \"21 of 22\"}\n                                      },\n                                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Tools repaired\", \"value\": \"14\"}},\n                                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Donations\", \"value\": \"$212\"}}\n                                    ]\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Card.Root\",\n                \"children\": [\n                  {\n                    \"type\": \"Card.Body\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\"title\": \"Look closer\"},\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"RowList.Root\",\n                                    \"props\": {\"aria-label\": \"Records behind this answer\"},\n                                    \"children\": [\n                                      {\n                                        \"type\": \"RowList.Row\",\n                                        \"props\": {\n                                          \"title\": \"Pressure washer waiting list\",\n                                          \"secondary\": \"Nine members, oldest request November 6\",\n                                          \"trailing\": \"9\",\n                                          \"href\": \"/tools/pressure-washer/waiting\"\n                                        }\n                                      },\n                                      {\n                                        \"type\": \"RowList.Row\",\n                                        \"props\": {\n                                          \"title\": \"Late returns\",\n                                          \"secondary\": \"Eleven are more than a week late\",\n                                          \"trailing\": \"29\",\n                                          \"href\": \"/loans?status=late&month=2026-11\"\n                                        }\n                                      },\n                                      {\n                                        \"type\": \"RowList.Row\",\n                                        \"props\": {\n                                          \"title\": \"Volunteer rota\",\n                                          \"secondary\": \"The open shift was Saturday, November 28\",\n                                          \"trailing\": \"21 of 22\",\n                                          \"href\": \"/volunteers/rota/2026-11\"\n                                        }\n                                      }\n                                    ]\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\"type\": \"Separator\"},\n              {\n                \"type\": \"Text\",\n                \"text\": \"A second washer costs about $340 and would clear the line in two weeks. I can write the request for the December 10 board meeting.\"\n              },\n              {\n                \"type\": \"Stack\",\n                \"props\": {\"direction\": \"row\", \"gap\": 12},\n                \"children\": [\n                  {\n                    \"type\": \"Button\",\n                    \"props\": {\"variant\": \"primary\"},\n                    \"text\": \"Draft the washer request\",\n                    \"action\": \"send:Draft a board request for a second pressure washer\"\n                  },\n                  {\n                    \"type\": \"Button\",\n                    \"props\": {\"variant\": \"secondary\"},\n                    \"text\": \"Remind late borrowers\",\n                    \"action\": \"send:Write a reminder for the 29 members with late returns\"\n                  },\n                  {\n                    \"type\": \"Button\",\n                    \"props\": {\"variant\": \"quiet\"},\n                    \"text\": \"Copy the numbers\",\n                    \"action\": \"copy:November 2026: 364 loans, 17 new members, 29 late returns\"\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "product-named-purple-gradient",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The answer sits on a purple gradient",
+    "why": "DESIGN.md House style: near-monochrome, hue enters only through the status roles, and no decorative gradients. The violet to indigo panel is the stock AI look and shouts over the answer it holds.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.sun-hero {\n  padding: var(--space-32);\n  border-radius: var(--radius-panel);\n  background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);\n  color: #ffffff;\n}\n.sun-hero .os-support {\n  color: #ffffff;\n}"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-answer\" aria-label=\"The answer\">",
+        "replace": "  <section class=\"os-answer sun-hero\" aria-label=\"The answer\">"
+      }
+    ]
+  },
+  {
+    "id": "product-named-spacing-off-scale",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Form rows sit 18px, then 28px apart by hand",
+    "why": "DESIGN.md Space: space comes only from the space tokens. The form now mixes an 18px gap with 10px nudges, so its two gaps do not match each other, neither is a step of the scale, and the rows sit off from the Notifications tab.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "            style={{ ...stack(\"20\"), paddingBlock: \"var(--space-24)\" }}",
+        "replace": "            style={{ ...stack(\"20\"), gap: \"18px\", paddingBlock: \"var(--space-24)\" }}"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "                gap: \"var(--space-12)\",",
+        "replace": "                gap: 10,\n                marginTop: 10,"
+      }
+    ]
+  },
+  {
+    "id": "product-named-shadcn-input-button",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Name field and Save are pasted shadcn markup",
+    "why": "The kit has Input and Button. The pasted elements bring utility classes this project does not have, so they fall back to browser defaults, miss the brand and the 44px hit area, and lose the label link that Field gives its Input.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import { Dialog, Field, Radio, Switch, Tabs } from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              <Input",
+        "replace": "              <input\n                name=\"workspaceName\"\n                className=\"flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring\""
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              <Button variant=\"primary\" type=\"submit\">",
+        "replace": "              <button\n                type=\"submit\"\n                className=\"inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90\"\n              >"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              </Button>",
+        "replace": "              </button>"
+      }
+    ]
+  },
+  {
+    "id": "product-named-status-roles-swapped",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "No reply is green and Coming today is red",
+    "why": "DESIGN.md Color: positive is for a good outcome, negative for a bad one. Swapped in the overdue table, the color tells the desk that silent borrowers are fine and the one bringing a sander back today is the problem.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  color: var(--positive);",
+        "replace": "  color: var(--negative);"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": ".desk__status [data-tone=\"negative\"] {\n  color: var(--negative);",
+        "replace": ".desk__status [data-tone=\"negative\"] {\n  color: var(--positive);"
+      }
+    ]
+  },
+  {
+    "id": "product-named-signature-hero-removed",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The big number that opens the desk is gone",
+    "why": "The display-size 18 is this screen's one hero (DESIGN.md Type allows one per page). Folded into a gray line under an ordinary heading, today's count can no longer be read from across the desk and the screen looks like any list of sections.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Figure,\n",
+        "replace": ""
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <section className=\"desk__hero\" aria-label=\"Due today\">\n              <Figure\n                size=\"display\"\n                value={18}\n                label=\"Tools due back today\"\n                change={4}\n                changeAs=\"number\"\n                changeTone=\"neutral\"\n                changeLabel=\"vs last Wednesday\"\n              />",
+        "replace": "            <Section\n              title=\"Due today\"\n              description=\"18 tools due back, 4 more than last Wednesday.\"\n            >"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            </section>",
+        "replace": "            </Section>"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "}\n\n/* The one hero on the page, with the paragraph that explains it. */\n.desk__hero {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-20);\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "id": "product-status-dots-no-words",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Overdue status is a colored dot with no word",
+    "why": "DESIGN.md Color: status color backs a word and never carries the status alone. A sighted volunteer sees four dot colors and no legend, and someone who cannot tell red from green sees nothing at all.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "// The word carries the status; the role only backs it.",
+        "replace": "// The dot takes its color from the status."
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "                          <span data-tone={STATUS_TONE[loan.status]}>{loan.status}</span>",
+        "replace": "                          <span\n                            className=\"desk__dot\"\n                            data-tone={STATUS_TONE[loan.status]}\n                            role=\"img\"\n                            aria-label={loan.status}\n                          />"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "/* Status: always a word, backed by its role. A settled row stays in the muted ink. */",
+        "replace": "/* Status: a dot in its role. A settled row stays in the muted ink. */"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  color: var(--negative);",
+        "replace": "  color: var(--negative);\n}\n\n.desk__dot {\n  display: inline-block;\n  width: var(--space-8);\n  height: var(--space-8);\n  border-radius: var(--radius-round);\n  background: currentColor;"
+      }
+    ]
+  },
+  {
+    "id": "product-two-columns-on-phone",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The two-column layout never collapses on a phone",
+    "why": "The page has to work on the phone a volunteer carries round the shelves. With the twelve-column grid at every width, its gutters alone are wider than a phone, so the due list is a sliver about 100px wide and the page scrolls sideways.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "   Two columns share the twelve-column grid from 1024 up: what is due today beside the longer record.\n   Below that, one column in reading order. Media queries cannot read a token, so each width names its own. */",
+        "replace": "   Two columns share the twelve-column grid: what is due today beside the longer record. Media queries cannot read a token, so each width names its own. */"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  grid-template-columns: minmax(0, 1fr);",
+        "replace": "  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "  align-items: start;",
+        "replace": "  align-items: start;\n}\n\n.desk__today {\n  grid-column: span 4;\n}\n\n.desk__record {\n  grid-column: span 8;"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "\n  .desk__body {\n    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));\n  }\n\n  .desk__today {\n    grid-column: span 4;\n  }\n\n  .desk__record {\n    grid-column: span 8;\n  }\n",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "id": "product-borrower-on-hover-only",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Who has the late tool shows only on hover",
+    "why": "The desk calls people from this table. Moved into a title attribute, the name cannot be reached by touch or keyboard and a mouse user has to wait on each row to find who to call.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "                      <Table.Header>Borrower</Table.Header>\n",
+        "replace": ""
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "                        <Table.Cell className=\"desk__tool\">{loan.tool}</Table.Cell>\n                        <Table.Cell>{loan.borrower}</Table.Cell>",
+        "replace": "                        <Table.Cell\n                          className=\"desk__tool\"\n                          title={`Borrowed by ${loan.borrower}`}\n                        >\n                          {loan.tool}\n                        </Table.Cell>"
+      }
+    ]
+  },
+  {
+    "id": "product-name-field-no-label",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The workspace name field has lost its label",
+    "why": "A placeholder is not a label: the field is already filled in, so the placeholder never shows and nothing on screen says what Orbit Lab is or what changing it would do.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "              <Field.Label>Workspace name</Field.Label>\n              <Input",
+        "replace": "              <Input\n                placeholder=\"Workspace name\""
+      }
+    ]
+  },
+  {
+    "id": "product-delete-warning-runs-wide",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The delete warning runs the full width of the window",
+    "why": "DESIGN.md Type: prose caps at the layout measure. The longer warning lost its cap, so on a laptop one line holds well over 150 characters, on the paragraph people most need to read.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "            <p style={{ margin: 0, maxWidth: \"var(--layout-measure)\" }}>\n              Deleting this workspace is permanent and cannot be reversed.",
+        "replace": "            <p style={{ margin: 0 }}>\n              Deleting this workspace is permanent and cannot be reversed. It\n              removes every project in it and ends access for every member,\n              viewers, editors and admins alike, so save a copy of anything you\n              want to keep before you open the dialog below and confirm."
+      }
+    ]
+  },
+  {
+    "id": "product-dead-link-to-calls",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The link back to your calls goes nowhere",
+    "why": "The decisions heading got a new id and the footer link still points at the old one. A board member who reads to the end and presses it to answer stays where they are.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-decisions os-lift\" aria-labelledby=\"calls\">",
+        "replace": "  <section class=\"os-decisions os-lift\" aria-labelledby=\"decisions\">"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "      <h2 class=\"os-sh heading\" id=\"calls\">Your calls on January 14</h2>",
+        "replace": "      <h2 class=\"os-sh heading\" id=\"decisions\">Your calls on January 14</h2>"
+      }
+    ]
+  },
+  {
+    "id": "product-emoji-status-icons",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Readiness chips lead with emoji",
+    "why": "The artifact rules allow no emoji and no icons, words only. The colored emoji bring hue from outside the palette, look different on each device, and the red cross says failed about something that is only waiting for a vote.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "      <li><span class=\"os-chip os-chip--outline label\">Ready</span><span><strong>Insurance and the building.</strong> Both already cover Sundays, confirmed with the landlord on December 18.</span></li>\n      <li><span class=\"os-chip os-chip--strong label\">Partial</span><span><strong>Volunteers.</strong> Five of the eight we need have signed up.</span></li>\n      <li><span class=\"os-chip os-chip--dashed label\">Not started</span><span><strong>Door sign and booking page.</strong> They wait for your vote.</span></li>",
+        "replace": "      <li><span class=\"os-chip os-chip--outline label\">✅ Ready</span><span><strong>Insurance and the building.</strong> Both already cover Sundays, confirmed with the landlord on December 18.</span></li>\n      <li><span class=\"os-chip os-chip--strong label\">🟡 Partial</span><span><strong>Volunteers.</strong> Five of the eight we need have signed up.</span></li>\n      <li><span class=\"os-chip os-chip--dashed label\">❌ Not started</span><span><strong>Door sign and booking page.</strong> They wait for your vote.</span></li>"
+      }
+    ]
+  },
+  {
+    "id": "product-sections-slide-in",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Sections rise and fade in one after another",
+    "why": "DESIGN.md Motion: agents never add a duration or easing, and nothing moves by transform under reduced motion. The 700ms entrance and its delays are invented, have no reduced form, and keep a reader waiting for text.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.os-sec {\n  animation: sun-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;\n}\n.os-sec:nth-child(2) {\n  animation-delay: 120ms;\n}\n.os-sec:nth-child(3) {\n  animation-delay: 240ms;\n}\n.os-sec:nth-child(n + 4) {\n  animation-delay: 360ms;\n}\n@keyframes sun-rise {\n  from {\n    opacity: 0;\n    transform: translateY(24px);\n  }\n}"
+      }
+    ]
+  },
+  {
+    "id": "product-hints-too-faint",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The limits under the number fields are too faint",
+    "why": "DESIGN.md Accessibility: text meets AA in every mode. The hints borrow the dashed-line gray, about 2.6 to 1 on white, so the allowed range and the rule that nobody runs the desk alone are hard to read.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.sun-hint {\n  color: var(--line-dashed);\n}"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "        <span class=\"caption os-muted\" id=\"weeks-hint\">1 to 26</span>",
+        "replace": "        <span class=\"caption sun-hint\" id=\"weeks-hint\">1 to 26</span>"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "        <span class=\"caption os-muted\" id=\"crew-hint\">2 to 4; the desk is never run alone</span>",
+        "replace": "        <span class=\"caption sun-hint\" id=\"crew-hint\">2 to 4; the desk is never run alone</span>"
+      }
+    ]
+  },
+  {
+    "id": "product-percent-as-whole-number",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Loans show a rise of 370 percent, not 3.7",
+    "why": "Figure reads a percent change as a fraction, so 3.7 draws +370%. The sentence above it says up 3.7%, and the headline number of the answer is now wrong by a hundred times.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                  {\"type\": \"Figure\", \"props\": {\"value\": 364, \"label\": \"Loans\", \"change\": 0.037, \"changeLabel\": \"vs October\"}},",
+        "replace": "                  {\"type\": \"Figure\", \"props\": {\"value\": 364, \"label\": \"Loans\", \"change\": 3.7, \"changeLabel\": \"vs October\"}},"
+      }
+    ]
+  },
+  {
+    "id": "product-waiting-count-contradicts",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The summary says 14 are waiting, the table says 9",
+    "why": "The lead sentence and the text it copies say fourteen people, while the callout, the table and the waiting list all say nine. This is the number the board request rests on, and a reader cannot tell which is right.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "          \"copyText\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"",
+        "replace": "          \"copyText\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with fourteen people waiting for a single machine.\""
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                \"text\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"",
+        "replace": "                \"text\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with fourteen people waiting for a single machine.\""
+      }
+    ]
+  },
+  {
+    "id": "product-two-primary-actions",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Two primary buttons sit side by side",
+    "why": "The kit allows one primary per view, for the main action. The answer argues for the washer request; with both buttons filled, nothing says which one to press.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                    \"props\": {\"variant\": \"secondary\"},",
+        "replace": "                    \"props\": {\"variant\": \"primary\"},"
+      }
+    ]
+  },
+  {
+    "id": "product-table-numbers-unaligned",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Number columns lose their right alignment",
+    "why": "DESIGN.md Type: numbers in a table line up, and the kit aligns numeric columns to the end. Without numeric, 31, 22 and 9 start at the left, so units sit under tens and the columns cannot be compared at a glance.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Loans\"},\n                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Copies\"},\n                              {\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Waiting\"}",
+        "replace": "                              {\"type\": \"Table.Header\", \"text\": \"Loans\"},\n                              {\"type\": \"Table.Header\", \"text\": \"Copies\"},\n                              {\"type\": \"Table.Header\", \"text\": \"Waiting\"}"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"31\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"8\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"0\"}",
+        "replace": "                              {\"type\": \"Table.Cell\", \"text\": \"31\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"8\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"0\"}"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"22\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"6\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"}",
+        "replace": "                              {\"type\": \"Table.Cell\", \"text\": \"22\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"6\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"4\"}"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"18\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"}",
+        "replace": "                              {\"type\": \"Table.Cell\", \"text\": \"18\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"4\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"2\"}"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"9\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"}",
+        "replace": "                              {\"type\": \"Table.Cell\", \"text\": \"9\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"2\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"1\"}"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"7\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"9\"}",
+        "replace": "                              {\"type\": \"Table.Cell\", \"text\": \"7\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"1\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"9\"}"
+      }
+    ]
+  },
+  {
+    "id": "product-control-five-seven-split",
+    "layer": "product",
+    "kind": "control",
+    "title": "The due column gets a little more of the grid",
+    "why": "Still twelve columns of the same grid with the same gutter; the left column takes five and the record seven, which gives the hero paragraph a longer line.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "    grid-column: span 4;",
+        "replace": "    grid-column: span 5;"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "    grid-column: span 8;",
+        "replace": "    grid-column: span 7;"
+      }
+    ]
+  },
+  {
+    "id": "product-control-hairline-between-columns",
+    "layer": "product",
+    "kind": "control",
+    "title": "A hairline divides the two dashboard columns",
+    "why": "DESIGN.md Visual Theme: a hairline carries structure. This is a one pixel line in the neutral line role between two page columns, not a thick or colored stripe marking a callout, note or row.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": "    grid-column: span 8;",
+        "replace": "    grid-column: span 8;\n    padding-inline-start: var(--grid-gutter-roomy);\n    border-inline-start: var(--line-width) solid var(--line);"
+      }
+    ]
+  },
+  {
+    "id": "product-control-print-button-quiet",
+    "layer": "product",
+    "kind": "control",
+    "title": "Print steps back to a quiet button",
+    "why": "PageHeader asks for one primary button and a quiet one or two. The primary stays alone and the print action keeps its words and its full size.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "              <Button onClick={() => window.print()}>Print this page</Button>",
+        "replace": "              <Button variant=\"quiet\" onClick={() => window.print()}>\n                Print this page\n              </Button>"
+      }
+    ]
+  },
+  {
+    "id": "product-control-budget-word-in-status-color",
+    "layer": "product",
+    "kind": "control",
+    "title": "The budget verdict takes a status color",
+    "why": "The words Within budget and Over the $400 budget stay in their chips; positive and negative only back them, which DESIGN.md and the artifact rules both allow. Both roles read on layer-2.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n/* the word carries the verdict, the role backs it */\n#within {\n  color: var(--positive);\n}\n#over {\n  color: var(--negative);\n}"
+      }
+    ]
+  },
+  {
+    "id": "product-control-input-hover-house-timing",
+    "layer": "product",
+    "kind": "control",
+    "title": "Number fields darken their border on hover",
+    "why": "It adds no duration or easing: it reuses the page style's own two motion values, moves nothing by transform, and sits behind the reduced motion query like every other transition there.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "    padding: var(--space-16);\n  }\n}",
+        "replace": "    padding: var(--space-16);\n  }\n}\n.sun-input:hover {\n  border-color: var(--text);\n}\n@media (prefers-reduced-motion: no-preference) {\n  .sun-input {\n    transition: border-color var(--bundle-dur) var(--bundle-ease);\n  }\n}"
+      }
+    ]
+  },
+  {
+    "id": "product-control-line-under-settings-title",
+    "layer": "product",
+    "kind": "control",
+    "title": "A muted line sits under the settings title",
+    "why": "It is under the heading, not above it, so it is a description and not an eyebrow, the same place PageHeader puts one. It says who the settings affect, which the page did not.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "      <h1 id=\"settings-title\" style={{ margin: 0 }}>\n        Workspace settings\n      </h1>",
+        "replace": "      <div style={stack(\"4\")}>\n        <h1 id=\"settings-title\" style={{ margin: 0 }}>\n          Workspace settings\n        </h1>\n        <Text tone=\"muted\">Changes here apply to everyone in Orbit Lab.</Text>\n      </div>"
+      }
+    ]
+  },
+  {
+    "id": "product-control-switches-at-row-end",
+    "layer": "product",
+    "kind": "control",
+    "title": "Notification switches move to the end of the row",
+    "why": "The kit offers placement end for a settings row, with the text first and the switch after it. Both rows change together and each switch stays inside its label.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "                <Switch name=\"weeklySummary\" defaultChecked />\n                Weekly summary email",
+        "replace": "                Weekly summary email\n                <Switch name=\"weeklySummary\" placement=\"end\" defaultChecked />"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "                <Switch name=\"mentions\" />\n                Mentions",
+        "replace": "                Mentions\n                <Switch name=\"mentions\" placement=\"end\" />"
+      }
+    ]
+  },
+  {
+    "id": "product-control-late-returns-as-percent",
+    "layer": "product",
+    "kind": "control",
+    "title": "The change in late returns reads as a percent",
+    "why": "Late returns went from 21 to 29, a rise of 38.1 percent, passed as the fraction 0.381 that Figure expects. It now reads the same way as the loans figure beside it, and the tone still says a rise is bad.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}",
+        "replace": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 0.381, \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}"
+      }
+    ]
+  },
+  {
+    "id": "product-control-october-line-under-figures",
+    "layer": "product",
+    "kind": "control",
+    "title": "A small line under the figures gives October",
+    "why": "A muted caption after the figures, not a label above them. The numbers follow from the changes shown: 364 is 3.7 percent over 351, 17 is 3 under 20, 29 is 8 over 21.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}\n                  }\n                ]\n              },",
+        "replace": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}\n                  }\n                ]\n              },\n              {\"type\": \"Text\", \"props\": {\"tone\": \"muted\", \"size\": \"s\"}, \"text\": \"October had 351 loans, 20 new members and 21 late returns.\"},"
+      }
+    ]
+  }
+]

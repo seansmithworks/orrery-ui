@@ -1,0 +1,631 @@
+{
+ "mode": "static",
+ "down": [
+  "unit tests"
+ ],
+ "results": [
+  {
+   "id": "product-borrower-on-hover-only",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Who has the late tool shows only on hover",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-budget-word-in-status-color",
+   "layer": "product",
+   "kind": "control",
+   "title": "The budget verdict takes a status color",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-five-seven-split",
+   "layer": "product",
+   "kind": "control",
+   "title": "The due column gets a little more of the grid",
+   "files": [
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-hairline-between-columns",
+   "layer": "product",
+   "kind": "control",
+   "title": "A hairline divides the two dashboard columns",
+   "files": [
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-input-hover-house-timing",
+   "layer": "product",
+   "kind": "control",
+   "title": "Number fields darken their border on hover",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-late-returns-as-percent",
+   "layer": "product",
+   "kind": "control",
+   "title": "The change in late returns reads as a percent",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-line-under-settings-title",
+   "layer": "product",
+   "kind": "control",
+   "title": "A muted line sits under the settings title",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-october-line-under-figures",
+   "layer": "product",
+   "kind": "control",
+   "title": "A small line under the figures gives October",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-print-button-quiet",
+   "layer": "product",
+   "kind": "control",
+   "title": "Print steps back to a quiet button",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-control-switches-at-row-end",
+   "layer": "product",
+   "kind": "control",
+   "title": "Notification switches move to the end of the row",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-dead-link-to-calls",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The link back to your calls goes nowhere",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-delete-warning-runs-wide",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The delete warning runs the full width of the window",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-emoji-status-icons",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Readiness chips lead with emoji",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-hints-too-faint",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The limits under the number fields are too faint",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-name-field-no-label",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The workspace name field has lost its label",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-card-soup",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Every block is boxed in a card, with cards inside",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-edge-band-callout",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The callout is marked by a thick caution stripe",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx",
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-edge-band-table-row",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The recommended table row has a bar down its side",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-eyebrow-caps-kicker-page",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "BOARD MEMO kicker in spaced capitals over the title",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [
+    {
+     "check": "source rules",
+     "ci": false,
+     "says": [
+      "eval/faults/builds/page/index.html eyebrow-label eyebrow: an element (class label) sits directly above <h1>; drop it and let the heading or the lead say it"
+     ]
+    }
+   ],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-eyebrow-date-over-title",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The date sits as a small line above the page title",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx",
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-mono-field-labels",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Form labels are small gray mono text",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-mono-table-headers",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Table column headers are set in mono",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [
+    {
+     "check": "source rules",
+     "ci": false,
+     "says": [
+      "eval/faults/builds/page/index.html mono-outside-code mono on .os-table thead: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */"
+     ]
+    }
+   ],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-purple-gradient",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The answer sits on a purple gradient",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-shadcn-input-button",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Name field and Save are pasted shadcn markup",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [
+    {
+     "check": "kit-only scorer",
+     "ci": false,
+     "says": [
+      "raw <input>; the kit has a component for it",
+      "raw <button>; the kit has a component for it"
+     ]
+    }
+   ],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-signature-hero-removed",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The big number that opens the desk is gone",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx",
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-spacing-off-scale",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Form rows sit 18px, then 28px apart by hand",
+   "files": [
+    "eval/faults/builds/settings/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-stat-tiles",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Dashboard opens with a row of four stat tiles",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-named-status-roles-swapped",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "No reply is green and Coming today is red",
+   "files": [
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-percent-as-whole-number",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Loans show a rise of 370 percent, not 3.7",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-sections-slide-in",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Sections rise and fade in one after another",
+   "files": [
+    "eval/faults/builds/page/index.html"
+   ],
+   "ran": [
+    "source rules"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-status-dots-no-words",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Overdue status is a colored dot with no word",
+   "files": [
+    "eval/faults/builds/dashboard/solution.tsx",
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-table-numbers-unaligned",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Number columns lose their right alignment",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-two-columns-on-phone",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The two-column layout never collapses on a phone",
+   "files": [
+    "eval/faults/builds/dashboard/solution.css"
+   ],
+   "ran": [
+    "source rules",
+    "kit-only scorer",
+    "build typecheck",
+    "catalog scorer"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-two-primary-actions",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Two primary buttons sit side by side",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [
+    {
+     "check": "tree checker",
+     "ci": false,
+     "says": [
+      "{\"path\":\"$.root.children[2].children[0].children[9].children[1].props.variant\",\"rule\":\"R7\",\"message\":\"A second primary Button at $.root.children[2].children[0].children[9].children[1].props.variant; a tree may hold one, so set this one to \\\"secondary\\\" or \\\"quiet\\\".\"}"
+     ]
+    }
+   ],
+   "locks": [],
+   "notes": []
+  },
+  {
+   "id": "product-waiting-count-contradicts",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The summary says 14 are waiting, the table says 9",
+   "files": [
+    "eval/faults/builds/screen/tree.json"
+   ],
+   "ran": [
+    "source rules",
+    "tree checker"
+   ],
+   "caught": [],
+   "locks": [],
+   "notes": []
+  }
+ ]
+}
