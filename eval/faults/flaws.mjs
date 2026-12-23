@@ -2,6 +2,7 @@
 // The planted flaws: load, validate, apply. `node eval/faults/flaws.mjs [layer]` checks that every entry still applies to this tree
 // (each `find` occurs exactly once), and changes nothing.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +53,14 @@ export function apply(flaw, root) {
     else { fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, text); }
   }
   return [...files.keys()];
+}
+
+/** A fingerprint of the planted set, its hosts and the runner, so results of another version are not added up with these. */
+export function setHash() {
+  const files = ['flaws', 'builds'].flatMap((d) => fs.readdirSync(path.join(HERE, d), { recursive: true }).map((f) => path.join(d, f))).filter((f) => fs.statSync(path.join(HERE, f)).isFile()).sort();
+  const h = createHash('sha256');
+  for (const f of [...files, 'flaws.mjs', 'run.mjs', 'score-build.mjs']) h.update(`${f}\0${fs.readFileSync(path.join(HERE, f), 'utf8')}\0`);
+  return h.digest('hex').slice(0, 12);
 }
 
 /** Problems with the set as a whole, one line each. */

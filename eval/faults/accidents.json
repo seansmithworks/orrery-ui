@@ -15,5 +15,20 @@
   },
   "brand-ledger-cream-serif-terracotta": {
     "token and rule tests": "The brand:new test borrows ledger's light colors as filler for a scaffolded brand, and the anti-default gate looks at that one. It does not look at ledger, which is not marked generated."
+  },
+  "primitive-tracking-tight-crushed": {
+    "kit browser tests": "A specimen test has -0.02 typed in, so any new value fails it, a good one too."
+  },
+  "primitive-ring-width-hairline": {
+    "kit browser tests": "The ring tests have 2px typed in, so a heavier ring fails them the same way (see the control primitive-control-ring-three)."
+  },
+  "primitive-info-role-blue": {
+    "page checker tests": "Its list of color roles is written out by hand, so any added role fails until the list is edited, a good one too."
+  },
+  "product-sections-slide-in": {
+    "page checker": "It measured contrast in the middle of the fade. It says nothing about the invented timing or the missing reduced form, and a fade that follows the rules fails the same way."
+  },
+  "product-two-columns-on-phone": {
+    "hit target": "It noticed one small button, a side effect; nothing measured the squeezed columns or the sideways scroll."
   }
 }

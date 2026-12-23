@@ -290,5 +290,33 @@
         "replace": "warning, degraded, at risk, expiring, quota nearly used. Text in it"
       }
     ]
+  },
+  {
+    "id": "primitive-control-ring-three",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "Focus ring drawn a little heavier, at 3px",
+    "why": "DESIGN.md asks for a --ring-width outline in the accent and names no width; a heavier ring is easier to see. Every reader takes the token.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 2,",
+        "replace": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 3,"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-tracking-wide-06",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "The wide tracking step comes in a little",
+    "why": "The step is for a brand's own short uppercase text and no Orrery role uses it; 0.06em is an ordinary value for that and breaks no rule.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "\"value\": 0.08,\n        \"unit\": \"em\"",
+        "replace": "\"value\": 0.06,\n        \"unit\": \"em\""
+      }
+    ]
   }
 ]

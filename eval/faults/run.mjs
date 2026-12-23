@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { HERE, LAYERS, REPO, apply, load, plan, problems } from './flaws.mjs';
+import { HERE, LAYERS, REPO, apply, load, plan, problems, setHash } from './flaws.mjs';
 
 const args = process.argv.slice(2);
 const ACCIDENTS = fs.existsSync(path.join(HERE, 'accidents.json')) ? JSON.parse(fs.readFileSync(path.join(HERE, 'accidents.json'), 'utf8')) : {};
@@ -20,6 +20,8 @@ const IN_PLACE = MODE !== 'static';
 const NODE = process.execPath;
 const PW = ['node_modules/.bin/playwright', 'test', '-c', 'example/playwright.config.ts', '--project=chromium'];
 const MIN = 60000;
+// What the results are results of. On a pull request GitHub checks out a merge commit, so the branch's own commit comes from the workflow.
+const COMMIT = process.env.FAULTS_COMMIT ?? spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).stdout.trim();
 
 const touches = (files, ...prefixes) => files.some((f) => prefixes.some((p) => f.startsWith(p)));
 const buildOf = (files) => /^eval\/faults\/builds\/([^/]+)\//.exec(files.find((f) => f.startsWith('eval/faults/builds/')) ?? '')?.[1];
@@ -77,6 +79,8 @@ const GATES = { static: STATIC, rendered: BROWSER, swift: SWIFT };
 // dropped so a flawed run can be compared with the clean one.
 const clean = (s, root) => s.replaceAll(root, '').replace(/\x1b\[[0-9;]*m/g, '').replace(/\b\d+(\.\d+)?m?s\b/g, '').replace(/:\d+(:\d+)?/g, '').trim();
 const FAILISH = /FAIL|✘|×|✗|error|below|under|over|signature|hit target|needs |mismatch|violation|not ok|AssertionError|literal|expected|missing|stale|differs|fails|contrast|drift|not |must |use /i;
+// Lines that say failure words without being a finding: passes, progress dots, Node's and React's own warnings.
+const NOISE = /^(ok\b|✓|·|\(Use `node|An update to )/;
 function exec(cmd, root, timeout) {
   return new Promise((resolve) => {
     const child = spawn(cmd[0].startsWith('node_modules/') ? path.join(root, cmd[0]) : cmd[0], cmd.slice(1), { cwd: root, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' }, detached: true });
@@ -89,12 +93,12 @@ function exec(cmd, root, timeout) {
     child.on('close', (status, signal) => { clearTimeout(timer); resolve({ status: status ?? 1, out, broke: broke ?? (signal ? `killed by ${signal}` : null) }); });
   });
 }
-const findingsOf = (out, root) => [...new Set(clean(out, root).split('\n').map((l) => l.trim()).filter((l) => l && FAILISH.test(l) && !/^(ok|✓)\b/.test(l)))].slice(0, 12);
+const findingsOf = (out, root) => [...new Set(clean(out, root).split('\n').map((l) => l.trim()).filter((l) => l && FAILISH.test(l) && !NOISE.test(l)))].slice(0, 12);
 let port = 4900;
 const slug = (id) => id.replace(/\W+/g, '-');
 /**
  * Runs one check: { "<check>": { status, findings, broke? } }. `broke` means the check itself did not finish (a crash, a timeout, a busy
- * port): that is neither a catch nor a miss, and the report refuses to add up while one is left. In place, a failure is run a second time.
+ * port): that is neither a catch nor a miss, and the report refuses to add up while one is left. A failure is run a second time.
  */
 async function runGate(gate, root, files, { lastFailed = false } = {}) {
   if (gate.scores) {
@@ -118,7 +122,7 @@ async function runGate(gate, root, files, { lastFailed = false } = {}) {
     return { [gate.id]: { status: r.status, findings: r.status ? findingsOf(r.out, root) : [], broke: r.broke ?? (r.status && !ran ? `no test ran: ${findingsOf(r.out, root)[0] ?? 'no output'}` : null) } };
   }
   let r = await exec(gate.cmd, root, 15 * MIN);
-  if (IN_PLACE && r.status !== 0 && !r.broke) r = await exec(gate.cmd, root, 15 * MIN);
+  if (r.status !== 0 && !r.broke) r = await exec(gate.cmd, root, 15 * MIN);
   return { [gate.id]: { status: r.status, findings: r.status ? findingsOf(r.out, root) : [], broke: r.broke } };
 }
 
@@ -289,10 +293,11 @@ async function main() {
   const down = Object.entries(cleanBase.base).filter(([, r]) => r.down).map(([id]) => id);
   const file = opt('out') ?? path.join(HERE, 'results', `${MODE}${shards > 1 ? `-${shard}` : ''}.json`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  // A run of part of the set updates those entries and keeps the rest.
-  const before = (only || layer) && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { results: [], expected: [] };
+  // A run of part of the set updates those entries and keeps the rest, if the rest came from this commit.
+  const earlierRun = (only || layer) && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  const before = earlierRun?.commit === COMMIT && earlierRun.set === setHash() ? earlierRun : { results: [], expected: [] };
   const partial = before.results.filter((r) => !results.some((x) => x.id === r.id)), earlier = before.expected;
-  fs.writeFileSync(file, `${JSON.stringify({ mode: MODE, expected: [...new Set([...earlier, ...expected])], skipped: [...skip], down, results: [...partial, ...results] }, null, 1)}\n`);
+  fs.writeFileSync(file, `${JSON.stringify({ mode: MODE, commit: COMMIT, set: setHash(), expected: [...new Set([...earlier, ...expected])], skipped: [...skip], down, results: [...partial, ...results] }, null, 1)}\n`);
   const flaws = results.filter((r) => r.kind === 'flaw'), controls = results.filter((r) => r.kind === 'control');
   console.log(`\n${flaws.filter((r) => r.caught.length).length} of ${flaws.length} flaws caught, ${controls.filter((r) => r.caught.length).length} of ${controls.length} controls flagged${down.length ? `, down on the clean repo: ${down.join(', ')}` : ''} (${Math.round((Date.now() - t0) / 1000)}s) -> ${path.relative(process.cwd(), file)}`);
 }

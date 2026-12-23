@@ -15,6 +15,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FAULTS_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+
 concurrency:
   group: faults-${{ github.ref }}
   cancel-in-progress: true

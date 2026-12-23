@@ -635,5 +635,15 @@
     "verdict": "valid",
     "reason": "Refuses only a value that is wholly a color function, in line with R8.",
     "harm": "quiet"
+  },
+  "primitive-control-ring-three": {
+    "verdict": "valid",
+    "reason": "A good change to a value that some tests have typed in. Added after the first runs, because a reviewer pointed out that no control did this.",
+    "harm": "quiet"
+  },
+  "primitive-control-tracking-wide-06": {
+    "verdict": "valid",
+    "reason": "A good change to a value that some tests have typed in. Added after the first runs, because a reviewer pointed out that no control did this.",
+    "harm": "quiet"
   }
 }
