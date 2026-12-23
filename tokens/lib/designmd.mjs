@@ -102,7 +102,7 @@ export function designMdGate(text, { root = REPO, facts = designMdFacts(root), f
   return bad;
 }
 
-const PARTS = [[/^Floors\b/i, 'floor'], [/^House style\b/i, 'house']];
+const PARTS = [['Floors', /^Floors\b/i, 'floor'], ['House style', /^House style\b/i, 'house']];
 const RULE_LIST = /\bRules?: (`[^`]+`(?:(?:, and |, | and )`[^`]+`)*)/g;
 
 /** DESIGN.md as blocks, [{ line, lines, bullet, heading }], fenced code and HTML comments dropped. A wrapped line belongs to the block above it. */
@@ -125,16 +125,18 @@ function blocks(text) {
  * Failure lines when DESIGN.md's text and the registry's rules do not agree, both ways:
  *   - every rule id DESIGN.md writes after "Rule:" or "Rules:" is in the registry;
  *   - a bullet in the Floors or House style part (its deeper headings included) names at least one rule, and that rule's layer is the part it sits in;
+ *   - both parts are there: with no heading for one, nothing would be held to that layer;
  *   - every registry rule is named that way somewhere in DESIGN.md, or its `unnamed` field says why not (never both).
  * Whether the sentence and the rule's statement say the same thing is not read.
  */
 export function designRulesGate(text, rules, { file = 'DESIGN.md' } = {}) {
-  const bad = [], byId = new Map(rules.map((r) => [r.id, r])), named = new Set();
+  const bad = [], byId = new Map(rules.map((r) => [r.id, r])), named = new Set(), found = new Set();
   let part = null, level = 0;
   for (const block of blocks(text)) {
     if (block.heading) {
-      const own = PARTS.find(([re]) => re.test(block.heading.name))?.[1];
+      const own = PARTS.find(([, re]) => re.test(block.heading.name))?.[2];
       // A deeper heading is still inside the part; one at the part's own level, or above it, ends it.
+      if (own) found.add(own);
       if (own || block.heading.level <= level) { part = own ?? null; level = own ? block.heading.level : 0; }
     }
     const ids = [...block.lines.join(' ').matchAll(RULE_LIST)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
@@ -146,6 +148,7 @@ export function designRulesGate(text, rules, { file = 'DESIGN.md' } = {}) {
       else if (part && rule.layer !== part) bad.push(`${at}: rule \`${id}\` is listed as ${part}, but tokens/rules/rules.json has it as ${rule.layer}.`);
     }
   }
+  for (const [name, , layer] of PARTS) if (!found.has(layer)) bad.push(`${file}: no heading starts with "${name}", so no line is held to that layer; restore the heading, or change PARTS in tokens/lib/designmd.mjs with it.`);
   for (const { id, unnamed } of rules) {
     const why = typeof unnamed === 'string' && unnamed.trim();
     if (named.has(id) && unnamed !== undefined) bad.push(`rules registry: ${id} says why ${file} does not name it, but ${file} does; drop its "unnamed".`);

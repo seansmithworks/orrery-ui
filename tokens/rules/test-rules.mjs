@@ -9,7 +9,7 @@ import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
 import { brandOf, checkPaths, checkText, CHECKS, HOUSE } from './check-source.mjs';
 import { artifactRules, registryProblems, ruleProblems, RULES_FILE, taggedRules, unclaimedProblems } from './registry.mjs';
-import { designMdGate, designRulesGate } from '../lib/designmd.mjs';
+import { designMdFacts, designMdGate, designRulesGate } from '../lib/designmd.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const CLI = path.join(TOKENS, 'rules/check-source.mjs');
@@ -30,8 +30,38 @@ export function ruleTests({ tmp, run }) {
   };
   const springs = (d) => d.$extensions['com.orrery'].motion.spring;
   const rules = () => readJson(RULES_FILE);
-  const withRule = (change) => { const list = rules(); change(list); return list; };
-  const checkOf = (list, id) => list.find((r) => r.id === id).check;
+  // A registry of this file's own, one rule for each kind of check and one with none. Every registry fault is seeded here, so a rule of
+  // rules.json can be added, renamed, moved, reworded or dropped without a line below changing.
+  const PAGE = artifactRules()[0];
+  const SAMPLE = [
+    { id: 'a-gate', layer: 'floor', check: { kind: 'token-gate', ref: 'tokens/lib/system.mjs#systemGate', test: '[a-gate] systemGate: seeded' } },
+    { id: 'a-method', layer: 'floor', check: { kind: 'token-gate', ref: 'tokens/lib/checks.mjs#checker.contrast', test: '[a-method] contrast: seeded' } },
+    { id: 'a-source-check', layer: 'floor', check: { kind: 'source-check', ref: 'em-dash', test: '[a-source-check] em-dash: seeded' } },
+    { id: 'an-opt-in', layer: 'floor', scope: 'opt-in', check: { kind: 'source-check', ref: 'control-min-size', test: '[an-opt-in] control-min-size: seeded' } },
+    { id: 'a-page-rule', layer: 'house', check: { kind: 'artifact-checker', ref: PAGE } },
+    { id: 'a-test', layer: 'floor', check: { kind: 'test', ref: 'tokens/motion.test.mjs' } },
+    { id: 'a-script', layer: 'floor', check: { kind: 'test', ref: 'scripts/audit-css-vars.mjs', test: '[a-script] audit: seeded' } },
+    { id: 'a-judgment', layer: 'house', check: null, reason: { kind: 'judgment', text: 'Taste.' } },
+  ].map((r) => ({ statement: 'An opt-in sample.', applies: ['source'], ...r }));
+  const SAMPLE_TESTS = new Set(SAMPLE.map((r) => r.check?.test).filter(Boolean));
+  /** What the self-check says of SAMPLE once `change` has been made to its rule `id`, or to the whole list when `id` is null. */
+  const sampled = (id, change, context = {}) => {
+    const list = structuredClone(SAMPLE);
+    change(id ? list.find((r) => r.id === id) : list);
+    return registryProblems(list, { names: SAMPLE_TESTS, artifact: [PAGE], ...context });
+  };
+  /** A folder that stands in for the repo: the two entry points, and the module SAMPLE's a-gate is in. */
+  const gateRoot = (name, build = '', check = '') => {
+    const root = path.join(tmp, name);
+    fs.mkdirSync(path.join(root, 'tokens/lib'), { recursive: true });
+    fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(root, 'tokens/lib/system.mjs'));
+    fs.writeFileSync(path.join(root, 'tokens/build.mjs'), build);
+    fs.writeFileSync(path.join(root, 'tokens/check.mjs'), check);
+    return root;
+  };
+  const NOT_WIRED = 'rules registry: a-gate check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import';
+  /** What the self-check says of a-gate alone in such a folder. */
+  const inRoot = (root) => registryProblems(SAMPLE.filter((r) => r.id === 'a-gate'), { root, names: SAMPLE_TESTS, artifact: [] });
 
   const ORRERY_SRC = path.join(REPO, 'kit/seeded.css'); // Orrery's own code: brand orrery, so house checks run
   const LINEUP_SRC = path.join(tmp, 'lineup/ledger/page.css'); // outside the repo: no brand unless it says one
@@ -83,7 +113,7 @@ export function ruleTests({ tmp, run }) {
     },
 
     'scope: every floor source check fires on a page of another brand, so none can be filed as house without a test failing'() {
-      // One line each check must flag. A new source check adds its own.
+      // One line each check must flag. A floor rule on a new source check adds its own (tokens/README.md, Add a rule).
       const BAD = {
         'literal-color': ['p.css', '.a { color: #fff; }'],
         'literal-spacing': ['p.css', '.a { padding: 8px; }'],
@@ -96,10 +126,12 @@ export function ruleTests({ tmp, run }) {
         'mono-outside-code': ['p.css', '.a { font-family: var(--font-mono); }'],
         'eyebrow-label': ['p.html', '<p class="eyebrow">New</p><h1>Ledger</h1>'],
       };
-      const floors = rules().filter((r) => r.layer === 'floor' && r.check?.kind === 'source-check').map((r) => r.check.ref);
-      assert.deepEqual([...new Set(floors)].sort(), Object.keys(BAD).sort(), 'a floor source check has no line here, or a line here is no longer a floor');
-      for (const [rule, [file, text]] of Object.entries(BAD)) {
-        assert.ok(checkText(path.join(tmp, file), text, [rule], [], { brand: 'ledger' }).length > 0, `${rule} says nothing about another brand's ${file}`);
+      const floors = rules().filter((r) => r.layer === 'floor' && r.check?.kind === 'source-check');
+      for (const ref of Object.keys(BAD)) assert.ok(floors.some((r) => r.check.ref === ref), `no floor rule names the source check ${ref} any more, so other brands are free of it; if that is meant, drop its line in this test's BAD table`);
+      for (const { id, check } of floors) {
+        assert.ok(BAD[check.ref], `${id} is a floor on the source check ${check.ref}, which has no line in this test's BAD table; add one that it must flag`);
+        const [file, text] = BAD[check.ref];
+        assert.ok(checkText(path.join(tmp, file), text, [check.ref], [], { brand: 'ledger' }).length > 0, `${check.ref} says nothing about another brand's ${file}`);
       }
     },
 
@@ -591,42 +623,61 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(ruleProblems(), []);
     },
 
-    'registry: a rule with neither a check nor a reason fails, naming the rule'() {
-      const bad = registryProblems(withRule((l) => { l.push({ id: 'floating', layer: 'floor', statement: 'A rule with nothing behind it.', applies: ['page'], check: null }); }));
-      assert.deepEqual(bad, ['rules registry: floating has no check and no reason; give it a check, or say why none is possible']);
+    'registry: a small list with one rule of each kind passes, and a rule with neither a check nor a reason fails, naming the rule'() {
+      assert.deepEqual(sampled(null, () => {}), []);
+      const none = { id: 'floating', layer: 'floor', statement: 'A rule with nothing behind it.', applies: ['page'], check: null };
+      assert.deepEqual(sampled(null, (l) => { l.push(none); }), ['rules registry: floating has no check and no reason; give it a check, or say why none is possible']);
     },
 
     'registry: a check ref that does not resolve fails for every kind, naming the rule and the reason'() {
-      const swap = (id, check) => registryProblems(withRule((l) => { l.find((r) => r.id === id).check = check; })).join('\n');
-      assert.match(swap('hit-target-token', { kind: 'token-gate', ref: 'tokens/lib/system.mjs#noSuchGate', test: 'x' }), /^rules registry: hit-target-token check ref does not resolve: tokens\/lib\/system\.mjs exports no function noSuchGate$/m);
-      assert.match(swap('hit-target-token', { kind: 'token-gate', ref: 'tokens/lib/nowhere.mjs#a', test: 'x' }), /check ref does not resolve: file tokens\/lib\/nowhere\.mjs does not exist$/m);
-      assert.match(swap('no-em-dashes', { kind: 'source-check', ref: 'no-such-check', test: 'x' }), /^rules registry: no-em-dashes check ref does not resolve: no source check no-such-check in tokens\/rules\/check-source\.mjs$/m);
-      assert.match(swap('accent-branded-pages', { kind: 'artifact-checker', ref: 'no-such-rule' }), /^rules registry: accent-branded-pages check ref does not resolve: artifact\/check\/check\.mjs has no rule no-such-rule \(it has: token-colors, /m);
-      assert.match(swap('springs-match-src', { kind: 'test', ref: 'tokens/missing.test.mjs' }), /^rules registry: springs-match-src check ref does not resolve: file tokens\/missing\.test\.mjs does not exist$/m);
+      for (const [id, ref, why] of [
+        ['a-gate', 'tokens/lib/system.mjs#noSuchGate', 'tokens/lib/system.mjs exports no function noSuchGate'],
+        ['a-gate', 'tokens/lib/nowhere.mjs#a', 'file tokens/lib/nowhere.mjs does not exist'],
+        ['a-source-check', 'no-such-check', 'no source check no-such-check in tokens/rules/check-source.mjs'],
+        ['a-page-rule', 'no-such-rule', `artifact/check/check.mjs has no rule no-such-rule (it has: ${PAGE})`],
+        ['a-test', 'tokens/missing.test.mjs', 'file tokens/missing.test.mjs does not exist'],
+      ]) assert.deepEqual(sampled(id, (r) => { r.check.ref = ref; }), [`rules registry: ${id} check ref does not resolve: ${why}`]);
     },
 
     'registry: a ref that names no export, no known module or no method, a scripted check with no seeded test, and an empty reason or name each fail'() {
-      const swap = (id, check) => registryProblems(withRule((l) => { const r = l.find((x) => x.id === id); r.check = { ...r.check, ...check }; }));
-      const test = checkOf(rules(), 'hit-target-token').test;
-      for (const [ref, says] of [['tokens/lib/system.mjs', 'must be <file>#<export>'], ['tokens/build.mjs#main', 'is not a module the registry can load'], ['tokens/lib/checks.mjs#checker.noSuch', 'has no method noSuch'], ['tokens/lib/checks.mjs#checker.report', null]]) {
-        const bad = swap('hit-target-token', { ref, test }).join('\n');
-        if (says) assert.ok(bad.includes(`hit-target-token check ref does not resolve: `) && bad.includes(says), `${ref}: ${bad}`);
-        else assert.doesNotMatch(bad, /does not resolve/);
+      for (const [ref, says] of [
+        ['tokens/lib/system.mjs', 'ref "tokens/lib/system.mjs" must be <file>#<export>'],
+        ['tokens/build.mjs#main', 'tokens/build.mjs is not a module the registry can load'],
+        ['tokens/lib/checks.mjs#checker.noSuch', 'checker() in tokens/lib/checks.mjs has no method noSuch'],
+      ]) {
+        const bad = sampled('a-gate', (r) => { r.check.ref = ref; });
+        assert.ok(bad.length === 1 && bad[0].startsWith(`rules registry: a-gate check ref does not resolve: ${says}`), `${ref}: ${bad.join('\n')}`);
       }
-      assert.deepEqual(swap('css-var-audit', { test: undefined }), ['rules registry: css-var-audit check has no seeded-failure test; name one in check.test']);
-      for (const ref of ['', 7]) assert.deepEqual(swap('css-var-audit', { ref }), ['rules registry: css-var-audit check has no ref'], String(ref));
-      for (const name of ['', 7]) assert.deepEqual(swap('css-var-audit', { test: name }), ['rules registry: css-var-audit check has no seeded-failure test; name one in check.test'], String(name));
-      const one = (change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === 'no-gradients')); }));
-      for (const text of ['', '  ', undefined, 7]) assert.deepEqual(one((r) => { r.reason.text = text; }), ['rules registry: no-gradients has no check and no reason; give it a check, or say why none is possible'], String(text));
-      assert.deepEqual(one((r) => { delete r.check; }), []);
-      // A gate called with its own name as a method of something else is not the function, and a mention after a comment or an escaped quote is code again.
-      const root = path.join(tmp, 'wired-root'), gate = 'systemGate(tokens);\n';
-      fs.mkdirSync(path.join(root, 'tokens/lib'), { recursive: true });
-      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(root, 'tokens/lib/system.mjs'));
-      fs.writeFileSync(path.join(root, 'tokens/check.mjs'), '');
-      const wired = (text) => { fs.writeFileSync(path.join(root, 'tokens/build.mjs'), text); return !registryProblems([rules().find((r) => r.id === 'hit-target-token')], { root, names: new Set([test]), artifact: [] }).length; };
-      for (const text of [gate, `/* a */ ${gate}`, `// a\n${gate}`, `const s = 'it\\'s'; ${gate}`, `const s = "a"; ${gate}`, `const s = \`a\n\`; ${gate}`]) assert.ok(wired(text), text);
-      for (const text of ['', 'function systemGate(tokens) {}', 'mySystemGate(tokens);', `/* ${gate}`, `const s = '\\'${gate.trim()}';`, `// ${gate}`, `const s = \`${gate}\`;`]) assert.ok(!wired(text), text);
+      const script = (key, value) => sampled('a-script', (r) => { r.check[key] = value; });
+      for (const ref of ['', 7]) assert.deepEqual(script('ref', ref), ['rules registry: a-script check has no ref'], String(ref));
+      for (const name of [undefined, '', 7]) assert.deepEqual(script('test', name), ['rules registry: a-script check has no seeded-failure test; name one in check.test'], String(name));
+      for (const text of ['', '  ', undefined, 7]) {
+        const bad = sampled('a-judgment', (r) => { r.reason.text = text; });
+        assert.deepEqual(bad, ['rules registry: a-judgment has no check and no reason; give it a check, or say why none is possible'], String(text));
+      }
+      assert.deepEqual(sampled('a-judgment', (r) => { delete r.check; }), []);
+    },
+
+    'registry: a gate counts as run only where code calls it: not in a comment, a string, another function or its own declaration'() {
+      const gate = 'systemGate(tokens);\n', root = gateRoot('wired-root');
+      const wired = (text) => { fs.writeFileSync(path.join(root, 'tokens/build.mjs'), text); return !inRoot(root).length; };
+      for (const text of [
+        gate,
+        `/* a */ ${gate}`,
+        `// a\n${gate}`,
+        `const s = 'it\\'s'; ${gate}`,
+        `const s = "a"; ${gate}`,
+        `const s = \`a\n\`; ${gate}`,
+      ]) assert.ok(wired(text), text);
+      for (const text of [
+        '',
+        'function systemGate(tokens) {}',
+        'mySystemGate(tokens);',
+        `/* ${gate}`,
+        `const s = '\\'${gate.trim()}';`,
+        `// ${gate}`,
+        `const s = \`${gate}\`;`,
+      ]) assert.ok(!wired(text), text);
       // A module only reached through another import counts too.
       fs.writeFileSync(path.join(root, 'tokens/lib/all.mjs'), `import './none.mjs';\nimport { a } from '../build.mjs';\n${gate}`);
       assert.ok(wired("import { all } from './lib/all.mjs';\n"));
@@ -645,36 +696,46 @@ export function ruleTests({ tmp, run }) {
         fs.copyFileSync(path.join(REPO, f), path.join(root, f));
         assert.ok(taggedRules(root).has(tag), `${f} titles a test [${tag}], but its titles are not read`);
       }
-      assert.ok(read >= 4, `only ${read} files with tagged tests were found`);
+      assert.ok(read > 0, 'no test file titles a test with a rule id');
     },
 
     'registry: a rule whose layer is neither floor nor house fails, naming the rule'() {
-      const bad = registryProblems(withRule((l) => { l.find((r) => r.id === 'no-em-dashes').layer = 'rule'; }));
-      assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
+      assert.deepEqual(sampled('a-gate', (r) => { r.layer = 'rule'; }), ['rules registry: a-gate has layer "rule"; use floor or house']);
     },
 
     'registry: a rule missing any part of its shape fails, naming the rule and the part'() {
-      const one = (change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === 'no-em-dashes')); }));
-      assert.deepEqual(one((r) => { r.statement = ' '; }), ['rules registry: no-em-dashes has no statement']);
-      for (const applies of [undefined, [], 'source', ['source', 'css']]) assert.deepEqual(one((r) => { r.applies = applies; }), ['rules registry: no-em-dashes applies must list some of tokens, source, page'], JSON.stringify(applies));
-      assert.deepEqual(one((r) => { r.reason = { kind: 'judgment', text: 'Both.' }; }), ['rules registry: no-em-dashes has a check, so it should not carry a reason']);
-      assert.deepEqual(one((r) => { r.check.kind = 'eyeball'; }), ['rules registry: no-em-dashes check.kind "eyeball" is not one of token-gate, source-check, artifact-checker, test']);
-      assert.deepEqual(one((r) => { delete r.check.ref; }), ['rules registry: no-em-dashes check has no ref']);
-      assert.deepEqual(one((r) => { r.scope = 'sometimes'; }), ['rules registry: no-em-dashes scope "sometimes" is not one of enforcing, opt-in']);
-      const at = rules().findIndex((r) => r.id === 'no-em-dashes') + 1;
-      for (const id of [undefined, '', 7]) assert.deepEqual(one((r) => { r.id = id; }), [`rules registry: rule ${at} has no id`], String(id));
+      const says = (change, line) => assert.deepEqual(sampled('a-source-check', change), [`rules registry: ${line}`], line);
+      says((r) => { r.statement = ' '; }, 'a-source-check has no statement');
+      for (const applies of [undefined, [], 'source', ['source', 'css']]) says((r) => { r.applies = applies; }, 'a-source-check applies must list some of tokens, source, page');
+      says((r) => { r.reason = { kind: 'judgment', text: 'Both.' }; }, 'a-source-check has a check, so it should not carry a reason');
+      says((r) => { r.check.kind = 'eyeball'; }, 'a-source-check check.kind "eyeball" is not one of token-gate, source-check, artifact-checker, test');
+      says((r) => { delete r.check.ref; }, 'a-source-check check has no ref');
+      says((r) => { r.scope = 'sometimes'; }, 'a-source-check scope "sometimes" is not one of enforcing, opt-in');
+      const at = SAMPLE.findIndex((r) => r.id === 'a-source-check') + 1;
+      for (const id of [undefined, '', 7]) says((r) => { r.id = id; }, `rule ${at} has no id`);
       for (const list of [{}, null, 'rules']) assert.deepEqual(registryProblems(list), ['rules registry: tokens/rules/rules.json must be a list of rules']);
     },
 
     'registry: a rule deleted, renamed or stripped of its check while its seeded test or source check stays behind fails, naming it'() {
+      const context = { tagged: new Set(['a-gate', 'a-source-check']), sourceChecks: ['em-dash', 'control-min-size'] };
+      const says = (list) => unclaimedProblems(list, context), without = (id) => SAMPLE.filter((r) => r.id !== id);
+      const gone = (id) => `rules registry: a seeded test is titled [${id}], but no rule has that id; restore the rule, or drop its check and its tests with it`;
+      const unnamed = (ref) => `rules registry: no rule names the source check ${ref} in tokens/rules/check-source.mjs`;
+      assert.deepEqual(says(SAMPLE), []);
+      assert.deepEqual(says(without('a-judgment')), []);
+      assert.deepEqual(says(without('a-gate')), [gone('a-gate')]);
+      assert.deepEqual(says(without('an-opt-in')), [unnamed('control-min-size')]);
+      assert.deepEqual(says(without('a-source-check')), [gone('a-source-check'), unnamed('em-dash')]);
+      assert.deepEqual(says(SAMPLE.map((r) => (r.id === 'a-gate' ? { ...r, id: 'renamed' } : r))), [gone('a-gate')]);
+      const stripped = SAMPLE.map((r) => (r.id === 'a-source-check' ? { ...r, check: null, reason: { kind: 'not-built', text: 'Seeded.' } } : r));
+      assert.deepEqual(says(stripped), ['rules registry: a-source-check has a seeded test titled [a-source-check] but names no check', unnamed('em-dash')]);
+      // On the real tree both lists are read from the code: the source checks, and the title of every seeded test.
       assert.deepEqual(unclaimedProblems(rules()), []);
-      // Every rule a seeded test is titled for: none can leave the registry unnoticed.
-      const tagged = [...taggedRules()];
-      assert.ok(tagged.length > 30, `only ${tagged.length} tagged tests were read; the title pattern may no longer match the test files`);
-      for (const id of tagged) assert.match(unclaimedProblems(rules().filter((r) => r.id !== id)).join('\n'), new RegExp(`a seeded test is titled \\[${id}\\], but no rule has that id`), id);
-      const stripped = withRule((l) => { const r = l.find((x) => x.id === 'no-em-dashes'); r.check = null; r.reason = { kind: 'not-built', text: 'Seeded.' }; });
-      assert.deepEqual(unclaimedProblems(stripped), ['rules registry: no-em-dashes has a seeded test titled [no-em-dashes] but names no check', 'rules registry: no rule names the source check em-dash in tokens/rules/check-source.mjs']);
-      for (const ref of Object.keys(CHECKS)) assert.ok(unclaimedProblems(rules().filter((r) => r.check?.ref !== ref)).includes(`rules registry: no rule names the source check ${ref} in tokens/rules/check-source.mjs`), ref);
+      const tagged = taggedRules(), left = unclaimedProblems([]);
+      const opens = rules().filter((r) => r.check?.test?.startsWith(`[${r.id}] `));
+      assert.ok(opens.length > 0);
+      for (const { id } of opens) assert.ok(tagged.has(id) && left.includes(gone(id)), id);
+      for (const ref of Object.keys(CHECKS)) assert.ok(left.includes(unnamed(ref)), ref);
     },
 
     '[design-md-rules] designRulesGate: a rule DESIGN.md names that the registry lacks, a registry rule DESIGN.md does not name, a rule filed under the other layer and a Foundations line with no rule each fail, naming the rule'() {
@@ -716,7 +777,7 @@ export function ruleTests({ tmp, run }) {
 
     '[design-md-rules] designRulesGate: a bullet counts whole: wrapped lines and deeper headings stay in their part, a comment and a code block name nothing'() {
       const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }];
-      const gate = (...l) => designRulesGate(['### Floors (every brand)', ...l].join('\n'), list, { file: 'D.md' });
+      const gate = (...l) => designRulesGate(['### Floors (every brand)', ...l, '### House style (brand orrery)'].join('\n'), list, { file: 'D.md' });
       assert.deepEqual(gate('- One, a long line', '  that wraps. Rule: `one`.', '- Two wraps in the list. Rules: `one`,', '  `two`.'), []);
       const none = (n) => `D.md:${n}: this floor line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`;
       assert.deepEqual(gate('- Both. Rules: `one`, `two`.', '- A long line', '  that wraps and names nothing.', '- Another. Rule: `one`.'), [none(3)]);
@@ -734,35 +795,49 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(gate('- One wraps', '  here. Rules: `one`, `two`,', '  `gone`.'), ['D.md:4: rule `gone` is not in tokens/rules/rules.json; add it there, or fix the name.']);
     },
 
-    '[design-md-rules] designRulesGate: the real files agree, dropping any named rule fails, and so does re-filing one that Foundations names'() {
-      const holds = (text, list) => {
-        assert.deepEqual(designRulesGate(text, list), []);
-        const foundations = /^## Foundations$([\s\S]*?)^## /m.exec(text)[1];
-        // The list is read back from the text, one id at a time, so a rule named in another section is dropped here and not re-filed.
-        const inside = list.filter((r) => foundations.split('\n').some((l) => /\bRules?: /.test(l) && l.slice(l.search(/\bRules?: /)).includes(`\`${r.id}\``)));
-        assert.ok(inside.length > 25, `only ${inside.length} rules are named in Foundations`);
-        for (const { id } of list.filter((r) => r.unnamed === undefined)) assert.ok(designRulesGate(text, list.filter((r) => r.id !== id)).some((l) => l.includes(`rule \`${id}\` is not in tokens/rules/rules.json`)), id);
-        for (const { id } of inside) assert.ok(designRulesGate(text, list.map((r) => (r.id === id ? { ...r, layer: r.layer === 'floor' ? 'house' : 'floor' } : r))).some((l) => l.includes(`rule \`${id}\` is listed as`)), id);
+    '[design-md-rules] designRulesGate: the real files agree'() {
+      assert.deepEqual(designRulesGate(fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8'), rules()), []);
+    },
+
+    '[design-md-rules] designRulesGate: every rule of either part is held to its layer and to the registry, whatever text, part or section sits around it'() {
+      const layers = { one: 'floor', two: 'floor', three: 'floor', taste: 'house', calm: 'house' };
+      const list = Object.entries(layers).map(([id, layer]) => ({ id, layer }));
+      const gate = (text, rs = list) => designRulesGate(text, rs, { file: 'D.md' });
+      // The same rules, written four ways an edit to DESIGN.md may leave them.
+      const floors = ['### Floors (every brand)', '- One. Rule: `one`.', '- Two and three. Rules: `two`, `three`.'], house = ['### House style (brand orrery)', '- Taste. Rules: `taste`, `calm`.'];
+      const texts = {
+        plain: [...floors, ...house],
+        'house first': [...house, ...floors],
+        'a rule named in the intro': ['## Foundations', 'Each line ends with its rule. Rule: `taste`.', ...floors, ...house],
+        'a part of notes between them': [...floors, '### Notes', '- Why `calm` is here. Rule: `calm`.', '- A note with no rule.', ...house, '## 4. Motion', '- Outside. Rule: `one`.'],
       };
-      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
-      holds(text, rules());
-      // A rule may also be named outside Foundations, where no part says which layer it is in.
-      const elsewhere = rules().find((r) => r.unnamed !== undefined);
-      holds(text.replace(/^## 4\. .*$/m, (h) => `${h}\n\n- Seeded. Rule: \`${elsewhere.id}\`.`), rules().map((r) => (r.id === elsewhere.id ? { ...r, unnamed: undefined } : r)));
+      for (const [name, lines] of Object.entries(texts)) {
+        const text = lines.join('\n');
+        assert.deepEqual(gate(text), [], name);
+        for (const [id, layer] of Object.entries(layers)) {
+          assert.ok(gate(text, list.filter((r) => r.id !== id)).some((l) => l.endsWith(`rule \`${id}\` is not in tokens/rules/rules.json; add it there, or fix the name.`)), `${name}: ${id} dropped`);
+          const other = layer === 'floor' ? 'house' : 'floor';
+          const moved = gate(text, list.map((r) => (r.id === id ? { ...r, layer: other } : r)));
+          assert.ok(moved.length === 1 && moved[0].endsWith(`rule \`${id}\` is listed as ${layer}, but tokens/rules/rules.json has it as ${other}.`), `${name}: ${id} moved`);
+        }
+      }
+      // With no such heading there is nothing to hold a layer to, and that is not a pass.
+      for (const [part, lines] of [['Floors', house], ['House style', floors]]) {
+        const bad = gate(['## Foundations', '- All. Rules: `one`, `two`, `three`, `taste`, `calm`.', ...lines].join('\n'));
+        assert.ok(bad.includes(`D.md: no heading starts with "${part}", so no line is held to that layer; restore the heading, or change PARTS in tokens/lib/designmd.mjs with it.`), part);
+      }
     },
 
     'registry: a duplicate id fails, naming the id'() {
-      const bad = registryProblems(withRule((l) => { l.push({ ...l[0] }); }));
-      assert.deepEqual(bad, [`rules registry: ${rules()[0].id} is declared twice (duplicate id)`]);
+      assert.deepEqual(sampled(null, (l) => { l.push({ ...l[0] }); }), ['rules registry: a-gate is declared twice (duplicate id)']);
     },
 
     'registry: a check that no seeded-failure test exercises fails, whether the test is unnamed, missing or the artifact rule has no mutation'() {
-      const swap = (id, change) => registryProblems(withRule((l) => { change(checkOf(l, id)); }));
-      assert.deepEqual(swap('no-em-dashes', (c) => { delete c.test; }), ['rules registry: no-em-dashes check has no seeded-failure test; name one in check.test']);
-      assert.deepEqual(swap('no-em-dashes', (c) => { c.test = 'a test nobody wrote'; }), ['rules registry: no-em-dashes check.test names a test that does not exist: a test nobody wrote']);
+      assert.deepEqual(sampled('a-source-check', (r) => { delete r.check.test; }), ['rules registry: a-source-check check has no seeded-failure test; name one in check.test']);
+      assert.deepEqual(sampled('a-source-check', (r) => { r.check.test = 'a test nobody wrote'; }), ['rules registry: a-source-check check.test names a test that does not exist: a test nobody wrote']);
       // An artifact rule counts as exercised only when artifact/check/test.mjs names it: seed an artifact list holding a rule that file never mentions.
-      const list = withRule((l) => { checkOf(l, 'accent-branded-pages').ref = 'never-mutated'; });
-      assert.deepEqual(registryProblems(list, { artifact: [...artifactRules(), 'never-mutated'] }), ['rules registry: accent-branded-pages artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
+      const bad = sampled('a-page-rule', (r) => { r.check.ref = 'never-mutated'; }, { artifact: [PAGE, 'never-mutated'] });
+      assert.deepEqual(bad, ['rules registry: a-page-rule artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
     },
 
     '[css-var-audit] audit: a variable the CSS reads that nothing writes or documents fails the audit'() {
@@ -778,29 +853,22 @@ export function ruleTests({ tmp, run }) {
     },
 
     'registry: a ref re-pointed at an unrelated function, an unused function, or an unrelated test each fails'() {
-      const swap = (id, change) => registryProblems(withRule((l) => { change(checkOf(l, id)); }));
-      // The reviewer's probe: re-point head-py-matches at an unrelated function. The function is wired in, so only the test title can catch it.
-      assert.deepEqual(swap('head-py-matches', (c) => { c.ref = 'tokens/lib/gates.mjs#headOutput'; }), [`rules registry: head-py-matches check.test must name the checked function headOutput in its title: ${checkOf(rules(), 'head-py-matches').test}`]);
-      const unrelated = swap('hit-target-token', (c) => { c.test = checkOf(rules(), 'head-py-matches').test; });
-      assert.deepEqual(unrelated, [`rules registry: hit-target-token check.test must carry the rule id in its title as [hit-target-token]: ${checkOf(rules(), 'head-py-matches').test}`]);
-      // An exported function nothing uses.
-      assert.match(swap('hit-target-token', (c) => { c.ref = 'tokens/lib/system.mjs#REDUCED_FORMS'; }).join('\n'), /check ref does not resolve: tokens\/lib\/system\.mjs exports no function REDUCED_FORMS/);
-      // A gate that exists but is not wired in: a repo root whose build and check never mention it.
-      const bare = path.join(tmp, 'unwired-root');
-      fs.mkdirSync(path.join(bare, 'tokens/lib'), { recursive: true });
-      fs.writeFileSync(path.join(bare, 'tokens/build.mjs'), '// systemGate(tokens) runs here\nconst note = "systemGate(x)";\n');
-      fs.writeFileSync(path.join(bare, 'tokens/check.mjs'), '// no gates\n');
-      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(bare, 'tokens/lib/system.mjs'));
-      const unwired = registryProblems(withRule((l) => { l.length = 0; l.push(rules().find((r) => r.id === 'hit-target-token')); }), { root: bare, names: new Set(rules().map((r) => r.check?.test)), artifact: [] });
-      assert.deepEqual(unwired, ['rules registry: hit-target-token check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import']);
+      // The reviewer's probe: re-point a gate at an unrelated function. The function is wired in, so only the test title can catch it.
+      const [own, other] = ['a-gate', 'a-method'].map((id) => SAMPLE.find((r) => r.id === id).check.test);
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.ref = 'tokens/lib/gates.mjs#headOutput'; }), [`rules registry: a-gate check.test must name the checked function headOutput in its title: ${own}`]);
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.test = other; }), [`rules registry: a-gate check.test must carry the rule id in its title as [a-gate]: ${other}`]);
+      // An export that is no function.
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.ref = 'tokens/lib/system.mjs#REDUCED_FORMS'; }), ['rules registry: a-gate check ref does not resolve: tokens/lib/system.mjs exports no function REDUCED_FORMS']);
+      // A gate that exists but is not wired in: a repo root whose build and check only mention it.
+      const bare = gateRoot('unwired-root', '// systemGate(tokens) runs here\nconst note = "systemGate(x)";\n', '// no gates\n');
+      assert.deepEqual(inRoot(bare), [NOT_WIRED]);
     },
 
     'registry: a reason with an unknown kind, an opt-in scope that does not say opt-in, and a scope on a rule with no check each fail'() {
-      const one = (id, change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === id)); }));
-      assert.deepEqual(one('no-gradients', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: no-gradients reason.kind "impossible" is not one of needs-render, judgment, held-decision, not-built']);
-      assert.deepEqual(one('no-gradients', (r) => { r.reason = 'a bare string'; }), ['rules registry: no-gradients has no check and no reason; give it a check, or say why none is possible']);
-      assert.deepEqual(one('hit-target-source', (r) => { r.statement = 'A control is at least 44px.'; }), ['rules registry: hit-target-source has scope opt-in, so its statement must say "opt-in"']);
-      assert.deepEqual(one('no-gradients', (r) => { r.scope = 'opt-in'; r.statement = 'Opt-in nothing.'; }), ['rules registry: no-gradients has no check, so it has no scope']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: a-judgment reason.kind "impossible" is not one of needs-render, judgment, held-decision, not-built']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.reason = 'a bare string'; }), ['rules registry: a-judgment has no check and no reason; give it a check, or say why none is possible']);
+      assert.deepEqual(sampled('an-opt-in', (r) => { r.statement = 'A control is at least 44px.'; }), ['rules registry: an-opt-in has scope opt-in, so its statement must say "opt-in"']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.scope = 'opt-in'; }), ['rules registry: a-judgment has no check, so it has no scope']);
     },
 
     '[no-literal-spacing] orrery-allow: a marker with a reason excuses its declaration only; no reason, an unknown id, a stale marker and a marker with no declaration are each a finding; markers stack'() {
@@ -892,16 +960,11 @@ export function ruleTests({ tmp, run }) {
     },
 
     'registry: a gate named only in a comment or a string, never called, fails'() {
-      const bare = path.join(tmp, 'mention-root');
-      fs.mkdirSync(path.join(bare, 'tokens/lib'), { recursive: true });
-      fs.writeFileSync(path.join(bare, 'tokens/build.mjs'), "import { systemGate } from './lib/system.mjs';\n// systemGate(tokens) is called here, honest\n/* systemGate( */\nconst s = 'systemGate(x)';\n");
-      fs.writeFileSync(path.join(bare, 'tokens/check.mjs'), '// nothing\n');
-      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(bare, 'tokens/lib/system.mjs'));
-      const ctx = { root: bare, names: new Set(rules().map((r) => r.check?.test)), artifact: [] };
-      const only = (l) => { l.length = 0; l.push(rules().find((r) => r.id === 'hit-target-token')); };
-      assert.deepEqual(registryProblems(withRule(only), ctx), ['rules registry: hit-target-token check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import']);
+      const mention = "import { systemGate } from './lib/system.mjs';\n// systemGate(tokens) is called here, honest\n/* systemGate( */\nconst s = 'systemGate(x)';\n";
+      const bare = gateRoot('mention-root', mention, '// nothing\n');
+      assert.deepEqual(inRoot(bare), [NOT_WIRED]);
       fs.appendFileSync(path.join(bare, 'tokens/build.mjs'), 'systemGate(tokens, doc, where);\n');
-      assert.deepEqual(registryProblems(withRule(only), ctx), []);
+      assert.deepEqual(inRoot(bare), []);
     },
 
     '[inline-style-literal] a tag start inside a string, a template literal, a string in an attribute or a regex literal is not a tag, while a real tag, a tag in a template interpolation and a string value in a real attribute are read'() {
@@ -988,14 +1051,22 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(t('export const A = () => <p>&mdash;&#8212;&#x2014;</p>;\nconst e = "\\u2014 \\u{2014}";'), ['1 em-dash em dash (&mdash;)', '1 em-dash em dash (&#8212;)', '1 em-dash em dash (&#x2014;)', '2 em-dash em dash (\\u2014)', '2 em-dash em dash (\\u{2014})']);
     },
 
-    '[design-md-names] designMdGate: the real DESIGN.md passes, so the gate is not vacuous on the tree it guards'() {
-      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
-      assert.deepEqual(designMdGate(text), []);
-      assert.ok(/`--orrery-iris-[a-z-]+`/.test(text) && /`[A-Z]+(_[A-Z]+)+`/.test(text) && /`target\.hit-target-min`/.test(text), 'DESIGN.md must name a variable, an export and a token path for this gate to read');
+    '[design-md-names] designMdGate: the real DESIGN.md passes'() {
+      assert.deepEqual(designMdGate(fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8')), []);
     },
 
     '[design-md-names] designMdGate: a variable, token path or export DESIGN.md names that the code does not define fails, naming the line and the name'() {
-      const bad = designMdGate('ok `--orrery-iris-text` and `color.accent` and `DEFAULT_OPEN_SPRING`\nbad `--orrery-iris-no-such` here\nbad `color.no-such-role` here\nbad `NO_SUCH_CONSTANT` here\nprefix `--orrery-iris-*` and `motion.ts` and `<Iris.Shadow>` are not names\n', { file: 'D.md' });
+// The names that pass are the first of each kind the code has today.
+      const facts = designMdFacts(), first = (set, re) => [...set].find((name) => re.test(name));
+      const ok = [first(facts.vars, /[a-z]$/), first(facts.paths, /\./), first(facts.exports, /^[A-Z]+_[A-Z_]+$/)];
+      const text = [
+        `ok ${ok.map((name) => `\`${name}\``).join(' and ')}`,
+        'bad `--orrery-iris-no-such` here',
+        'bad `color.no-such-role` here',
+        'bad `NO_SUCH_CONSTANT` here',
+        'prefix `--orrery-iris-*` and `motion.ts` and `<Iris.Shadow>` are not names',
+      ].join('\n');
+      const bad = designMdGate(text, { facts, file: 'D.md' });
       assert.deepEqual(bad, [
         'D.md:2: `--orrery-iris-no-such` is not defined in tokens/generated/css, src/styles.module.css or src/*.ts(x); rename it in DESIGN.md or add the token.',
         'D.md:3: token path `color.no-such-role` is not in the token source under tokens/base or tokens/brands; rename it in DESIGN.md or add the token.',

@@ -470,7 +470,7 @@
   {
     "id": "design-md-rules",
     "layer": "floor",
-    "statement": "Every rule id DESIGN.md writes after \"Rule:\" or \"Rules:\" is in tokens/rules/rules.json; every bullet in its Floors and House style parts names at least one, whose layer there is that part; and every rule in the registry is named that way or says why not in its unnamed field. It does not compare what the sentence and the statement say.",
+    "statement": "Every rule id DESIGN.md writes after \"Rule:\" or \"Rules:\" is in tokens/rules/rules.json; every bullet in its Floors and House style parts names at least one, whose layer there is that part, and neither part's heading may be missing; and every rule in the registry is named that way or says why not in its unnamed field. It does not compare what the sentence and the statement say.",
     "applies": [
       "source"
     ],

@@ -52,7 +52,8 @@ function seededBridge(name, change) {
 }
 
 // The files the registry's checks point at, which its self-check looks for.
-const readRefs = () => JSON.parse(fs.readFileSync(path.join(TOKENS, 'rules/rules.json'), 'utf8')).map((r) => r.check).filter((c) => c?.kind === 'test').map((c) => c.ref);
+const readRules = () => JSON.parse(fs.readFileSync(path.join(TOKENS, 'rules/rules.json'), 'utf8'));
+const readRefs = () => readRules().map((r) => r.check).filter((c) => c?.kind === 'test').map((c) => c.ref);
 
 const tests = {
   'real tree: tokens:check passes'() {
@@ -108,15 +109,21 @@ const tests = {
     };
     const json = (change) => (t) => { const d = JSON.parse(t); change(d); return JSON.stringify(d, null, 2); };
     // The build stops on a gate of its own, then crashes outright: both have to reach the exit code.
-    seed('tokens/brands/orrery/modes/dark.tokens.json', json((d) => { delete d.color.text; }), /^check failed: Command failed: .*build\.mjs/m);
-    seed('tokens/build.mjs', (t) => t.replace('\n', '\nthrow new Error("seeded");\n'), /^check failed: /m);
+    const mode = fs.readdirSync(path.join(TOKENS, 'brands/orrery/modes'))[0], color = (d) => Object.keys(d.color).find((k) => !k.startsWith('$'));
+    seed(`tokens/brands/orrery/modes/${mode}`, json((d) => { delete d.color[color(d)]; }), /^check failed: Command failed: .*build\.mjs/m);
+    seed('tokens/build.mjs', (t) => t.replace(/^(?:#!.*\n)?/, (first) => `${first}throw new Error("seeded");\n`), /^check failed: /m);
     seed('tokens/generated/checks.md', (t) => `${t}\nedited by hand\n`, /^differs from source: tokens\/generated\/checks\.md$/m);
     seed('artifact/snapshot/tokens.json', () => 'not json', /^check failed: /m);
     seed('artifact/head.py', (t) => `raise SystemExit("seeded")\n${t}`, /^check failed: /m);
-    seed('tokens/rules/rules.json', json((d) => { d[0].layer = 'neither'; }), /^rules registry: contrast-aa-tokens has layer "neither"/m);
-    seed('tokens/rules/rules.json', json((d) => { d.splice(d.findIndex((r) => r.id === 'no-em-dashes'), 1); }), /^rules registry: a seeded test is titled \[no-em-dashes\]/m);
-    seed('DESIGN.md', (t) => `${t}\nA `.concat('`--no-such-variable`.\n'), /^DESIGN\.md:\d+: `--no-such-variable` is not defined/m);
-    seed('DESIGN.md', (t) => t.replace(' Rule: `prose-measure`.', ''), /^rules registry: prose-measure is not named in DESIGN\.md/m);
+    // Each fault is in a rule or a line of its own, or in whichever rule is there today, so no wording of either file is relied on.
+    const own = { id: 'seeded-rule', layer: 'floor', statement: 'Seeded.', applies: ['source'], check: null, reason: { kind: 'judgment', text: 'Seeded.' } };
+    const tested = readRules().find((r) => r.check?.test?.startsWith(`[${r.id}] `)).id;
+    const without = (d) => d.splice(d.findIndex((r) => r.id === tested), 1);
+    seed('tokens/rules/rules.json', json((d) => { d.push({ ...own, layer: 'neither', unnamed: 'Seeded.' }); }), /^rules registry: seeded-rule has layer "neither"/m);
+    seed('tokens/rules/rules.json', json(without), new RegExp(`^rules registry: a seeded test is titled \\[${tested}\\]`, 'm'));
+    seed('tokens/rules/rules.json', json((d) => { d.push(own); }), /^rules registry: seeded-rule is not named in DESIGN\.md/m);
+    seed('DESIGN.md', (t) => `${t}\n\nA \`--no-such-variable\`.\n`, /^DESIGN\.md:\d+: `--no-such-variable` is not defined/m);
+    seed('DESIGN.md', (t) => `${t}\n\nA line. Rule: \`no-such-rule\`.\n`, /^DESIGN\.md:\d+: rule `no-such-rule` is not in tokens\/rules\/rules\.json/m);
     fs.renameSync(path.join(root, 'DESIGN.md'), path.join(root, 'moved.md'));
     const gone = check();
     assert.equal(gone.status, 1, gone.stdout);
@@ -242,9 +249,15 @@ const tests = {
   },
 
   'elevation: a level with a drawing nobody builds fails the build, naming the level'() {
-    const r = run('build.mjs', '--source', seededSource('elev-unknown', 'brands/orrery/elevation.tokens.json', '"draw": "fill"', '"draw": "glow"'), '--out', path.join(tmp, 'glow-out'));
+    const src = path.join(tmp, 'elev-unknown');
+    for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+    const file = path.join(src, 'brands/orrery/elevation.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const [level, drawn] = Object.entries(doc.elevation).find(([, v]) => v.$extensions?.['com.orrery']?.draw);
+    drawn.$extensions['com.orrery'].draw = 'glow';
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const r = run('build.mjs', '--source', src, '--out', path.join(tmp, 'glow-out'));
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^elevation not drawn: elevation\.level-0 \(brand orrery, mode light\) has draw "glow"; use fill, hairline or shadow$/m);
+    assert.match(r.stderr, new RegExp(`^elevation not drawn: elevation\\.${level} \\(brand orrery, mode \\w+\\) has draw "glow"; use fill, hairline or shadow$`, 'm'));
   },
 
   'elevation: a level that chooses shadow fails the build, naming the level, and writes nothing'() {
