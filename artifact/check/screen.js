@@ -50,6 +50,8 @@
         /inset\(\s*(50|100)%/.test(s.clipPath || "") ||
         /rect\(\s*(0|1)(px)?[, ]+(0|1)(px)?[, ]+(0|1)(px)?[, ]+(0|1)(px)?\s*\)/.test(s.clip || "");
       const ok =
+        // A closed <details> is not displayed either, which only checkVisibility knows.
+        (!el.checkVisibility || el.checkVisibility()) &&
         s.display !== "none" && s.visibility !== "hidden" && s.visibility !== "collapse" && Number(s.opacity || 1) >= 0.1 && !clipped &&
         (el === doc.body || el === root || seen(el.parentElement));
       seenMemo.set(el, ok);
@@ -87,8 +89,11 @@
       }
       if (scroller.scrollWidth > iw + 1 && !/hidden|clip/.test(cs(root).overflowX + cs(doc.body).overflowX))
         add("sideways-scroll", wide[0] || root, `the page scrolls sideways: ${scroller.scrollWidth}px of content in a ${iw}px window`);
-      else if (wide.length)
-        add("sideways-scroll", wide[0], `${wide.length} element(s) cut off at the window's right edge, first ${quote(readable(wide[0]) || wide[0].localName)}`);
+      else {
+        // Cut off, not scrolled to. A picture may run past the edge on purpose; words and controls may not.
+        const cut = wide.filter((el) => !el.matches("img, video, canvas"));
+        if (cut.length) add("sideways-scroll", cut[0], `${cut.length} element(s) cut off at the window's right edge, first ${quote(readable(cut[0]) || cut[0].localName)}`);
+      }
 
       for (const el of all) {
         const text = squash(el.textContent);

@@ -71,7 +71,7 @@ async function runCombo(browser, url, theme, width, baseline) {
   try {
     await load(url);
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-    if (await page.evaluate(() => !document.body || !(document.body.textContent.trim() || document.body.querySelector('img, svg, canvas, video, iframe, input, button')))) throw new Error(`nothing is drawn on ${url}`);
+    if (await page.evaluate(() => !document.body || !((document.body.innerText ?? document.body.textContent).trim() || document.body.querySelector('img, svg, canvas, video, iframe, input, button')))) throw new Error(`nothing is drawn on ${url}`);
     await page.evaluate(coreSrc);
     const rules = await page.evaluate((b) => globalThis.orreryCheck(document, b), baseline);
     for (const rule of SCREEN_RULES) rules.push({ rule, pass: true, count: 0, items: [] });

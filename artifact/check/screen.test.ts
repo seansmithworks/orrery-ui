@@ -66,6 +66,7 @@ describe("sideways-scroll", () => {
       `<div style="overflow: hidden" data-box="0 0 200 20"><p ${wide}>A long line</p></div>`,
       `<nav data-box="${W + 10} 0 280 600"><a href="/x" data-box="${W + 20} 0 200 20">People</a></nav>`,
       `<p data-box="0 0 ${W} 20">A line</p>`,
+      `<main data-box="0 0 ${W} 900" style="overflow-x: hidden"><img alt="" ${wide}></main>`,
     ])
       expect(phone(html), html).toEqual([]);
   });
