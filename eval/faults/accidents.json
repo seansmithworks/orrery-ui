@@ -20,7 +20,8 @@
     "kit browser tests": "The ring tests have 2px typed in, so a heavier ring fails them the same way (see the control primitive-control-ring-three)."
   },
   "primitive-info-role-blue": {
-    "page checker tests": "Its list of color roles is written out by hand, so any added role fails until the list is edited, a good one too."
+    "page checker tests": "Its list of color roles is written out by hand, so any added role fails until the list is edited, a good one too.",
+    "Swift tests": "Its test keeps a map of the roles by hand, so any added role fails until the map is edited, a good one too; in this run the test program crashed before it said so."
   },
   "product-sections-slide-in": {
     "page checker": "It measured contrast in the middle of the fade. It says nothing about the invented timing or the missing reduced form, and a fade that follows the rules fails the same way."
