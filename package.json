@@ -103,6 +103,7 @@
     "capture:canvas": "vite-node scripts/capture-canvas.ts",
     "tokens:build": "node tokens/build.mjs",
     "tokens:check": "node tokens/check.mjs",
+    "grid:check": "node scripts/check-grid.mjs",
     "rules:check": "node tokens/rules/check-source.mjs",
     "brand:new": "node tokens/new-brand.mjs",
     "brand:seed": "node tokens/seed.mjs",

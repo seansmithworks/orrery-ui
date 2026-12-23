@@ -9,6 +9,7 @@ import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTe
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
+import { gridGate, gridTokens } from './lib/grid.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const PAIRS = readJson(path.join(TOKENS, 'checks/contrast.pairs.json'));
@@ -44,7 +45,8 @@ export function checkTests({ tmp, run }) {
   // A second product brand: brand orrery's files under another name, carrying the worked signature example (a generated brand needs one).
   const addBrand = (edit, src, name, change = () => {}) => {
     fs.cpSync(path.join(src, 'brands/orrery'), path.join(src, 'brands', name), { recursive: true });
-    fs.copyFileSync(path.join(TOKENS, 'checks/signature.example.json'), path.join(src, 'brands', name, 'signature.json'));
+    // Brand orrery's grid is an inset column, so the example says so too (gridGate).
+    fs.writeFileSync(path.join(src, 'brands', name, 'signature.json'), JSON.stringify({ ...SIGNATURE_EXAMPLE, composition: { ...SIGNATURE_EXAMPLE.composition, grid: 'inset-column' } }, null, 2));
     edit(`brands/${name}/brand.tokens.json`, (d) => { brandExt(d).name = name; change(brandExt(d)); });
   };
 
@@ -450,6 +452,8 @@ export function checkTests({ tmp, run }) {
       assert.deepEqual(sig.composition, composition(draw(3, 'a shipping tracker')), 'the composition axes are the seed card\'s proposal');
       assert.deepEqual(validate(SIGNATURE_SCHEMA, sig), [], 'the scaffold has the schema\'s shape; only its placeholders fail');
       assert.equal(brandExt(readJson(path.join(dir, 'brand.tokens.json'))).generated, true);
+      const { $description: _why, ...kit } = readJson(path.join(dir, 'brand.tokens.json')).kit;
+      assert.deepEqual(kit, gridTokens(sig.composition), 'the scaffold sets up the base grid in the composition it proposes');
       assert.equal(fs.readFileSync(path.join(dir, 'seed.md'), 'utf8'), card(3, 'a shipping tracker') + '\n');
       assert.equal(run('new-brand.mjs', 'acme', '--seed', '3', '--product', 'x', '--into', src).status, 1, 'an existing brand is not overwritten');
       assert.equal(run('new-brand.mjs', 'Bad Name', '--seed', '3', '--product', 'x', '--into', src).status, 1);
@@ -493,6 +497,55 @@ export function checkTests({ tmp, run }) {
       assert.equal(r.status, 1, r.stderr);
       assert.match(r.stderr, /^brand:round: brand ledger is not marked generated; add "generated": true under \$extensions\.com\.orrery in tokens\/brands\/ledger\/brand\.tokens\.json /m);
       assert.doesNotMatch(r.stderr, /brand console/);
+    },
+
+    '[grid-tokens] gridGate: other columns, a pane ratio the columns do not divide into or the page has no room for, a lead outside 0 to 1, no gutter, or a grid character the tokens do not draw fails the build, naming the brand and the token'() {
+      const build = (edit, character) => {
+        const src = path.join(tmp, `grid-${++n}`), out = path.join(tmp, `grid-out-${n}`);
+        for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+        const file = path.join(src, 'brands/riot/brand.tokens.json'), brand = readJson(file);
+        edit(brand.kit, brand);
+        fs.writeFileSync(file, JSON.stringify(brand, null, 2));
+        if (character) {
+          const example = readJson(path.join(TOKENS, 'checks/signature.example.json'));
+          example.composition.grid = character;
+          fs.writeFileSync(path.join(src, 'brands/riot/signature.json'), JSON.stringify(example, null, 2));
+        }
+        const r = run('build.mjs', '--source', src, '--out', out);
+        return { ...r, wrote: fs.existsSync(out) };
+      };
+      for (const [edit, line] of [
+        [(k) => { k['layout-split'].$value = 1.7; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 1\.7, which does not divide 12 columns; use 1, 2, 3$/m],
+        [(k) => { k['layout-split'].$value = 5; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 5, so the panes need 920px to stand side by side and kit\.layout-max-width is 880px; use 1, 2, 3$/m],
+        [(k) => { k['layout-max-width'].$value = { value: 400, unit: 'px' }; }, /; no ratio fits; widen kit\.layout-max-width to 458px or more$/m],
+        [(k) => { k['layout-gutter'].$value = { value: 3, unit: 'rem' }; }, /^off the grid: kit\.layout-gutter \(brand riot, mode light\) is in rem; /m],
+        [(k, d) => { d.grid = { 'grid-columns': { $value: 10 } }; }, /^off the grid: grid\.grid-columns \(brand riot, mode light\) is 10; /m],
+        [(k) => { k['layout-split'].$value = 4; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 4, /m],
+        [(k) => { k['layout-lead'].$value = 1.2; }, /^off the grid: kit\.layout-lead \(brand riot, mode light\) is 1\.2; /m],
+        [(k) => { k['layout-gap'].$value = { value: 0, unit: 'px' }; }, /^off the grid: kit\.layout-gap \(brand riot, mode light\) is 0; /m],
+      ]) {
+        const r = build(edit);
+        assert.equal(r.status, 1, r.stderr);
+        assert.match(r.stderr, line);
+        assert.equal(r.wrote, false);
+      }
+      // riot is asymmetric (lead 0, 2 to 1): that character builds, and every other one is named.
+      const own = build(() => {}, 'asymmetric');
+      assert.equal(own.status, 0, own.stderr);
+      for (const other of ['full-bleed', 'inset-column', 'even-grid']) {
+        const r = build(() => {}, other);
+        assert.equal(r.status, 1, other);
+        assert.match(r.stderr, new RegExp(`^off the grid: brand riot, mode light: signature\\.json says ${other}, which means `, 'm'));
+      }
+      // Every character and density brand:new can write passes the gate it is held to.
+      const px = (v) => ({ '{spacing.layout-wide}': 1600, '{spacing.layout-report}': 1240, '{spacing.space-12}': 12, '{grid.grid-gutter-tight}': 16, '{grid.grid-gutter-standard}': 24 })[v] ?? v.value ?? v;
+      for (const grid of SIGNATURE_SCHEMA.properties.composition.properties.grid.enum) {
+        for (const density of SIGNATURE_SCHEMA.properties.composition.properties.density.enum) {
+          const kit = gridTokens({ grid, density });
+          const tokens = { 'grid.grid-columns': { value: 12 }, 'grid.grid-max-width': { value: { value: 1440 } }, 'spacing.layout-label': { value: { value: 140 } }, 'spacing.layout-rail': { value: { value: 300 } }, ...Object.fromEntries(Object.entries(kit).map(([k, t]) => [`kit.${k}`, { value: px(t.$value) }])) };
+          assert.deepEqual(gridGate(tokens, 'x', grid), [], `${grid} ${density}`);
+        }
+      }
     },
 
     '[signature-moves] signatureGate: signature: a banned move (edge band, left stripe, eyebrow, mono caps, mono outside code, a mood) fails the build, naming the brand, the move, the field and the pattern; the worked example passes'() {
