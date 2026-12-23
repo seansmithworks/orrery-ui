@@ -96,8 +96,8 @@ export function ruleTests({ tmp, run }) {
         'eyebrow-label': ['p.html', '<p class="eyebrow">New</p><h1>Ledger</h1>'],
       };
       const floors = rules().filter((r) => r.layer === 'floor' && r.check?.kind === 'source-check').map((r) => r.check.ref);
+      assert.deepEqual([...new Set(floors)].sort(), Object.keys(BAD).sort(), 'a floor source check has no line here, or a line here is no longer a floor');
       for (const [rule, [file, text]] of Object.entries(BAD)) {
-        assert.ok(floors.includes(rule), `${rule} is no longer a floor rule in the registry`);
         assert.ok(checkText(path.join(tmp, file), text, [rule], [], { brand: 'ledger' }).length > 0, `${rule} says nothing about another brand's ${file}`);
       }
     },
@@ -370,6 +370,8 @@ export function ruleTests({ tmp, run }) {
         '7 font-family-token font: 14px/1.5 Inter',
       ]);
       assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--font-display\) or var\(--kit-font-display\)$/);
+      // The shorthand sets a family and a size at once, so it fails whatever it is made of, tokens included.
+      for (const v of ['var(--type-body)', '400 var(--type-size-14)/var(--type-line-height-14) var(--font-sans)', 'var(--type-size-14) var(--font-mono)', 'italic 14px var(--font-sans)', '500 1rem/1 Inter', 'menu']) assert.equal(hits('k.css', `.a { font: ${v}; }`, 'font-family-token').length, 1, v);
       const ok = ['.a { font-family: var(--font-sans); }', '.b { font-family: var(--font-mono); }', '.c { font-family: inherit; font: inherit; }', '.d { font-family: var(--kit-font-display); }', '.e { font-family: var(--font-display); }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'font-family-token'), []);
     },
@@ -487,32 +489,40 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'two' ? { ...r, unnamed: 'Stale.' } : r))), ['rules registry: two says why D.md does not name it, but D.md does; drop its "unnamed".']);
     },
 
-    '[design-md-rules] designRulesGate: the real files agree, and dropping or re-filing any one named rule fails'() {
-      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
-      assert.deepEqual(designRulesGate(text, rules()), []);
-      const named = rules().filter((r) => r.unnamed === undefined);
-      assert.ok(named.length > 25, 'most rules are named in DESIGN.md');
-      for (const { id } of named) {
-        assert.ok(designRulesGate(text, rules().filter((r) => r.id !== id)).some((l) => l.includes(`rule \`${id}\` is not in tokens/rules/rules.json`)), id);
-        assert.ok(designRulesGate(text, withRule((l) => { const r = l.find((x) => x.id === id); r.layer = r.layer === 'floor' ? 'house' : 'floor'; })).some((l) => l.includes(`rule \`${id}\` is listed as`)), id);
+    '[design-md-rules] designRulesGate: a bullet counts whole: wrapped lines and deeper headings stay in their part, a comment and a code block name nothing'() {
+      const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }];
+      const gate = (...l) => designRulesGate(['### Floors (every brand)', ...l].join('\n'), list, { file: 'D.md' });
+      assert.deepEqual(gate('- One, a long line', '  that wraps. Rule: `one`.', '- Two wraps in the list. Rules: `one`,', '  `two`.'), []);
+      const none = (n) => `D.md:${n}: this floor line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`;
+      assert.deepEqual(gate('- Both. Rules: `one`, `two`.', '- A long line', '  that wraps and names nothing.', '- Another. Rule: `one`.'), [none(3)]);
+      for (const h of ['#### Space', '##### Space', '###### Space']) {
+        assert.deepEqual(gate('- Both. Rules: `one`, `two`.', h, '- A line under it.'), [none(4)], h);
+        assert.deepEqual(gate(h, '- Both. Rules: `one`, `two`.', '### Notes', '- A line outside.'), [], h);
+        assert.deepEqual(gate(h, '- Both. Rules: `one`, `two`.', '## 1. Theme', '- A line outside.', h, '- Another.'), [], h);
       }
+      for (const mark of ['*', '+', '  -']) assert.deepEqual(gate('- Both. Rules: `one`, `two`.', `${mark} A line.`), [none(3)], mark);
+      const two = ['rules registry: two is not named in D.md; name it on the line it enforces, or say why not in its "unnamed".'];
+      assert.deepEqual(gate('- One. Rule: `one`.', '', '<!-- Rule: `two`. -->'), two);
+      assert.deepEqual(gate('- One. Rule: `one`.', '', '```', '- Two. Rule: `two`.', '```'), two);
+      assert.deepEqual(gate('- One. Rule: `one`.', '', 'The `two` rule, mentioned.'), two);
+      assert.deepEqual(gate('- One wraps', '  here. Rules: `one`, `two`,', '  `gone`.'), ['D.md:4: rule `gone` is not in tokens/rules/rules.json; add it there, or fix the name.']);
     },
 
-    'ci: every check the registry stands on runs as a step of checks.yml that can fail the job'() {
-      const yml = fs.readFileSync(path.join(REPO, '.github/workflows/checks.yml'), 'utf8');
-      const scripts = readJson(path.join(REPO, 'package.json')).scripts;
-      const steps = [...yml.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]);
-      const ran = (what, ok) => assert.ok(steps.some(ok), `checks.yml no longer runs ${what}`);
-      // An npm step stands for its script, so the script is read too.
-      const command = (step) => step.replace(/npm (?:run )?([\w:-]+)/, (all, name) => scripts[name] ?? all);
-      for (const cmd of ['tsc -p tsconfig.types.json', 'vitest run', 'node kit/catalog/check.mjs', 'node kit/catalog/test.mjs', 'node tokens/check.mjs', 'node tokens/test.mjs', 'node scripts/audit-css-vars.mjs', 'node artifact/check/test.mjs']) ran(cmd, (s) => command(s) === cmd);
-      ran('every source rule on kit', (s) => /node tokens\/rules\/check-source\.mjs (?!.*--only).*\bkit\b/.test(command(s)));
-      for (const { id, check } of rules()) if (check?.ref?.endsWith('.spec.ts')) ran(`${check.ref}, the check of ${id}`, (s) => command(s).includes('playwright test') && command(s).includes(path.basename(check.ref, '.spec.ts')));
-      // Nothing may turn a failing step green.
-      assert.doesNotMatch(yml, /continue-on-error:\s*true/);
-      for (const s of steps.map(command).filter((x) => /check|test|audit|tsc/.test(x))) assert.doesNotMatch(s, /\|\|\s*(?:true|:|exit 0)|;\s*(?:true|exit 0)|passWithNoTests/, s);
-      const vitest = fs.readFileSync(path.join(REPO, 'vitest.config.ts'), 'utf8');
-      for (const glob of ['src/**/*.test.ts', 'gen/**/*.test.ts', 'artifact/check/*.test.ts', 'eval/*.test.ts']) assert.ok(vitest.includes(`"${glob}"`), `vitest.config.ts no longer includes ${glob}`);
+    '[design-md-rules] designRulesGate: the real files agree, dropping any named rule fails, and so does re-filing one that Foundations names'() {
+      const holds = (text, list) => {
+        assert.deepEqual(designRulesGate(text, list), []);
+        const foundations = /^## Foundations$([\s\S]*?)^## /m.exec(text)[1];
+        // The list is read back from the text, one id at a time, so a rule named in another section is dropped here and not re-filed.
+        const inside = list.filter((r) => foundations.split('\n').some((l) => /\bRules?: /.test(l) && l.slice(l.search(/\bRules?: /)).includes(`\`${r.id}\``)));
+        assert.ok(inside.length > 25, `only ${inside.length} rules are named in Foundations`);
+        for (const { id } of list.filter((r) => r.unnamed === undefined)) assert.ok(designRulesGate(text, list.filter((r) => r.id !== id)).some((l) => l.includes(`rule \`${id}\` is not in tokens/rules/rules.json`)), id);
+        for (const { id } of inside) assert.ok(designRulesGate(text, list.map((r) => (r.id === id ? { ...r, layer: r.layer === 'floor' ? 'house' : 'floor' } : r))).some((l) => l.includes(`rule \`${id}\` is listed as`)), id);
+      };
+      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
+      holds(text, rules());
+      // A rule may also be named outside Foundations, where no part says which layer it is in.
+      const elsewhere = rules().find((r) => r.unnamed !== undefined);
+      holds(text.replace(/^## 4\. .*$/m, (h) => `${h}\n\n- Seeded. Rule: \`${elsewhere.id}\`.`), rules().map((r) => (r.id === elsewhere.id ? { ...r, unnamed: undefined } : r)));
     },
 
     'registry: a duplicate id fails, naming the id'() {

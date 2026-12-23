@@ -11,6 +11,7 @@ import { colorGate, snapshotGate, cssGate, headOutput, themeGate } from './lib/g
 import { irisBridgeGate } from './lib/bridge.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
+import { ciTests } from './test-ci.mjs';
 
 const SNAPSHOT = path.join(REPO, 'artifact/snapshot');
 const BRAND = path.join(REPO, 'artifact/brands/example.tokens.json');
@@ -337,6 +338,7 @@ const tests = {
 
   ...checkTests({ tmp, run }),
   ...ruleTests({ tmp, run }),
+  ...ciTests(),
 };
 
 let failed = 0;
