@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { Color } from 'three';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
 import { brandOf, checkPaths, checkText, CHECKS, HOUSE } from './check-source.mjs';
@@ -234,6 +235,165 @@ export function ruleTests({ tmp, run }) {
       for (const s of ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent']) assert.equal(n(`--orr-${s}: 8px`), 1, s);
       assert.equal(n('padding: 8px 16px 8px 24px'), 3);
       assert.equal(n('margin: calc(100% - 8px)'), 1);
+    },
+
+    'source rules: the CSS reader keeps its place through comments, strings, brackets and line breaks, so a finding is neither lost nor put on the wrong line'() {
+      const at = (css, rule = 'literal-color') => hits('k.css', css, rule).map((h) => Number(h.split(' ')[0]));
+      const bad = '.z { color: #fff; }';
+      for (const [css, lines] of [
+        [`/* one\ntwo\nthree */\n${bad}`, [4]],
+        [`.a { color: var(--text) /* one\ntwo */; }\n${bad}`, [3]],
+        [`.a {\n  background: linear-gradient(\n      #000,\n      var(--page));\n}\n${bad}`, [3, 6]],
+        [`.a::after { content: "}"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: "{;"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: '/*'; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: "\\"}"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: '\\'}'; color: #000; }\n${bad}`, [1, 2]],
+        [`.a { background: url(data:image/svg+xml;utf8,<svg>{}</svg>) #000; }\n${bad}`, [1, 2]],
+        [`@media (min-width: 1px) {\n  .a { color: #000 }\n  .b { color: #000 }\n}\n${bad}`, [2, 3, 5]],
+        [`.a { &:hover { color: #000; } color: #000; }`, [1, 1]],
+        [`.a { COLOR : #000 ; }`, [1]],
+      ]) assert.deepEqual(at(css), lines, css);
+      assert.equal(at(`.a::after { content: "never closed\n; color: #000; }\n${bad}`).length, 2);
+      assert.deepEqual(at('.a { color: red; } /* never closed .b { color: red; }'), [1]);
+    },
+
+    'source rules: a value is read after a var() fallback, a string or a url() ends, and nothing inside one is'() {
+      const n = (v, prop = 'background') => hits('k.css', `.a { ${prop}: ${v}; }`, 'literal-color').length;
+      for (const v of ['var(--a, #fff) #000', 'linear-gradient(var(--a, red), red)', 'url(a.png) #000', 'url("a.png") #000', 'url(#fff) red', '"#fff" red', "'a\\' #fff' red", 'calc(1px, red)', 'color-mix(in srgb, red, var(--a))']) assert.equal(n(v), 1, v);
+      for (const v of ['url(#fff)', 'url(red.png)', '"#fff"', "'red'", '"a\\" #fff"', 'var(--a, var(--b, rgb(0 0 0)))', 'var(--red)', 'var(--a, color-mix(in srgb, red, #000))', 'dark-red', 'red-ish']) assert.equal(n(v), 0, v);
+      // Two literals are two findings, and a name is a color only where a color can go.
+      assert.equal(n('1px solid red', 'border') + n('0 0 1px red, 0 0 2px #000', 'box-shadow'), 3);
+      for (const prop of ['animation-name', 'grid-area', 'font-family', 'transition']) assert.equal(n('red', prop), 0, prop);
+      const px = (v) => hits('k.css', `.a { margin: ${v}; }`, 'literal-spacing').map((h) => /literal (\S+) in/.exec(h)[1]);
+      for (const [v, found] of [['var(--a, 8px) 16px', ['16px']], ['"8px" 16px', ['16px']], ['-8px', ['-8px']], ['0 -8px', ['-8px']], ['calc(1em - 8px)', ['8px']], ['8px 8px', ['8px']], ['8em 8% 8', []], ['x8px', []]]) assert.deepEqual(px(v), found, v);
+    },
+
+    '[no-literal-color] literal-color knows every named color CSS has, and every system color'() {
+      // three keeps its own table of the CSS names, so this list is not the checker's.
+      const names = Object.keys(Color.NAMES);
+      assert.ok(names.length >= 147);
+      const system = ['AccentColor', 'AccentColorText', 'ActiveText', 'ButtonBorder', 'ButtonFace', 'ButtonText', 'Canvas', 'CanvasText', 'Field', 'FieldText', 'GrayText', 'Highlight', 'HighlightText', 'LinkText', 'Mark', 'MarkText', 'SelectedItem', 'SelectedItemText', 'VisitedText'];
+      const quiet = [...names, 'rebeccapurple', ...system].filter((c) => !hits('k.css', `.a { color: ${c}; }`, 'literal-color').length);
+      assert.deepEqual(quiet, []);
+      for (const c of ['transparent', 'currentColor', 'inherit', 'none', 'auto']) assert.deepEqual(hits('k.css', `.a { color: ${c}; }`, 'literal-color'), [], c);
+    },
+
+    '[no-literal-color] [no-literal-spacing] every side and corner a property can name is read'() {
+      const ends = ['', '-start', '-end'], physical = ['top', 'right', 'bottom', 'left'], logical = ['block', 'inline'].flatMap((a) => ends.map((e) => a + e));
+      const n = (d, rule) => hits('k.css', `.a { ${d}; }`, rule).length;
+      for (const s of [...physical, ...logical]) {
+        for (const tail of ['', '-color']) assert.equal(n(`border-${s}${tail}: red`, 'literal-color'), 1, s + tail);
+        for (const p of ['padding', 'margin', 'scroll-padding', 'scroll-margin']) assert.equal(n(`${p}-${s}: 8px`, 'literal-spacing'), 1, `${p}-${s}`);
+      }
+      for (const s of logical) assert.equal(n(`inset-${s}: 8px`, 'literal-spacing'), 1, `inset-${s}`);
+      const corners = [['top', 'bottom'].flatMap((a) => ['left', 'right'].map((b) => `${a}-${b}`)), ['start', 'end'].flatMap((a) => ['start', 'end'].map((b) => `${a}-${b}`))].flat();
+      for (const c of corners) assert.equal(n(`border-${c}-radius: 10px`, 'literal-spacing'), 1, c);
+      for (const p of ['column-rule', 'text-decoration', 'text-emphasis-color', 'mask', 'mask-border-source']) assert.equal(n(`${p}: red`, 'literal-color'), 1, p);
+      // A px that no scale holds, and a property that is no spacing, are not findings.
+      for (const d of ['padding: 7px', 'width: 8px', 'border-width: 8px', 'line-gap: 8px', 'border-radius: 9px']) assert.equal(n(d, 'literal-spacing'), 0, d);
+    },
+
+    '[inline-style-literal] every way to write the value is read: a template head and tail, a negative, a string key, a parenthesis, a cast object'() {
+      const t = (style) => hits('k.tsx', `export const A = () => <div style={${style}} />;`, 'inline-style-literal').length;
+      for (const s of ['{ border: `1px solid #fff ${x}` }', '{ border: `${w}px solid #fff` }', '{ border: `${w}px solid #fff ${x}` }', '{ margin: -8 }', '{ margin: "-8px" }', '{ margin: (-8) }', '{ "color": "#fff" }', "{ 'padding': 8 }", '({ color: "red" })', '({ color: "red" }) satisfies X', '{ color: a || "red" }', '{ color: a && "red" }', '{ padding: `8px` }']) assert.equal(t(s), 1, s);
+      for (const s of ['{ padding: 0 }', '{ padding: -0 }', '{ margin: +8 }', '{ margin: a + 8 }', '{ padding: 0x8 }', '{ padding: true }', '{ padding: "8" }', '{ [k]: 8 }', '{ color }', '"color: #fff"']) assert.equal(t(s), 0, s);
+      for (const jsx of ['<div style />', '<div style="color: #fff" />', '<div xlink:style={{ color: "#fff" }} />', '<div>{x}</div>']) assert.equal(hits('k.tsx', `export const A = () => ${jsx};`, 'inline-style-literal').length, 0, jsx);
+      assert.equal(hits('k.jsx', 'export const A = () => <div style={{ color: "#fff" }} />;', 'inline-style-literal').length, 1);
+    },
+
+    '[type-role-size] [type-line-height-pair] [font-family-token] a CSS-wide keyword passes each type rule, a variable of another kind does not'() {
+      for (const w of ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'INHERIT']) {
+        for (const [prop, rule] of [['font-family', 'font-family-token'], ['font', 'font-family-token'], ['font-size', 'type-role-size'], ['line-height', 'type-line-height-pair']]) assert.deepEqual(hits('k.css', `.a { ${prop}: ${w}; }`, rule), [], `${prop}: ${w}`);
+        assert.deepEqual(hits('k.css', `.a { font-size: ${w}; }`, 'type-line-height-pair'), [], w);
+      }
+      for (const v of ['14px', '0.875rem', '87.5%', 'small', 'smaller', 'clamp(1rem, 2vw, 2rem)', 'var(--space-16)', 'var(--type-line-height-14)', 'var(--type-size-14, 14px)']) assert.equal(hits('k.css', `.a { font-size: ${v}; }`, 'type-role-size').length, 1, v);
+      for (const v of ['1.5', '20px', '150%', 'normal', 'var(--type-size-14)', 'var(--type-line-height-14, 20px)']) assert.equal(hits('k.css', `.a { line-height: ${v}; font-size: var(--type-size-14); }`, 'type-line-height-pair').filter((h) => h.includes('is set by hand')).length, 1, v);
+      // The hero step is one use in a file, wherever it is, and one rule may use it at two widths.
+      const hero = (...sel) => hits('k.css', sel.map((s) => `${s} { font-size: var(--type-size-display); }`).join('\n'), 'type-role-size').length;
+      assert.deepEqual([hero('.a'), hero('.a', '.a'), hero('.a', '.b'), hero('.a', '.b', '.c')], [0, 0, 1, 2]);
+    },
+
+    '[no-em-dashes] em-dash reads every spelling in every file type, and a comment in none'() {
+      const dash = '\u2014', n = (file, text) => hits(file, text, 'em-dash').map((h) => Number(h.split(' ')[0]));
+      for (const s of [dash, '&mdash;', '&MDASH;', '&#8212;', '&#08212;', '&#x2014;', '&#X2014;', '&#x02014;']) assert.deepEqual(n('p.html', `<p>\n${s}</p>`), [2], s);
+      for (const s of [dash, '\\2014', '\\02014 ', '\\002014']) for (const q of ['"', "'"]) assert.deepEqual(n('k.css', `.a::after {\n content: ${q}a${s} b${q}; }`), [2], q + s);
+      assert.deepEqual(n('k.css', '.a::after { content: "\\20145"; }'), []);
+      for (const s of ['"a\\u2014"', "'a\\u{2014}'", '`a\\u2014`', '`\u2014${x}`', '`${x}\u2014${y}`', '`${x}\u2014`', '/\u2014/', '/a\\u2014b/']) assert.deepEqual(n('k.ts', `const a =\n${s};`), [2], s);
+      for (const s of ['<p>\u2014</p>', '<p>&mdash;</p>', '<p title="\u2014" />', '<p title="&#8212;" />', '<p>{"\u2014"}</p>']) for (const ext of ['tsx', 'jsx']) assert.deepEqual(n(`k.${ext}`, `const a = x &&\n${s};`), [2], ext + s);
+      // Comments, one and many lines long, and the line numbers after them.
+      assert.deepEqual(n('k.css', `/* ${dash}\n${dash} */\n.a::after { content: "/* ${dash} */"; }\n/* ${dash} */ .b {}\n.c::after { content: "x\\" /* ${dash}"; }`), [3, 5]);
+      assert.deepEqual(n('p.html', `<!-- ${dash}\n${dash} -->\n<p>${dash}</p>\n<style>/* ${dash} */</style><p>it's "${dash}</p> <!-- ${dash} -->`), [3, 4]);
+      assert.deepEqual(n('k.css', `.a { color: red; } /* never closed ${dash}`), []);
+      assert.deepEqual(n('p.html', `<p>a</p> <!-- never closed ${dash}`), []);
+      assert.deepEqual(n('k.ts', `/** ${dash} */\nexport function a() {} // ${dash}\n/* ${dash} */ export const b = "${dash}"; /* ${dash} */`), [3]);
+    },
+
+    '[mono-code-only] mono-outside-code reads every way to ask for mono, and only code, pre, kbd and samp, or a rule marked for code, may'() {
+      const css = (sel, d = 'font-family: var(--font-mono)') => hits('k.css', `${sel} { ${d}; }`, 'mono-outside-code').length;
+      for (const v of ['var(--font-mono)', 'var( --font-mono )', 'var(--font-mono, monospace)', 'var(--kit-font-mono)', 'monospace', 'ui-monospace', 'MONOSPACE', 'Menlo, monospace', '"Berkeley Mono",monospace', 'ui-monospace, Menlo']) { assert.equal(css('.a', `font-family: ${v}`), 1, v); assert.equal(css('.a', `font: 500 14px ${v}`), 1, v); }
+      for (const v of ['var(--font-sans)', '"Monospaced Sans"', 'var(--font-monolith)']) assert.equal(css('.a', `font-family: ${v}`), 0, v);
+      assert.equal(css('.a', '--x: monospace'), 0);
+      for (const el of ['code', 'pre', 'kbd', 'samp']) {
+        for (const sel of [el, `.a ${el}`, `.a>${el}`, `${el}.b`, `${el}::before`, `${el}, .a ${el}`, `:is(${el}, [data-code])`, `.a:not(.b) ${el}`, `[title="x, y"] ${el}`]) assert.equal(css(sel), 0, sel);
+        for (const sel of [`${el} .a`, `${el}, .a`, `.a, ${el}`, `.${el}`, `${el}-list`, `${el} > span`, `.a:hover`]) assert.equal(css(sel), 1, sel);
+        const html = (tag, attr) => hits('p.html', `<p>x</p>\n<${tag} ${attr}>x</${tag}>`, 'mono-outside-code').map((h) => Number(h.split(' ')[0]));
+        for (const attr of ['style="font-family: monospace"', "style='font-family: monospace'", 'STYLE="FONT-FAMILY: monospace"', 'class="a" style="color: red; font: 14px var(--font-mono); margin: 0"']) { assert.deepEqual(html(el, attr), [], el + attr); assert.deepEqual(html(el.toUpperCase(), attr), [], el + attr); assert.deepEqual(html('span', attr), [2], attr); }
+        assert.deepEqual(html('span', `style="color: red"`), []);
+      }
+      assert.deepEqual(hits('p.html', '<script>\nconst a = "<b style=\'font-family: monospace\'>";\n</script>\n<!-- <b style="font-family: monospace"> -->\n<STYLE>\n.a { font-family: monospace; }</STYLE>', 'mono-outside-code').map((h) => Number(h.split(' ')[0])), [6]);
+      assert.deepEqual(hits('k.css', '@font-face { font-family: monospace; }', 'mono-outside-code'), []);
+      // The marker is for the next rule alone.
+      assert.equal(hits('k.css', '/* orrery-code */\n.a { font-family: monospace; }\n.b { font-family: monospace; }', 'mono-outside-code').length, 1);
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label: where an element ends, how its class is written and how large is small are each read'() {
+      const n = (file, text) => hits(file, text, 'eyebrow-label').length, html = (s) => n('p.html', `<div>${s}</div>`), jsx = (s, ext = 'tsx') => n(`p.${ext}`, `export const A = () => <div>${s}</div>;`);
+      // Only the element right before counts: a void or self-closed element between them is an element between them.
+      for (const v of ['br', 'hr', 'img', 'input', 'wbr']) { assert.equal(html(`<p class="label">a</p><${v}><h2>b</h2>`), 0, v); assert.equal(html(`<p class="label">a<${v}></p><h2>b</h2>`), 1, v); }
+      assert.equal(html('<p class="label">a</p><svg/><h2>b</h2>'), 0);
+      for (const s of ["<p class='label'>a</p><h2>b</h2>", '<p CLASS="big label">a</p><H2>b</H2>', "<p class='label'>a</p><b role='heading'>b</b>", '<p class="label"><b>a</b> c</p>\n<!-- x -->\n<h2>b</h2>', "<p style='text-transform: UPPERCASE; font-size: 11px'>a</p><h2>b</h2>"]) assert.equal(html(s), 1, s);
+      for (const s of ['<h2>b</h2><p class="label">a</p>', '<p class="label">a</p><h4>b</h4>', '<p class="label">a</p><p>b</p>', '<p class="labels">a</p><h2>b</h2>', '<p class="label-row">a</p><h2>b</h2>', '<div><p class="label">a</p></div><h2>b</h2>', '<p>a</p><h2>b</h2>', '<script>"<p class=\'label\'>a</p><h2>b</h2>"</script>']) assert.equal(html(s), 0, s);
+      const caps = (d) => html(`<p style="${d}">a</p><h2>b</h2>`);
+      for (const d of ['font-size: 13px', 'font-size: 0.89em', 'font-size: 0.89rem', 'font-size: var(--type-size-13)', 'letter-spacing: 0.01em', 'letter-spacing: .1em', 'letter-spacing: 1.5px']) { assert.equal(caps(`text-transform: uppercase; ${d}`), 1, d); assert.equal(caps(d), 0, d); assert.equal(caps(`text-transform: lowercase; ${d}`), 0, d); }
+      for (const d of ['font-size: 13.5px', 'font-size: 14px', 'font-size: 0.9em', 'font-size: 1rem', 'font-size: large', 'font-size: var(--type-size-14)', 'letter-spacing: 0', 'letter-spacing: normal', 'letter-spacing: -1px', 'content: uppercase']) assert.equal(caps(`text-transform: uppercase; ${d}`), 0, d);
+      for (const c of ['className="label"', "className={'label'}", 'className={`label`}', 'className={`a ${b} label`}', 'className={`label ${b}`}', 'className={on ? "label" : "b"}', 'className={on ? "b" : "label"}', 'className={on && "label"}', 'className={"a " + "label"}', 'className={("label")}', 'className={cx("a", "label")}', 'class="label"', 'style={{ textTransform: "uppercase", fontSize: 11 }}', 'style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}', 'style={{ "textTransform": "uppercase", "fontSize": "11px" }}']) for (const ext of ['tsx', 'jsx']) { assert.equal(jsx(`<p ${c}>a</p><h2>b</h2>`, ext), 1, c); assert.equal(jsx(`<p>a</p><h2 ${c}>b</h2>`, ext), 0, c); }
+      for (const c of ['data-class="label"', 'className={label}', 'className={}', 'className', 'title="label"', 'style={s}', 'style="x"', 'style={{ textTransform: "uppercase" }}', 'style={{ textTransform: "uppercase", fontSize: 22 }}', 'style={{ ...s, fontSize: 11 }}', '{...p}']) assert.equal(jsx(`<p ${c}>a</p><h2>b</h2>`), 0, c);
+      for (const h of ['<b role="heading">b</b>', '<b className="title">b</b>', '<Title>b</Title>', '<Heading />', '<Card.Title>b</Card.Title>', '<Card.Heading>b</Card.Heading>', '<PageHeading>b</PageHeading>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 1, h);
+      for (const h of ['<b role={r}>b</b>', '<b role>b</b>', '<Titles>b</Titles>', '<Label>b</Label>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 0, h);
+      for (const s of ['<Label>a</Label><h2>b</h2>', '<Card.Label>a</Card.Label><h2>b</h2>', '<Label /><h2>b</h2>', '<><Label>a</Label><h2>b</h2></>', '<p className="label">a</p>\n{/* x */}\n<h2>b</h2>']) assert.equal(jsx(s), 1, s);
+      for (const s of ['<label>a</label><h2>b</h2>', '<Label>a</Label>text<h2>b</h2>', '<Label>a</Label>{x}<h2>b</h2>', '<Label>a</Label><><b>x</b></><h2>b</h2>', '<Label>a</Label><p>x</p><h2>b</h2>']) assert.equal(jsx(s), 0, s);
+      // Only a stylesheet the file itself imports by path says how its classes look.
+      const dir = path.join(tmp, 'eyebrow-sheets');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'x.css'), '.up { text-transform: uppercase; font-size: 11px; }\n.plain { font-size: 11px; }\n');
+      const sheet = (imp, cls = 'up') => n(path.join(dir, 'A.tsx'), `${imp}\nexport const A = () => <div><p className="${cls}">a</p><h2>b</h2></div>;`);
+      assert.deepEqual([sheet('import "./x.css";'), sheet('import s from "./x.css";'), sheet('import "./x.css";', 'plain'), sheet('import "./gone.css";'), sheet('import "x.css";'), sheet('import "./x";'), sheet('')], [1, 1, 0, 0, 0, 0, 0]);
+    },
+
+    'scope: a file is brand orrery by where it is, unless it says another brand'() {
+      const of = (rel, text = '') => brandOf(path.join(REPO, rel), text);
+      for (const d of ['kit', 'src', 'artifact', 'example']) { assert.equal(of(`${d}/deep/a.css`), 'orrery', d); assert.equal(of(`${d}/a.html`, '<HTML lang="en" DATA-BRAND=\'riot\'>'), 'riot', d); }
+      for (const d of ['tokens/a.css', 'eval/a.tsx', 'docs/kit/a.css', 'tokens/brands/a.css', 'gen/brands/riot/a.css', 'a.css']) assert.equal(of(d), null, d);
+      assert.equal(of('tokens/brands/riot/a.css'), 'riot');
+      assert.equal(of('tokens/brands/riot/deep/a.css'), 'riot');
+      assert.equal(of('tokens/brands/riot/a.css', '/* orrery-brand: solar */'), 'solar');
+      assert.equal(of('kit/a.html', '<div data-brand="riot">'), 'orrery');
+    },
+
+    '[hit-target-source] control-min-size: a marker holds for the rule right after it and no other, and only a size is read'() {
+      const n = (css) => hits('k.css', css, 'control-min-size').length;
+      for (const css of ['/* orrery-control */\n.a { height: 20px; }', '/* note */ /* orrery-control */ .a { height: 20px; }', '/* orrery-control */\n@media (x) { .a { height: 44px; } }\n/* orrery-control */ .b { height: 20px; }']) assert.equal(n(css), 1, css);
+      for (const css of ['/* a control */ .a { height: 20px; }', '.a { /* orrery-control */ height: 20px; }', '.a /* orrery-control */ { height: 20px; }', '/* orrery-control */ .a { height: 44px; } .b { height: 20px; }', '.a { color: red; /* orrery-control */ } .b { height: 20px; }', '/* orrery-control */ .a { line-height: 20px; padding: 4px; max-height: 20px; }', '/* orrery-control */ .a { height: 2em; width: 20%; }']) assert.equal(n(css), 0, css);
+    },
+
+    '[no-literal-spacing] orrery-allow stands alone, on one line, right before its declaration'() {
+      const n = (css) => hits('k.css', css, 'literal-spacing').map((h) => h.split(' ')[1]).sort();
+      assert.deepEqual(n('.a { margin: 8px /* orrery-allow: literal-spacing optical nudge */; }'), ['literal-spacing']);
+      assert.deepEqual(n('.a {\n/* orrery-allow: literal-spacing\n optical nudge */\nmargin: 8px; }'), ['literal-spacing']);
+      assert.deepEqual(n('/* orrery-allow: literal-spacing optical nudge */\n.a { margin: 8px; }'), ['literal-spacing', 'orrery-allow']);
+      assert.deepEqual(n('.a { margin: 8px; }\n/* orrery-allow: literal-spacing optical nudge */'), ['literal-spacing', 'orrery-allow']);
+      assert.deepEqual(n('.a { /* orrery-allow: literal-spacing optical nudge */; margin: 8px; }'), ['literal-spacing', 'orrery-allow']);
     },
 
     'source rules: kit, the Artifact snapshot and template and the kit specimen pass mono-outside-code and eyebrow-label'() {
@@ -489,6 +649,28 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'two' ? { ...r, unnamed: 'Stale.' } : r))), ['rules registry: two says why D.md does not name it, but D.md does; drop its "unnamed".']);
     },
 
+    '[design-md-names] designMdGate: every color function, every kind of name and both kinds of code are read, and a file name, a prefix and a fence that closes are not misread'() {
+      const facts = { vars: new Set(['--a']), paths: new Set(['color.text']), exports: new Set(['OPEN_SPRING']) };
+      const n = (...l) => designMdGate(l.join('\n'), { facts, file: 'D.md' }).map((x) => Number(/^D\.md:(\d+)/.exec(x)[1]));
+      for (const c of ['#fff', '#1d1d1f', '#1d1d1f80', 'rgb(0 0 0)', 'rgba(0, 0, 0, 1)', 'hsl(0 0% 0%)', 'hsla(0, 0%, 0%, 1)', 'hwb(0 0% 0%)', 'lab(50% 0 0)', 'lch(50% 0 0)', 'oklab(.5 0 0)', 'oklch(.5 0 0)', '8px', '-8 px', '1.5px', '200ms', '`8px`']) assert.deepEqual(n(`A value, ${c}.`), [1], c);
+      for (const c of ['8', '50%', '1.5rem', '2s', 'H2px', 'v8px', '#5']) assert.deepEqual(n(`A value, ${c}.`), [], c);
+      assert.deepEqual(n('`--a`, `--gone`, `color.text`, `color.gone`, `{color.text}`, `{color.gone}`, `OPEN_SPRING`, `GONE_SPRING`.'), [1, 1, 1, 1]);
+      for (const f of fs.readdirSync(REPO, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/node_modules|\.git|results|dist/.test(e.parentPath) && /^[a-z][a-z0-9-]*\.[a-z]+$/.test(e.name) && /\.(?:tsx?|jsx?|mjs|json|css|md|html|png|svg|py|swift|yml)$/.test(e.name)).map((e) => e.name)) assert.deepEqual(n(`See \`${f}\`.`), [], f);
+      assert.deepEqual(n('`--a-*` and `--gone-` and `--gone-*` are prefixes.'), []);
+      // In a fence only variables and values are read; after it, everything is again.
+      assert.deepEqual(n('```css', '.a { color: var(--gone); }', 'color.gone GONE_SPRING', '# Values not yet in code', 'width: 8px;', '```', '`color.gone` 8px'), [2, 5, 7, 7]);
+      // The one section that may hold values ends at the next heading.
+      assert.deepEqual(n('## **Values not yet in code**', '- 8px `--gone` #fff', '## Next', '8px'), [2, 4]);
+      const root = path.join(tmp, 'design-kinds');
+      fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+      const kinds = ['const', 'let', 'function', 'class', 'enum', 'type', 'interface', 'declare const'];
+      fs.writeFileSync(path.join(root, 'src/a.ts'), `${kinds.map((k, i) => `export ${k} KIND_${i} `).join('\n')}\nconst set = { "--from-src": 1 };\n// const HIDDEN_NAME\n`);
+      fs.writeFileSync(path.join(root, 'src/a.test.ts'), 'export const TEST_ONLY = "--test-only";\n');
+      const named = (s) => designMdGate(`\`${s}\``, { root }).length;
+      kinds.forEach((k, i) => assert.equal(named(`KIND_${i}`), 0, k));
+      assert.deepEqual([named('--from-src'), named('HIDDEN_NAME'), named('TEST_ONLY'), named('--test-only')], [0, 1, 1, 1]);
+    },
+
     '[design-md-rules] designRulesGate: a bullet counts whole: wrapped lines and deeper headings stay in their part, a comment and a code block name nothing'() {
       const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }];
       const gate = (...l) => designRulesGate(['### Floors (every brand)', ...l].join('\n'), list, { file: 'D.md' });
@@ -501,6 +683,7 @@ export function ruleTests({ tmp, run }) {
         assert.deepEqual(gate(h, '- Both. Rules: `one`, `two`.', '## 1. Theme', '- A line outside.', h, '- Another.'), [], h);
       }
       for (const mark of ['*', '+', '  -']) assert.deepEqual(gate('- Both. Rules: `one`, `two`.', `${mark} A line.`), [none(3)], mark);
+      for (const l of ['Rules: `one`, `two`.', 'Rules: `one` and `two`.', 'Rules: `one`, and `two`.', 'Rule: `one`. Rule: `two`.']) assert.deepEqual(gate(`- Both. ${l}`), [], l);
       const two = ['rules registry: two is not named in D.md; name it on the line it enforces, or say why not in its "unnamed".'];
       assert.deepEqual(gate('- One. Rule: `one`.', '', '<!-- Rule: `two`. -->'), two);
       assert.deepEqual(gate('- One. Rule: `one`.', '', '```', '- Two. Rule: `two`.', '```'), two);
