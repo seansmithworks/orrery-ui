@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module with no types
 import { checkTree, MAX_DEPTH, MAX_NODES } from "./check.mjs";
@@ -382,5 +384,99 @@ describe("gen/check: error size", () => {
       node("Stack", {}, { text: `#${"f".repeat(6)}` , children: [colour] }),
     ])
       expect(longest(tree)).toBeLessThanOrEqual(1201);
+  });
+});
+
+// Each rule's cases one by one: the tree beside it is fine but for the one thing named, and the check says so and nothing else.
+describe("gen/check: what each rule refuses, and what it lets by", () => {
+  type Node = Record<string, unknown>;
+  const errors = (root: unknown): { rule: string; path: string }[] => checkTree({ brand: "orrery", root }, catalog).errors;
+  const says = (root: unknown) => errors(root).map((e) => `${e.rule} ${e.path}`);
+  const n = (type: string, props?: Node, ...children: unknown[]): Node => ({ type, ...(props && { props }), ...(children.length && { children }) });
+  const table = (rows: Node[]) => n("Table.Root", {}, n("Table.Head", {}, n("Table.Row", {}, n("Table.Header", {}, "Name"))), n("Table.Body", {}, ...rows));
+  const row = n("Table.Row", {}, n("Table.Cell", {}, "Ada"));
+
+  it("R1: a tree names a brand and one root node, and a node is an object or a string", () => {
+    for (const tree of [null, [], "x", {}, { root: n("Stack") }, { brand: "", root: n("Stack") }, { brand: 1, root: n("Stack") }, { brand: "orrery", root: "Stack" }, { brand: "orrery", root: [n("Stack")] }]) expect(checkTree(tree, catalog).ok, JSON.stringify(tree)).toBe(false);
+    for (const child of [1, true, null, [n("Text")]]) expect(says(n("Stack", {}, child)), JSON.stringify(child)).toEqual(["R1 $.root.children[0]"]);
+    expect(says(n("Dialog"))).toEqual(["R1 $.root.type"]);
+    expect(says(n("Dialog.Hat"))).toEqual(["R1 $.root.type"]);
+    expect(says(n("Button.Label"))).toEqual(["R1 $.root.type"]);
+  });
+
+  it("R2: a node holds only its five keys, each of its own kind", () => {
+    expect(says({ ...n("Stack"), id: "a" })).toEqual(["R2 $.root.id"]);
+    expect(says({ type: "Stack", children: "Hello" })).toEqual(["R2 $.root.children"]);
+    expect(says({ type: "Text", text: 12 })).toEqual(["R2 $.root.text"]);
+    expect(says({ type: "Stack", props: ["gap"] })).toEqual(["R2 $.root.props"]);
+  });
+
+  it("R2: a prop is one the catalog lists, with a value of its type", () => {
+    for (const [type, props] of [
+      ["Button", { onClick: "alert(1)" }], ["Button", { "data-x": "1" }], ["Button", { id: "a" }], ["Button", { variant: "loud" }], ["Button", { variant: true }],
+      ["Button", { loading: "true" }], ["Button", { loading: 1 }], ["Figure", { value: true }], ["Sparkline", { data: [1], summary: "Up", highlight: "0" }],
+      ["Sparkline", { data: ["1"], summary: "Up" }], ["Sparkline", { data: 3, summary: "Up" }], ["Figure", { value: 1, label: { type: "Text" } }],
+    ] as [string, Node][]) expect(errors(n(type, props)).map((e) => e.rule), JSON.stringify(props)).toEqual(["R2"]);
+    expect(says(n("Button", { "aria-label": "Go", loading: true, variant: "primary" }, "Go"))).toEqual([]);
+  });
+
+  it("R3: required props, content, one of the prop sets, and every required part", () => {
+    expect(says(n("Image", { src: "a.png" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("Chip"))).toEqual(["R3 $.root.props"]);
+    for (const chip of [n("Chip", {}, "New"), { type: "Chip", text: "New" }]) expect(says(chip)).toEqual([]);
+    expect(says(n("IconButton", { icon: "close" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("IconButton", { "aria-label": "Close" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("IconButton", { icon: "close", "aria-label": "Close" }))).toEqual([]);
+    const parts = { Trigger: "Open", Popup: "", Item: "One" };
+    const select = (without?: string) => n("Select.Root", {}, ...(without === "Trigger" ? [] : [n("Select.Trigger", {}, parts.Trigger)]), ...(without === "Popup" ? [] : [n("Select.Popup", {}, ...(without === "Item" ? [] : [n("Select.Item", { value: "1" }, "One")]))]));
+    expect(says(select())).toEqual([]);
+    for (const part of ["Trigger", "Item"]) expect(says(select(part)), part).toEqual(["R3 $.root"]);
+  });
+
+  it("R4: a part sits inside the very part its entry names, not just inside its component", () => {
+    expect(says(table([row]))).toEqual([]);
+    expect(says(table([n("Table.Cell", {}, "Loose"), row]))).toEqual(["R4 $.root.children[1].children[0].type"]);
+    const tabs = (tab: Node) => n("Tabs.Root", {}, n("Tabs.List", {}, n("Tabs.Tab", { value: "a" }, "A")), n("Tabs.Panel", { value: "a" }, "A"), tab);
+    expect(says(tabs(n("Tabs.Tab", { value: "b" }, "B")))).toEqual(["R4 $.root.children[2].type"]);
+  });
+
+  it("R5: no function and no element; a chart accessor is a field every row has", () => {
+    const chart = (props: Node) => n("LineChart", { summary: "Up", data: [{ d: 1, v: 2 }, { d: 2, v: 3 }], y: "v", ...props });
+    expect(says(chart({ x: "d" }))).toEqual([]);
+    expect(says(chart({ formatY: "(v) => v" }))).toEqual(["R5 $.root.props.formatY"]);
+    expect(says(chart({ y: 1 }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(chart({ y: "w" }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(chart({ data: [{ v: 2 }, { w: 3 }] }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(n("Button", { variant: () => "primary" } as Node, "Go"))).toEqual(["R5 $.root.props.variant"]);
+    const takesElement = (Object.entries(catalog.components) as [string, { parts?: Record<string, { props?: { properties: Record<string, Node> } }>; props?: { properties: Record<string, Node> } }][]).flatMap(([name, e]) =>
+      Object.entries(e.parts ?? { "": e }).flatMap(([part, spec]) => Object.entries(spec.props?.properties ?? {}).filter(([, d]) => d["x-type"] === "element").map(([prop]) => [part ? `${name}.${part}` : name, prop])));
+    expect(takesElement.length).toBeGreaterThan(0);
+    for (const [type, prop] of takesElement) expect(errors(n(type, { [prop]: { type: "Text" } })).map((e) => e.rule), type).toContain("R5");
+  });
+
+  it("R6: an action is send, copy or retry, with something after the colon", () => {
+    for (const ok of ["send:Hello", "copy:abc", "retry:last"]) expect(says({ ...n("Button", {}, "Go"), action: ok })).toEqual([]);
+    for (const bad of ["open:https://a.example", "navigate:/x", "send", "send:", "SEND:x", ":x", "", 1, null, {}]) expect(says({ ...n("Button", {}, "Go"), action: bad }), String(bad)).toEqual(["R6 $.root.action"]);
+  });
+
+  it("R7: the second primary Button fails, wherever it sits", () => {
+    const go = n("Button", { variant: "primary" }, "Go");
+    expect(says(n("Stack", {}, go, n("Button", {}, "Stop")))).toEqual([]);
+    expect(says(n("Stack", {}, n("Panel", {}, go), n("Panel", {}, go)))).toEqual(["R7 $.root.children[1].children[0].props.variant"]);
+  });
+
+  it("R8: className and style are refused on every type, whatever they hold", () => {
+    for (const type of ["Stack", "Button", "Text"]) for (const props of [{ className: "p-4" }, { style: { color: "var(--text)" } }, { style: "color: red" }]) expect(errors(n(type, props)).map((e) => e.rule), JSON.stringify(props)).toEqual(["R8"]);
+    for (const lit of ["#fff", "#1d1d1f", " #ABCDEF ", "rgb(0, 0, 0)", "hsla(0, 0%, 0%, 1)"]) { expect(says({ type: "Text", text: lit }), lit).toEqual(["R8 $.root.text"]); expect(says(n("Text", {}, lit)), lit).toEqual(["R8 $.root.children[0]"]); }
+  });
+
+  it("the command exits 0 only for a valid tree, and prints one JSON error a line", () => {
+    const cli = (f: string) => spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url)), f], { encoding: "utf8" });
+    const at = (f: string) => fileURLToPath(new URL(f, dir));
+    expect(cli(at("valid-answer.json"))).toMatchObject({ status: 0, stdout: "" });
+    const bad = cli(at("invalid-r2-bad-enum.json"));
+    expect(bad.status).toBe(1);
+    expect(bad.stdout.trim().split("\n").map((l) => JSON.parse(l).rule)).toEqual(["R2"]);
+    expect(cli(fileURLToPath(import.meta.url)).status).toBe(1);
   });
 });
