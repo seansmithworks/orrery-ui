@@ -31,9 +31,10 @@ export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === 
 
 /**
  * Failure lines for one brand file: an entry with no `$value` (the brand falls back to the base silently), a bare value where a
- * token belongs, and a color role or kit hook the base does not have (it overrides nothing). `base` is the merged base document.
+ * token belongs, and a color role or kit hook the base does not have that no token reads (it overrides nothing). `base` is the merged base
+ * document, `read` the paths some token points at (readPaths), and `filled` the paths every mode file gives a value, which a note may stand beside.
  */
-export function overrideGate(doc, base, where) {
+export function overrideGate(doc, base, where, { read = new Set(), filled = new Set() } = {}) {
   const bad = [];
   const walk = (node, prefix) => {
     for (const [k, v] of Object.entries(node)) {
@@ -42,13 +43,28 @@ export function overrideGate(doc, base, where) {
       if (!isObj(v)) { bad.push(`no value: ${where} writes ${p} as ${JSON.stringify(v)}, which is not a token; write it under $value`); continue; }
       const token = v.$value !== undefined && v.$value !== null;
       if (!token && Object.keys(v).some((c) => !c.startsWith('$'))) { walk(v, p); continue; }
-      // A group that carries only $extensions (a font group's web fonts) sets no token and claims none.
-      if (!token && (own ? true : !v.$extensions)) bad.push(`no value: ${where} names ${p} with no $value, so it falls back to the base silently; give it a $value or remove the entry`);
-      else if (token && ['color', 'kit'].includes(group) && !own) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have, so nothing reads it; brands change values, never ${group === 'color' ? 'roles' : 'hooks'}`);
+      // A group that carries only a note or $extensions (a font group's web fonts) sets no token and claims none.
+      const claims = !own ? !v.$extensions : own.$value !== undefined || !leafPaths(own).length || !v.$description;
+      if (!token && claims && !filled.has(p)) bad.push(`no value: ${where} names ${p} with no $value, so it falls back to the base silently; give it a $value or remove the entry`);
+      else if (token && ['color', 'kit'].includes(group) && !own && !read.has(p)) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have and no token points at, so nothing reads it; brands change values, never ${group === 'color' ? 'roles' : 'hooks'}`);
     }
   };
   walk(doc, '');
   return bad;
+}
+
+/**
+ * The paths a token points at, across the files of one brand and the base, starting from the tokens the base has (and any brand token outside
+ * color and kit): color.bank-green is read when color.accent is {color.bank-green}, and not when only another unread token names it.
+ */
+export function readPaths(docs, base) {
+  const edges = docs.flatMap((d) => setPaths(d).flatMap((p) => [...JSON.stringify(at(d, p).$value).matchAll(/\{([a-z][a-z0-9.-]*)\}/gi)].map((m) => [p, m[1]])));
+  const read = new Set(), live = (p) => read.has(p) || !/^(?:color|kit)\./.test(p) || at(base, p) !== undefined;
+  for (let size = -1; size !== read.size;) {
+    size = read.size;
+    for (const [from, to] of edges) if (live(from)) read.add(to);
+  }
+  return read;
 }
 
 /**
@@ -225,6 +241,7 @@ export const tellRule = (tell) => tell.kind === 'ground'
 // ---- Status roles (DESIGN.md, Foundations, Color): the same meaning in every brand, and never spent on brand.
 const STATUS = ['positive', 'negative', 'caution'];
 const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+// The rule is DESIGN.md's (a status role means the same in every brand); the two numbers are this check's own choice, not design rules.
 // A hue within 45 degrees of a status role of brand orrery reads as that role; a color under 0.04 chroma is a gray and reads as none.
 export const STATUS_HUE = 45, STATUS_CHROMA = 0.04;
 /** The status role of `ref` (one mode's tokens of brand orrery) a color reads as by hue, or null. */
@@ -245,17 +262,22 @@ export function statusMeaning(tokens, ref, where) {
     .map((r) => `status meaning: color.${r} (${where}) is ${tokens[`color.${r}`].value.hex ?? 'a color'}, the hue brand orrery gives color.${as[r]}; a status role means the same in every brand (are two values swapped, here or in brand orrery?)`);
 }
 
-// Two colors closer than this in OKLab read as one color; the closest accent and status role shipping today are 0.074 apart.
-export const SAME_COLOR = 0.04;
+// Two colors closer than this in OKLab are one color to the eye. It is the just noticeable difference CSS Color 4 uses, not a design rule: colors may sit as close as a brand likes above it.
+export const SAME_COLOR = 0.02;
 const oklab = (color) => { const c = colorOklch(color); return c && polar(c); };
-/** Failure lines when a status role is the same color as the accent or the selected fill, or as another status role. */
+/** True when two colors are the same to the eye; false when either is in a space the check cannot read. */
+export function sameColor(x, y) {
+  const [a, b] = [oklab(x), oklab(y)];
+  return Boolean(a && b) && Math.hypot(...a.map((v, k) => v - b[k])) < SAME_COLOR;
+}
+/** Failure lines when a status role is the same color as the accent or the selected fill, or as another status role. Two grays are skipped: neither spends a status color. */
 export function statusApart(tokens, where) {
   const bad = [];
-  const lab = (r) => tokens[`color.${r}`] && oklab(tokens[`color.${r}`].value);
+  const gray = (c) => (colorOklch(c)?.[1] ?? 0) < STATUS_CHROMA;
   STATUS.forEach((r, i) => {
     for (const other of ['accent', 'selected', ...STATUS.slice(i + 1)]) {
-      const [a, b] = [lab(r), lab(other)];
-      if (!a || !b || Math.hypot(...a.map((v, k) => v - b[k])) >= SAME_COLOR) continue;
+      const [a, b] = [r, other].map((x) => tokens[`color.${x}`]?.value);
+      if (!a || !b || !sameColor(a, b) || (gray(a) && gray(b))) continue;
       bad.push(`status not told apart: color.${r} and color.${other} (${where}) are the same color to the eye (${[r, other].map((x) => tokens[`color.${x}`].value.hex ?? 'no hex').join(' and ')}); ${STATUS.includes(other) ? 'each status role is its own color' : 'a status role is never the brand color'}`);
     }
   });
@@ -306,11 +328,17 @@ export function checker(root = TOKENS) {
     /** Every file of one brand folder sets what it names (overrideGate), and base/roles.tokens.json holds names and notes, no colors (tokens/README.md). */
     overrides(name) {
       const dir = path.join(brandsDir, name);
+      const top = tokenFiles(dir), modes = tokenFiles(path.join(dir, 'modes')), docs = [...top, ...modes].map(readJson);
+      const read = readPaths([base, ...docs], base), sets = modes.map((f) => new Set(setPaths(readJson(f))));
+      const filled = new Set([...(sets[0] ?? [])].filter((p) => sets.every((s) => s.has(p))));
       return [
         ...setPaths({ color: roles.color }).map((p) => `role with a value: ${p} in base/roles.tokens.json has a $value; that file names roles, and each brand and mode sets their colors`),
-        ...[...tokenFiles(dir), ...tokenFiles(path.join(dir, 'modes'))].flatMap((f) => overrideGate(readJson(f), base, `brand ${name}, ${path.relative(dir, f)},`)),
+        ...[...top, ...modes].flatMap((f, i) => overrideGate(docs[i], base, `brand ${name}, ${path.relative(dir, f)},`, { read, filled: i < top.length ? filled : undefined })),
       ];
     },
+
+    /** The merged tokens/base document: what a kit hook's own note says, whatever a brand writes over it. */
+    base,
 
     /** The hairline every brand's focus ring is measured against, in px: border.line-width in base/. */
     hairline: base.border['line-width'].$value.value,

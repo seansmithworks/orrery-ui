@@ -74,22 +74,24 @@ async function build(brand, overlay) {
     // The limits the source states about itself (tokens/lib/limits.mjs), each waivable by its rule id.
     const where = `brand ${b.name}, mode ${m.id}`;
     const limits = {
-      'font-fallback': fontFallbackGate(m.tokens, where),
-      'mode-ground': modeGroundGate(m.tokens, m.id, where),
+      'font-fallback': fontFallbackGate(m.tokens, m.doc.font?.$extensions?.['com.orrery']?.fonts ?? [], where),
       'focus-ring-width': ringGate(m.tokens, checks.hairline, where),
-      'measure-unit': measureGate(m.tokens, where),
-      'tracking-floor': trackingGate(m.tokens, where),
       'current-page-marked': navMarkGate(m.tokens, where),
-      'kit-hook-scale': kitScaleGate(m.tokens, m.doc, where),
+      'kit-hook-scale': kitScaleGate(m.tokens, checks.base, where),
     };
     // Brand orrery itself, not a client brand layered on it (overlay) and not another brand folder.
     if (!overlay && brand === 'orrery') {
       bad.push(...neutralGate(m.tokens, where));
-      Object.assign(limits, { 'radius-cap': radiusCapGate(m.tokens, where), 'step-name': stepNameGate(m.tokens, where), 'step-line-height': stepLineHeightGate(m.tokens, where) });
+      Object.assign(limits, { 'measure-unit': measureGate(m.tokens, where), 'tracking-floor': trackingGate(m.tokens, where), 'radius-cap': radiusCapGate(m.tokens, where), 'step-name': stepNameGate(m.tokens, where), 'step-line-height': stepLineHeightGate(m.tokens, where) });
     }
     for (const [check, lines] of Object.entries(limits)) bad.push(...checks.waive(b, m, check, lines));
     // Status roles, on brand folders only: a client brand (overlay) sets only its accent and cannot declare opt-outs.
     if (!overlay) bad.push(...checks.status(b, m));
+  }
+  // The two grounds of a brand with a light and a dark mode, read together once both are resolved.
+  if (b.modes.every((m) => m.tokens)) {
+    const cross = { 'mode-ground': modeGroundGate(b.modes, `brand ${b.name}`) };
+    for (const [check, lines] of Object.entries(cross)) bad.push(...b.modes.reduce((left, m) => checks.waive(b, m, check, left), lines));
   }
   // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
   if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));

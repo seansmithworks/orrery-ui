@@ -2,44 +2,89 @@
 // returns failure lines (none when it passes); none writes. `where` names the brand and mode.
 // Where each limit is written: DESIGN.md (Foundations), tokens/README.md, or the token's own note in tokens/base/.
 // The build runs every gate through checker.waive (checks.mjs), so a brand that means it opts out by the rule's id, with a reason.
-import { colorOklch } from './checks.mjs';
+import { colorOklch, sameColor } from './checks.mjs';
 import { dim } from './emit.mjs';
 
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
+// rem and em are read at the browser's 16px default.
+const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
 const under = (tokens, prefix) => Object.keys(tokens).filter((id) => id.startsWith(prefix));
 
 // ---- Every brand.
 
 // The CSS generic families: the names a browser can always draw.
 const GENERIC = /^(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|math|ui-(?:serif|sans-serif|monospace|rounded))$/i;
-/** A font token whose stack names no generic family, so a font that does not load falls to the browser's default serif. */
-export function fontFallbackGate(tokens, where) {
-  return under(tokens, 'font.').filter((id) => tokens[id].type === 'fontFamily' && ![].concat(tokens[id].value).some((f) => GENERIC.test(f)))
-    .map((id) => `font fallback: ${id} (${where}) is ${[].concat(tokens[id].value).map((f) => `"${f}"`).join(', ')}, with no generic family; end it in sans-serif, serif or monospace so text keeps its shape while the font loads`);
+/**
+ * A font token whose stack is only fonts the brand loads from the web (the families in its `fonts` URLs), so there is nothing to draw until they
+ * arrive. A stack that ends in an installed face (Georgia) or a generic family passes. `urls` is the brand's font.$extensions.com.orrery.fonts.
+ */
+export function fontFallbackGate(tokens, urls, where) {
+  const loaded = new Set(urls.flatMap((u) => [...u.matchAll(/[?&]family=([^:&]+)/g)].map((m) => decodeURIComponent(m[1].replace(/\+/g, ' ')).toLowerCase())));
+  return under(tokens, 'font.').filter((id) => tokens[id].type === 'fontFamily' && [].concat(tokens[id].value).every((f) => !GENERIC.test(f) && loaded.has(f.toLowerCase())))
+    .map((id) => `font fallback: ${id} (${where}) is ${[].concat(tokens[id].value).map((f) => `"${f}"`).join(', ')}, only fonts loaded from the web; name what to draw until they load, for example sans-serif`);
 }
 
-/** The mode a page switches to is the one its name says: in light the page is lighter than the text on it, in dark it is darker. */
-export function modeGroundGate(tokens, mode, where) {
-  const page = tokens['color.page']?.value, text = tokens['color.text']?.value;
-  const [p, t] = [page, text].map((c) => c && colorOklch(c)?.[0]);
-  if (typeof p !== 'number' || typeof t !== 'number' || !['light', 'dark'].includes(mode) || (mode === 'dark' ? p < t : p > t)) return [];
-  return [`mode ground: color.page (${where}) is ${page.hex ?? 'a color'}, ${mode === 'dark' ? 'lighter' : 'darker'} than its text ${text.hex ?? ''}, so ${mode} mode shows a ${mode === 'dark' ? 'light' : 'dark'} page; give the ${mode} file its own colors, or list only the mode the brand has`];
+/** A brand with a light and a dark mode has two grounds: its light page is lighter than its dark page. How light either is, is the brand's call. */
+export function modeGroundGate(modes, where) {
+  const [light, dark] = ['light', 'dark'].map((id) => modes.find((m) => m.id === id)?.tokens['color.page']?.value);
+  const [l, d] = [light, dark].map((c) => c && colorOklch(c)?.[0]);
+  if (typeof l !== 'number' || typeof d !== 'number' || l > d) return [];
+  return [`mode ground: color.page (${where}) is ${light.hex ?? 'a color'} in light and ${dark.hex ?? 'a color'} in dark, so the light page is not lighter than the dark one; give each mode its own colors, or list only the mode the brand has`];
 }
 
-/** The focus ring is wider than the shared hairline (border.line-width in base/), or it reads as one more border. `hairline` is that width in px. */
+/** The focus ring is wider than a hairline, or it reads as one more border: the shared one (`hairline`, border.line-width in base/, in px) or the brand's own, whichever is thinner. */
 export function ringGate(tokens, hairline, where) {
-  const ring = tokens['border.ring-width'];
-  if (!ring || (ring.value.unit === 'px' && ring.value.value > hairline)) return [];
-  return [`focus ring too thin: border.ring-width (${where}) is ${dim(ring.value)}; it must be wider than the ${hairline}px hairline (border.line-width in tokens/base), so focus does not read as one more border`];
+  const ring = tokens['border.ring-width'], own = tokens['border.line-width'], thin = Math.min(hairline, own ? px(own.value) : hairline);
+  if (!ring || px(ring.value) > thin) return [];
+  return [`focus ring too thin: border.ring-width (${where}) is ${dim(ring.value)}; it must be wider than the ${thin}px hairline (border.line-width), so focus does not read as one more border`];
 }
 
-/** The prose measure is in a unit that follows the text's own size. */
+/**
+ * The current navigation item differs from the rest in something: a fill, a line, a label weight, or its color. The kit draws other rows in
+ * text-muted and the current one in text (kit/sidebar/sidebar.css), so with no other mark it still shows, unless a brand makes the two one color.
+ */
+export function navMarkGate(tokens, where) {
+  const v = (name) => tokens[`kit.${name}`]?.value;
+  const fill = v('nav-active-fill'), line = v('nav-active-underline'), weight = v('nav-active-weight'), rest = v('weight-label');
+  const text = tokens['color.text']?.value, muted = tokens['color.text-muted']?.value;
+  if (fill === undefined || line === undefined || !text || !muted || fill > 0 || line.value > 0 || weight !== rest || !sameColor(text, muted)) return [];
+  return [`current page not marked: ${where} draws the current navigation item with no fill, no underline, the weight of every other label (${rest}) and color.text ${text.hex ?? ''} beside color.text-muted ${muted.hex ?? ''}, the same color to the eye; change any one of the four`];
+}
+
+// The name segments that mean space: the list literal-spacing (rules/check-source.mjs) reads names by.
+const SPACE_NAME = /(?:^|-)(?:pad|padding|gap|gutter|margin|space|spacing|inset|offset|indent)(?:-|$)/;
+// A step of the space scale, or layout-gutter, the page's side padding; the other layout-* tokens are widths.
+const SPACE_STEP = /^spacing\.(?!layout-(?!gutter$))/;
+/**
+ * A kit hook that is a space, by its name or by its note ("A step of the space scale"), points at a step; so does one whose note says "A step of
+ * the radius scale" (0 draws none); and a number hook keeps the range its note states. `base` is the merged tokens/base document: a brand that
+ * writes its own note does not change what the hook is.
+ */
+export function kitScaleGate(tokens, base, where) {
+  const bad = [];
+  for (const id of under(tokens, 'kit.')) {
+    const t = tokens[id], name = id.slice('kit.'.length), a = aliasOf(t.original), note = base.kit?.[name]?.$description ?? '';
+    if (t.type === 'dimension' && t.value.value !== 0) {
+      const [kind, step] = SPACE_NAME.test(name) || /\ba step of the space scale\b/i.test(note) ? ['space', SPACE_STEP] : /\ba step of the radius scale\b/i.test(note) ? ['radius', /^radius\./] : [];
+      if (kind && !(a && step.test(a))) bad.push(`off the ${kind} scale: ${id} (${where}) is ${a ? `{${a}}` : dim(t.value)}; point it at a step, for example {${kind === 'space' ? 'spacing.space-12' : 'radius.radius-control'}}`);
+    }
+    if (t.type === 'number') {
+      const either = /\bset 0 or 1\b/i.test(note);
+      if (either ? t.value !== 0 && t.value !== 1 : /\b0 to 1\b/.test(note) && !(t.value >= 0 && t.value <= 1)) bad.push(`out of range: ${id} (${where}) is ${t.value}; its note says ${either ? '0 or 1' : '0 to 1'}`);
+    }
+  }
+  return bad;
+}
+
+// ---- Brand orrery, which carries the shared base scales; another brand makes its own calls here.
+
+/** The prose measure is in a unit that follows the text's own size (the token's own note). */
 export function measureGate(tokens, where) {
   const t = tokens['spacing.layout-measure'];
   return !t || ['em', 'ch'].includes(t.value.unit) ? [] : [`measure unit: spacing.layout-measure (${where}) is ${dim(t.value)}; write it in em, so the line length follows the size of the text it caps`];
 }
 
-/** No tracking step is tighter than the tightest type role: each step is a tracking a type role already carries. */
+/** No tracking step is tighter than the tightest type role: tight and normal are the tracking a type role already carries (the group's own note). */
 export function trackingGate(tokens, where) {
   const roles = Object.entries(tokens).filter(([id, t]) => id.startsWith('type.') && t.type === 'typography' && t.value.letterSpacing?.unit === 'em').map(([id, t]) => [id, t.value.letterSpacing.value]);
   if (!roles.length) return [];
@@ -47,36 +92,6 @@ export function trackingGate(tokens, where) {
   return under(tokens, 'tracking.').filter((id) => tokens[id].value.value !== 0 && (tokens[id].value.unit !== 'em' || tokens[id].value.value < tightest))
     .map((id) => `tracking too tight: ${id} (${where}) is ${dim(tokens[id].value)}; the tightest type role, ${role}, carries ${tightest}em, and a step is never tighter than a role (write it in em)`);
 }
-
-/** The current navigation item shows: a fill, a line under its label, or a label at least one weight heavier than the rest. */
-export function navMarkGate(tokens, where) {
-  const v = (name) => tokens[`kit.${name}`]?.value;
-  const fill = v('nav-active-fill'), line = v('nav-active-underline'), weight = v('nav-active-weight'), rest = v('weight-label');
-  if (fill === undefined || line === undefined || fill >= 1 || line.value >= 1 || weight - rest >= 100) return [];
-  return [`current page not marked: ${where} draws the current navigation item with kit.nav-active-fill ${fill}, kit.nav-active-underline ${dim(line)} and kit.nav-active-weight ${weight} beside labels at ${rest}, so it looks like every other item; set the fill to 1, give it an underline, or make its label heavier`];
-}
-
-// The name segments that mean space, and the ones that mean a corner: the same two lists literal-spacing (rules/check-source.mjs) reads names by.
-const SPACE_NAME = /(?:^|-)(?:pad|padding|gap|gutter|margin|space|spacing|inset|offset|indent)(?:-|$)/;
-const RADIUS_NAME = /(?:^|-)(?:radius|radii)(?:-|$)/;
-/** A kit hook that is a space or a corner points at a step of that scale (0 draws none), and a number hook keeps the range its own note states. */
-export function kitScaleGate(tokens, doc, where) {
-  const bad = [];
-  for (const id of under(tokens, 'kit.')) {
-    const t = tokens[id], name = id.slice('kit.'.length), a = aliasOf(t.original);
-    if (t.type === 'dimension' && t.value.value !== 0) {
-      const [kind, step] = SPACE_NAME.test(name) ? ['space', /^spacing\.space-/] : RADIUS_NAME.test(name) ? ['radius', /^radius\./] : [];
-      if (kind && !(a && step.test(a))) bad.push(`off the ${kind} scale: ${id} (${where}) is ${a ? `{${a}}` : dim(t.value)}; point it at a step, for example {${kind === 'space' ? 'spacing.space-12' : 'radius.radius-control'}}`);
-    }
-    if (t.type === 'number') {
-      const note = doc.kit[name]?.$description ?? '';
-      if (/\bset 0 or 1\b/i.test(note) ? t.value !== 0 && t.value !== 1 : /\b0 to 1\b/.test(note) && !(t.value >= 0 && t.value <= 1)) bad.push(`out of range: ${id} (${where}) is ${t.value}; its note says ${/\bset 0 or 1\b/i.test(note) ? '0 or 1' : '0 to 1'}`);
-    }
-  }
-  return bad;
-}
-
-// ---- Brand orrery, which carries the shared base scales; another brand makes its own calls here.
 
 export const RADIUS_CAP = 12;
 /** Nothing is rounder than 12px (the radius group's own note) except radius-round, the true circles. */
@@ -96,7 +111,7 @@ export function stepNameGate(tokens, where) {
   return bad;
 }
 
-// A role may set its own line height; past a tenth either way the same size reads as two different texts in the kit and on a page.
+// A tenth is this check's own choice, not a design rule. A role may set its own line height; past that the same size reads as two different texts in the kit and on a page.
 export const LINE_HEIGHT_DRIFT = 0.1;
 /** The line height of a type step stays with the type role set at that size: kit text reads the step, page text reads the role. */
 export function stepLineHeightGate(tokens, where) {
