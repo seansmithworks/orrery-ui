@@ -267,6 +267,133 @@ const tests = {
     has(schemaProblems(seeded((f) => { delete f.button.components.Button.props.properties.size.description; })), /Button\.props\.properties\.size has no description$/);
   },
 
+  '[catalog-matches-kit] props: every way a listed prop can disagree with its type fails, each on its own'() {
+    const base = propsProblems(kit, real).length;
+    assert.equal(base, 0);
+    const P = (f, folder, comp, part) => { const c = f[folder].components[comp]; return (part ? c.parts[part] : c).props.properties; };
+    for (const [change, says] of [
+      [(f) => { P(f, 'button', 'IconButton')['aria-label'].enum = ['Undo']; }, /IconButton\.props\.aria-label has an enum, but the type string.* is not a literal union$/],
+      [(f) => { P(f, 'button', 'Button').loading.type = 'number'; }, /Button\.props\.loading type is number, but/],
+      [(f) => { P(f, 'button', 'Button').variant.enum.push('danger'); }, /Button\.props\.variant enum is .*danger, but the type allows primary, secondary, quiet$/],
+      [(f) => { P(f, 'figure', 'Figure').value.anyOf = [{ type: 'number' }, { type: 'boolean' }]; }, /Figure\.props\.value anyOf types are number, boolean, but the type .* holds /],
+      [(f) => { P(f, 'figure', 'Figure').value.anyOf = [{ type: 'number' }, { type: 'string', enum: ['a'] }]; }, /Figure\.props\.value anyOf string branch has an enum, but/],
+      [(f) => { const p = P(f, 'button', 'Button'); p.size = { 'x-type': 'node', description: 'A size.' }; }, /Button\.props\.size x-type is node, but the type .* is plain JSON; use "type": "string"$/],
+      [(f) => { const p = P(f, 'figure', 'Figure'); p.value = { 'x-type': 'object', description: 'A value.' }; }, /Figure\.props\.value x-type is object, but the type .* is plain JSON; use "anyOf": /],
+      [(f) => { P(f, 'button', 'IconButton').children['x-type'] = 'function'; }, /IconButton\.props\.children x-type is function, but the type .* holds no function$/],
+      [(f) => { P(f, 'dialog', 'Dialog', 'Root').onOpenChange['x-type'] = 'node'; }, /Dialog\.parts\.Root\.props\.onOpenChange x-type is node, but the type .* holds no node$/],
+      [(f) => { P(f, 'button', 'Button').variant['x-from'] = 'ui-sdk'; }, /Button\.props\.variant is declared under kit\/, so it is kit-owned and takes no x-from$/],
+      [(f) => { delete f.button.components.Button.passthrough; }, /Button forwards props it does not own \(.*\), so it needs a passthrough type$/],
+      [(f) => { f.dialog.components.Dialog.parts.CloseIcon.passthrough = 'react#AriaAttributes'; }, /Dialog\.parts\.CloseIcon has passthrough react#AriaAttributes, but every prop it takes is kit-owned$/],
+      [(f) => { f.button.components.Button.props.anyOf = [{ required: ['size'] }, { required: ['variant'] }]; }, /Button\.props\.anyOf is stated, but the props type is not a union of different required props$/],
+      [(f) => { delete f.button.components.IconButton.extends; }, /IconButton: kit-owned prop \w+ \(declared under kit\/\) is not listed$/],
+    ]) has(propsProblems(kit, seeded(change)), says);
+    const c = seeded((f) => { f.dialog.components.Dialog.parts.Root.passthrough = 'react#AriaAttributes'; });
+    has(propsProblems(readKit(c), c), /Dialog\.parts\.Root\.props\.open has x-from, but the passthrough react#AriaAttributes has no open$/);
+  },
+
+  '[catalog-matches-kit] coverage, parts and defaults: a file with another name, two entries for one export, parts on a component, none on a compound and a default nobody can state each fail'() {
+    const twice = seeded((f) => { f.field.components.Button = structuredClone(f.button.components.Button); });
+    has(coverageProblems(kit, twice), /Button has an entry in both kit\/button\/button\.catalog\.json and kit\/field\/field\.catalog\.json; it needs exactly one$/);
+    const renamed = structuredClone(real);
+    renamed.find((c) => c.folder === 'button').file = 'kit/button/btn.catalog.json';
+    has(coverageProblems(kit, renamed), /^catalog: kit\/button\/btn\.catalog\.json should be named kit\/button\/button\.catalog\.json$/);
+    has(partsProblems(kit, seeded((f) => { f.button.components.Button.parts = {}; })), /Button has parts, but Button is a component, not a compound object$/);
+    has(partsProblems(kit, seeded((f) => { delete f.dialog.components.Dialog.parts; })), /Dialog: Dialog is compound \(.*Root.*\); list its parts$/);
+    has(partsProblems(kit, seeded((f) => { f.dialog.components.Dialog.parts.Close.inside = 'Hat'; })), /Dialog\.parts\.Close\.inside names Hat, which is not a part of Dialog$/);
+    // A default that is an expression, on the component itself and on the one it extends.
+    const root = seededTree('computed', 'kit/button/Button.tsx', 'size = "m"', 'size = pickSize()');
+    const c = loadCatalog(root), bad = defaultsProblems(readKit(c, root), c);
+    for (const name of ['Button', 'IconButton']) has(bad, new RegExp(` ${name}\\.props\\.size: the initializer pickSize\\(\\) is not a literal the catalog can state$`));
+    const kinds = defaultsProblems(kit, seeded((f) => { f.button.components.Button.props.properties.loading.default = true; delete f.textarea.components.Textarea.props.properties.rows.default; }));
+    has(kinds, /Button\.props\.loading\.default is true, but the component defaults it to false$/);
+    has(kinds, /Textarea\.props\.rows: the component defaults it to \d+; state "default": \d+$/);
+  },
+
+  'schema: every shape an entry, a prop and a file may not have fails, naming it'() {
+    const button = (f) => f.button.components.Button, size = (f) => button(f).props.properties.size;
+    for (const [change, says] of [
+      [(f) => { f.button.version = 1; }, /button\.catalog\.json has unknown key version$/],
+      [(f) => { delete f.button.example; }, /example must name a <File>\.example\.tsx in kit\/button\/$/],
+      [(f) => { f.button.example = 'Button.tsx'; }, /example must name a <File>\.example\.tsx in kit\/button\/$/],
+      [(f) => { f.button.components = {}; }, /components must name at least one component$/],
+      [(f) => { f.button.components.Button = 'a button'; }, / Button is not an object$/],
+      [(f) => { delete button(f).description; }, / Button has no description$/],
+      [(f) => { delete button(f).props; }, / Button has neither props nor parts$/],
+      [(f) => { f.dialog.components.Dialog.props = structuredClone(button(f).props); }, / Dialog is compound \(it has parts\), so props belong on its parts, not the top level$/],
+      [(f) => { f.dialog.components.Dialog.parts = []; }, / Dialog\.parts must be an object$/],
+      [(f) => { delete f.dialog.components.Dialog.parts.Title.props; }, / Dialog\.parts\.Title has no props$/],
+      [(f) => { f.dialog.components.Dialog.parts.Title.requiredParts = []; }, / Dialog\.parts\.Title has unknown key requiredParts$/],
+      [(f) => { button(f).inside = 'Root'; }, / Button has unknown key inside$/],
+      [(f) => { f.dialog.components.Dialog.parts.Title.inside = 7; }, / Dialog\.parts\.Title\.inside must be a part name or a list of them$/],
+      [(f) => { f.button.components.IconButton.extends = ['Button']; }, / IconButton\.extends must be a string$/],
+      [(f) => { button(f).passthrough = 7; }, / Button\.passthrough must be a string$/],
+      [(f) => { button(f).passthrough = '@ui-sdk/react/button'; }, / Button\.passthrough must be <module>#<type or component>/],
+      [(f) => { button(f).className = true; }, / Button\.className may only be false/],
+      [(f) => { button(f).slots = 'default'; }, / Button\.slots must be a list of strings$/],
+      [(f) => { f.dialog.components.Dialog.requiredParts = [1]; }, / Dialog\.requiredParts must be a list of strings$/],
+      [(f) => { button(f).useWhen = 'Always.'; }, / Button\.useWhen must be a list of strings or \{ text, instead \}$/],
+      [(f) => { button(f).avoidWhen = [{ text: 'Links.' }]; }, / Button\.avoidWhen must be a list of strings or \{ text, instead \}$/],
+      [(f) => { button(f).avoidWhen = [{ text: 'Links.', instead: 'a', why: 'x' }]; }, / Button\.avoidWhen must be a list of strings or \{ text, instead \}$/],
+      [(f) => { button(f).a11y = [{ text: 'a', instead: 'b' }]; }, / Button\.a11y must be a list of strings$/],
+      [(f) => { button(f).props = []; }, / Button\.props must be \{ "type": "object", "properties": \{\}, "required": \[\] \}$/],
+      [(f) => { delete button(f).props.required; }, / Button\.props must be \{ "type": "object"/],
+      [(f) => { button(f).props.additionalProperties = false; }, / Button\.props has unknown key additionalProperties$/],
+      [(f) => { button(f).props.required = ['hat']; }, / Button\.props: required hat is not in properties$/],
+      [(f) => { button(f).props.anyOf = [{ required: ['size'] }]; }, / Button\.props\.anyOf must be two or more/],
+      [(f) => { button(f).props.anyOf = [{ required: ['size'] }, { required: ['hat'] }]; }, / Button\.props: required hat is not in properties$/],
+      [(f) => { button(f).props.properties.className = { type: 'string', description: 'x' }; }, /className is accepted everywhere and is never listed$/],
+      [(f) => { button(f).props.properties.size = 'm'; }, /properties\.size is not an object$/],
+      [(f) => { size(f).type = 'object'; }, /size\.type "object" is not one of string, boolean, number$/],
+      [(f) => { delete size(f).type; }, /size has key enum, which a "x-type" prop does not take$/],
+      [(f) => { size(f).values = []; }, /size has key values, which a "type" prop does not take$/],
+      [(f) => { button(f).props.properties.size = { anyOf: [{ type: 'string' }], description: 'x' }; }, /size\.anyOf must be two or more/],
+      [(f) => { button(f).props.properties.size = { anyOf: [{ type: 'string' }, { type: 'string' }], description: 'x' }; }, /size\.anyOf must be two or more/],
+      [(f) => { button(f).props.properties.size = { 'x-type': 'date', description: 'x' }; }, /size needs "type" \(.*\), "anyOf" or "x-type" \(node, element, function, object\)$/],
+      [(f) => { size(f).enum = []; }, /size\.enum must be a list of string values$/],
+      [(f) => { size(f).enum = ['s', 1]; }, /size\.enum must be a list of string values$/],
+      [(f) => { size(f).default = 1; }, /size\.default must be a string$/],
+      [(f) => { size(f).default = 'xl'; }, /size\.default "xl" is not in its enum$/],
+      [(f) => { size(f).description = ' '; }, /size has no description$/],
+    ]) has(schemaProblems(seeded(change)), says);
+    // Every name a browser follows or fetches has to carry the address marker.
+    for (const name of ['href', 'src', 'srcSet', 'action', 'formAction', 'poster', 'url', 'cite']) has(schemaProblems(seeded((f) => { button(f).props.properties[name] = { type: 'string', description: 'x' }; })), new RegExp(`${name} is named like an address`));
+    const root = seededTree('not-json');
+    fs.writeFileSync(path.join(root, 'kit/button/button.catalog.json'), '{');
+    fs.writeFileSync(path.join(root, 'kit/field/field.catalog.json'), '[]');
+    const bad = catalogProblems(root);
+    has(bad, /^catalog: kit\/button\/button\.catalog\.json is not valid JSON: /);
+    has(bad, /^catalog: kit\/field\/field\.catalog\.json must be \{ "example"/);
+  },
+
+  '[golden-example-valid] example: what is exported has to be a component, and the kit comes only from its index'() {
+    const file = 'kit/button/Button.example.tsx', now = fs.readFileSync(path.join(REPO, file), 'utf8');
+    const at = (text) => exampleProblems(real, REPO, (f) => (f === file ? text : fs.readFileSync(path.join(REPO, f), 'utf8')));
+    assert.deepEqual(at(now), []);
+    const name = /export default function (\w+)/.exec(now)[1];
+    assert.deepEqual(at(`${now.replace('export default function', 'function')}\nexport default ${name};\n`), []);
+    for (const text of [now.replace(name, name.toLowerCase()), `${now.replace('export default function', 'function')}\nexport default "Page";\n`, `${now.replace('export default function', 'function')}\nexport default Missing;\n`]) has(at(text), /Button\.example\.tsx must default-export a component/);
+    for (const spec of ['./Button', '../button/Button', '../dialog', '../index.ts']) has(at(`import x from "${spec}";\n${now}`), /Button\.example\.tsx imports .*; import the kit only from "\.\.\/index"/);
+    assert.deepEqual(at(`import x from "react";\n${now}`), []);
+    // A component named only in a comment, a string or an import is not used.
+    has(at(`${now.replace(/(<\/?)IconButton\b/g, '$1b')}\n// <IconButton />\nconst s = "<IconButton />";\n`), /does not use IconButton/);
+  },
+
+  '[catalog-matches-kit] prose: every entry, part and list is read, and an instead is an entry, a part or a native element'() {
+    const button = (f) => f.button.components.Button, title = (f) => f.dialog.components.Dialog.parts.Title;
+    for (const [change, says] of [
+      [(f) => { button(f).description = 'Two. Sentences.'; }, /Button\.description must be one sentence/],
+      [(f) => { button(f).description = 'No stop'; }, /Button\.description must be one sentence/],
+      [(f) => { title(f).description = 'No stop'; }, /Dialog\.parts\.Title\.description must be one sentence/],
+      [(f) => { for (const k of ['useWhen', 'avoidWhen', 'a11y']) button(f)[k] = ['a', 'b', 'c', 'd', 'e']; }, /Button\.avoidWhen has 5 items; the limit is 4$/],
+      [(f) => { button(f).useWhen = ['a', 'b', 'c', 'd', 'e']; }, /Button\.useWhen has 5 items; the limit is 4$/],
+      [(f) => { button(f).useWhen = [' ']; }, /Button\.useWhen\[0\] is empty$/],
+      [(f) => { button(f).avoidWhen = [{ text: `${'a'.repeat(121)}`, instead: 'a' }]; }, /Button\.avoidWhen\[0\] is 121 characters; the limit is 120$/],
+      [(f) => { button(f).avoidWhen = [{ text: 'A dialog.', instead: 'Dialog.Hat' }]; }, /instead names Dialog\.Hat, which is neither/],
+      [(f) => { button(f).avoidWhen = [{ text: 'A dialog.', instead: 'Hat.Title' }]; }, /instead names Hat\.Title, which is neither/],
+    ]) has(proseProblems(seeded(change)), says);
+    assert.deepEqual(proseProblems(seeded((f) => { button(f).avoidWhen = ['a', { text: 'b', instead: 'Dialog' }, { text: 'c', instead: 'Dialog.Title' }, { text: 'd', instead: 'textarea' }]; button(f).description = 'One, e.g. this one.'; })), []);
+  },
+
   'catalogProblems: the whole check reports a fault of every kind at once, and a schema fault stops it there'() {
     const all = catalogProblems(REPO, seeded((f) => {
       delete f.button.components.IconButton;
