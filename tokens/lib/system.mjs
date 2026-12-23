@@ -3,6 +3,7 @@
 // A top-level group flagged $extensions.com.orrery.system is skipped by the Artifact emitters (emit.mjs)
 // and written here instead, into css/<brand>.system.css, js/orrery.motion.mjs and new Swift enums.
 import { dim } from './emit.mjs';
+import { gridCss } from './grid.mjs';
 
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
@@ -33,8 +34,8 @@ const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'] };
 const levels = (doc) => leaves(doc.elevation).map(([name, node]) => ({ name, n: name.replace(/^level-/, ''), node, draw: ext(node).draw })).filter((l) => l.draw !== undefined);
 
 // ---- Kit hooks (base/kit.tokens.json). A value that aliases a token is written as that token's custom property,
-// so it follows the brand; only font families and the contract dimension groups have one.
-const KIT_ALIAS = /^(font|spacing|radius|border)\./;
+// so it follows the brand; only font families, the contract dimension groups and the grid have one.
+const KIT_ALIAS = /^(font|spacing|radius|border|grid)\./;
 const varOf = (p) => (p.startsWith('font.') ? `--font-${p.split('.').pop()}` : `--${p.split('.').pop()}`);
 const kitValue = (t) => {
   const a = aliasOf(t.original);
@@ -95,7 +96,7 @@ export function systemGate(tokens, doc, where) {
   bad.push(...reducedMotionGate(doc, where));
   for (const [name] of leaves(doc.kit)) {
     const t = tokens[`kit.${name}`], a = aliasOf(t?.original);
-    if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius or border`);
+    if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
     else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
   }
   for (const l of levels(doc)) {
@@ -131,6 +132,8 @@ export function systemCss(modes, brandName) {
   for (const [name] of leaves(doc.kit)) L.push(`  --kit-${name}: ${kitValue(tokens[`kit.${name}`])};`);
   // --font-display: a brand that sets font.display writes it in <brand>.css; any other brand's display face is its title face.
   if (!tokens['font.display']) L.push('  --font-display: var(--kit-font-display);');
+  const grid = gridCss(tokens);
+  L.push(...grid.root);
   for (const l of levels(doc)) {
     const part = (p) => `var(--${leafOf(tokens[`elevation.${l.name}.${p}`])})`;
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
@@ -138,7 +141,7 @@ export function systemCss(modes, brandName) {
     L.push(`  --elevation-${l.n}-shadow: none;`);
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
-  L.push('}');
+  L.push('}', ...grid.steps);
   return L.join('\n') + '\n';
 }
 

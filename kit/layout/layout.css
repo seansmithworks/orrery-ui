@@ -2,11 +2,13 @@
    No states: nothing here is interactive.
 
    The brand's composition lives in the kit hooks, so the same markup lays out differently per brand with no props:
-   - density: --kit-layout-gap (Stack, Split), --kit-layout-section-gap (between a Page's children),
-     --kit-layout-gutter (a Page's side gutters).
-   - grid: --kit-layout-max-width and --kit-layout-lead place a Page's column (a wide cap is full-bleed, a narrow
-     centered cap an inset column, lead 0 anchors it to the start: asymmetric); --kit-layout-split sets Split's
-     ratio (1 is an even grid of two peers). */
+   - density: --kit-layout-gap (Stack), --kit-layout-section-gap (between a Page's children).
+   - grid: a Page's column holds the base grid: --grid-columns columns with --grid-gutter between them, and
+     --grid-margin at the sides, which steps with the window (tokens/lib/grid.mjs). --kit-layout-max-width and
+     --kit-layout-lead place that column (a wide cap is full-bleed, a narrow centered cap an inset column, lead 0
+     anchors it to the start: asymmetric); --kit-layout-split sets Split's ratio (1 is an even grid of two peers).
+   A system CSS built before the base grid has no --grid-gutter or --grid-margin; the fallbacks are the hooks it does
+   have. */
 
 @layer orrery.kit {
   .orr-stack {
@@ -21,14 +23,22 @@
     align-items: center;
   }
 
-  /* Split: the panes grow in the brand's ratio. The main pane keeps at least --layout-rail and the side pane
-     --layout-label (or the whole width, if less), so when both no longer fit side by side the side pane wraps below
-     the main pane. */
+  /* Split: the panes grow in the brand's ratio and meet on a column of the base grid. A main pane of s shares spans
+     s - 1 more gutters than its share of the free width holds, so its basis carries them; without it the seam sits
+     up to half a gutter off the column. The floor is one share: wide enough that the side pane keeps --layout-label
+     and the main pane --layout-rail. When a share would fall under it the side pane wraps below the main pane, so the
+     panes are on the grid or stacked, never squeezed off it. */
   .orr-split {
+    --orr-split-gutter: var(--grid-gutter, var(--kit-layout-gap));
+    --orr-split-inner: (var(--kit-layout-split) - 1) * var(--orr-split-gutter);
+    --orr-split-floor: max(
+      var(--layout-label),
+      (var(--layout-rail) - var(--orr-split-inner)) / var(--kit-layout-split)
+    );
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--kit-layout-section-gap) var(--kit-layout-gap);
+    gap: var(--kit-layout-section-gap) var(--orr-split-gutter);
     min-width: 0;
   }
   .orr-split__main,
@@ -38,31 +48,35 @@
     gap: var(--kit-layout-section-gap);
   }
   .orr-split__main {
-    flex: var(--kit-layout-split) 1 0;
-    min-width: min(100%, var(--layout-rail));
+    flex: var(--kit-layout-split) 1 calc(var(--orr-split-inner));
+    min-width: min(
+      100%,
+      var(--kit-layout-split) * var(--orr-split-floor) + var(--orr-split-inner)
+    );
   }
   .orr-split__side {
     flex: 1 1 0;
-    min-width: min(100%, var(--layout-label));
+    min-width: min(100%, var(--orr-split-floor));
   }
 
-  /* Page: three tracks. The first is the gutter plus the lead's share of the free width, the second the content
-     column (never wider than the brand's cap), the third the rest (never under the gutter). Percentages resolve
+  /* Page: three tracks. The first is the side margin plus the lead's share of the free width, the second the
+     content column (never wider than the brand's cap), the third the rest (never under the margin). Percentages resolve
      against the page's own width. */
   .orr-page {
+    --orr-page-margin: var(--grid-margin, var(--kit-layout-gutter));
     box-sizing: border-box;
     display: grid;
     grid-template-columns:
       calc(
-        var(--kit-layout-gutter) +
+        var(--orr-page-margin) +
           max(
             0px,
-            100% - 2 * var(--kit-layout-gutter) - var(--kit-layout-max-width)
+            100% - 2 * var(--orr-page-margin) - var(--kit-layout-max-width)
           ) *
           var(--kit-layout-lead)
       )
       minmax(0, var(--kit-layout-max-width))
-      minmax(var(--kit-layout-gutter), 1fr);
+      minmax(var(--orr-page-margin), 1fr);
     align-content: start;
     row-gap: var(--kit-layout-section-gap);
     padding-block: var(--kit-layout-gutter) var(--kit-layout-section-gap);

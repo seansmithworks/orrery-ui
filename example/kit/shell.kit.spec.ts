@@ -8,7 +8,7 @@ import { TAGS, FOCUS_SENTINEL } from "./kit-test";
  *
  * The screen sets no look of its own, so these prove the brand's composition reaches the layout through tokens:
  *  - grid: the Page column's width and start offset follow --kit-layout-max-width, -gutter and -lead, and Split's
- *    panes follow --kit-layout-split;
+ *    panes follow --kit-layout-split and meet on a column of the base grid;
  *  - surface: the sidebar's ground follows --kit-layout-step and the header's rule --kit-layout-rule;
  *  - density: Stack's gap is --kit-layout-gap;
  *  - the current NavList item takes the brand's fill and weight and never a bar on its edge;
@@ -162,7 +162,8 @@ for (const [brand, themes] of BRANDS) {
         close(m.columnLeft, t.gutter + Math.max(0, avail - t.max) * t.lead);
         // grid: Split's panes in the brand's ratio, side by side on a desktop.
         expect(m.sideBesideMain).toBe(true);
-        close(m.mainWidth / m.sideWidth, t.split, 0.05);
+        // The main pane also holds the gutters its extra shares span (kit/layout/layout.css).
+        close(m.mainWidth, t.split * m.sideWidth + (t.split - 1) * t.gap, 0.5);
         // density: Stack's default gap is the brand's.
         close(m.stackGap, t.gap, 0.01);
         // surface: the sidebar's width and ground, and the rule under the header.
