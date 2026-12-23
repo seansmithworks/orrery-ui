@@ -7,10 +7,12 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs module with no types
 import { checkPages } from "./check.mjs";
+import "./core.js";
+
+const CORE = (globalThis as unknown as { orreryCheck: { RULES: string[] } }).orreryCheck;
 
 // Some of these start a process; a busy runner must not turn that into a failure.
 vi.setConfig({ testTimeout: 120000 });
-const RULES = ["token-colors", "literal-values", "one-shadow", "muted-on-layer2", "contrast", "fits-window", "no-edge-bands", "no-emoji-icons"];
 type Window = { theme: string; width: number };
 type Script = {
   goto?: (w: Window) => void;
@@ -21,29 +23,32 @@ type Script = {
   baseline?: (b: { tokens: Record<string, Record<string, string>>; brand: boolean; headBlocks: string[] }) => void;
 };
 
-/** A `playwright` whose pages answer from a script instead of rendering. */
+/** A `playwright` whose pages answer from a script instead of rendering. The page code check.mjs passes in is run, on a page that holds
+ * one control and an `orreryCheck` (core.js, tested in core.test.ts) that says what the script tells it to. */
 function stub(script: Script, seen: string[] = []) {
   const newPage = (w: Window) => {
-    let tabs = 0;
+    const control = { seen: false, hasAttribute: () => control.seen, setAttribute: () => { control.seen = true; }, blur: () => { doc.activeElement = doc.body; } };
+    const body = {}, doc: { body: object; activeElement: object } = { body, activeElement: body };
+    const orreryCheck = Object.assign((_: unknown, baseline: never) => {
+      script.baseline?.(baseline);
+      // The two rules the runner adds findings of its own to are always there, as they are in a real answer.
+      return Object.entries({ contrast: [], "fits-window": [], ...script.rules?.(w) }).map(([rule, bad]: [string, string[]]) => (
+        { rule, pass: !bad.length, count: bad.length, items: bad.map((detail) => ({ selector: "p", detail })) }));
+    }, {
+      focus: () => script.focus?.(w) ?? { end: true },
+      popups: { visibleTriggers: () => (script.popup ? [control] : []), snapshot: () => {}, offscreen: () => script.popup?.(w) ?? [], shownSince: () => script.changed ?? 0 },
+    });
     return {
       goto: async () => { seen.push(`${w.theme}@${w.width}`); script.goto?.(w); },
       url: () => "file:///page.html",
-      keyboard: { press: async () => { tabs++; } },
+      keyboard: { press: async () => { doc.activeElement = control; } },
       waitForTimeout: async () => {},
       locator: () => ({ click: async () => {} }),
-      // check.mjs passes page code as functions; which one it is shows in what it names.
-      evaluate: async (fn: unknown, arg?: unknown) => {
-        const text = String(fn);
-        if (arg !== undefined) {
-          script.baseline?.(arg as never);
-          const bad = script.rules?.(w) ?? {};
-          return RULES.map((rule) => ({ rule, pass: !bad[rule], count: bad[rule]?.length ?? 0, items: (bad[rule] ?? []).map((detail) => ({ selector: "p", detail })) }));
-        }
-        if (typeof fn === "string") return undefined;
-        if (text.includes("orreryCheck.focus")) return (tabs === 1 && script.focus?.(w)) || { end: true };
-        if (text.includes("visibleTriggers")) return script.popup ? 1 : 0;
-        if (text.includes("offscreen")) return { bad: script.popup?.(w) ?? [], changed: script.changed ?? 0 };
-        return undefined;
+      // Four windows are open at once, so each call puts its own page in place and is done with it before it returns.
+      evaluate: async (code: string | ((arg?: unknown) => unknown), arg?: unknown) => {
+        if (typeof code === "string") return undefined;
+        Object.assign(globalThis, { document: doc, window: { scrollTo: () => {} }, orreryCheck });
+        return code(arg);
       },
     };
   };
@@ -59,6 +64,9 @@ function stub(script: Script, seen: string[] = []) {
 const check = async (script: Script, opts = {}) => (await checkPages(["page.html"], { pw: stub(script), ...opts }))[0];
 const failing = (r: { rules: { rule: string; pass: boolean }[] }) => r.rules.filter((x) => !x.pass).map((x) => x.rule);
 
+/** The rules a page is given a verdict on. */
+const RULES: string[] = (await check({})).rules.map((r: { rule: string }) => r.rule);
+
 const tmp = mkdtempSync(join(tmpdir(), "page-check-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -67,8 +75,11 @@ describe("page checker runner", () => {
     const seen: string[] = [];
     const [r] = await checkPages(["page.html"], { pw: stub({}, seen) });
     expect(r).toMatchObject({ pass: true, loadError: null });
-    expect(r.rules.map((x: { rule: string }) => x.rule)).toEqual(RULES);
     expect(seen.sort()).toEqual(["dark@1280", "dark@375", "light@1280", "light@375"]);
+  });
+
+  it("a verdict is given on every rule the page code has, and on no other", () => {
+    expect([...RULES].sort()).toEqual([...CORE.RULES].sort());
   });
 
   it("a page that never loads fails and says why, though no rule had a result to fail on", async () => {
@@ -146,8 +157,9 @@ describe("page checker runner", () => {
   it("the command exits 1 and prints FAIL for a page that does not load, and 0 for one that passes", () => {
     const cli = (goto: string, ...args: string[]) => {
       const pw = join(tmp, "playwright.cjs");
-      const page = `{ goto: async (url) => { ${goto} }, url: () => 'x', keyboard: { press: async () => {} }, waitForTimeout: async () => {}, evaluate: async (fn, arg) => arg !== undefined ? ${JSON.stringify(RULES)}.map((rule) => ({ rule, pass: true, count: 0, items: [] })) : typeof fn === 'function' && /visibleTriggers/.test(fn) ? 0 : { end: true } }`;
-      writeFileSync(pw, `module.exports = { chromium: { launch: async () => ({ close: async () => {}, newContext: async ({ viewport, colorScheme }) => ({ close: async () => {}, newPage: async () => (${page}) }) }) } };\n`);
+      const page = `{ goto: async (url) => { ${goto} }, url: () => 'x', keyboard: { press: async () => {} }, waitForTimeout: async () => {}, evaluate: async (code, arg) => (typeof code === 'function' ? code(arg) : undefined) }`;
+      const globals = `{ document: {}, window: { scrollTo() {} }, orreryCheck: Object.assign(() => ["contrast", "fits-window"].map((rule) => ({ rule, pass: true, count: 0, items: [] })), { popups: { visibleTriggers: () => [] } }) }`;
+      writeFileSync(pw, `Object.assign(globalThis, ${globals});\nmodule.exports = { chromium: { launch: async () => ({ close: async () => {}, newContext: async ({ viewport, colorScheme }) => ({ close: async () => {}, newPage: async () => (${page}) }) }) } };\n`);
       return spawnSync(process.execPath, [join(import.meta.dirname, "check.mjs"), ...args], { encoding: "utf8", env: { ...process.env, ORRERY_PLAYWRIGHT: pw } });
     };
     const refused = "throw new Error('net::ERR_FILE_NOT_FOUND');";
