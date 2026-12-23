@@ -34,7 +34,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 
 **Accessibility**
-- Text meets AA in every brand and mode. Rules: `contrast-aa-tokens`, `contrast-aa-page`.
+- Text meets AA in every brand and mode, on every surface a role's note says it reads on. Rules: `contrast-aa-tokens`, `role-note-contrast`, `contrast-aa-page`.
 - Focus is a `--ring-width` outline in `--accent`, on keyboard focus, never removed. Rules: `focus-ring-drawn`, `focus-ring-contrast`.
 - Under reduced motion every spring falls back to its declared reduced form; nothing moves by transform. Rules: `reduced-motion-form`, `reduced-motion-implemented`.
 

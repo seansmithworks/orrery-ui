@@ -1,11 +1,11 @@
-// Tests for the build-time checks (lock list, opt-outs, required roles, contrast). Run by tokens/test.mjs.
+// Tests for the build-time checks (lock list, overrides, opt-outs, required roles, contrast). Run by tokens/test.mjs.
 // Every seed is a temp copy of base/ and brands/ built with --source; nothing in the repo is changed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
-import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells } from './lib/checks.mjs';
+import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, overrideGate } from './lib/checks.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
@@ -546,6 +546,54 @@ export function checkTests({ tmp, run }) {
       assert.deepEqual(problems((d) => { d.moves[1].name = d.moves[0].name.toUpperCase(); }), ['signature: brand acme: signature.json two moves share a name']);
       const notJson = seeded((edit, src) => { addBrand(edit, src, 'acme'); fs.writeFileSync(path.join(src, 'brands/acme/signature.json'), '{'); });
       assert.match(notJson.r.stderr, /^signature: brand acme: signature\.json is not valid JSON: /m);
+    },
+
+    "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio, and every pair today's notes allow is already listed"() {
+      const base = readJson(path.join(TOKENS, 'base/roles.tokens.json'));
+      const listed = (p) => PAIRS.pairs.some((x) => x.role === p.role && x.surface === p.surface && PAIRS.required[x.kind] >= PAIRS.required[p.kind]);
+      assert.ok(notePairs(base).length > 40);
+      assert.deepEqual(notePairs(base).filter((p) => !listed(p)), []);
+      const muted = base.color['text-muted'].$description;
+      for (const [role, note] of [
+        ['text-muted', muted.replace(/Reads on .*/, 'Reads on `page`, `layer-1` and `layer-2`.')],
+        ['layer-2', 'Second layer: insets and chips. Text on it is `text` or `text-muted`.'],
+      ]) {
+        const { out, r } = seeded((edit) => edit('base/roles.tokens.json', (d) => { d.color[role].$description = note; }));
+        assert.equal(r.status, 1, note);
+        assert.deepEqual(r.stderr.trim().split('\n'), ['contrast: brand orrery, mode light: color.text-muted on color.layer-2 is 4.41:1, needs 4.5:1 (text)']);
+        assert.equal(fs.existsSync(out), false);
+      }
+      // What a note rules out, or says about another role, is not a promise.
+      const read = (note) => notePairs({ color: { ...base.color, probe: { $description: note } } }).filter((p) => p.from.startsWith('probe')).map((p) => `${p.role} ${p.surface} ${p.kind}`);
+      assert.deepEqual(read('Reads on `page` only, never on `layer-2`; on `layer-1` use `text`. Not text on an `accent` fill.'), ['color.probe color.page text']);
+      assert.deepEqual(read('Its edge is a `line-strong` border that reads at 3:1 against `page`. Reads at 3:1 against `field`.'), ['color.probe color.field ui']);
+      assert.deepEqual(read('Text on it is `text`, never `text-muted`; as a fill its text is `on-positive`.'), ['color.text color.probe text', 'color.on-positive color.probe text']);
+    },
+
+    '[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook the base does not have fails, naming the brand, the file and the path'() {
+      const seed = (brand, file, change) => seeded((edit) => edit(`brands/${brand}/${file}`, change)).r;
+      const lost = seed('launch', 'brand.tokens.json', (d) => { d.kit['row-rule'] = {}; d.radius['radius-panel'] = { $description: 'Soft.' }; });
+      assert.equal(lost.status, 1);
+      assert.deepEqual(lost.stderr.trim().split('\n').map((l) => l.split(',').slice(0, 3).join()), [
+        'no value: brand launch, brand.tokens.json, names radius.radius-panel with no $value',
+        'no value: brand launch, brand.tokens.json, names kit.row-rule with no $value',
+      ]);
+      assert.match(seed('riot', 'brand.tokens.json', (d) => { d.border = {}; }).stderr, /^no value: brand riot, brand\.tokens\.json, names border with no \$value/);
+      assert.match(seed('riot', 'brand.tokens.json', (d) => { d.kit['chart-grid'] = { value: 0, unit: 'px' }; }).stderr, /^no value: brand riot, brand\.tokens\.json, writes kit\.chart-grid\.value as 0, which is not a token/);
+      assert.match(seed('riot', 'brand.tokens.json', (d) => { d.kit['chart-curve'] = 1; }).stderr, /^no value: brand riot, brand\.tokens\.json, writes kit\.chart-curve as 1/);
+      assert.match(seed('ledger', 'modes/dark.tokens.json', (d) => { delete d.color.positive.$value; }).stderr, /^no value: brand ledger, modes\/dark\.tokens\.json, names color\.positive with no \$value/);
+      assert.match(seed('console', 'brand.tokens.json', (d) => { d.kit['nav-activ-weight'] = { $value: 600 }; }).stderr, /^unknown kit hook: brand console, brand\.tokens\.json, sets kit\.nav-activ-weight/);
+      assert.match(seed('ledger', 'modes/light.tokens.json', (d) => { d.color.gain = d.color.positive; }).stderr, /^unknown role: brand ledger, modes\/light\.tokens\.json, sets color\.gain/);
+      // A group that only names its web fonts claims no token.
+      assert.deepEqual(overrideGate({ font: { $extensions: { 'com.orrery': { fonts: [] } } } }, {}, 'x'), []);
+      assert.deepEqual(checker().brands.flatMap((b) => checker().overrides(b)), []);
+    },
+
+    '[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role'() {
+      const { out, r } = seeded((edit) => edit('base/roles.tokens.json', (d) => { d.color.tip = { $value: srgb('#0a5cc0'), $description: 'A tip.' }; }));
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /^role with a value: color\.tip in base\/roles\.tokens\.json has a \$value; /);
+      assert.equal(fs.existsSync(out), false);
     },
 
     'checks: the real source passes every check with no failure line'() {

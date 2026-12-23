@@ -65,7 +65,7 @@ if (locked.length) {
 
 async function build(brand, overlay) {
   const b = loadBrand(brand, overlay, source);
-  const bad = checks.source(b);
+  const bad = [...(overlay ? [] : checks.overrides(brand)), ...checks.source(b)];
   for (const m of bad.length ? [] : b.modes) {
     m.tokens = await resolve(brand, m);
     bad.push(...colorGate(m.tokens, `brand ${b.name}, mode ${m.id}`), ...checks.contrast(b, m));

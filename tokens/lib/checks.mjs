@@ -1,9 +1,9 @@
-// Build-time token checks: the brand lock list, opt-outs, required roles, WCAG contrast and the anti-default tells.
+// Build-time token checks: the brand lock list, overrides, opt-outs, required roles, WCAG contrast and the anti-default tells.
 // Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json, defaults.json); the required roles are
 // the leaves of base/roles.tokens.json. Every check returns failure lines; none of them writes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { TOKENS } from './source.mjs';
+import { TOKENS, merge } from './source.mjs';
 
 const CHECKS = path.join(TOKENS, 'checks');
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -28,6 +28,53 @@ export const setPaths = (doc) => leafPaths(doc).filter((p) => at(doc, p).$value 
 
 /** A lock list entry is `*`, a whole group (`color.*`) or one path. */
 export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === p || (u.endsWith('.*') && p.startsWith(u.slice(0, -1))));
+
+/**
+ * Failure lines for one brand file: an entry with no `$value` (the brand falls back to the base silently), a bare value where a
+ * token belongs, and a color role or kit hook the base does not have (it overrides nothing). `base` is the merged base document.
+ */
+export function overrideGate(doc, base, where) {
+  const bad = [];
+  const walk = (node, prefix) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (k.startsWith('$')) continue;
+      const p = prefix ? `${prefix}.${k}` : k, own = at(base, p), group = prefix.split('.')[0];
+      if (!isObj(v)) { bad.push(`no value: ${where} writes ${p} as ${JSON.stringify(v)}, which is not a token; write it under $value`); continue; }
+      const token = v.$value !== undefined && v.$value !== null;
+      if (!token && Object.keys(v).some((c) => !c.startsWith('$'))) { walk(v, p); continue; }
+      // A group that carries only $extensions (a font group's web fonts) sets no token and claims none.
+      if (!token && (own ? true : !v.$extensions)) bad.push(`no value: ${where} names ${p} with no $value, so it falls back to the base silently; give it a $value or remove the entry`);
+      else if (token && ['color', 'kit'].includes(group) && !own) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have, so nothing reads it; brands change values, never ${group === 'color' ? 'roles' : 'hooks'}`);
+    }
+  };
+  walk(doc, '');
+  return bad;
+}
+
+/**
+ * The contrast pairs a color role's own usage note allows, as [{ role, surface, kind, from }]. Read clause by clause (a clause ends at a
+ * period or a semicolon, and stops at never, not, except or but): "reads on `x`", "text on it is `x`", "text on an `x` fill", "set text on
+ * it in `x`", "as a fill its text is `x`" (text), and "reads at 3:1 against `x`" (ui). A clause about another role ("that reads at") is skipped.
+ */
+export function notePairs(roles) {
+  const out = [];
+  // \x60 is a backtick: the registry's reader (rules/registry.mjs) takes a bare one in a regex for the start of a string.
+  const named = (text) => [...text.matchAll(/\x60([a-z][a-z0-9-]*)\x60/g)].map((m) => m[1]).filter((r) => isObj(roles.color[r]));
+  for (const [role, node] of Object.entries(roles.color ?? {})) {
+    if (role.startsWith('$') || !isObj(node)) continue;
+    for (const raw of (node.$description ?? '').split(/[.;](?=\s|$)/)) {
+      const from = `${role}: ${raw.trim()}`, clause = raw.split(/\b(?:never|not|except|but)\b/i)[0];
+      const add = (r, s, kind) => { if (r !== s) out.push({ role: `color.${r}`, surface: `color.${s}`, kind, from }); };
+      const after = (re) => { const m = re.exec(clause); return m ? named(clause.slice(m.index + m[0].length)) : []; };
+      for (const s of after(/\breads on\b/i)) add(role, s, 'text');
+      for (const r of [...after(/\b(?:text|marks)\b[^\x60]*\bon it (?:is|are)\b/i), ...after(/\bset text on it in\b/i), ...after(/\bas a fill\b.*\bits text is\b/i)]) add(r, role, 'text');
+      const fill = /^\s*text\b.*\bon an? \x60([a-z0-9-]+)\x60 fill/i.exec(clause);
+      if (fill && isObj(roles.color[fill[1]])) add(role, fill[1], 'text');
+      if (!/\bthat reads at\b/i.test(clause)) for (const s of after(/\breads at 3:1 against\b/i)) add(role, s, 'ui');
+    }
+  }
+  return out;
+}
 
 const optOutLabel = (o, i) => {
   const what = !isObj(o) ? 'not an object'
@@ -178,9 +225,15 @@ export const tellRule = (tell) => tell.kind === 'ground'
 export function checker(root = TOKENS) {
   const schema = readJson(path.join(CHECKS, 'brand.schema.json'));
   const pairs = readJson(path.join(CHECKS, 'contrast.pairs.json'));
+  const roles = readJson(path.join(root, 'base/roles.tokens.json'));
+  // A pair a role's note allows and the list does not hold (or holds only at the ui ratio) is measured all the same, so a note cannot promise what fails.
+  for (const p of notePairs(roles)) {
+    if (!pairs.pairs.some((x) => x.role === p.role && x.surface === p.surface && pairs.required[x.kind] >= pairs.required[p.kind])) pairs.pairs.push(p);
+  }
   const defaults = readJson(path.join(CHECKS, 'defaults.json'));
   // The required roles, declared in one place: every leaf of base/roles.tokens.json.
-  const required = leafPaths(readJson(path.join(root, 'base/roles.tokens.json')));
+  const required = leafPaths(roles);
+  const base = tokenFiles(path.join(root, 'base')).map(readJson).reduce(merge, {});
   const brandsDir = path.join(root, 'brands');
   const brands = fs.readdirSync(brandsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   const optOuts = new Map(); // "brand/mode" -> valid opt-outs
@@ -206,6 +259,15 @@ export function checker(root = TOKENS) {
         }
       }
       return bad;
+    },
+
+    /** Every file of one brand folder sets what it names (overrideGate), and base/roles.tokens.json holds names and notes, no colors (tokens/README.md). */
+    overrides(name) {
+      const dir = path.join(brandsDir, name);
+      return [
+        ...setPaths({ color: roles.color }).map((p) => `role with a value: ${p} in base/roles.tokens.json has a $value; that file names roles, and each brand and mode sets their colors`),
+        ...[...tokenFiles(dir), ...tokenFiles(path.join(dir, 'modes'))].flatMap((f) => overrideGate(readJson(f), base, `brand ${name}, ${path.relative(dir, f)},`)),
+      ];
     },
 
     /** Opt-outs and required roles, on each mode's merged document, before it is resolved. A role the brand opted out of is dropped from that brand. */

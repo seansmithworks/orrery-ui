@@ -13,6 +13,19 @@
     }
   },
   {
+    "id": "role-note-contrast",
+    "layer": "floor",
+    "statement": "Every pair a color role's note in tokens/base/roles.tokens.json allows (\"reads on `x`\", \"text on it is `x`\", \"text on an `x` fill\", \"set text on it in `x`\", \"as a fill its text is `x`\", \"reads at 3:1 against `x`\") meets its WCAG 2.2 AA ratio in every brand and mode, listed in contrast.pairs.json or not, unless the brand opts out with a stated reason; a note worded another way is not read.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#notePairs",
+      "test": "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio, and every pair today's notes allow is already listed"
+    }
+  },
+  {
     "id": "contrast-aa-page",
     "layer": "floor",
     "statement": "On a rendered Artifact page at 375 and 1280 wide, in light and dark, text meets 4.5:1, or 3:1 when large (24px and up, or 18.66px and up at weight 700 and up); disabled text, SVG text, and text on gradients, images or unknown backgrounds are skipped.",
@@ -280,6 +293,32 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.source",
       "test": "[required-roles] source: required roles: a role missing from one mode fails, naming brand, mode and role"
+    }
+  },
+  {
+    "id": "brand-override-value",
+    "layer": "floor",
+    "statement": "Every entry in a brand's token files carries a $value, and a color role or kit hook a brand sets exists in tokens/base; a whole override missing from the file, and a misspelled name in another group, are not seen.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook the base does not have fails, naming the brand, the file and the path"
+    }
+  },
+  {
+    "id": "roles-hold-no-color",
+    "layer": "floor",
+    "statement": "No color role in tokens/base/roles.tokens.json carries a $value: that file names the roles, and each brand and mode sets their colors.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role"
     }
   },
   {
