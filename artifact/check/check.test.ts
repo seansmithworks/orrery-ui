@@ -18,7 +18,7 @@ type Script = {
   goto?: (w: Window) => void;
   rules?: (w: Window) => Record<string, string[]>;
   focus?: (w: Window) => object | null;
-  popup?: (w: Window) => { selector: string; detail: string }[];
+  popup?: (w: Window, gutter?: number) => { selector: string; detail: string }[];
   changed?: number;
   baseline?: (b: { tokens: Record<string, Record<string, string>>; brand: boolean; headBlocks: string[] }) => void;
 };
@@ -36,7 +36,7 @@ function stub(script: Script, seen: string[] = []) {
         { rule, pass: !bad.length, count: bad.length, items: bad.map((detail) => ({ selector: "p", detail })) }));
     }, {
       focus: () => script.focus?.(w) ?? { end: true },
-      popups: { visibleTriggers: () => (script.popup ? [control] : []), snapshot: () => {}, offscreen: () => script.popup?.(w) ?? [], shownSince: () => script.changed ?? 0 },
+      popups: { visibleTriggers: () => (script.popup ? [control] : []), snapshot: () => {}, offscreen: (_: unknown, gutter?: number) => script.popup?.(w, gutter) ?? [], shownSince: () => script.changed ?? 0 },
     });
     return {
       goto: async () => { seen.push(`${w.theme}@${w.width}`); script.goto?.(w); },
@@ -122,6 +122,10 @@ describe("page checker runner", () => {
   it("a popup that opens off the window fails fits-window", async () => {
     const r = await check({ popup: () => [{ selector: "div", detail: "opened popup outside viewport: right 400 > 367 (fixed)" }] });
     expect([r.pass, failing(r)]).toEqual([false, ["fits-window"]]);
+    // It asks for the popups that come within 8px of the edge.
+    const gutters: unknown[] = [];
+    await check({ popup: (_, gutter) => { gutters.push(gutter); return []; } });
+    expect(gutters).toEqual([8, 8, 8, 8]);
   });
 
   it("what a popup changed is undone by loading the page again, and what changed nothing is not", async () => {
