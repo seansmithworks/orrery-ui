@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
-import { brandOf, checkText, CHECKS, HOUSE } from './check-source.mjs';
+import { brandOf, checkPaths, checkText, CHECKS, HOUSE } from './check-source.mjs';
 import { artifactRules, registryProblems, ruleProblems, RULES_FILE, taggedRules, unclaimedProblems } from './registry.mjs';
 import { designMdGate, designRulesGate } from '../lib/designmd.mjs';
 
@@ -177,6 +177,63 @@ export function ruleTests({ tmp, run }) {
       fs.writeFileSync(path.join(dir, 'x.css'), '.over { text-transform: uppercase; font-size: var(--type-size-12); }\n');
       const imported = 'import "./x.css";\nexport const B = () => (<div><span className="over">Beta</span><h2>Plan</h2></div>);\n';
       assert.deepEqual(hits(path.join(dir, 'B.tsx'), imported, 'eyebrow-label'), ['2 eyebrow-label eyebrow: an element (class over, uppercase small or tracked type) sits directly above <h2>; drop it and let the heading or the lead say it']);
+    },
+
+    'source rules: a folder is read whole: every kit folder and every file type a rule reads, and only build output is skipped'() {
+      const dir = path.join(tmp, 'walk');
+      const folders = fs.readdirSync(path.join(REPO, 'kit'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+      const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); return rel; };
+      const css = '.a { content: "\u2014"; }\n', js = 'export const a = "\u2014";\n', html = '<p>\u2014</p>\n';
+      const bad = [...folders.flatMap((f) => [put(`${f}/a.css`, css), put(`${f}/deep/er/a.tsx`, js)]), ...['js', 'jsx', 'ts', 'mjs', 'cjs'].map((x) => put(`one.${x}`, js)), put('one.html', html), put('one.htm', html)];
+      for (const f of ['node_modules', 'dist', '.git', 'generated']) put(`${f}/a.css`, css);
+      assert.deepEqual([...new Set(checkPaths([dir], ['em-dash']).map((v) => path.relative(dir, v.file)))].sort(), bad.sort());
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label reads every eyebrow name, every heading and stat, and every way to set small or tracked caps'() {
+      const n = (file, text) => hits(file, text, 'eyebrow-label').length;
+      const head = '<h2>Revenue</h2>';
+      for (const w of ['eyebrow', 'kicker', 'overline', 'label', 'caption', 'pretitle']) {
+        for (const cls of [w, `card-${w}`, `card__${w}`, w.toUpperCase()]) {
+          assert.equal(n('p.html', `<div><p class="${cls}">Q3</p>${head}</div>`), 1, cls);
+          assert.equal(n('p.tsx', `export const A = () => <div><p className="${cls}">Q3</p>${head}</div>;`), 1, cls);
+        }
+        const Name = w[0].toUpperCase() + w.slice(1);
+        assert.equal(n('p.tsx', `export const A = () => <div><${Name}>Q3</${Name}>${head}</div>;`), 1, Name);
+      }
+      for (const h of ['<h1>A</h1>', '<h2>A</h2>', '<h3>A</h3>', '<p role="heading">A</p>', '<b class="title">A</b>', '<b class="heading">A</b>', '<b class="stat">20</b>', '<b class="display">20</b>']) assert.equal(n('p.html', `<div><p class="label">Q3</p>${h}</div>`), 1, h);
+      const caps = (d) => n('p.html', `<div><p style="text-transform: uppercase; ${d}">Q3</p>${head}</div>`);
+      for (const d of ['font-size: 11px', 'font-size: 13px', 'font-size: 0.8em', 'font-size: 0.75rem', 'font-size: var(--type-size-12-5)', 'font-size: var(--type-size-13)', 'letter-spacing: 0.08em', 'letter-spacing: 1px', 'letter-spacing: var(--tracking-wide)']) assert.equal(caps(d), 1, d);
+      for (const d of ['font-size: 22px', 'font-size: var(--type-size-22)', 'letter-spacing: -0.02em', '']) assert.equal(caps(d), 0, d);
+    },
+
+    '[accent-primary-and-ring-only] accent-use reads the accent inside any value of any property, and each selected and highlight hook'() {
+      const n = (css) => hits(ORRERY_SRC, css, 'accent-use').length;
+      for (const d of ['color: var(--accent)', 'border-color: var(--accent)', 'border: 1px solid var(--accent)', 'background: color-mix(in srgb, var(--accent) 8%, transparent)', 'box-shadow: 0 0 0 1px var( --accent )', 'fill: var(--accent, var(--text))', '--orr-tint: var(--accent)']) assert.equal(n(`.a { ${d}; }`), 1, d);
+      for (const h of ['selected-fill', 'highlight-fill']) { assert.equal(n(`.a { --orr-${h}: var(--text); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--selected); }`), 0, h); }
+      for (const h of ['selected-mark', 'highlight-text']) { assert.equal(n(`.a { --orr-${h}: var(--page); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--on-selected); }`), 0, h); }
+      for (const d of ['outline: 2px solid var(--accent)', 'outline-color: var(--accent)', 'color: var(--accent-ink)']) assert.equal(n(`.a { ${d}; }`), 0, d);
+    },
+
+    '[hit-target-source] control-min-size holds height and width, plain and minimum, to 44px'() {
+      for (const p of ['height', 'min-height', 'width', 'min-width']) {
+        const n = (px) => hits('k.css', `/* orrery-control */\n.a { ${p}: ${px}px; }`, 'control-min-size').length;
+        assert.deepEqual([n(20), n(43), n(43.9), n(44), n(48)], [1, 1, 1, 0, 0], p);
+      }
+    },
+
+    '[no-literal-color] literal-color reads every form of color, on every property that paints one'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'literal-color').length;
+      for (const c of ['#fff', '#ffff', '#ffffff', '#ffffff80', 'rgb(0 0 0)', 'rgba(0, 0, 0, .1)', 'hsl(0 0% 0%)', 'hsla(0, 0%, 0%, 1)', 'hwb(0 0% 0%)', 'lab(50% 0 0)', 'lch(50% 0 0)', 'oklab(.5 0 0)', 'oklch(.5 0 0)', 'color(display-p3 1 0 0)', 'RED', 'rebeccapurple', 'Canvas', 'GrayText']) assert.equal(n(`color: ${c}`), 1, c);
+      for (const p of ['background', 'background-color', 'background-image', 'border', 'border-color', 'border-top', 'border-inline-start-color', 'outline', 'outline-color', 'fill', 'stroke', 'box-shadow', 'text-shadow', 'filter', 'backdrop-filter', 'caret-color', 'accent-color', 'column-rule-color', 'text-decoration-color', 'scrollbar-color', '--orr-x']) assert.equal(n(`${p}: red`), 1, p);
+    },
+
+    '[no-literal-spacing] literal-spacing reads every spacing and radius property, and each value of several'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'literal-spacing').length;
+      for (const p of ['padding', 'padding-top', 'padding-inline', 'padding-block-start', 'margin', 'margin-left', 'margin-inline-end', 'gap', 'row-gap', 'column-gap', 'inset', 'inset-block', 'top', 'right', 'bottom', 'left', 'outline-offset', 'scroll-padding', 'scroll-margin-top']) assert.equal(n(`${p}: 8px`), 1, p);
+      for (const p of ['border-radius', 'border-top-left-radius', 'border-end-end-radius', '--orr-radius', '--card-radii']) assert.equal(n(`${p}: 10px`), 1, p);
+      for (const s of ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent']) assert.equal(n(`--orr-${s}: 8px`), 1, s);
+      assert.equal(n('padding: 8px 16px 8px 24px'), 3);
+      assert.equal(n('margin: calc(100% - 8px)'), 1);
     },
 
     'source rules: kit, the Artifact snapshot and template and the kit specimen pass mono-outside-code and eyebrow-label'() {
