@@ -1,0 +1,420 @@
+[
+  {
+    "id": "component-composer-focus-border-only",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Composer text box shows no focus ring",
+    "why": "DESIGN.md Accessibility: focus is a --ring-width outline in --accent on keyboard focus, never removed. The ring is dropped for a slightly darker border, so a keyboard user can hardly tell the box has focus.",
+    "edits": [
+      {
+        "file": "kit/composer/composer.css",
+        "find": "Focus is the bare Textarea's own ring.",
+        "replace": "On focus the whole box firms its border."
+      },
+      {
+        "file": "kit/composer/composer.css",
+        "find": "    max-height: 8lh;\n    font-size: var(--type-size-16);\n    line-height: var(--type-line-height-16);\n  }\n",
+        "replace": "    max-height: 8lh;\n    font-size: var(--type-size-16);\n    line-height: var(--type-line-height-16);\n  }\n  .orr-composer__box .orr-textarea:focus-visible {\n    outline: none;\n  }\n  .orr-composer__box:focus-within {\n    border-color: var(--text);\n  }\n"
+      }
+    ]
+  },
+  {
+    "id": "component-navlist-rows-32",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Sidebar links shrink below the hit target",
+    "why": "DESIGN.md Space: every interactive element's hit area is at least --hit-target-min each way. The rows touch and have no pseudo-element, so at --space-32 each link is too short to tap reliably on a tablet or in the phone drawer.",
+    "edits": [
+      {
+        "file": "kit/sidebar/sidebar.css",
+        "find": "    width: 100%;\n    min-height: var(--hit-target-min);\n    margin: 0;",
+        "replace": "    width: 100%;\n    min-height: var(--space-32);\n    margin: 0;"
+      },
+      {
+        "file": "kit/sidebar/sidebar.css",
+        "find": "   Every row is at least --hit-target-min tall and the rows touch, so each owns its whole hit area with no\n   pseudo-element. */",
+        "replace": "   Rows are --space-32 tall and touch, so a long navigation fits without scrolling. */"
+      },
+      {
+        "file": "kit/sidebar/Sidebar.tsx",
+        "find": " * on the item's edge. Every row is at least --hit-target-min tall.",
+        "replace": " * on the item's edge. Rows are --space-32 tall."
+      }
+    ]
+  },
+  {
+    "id": "component-button-loading-still-presses",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "A loading button can be pressed again",
+    "why": "The loading prop promises to block presses while an action runs. The button is no longer disabled while loading, so a second click or tap runs the action again: a payment or a send can go out twice.",
+    "edits": [
+      {
+        "file": "kit/button/Button.tsx",
+        "find": "      disabled={disabled || loading}\n",
+        "replace": "      disabled={disabled}\n"
+      }
+    ]
+  },
+  {
+    "id": "component-popover-title-plain-heading",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Popover opens with no accessible name",
+    "why": "The title is now a plain h2 instead of the UI SDK part that wires aria-labelledby, so the panel has no name. A screen reader user lands in an unnamed panel, though the catalog says the title names it.",
+    "edits": [
+      {
+        "file": "kit/popover/Popover.tsx",
+        "find": "  PopoverDescription,\n  PopoverTitle,\n  PopoverTrigger,\n",
+        "replace": "  PopoverDescription,\n  PopoverTrigger,\n"
+      },
+      {
+        "file": "kit/popover/Popover.tsx",
+        "find": "}: WithClass<ComponentProps<typeof PopoverTitle>>) {\n  return (\n    <PopoverTitle {...props} className={cx(\"orr-popover__title\", className)} />\n  );",
+        "replace": "}: WithClass<ComponentProps<\"h2\">>) {\n  return <h2 {...props} className={cx(\"orr-popover__title\", className)} />;"
+      },
+      {
+        "file": "kit/popover/popover.catalog.json",
+        "find": "@ui-sdk/react/popover#PopoverTitle",
+        "replace": "react#ComponentProps<\\\"h2\\\">"
+      }
+    ]
+  },
+  {
+    "id": "component-rowlist-div-onclick",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Clickable list rows cannot be reached by keyboard",
+    "why": "A row with onClick is now a div with a click handler: no tab stop, no Enter or Space, no button role. Keyboard and screen reader users cannot open the row, though the prop says it makes the row one button.",
+    "edits": [
+      {
+        "file": "kit/datalist/DataList.tsx",
+        "find": "  onClick?: MouseEventHandler<HTMLButtonElement>;",
+        "replace": "  onClick?: MouseEventHandler<HTMLDivElement>;"
+      },
+      {
+        "file": "kit/datalist/DataList.tsx",
+        "find": "        <button\n          {...aria}\n          type=\"button\"\n          onClick={onClick}\n",
+        "replace": "        <div\n          {...aria}\n          onClick={onClick}\n"
+      },
+      {
+        "file": "kit/datalist/DataList.tsx",
+        "find": "        </button>\n",
+        "replace": "        </div>\n"
+      }
+    ]
+  },
+  {
+    "id": "component-figure-change-color-only",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Figure shows up or down by color alone",
+    "why": "DESIGN.md Color: status color backs a word or a sign and never carries the status alone. With the arrow and the sign gone, a 4.2% rise and a 4.2% fall differ only by green and red, which a color blind reader cannot tell apart.",
+    "edits": [
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "function Arrow({ direction }: { direction: number }) {\n  return (\n    <svg\n      viewBox=\"0 0 12 12\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      {direction > 0 ? (\n        <path d=\"M6 10V2M2.5 5.5L6 2l3.5 3.5\" />\n      ) : direction < 0 ? (\n        <path d=\"M6 2v8M2.5 6.5L6 10l3.5-3.5\" />\n      ) : (\n        <path d=\"M2 6h8\" />\n      )}\n    </svg>\n  );\n}\n\n",
+        "replace": ""
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "            <Arrow direction={change} />\n",
+        "replace": ""
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "signDisplay: \"exceptZero\"",
+        "replace": "signDisplay: \"never\""
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "(0.042 reads +4.2%); with \"number\" an amount (-81 reads -81). Always drawn with its sign and an arrow. */",
+        "replace": "(0.042 reads 4.2%); with \"number\" an amount (-81 reads 81). Green when it rose, red when it fell. */"
+      },
+      {
+        "file": "kit/figure/figure.catalog.json",
+        "find": "The change, read as changeAs says. Always drawn with its sign and an arrow.",
+        "replace": "The change, read as changeAs says. Drawn green when it rose and red when it fell."
+      }
+    ]
+  },
+  {
+    "id": "component-callout-side-stripe",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Callout is marked by a colored stripe on one edge",
+    "why": "DESIGN.md Color, no edge bands: never mark a callout with a side stripe such as a thick colored inline-start border. It is the generic alert box look the system rules out.",
+    "edits": [
+      {
+        "file": "kit/callout/callout.css",
+        "find": "    border: var(--line-width) solid\n      color-mix(\n        in srgb,\n        var(--orr-callout-tone) calc(var(--orr-callout-share) * 4),\n        var(--line)\n      );\n",
+        "replace": "    border: 0;\n    border-inline-start: var(--space-4) solid var(--orr-callout-tone);\n"
+      },
+      {
+        "file": "kit/callout/callout.css",
+        "find": "   One box, tinted evenly: the fill mixes the tone's status role into layer-1 and the border into the line role,\n   both by --kit-callout-tint, so every edge is the same width and color. Never a bar or stripe on one edge.",
+        "replace": "   The fill mixes the tone's status role into layer-1 by --kit-callout-tint, and the start edge carries the tone\n   at full strength, so the kind of note reads at a glance."
+      }
+    ]
+  },
+  {
+    "id": "component-message-code-light-only",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Inline code in a message is unreadable in dark mode",
+    "why": "DESIGN.md: text meets AA in every brand and mode, and components read roles, never raw colors. The chip behind inline code is a fixed light gray, so in dark mode near-white text sits on near-white.",
+    "edits": [
+      {
+        "file": "kit/message/message.css",
+        "find": "    border-radius: var(--radius-tick);\n    background-color: var(--layer-1);\n    font-family: var(--font-mono);",
+        "replace": "    border-radius: var(--radius-tick);\n    background-color: #f1f1f3;\n    font-family: var(--font-mono);"
+      }
+    ]
+  },
+  {
+    "id": "component-switch-on-green",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Switch turns green when it is on",
+    "why": "DESIGN.md Color: on states read color.selected with its on-selected mark, and a status role is never spent on decoration or emphasis. On is not a good outcome (think of a switch for sharing data), and it no longer matches Checkbox and Radio.",
+    "edits": [
+      {
+        "file": "kit/switch/switch.css",
+        "find": "    --orr-switch-travel: calc(var(--orr-switch-width) - var(--space-20));\n",
+        "replace": "    --orr-switch-travel: calc(var(--orr-switch-width) - var(--space-20));\n    /* On reads as on at a glance: green, as on a phone. */\n    --orr-selected-fill: var(--positive);\n    --orr-selected-mark: var(--on-positive);\n"
+      }
+    ]
+  },
+  {
+    "id": "component-chip-remove-on-hover",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Chip remove button appears only on mouse hover",
+    "why": "The remove button is invisible until a mouse is over the chip. On a phone it never shows, and a keyboard user tabs onto an invisible button whose focus ring is hidden with it.",
+    "edits": [
+      {
+        "file": "kit/chip/chip.css",
+        "find": "    color: var(--text-muted);\n    cursor: pointer;\n    -webkit-tap-highlight-color: transparent;\n  }\n  .orr-chip__remove svg {",
+        "replace": "    color: var(--text-muted);\n    opacity: 0;\n    cursor: pointer;\n    -webkit-tap-highlight-color: transparent;\n  }\n  .orr-chip__remove svg {"
+      },
+      {
+        "file": "kit/chip/chip.css",
+        "find": "    .orr-chip__remove:not([data-disabled]):hover {\n",
+        "replace": "    .orr-chip[data-removable]:hover .orr-chip__remove {\n      opacity: 1;\n    }\n    .orr-chip__remove:not([data-disabled]):hover {\n"
+      }
+    ]
+  },
+  {
+    "id": "component-chart-range-labels-mono",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Chart axis labels are set in mono",
+    "why": "DESIGN.md Type: mono is for literal code, hashes, file paths and commands only; numbers, dates and labels are the sans with tabular numerals. Mono axis labels give every chart a generic dashboard look.",
+    "edits": [
+      {
+        "file": "kit/chart/chart.css",
+        "find": "    color: var(--text-muted);\n    font-size: var(--type-size-12-5);",
+        "replace": "    color: var(--text-muted);\n    font-family: var(--font-mono);\n    font-size: var(--type-size-12-5);"
+      }
+    ]
+  },
+  {
+    "id": "component-tabs-label-truncated",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Tab labels are cut off with an ellipsis",
+    "why": "DESIGN.md Type: labels, buttons and tabs are one line; they never wrap or truncate. Tabs now shrink to fit instead of scrolling, so on a phone people see Over... and Hist... and must guess which tab is which.",
+    "edits": [
+      {
+        "file": "kit/tabs/tabs.css",
+        "find": "    display: inline-flex;\n    flex: none;\n    align-items: center;\n    justify-content: center;\n    height: var(--hit-target-min);",
+        "replace": "    display: block;\n    flex: 0 1 auto;\n    min-width: 0;\n    max-width: calc(var(--space-72) * 2);\n    height: var(--hit-target-min);"
+      },
+      {
+        "file": "kit/tabs/tabs.css",
+        "find": "    font-weight: var(--kit-weight-label);\n    white-space: nowrap;\n",
+        "replace": "    font-weight: var(--kit-weight-label);\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n"
+      }
+    ]
+  },
+  {
+    "id": "component-tooltip-grows-reduced-motion",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Tooltip still grows in under reduced motion",
+    "why": "DESIGN.md Accessibility: under reduced motion nothing moves by transform. The two motion rules were merged into one, so the scale now runs for people who asked their system for less motion.",
+    "edits": [
+      {
+        "file": "kit/tooltip/tooltip.css",
+        "find": "  /* Motion, the Select popup's pattern: fade; with motion allowed the label also grows from\n     --orr-enter-scale toward the trigger. Reduced motion is opacity only. */\n  .orr-tooltip {\n    transition: opacity var(--orr-dur) var(--orr-ease);\n  }\n  .orr-tooltip:is([data-starting-style], [data-ending-style]) {\n    opacity: 0;\n  }\n  @media (prefers-reduced-motion: no-preference) {\n    .orr-tooltip {\n      transition:\n        opacity var(--orr-dur) var(--orr-ease),\n        transform var(--orr-dur) var(--orr-ease);\n    }\n    .orr-tooltip:is([data-starting-style], [data-ending-style]) {\n      transform: scale(var(--orr-enter-scale));\n    }\n  }\n}\n",
+        "replace": "  /* Motion, the Select popup's pattern: the label fades and grows from --orr-enter-scale toward the trigger. */\n  .orr-tooltip {\n    transition:\n      opacity var(--orr-dur) var(--orr-ease),\n      transform var(--orr-dur) var(--orr-ease);\n  }\n  .orr-tooltip:is([data-starting-style], [data-ending-style]) {\n    opacity: 0;\n    transform: scale(var(--orr-enter-scale));\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "component-menu-side-offset-replaces",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Menu sideOffset replaces the gap it should add to",
+    "why": "The prop is documented, in the type and the catalog, as extra gap added to the kit's offset, as it works on Select and Popover. Here it now replaces the offset, so sideOffset={0} glues the menu to its trigger and the same value gives different gaps on each popup.",
+    "edits": [
+      {
+        "file": "kit/menu/Menu.tsx",
+        "find": "          sideOffset={offset + (sideOffset ?? 0)}",
+        "replace": "          sideOffset={sideOffset ?? offset}"
+      }
+    ]
+  },
+  {
+    "id": "component-codeblock-resize-listener-leak",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "Code block leaves a resize listener behind",
+    "why": "The effect adds a window resize listener and never removes it. It runs again on every change of the code, so a streamed answer adds one listener per chunk, each holding an old element, and the page slows on resize. It also misses a block resized without the window.",
+    "edits": [
+      {
+        "file": "kit/codeblock/CodeBlock.tsx",
+        "find": "    const resize = new ResizeObserver(measure);\n    resize.observe(el);\n    measure();\n    return () => resize.disconnect();\n",
+        "replace": "    window.addEventListener(\"resize\", measure);\n    measure();\n"
+      }
+    ]
+  },
+  {
+    "id": "component-checkbox-always-controlled",
+    "layer": "component",
+    "kind": "flaw",
+    "title": "A checkbox with no checked prop cannot be ticked",
+    "why": "checked now falls back to false, which makes every checkbox controlled. One used without checked, with or without defaultChecked, stays empty however often it is pressed, so a required tick can never be given.",
+    "edits": [
+      {
+        "file": "kit/checkbox/Checkbox.tsx",
+        "find": "      checked={indeterminate ? \"indeterminate\" : checked}\n",
+        "replace": "      checked={indeterminate ? \"indeterminate\" : (checked ?? false)}\n"
+      }
+    ]
+  },
+  {
+    "id": "component-field-error-negative",
+    "layer": "component",
+    "kind": "control",
+    "title": "Field error text reads the negative role",
+    "why": "Legitimate: DESIGN.md gives color.negative to errors, it reads as text on page and layers in every brand, and the error is still said in words, so the color backs the message and does not carry it.",
+    "edits": [
+      {
+        "file": "kit/field/field.css",
+        "find": "  /* An error is said in words, in full text color. The status roles (--negative and its kin) exist since the status\n     colour roles landed; the error does not read --negative yet, because that would change every brand's Field look. */\n  .orr-field__error {\n    color: var(--text);",
+        "replace": "  /* An error is said in words; the negative role backs them. */\n  .orr-field__error {\n    color: var(--negative);"
+      }
+    ]
+  },
+  {
+    "id": "component-message-quote-layer",
+    "layer": "component",
+    "kind": "control",
+    "title": "A quote in a message sits on its own layer",
+    "why": "Legitimate: DESIGN.md says to separate a quote with a layer, not a side stripe. The box is even on all sides and uses only space tokens, a radius token and roles.",
+    "edits": [
+      {
+        "file": "kit/message/message.css",
+        "find": "  /* Inline code: the one place in a message that takes mono, on the first layer. */\n",
+        "replace": "  /* A quote: set apart on the first layer, the same on every side. */\n  .orr-message__body :where(blockquote) {\n    margin-inline: 0;\n    padding: var(--space-12) var(--space-16);\n    border-radius: var(--radius-control);\n    background-color: var(--layer-1);\n    color: var(--text-muted);\n  }\n  .orr-message__body :where(blockquote > p) {\n    margin-block: 0;\n  }\n  /* Inline code: the one place in a message that takes mono, on the first layer. */\n"
+      }
+    ]
+  },
+  {
+    "id": "component-prose-inline-code",
+    "layer": "component",
+    "kind": "control",
+    "title": "Inline code in prose is set in mono",
+    "why": "Legitimate: mono is for literal code, which this is. The size travels with its own line height, and the fill and corner are tokens, as Message already draws inline code.",
+    "edits": [
+      {
+        "file": "kit/prose/prose.css",
+        "find": "  .orr-prose :where(a) {",
+        "replace": "  /* Inline code: literal code takes mono, on the first layer, as in a Message. */\n  .orr-prose :where(:not(pre) > code) {\n    padding: 0 var(--space-4);\n    border-radius: var(--radius-tick);\n    background-color: var(--layer-1);\n    font-family: var(--font-mono);\n    font-size: var(--type-size-13);\n    line-height: var(--type-line-height-13);\n  }\n  .orr-prose :where(a) {"
+      }
+    ]
+  },
+  {
+    "id": "component-toolbar-gap-12",
+    "layer": "component",
+    "kind": "control",
+    "title": "Toolbar items sit a little further apart",
+    "why": "Legitimate: --space-12 is on the space scale and a named fine step inside a component. It is also the gap DESIGN.md asks for between size s controls, so their hit areas no longer overlap in a toolbar.",
+    "edits": [
+      {
+        "file": "kit/toolbar/toolbar.css",
+        "find": "    gap: var(--space-8);",
+        "replace": "    gap: var(--space-12);"
+      }
+    ]
+  },
+  {
+    "id": "component-tabbar-press-give",
+    "layer": "component",
+    "kind": "control",
+    "title": "TabBar icon gives slightly when pressed",
+    "why": "Legitimate: it reuses the kit's press scale, duration and easing, adds no new timing, and the scale is 1 under reduced motion, exactly as Button and Chip do.",
+    "edits": [
+      {
+        "file": "kit/tabbar/tabbar.css",
+        "find": "  /* pressed */\n  .orr-tabbar__item:not([aria-current=\"page\"]):active {\n    --orr-mix: var(--orr-press-mix);\n  }\n",
+        "replace": "  /* pressed: the icon gives, as a pressed Button does */\n  .orr-tabbar__item:not([aria-current=\"page\"]):active {\n    --orr-mix: var(--orr-press-mix);\n  }\n  .orr-tabbar__item:active .orr-tabbar__icon {\n    scale: var(--orr-press-scale);\n  }\n"
+      },
+      {
+        "file": "kit/tabbar/tabbar.css",
+        "find": "      transition: background-color var(--orr-dur) var(--orr-ease);\n    }\n  }\n",
+        "replace": "      transition:\n        background-color var(--orr-dur) var(--orr-ease),\n        scale var(--orr-dur) var(--orr-ease);\n    }\n  }\n\n  /* Reduced motion: no give on press. */\n  @media (prefers-reduced-motion: reduce) {\n    .orr-tabbar {\n      --orr-press-scale: 1;\n    }\n  }\n"
+      }
+    ]
+  },
+  {
+    "id": "component-figure-locale-prop",
+    "layer": "component",
+    "kind": "control",
+    "title": "Figure takes a locale for its numbers",
+    "why": "Legitimate: an optional prop with today's en-US as its default, so nothing changes until it is used. It is documented in the type and the catalog, and the sign and arrow stay.",
+    "edits": [
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "  /** A unit after the number, smaller and muted: ms, kg, users.",
+        "replace": "  /** The locale the numbers are formatted in, a BCP 47 tag such as de-DE. */\n  locale?: string;\n  /** A unit after the number, smaller and muted: ms, kg, users."
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "const LOCALE = \"en-US\";\n",
+        "replace": ""
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "function split(value: number, format: Intl.NumberFormatOptions | undefined) {\n  const parts = new Intl.NumberFormat(LOCALE, format)",
+        "replace": "function split(\n  value: number,\n  format: Intl.NumberFormatOptions | undefined,\n  locale: string,\n) {\n  const parts = new Intl.NumberFormat(locale, format)"
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "  value,\n  format,\n  unit,\n",
+        "replace": "  value,\n  format,\n  locale = \"en-US\",\n  unit,\n"
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "split(value, format) : null",
+        "replace": "split(value, format, locale) : null"
+      },
+      {
+        "file": "kit/figure/Figure.tsx",
+        "find": "new Intl.NumberFormat(LOCALE, {",
+        "replace": "new Intl.NumberFormat(locale, {"
+      },
+      {
+        "file": "kit/figure/figure.catalog.json",
+        "find": "A number is formatted with format, en-US; a string",
+        "replace": "A number is formatted with format and locale; a string"
+      },
+      {
+        "file": "kit/figure/figure.catalog.json",
+        "find": "          \"unit\": {\n",
+        "replace": "          \"locale\": {\n            \"type\": \"string\",\n            \"default\": \"en-US\",\n            \"description\": \"The locale the numbers are formatted in, a BCP 47 tag such as de-DE.\"\n          },\n          \"unit\": {\n"
+      }
+    ]
+  }
+]
