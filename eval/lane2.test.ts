@@ -20,7 +20,7 @@ vi.mock("@axe-core/playwright", () => ({
 // @ts-expect-error plain .mjs module with no types
 import { BRAND_MIN, browse } from "./lane2/browse.mjs";
 // @ts-expect-error plain .mjs module with no types
-import { brandLiterals, build, workCell } from "./lane2/cell.mjs";
+import { brandLiterals, workCell } from "./lane2/cell.mjs";
 // @ts-expect-error plain .mjs module with no types
 import { BRANDS, BRAND_ATTRS, CONDITIONS, HEADLINE, REPO, WORK, hitTargetMin } from "./lane2/common.mjs";
 // @ts-expect-error plain .mjs module with no types
@@ -105,7 +105,7 @@ function runner(script: Script = {}) {
         delete document.body.dataset.loadError;
         const failed = script.load?.(p.brand), thrown = script.error?.(p.brand);
         if (failed) document.body.dataset.loadError = failed;
-        if (thrown) on.pageerror(new Error(thrown));
+        if (thrown) on.pageerror?.(new Error(thrown));
       },
       waitForFunction: async () => {},
       waitForTimeout: async () => {},
@@ -235,20 +235,17 @@ describe("eval lane 2: a cell's score", () => {
     const literal = await score({ "solution.tsx": 'export default () => <p style={{ color: "#333" }}>Hello</p>;\n' });
     expect(literal.brand).toMatchObject({ score: 0.75, pass: false, literals: 1 });
     expect(literal.total).toBeCloseTo(4.75 / 5);
-    const pixels = await score(SOLUTION, { ratios: [0, 0] });
+    // Pixels alone cost the other half; a type error in any file the agent wrote, not just the solution, costs the build.
+    const pixels = await score({ ...SOLUTION, "util.ts": 'export const count: number = "three";\n' }, { ratios: [0, 0] });
     expect(pixels.brand).toMatchObject({ score: 0.5, pass: false, literals: 0 });
+    expect(pixels.build).toMatchObject({ score: 0, pass: false });
+    expect(pixels.build.details[0]).toMatch(/^util\.ts.*error TS2322/);
+    expect(pixels.total).toBeCloseTo(3.5 / 5);
   });
 
   it("a run that wrote no solution scores zero on every scorer", async () => {
     const r = await score({ "notes.md": "sorry" });
     expect(r.total).toBe(0);
     for (const h of HEADLINE) expect(r[h]).toMatchObject({ score: 0, pass: false });
-  });
-
-  it("build fails on a type error in any file the agent wrote", () => {
-    const cell = workCell(id(), sources({ "solution.tsx": "export default () => <p>Hello</p>;\n", "util.ts": 'export const count: number = "three";\n' }), "bare");
-    const r = build(cell, "bare");
-    expect(r).toMatchObject({ score: 0, pass: false });
-    expect(r.details[0]).toMatch(/^util\.ts.*error TS2322/);
   });
 });
