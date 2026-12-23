@@ -9,7 +9,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const coreSrc = fs.readFileSync(path.join(here, 'core.js'), 'utf8');
-const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons'];
+const screenSrc = fs.readFileSync(path.join(here, 'screen.js'), 'utf8');
+const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons', 'dead-link', 'hidden-label', 'hover-only', 'status-dot', 'reduced-motion'];
+// The rules screen.js judges. Its number-align is left out: an Artifact table sets its numbers from the start of the column.
+const SCREEN_RULES = ['dead-link', 'hidden-label', 'hover-only', 'status-dot', 'reduced-motion'];
 
 // Resolve playwright in order: ORRERY_PLAYWRIGHT, then plain import. A copy whose browsers are not installed is skipped.
 async function launchBrowser(pw) {
@@ -60,17 +63,27 @@ const toUrl = (t) => (/^https?:|^file:/.test(t) ? t : pathToFileURL(path.resolve
 async function runCombo(browser, url, theme, width, baseline) {
   const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 800 }, colorScheme: theme, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
+  // A server's error page and a page that draws nothing are not the page that was asked for: neither may be judged clean.
+  const load = async (to) => {
+    const response = await page.goto(to, { waitUntil: 'load', timeout: 20000 });
+    if (response && !response.ok()) throw new Error(`the server answered ${response.status()} for ${to}`);
+  };
   try {
-    await page.goto(url, { waitUntil: 'load', timeout: 20000 });
+    await load(url);
     await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+    if (await page.evaluate(() => !document.body || !(document.body.textContent.trim() || document.body.querySelector('img, svg, canvas, video, iframe, input, button')))) throw new Error(`nothing is drawn on ${url}`);
     await page.evaluate(coreSrc);
     const rules = await page.evaluate((b) => globalThis.orreryCheck(document, b), baseline);
+    for (const rule of SCREEN_RULES) rules.push({ rule, pass: true, count: 0, items: [] });
     const byId = Object.fromEntries(rules.map((r) => [r.rule, r]));
     const push = (rule, item, fail = true) => {
       const r = byId[rule];
       if (fail) { r.count++; r.pass = false; }
       if (r.items.length < 60) r.items.push({ ...item, detail: (fail ? '' : 'warning: ') + item.detail });
     };
+
+    await page.evaluate(screenSrc);
+    for (const { check, ...item } of await page.evaluate(() => globalThis.orreryScreen(document))) if (SCREEN_RULES.includes(check)) push(check, item);
 
     // focus rings: Tab through up to 40 stops
     await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
@@ -98,6 +111,7 @@ async function runCombo(browser, url, theme, width, baseline) {
     const url0 = page.url();
     const n = await tag();
     for (let i = 0; i < n; i++) {
+      let reload = false;
       try {
         await page.evaluate(() => { window.scrollTo(0, 0); globalThis.orreryCheck.popups.snapshot(document); });
         await page.locator(`[data-oc-trigger="${i}"]`).click({ timeout: 4000, noWaitAfter: true });
@@ -107,12 +121,14 @@ async function runCombo(browser, url, theme, width, baseline) {
           changed: globalThis.orreryCheck.popups.shownSince(document),
         }));
         for (const b of bad) push('fits-window', b);
-        if (changed || page.url() !== url0) {
-          await page.goto(url0, { waitUntil: 'load', timeout: 20000 });
-          await page.evaluate(coreSrc);
-          await tag();
-        }
-      } catch (e) { /* trigger not clickable (covered or navigated): skip */ }
+        reload = changed || page.url() !== url0;
+      } catch (e) { reload = page.url() !== url0; /* trigger not clickable (covered or navigated): skip */ }
+      // Outside the try: a page that does not come back leaves the rest unchecked, so it is a load error, never a pass.
+      if (reload) {
+        await load(url0);
+        await page.evaluate(coreSrc);
+        await tag();
+      }
     }
     return rules;
   } finally {
@@ -129,7 +145,7 @@ export async function checkPages(targets, { themes = ['light', 'dark'], widths =
       const t0 = Date.now();
       const url = toUrl(target);
       const merged = Object.fromEntries(RULES.map((r) => [r, { rule: r, pass: true, count: 0, items: [], fails: [] }]));
-      let loadError = null;
+      let loadError = themes.length && widths.length ? null : 'no theme or no width to check at';
       // the theme x width combos are independent browser contexts: run them side by side
       const combos = themes.flatMap((theme) => widths.map((width) => ({ theme, width, combo: `${theme}@${width}` })));
       const done = await Promise.all(combos.map(async (c) => {
@@ -139,7 +155,7 @@ export async function checkPages(targets, { themes = ['light', 'dark'], widths =
           catch (e) { rules = await runCombo(browser, url, c.theme, c.width, baseline); } // one retry: a busy machine can drop a context
           return { ...c, rules };
         }
-        catch (e) { loadError = e.message.split('\n')[0]; return null; }
+        catch (e) { loadError = e.message.split('\n')[0] || 'the page did not load'; return null; }
       }));
       for (const d of done) {
         if (!d) continue;
@@ -193,7 +209,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (a.startsWith('--')) { console.error('unknown flag ' + a); process.exit(2); }
     else targets.push(a);
   }
-  if (!targets.length || !['light', 'dark', 'both'].includes(theme)) {
+  if (!targets.length || !widths.length || !['light', 'dark', 'both'].includes(theme)) {
     console.error('usage: node check.mjs <file.html|url> [...] [--json] [--theme light|dark|both] [--widths 375,1280] [--tokens tokens.json] [--brand brand.tokens.json]');
     process.exit(2);
   }
