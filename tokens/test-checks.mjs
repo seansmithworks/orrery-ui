@@ -517,6 +517,8 @@ export function checkTests({ tmp, run }) {
       for (const [edit, line] of [
         [(k) => { k['layout-split'].$value = 1.7; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 1\.7, which does not divide 12 columns; use 1, 2, 3$/m],
         [(k) => { k['layout-split'].$value = 5; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 5, so the panes need 920px to stand side by side and kit\.layout-max-width is 880px; use 1, 2, 3$/m],
+        [(k) => { k['layout-max-width'].$value = { value: 400, unit: 'px' }; }, /; no ratio fits; widen kit\.layout-max-width to 458px or more$/m],
+        [(k) => { k['layout-gutter'].$value = { value: 3, unit: 'rem' }; }, /^off the grid: kit\.layout-gutter \(brand riot, mode light\) is in rem; /m],
         [(k, d) => { d.grid = { 'grid-columns': { $value: 10 } }; }, /^off the grid: grid\.grid-columns \(brand riot, mode light\) is 10; /m],
         [(k) => { k['layout-split'].$value = 4; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 4, /m],
         [(k) => { k['layout-lead'].$value = 1.2; }, /^off the grid: kit\.layout-lead \(brand riot, mode light\) is 1\.2; /m],

@@ -26,12 +26,13 @@ if (!widths.every((w) => Number.isInteger(w) && w > 0)) usage('--width takes who
 const isUrl = /^https?:\/\//.test(target);
 if (!isUrl && !fs.existsSync(target)) usage(`${target} is not a file or an http address`);
 
-const browser = await chromium.launch();
-let off = 0;
+let browser, off = 0;
 try {
+  browser = await chromium.launch();
   for (const width of widths) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
-    await page.goto(isUrl ? target : pathToFileURL(path.resolve(target)).href, { waitUntil: 'load' });
+    const res = await page.goto(isUrl ? target : pathToFileURL(path.resolve(target)).href, { waitUntil: 'load' });
+    if (isUrl && !res?.ok()) throw new Error(`the server answered ${res?.status()}`);
     await page.locator('.orr-page').first().waitFor({ timeout: 10_000 }).catch(() => {});
     const r = await page.evaluate(scanGrid);
     off += r.off.length;
@@ -49,6 +50,6 @@ try {
   console.error(`grid:check: could not open ${target}: ${e.message.split('\n')[0]}`);
   off = -1;
 } finally {
-  await browser.close();
+  await browser?.close();
 }
 process.exit(off < 0 ? 2 : off ? 1 : 0);

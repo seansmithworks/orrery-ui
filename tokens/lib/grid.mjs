@@ -74,13 +74,16 @@ export function gridGate(tokens, where, character) {
     width: v('kit.layout-max-width'), lead: v('kit.layout-lead'), split: v('kit.layout-split'),
   };
   const bad = [];
+  const rem = ['kit.layout-gap', 'kit.layout-gutter', 'kit.layout-max-width'].filter((id) => tokens[id]?.value?.unit && tokens[id].value.unit !== 'px');
+  if (rem.length) return rem.map((id) => `off the grid: ${id} (${where}) is in ${tokens[id].value.unit}; the grid is worked out in px`);
   // Grid lays out 1, 2, 3, 4 or 6 across, and they all land only on a multiple of twelve.
   if (!(g.columns > 0) || g.columns % 12) return [`off the grid: grid.grid-columns (${where}) is ${g.columns}; every brand shares 12, which Grid's 2, 3, 4 and 6 all divide`];
   // The width a Split needs before its panes stand side by side: kit/layout/layout.css, --orr-split-floor.
   const room = (s) => (s + 1) * Math.max(v('spacing.layout-label'), (v('spacing.layout-rail') - (s - 1) * g.gutter) / s) + s * g.gutter;
   const fits = Array.from({ length: g.columns - 1 }, (_, i) => i + 1).filter((s) => g.columns % (s + 1) === 0 && room(s) <= g.width);
-  if (!(g.split > 0) || g.columns % (g.split + 1)) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, which does not divide ${g.columns} columns; use ${fits.join(', ')}`);
-  else if (room(g.split) > g.width) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, so the panes need ${Math.ceil(room(g.split))}px to stand side by side and kit.layout-max-width is ${g.width}px; use ${fits.join(', ')}`);
+  const use = fits.length ? `use ${fits.join(', ')}` : `no ratio fits; widen kit.layout-max-width to ${Math.ceil(Math.min(room(1), room(2), room(3)))}px or more`;
+  if (!(g.split > 0) || g.columns % (g.split + 1)) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, which does not divide ${g.columns} columns; ${use}`);
+  else if (room(g.split) > g.width) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, so the panes need ${Math.ceil(room(g.split))}px to stand side by side and kit.layout-max-width is ${g.width}px; ${use}`);
   if (!(g.lead >= 0 && g.lead <= 1)) bad.push(`off the grid: kit.layout-lead (${where}) is ${g.lead}; it is a share from 0 to 1`);
   if (!(g.gutter > 0)) bad.push(`off the grid: kit.layout-gap (${where}) is ${g.gutter}; it is the gutter between columns and must be more than 0`);
   const c = CHARACTERS[character];
