@@ -47,7 +47,7 @@ export function build(cell, condition) {
   const files = cell.src.filter((f) => /\.tsx?$/.test(f) && !f.startsWith('kit/'));
   if (!files.includes('solution.tsx')) return { score: 0, pass: false, details: ['no solution.tsx was written'] };
   const compilerOptions = { rootDir: REPO, typeRoots: [path.join(REPO, 'node_modules/@types')] };
-  if (condition === 'shadcn') Object.assign(compilerOptions, { baseUrl: '.', paths: { '@/*': ['./*'] } });
+  if (condition === 'shadcn') compilerOptions.paths = { '@/*': ['./*'] };
   fs.writeFileSync(path.join(cell.dir, 'tsconfig.lane2.json'), JSON.stringify({ extends: path.join(REPO, 'tsconfig.json'), include: [...files, 'env.d.ts'], compilerOptions }));
   const r = spawnSync(path.join(REPO, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.lane2.json', '--pretty', 'false'], { cwd: cell.dir, encoding: 'utf8' });
   const errors = `${r.stdout}${r.stderr}`.split('\n').filter((l) => /error TS\d+/.test(l));

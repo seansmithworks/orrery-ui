@@ -5,12 +5,17 @@
    a column whenever a share would fall under the floor, and a phone holds one. auto-fill keeps empty tracks, so a
    three-column grid with two children still draws them a third wide. With no count (data-columns auto) it is
    auto-fit tracks at the min step, stretched to fill the row. min(100%, ...) keeps a column from ever overflowing a grid narrower than the
-   floor. Cells in a row stretch to one height, so a row of cards lines up. The gap defaults to the brand's
-   layout gap, as Stack's does. */
+   floor. Cells in a row stretch to one height, so a row of cards lines up. The gap defaults to the
+   base grid's gutter, so 1, 2, 3, 4 or 6 columns across a Page land on its columns; a gap of your own does not, and a
+   Grid inside a Split pane divides that pane evenly instead.
+   Six columns that no longer fit go to four, since five cannot land on twelve. */
 
 @layer orrery.kit {
   .orr-grid {
-    --orr-grid-gap-used: var(--orr-grid-gap, var(--kit-layout-gap));
+    --orr-grid-gap-used: var(
+      --orr-grid-gap,
+      var(--grid-gutter, var(--kit-layout-gap))
+    );
     box-sizing: border-box;
     display: grid;
     gap: var(--orr-grid-gap-used);
@@ -24,6 +29,24 @@
           min(100%, var(--kit-grid-column-min)),
           (100% - (var(--orr-grid-columns) - 1) * var(--orr-grid-gap-used)) /
             var(--orr-grid-columns)
+        ),
+        1fr
+      )
+    );
+  }
+  .orr-grid[data-columns="6"] {
+    /* The last term is far below zero while six columns clear the floor, and far above a quarter once they do not. */
+    --orr-grid-sixth: (100% - 5 * var(--orr-grid-gap-used)) / 6;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          min(100%, var(--kit-grid-column-min)),
+          var(--orr-grid-sixth),
+          min(
+            (100% - 3 * var(--orr-grid-gap-used)) / 4,
+            (var(--kit-grid-column-min) - var(--orr-grid-sixth)) * 99999
+          )
         ),
         1fr
       )
