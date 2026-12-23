@@ -380,7 +380,7 @@ export function ruleTests({ tmp, run }) {
 
     '[reduced-motion-source] source rules: motion-guard fails a transition or keyframes that move by transform with no reduced motion guard, in CSS and an inline style, and passes a no-preference block, a reduce block, a reset and a fade'() {
       const move = '.a { transition: opacity var(--orr-dur), scale var(--orr-dur); }';
-      assert.match(hits('k.css', move, 'motion-guard')[0], /^1 motion-guard transition: .* in \.a still moves under reduced motion; put it inside @media \(prefers-reduced-motion: no-preference\)$/);
+      assert.match(hits('k.css', move, 'motion-guard')[0], /^1 motion-guard transition: .* in \.a still moves under reduced motion; put it inside @media \(prefers-reduced-motion: no-preference\), or give its reduced form in a reduce block; either has to be in this same file$/);
       assert.equal(hits('k.css', '.a { animation: rise var(--orr-dur); }\n@keyframes rise { from { transform: translateY(8px); } }', 'motion-guard').length, 1);
       assert.equal(hits('k.tsx', 'export const A = () => <p style={{ transition: "transform var(--orr-dur)" }} />;', 'motion-guard').length, 1);
       assert.equal(hits('k.css', `${move}\n@media (prefers-reduced-motion: reduce) { .b { transition: none; } }`, 'motion-guard').length, 1);
@@ -474,6 +474,51 @@ export function ruleTests({ tmp, run }) {
       ];
       for (const s of bad) assert.equal(hits('k.css', `.a { ${s}; }`, 'edge-band').length, 1, s);
       assert.equal(hits('k.css', '.a { &::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--text); } }', 'edge-band').length, 1);
+    },
+
+    '[edge-bands-source] edge-band judges an inline style once per branch of its conditions, so the unselected branch never hides the stripe, and passes branches that each draw a frame, a bottom rule or a hairline'() {
+      const row = (style) => hits('k.tsx', `const lit = { borderLeft: "3px solid var(--text)" };\nexport const A = ({ on, b, c }) => <li style={${style}} />;`, 'edge-band').length;
+      const bad = [
+        '{ borderLeft: on ? "3px solid var(--accent)" : "3px solid transparent" }', '{ borderLeft: on ? "3px solid var(--text)" : "none" }', '{ borderLeft: !on ? "none" : "3px solid var(--text)" }', '{ borderLeft: b ? "none" : on ? "3px solid var(--text)" : 0 }', '{ borderInlineStart: on && "3px solid var(--text)" }',
+        'on ? lit : { borderLeft: "none" }', '{ borderLeft: "3px solid transparent", ...(on && { borderLeftColor: "var(--accent)" }) }', '{ borderLeftStyle: "solid", borderLeftWidth: on ? 3 : 0 }', '{ background: on ? "linear-gradient(to right, var(--text) 4px, transparent 4px)" : "none" }',
+      ];
+      for (const s of bad) assert.equal(row(s), 1, s);
+      const ok = [
+        '{ borderLeft: on ? "3px solid var(--text)" : "none", borderRight: !on ? "none" : "3px solid var(--text)" }', '{ ...lit, borderLeft: 0 }', '{ ...lit, borderLeft: on ? "none" : 0 }', '{ borderBottom: on ? "3px solid var(--text)" : "none" }', '{ border: on ? "2px solid var(--text)" : "none" }', '{ borderLeft: on ? "1px solid var(--line)" : "none" }',
+      ];
+      for (const s of ok) assert.equal(row(s), 0, s);
+    },
+
+    '[edge-bands-source] edge-band passes a rail or a divider by its name, an hr, a separator role or a place between neighbors, takes an orrery-allow marker for any other, and still fails one in the accent and a stripe on an item'() {
+      const line = (color) => `border-left: 2px solid var(--${color})`, rail = 'content: ""; position: absolute; left: 0; top: 0; height: 100%; width: 2px';
+      const lines = ['hr', '.toolbar [role="separator"]', '.toolbar__divider', '.navDivider', '.col + .col', '.grid > .col:not(:first-child)'];
+      for (const s of lines) {
+        assert.deepEqual(hits('k.css', `${s} { ${line('line')}; }`, 'edge-band'), [], s);
+        assert.equal(hits('k.css', `${s} { ${line('accent')}; }`, 'edge-band').length, 1, s);
+      }
+      for (const s of ['.timeline::before', '.step:not(:last-child)::before', '.step + .step::before']) assert.deepEqual(hits('k.css', `${s} { ${rail}; background: var(--line); }`, 'edge-band'), [], s);
+      for (const s of ['.note', '.timeline-item', '.quote + .note', '.divider, .note']) assert.equal(hits('k.css', `${s} { ${line('line')}; }`, 'edge-band').length, 1, s);
+      const allow = (d) => `.steps::before {\n  content: ""; position: absolute; left: 0; height: 100%; background: var(--line);\n  /* orrery-allow: edge-band the rail that joins the steps */\n  width: ${d};\n}`;
+      assert.deepEqual(hits('k.css', allow('2px'), 'edge-band'), []);
+      assert.match(hits('k.css', allow('1px'), 'edge-band')[0], /^3 orrery-allow unused/);
+    },
+
+    '[no-literal-color] a JSX <style> is read through a name the same file gives its text, as a child or as dangerouslySetInnerHTML, on the line the text is on, once, and not when another file holds it or the tag is not a style'() {
+      const t = (code) => hits('k.tsx', code, 'literal-color').map((s) => s.split(' ')[0]);
+      const css = 'const css = `\n.a { color: #fff; }`;\n';
+      for (const tag of ['<style>{css}</style>', '<style>{on && css}</style>', '<style dangerouslySetInnerHTML={{ __html: css }} />', '<><style>{css}</style><style>{css}</style></>']) assert.deepEqual(t(`${css}export const A = () => ${tag};`), ['2'], tag);
+      assert.deepEqual(t('const css = () => `.a { color: #fff; }`;\nexport const A = () => <style>{css()}</style>;'), ['1']);
+      assert.deepEqual(t('export const A = () => <style dangerouslySetInnerHTML={{ __html: ".a { color: #fff; }" }}></style>;'), ['1']);
+      for (const code of [`${css}export const A = () => <p>{css}</p>;`, `${css}export const A = () => <p dangerouslySetInnerHTML={{ __html: css }} />;`, 'import { css } from "./css";\nexport const A = () => <style>{css}</style>;']) assert.deepEqual(t(code), [], code);
+    },
+
+    '[reduced-motion-source] motion-guard reads a selector that is only a :not(), and thousands of moving rules against as many answers in well under a pair by pair comparison'() {
+      assert.equal(hits('k.css', ':not(.a) { transition: transform var(--orr-dur); }\n@media (prefers-reduced-motion: reduce) { .b { transition: none; } }', 'motion-guard').length, 1);
+      const many = (n, css) => Array.from({ length: n }, (_, i) => css(i)).join('\n');
+      const css = `${many(4000, (i) => `.r${i} { transition: transform var(--orr-dur); }`)}\n@media (prefers-reduced-motion: reduce) {\n${many(3999, (i) => `.r${i} { transition: none; }`)}\n}`;
+      const from = performance.now();
+      assert.deepEqual(hits('k.css', css, 'motion-guard').map((s) => s.split(' ')[0]), ['4000']);
+      assert.ok(performance.now() - from < 10000, 'motion-guard took over 10 seconds; pair by pair it takes minutes');
     },
 
     '[no-literal-color] an HTML <style> or style attribute in a comment, a script or a textarea is not read, the ones around it are, and a multi-line ${} in a JSX <style> keeps the line numbers'() {
@@ -633,7 +678,7 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spacing */', '  margin: 8px;', '}'].join('\n'), 'literal-spacing').sort(), [noReason, MSG(3)]);
       assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spacing ... */', '  margin: 8px;', '}'].join('\n'), 'literal-spacing').sort(), [noReason, MSG(3)]);
       assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spacing optical nudge */', '  margin: 8px;', '  padding: 8px;', '}'].join('\n'), 'literal-spacing'), ['4 literal-spacing literal 8px in padding: use var(--space-8)']);
-      assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spaceing optical nudge */', '  margin: 8px;', '}'].join('\n'), 'literal-spacing').sort(), ['2 orrery-allow unknown rule id literal-spaceing; valid ids: literal-color, literal-spacing, space-scale', MSG(3)]);
+      assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spaceing optical nudge */', '  margin: 8px;', '}'].join('\n'), 'literal-spacing').sort(), ['2 orrery-allow unknown rule id literal-spaceing; valid ids: literal-color, literal-spacing, space-scale, edge-band', MSG(3)]);
       assert.deepEqual(hits('k.css', ['.a {', '  /* orrery-allow: literal-spacing was needed once */', '  margin: var(--space-8);', '}'].join('\n'), 'literal-spacing'), ['2 orrery-allow unused orrery-allow: literal-spacing excuses nothing on the next declaration (stale, wrong rule, or already compliant)']);
       assert.deepEqual(hits('k.css', ['.a {', '  margin: 0;', '  /* orrery-allow: literal-spacing nothing follows */', '}'].join('\n'), 'literal-spacing'), ['3 orrery-allow unused orrery-allow: literal-spacing has no declaration after it']);
       // wrong rule for the declaration: a color marker on a spacing finding excuses nothing, and is stale
