@@ -8,11 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
+// FAULTS_SET=fresh reads another planted set beside the first one, with verdicts and results of its own: eval/faults/fresh/.
+export const SET = path.join(HERE, process.env.FAULTS_SET ?? '');
 export const LAYERS = ['primitive', 'component', 'product', 'brand', 'check'];
 
 export function load(layers = LAYERS) {
   return layers.flatMap((layer) => {
-    const file = path.join(HERE, 'flaws', `${layer}.json`);
+    const file = path.join(SET, 'flaws', `${layer}.json`);
     if (!fs.existsSync(file)) return [];
     return JSON.parse(fs.readFileSync(file, 'utf8')).map((f) => {
       if (f.layer !== layer) throw new Error(`${f.id}: layer "${f.layer}" is in ${layer}.json`);
@@ -57,7 +59,7 @@ export function apply(flaw, root) {
 
 /** A fingerprint of the planted set, its hosts and the runner, so results of another version are not added up with these. */
 export function setHash() {
-  const files = ['flaws', 'builds'].flatMap((d) => fs.readdirSync(path.join(HERE, d), { recursive: true }).map((f) => path.join(d, f))).filter((f) => fs.statSync(path.join(HERE, f)).isFile()).sort();
+  const files = [path.relative(HERE, path.join(SET, 'flaws')), 'builds'].flatMap((d) => fs.readdirSync(path.join(HERE, d), { recursive: true }).map((f) => path.join(d, f))).filter((f) => fs.statSync(path.join(HERE, f)).isFile()).sort();
   const h = createHash('sha256');
   for (const f of [...files, 'flaws.mjs', 'run.mjs', 'score-build.mjs']) h.update(`${f}\0${fs.readFileSync(path.join(HERE, f), 'utf8')}\0`);
   return h.digest('hex').slice(0, 12);

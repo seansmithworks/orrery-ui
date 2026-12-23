@@ -4,14 +4,14 @@
 // eval/faults/results/summary.json, RESULTS.md and chart.svg.
 import fs from 'node:fs';
 import path from 'node:path';
-import { HERE, LAYERS, load, setHash } from './flaws.mjs';
+import { LAYERS, SET, load, setHash } from './flaws.mjs';
 
-const OUT = path.join(HERE, 'results');
+const OUT = path.join(SET, 'results');
 const dir = process.argv[2] ?? OUT;
 const readAll = (re) => fs.readdirSync(dir).filter((f) => re.test(f)).sort().map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
-const verdicts = JSON.parse(fs.readFileSync(path.join(HERE, 'verdicts.json'), 'utf8'));
+const verdicts = JSON.parse(fs.readFileSync(path.join(SET, 'verdicts.json'), 'utf8'));
 // A check can fail on a flaw without seeing it (a parser that rejects a selector it does not know). { "<id>": { "<check>": "why" } }
-const accidentsFile = path.join(HERE, 'accidents.json');
+const accidentsFile = path.join(SET, 'accidents.json');
 const accidents = fs.existsSync(accidentsFile) ? JSON.parse(fs.readFileSync(accidentsFile, 'utf8')) : {};
 // These say that something changed, not that something is wrong, so a rule they back is not a claim to notice this flaw.
 const LOCK_CLAIMS = new Set(['artifact-contract-matches', 'kit-baseline']);
@@ -20,6 +20,7 @@ const runs = readAll(/^(static|rendered|swift)(-\d+)?\.json$/);
 // Every entry a mode set out to run has to be there and finished, or a lost shard would read as misses.
 const gaps = ['static', 'rendered', 'swift'].flatMap((mode) => {
   const of = runs.filter((r) => r.mode === mode), have = new Set(of.flatMap((r) => r.results.map((x) => x.id)));
+  if (!of.length && mode === 'swift' && process.env.FAULTS_SET) return []; // the second set is not run on a Mac
   if (!of.length) return [{ static: 'the code checks have not run', rendered: 'the browser checks have not run', swift: 'the Swift tests have not run, so a token flaw only they would notice counts as missed' }[mode]];
   return [...new Set(of.flatMap((r) => r.expected))].filter((id) => !have.has(id)).map((id) => `${id}: no ${mode} result`);
 }).concat(runs.flatMap((r) => r.results.flatMap((x) => (x.broken ?? []).map((b) => `${x.id}: ${b}`))));
@@ -50,7 +51,7 @@ const rows = load().filter((f) => merged.has(f.id)).map((f) => {
   return { id: f.id, layer: f.layer, kind: f.kind, title: f.title, verdict: v.verdict, harm: v.harm, state, claimed, checks: [...new Set(real.map((c) => c.check))], automatic: real.some((c) => c.ci), says: real[0]?.says?.[0] ?? null, accident: m.caught.filter((c) => accidents[f.id]?.[c.check]).map((c) => c.check), locks: m.locks, down: m.down };
 });
 const count = (list, s) => list.filter((r) => r.state.startsWith(s)).length;
-const table = LAYERS.map((layer) => {
+const table = LAYERS.filter((layer) => rows.some((r) => r.layer === layer)).map((layer) => {
   const flaws = rows.filter((r) => r.layer === layer && r.kind === 'flaw'), controls = rows.filter((r) => r.layer === layer && r.kind === 'control');
   return { layer, flaws: flaws.length, caught: count(flaws, 'caught'), claimed: count(flaws, 'missed, a check'), unseen: count(flaws, 'missed, no'), controls: controls.length - count(controls, 'not tested'), falseAlarms: count(controls, 'false alarm') };
 });
@@ -68,7 +69,7 @@ const NAME = { primitive: 'Primitives', component: 'Components', product: 'Produ
 const COLOR = { caught: '#257de0', claimed: '#f47230', unseen: '#c9c8c2' };
 const S = 22, G = 3, X = 190, W = 1000, ROW = 74, TOP = 128;
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TOP + ROW * LAYERS.length + (gaps.length ? 48 : 28)}" width="${W}" role="img" aria-label="${total.caught} of ${total.flaws} planted flaws caught" font-family="Inter, 'Helvetica Neue', Arial, sans-serif"><rect width="100%" height="100%" fill="#ffffff"/>`;
+let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${TOP + ROW * table.length + (gaps.length ? 48 : 28)}" width="${W}" role="img" aria-label="${total.caught} of ${total.flaws} planted flaws caught" font-family="Inter, 'Helvetica Neue', Arial, sans-serif"><rect width="100%" height="100%" fill="#ffffff"/>`;
 svg += `<text x="32" y="48" font-size="26" font-weight="600" fill="#0b0b0b">Orrery's checks caught ${total.caught} of ${total.flaws} planted flaws</text>`;
 let lx = 32;
 for (const [k, label] of [['caught', `Caught (${total.caught})`], ['claimed', `Missed, though a check says it covers this (${total.claimed})`], ['unseen', `Missed, nothing looks for it (${total.unseen})`]]) {
@@ -82,8 +83,8 @@ table.forEach((t, i) => {
   cells.forEach(({ r, k }, j) => { svg += `<rect x="${X + (j % per) * (S + G)}" y="${y + Math.floor(j / per) * (S + G)}" width="${S}" height="${S}" rx="4" fill="${COLOR[k]}"><title>${esc(r.title)}: ${r.state}</title></rect>`; });
   svg += `<text x="${X + Math.min(per, cells.length) * (S + G) + 12}" y="${y + 17}" font-size="16" font-weight="600" fill="#0b0b0b">${t.caught} of ${t.flaws}</text>`;
 });
-svg += `<text x="32" y="${TOP + ROW * LAYERS.length + 6}" font-size="14" fill="#52514e">${total.falseAlarms === 0 ? 'No' : total.falseAlarms} false alarm${total.falseAlarms === 1 ? '' : 's'} on ${total.controls} clean look-alikes.${downMisses.length ? ` ${downMisses.length} of the misses wait on a check that is itself broken today.` : ''}</text>`;
-if (gaps.length) svg += `<text x="32" y="${TOP + ROW * LAYERS.length + 28}" font-size="14" font-weight="600" fill="#b3261e">Unfinished: ${esc(gaps.length > 1 ? `${gaps.length} results are missing or do not match` : `${gaps[0]}.`)}</text>`;
+svg += `<text x="32" y="${TOP + ROW * table.length + 6}" font-size="14" fill="#52514e">${total.falseAlarms === 0 ? 'No' : total.falseAlarms} false alarm${total.falseAlarms === 1 ? '' : 's'} on ${total.controls} clean look-alikes.${downMisses.length ? ` ${downMisses.length} of the misses wait on a check that is itself broken today.` : ''}</text>`;
+if (gaps.length) svg += `<text x="32" y="${TOP + ROW * table.length + 28}" font-size="14" font-weight="600" fill="#b3261e">Unfinished: ${esc(gaps.length > 1 ? `${gaps.length} results are missing or do not match` : `${gaps[0]}.`)}</text>`;
 svg += '</svg>\n';
 fs.writeFileSync(path.join(OUT, 'chart.svg'), svg);
 

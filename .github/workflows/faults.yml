@@ -1,77 +1,17 @@
-name: planted flaws
-
-# eval/faults: plants each known flaw, runs the checks that apply and reports which ones notice (eval/faults/README.md).
-# Runs only when the planted set, its runner or this file changes, or by hand; it is a measurement, not a gate on other work.
-on:
-  workflow_dispatch:
-  pull_request:
-    paths:
-      - 'eval/faults/flaws/**'
-      - 'eval/faults/builds/**'
-      - 'eval/faults/*.mjs'
-      - '!eval/faults/report.mjs'
-      - '.github/workflows/faults.yml'
-
+name: dev
+on: push
 permissions:
   contents: read
-
-env:
-  FAULTS_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-
-concurrency:
-  group: faults-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  static:
+  fresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
+    env:
+      FAULTS_SET: fresh
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: node eval/faults/run.mjs --jobs 3 --shard ${{ matrix.shard }}/6 --out "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
-      - if: always()
-        run: test -f "$RUNNER_TEMP/static-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: static-${{ matrix.shard }}
-          path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
-          if-no-files-found: ignore
-
-  # The Swift job of checks.yml runs on every change under tokens/, so its tests are part of what a token flaw meets.
-  swift:
-    # An Intel Mac: slower, but GitHub had no Apple silicon Mac free in three tries. Which chip runs the token tests does not matter here.
-    runs-on: macos-26-intel
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-      - run: node eval/faults/run.mjs --swift --out "$RUNNER_TEMP/swift.json"
-      - if: always()
-        run: test -f "$RUNNER_TEMP/swift.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/swift.json"
-
-  rendered:
-    needs: static
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,21 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      # The lane 2 self-test renders the shadcn condition, which has its own install.
-      - run: npm ci --legacy-peer-deps
-        working-directory: eval/fixtures/conditions/shadcn
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: static-*
-          path: ${{ runner.temp }}/static
-          merge-multiple: true
-      - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/14 --skip-caught "$RUNNER_TEMP/static" --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
-      # Printed as well as uploaded, so a result can be read from the log alone.
+      - run: mkdir -p "$RUNNER_TEMP/static" && node eval/faults/run.mjs --jobs 3 --shard ${{ matrix.shard }}/8 --out "$RUNNER_TEMP/static/static-${{ matrix.shard }}.json"
+      - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/8 --skip-caught "$RUNNER_TEMP/static" --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
       - if: always()
-        run: test -f "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rendered-${{ matrix.shard }}
-          path: ${{ runner.temp }}/rendered-${{ matrix.shard }}.json
-          if-no-files-found: ignore
+        run: for f in "$RUNNER_TEMP"/static/static-*.json "$RUNNER_TEMP"/rendered-*.json; do test -f "$f" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$f"; done
+
