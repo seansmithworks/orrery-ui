@@ -82,8 +82,8 @@
         let kept = false;
         for (let a = el.parentElement; a && a !== doc.body && a !== root && !kept; a = a.parentElement) {
           const o = cs(a).overflowX;
-          // A scroller of its own keeps the content reachable; a small clip is a picture, a carousel or an ellipsis.
-          kept = /auto|scroll/.test(o) || (/hidden|clip/.test(o) && box(a).width < 0.9 * iw);
+          // A scroller of its own keeps the content reachable; a small clip is a picture or a carousel; an ellipsis says there is more.
+          kept = /auto|scroll/.test(o) || (/hidden|clip/.test(o) && (box(a).width < 0.9 * iw || (cs(a).textOverflow === "ellipsis" && !el.matches("button, input, select, textarea") && box(a).right <= iw + 1)));
         }
         if (!kept) wide.push(el);
       }
@@ -107,10 +107,12 @@
     }
 
     // ---------- links
+    let menus = null;
+    const viewMenus = () => (menus ||= [...doc.querySelectorAll("nav, [role=navigation]")].filter((m) => m.querySelector("[aria-current]:not([aria-current=false])")));
     for (const a of doc.querySelectorAll("a[href], area[href]")) {
       const href = a.getAttribute("href").trim();
       const what = quote(readable(a) || a.getAttribute("aria-label") || "") ;
-      if (href === "" || href === "#") { add("dead-link", a, `${what} has href="${href}", which goes nowhere`); continue; }
+      if (href === "" || href === "#" || href === "#!") { add("dead-link", a, `${what} has href="${href}", which goes nowhere`); continue; }
       if (/^javascript:/i.test(href)) { add("dead-link", a, `${what} runs a script instead of going somewhere; use a button`); continue; }
       let to;
       try { to = new URL(href, doc.baseURI); } catch { add("dead-link", a, `${what} has href="${href}", which is not an address`); continue; }
@@ -120,7 +122,8 @@
       // "#/people" and "#!people" are routes, "#:~:text=" is a browser feature, "#top" always works.
       if (!raw || /^(\/|!|:~:)/.test(raw) || raw.toLowerCase() === "top") continue;
       // A menu of views, one of them marked current: its other links name views this page is not showing.
-      if (a.closest("nav, [role=navigation]")?.querySelector("[aria-current]:not([aria-current=false])")) continue;
+      // A link elsewhere to one of those views is one of them too.
+      if (viewMenus().some((m) => m.contains(a) || [...m.querySelectorAll("a[href]")].some((x) => x.getAttribute("href").trim() === href))) continue;
       let id = raw;
       try { id = decodeURIComponent(raw); } catch { /* a stray %: matched as written */ }
       if (![raw, id].some((x) => doc.getElementById(x) || doc.getElementsByName(x).length))
@@ -140,18 +143,33 @@
       if (el.closest('td, th, [role=cell], [role=gridcell], [role=toolbar], [role=search], search') || el.type === "search" || el.getAttribute("role") === "searchbox") continue;
       const name = squash(labels.map((l) => l.textContent).join(" ") || el.getAttribute("aria-label") || el.getAttribute("title") || "");
       const hint = squash(el.getAttribute("placeholder"));
-      if (/^(search|find|filter)\b/i.test(name || hint)) continue;
+      if ([name, hint].some((x) => /^(search|find|filter)\b/i.test(x))) continue;
       // A switch or a picker with no name at all, beside text: the label is there and not wired, which is axe's to report.
       if (!name && !hint && !el.matches("input:not([type=checkbox], [type=radio]), textarea") && readable(el.parentElement).replace(readable(el), "").trim()) continue;
       // A message box is named by its Send button.
-      const form = el.closest("form");
-      if ((el.localName === "textarea" || el.getAttribute("role") === "textbox") && form && [...form.querySelectorAll("button")].some((b) => /^(send|stop|reply|post|ask|comment)\b/i.test(squash(b.getAttribute("aria-label") || b.textContent)))) continue;
+      let form = el.closest("form") || el.parentElement;
+      for (let i = 0; i < 3 && form !== el.closest("form") && !form.querySelector("button") && form.parentElement && !form.parentElement.matches("body, main"); i++) form = form.parentElement;
+      const oneLine = el.matches("input:not([type]), input[type=text]") && form.querySelectorAll(FIELDS).length === 1;
+      if ((el.localName === "textarea" || el.getAttribute("role") === "textbox" || oneLine) && [...form.querySelectorAll("button")].some((b) => /^(send|stop|reply|post|ask|comment)\b/i.test(squash(b.getAttribute("aria-label") || b.textContent)))) continue;
+      // A quantity between its minus and plus.
+      if (el.previousElementSibling?.matches("button") && el.nextElementSibling?.matches("button")) continue;
+      // One question in several fields: a code in six boxes, a price from and to. The group's own title is what a person reads.
+      const group = name && el.closest("fieldset, [role=group], [role=radiogroup]");
+      if (group) {
+        const titles = [...[...group.children].filter((c) => c.localName === "legend"), ...byIds(group.getAttribute("aria-labelledby"))];
+        if (titles.some((t) => seen(t) && readable(t))) continue;
+      }
       // The name is on screen, only not wired as a label: the text beside the field says it.
       if (name) {
         let near = el.parentElement;
         for (let i = 0; i < 3 && near && near !== doc.body && !near.matches("main, form"); i++, near = near.parentElement)
           if (readable(near).toLowerCase().includes(name.toLowerCase())) break;
         if (near && near !== doc.body && readable(near).toLowerCase().includes(name.toLowerCase())) continue;
+        // Or the name says the same and a little more: "Mark Buy milk as done" on the box beside "Buy milk".
+        near = el.parentElement;
+        for (let i = 0; i < 3 && near && near !== doc.body && !readable(near).replace(readable(el), "").trim(); i++) near = near.parentElement;
+        const beside = near && near !== doc.body ? words(readable(near).replace(readable(el), "")).join(" ") : "";
+        if (el.matches("[type=checkbox], [type=radio], [role=checkbox], [role=switch]") && beside.length > 2 && ` ${words(name).join(" ")} `.includes(` ${beside} `)) continue;
       }
       add("hidden-label", el, `${name ? `the field ${quote(name)}` : `a field${hint ? ` with only the placeholder ${quote(hint)}` : ""}`} has no label a person can see`);
     }
@@ -184,6 +202,11 @@
     }
 
     // ---------- a status drawn as a dot with no word
+    const headRow = (table) => table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((r) => !r.querySelector("td"));
+    const columnTitle = (cell) => {
+      const table = cell.closest("table"), row = table && headRow(table);
+      return row && row !== cell.parentElement && row.cells[cell.cellIndex] ? readable(row.cells[cell.cellIndex]) : "";
+    };
     const statusOf = (el) => {
       const s = cs(el);
       const paint = [s.backgroundColor, ...(el.namespaceURI === "http://www.w3.org/2000/svg" ? [s.fill] : [])];
@@ -215,23 +238,34 @@
       if (!role) continue;
       // What stands beside it: the cell, the row or the line it sits in.
       const unit = el.closest("td, th, li, dd, dt, p, button, a, label, [role=cell], [role=gridcell], [role=listitem], figcaption") || el.parentElement;
-      const beside = readable(unit);
+      let beside = readable(unit);
       const hidden = squash(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || (el.nextElementSibling && !readable(el.nextElementSibling) ? el.nextElementSibling.textContent : ""));
-      // Next to text, a dot with no name of its own may only be decorating a word that is there: that is not judged.
+      // Next to text, a dot with no name of its own may only be decorating a word that is there: that is not judged. The word may stand
+      // in the next box of the same row, or in the cell before or after, unless the column says that the dot is its value.
+      if (!hidden && !beside) {
+        const cell = el.closest("td, th, dt, [role=cell], [role=gridcell]");
+        if (cell) beside = /\b(status|state|health|condition|result|severity)\b/i.test(columnTitle(cell)) ? "" : [cell.previousElementSibling, cell.nextElementSibling].map((c) => (c ? readable(c) : "")).find((t) => /\p{L}/u.test(t)) ?? "";
+        else
+          for (let a = unit.parentElement; a && !beside && !a.matches("ul, ol, dl, table, main, section, article, body, [role=list]"); a = a.parentElement) {
+            beside = readable(a);
+            if (a.matches("li, tr, [role=row], [role=listitem]")) break;
+          }
+      }
       if (beside && !(hidden && words(hidden).some((w) => !words(beside).includes(w)))) continue;
       add("status-dot", el, `a ${role} dot${hidden ? ` for ${quote(hidden)}` : ""} with no word beside it: the color alone carries the status`);
     }
 
     // ---------- number columns
-    const NUMBER = /^[-+\u2212(]?\s*[$€£¥]?\s*\d[\d,.\s\u00a0\u202f]*\s*(%|[kmb]|pts?|px|ms|s|h|kg|g|km|mi)?\)?$/i;
+    // An amount, with its thousands in groups of three if it is grouped at all: a date (3.4.2026) or a phone number is not one.
+    const NUMBER = /^[-+\u2212(]?\s*[$€£¥]?\s*(\d+([.,]\d+)?|\d{1,3}([,.\s'\u2019]\d{2,3})*[,.\s'\u2019]\d{3}([.,]\d+)?)\s*(%|[kmb]|[kmgt]i?b|pts?|px|ms|s|h|kg|g|km|mi|[$€£¥]|usd|eur|gbp)?\)?$/i;
     const BLANK = /^(|-|\u2013|\u2014|n\/a|none)$/i;
     // Digits that name a thing are not an amount, and need not line up.
-    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case)\b|#|\bnumber$/i;
+    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page)\b|#|\bnumber$/i;
     for (const table of doc.querySelectorAll("table")) {
       if (!seen(table) || table.matches('[role=presentation], [role=none]')) continue;
       const rows = [...table.rows].filter((r) => r.closest("table") === table && r.parentElement.localName !== "thead" && r.querySelector("td") && seen(r));
       if (rows.length < 2 || rows.some((r) => [...r.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1))) continue;
-      const head = table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((r) => !r.querySelector("td"));
+      const head = headRow(table);
       const cols = Math.min(...rows.map((r) => r.cells.length));
       for (let i = 0; i < cols; i++) {
         const cells = rows.map((r) => r.cells[i]);
@@ -239,23 +273,26 @@
         const name = title ? readable(title) : "";
         const nums = cells.filter((c) => !BLANK.test(readable(c)));
         if (nums.length < 2 || !nums.every((c) => NUMBER.test(readable(c))) || NAMES.test(name)) continue;
+        // 1, 2, 3 down the rows: places in a list, not amounts.
+        if (nums.every((c, k) => !k || Number(readable(c)) === Number(readable(nums[k - 1])) + 1)) continue;
         // One width of number lines up from either side.
         if (new Set(nums.map((c) => readable(c).length)).size === 1) continue;
         const loose = nums.filter((c) => !atEnd(c));
         if (loose.length) add("number-align", loose[0], `the numbers in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are not aligned to the end, so units do not sit under units`);
-        else if (title && name && !atEnd(title)) add("number-align", title, `the header ${quote(name)} is not aligned with the numbers under it`);
+        else if (title && name && !atEnd(title, title.querySelector("svg, img") ? 32 : 2)) add("number-align", title, `the header ${quote(name)} is not aligned with the numbers under it`);
       }
     }
-    function atEnd(cell) {
+    /** `slack`: room at the end for the sort mark of a title. */
+    function atEnd(cell, slack = 2) {
       const rtl = cs(cell).direction === "rtl";
       const end = (s) => s.textAlign === "end" || s.textAlign.endsWith(rtl ? "left" : "right");
       if (end(cs(cell))) return true;
-      // Placed by a flex or grid box inside the cell, or by a margin: judge where the text lands.
+      // Placed by a flex or grid box inside the cell, or by a margin: judge where the text lands. Text as wide as its cell is at both
+      // ends; the shorter numbers in the column tell which.
       const r = textBox(cell), c = box(cell), s = cs(cell);
       if (!r || !c.width) return false;
       const gap = rtl ? r.left - c.left - parseFloat(s.paddingLeft || 0) : c.right - parseFloat(s.paddingRight || 0) - r.right;
-      const lead = rtl ? c.right - parseFloat(s.paddingRight || 0) - r.right : r.left - c.left - parseFloat(s.paddingLeft || 0);
-      return gap <= 2 && lead > 2;
+      return gap <= slack;
     }
 
     // ---------- movement for someone who asked for less
@@ -266,9 +303,10 @@
           const s = cs(el, pseudo);
           if (!s.animationName || s.animationName === "none" || !seen(el.parentElement)) continue;
           if (pseudo && (!s.content || s.content === "none" || s.content === "normal")) continue;
-          const long = s.animationDuration.split(",").map(parseFloat);
+          const long = s.animationDuration.split(",").map((d) => parseFloat(d) / (/ms\s*$/.test(d) ? 1000 : 1));
           s.animationName.split(",").map((n) => n.trim()).forEach((n, i) => {
-            if (long[i % long.length] > 0 && frames.get(n)) add("reduced-motion", el, `${pseudo || ""} the animation ${n} moves by ${frames.get(n)} under reduced motion`.trim());
+            // Under a hundredth of a second nobody sees it move: the usual reset sets 0.01ms, so that its end event still comes.
+            if (long[i % long.length] >= 0.01 && frames.get(n)) add("reduced-motion", el, `${pseudo || ""} the animation ${n} moves by ${frames.get(n)} under reduced motion`.trim());
           });
         }
     }
@@ -294,11 +332,15 @@
     return tops.length;
   }
 
+  /** Where the words in `el` are drawn. Text only: a block inside it is as wide as `el`, wherever its text stands. */
   function textBox(el) {
-    const range = el.ownerDocument.createRange();
-    range.selectNodeContents(el);
-    if (!range.getClientRects) return null;
-    const rs = [...range.getClientRects()].filter((r) => r.width > 0);
+    const doc = el.ownerDocument, texts = doc.createTreeWalker(el, 4), rs = [];
+    while (texts.nextNode()) {
+      if (!texts.currentNode.nodeValue.trim()) continue;
+      const range = doc.createRange();
+      range.selectNodeContents(texts.currentNode);
+      if (range.getClientRects) rs.push(...[...range.getClientRects()].filter((r) => r.width > 0));
+    }
     return rs.length ? { left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) } : null;
   }
 
@@ -339,7 +381,7 @@
     const reveals = [], focus = [];
     // The state taken out of the selector leaves the elements it is about. An escaped colon is part of a class name.
     const HOVER = /(?<!\\):hover\b/, FOCUS = /(?<!\\):focus(-visible|-within)?\b/;
-    const without = (sel) => sel.replace(/(?<!\\):(hover|focus-visible|focus-within|focus)\b/g, "").replace(/(^|[\s>+~(,])(?=$|[\s>+~),])/g, "$1*");
+    const without = (sel) => sel.replace(/(?<!\\):(hover|focus-visible|focus-within|focus)\b/g, ":is(*)");
     for (const { selector, style } of styleRules(doc)) {
       if (!/:hover|:focus/.test(selector)) continue;
       const shows = Object.keys(SHOWS).filter((p) => { const v = style.getPropertyValue(p); return v && SHOWS[p](v); });
@@ -369,6 +411,7 @@
     const MOVES = ["transform", "translate", "scale", "rotate", "top", "right", "bottom", "left", "margin-top", "margin-left", "width", "height"];
     const walk = (rules) => {
       for (const r of rules) {
+        if (r.media && !r.styleSheet && doc.defaultView.matchMedia && !doc.defaultView.matchMedia(r.media.mediaText).matches) continue;
         if (/^@(-webkit-)?keyframes/.test(r.cssText) && r.name) {
           const moved = MOVES.find((p) => [...r.cssRules].some((k) => { const v = k.style.getPropertyValue(p); return v && v !== "none"; }));
           out.set(r.name, moved);

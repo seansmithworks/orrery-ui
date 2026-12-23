@@ -13,7 +13,7 @@ describe("a page that did not load does not pass", () => {
   type Goto = (url: string, nth: number) => { status: number } | null;
   const ok: Goto = () => ({ status: 200 });
   /** Playwright's surface as far as the runner uses it: page functions run here, in jsdom, against a clean result. */
-  const browser = (goto: Goto, { triggers = 0, changed = 0 } = {}) => {
+  const browser = (goto: Goto, { triggers = 0, changed = 0, click = () => {}, dead = () => false } = {}) => {
     let nth = 0;
     const page = {
       url: () => "file:///page.html",
@@ -21,9 +21,9 @@ describe("a page that did not load does not pass", () => {
         const r = goto(url, nth++);
         return r && { status: () => r.status, ok: () => r.status === 0 || (r.status >= 200 && r.status < 300) };
       },
-      evaluate: async (f: string | ((arg: unknown) => unknown), arg?: unknown) => (typeof f === "string" ? undefined : f(arg)),
+      evaluate: async (f: string | ((arg: unknown) => unknown), arg?: unknown) => { if (dead()) throw new Error("Target crashed"); return typeof f === "string" ? undefined : f(arg); },
       keyboard: { press: async () => {} },
-      locator: () => ({ click: async () => {} }),
+      locator: () => ({ click: async () => click() }),
       waitForTimeout: async () => {},
     };
     const clean = Object.assign(
@@ -76,6 +76,13 @@ describe("a page that did not load does not pass", () => {
   it("it does not come back after a click changed it", async () => {
     const goto: Goto = (_, nth) => { if (nth >= 4) throw new Error("net::ERR_ABORTED"); return { status: 200 }; };
     expect(await check(browser(goto, { triggers: 1, changed: 1 }))).toMatchObject({ pass: false, loadError: "net::ERR_ABORTED" });
+  });
+
+  it("a click crashes the tab", async () => {
+    let crashed = false;
+    const goto: Goto = () => { if (crashed) throw new Error("Page crashed"); return { status: 200 }; };
+    const pw = browser(goto, { triggers: 1, click: () => { crashed = true; throw new Error("Target crashed"); }, dead: () => crashed });
+    expect(await check(pw)).toMatchObject({ pass: false, loadError: "Page crashed" });
   });
 
   it("no theme or no width was asked for", async () => {

@@ -67,11 +67,11 @@ async function runCombo(browser, url, theme, width, baseline) {
   const load = async (to) => {
     const response = await page.goto(to, { waitUntil: 'load', timeout: 20000 });
     if (response && !response.ok()) throw new Error(`the server answered ${response.status()} for ${to}`);
+    await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+    if (await page.evaluate(() => !document.body || !((document.body.innerText ?? document.body.textContent).trim() || [...document.body.querySelectorAll('img, svg, canvas, video, iframe, input:not([type=hidden]), button')].some((e) => !e.checkVisibility || e.checkVisibility())))) throw new Error(`nothing is drawn on ${to}`);
   };
   try {
     await load(url);
-    await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
-    if (await page.evaluate(() => !document.body || !((document.body.innerText ?? document.body.textContent).trim() || document.body.querySelector('img, svg, canvas, video, iframe, input, button')))) throw new Error(`nothing is drawn on ${url}`);
     await page.evaluate(coreSrc);
     const rules = await page.evaluate((b) => globalThis.orreryCheck(document, b), baseline);
     for (const rule of SCREEN_RULES) rules.push({ rule, pass: true, count: 0, items: [] });
@@ -122,7 +122,7 @@ async function runCombo(browser, url, theme, width, baseline) {
         }));
         for (const b of bad) push('fits-window', b);
         reload = changed || page.url() !== url0;
-      } catch (e) { reload = page.url() !== url0; /* trigger not clickable (covered or navigated): skip */ }
+      } catch (e) { reload = page.url() !== url0 || !(await page.evaluate(() => true).catch(() => false)); /* a tab that crashed, or a trigger not clickable (covered or navigated): skip */ }
       // Outside the try: a page that does not come back leaves the rest unchecked, so it is a load error, never a pass.
       if (reload) {
         await load(url0);
