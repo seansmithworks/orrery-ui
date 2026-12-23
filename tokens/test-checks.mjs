@@ -584,6 +584,9 @@ export function checkTests({ tmp, run }) {
       // Concrete moves that only sound close pass: a shared rule at the column edge, mono for code, a rule between rows.
       const ok = (what) => signatureProblems({ ...SIGNATURE_EXAMPLE, moves: [{ ...SIGNATURE_EXAMPLE.moves[0], what }, SIGNATURE_EXAMPLE.moves[1]] }, 'x');
       for (const what of ['Every list row hangs off a 2px rule at the left of the content column.', 'Commands and file paths are set in mono, as code.', 'A hairline rule separates rows, with 2.5px gaps, e.g. in tables.']) assert.deepEqual(ok(what), [], what);
+      // Capitals do not change the answer: a banned word that opens a sentence is banned, and one that says code is still code.
+      for (const [what, id] of [['Eyebrows name each group.', 'eyebrow'], ['MONOSPACED figures line up in columns.', 'mono-outside-code']]) assert.match(ok(what).join('\n'), new RegExp(`names a banned move \\(${id}: `), what);
+      assert.deepEqual(ok('Code and paths are set in mono.'), []);
     },
 
     'signature: a generated brand needs one and a hand-made brand does not; shape, reference, numbers and one-sentence errors are named'() {
