@@ -36,8 +36,8 @@ const clause = (text, at) => {
   const from = Math.max(...['.', ';', ':', '('].map((c) => text.lastIndexOf(c, at - 1))) + 1, rest = text.slice(from), end = rest.search(/[.;)](?!\d)/);
   // What a colon or a bracket opens belongs to the noun before it: "status colors: green, amber, red", "charts (teal to orange)". Not to the
   // opening words that only say whose description it is: "Brand atlas (charts and maps): violet accent".
-  const start = /^\s*Brand\b[^:]*:/.exec(text)?.[0].length ?? 0;
-  const lead = /[:(]/.test(text[from - 1] ?? '') && from > start ? text.slice(start, from - 1).split(/[.;](?!\d)/).pop() : '';
+  const start = /^\s*(?:Brand\b[^:]*|[A-Z]\w*\s*\([^)]*\))\s*:/.exec(text)?.[0].length ?? 0;
+  const lead = /[:(]/.test(text[from - 1] ?? '') && from > start && !text.slice(from, at).includes(')') ? text.slice(start, from - 1).split(/[.;](?!\d)/).pop() : '';
   return { led: TOPIC.test(lead), used: TOPIC.test(lead) || USES.test(end < 0 ? rest : rest.slice(0, end)), before: text.slice(from, at) };
 };
 /** True when the words before `at` take the phrase back: "no gradients, shadows or rounded corners". */
@@ -63,9 +63,10 @@ export function colorWords(description) {
     const role = next.some((x) => /^accents?$/.test(x)) ? 'accent' : next.some((x) => GROUND.test(x)) ? 'page' : null;
     if (next.length && !role) continue;
     // "Yellow ground" and "violet accent" say what they color themselves; a bare "red" may belong to anything the clause is about.
-    // Bare, it is the brand's when it stands alone or after a word or two: "bank green", "deep indigo", and not "waveforms in pink".
+    // A bare color after the accent is what else is colored: "coral accent; clip colors rotate through teal and violet".
+    // Before it, it is the brand's when it stands alone or after a word or two: "bank green", "deep indigo", and not "waveforms in pink".
     const lead = clause(text, m.index).before.split(/,|\band\b/).pop();
-    if (role ? aside(text, m.index) : clause(text, m.index).used || / in\b/i.test(lead) || (lead.match(/[A-Za-z]+/g) ?? []).length > 2) continue;
+    if (role ? aside(text, m.index)  : /\baccents?\b/i.test(text.slice(0, m.index)) || clause(text, m.index).used || / in\b/i.test(lead) || (lead.match(/[A-Za-z]+/g) ?? []).length > 2) continue;
     out.push({ word, role, faint: /^-(?:gr[ae]y|white|black)\b/i.test(after) || FAINT.test((text.slice(0, m.index).match(/[A-Za-z]+/g) ?? []).pop() ?? '') });
   }
   return out;
