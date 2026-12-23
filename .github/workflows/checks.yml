@@ -163,18 +163,19 @@ jobs:
           path: swift-snapshots/
           if-no-files-found: ignore
 
-  # GitHub drops a job that no Mac picks up in 15 minutes and calls the run failed, with no Swift code run (run
-  # 50009480407 on main). This ends the run as cancelled just before that. Cancelled is not a pass: run it again later.
-  # It never hides a real failure (if any other job failed, it leaves the run alone) and never runs the repo's code,
-  # since it can cancel runs. A pull request from a fork has no such right and keeps GitHub's own behavior.
+  # GitHub drops a job that no Mac picks up and calls the run failed, with no Swift code run (run 50009480407 on main).
+  # This waits for that and for the other jobs, then cancels itself, so the run ends as cancelled. Cancelled is not a
+  # pass: use Re-run all jobs later ("failed jobs" leaves this one out). If any other job failed, the run stays failed.
+  # It never runs the repo's code, since it can cancel runs. A pull request from a fork has no such right and keeps
+  # GitHub's own behavior.
   no-mac:
-    name: cancel if no Mac is free
+    name: cancel if GitHub has no Mac
     needs: swift-changes
     if: >-
       needs.swift-changes.outputs.swift == 'true' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 70
     permissions:
       actions: write
     steps:
@@ -184,19 +185,25 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
         run: |
           while :; do
-            if (( SECONDS > 1080 )); then echo "No answer from GitHub; leaving the run alone."; exit 0; fi
-            # The swift job's state, seconds since it was created, and how many jobs failed. Nothing is cancelled on a
-            # failed lookup.
-            read -r state age failed < <(gh api "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
-              ([.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")] | length) as $failed
+            if (( SECONDS > 3600 )); then echo "Still no news; leaving the run alone."; exit 0; fi
+            # Dropped: swift ended as cancelled, with no Mac. Then the jobs still going besides this one, and the ones
+            # that failed. A failed lookup only waits.
+            read -r state open failed < <(gh api "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+              (.jobs | map(select(.name != "swift" and (.name | startswith("cancel if") | not)))) as $others
+              | ($others | map(select(.status != "completed")) | length) as $open
+              | ($others | map(select(.conclusion == "failure" or .conclusion == "timed_out")) | length) as $failed
               | .jobs[] | select(.name == "swift")
-              | "\(.status) \(now - (.created_at | fromdate) | floor) \($failed)"') || state=unknown
+              | (if .status != "completed" then .status
+                 elif .conclusion == "cancelled" and (.runner_name // "") == "" then "dropped"
+                 else "completed" end) + " \($open) \($failed)"') || state=unknown
             case "$state" in
-              in_progress | completed) echo "A Mac picked it up."; exit 0 ;;
-              queued) if (( age >= 860 )); then break; fi ;;
+              in_progress | completed) echo "The Swift job ran, or is running."; exit 0 ;;
+              dropped)
+                if (( failed > 0 )); then echo "Another job failed, so the run stays failed."; exit 0; fi
+                if (( open == 0 )); then break; fi ;;
             esac
             sleep 15
           done
-          if (( failed > 0 )); then echo "Another job failed, so the run stays failed."; exit 0; fi
-          echo "::notice::GitHub had no Mac free, so the Swift job did not run. Run this again later."
+          echo "::notice::GitHub had no Mac, so the Swift job did not run. Use Re-run all jobs later."
           gh api -X POST "$RUN/cancel"
+          sleep 120 # so this job ends as cancelled too, and a re-run includes it
