@@ -470,6 +470,87 @@ describe("gen/check: what each rule refuses, and what it lets by", () => {
     for (const lit of ["#fff", "#1d1d1f", " #ABCDEF ", "rgb(0, 0, 0)", "hsla(0, 0%, 0%, 1)"]) { expect(says({ type: "Text", text: lit }), lit).toEqual(["R8 $.root.text"]); expect(says(n("Text", {}, lit)), lit).toEqual(["R8 $.root.children[0]"]); }
   });
 
+  it("R8: a prop with fixed values takes no color or size anywhere in it, in any unit or form; free text is refused only when it is one", () => {
+    const COLORS = ["#fff", "#1d1d1f", "#1d1d1f80", "rgb(0 0 0)", "rgba(0, 0, 0, 1)", "hsl(0 0% 0%)", "hsla(0, 0%, 0%, 1)", "RGB(0 0 0)"];
+    const SIZES = ["px", "rem", "em", "vh", "vw", "pt", "PX"].flatMap((u) => [`12${u}`, `1.5${u}`, `.5${u}`, `-4${u}`]);
+    const fixed = (v: string) => errors(n("Button", { variant: v }, "Go")).map((e) => e.rule), free = (v: string) => errors(n("Button", { "aria-label": "x" }, n("Text", {}, v))).map((e) => e.rule);
+    const label = (v: string) => errors(n("Image", { src: "a.png", alt: v })).map((e) => e.rule);
+    for (const v of [...COLORS, ...SIZES, "oklch(0.5 0 0)", "oklab(0.5 0 0)", "lab(50% 0 0)", "lch(50% 0 0)", "color(srgb 1 0 0)", "primary #fff", "primary 12px", "a,1rem"]) expect(fixed(v), v).toEqual(["R2", "R8"]);
+    for (const v of ["loud", "primary2", "a12px", "12 px", "12pxx", "rgb"]) expect(fixed(v), v).toEqual(["R2"]);
+    // A prop that takes one of several kinds is as fixed as its fixed kind.
+    expect(errors(n("Field.Root", {}, n("Field.Error", { match: "12px" }, "x"))).filter((e) => e.path.endsWith("match")).map((e) => e.rule)).toEqual(["R2", "R8"]);
+    for (const v of [...COLORS, ...SIZES, " #fff "]) expect(label(v), v).toEqual(["R8"]);
+    for (const v of ["A 12px gap", "The #fff page", "12", "12 px"]) { expect(label(v), v).toEqual([]); expect(free(v), v).toEqual([]); }
+    for (const v of COLORS) expect(free(v), v).toEqual(["R8"]);
+  });
+
+  it("R12: an address that something later could decode into another one is refused, whichever way it is written", () => {
+    const src = (v: string) => errors(n("Image", { src: v, alt: "a" })).map((e) => e.rule), href = (v: string) => errors(n("NavList.Root", {}, n("NavList.Item", { href: v }, "Go"))).filter((e) => e.path.endsWith("href")).map((e) => e.rule);
+    for (const e of ["&colon;", "&tab;", "&newline;", "&sol;", "&bsol;", "&#58;", "&#x3a;", "&#X3A;", "&COLON;"]) { expect(src(`a${e}b`), e).toEqual(["R12"]); expect(href(`a${e}b`), e).toEqual(["R12"]); }
+    for (const v of ["", " ", "\t\n", "//a.example", "\\\\a.example", "/\\a.example", "\\/a.example", " //a.example", "\u0000//a.example", "/\t/a.example", "java\nscript:x", "JAVASCRIPT:x", "data:image/png,x", "http://a.example", "https:a", "%2F%2Fa.example", "javascript%3Ax"]) { expect(src(v), JSON.stringify(v)).toEqual(["R12"]); expect(href(v), JSON.stringify(v)).toEqual(["R12"]); }
+    for (const v of ["https://", "https:///a", "https://a@b.example", "https://a\\b", "https://a.example/a\\b", "https://a b/", "ftp://a.example", "mailto:a@b.example"]) expect(href(v), v).toEqual(["R12"]);
+    for (const v of ["https://a.example", "HTTPS://a.example/b?c=d#e", "/orders/12", "#top", "?q=1", "a.html", "../a", "a%20b", "50%", "a&amp;b", " /orders/12 "]) expect(href(v), v).toEqual([]);
+    expect(src("https://a.example/a.png")).toEqual(["R12"]);
+    expect([src("a".repeat(2048)), src("a".repeat(2049))]).toEqual([[], ["R12"]]);
+  });
+
+  it("R4, R9: any ancestor counts, not the nearest alone, and a string at the last level is text, not one level more", () => {
+    expect(says(n("Tabs.Root", {}, n("Tabs.List", {}, n("Stack", {}, n("Stack", {}, n("Tabs.Tab", { value: "a" }, "A")))), n("Tabs.Panel", { value: "a" }, "A")))).toEqual([]);
+    expect(says(n("Tabs.Tab", { value: "a" }, "A"))).toEqual(["R4 $.root.type"]);
+    let deep: unknown = "text";
+    for (let i = 0; i < 32; i++) deep = n("Stack", {}, deep);
+    expect(says(deep)).toEqual([]);
+    expect(says(n("Stack", {}, deep))).toHaveLength(1);
+  });
+
+  it("R2, R5: chart data is rows, sparkline data is numbers, and an accessor needs rows to read", () => {
+    const chart = (type: string, props: Node) => errors(n(type, { summary: "Up", ...props })).map((e) => `${e.rule} ${e.path.split(".").pop()}`);
+    for (const type of ["LineChart", "BarChart"]) {
+      const rows = [{ d: "a", v: 2 }];
+      expect(chart(type, { data: rows, x: "d", y: "v" }), type).toEqual([]);
+      expect(chart(type, { data: [1], x: "d", y: "v" }), type).toEqual(["R2 data", "R5 x", "R5 y"]);
+      expect(chart(type, { data: "rows", x: "d", y: "v" }), type).toEqual(["R2 data"]);
+      expect(chart(type, { data: [], x: "d", y: "v" }), type).toEqual([]);
+      for (const x of [["d"], { d: 1 }, 1, null]) expect(chart(type, { data: rows, x, y: "v" }), JSON.stringify(x)).toEqual(["R5 x"]);
+      expect(chart(type, { data: rows, x: "toString", y: "v" }), type).toEqual(["R5 x"]);
+    }
+    expect(errors(n("Tooltip.Root", { delay: "1" })).map((e) => e.rule)).toContain("R2");
+    // Plain data is an object or a list; a node prop is words or a number.
+    for (const [v, bad] of [[[0, 10], []], [{ a: 1 }, []], ["0,10", ["R2 yDomain"]], [3, ["R2 yDomain"]], [null, ["R2 yDomain"]]] as const) expect(chart("LineChart", { data: [{ d: "a", v: 2 }], x: "d", y: "v", yDomain: v }), JSON.stringify(v)).toEqual(bad);
+    for (const [v, bad] of [["a", []], [3, []], [true, ["R2"]], [["a"], ["R2"]]] as const) expect(errors(n("Figure", { value: 1, label: v })).map((e) => e.rule), JSON.stringify(v)).toEqual(bad);
+  });
+
+  it("R3, R7, R11: only the thing each names counts: the required part's own content, a Button, a Figure's change", () => {
+    expect(errors(n("Image", { src: "a.png" }, "A caption")).map((e) => e.rule)).toEqual(["R3"]);
+    expect(says({ type: "Chip", children: [] })).toEqual(["R3 $.root.props"]);
+    expect(errors(n("Dialog.Root", {}, n("Dialog.Trigger", { variant: "primary" }, "Open"), n("Dialog.Popup", {}, n("Dialog.Title", {}, "Ship"), n("Dialog.Trigger", { variant: "primary" }, "Again")))).map((e) => e.rule)).not.toContain("R7");
+    // A required part of another component, or a string or a broken node among the children, is not the part.
+    const select = (popup: Node) => errors(n("Select.Root", {}, n("Select.Trigger", {}, "Open"), popup)).filter((e) => e.rule === "R3").map((e) => e.path);
+    expect(select(n("Select.Popup", {}, "One", 7, { type: 7 }, n("Menu.Item", {}, "One")))).toContain("$.root");
+    expect(select(n("Select.Popup", {}, "One", n("Stack", {}, n("Select.Item", { value: "1" }, "One"))))).toEqual([]);
+    const change = (props: Node) => errors(n("Figure", { value: 1, ...props })).map((e) => e.rule);
+    for (const c of [5, -5, 0.042, 0]) expect(change({ change: c }), String(c)).toEqual([]);
+    for (const c of [5.01, -5.01, 81]) expect(change({ change: c }), String(c)).toEqual(["R11"]);
+    expect(change({ change: 81, changeAs: "number" })).toEqual([]);
+    expect(change({ change: 81, changeAs: "number", changeFormat: { style: "percent" } })).toEqual(["R11"]);
+    expect(change({ change: 81, changeFormat: { style: "decimal" } })).toEqual([]);
+    expect(change({ change: "81" })).not.toContain("R11");
+    expect(change({ value: 81 })).toEqual([]);
+  });
+
+  it("an unknown type is answered with the names near it, parts included, and none when nothing is near", () => {
+    const near = (type: string) => /close matches: ([^;]*);/.exec(checkTree({ brand: "orrery", root: { type } }, catalog).errors[0].message)?.[1].split(", ") ?? [];
+    expect(near("Buton")[0]).toBe("Button");
+    expect(near("button")).toContain("Button");
+    expect(near("Dialgo.Title")).toContain("Dialog.Title");
+    expect(near("Tabz.Panel")).toContain("Tabs.Panel");
+    expect(near("Tab").length).toBeLessThanOrEqual(4);
+    expect(near("Zzzzzzzzzz")).toEqual([]);
+    for (const type of [7, null, undefined, {}]) expect(checkTree({ brand: "orrery", root: { type } }, catalog).errors.map((e: { rule: string }) => e.rule), String(type)).toEqual(["R1"]);
+    // The bare list of components reads the same as the whole catalog file.
+    expect(checkTree({ brand: "orrery", root: { type: "Stack" } }, catalog.components).ok).toBe(true);
+  });
+
   it("the command exits 0 only for a valid tree, and prints one JSON error a line", () => {
     const cli = (f: string) => spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url)), f], { encoding: "utf8" });
     const at = (f: string) => fileURLToPath(new URL(f, dir));
@@ -478,5 +559,6 @@ describe("gen/check: what each rule refuses, and what it lets by", () => {
     expect(bad.status).toBe(1);
     expect(bad.stdout.trim().split("\n").map((l) => JSON.parse(l).rule)).toEqual(["R2"]);
     expect(cli(fileURLToPath(import.meta.url)).status).toBe(1);
+    expect(spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url))], { encoding: "utf8" })).toMatchObject({ status: 2, stdout: "" });
   });
 });
