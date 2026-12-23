@@ -95,6 +95,12 @@ export function signatureProblems(doc, brand, { schema = readJson(path.join(CHEC
   return bad;
 }
 
+/** The grid character a brand folder's signature.json names, or undefined: with no file, or one signatureGate already fails. */
+export function gridCharacter(dir) {
+  const file = path.join(dir, SIGNATURE_FILE);
+  try { return fs.existsSync(file) ? readJson(file).composition?.grid : undefined; } catch { return undefined; }
+}
+
 /**
  * The build gate for one brand folder. A folder marked generated must have a signature.json; any folder that has one is
  * checked by signatureProblems. A hand-made brand without one passes.
