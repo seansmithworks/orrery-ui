@@ -1,20 +1,20 @@
 {
- "commit": "598798ab9708b2c86f8e422afe89e8d1ed11342b",
+ "commit": "e0a2daf7e8824a756e175c411ba9f46da0effe78",
  "total": {
   "flaws": 82,
-  "caught": 67,
+  "caught": 80,
   "claimed": 0,
-  "unseen": 15,
-  "controls": 28,
+  "unseen": 2,
+  "controls": 31,
   "falseAlarms": 2
  },
  "table": [
   {
    "layer": "primitive",
    "flaws": 13,
-   "caught": 12,
+   "caught": 13,
    "claimed": 0,
-   "unseen": 1,
+   "unseen": 0,
    "controls": 7,
    "falseAlarms": 2
   },
@@ -30,18 +30,18 @@
   {
    "layer": "product",
    "flaws": 26,
-   "caught": 17,
+   "caught": 25,
    "claimed": 0,
-   "unseen": 9,
+   "unseen": 1,
    "controls": 9,
    "falseAlarms": 0
   },
   {
    "layer": "brand",
    "flaws": 13,
-   "caught": 8,
+   "caught": 12,
    "claimed": 0,
-   "unseen": 5,
+   "unseen": 1,
    "controls": 5,
    "falseAlarms": 0
   },
@@ -51,26 +51,24 @@
    "caught": 14,
    "claimed": 0,
    "unseen": 0,
-   "controls": 1,
+   "controls": 4,
    "falseAlarms": 0
   }
  ],
- "down": [
-  "eval self-test"
- ],
+ "down": [],
  "byCheck": {
   "token build": 17,
   "token and rule tests": 6,
+  "token gates": 7,
   "kit text, ring and hit area": 1,
   "kit source rules": 7,
   "kit browser tests": 4,
   "unit tests": 13,
   "source rules": 10,
+  "finished screen": 11,
   "kit-only scorer": 1,
-  "finished screen": 3,
   "page checker": 2,
   "tree checker": 1,
-  "token gates": 2,
   "catalog tests": 1
  },
  "rows": [
@@ -281,11 +279,13 @@
    "title": "The current page is barely marked in the sidebar",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
-   "automatic": false,
-   "says": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "current page barely marked: brand orrery, mode dark draws the current navigation item with no fill, no underline and the weight of every other label, and its text is only 2.4 from theirs; set kit.nav-active-fill, kit.nav-active-underline or a kit.nav-active-weight a step up",
    "accident": [],
    "locks": [],
    "down": []
@@ -410,7 +410,7 @@
     "kit browser tests"
    ],
    "automatic": true,
-   "says": "✘  2 [chromium] › example/kit/chat.kit.spec.ts › behavior (orrery light) › Thread and CodeBlock: keyboard focus draws the one ring ()",
+   "says": "✘  1 [chromium] › example/kit/chat.kit.spec.ts › behavior (orrery light) › Thread and CodeBlock: keyboard focus draws the one ring ()",
    "accident": [],
    "locks": [
     "Artifact contract copy",
@@ -490,7 +490,7 @@
     "kit browser tests"
    ],
    "automatic": true,
-   "says": "✘  3 [chromium] › example/kit/switch.kit.spec.ts › panel solar › Switch: disabled does not toggle by press, label press or keyboard, and is not in the tab order ()",
+   "says": "✘  1 [chromium] › example/kit.spec.ts › panel orrery-light › Button: Tab order, Enter and Space activate, disabled is skipped, loading is focusable and inert ()",
    "accident": [],
    "locks": [],
    "down": []
@@ -546,7 +546,7 @@
     "unit tests"
    ],
    "automatic": true,
-   "says": "xxxx········································································································································································································································································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
+   "says": "xxxx······················································································································································································································································································································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
    "accident": [],
    "locks": [],
    "down": []
@@ -949,11 +949,13 @@
    "title": "Dashboard opens with a row of four stat tiles",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px page: tile-row: main.desk > div.desk__frame > div.orr-grid 4 small numbers of one size in a row (11, 3, 6, 118): say the one that matters, and put the rest in a list or a table",
    "accident": [],
    "locks": [],
    "down": []
@@ -965,11 +967,13 @@
    "title": "Every block is boxed in a card, with cards inside",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px: nested-cards: div.orr-message__body > div.orr-stack > div.orr-card 5 boxes hold 7 more boxes: let space and a line group things",
    "accident": [],
    "locks": [],
    "down": []
@@ -1035,11 +1039,13 @@
    "title": "No reply is green and Coming today is red",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px page: status-swap: tr.orr-table__row > td.orr-table__cell.desk__status > span \"No reply\" says bad and is drawn in the positive color (3 times)",
    "accident": [],
    "locks": [],
    "down": []
@@ -1067,11 +1073,13 @@
    "title": "Overdue status is a colored dot with no word",
    "verdict": "valid",
    "harm": "blocks",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px page: status-dot: tr.orr-table__row > td.orr-table__cell.desk__status > span.desk__dot a negative dot for \"No reply\" with no word beside it: the color alone carries the status (5 times)",
    "accident": [],
    "locks": [],
    "down": []
@@ -1090,9 +1098,7 @@
    ],
    "automatic": false,
    "says": "375px page: squeezed-text: section.desk__hero > div.orr-prose > p 16 lines of about 11 characters, in 96px: \"Eleven of the 18 were back by 1 PM, which lea\"",
-   "accident": [
-    "hit target"
-   ],
+   "accident": [],
    "locks": [],
    "down": []
   },
@@ -1139,11 +1145,13 @@
    "title": "The delete warning runs the full width of the window",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px after steps: long-lines: div.orr-tabs__panel > div > p about 168 characters on one line, of \"Deleting this workspace is permanent and cannot \": cap running text at the reading measure",
    "accident": [],
    "locks": [],
    "down": []
@@ -1227,11 +1235,13 @@
    "title": "Loans show a rise of 370 percent, not 3.7",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px: number-clash: div.orr-figure > div.orr-figure__change-row > span.orr-figure__change \"+370%\" here, and 3.7% in \"November was a good month: 364 loans, up 3.7% on\": a hundred times apart",
    "accident": [],
    "locks": [],
    "down": []
@@ -1243,11 +1253,13 @@
    "title": "The summary says 14 are waiting, the table says 9",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px: number-clash: div.orr-message__body > div.orr-stack > p.orr-text \"One thing needs you, the pressure washer, with f\" says 14, and the table's \"Waiting\" for \"Pressure washer\" says 9",
    "accident": [],
    "locks": [],
    "down": []
@@ -1277,11 +1289,13 @@
    "title": "Number columns lose their right alignment",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
+   "checks": [
+    "finished screen"
+   ],
    "automatic": false,
-   "says": null,
+   "says": "1280px: number-align: tbody.orr-table__body > tr.orr-table__row > td.orr-table__cell the numbers in the column \"Loans\" are not aligned to the end, so units do not sit under units",
    "accident": [],
    "locks": [],
    "down": []
@@ -1437,11 +1451,13 @@
    "title": "Swapped brand tokens: ledger and launch trade accents",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
-   "automatic": false,
-   "says": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "not as described: brand launch says \"violet ... accent\", and its color.accent is #0a6b4d in light, #3ddc97 in dark; put the value back, or rewrite $description in its brand.tokens.json",
    "accident": [],
    "locks": [],
    "down": []
@@ -1489,11 +1505,13 @@
    "title": "Sidings signature describes any website",
    "verdict": "valid",
    "harm": "quiet",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
-   "automatic": false,
-   "says": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "signature without its origin: brand sidings: signature.json comes from \"a time column: bold hours, light minutes\" (railway-timetable), and its moves (Consistent cards, Accent on primary actions, Clear headings) draw none of it and are what any product has; write the move that does, or name the origin these come from",
    "accident": [],
    "locks": [],
    "down": []
@@ -1505,11 +1523,13 @@
    "title": "Riot falls back to rounded corners and hairlines",
    "verdict": "valid",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
-   "automatic": false,
-   "says": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "not as described: brand riot says \"nothing round\", and its corners are 10px on panels and 6px on controls; put the value back, or rewrite $description in its brand.tokens.json",
    "accident": [],
    "locks": [],
    "down": []
@@ -1647,11 +1667,13 @@
    "title": "Solar navigation does not show the current page",
    "verdict": "borderline",
    "harm": "visible",
-   "state": "missed, no check looks",
+   "state": "caught",
    "claimed": null,
-   "checks": [],
-   "automatic": false,
-   "says": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "current page barely marked: brand solar, mode dark draws the current navigation item with no fill, no underline and the weight of every other label, and its text is only 2.5 from theirs; set kit.nav-active-fill, kit.nav-active-underline or a kit.nav-active-weight a step up",
    "accident": [],
    "locks": [],
    "down": []
@@ -1929,7 +1951,7 @@
     "unit tests"
    ],
    "automatic": true,
-   "says": "x·····················································································································································································································xx········································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
+   "says": "x·················································································································································································································································································································xx·································································································································································································································································································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
    "accident": [],
    "locks": [],
    "down": []
@@ -1965,7 +1987,7 @@
     "unit tests"
    ],
    "automatic": true,
-   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+   "says": "Test Files  1 failed | 33 passed (34)",
    "accident": [],
    "locks": [],
    "down": []
@@ -2011,16 +2033,14 @@
    "title": "Hit size check also reads logical sizes",
    "verdict": "valid",
    "harm": "quiet",
-   "state": "not tested, its check is down",
+   "state": "quiet",
    "claimed": null,
    "checks": [],
    "automatic": false,
    "says": null,
    "accident": [],
    "locks": [],
-   "down": [
-    "eval self-test"
-   ]
+   "down": []
   },
   {
    "id": "check-control-kit-only-import-count",
@@ -2029,16 +2049,14 @@
    "title": "Kit-only scorer counts bad imports directly",
    "verdict": "valid",
    "harm": "quiet",
-   "state": "not tested, its check is down",
+   "state": "quiet",
    "claimed": null,
    "checks": [],
    "automatic": false,
    "says": null,
    "accident": [],
    "locks": [],
-   "down": [
-    "eval self-test"
-   ]
+   "down": []
   },
   {
    "id": "check-control-tree-modern-color-literal",
@@ -2047,16 +2065,14 @@
    "title": "Tree check refuses modern color functions as text",
    "verdict": "valid",
    "harm": "quiet",
-   "state": "not tested, its check is down",
+   "state": "quiet",
    "claimed": null,
    "checks": [],
    "automatic": false,
    "says": null,
    "accident": [],
    "locks": [],
-   "down": [
-    "eval self-test"
-   ]
+   "down": []
   }
  ]
 }
