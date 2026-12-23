@@ -17,6 +17,11 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rules: `space-scale-only`, `kit-hook-scale`.
 - Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rules: `hit-target-rendered`, `hit-target-pointer`.
 
+**Grid**
+- Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
+- The columns and the phone margin are shared by every brand. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
+- Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns.
+
 **Type**
 - Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.
 - A `--type-size-*` always travels with its own `--type-line-height-*`; never set a line height by hand. Rule: `type-line-height-pair`.
@@ -44,7 +49,6 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 
 ### House style (brand orrery)
 
-- Pages use `--grid-columns` columns, a gutter from `--grid-gutter-tight`, `-standard` or `-roomy`, margins from `--grid-margin-mobile` to `--grid-margin-wide`, capped at `--grid-max-width`. (prose) Rule: `grid-system`.
 - The system faces, `--font-sans` and `--font-mono`, and no web font. Rule: `orrery-system-faces`.
 - Near-monochrome: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through the status roles. Brand Orrery sets selected to text on page, with floating equal to field, so selection inverts to ink. Rule: `brand-orrery-neutral`.
 - The accent marks two things: the focus ring and the primary button fill. Orrery's components never read it for anything else; a brand may set `color.selected` to its accent. Rules: `accent-primary-and-ring-only`, `accent-branded-pages`.

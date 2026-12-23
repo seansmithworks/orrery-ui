@@ -212,7 +212,7 @@
         "value": 1440,
         "unit": "px"
       },
-      "$description": "Widest the page grid grows."
+      "$description": "Widest the page grid grows. A full-bleed brand grows at least this wide, and may pass it."
     }
   },
   "breakpoint": {

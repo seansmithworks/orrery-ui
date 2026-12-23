@@ -15,7 +15,7 @@ export type GridProps = Omit<
   columns?: GridColumns;
   /** With no columns, the narrowest a column gets before the grid drops one. */
   min?: GridMin;
-  /** The gap between cells, a step of the space scale. Default: the brand's layout gap (--kit-layout-gap). */
+  /** The gap between cells, a step of the space scale. Default: the base grid's gutter (--grid-gutter), which keeps a Grid across the page on the page's columns. */
   gap?: SpaceStep;
   className?: string;
 };

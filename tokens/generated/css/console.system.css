@@ -98,6 +98,8 @@
   --kit-grid-column-min: 200px;
   --kit-callout-tint: 0.08;
   --font-display: var(--kit-font-display);
+  --grid-gutter: var(--kit-layout-gap);
+  --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;
   --elevation-0-shadow: none;

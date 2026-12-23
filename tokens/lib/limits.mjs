@@ -60,8 +60,8 @@ export function navMarkGate(tokens, where) {
 
 // The name segments that mean space: the list literal-spacing (rules/check-source.mjs) reads names by.
 const SPACE_NAME = /(?:^|-)(?:pad|padding|gap|gutter|margin|space|spacing|inset|offset|indent)(?:-|$)/;
-// A step of the space scale, or layout-gutter, the page's side padding; the other layout-* tokens are widths.
-const SPACE_STEP = /^spacing\.(?!layout-(?!gutter$))/;
+// A step of the space scale, a gutter of the base grid, or layout-gutter, the page's side padding; the other layout-* tokens are widths.
+const SPACE_STEP = /^(?:spacing\.(?!layout-(?!gutter$))|grid\.grid-gutter-)/;
 /**
  * A kit hook that is a space, by its name or by its note ("A step of the space scale"), points at a step; so does one whose note says "A step of
  * the radius scale" (0 draws none); and a number hook keeps the range its note states. `base` is the merged tokens/base document: a brand that
