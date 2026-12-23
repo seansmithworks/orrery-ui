@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO } from './lib/source.mjs';
+import { CHECKS } from './rules/check-source.mjs';
 
 const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
 const ALWAYS = /^(?:\$\{\{\s*)?(?:always\(\)|!cancelled\(\)|success\(\)|!failure\(\))(?:\s*\}\})?$/;
@@ -79,8 +80,10 @@ const COMMANDS = [
   'tsc -p tsconfig.types.json', 'vitest run', 'node kit/catalog/check.mjs', 'node kit/catalog/test.mjs', 'node tokens/check.mjs', 'node tokens/test.mjs',
   'node scripts/audit-css-vars.mjs', 'node artifact/check/test.mjs', 'python3 -I artifact/check/test_head.py',
 ];
+// The Artifact style and the specimen predate the two type rules. A new source check is held to them unless it is named here.
+const HELD = Object.keys(CHECKS).filter((id) => !['type-role-size', 'type-line-height-pair'].includes(id));
 const PARTIAL = [
-  { ids: ['accent-use', 'mono-outside-code', 'eyebrow-label'], paths: ['artifact/snapshot', 'artifact/template.html', 'example/kit'] },
+  { ids: HELD, paths: ['artifact/snapshot', 'artifact/template.html', 'example/kit'] },
   { ids: ['literal-color'], paths: ['src/styles.module.css'] },
 ];
 const SPECS = ['role-fallbacks', 'kit-baseline', 'role-bridge', 'kit'];
@@ -163,7 +166,7 @@ jobs:
       - run: python3 -I artifact/check/test_head.py
       - run: test -z "$(git status --porcelain -- tokens/generated)"
       - run: npm run source -- kit
-      - run: npm run source -- --only accent-use,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
+      - run: npm run source -- --only ${HELD.join(',')} artifact/snapshot artifact/template.html example/kit
       - run: npm run source -- --only literal-color src/styles.module.css
   screens:
     steps:
@@ -261,7 +264,7 @@ export function ciTests() {
       assert.match(gaps('shard: [1, 2, 3]', 'shard: [1, 2]').join('\n'), /^checks\.yml: kit\.spec\.ts may not run whole: "--shard=\S+\/3 without a matrix line shard: \[1, 2, 3\]" in /);
       assert.match(gaps('source -- kit', 'source -- --only em-dash kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--only em-dash" in /);
       assert.match(gaps('source -- kit', 'source -- --brand solar kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--brand" in /);
-      assert.match(gaps('accent-use,mono', 'mono').join('\n'), /^checks\.yml: accent-use on artifact\/snapshot may not run whole: "--only mono-outside-code,eyebrow-label" in /);
+      for (const id of HELD) assert.match(gaps(HELD.join(','), HELD.filter((x) => x !== id).join(',')).join('\n'), new RegExp(`^checks\\.yml: ${id} on artifact/snapshot may not run whole: "--only [^"]*" in `), id);
     },
 
     'ci: a job that is skipped, may fail, or waits for one that is skipped takes every one of its steps with it'() {
@@ -274,7 +277,7 @@ export function ciTests() {
     'ci: each step that is dropped is missed, and so is a path dropped from one'() {
       const steps = SEED.split('\n').filter((l) => l.startsWith('      - run: ') && !l.includes('nightly'));
       for (const l of steps) assert.ok(gaps(`${l}\n`).length > 0, l);
-      assert.deepEqual(gaps('artifact/template.html ').length, 3);
+      assert.deepEqual(gaps('artifact/template.html ').length, HELD.length);
       assert.deepEqual(gaps(TEST, `${TEST}        env:\n          UPDATE_KIT_BASELINE: 1\n`), ['checks.yml: sets a kit-baseline update variable']);
     },
 
