@@ -108,9 +108,9 @@ export function checkTests({ tmp, run }) {
       const on = (mode, role, surface, fg) => c.contrast(b, { ...b.modes.find((x) => x.id === mode), tokens: { [role]: { value: srgb(fg) }, [surface]: { value: srgb('#ffffff') } } });
       // Neighbouring greys on white, either side of each bar: 4.54 and 4.48, 3.03 and 2.99.
       assert.deepEqual(on('light', 'color.text', 'color.page', '#767676'), []);
-      assert.match(on('light', 'color.text', 'color.page', '#777777')[0], /color\.text on color\.page is 4\.47:1, needs 4\.5:1 \(text\)$/);
+      assert.match(on('light', 'color.text', 'color.page', '#777777')[0], /color\.text on color\.page is 4\.47:1, needs 4\.5:1 \(text\)(?=, or opt out in |$)/);
       assert.deepEqual(on('light', 'color.accent', 'color.page', '#949494'), []);
-      assert.match(on('light', 'color.accent', 'color.page', '#959595')[0], /color\.accent on color\.page is 2\.9\d:1, needs 3:1 \(ui\)$/);
+      assert.match(on('light', 'color.accent', 'color.page', '#959595')[0], /color\.accent on color\.page is 2\.9\d:1, needs 3:1 \(ui\)(?=, or opt out in |$)/);
       // The opt-out names mode light: the same pale text in dark is a failure.
       assert.deepEqual(on('light', 'color.text-muted', 'color.page', '#c7c7cc'), []);
       assert.equal(on('dark', 'color.text-muted', 'color.page', '#c7c7cc').length, 1);
