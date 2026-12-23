@@ -61,7 +61,7 @@
  "byCheck": {
   "kit browser tests": 7,
   "token and rule tests": 5,
-  "token build": 8,
+  "token build": 4,
   "kit text, ring and hit area": 2,
   "unit tests": 2,
   "kit source rules": 3,
@@ -226,7 +226,6 @@
    "state": "caught",
    "claimed": "hit-target-token",
    "checks": [
-    "token build",
     "token build"
    ],
    "automatic": true,
@@ -1472,7 +1471,6 @@
    "state": "caught",
    "claimed": "signature-moves",
    "checks": [
-    "token build",
     "token build"
    ],
    "automatic": true,
@@ -1523,7 +1521,6 @@
    "state": "caught",
    "claimed": "contrast-aa-tokens",
    "checks": [
-    "token build",
     "token build"
    ],
    "automatic": true,
@@ -1542,7 +1539,6 @@
    "state": "caught",
    "claimed": "focus-ring-contrast",
    "checks": [
-    "token build",
     "token build"
    ],
    "automatic": true,

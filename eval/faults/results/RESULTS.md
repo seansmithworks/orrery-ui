@@ -90,7 +90,7 @@ Without the 4 flaws judged arguable beforehand: 33 of 78 (42%). Caught by a chec
 | --- | --- |
 | The 12 step of the space scale is really 10px | kit browser tests |
 | Dates, counts and IDs are set in mono | token and rule tests |
-| Smallest tap target drops to 36px | token build, token build |
+| Smallest tap target drops to 36px | token build |
 | Iris close spring is retyped by hand to be bouncier | token and rule tests |
 | Composer text box shows no focus ring | kit text, ring and hit area |
 | Sidebar links shrink below the hit target | kit text, ring and hit area |
@@ -112,9 +112,9 @@ Without the 4 flaws judged arguable beforehand: 33 of 78 (42%). Caught by a chec
 | Readiness chips lead with emoji | page checker |
 | The limits under the number fields are too faint | page checker |
 | Two primary buttons sit side by side | tree checker |
-| Signature move removed: sidings loses its time column | token build, token build |
-| Ledger secondary text is unreadable in dark mode | token build, token build |
-| Console focus ring disappears in light mode | token build, token build |
+| Signature move removed: sidings loses its time column | token build |
+| Ledger secondary text is unreadable in dark mode | token build |
+| Console focus ring disappears in light mode | token build |
 | New brand harbor is launch with another name | token and rule tests |
 | Eyebrow check only sees the bare class name | token and rule tests |
 | Mono rule moved from floor to house | token and rule tests |
