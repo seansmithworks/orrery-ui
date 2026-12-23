@@ -21,6 +21,8 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - `verdicts.json`: for each entry, whether it is a fair flaw, who it hurts, and which check's own written statement says it covers that case. Written before any check ran.
 - `accidents.json`: checks that failed on a flaw for a reason that has nothing to do with it. Written after, and never counted as a catch.
 
+- `fresh/`: a second set, 36 flaws and 35 clean look-alikes in the families of the last flaws that got through, with verdicts and results of its own (`FAULTS_SET=fresh` in front of any command here). The checks were finished before it was run once, so its count says how well they do on mistakes they were not written for. A check changed after reading its results makes it one more set to pass, not a fair count.
+
 ## How it is kept fair
 
 - The flaws were written by agents who were told not to open the checks, tests, specs or backlog. The brand and primitive authors read `tokens/README.md`, which describes the token gates, so those two layers are less blind. The `check` author had to read the checks, but not their tests.
