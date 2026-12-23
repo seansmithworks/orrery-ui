@@ -906,6 +906,8 @@ export function checkTests({ tmp, run }) {
       ]) {
         const failed = build([]);
         assert.equal(failed.status, 1);
+        // A failure read in one mode offers an opt-out for that mode alone.
+        for (const l of failed.stderr.split('\n').filter((x) => /^(contrast|status[^:]*):.*, mode \w+: .*or opt out in/.test(x))) assert.match(l, new RegExp(`"mode": "${/, mode (\w+):/.exec(l)[1]}"`), l);
         const again = build(told(failed));
         assert.equal(again.status, 0, again.stderr);
       }

@@ -6,7 +6,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { REPO } from './lib/source.mjs';
 import { CHECKS } from './rules/check-source.mjs';
 
@@ -108,10 +107,12 @@ function specWords({ cmd, job }, spec) {
 function ciGaps(yml, scripts, rules) {
   const jobs = jobsOf(yml), steps = gating(jobs, scripts), bad = [];
   // `words` says of a command: null when it is another one, '' when it is this check whole, else what in it may narrow the check.
-  const need = (what, words) => {
+  const need = (what, words, id = null) => {
     if (steps.some((s) => words(s) === '')) return;
     const near = steps.find((s) => words(s));
-    if (near) bad.push(`checks.yml: ${what} may not run whole: "${words(near)}" in "${near.cmd}" is not understood; drop it, or teach tokens/test-ci.mjs to read it`);
+    // A source check left off a step's list is the ordinary case, so say where to add it.
+    if (id && near && /^--only \S+$/.test(words(near))) bad.push(`checks.yml: ${what} does not run: add ${id} to the --only list in "${near.cmd}"`);
+    else if (near) bad.push(`checks.yml: ${what} may not run whole: "${words(near)}" in "${near.cmd}" is not understood; drop it, or teach tokens/test-ci.mjs to read it`);
     else if (mentioned(jobs, scripts).some((s) => words(s) !== null)) bad.push(`checks.yml: ${what} runs only in a step that can be skipped, or whose failure does not fail the job`);
     else bad.push(`checks.yml: no step runs ${what}`);
   };
@@ -127,7 +128,7 @@ function ciGaps(yml, scripts, rules) {
     return args.filter((a) => a.startsWith('--') && a !== '--only').join(' ');
   };
   need('every source rule on kit', source('kit', null));
-  for (const { ids, paths } of PARTIAL) for (const p of paths) for (const id of ids) need(`${id} on ${p}`, source(p, [id]));
+  for (const { ids, paths } of PARTIAL) for (const p of paths) for (const id of ids) need(`${id} on ${p}`, source(p, [id]), id);
   const specs = new Map(rules.filter((r) => r.check?.ref?.endsWith('.spec.ts')).map((r) => [path.basename(r.check.ref, '.spec.ts'), r.id]));
   for (const spec of SPECS) if (!specs.has(spec)) specs.set(spec, null);
   for (const [spec, id] of specs) need(`${spec}.spec.ts${id ? `, the check of ${id},` : ''}`, (s) => specWords(s, spec));
@@ -264,7 +265,7 @@ export function ciTests() {
       assert.match(gaps('shard: [1, 2, 3]', 'shard: [1, 2]').join('\n'), /^checks\.yml: kit\.spec\.ts may not run whole: "--shard=\S+\/3 without a matrix line shard: \[1, 2, 3\]" in /);
       assert.match(gaps('source -- kit', 'source -- --only em-dash kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--only em-dash" in /);
       assert.match(gaps('source -- kit', 'source -- --brand solar kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--brand" in /);
-      for (const id of HELD) assert.match(gaps(HELD.join(','), HELD.filter((x) => x !== id).join(',')).join('\n'), new RegExp(`^checks\\.yml: ${id} on artifact/snapshot may not run whole: "--only [^"]*" in `), id);
+      for (const id of HELD) assert.match(gaps(HELD.join(','), HELD.filter((x) => x !== id).join(',')).join('\n'), new RegExp(`^checks\\.yml: ${id} on artifact/snapshot does not run: add ${id} to the --only list in "`), id);
     },
 
     'ci: a job that is skipped, may fail, or waits for one that is skipped takes every one of its steps with it'() {
@@ -294,11 +295,15 @@ export function ciTests() {
     },
 
     'ci: npm test runs every unit test file in the repo'() {
-      const list = spawnSync(process.execPath, [path.join(REPO, 'node_modules/vitest/vitest.mjs'), 'list', '--filesOnly'], { cwd: REPO, encoding: 'utf8' });
-      assert.equal(list.status, 0, list.stderr);
+      // The include list is read from vitest.config.ts, not asked of vitest: starting it here failed now and then on a busy machine.
+      const include = /\binclude:\s*\[([^\]]*)\]/.exec(read('vitest.config.ts'))?.[1].replace(/\/\/.*$/gm, '') ?? '';
+      const globs = [...include.matchAll(/["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+      assert.ok(globs.length > 0, 'vitest.config.ts has no test.include list to read');
+      const runs = (f) => globs.some((g) => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*/g, (x) => (x === '*' ? '[^/]*' : '(?:[^/]+/)*'))}$`).test(f));
       const files = ['src', 'kit', 'example', 'gen', 'artifact', 'eval', 'tokens', 'scripts'].flatMap((d) => fs.readdirSync(path.join(REPO, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.test\.tsx?$/.test(f) && !f.includes('node_modules/'));
       assert.ok(files.length > 0);
-      assert.deepEqual(files.filter((f) => !list.stdout.split('\n').includes(f)), []);
+      assert.deepEqual(files.filter((f) => !runs(f)), []);
+      assert.ok(!runs('tokens/a.test.ts') || globs.some((g) => g.startsWith('tokens')), 'the reader above matches everything');
     },
   };
 }

@@ -956,7 +956,7 @@
   {
     "id": "motion-no-new-timing",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, agents never add a duration or easing: a transition or animation names no time over 1ms, no cubic-bezier() or linear() and no ease keyword outside a var() fallback, a custom property holds none outside kit/kit.css and artifact/snapshot/bundle.css, and Motion's transition prop or key holds no literal duration, delay, ease or spring number; the linear keyword and steps() pass. Timing in scripts (element.animate, timers), a timing object from another file and a new value inside those two CSS files are not checked.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, agents never add a duration or easing: a transition or animation names no time over 1ms, no cubic-bezier() or linear() and no ease keyword outside a var() fallback, a custom property holds no time or curve function outside kit/kit.css and artifact/snapshot/bundle.css, and Motion's transition prop or key holds no literal duration, delay, ease or spring number; the linear keyword and steps() pass. Timing in scripts (element.animate, timers), a timing object from another file, a Motion variants object, an ease keyword in a custom property and a new value inside those two CSS files are not checked.",
     "applies": [
       "source"
     ],
