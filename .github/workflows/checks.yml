@@ -144,11 +144,13 @@ jobs:
   # The Swift package (Package.swift, swift/): build and test on macOS, build for the iOS Simulator, then capture the
   # gallery on a headless simulator. Pinned to the newest Xcode 26.x so the iOS 26 / macOS 26 floor is what compiles.
   # The captures are evidence, not a gate (no pixel baselines: glass renders differently across Xcode versions).
+  # On Intel because GitHub has those free: on Dec 23 2026 they took 6 of 6 Swift jobs here (faults.yml) and Apple silicon
+  # took 4 of 7. It is slower, about 26 minutes against 10, and 8 of those are Homebrew building xcodegen from source.
   swift:
     needs: swift-changes
     if: needs.swift-changes.outputs.swift == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       # Newest installed Xcode 26.x; the job fails if the image has none.
