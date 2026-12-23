@@ -132,7 +132,7 @@
 
     // ---------- labels
     const FIELDS =
-      'input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [role=combobox], [role=textbox], [role=searchbox], [role=spinbutton], [role=slider], [role=switch], [role=checkbox], [role=radiogroup]';
+      'input:not([type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select, textarea, [role=combobox], [role=textbox], [role=searchbox], [role=spinbutton], [role=slider], [role=switch], [role=checkbox]';
     for (const el of doc.querySelectorAll(FIELDS)) {
       if (el.closest('[aria-hidden="true"], [inert]') || (el.localName === "input" && /^(checkbox|radio|file)$/.test(el.type) ? !seen(el.parentElement) : !seen(el))) continue;
       const labels = [...(el.labels || []), el.closest("label"), ...byIds(el.getAttribute("aria-labelledby"))].filter(Boolean);
@@ -151,6 +151,16 @@
       for (let i = 0; i < 3 && form !== el.closest("form") && !form.querySelector("button") && form.parentElement && !form.parentElement.matches("body, main"); i++) form = form.parentElement;
       const oneLine = el.matches("input:not([type]), input[type=text]") && form.querySelectorAll(FIELDS).length === 1;
       if ((el.localName === "textarea" || el.getAttribute("role") === "textbox" || oneLine) && [...form.querySelectorAll("button")].some((b) => /^(send|stop|reply|post|ask|comment)\b/i.test(squash(b.getAttribute("aria-label") || b.textContent)))) continue;
+      // A box or a switch beside words: they say what it turns on, whatever longer name a screen reader gets.
+      if (el.matches("[type=checkbox], [type=radio], [role=checkbox], [role=switch]")) {
+        let near = el.parentElement;
+        for (let i = 0; i < 2 && near.parentElement && !near.matches("li, tr, fieldset, form") && !readable(near); i++) near = near.parentElement;
+        if (!near.matches("form, main, body") && readable(near)) continue;
+      }
+      // A sort, a language, a date range: a list that shows its own choice, outside a form.
+      if (el.localName === "select" && !el.closest("form")) continue;
+      // The unit beside an amount, the country code beside a phone number.
+      if (el.parentElement && [...el.parentElement.querySelectorAll(FIELDS)].some((f) => f !== el && [...(f.labels || [])].some((l) => seen(l) && readable(l)))) continue;
       // A quantity between its minus and plus.
       if (el.previousElementSibling?.matches("button") && el.nextElementSibling?.matches("button")) continue;
       // One question in several fields: a code in six boxes, a price from and to. The group's own title is what a person reads.
@@ -165,11 +175,6 @@
         for (let i = 0; i < 3 && near && near !== doc.body && !near.matches("main, form"); i++, near = near.parentElement)
           if (readable(near).toLowerCase().includes(name.toLowerCase())) break;
         if (near && near !== doc.body && readable(near).toLowerCase().includes(name.toLowerCase())) continue;
-        // Or the name says the same and a little more: "Mark Buy milk as done" on the box beside "Buy milk".
-        near = el.parentElement;
-        for (let i = 0; i < 3 && near && near !== doc.body && !readable(near).replace(readable(el), "").trim(); i++) near = near.parentElement;
-        const beside = near && near !== doc.body ? words(readable(near).replace(readable(el), "")).join(" ") : "";
-        if (el.matches("[type=checkbox], [type=radio], [role=checkbox], [role=switch]") && beside.length > 2 && ` ${words(name).join(" ")} `.includes(` ${beside} `)) continue;
       }
       add("hidden-label", el, `${name ? `the field ${quote(name)}` : `a field${hint ? ` with only the placeholder ${quote(hint)}` : ""}`} has no label a person can see`);
     }
@@ -413,7 +418,11 @@
       for (const r of rules) {
         if (r.media && !r.styleSheet && doc.defaultView.matchMedia && !doc.defaultView.matchMedia(r.media.mediaText).matches) continue;
         if (/^@(-webkit-)?keyframes/.test(r.cssText) && r.name) {
-          const moved = MOVES.find((p) => [...r.cssRules].some((k) => { const v = k.style.getPropertyValue(p); return v && v !== "none"; }));
+          const moved = MOVES.find((p) => {
+            // The same value in every frame holds a thing in its place while it fades.
+            const at = [...r.cssRules].map((k) => k.style.getPropertyValue(p));
+            return at.some((v) => v && v !== "none") && !(at.length > 1 && at.every((v) => v === at[0]));
+          });
           out.set(r.name, moved);
         } else if (r.styleSheet) open(r.styleSheet);
         else if (r.cssRules) walk(r.cssRules);
