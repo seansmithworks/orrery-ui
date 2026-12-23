@@ -9,6 +9,7 @@ import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTe
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
+import { neutralGate, systemGate } from './lib/system.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const PAIRS = readJson(path.join(TOKENS, 'checks/contrast.pairs.json'));
@@ -376,6 +377,68 @@ export function checkTests({ tmp, run }) {
       });
       assert.equal(marked.r.status, 1, marked.r.stderr);
       assert.match(marked.r.stderr, /^anti-default: brand ledger2: overused-sans: font\.sans is "Manrope", /m);
+    },
+
+    '[hit-target-token] [reduced-motion-form] systemGate: a hit target in another unit, a spring with no rule, a reduced form nobody draws and an elevation part that is no role each fail alone'() {
+      const px = (value, unit = 'px') => ({ value: { value, unit } });
+      const doc = (spring, extra = {}) => ({ $extensions: { 'com.orrery': { motion: { spring: { snap: { $reduced: 'opacity', ...spring } } } } }, ...extra });
+      const good = { stiffness: 300, damping: 30 }, hit = { 'target.hit-target-min': px(44) };
+      const gate = (tokens, d = doc(good)) => systemGate(tokens, d, 'test');
+      assert.deepEqual(gate(hit), []);
+      assert.deepEqual(gate({ 'target.hit-target-min': px(48) }), []);
+      assert.deepEqual(gate({}), ['hit target missing: target.hit-target-min (test)']);
+      for (const t of [px(43), px(43.9), px(0), px(44, 'rem'), px(NaN)]) assert.match(gate({ 'target.hit-target-min': t }).join('\n'), /^hit target too small: target\.hit-target-min \(test\) is .*; the floor is 44px$/, JSON.stringify(t));
+      assert.deepEqual(gate(hit, doc({ ...good, mass: 1 })), []);
+      for (const s of [{ stiffness: 300 }, { damping: 30 }, { ...good, velocity: 2 }, { duration: 0.4, bounce: 0.2 }]) assert.match(gate(hit, doc(s)).join('\n'), /^spring not converted: snap \(test\) has no conversion rule for/, JSON.stringify(s));
+      for (const s of [{ ...good, damping: 0 }, { ...good, stiffness: -1 }, { ...good, mass: 0 }, { ...good, damping: '30' }]) assert.match(gate(hit, doc(s)).join('\n'), /^spring not converted: snap \(test\) \w+ must be a number above 0$/, JSON.stringify(s));
+      for (const $reduced of ['opacity', 'none', 'instant']) assert.deepEqual(gate(hit, doc({ ...good, $reduced })), [], $reduced);
+      for (const $reduced of [undefined, '', 'fade', 'transform', true]) assert.match(gate(hit, doc({ ...good, $reduced })).join('\n'), /^reduced motion form missing: snap \(test\) has \$reduced/, String($reduced));
+      const level = (draw, parts) => gate({ ...hit, ...Object.fromEntries(Object.entries(parts).map(([k, original]) => [`elevation.level-1.${k}`, { original }])) }, doc(good, { elevation: { 'level-1': { $extensions: { 'com.orrery': { draw } } } } }));
+      const line = { fill: '{color.layer-1}', line: '{color.line}', 'line-width': '{border.hairline}' };
+      assert.deepEqual([level('fill', line), level('hairline', line)], [[], []]);
+      for (const part of Object.keys(line)) for (const v of ['#fff', undefined]) assert.deepEqual(level('hairline', { ...line, [part]: v }), [`elevation not drawn: elevation.level-1.${part} (test) must point at a role, for example {color.layer-1}`], part);
+    },
+
+    '[brand-orrery-neutral] neutralGate: each page, layer and text role is held under the same chroma, missing or in another space fails, and other roles may have a hue'() {
+      const roles = ['page', 'layer-1', 'layer-2', 'text', 'text-muted'], grey = srgb('#808080');
+      const gate = (change = {}) => neutralGate(Object.fromEntries(Object.entries({ ...Object.fromEntries(roles.map((r) => [r, grey])), accent: srgb('#ff0000'), ...change }).map(([r, value]) => [`color.${r}`, { value }])), 'test');
+      assert.deepEqual(gate(), []);
+      for (const r of roles) {
+        assert.match(gate({ [r]: srgb('#f5f0e8') }).join('\n'), new RegExp(`^not neutral: color\\.${r} \\(test\\) is #f5f0e8, OKLCH chroma`), r);
+        assert.deepEqual(gate({ [r]: undefined }), [`not neutral: color.${r} (test) is missing`]);
+        assert.deepEqual(gate({ [r]: { colorSpace: 'oklch', components: [0.9, 0, 0] } }), [`not neutral: color.${r} (test) is in oklch; the neutral gate reads srgb`]);
+      }
+      // Hue is what is refused, whichever it is: a grey a shade off is not one.
+      for (const hex of ['#f5f5f7', '#6e6e73', '#ffffff', '#000000']) assert.deepEqual(gate({ page: srgb(hex) }), [], hex);
+      for (const hex of ['#ffeeee', '#eeffee', '#eeeeff', '#fff5e0']) assert.equal(gate({ page: srgb(hex) }).length, 1, hex);
+    },
+
+    '[signature-moves] signatureProblems: every banned word is found in every field a move has, a reference and a number format have to exist, and placeholders are named'() {
+      const problems = (change) => { const d = structuredClone(SIGNATURE_EXAMPLE); change(d); return signatureProblems(d, 'acme').join('\n'); };
+      const say = (text, field = 'what') => problems((d) => { d.moves[1][field] = text; });
+      for (const [id, texts] of Object.entries({
+        'edge-band': ['A left band marks it.', 'Side stripes mark it.', 'A leading bar marks it.', 'An edge border marks it.', 'An accent bar marks it.', 'A border-left marks it.', 'A stripe down its leading side.', 'Bars at the left of rows.'],
+        eyebrow: ['An eyebrow.', 'A kicker.', 'An overline.', 'A pretitle.'],
+        'mono-caps': ['Set in small caps.', 'Tracked capitals.', 'Letter-spaced caps.', 'Mono uppercase.', 'All-caps labels in mono.'],
+        'mono-outside-code': ['Set in mono.', 'Set in monospace.', 'Monospaced dates.'],
+        mood: ['A sense of ease.', 'It feels right.', 'A feeling.', 'Good vibes.', 'A mood.', 'Calm rows.', 'Elegant rows.', 'Premium rows.', 'Sleek rows.', 'Modern rows.', 'Clean rows.', 'Minimal rows.', 'Minimalist rows.', 'Delightful rows.'],
+      })) for (const text of texts) for (const field of ['name', 'what', 'see']) assert.match(say(text, field), new RegExp(`moves\\[1\\]\\.${field} names a banned move \\(${id}: `), `${field}: ${text}`);
+      for (const text of ['Rows sit left of the figure.', 'Commands in mono.', 'Hashes in monospace.', 'A cleaner cut at 4px.', 'Capital letters open each row.']) assert.doesNotMatch(say(text), /banned/, text);
+      assert.match(say('One. Two.'), /moves\[1\]\.what is more than one sentence/);
+      assert.match(problems((d) => { d.moves[1].name = ` ${d.moves[0].name.toUpperCase()} `; }), /two moves share a name$/);
+      assert.match(problems((d) => { d.origin.reference = 'nowhere'; }), /origin\.reference "nowhere" is not a reference id/);
+      assert.match(problems((d) => { d.origin.signature = 'Made up.'; }), /origin\.signature is not one of reference /);
+      assert.match(problems((d) => { d.composition.numbers = 'loud'; }), /composition\.numbers (?:is "loud"|.*loud)/);
+      assert.match(problems((d) => { d.moves[0].what = 'REPLACE: a move'; }), /^placeholder: brand acme: signature\.json moves\[0\]\.what is still the scaffold placeholder/);
+    },
+
+    '[anti-default-tokens] defaultTells: every face a round review recorded is a tell, in any slot and any case'() {
+      // The reviews are written down beside the lists, so each name is read from there.
+      const recorded = /added (.*?): the faces/.exec(DEFAULTS.$overused)[1].split(/, | and /);
+      assert.ok(recorded.length >= 8);
+      const trips = (family, slot = 'sans') => defaultTells({ name: 'x', modes: [{ id: 'light', tokens: { [`font.${slot}`]: { type: 'fontFamily', value: [family, 'sans-serif'] } } }] }, DEFAULTS).map((h) => h.tell.id);
+      for (const f of [...recorded, 'Inter', 'Fraunces', 'JetBrains Mono']) for (const slot of ['sans', 'mono', 'display']) for (const name of [f, f.toLowerCase()]) assert.equal(trips(name, slot).length, 1, `${name} in font.${slot}`);
+      assert.deepEqual(trips('Karla'), []);
     },
 
     '[brand-round-distinct] roundGate: round: two brands that match on display type class, ground band and accent sector fail, naming both; one differing axis passes'() {
