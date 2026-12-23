@@ -13,7 +13,8 @@ import { systemGate, neutralGate, systemCss, systemSwift, motionModule } from '.
 import { checker } from './lib/checks.mjs';
 import { fontFallbackGate, modeGroundGate, ringGate, measureGate, trackingGate, navMarkGate, kitScaleGate, radiusCapGate, stepNameGate, stepLineHeightGate } from './lib/limits.mjs';
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
-import { signatureGate } from './lib/signature.mjs';
+import { signatureGate, gridCharacter } from './lib/signature.mjs';
+import { gridGate } from './lib/grid.mjs';
 
 const usage = (why) => {
   console.error(`tokens:build: ${why}\nusage: node tokens/build.mjs [--out <dir>]`);
@@ -67,12 +68,14 @@ if (locked.length) {
 async function build(brand, overlay) {
   const b = loadBrand(brand, overlay, source);
   const bad = [...(overlay ? [] : checks.overrides(brand)), ...checks.source(b)];
+  const character = overlay ? undefined : gridCharacter(path.join(source, 'brands', brand));
   for (const m of bad.length ? [] : b.modes) {
     m.tokens = await resolve(brand, m);
     bad.push(...colorGate(m.tokens, `brand ${b.name}, mode ${m.id}`), ...checks.contrast(b, m));
     bad.push(...systemGate(m.tokens, m.doc, `brand ${b.name}, mode ${m.id}`));
     // The limits the source states about itself (tokens/lib/limits.mjs), each waivable by its rule id.
     const where = `brand ${b.name}, mode ${m.id}`;
+    bad.push(...gridGate(m.tokens, where, character));
     const limits = {
       'font-fallback': fontFallbackGate(m.tokens, m.doc.font?.$extensions?.['com.orrery']?.fonts ?? [], where),
       'focus-ring-width': ringGate(m.tokens, checks.hairline, where),

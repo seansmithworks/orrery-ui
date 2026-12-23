@@ -4,13 +4,15 @@
 // elevation.tokens.json, modes/light.tokens.json, signature.json and seed.md (the seed card). Every font and color the builder must
 // choose is a placeholder, and so is every signature move and the reference signature it draws from; tokens:build fails, naming
 // each one, until it is replaced (tokens/lib/checks.mjs, PLACEHOLDER_*; tokens/lib/signature.mjs, PLACEHOLDER_TEXT). The
-// signature's composition axes are written as the seed card proposes them.
+// signature's composition axes are written as the seed card proposes them, and the base grid (the kit.layout-* tokens) in that
+// composition's grid character and density, so the brand's first screen already sits on it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOKENS } from './lib/source.mjs';
 import { PLACEHOLDER_COLOR, PLACEHOLDER_FONT, leafPaths } from './lib/checks.mjs';
 import { PLACEHOLDER_TEXT, SIGNATURE_FILE } from './lib/signature.mjs';
+import { gridTokens } from './lib/grid.mjs';
 import { card, composition, draw } from './seed.mjs';
 
 const write = (file, doc) => {
@@ -23,12 +25,14 @@ export function scaffold(name, seed, product, root = TOKENS) {
   if (!/^[a-z][a-z0-9-]*$/.test(name ?? '')) throw new Error('the brand name must be lowercase letters, digits and hyphens, starting with a letter');
   const dir = path.join(root, 'brands', name);
   if (fs.existsSync(dir)) throw new Error(`${path.relative(process.cwd(), dir)} already exists`);
+  const d = draw(seed, product), comp = composition(d);
   const roles = leafPaths(JSON.parse(fs.readFileSync(path.join(root, 'base/roles.tokens.json'), 'utf8')).color).map((p) => p.split('.').at(-1));
   const placeholderFont = (slot) => ({ $value: [`${PLACEHOLDER_FONT}${slot}`, slot === 'mono' ? 'monospace' : 'sans-serif'] });
   write(path.join(dir, 'brand.tokens.json'), {
     $description: `Brand ${name}: generated from seed ${seed}. Replace every placeholder (fonts, colors) from seed.md and docs/plans/lineup/brand-brief.md, then say in a line what this brand is.`,
     $extensions: { 'com.orrery': { name, modes: ['light'], unlocked: ['*'], generated: true } },
     font: { $type: 'fontFamily', $extensions: { 'com.orrery': { fonts: [] } }, sans: placeholderFont('sans'), mono: placeholderFont('mono') },
+    kit: { $description: `The base grid, ${comp.grid} and ${comp.density} (signature.json, composition). Change it here and there together.`, ...gridTokens(comp) },
   });
   write(path.join(dir, 'elevation.tokens.json'), {
     $description: `Brand ${name} draws elevation as fill plus hairline; change it from seed.md if the reference calls for another.`,
@@ -46,7 +50,6 @@ export function scaffold(name, seed, product, root = TOKENS) {
     $extensions: { 'com.orrery': { mode: { id: 'light', name: 'Light' } } },
     color: { $type: 'color', ...Object.fromEntries(roles.map((r) => [r, { $value: PLACEHOLDER_COLOR }])) },
   });
-  const d = draw(seed, product);
   const move = (n) => ({
     name: `${PLACEHOLDER_TEXT} move ${n}: a short name`,
     what: `${PLACEHOLDER_TEXT} what it is, in one concrete sentence${n === 1 ? ', drawn from the signature component you picked' : ''}`,
@@ -56,7 +59,7 @@ export function scaffold(name, seed, product, root = TOKENS) {
   write(path.join(dir, SIGNATURE_FILE), {
     origin: { reference: d.ref.id, signature: `${PLACEHOLDER_TEXT} one of: ${d.signatures.join('; ')}` },
     moves: [move(1), move(2)],
-    composition: composition(d),
+    composition: comp,
   });
   write(path.join(dir, 'seed.md'), card(seed, product) + '\n');
   return dir;
