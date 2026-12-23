@@ -144,8 +144,10 @@ jobs:
   swift:
     needs: swift-changes
     if: needs.swift-changes.outputs.swift == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
+    # GitHub's Intel Macs: its Apple silicon ones are often all taken in December 2026, and a job that waits about 15
+    # minutes for one is dropped and reported as failed with no code run (runs 50009480407, 51264419589).
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       # Newest installed Xcode 26.x; the job fails if the image has none.
