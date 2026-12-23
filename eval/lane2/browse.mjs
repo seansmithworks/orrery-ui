@@ -1,10 +1,11 @@
-// Lane-2 browser scorers, the same for every condition: axe, keyboard, hit target, brand (visual half), and the
-// screenshots the comparison page shows. All in one headless Chromium (render.mjs), orrery-light unless stated.
+// Lane-2 browser scorers, the same for every condition: axe, keyboard, hit target, brand (visual half), the finished-screen
+// checks (artifact/check/screen.js), and the screenshots the comparison page shows. All in one headless Chromium (render.mjs), orrery-light unless stated.
 import fs from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { BRANDS, hitTargetMin } from './common.mjs';
+import { BRANDS, REPO, hitTargetMin } from './common.mjs';
 
+const SCREEN_JS = fs.readFileSync(path.join(REPO, 'artifact/check/screen.js'), 'utf8');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const HEIGHT = { 1280: 800, 375: 812 };
 const SHOT_CAP = { 1280: 2000, 375: 2400 }; // full-page shots stop at this height
@@ -13,8 +14,8 @@ export const BRAND_MIN = { lightDark: 0.5, darkSolar: 0.3 }; // share of viewpor
 const FOCUS_TOL = 16; // channel difference that counts as a changed pixel for the focus indicator
 const BRAND_TOL = 2; // exact render, so only real color change counts
 
-async function open(rs, cell, condition, brand, width) {
-  const context = await rs.browser.newContext({ viewport: { width, height: HEIGHT[width] }, deviceScaleFactor: 1 });
+async function open(rs, cell, condition, brand, width, options = {}) {
+  const context = await rs.browser.newContext({ viewport: { width, height: HEIGHT[width] }, deviceScaleFactor: 1, ...options });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message.split('\n')[0]}`));
@@ -213,6 +214,34 @@ async function hitTarget(rs, cell, condition, scenario) {
   return { score: total ? ok / total : 1, pass: ok === total, details: [...new Set(details)].slice(0, 12), total };
 }
 
+/**
+ * What a machine can judge about the finished screen without taste: artifact/check/screen.js at both widths, for a person who
+ * asked for less motion, before and after the scenario's steps. Score: the share of its checks with no finding.
+ */
+async function screen(rs, cell, condition, scenario) {
+  const found = new Map(); // finding -> where it was seen
+  const checks = new Set();
+  let total = 1;
+  for (const width of [1280, 375]) {
+    const { page, context, loadError } = await open(rs, cell, condition, 'orrery-light', width, { reducedMotion: 'reduce' });
+    if (loadError) { await context.close(); return { score: 0, pass: false, details: [`load: ${loadError}`] }; }
+    await page.evaluate(SCREEN_JS);
+    total = await page.evaluate(() => globalThis.orreryScreen.CHECKS.length);
+    for (const state of scenario.steps?.length ? ['page', 'after steps'] : ['page']) {
+      if (state === 'after steps') await runSteps(page, scenario.steps, new Set());
+      for (const f of await page.evaluate((phone) => globalThis.orreryScreen(document, { phone }), width === 375)) {
+        // An opened overlay's own entrance belongs to the condition's library (shadcn's zooms in), not to the build.
+        if (state === 'after steps' && f.check === 'reduced-motion') continue;
+        checks.add(f.check);
+        const key = `${f.check}: ${f.selector} ${f.detail}`;
+        if (!found.has(key)) found.set(key, `${width}px ${state}`);
+      }
+    }
+    await context.close();
+  }
+  return { score: (total - checks.size) / total, pass: checks.size === 0, details: [...found].map(([f, at]) => `${at}: ${f}`).slice(0, 12) };
+}
+
 /** Everything that needs a browser for one cell. Saves screenshots to shotsDir (thumbnails) and fullDir (full size). */
 export async function browse(rs, cell, condition, scenario, shotsDir, fullDir) {
   fs.mkdirSync(shotsDir, { recursive: true });
@@ -247,7 +276,7 @@ export async function browse(rs, cell, condition, scenario, shotsDir, fullDir) {
   }
   if (loadFailed) {
     const z = { score: 0, pass: false, details: [`load: ${loadFailed}`] };
-    return { axe: z, keyboard: z, 'hit-target': z, brandVisual: { ...z, ratios: null }, notes: [...notes] };
+    return { axe: z, keyboard: z, 'hit-target': z, screen: z, brandVisual: { ...z, ratios: null }, notes: [...notes] };
   }
   const lightDark = (await rs.diff(start['orrery-light'], start['orrery-dark'], BRAND_TOL)).ratio;
   const darkSolar = (await rs.diff(start['orrery-dark'], start.solar, BRAND_TOL)).ratio;
@@ -258,6 +287,7 @@ export async function browse(rs, cell, condition, scenario, shotsDir, fullDir) {
     axe: { score: axeOut.passed / BRANDS.length, pass: axeOut.passed === BRANDS.length, details: axeOut.details.slice(0, 12) },
     keyboard: await keyboard(rs, cell, condition, scenario),
     'hit-target': await hitTarget(rs, cell, condition, scenario),
+    screen: await screen(rs, cell, condition, scenario),
     brandVisual: { score: ((lightDark >= BRAND_MIN.lightDark) + (darkSolar >= BRAND_MIN.darkSolar)) / 2, pass: vd.length === 0, details: vd, ratios: { lightDark, darkSolar } },
     notes: [...notes],
   };
