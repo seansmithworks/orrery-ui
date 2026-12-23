@@ -101,6 +101,8 @@ export function checkTests({ tmp, run }) {
     '[contrast-aa-tokens] contrast: the bar is 4.5 for text and 3 for ui, to the hundredth, and an opt-out covers only its own mode'() {
       assert.deepEqual(PAIRS.required, { text: 4.5, ui: 3 });
       const c = checker(), b = loadBrand('orrery');
+      const own = [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason: 'Seeded.' }];
+      for (const m of b.modes) m.doc = { ...m.doc, $extensions: { ...m.doc.$extensions, 'com.orrery': { ...brandExt(m.doc), optOut: own } } };
       c.source(b);
       const on = (mode, role, surface, fg) => c.contrast(b, { ...b.modes.find((x) => x.id === mode), tokens: { [role]: { value: srgb(fg) }, [surface]: { value: srgb('#ffffff') } } });
       // Neighbouring greys on white, either side of each bar: 4.54 and 4.48, 3.03 and 2.99.
@@ -108,9 +110,9 @@ export function checkTests({ tmp, run }) {
       assert.match(on('light', 'color.text', 'color.page', '#777777')[0], /color\.text on color\.page is 4\.47:1, needs 4\.5:1 \(text\)$/);
       assert.deepEqual(on('light', 'color.accent', 'color.page', '#949494'), []);
       assert.match(on('light', 'color.accent', 'color.page', '#959595')[0], /color\.accent on color\.page is 2\.9\d:1, needs 3:1 \(ui\)$/);
-      // Brand orrery's one opt-out names mode light: the same pale line in dark is a failure.
-      assert.deepEqual(on('light', 'color.line-dashed', 'color.page', '#c7c7cc'), []);
-      assert.equal(on('dark', 'color.line-dashed', 'color.page', '#c7c7cc').length, 1);
+      // The opt-out names mode light: the same pale text in dark is a failure.
+      assert.deepEqual(on('light', 'color.text-muted', 'color.page', '#c7c7cc'), []);
+      assert.equal(on('dark', 'color.text-muted', 'color.page', '#c7c7cc').length, 1);
     },
 
     '[contrast-aa-tokens] contrast: the pair list holds every pair DESIGN.md and the role notes promise, at the right bar'() {
@@ -205,10 +207,10 @@ export function checkTests({ tmp, run }) {
       for (const reason of [undefined, '', '   ']) {
         const { out, r } = seeded((edit) => {
           paleMuted(edit);
-          edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push({ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason }));
+          edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push({ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason }));
         });
         assert.equal(r.status, 1, r.stderr);
-        assert.match(r.stderr, /^opt-out: brand orrery: opt-out 3 \(contrast color\.text-muted on color\.page, mode light\) has no reason$/m);
+        assert.match(r.stderr, /^opt-out: brand orrery: opt-out \d+ \(contrast color\.text-muted on color\.page, mode light\) has no reason$/m);
         assert.equal(fs.existsSync(out), false);
       }
     },
@@ -217,15 +219,15 @@ export function checkTests({ tmp, run }) {
       const optOut = (surface) => ({ check: 'contrast', role: 'color.text-muted', surface, mode: 'light', reason: 'seeded reason' });
       const both = seeded((edit) => {
         paleMuted(edit);
-        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field'), optOut('color.floating')));
+        edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field'), optOut('color.floating')));
       });
       assert.equal(both.r.status, 0, both.r.stderr);
       const report = fs.readFileSync(path.join(both.out, 'checks.md'), 'utf8');
-      assert.match(report, /^- brand orrery: opt-out 3 \(contrast color\.text-muted on color\.page, mode light\): seeded reason$/m);
+      assert.match(report, /^- brand orrery: opt-out \d+ \(contrast color\.text-muted on color\.page, mode light\): seeded reason$/m);
       assert.match(report, /^\| color\.text-muted \| color\.page \| text \| 4\.5 \| 1\.68 FAILS, opted out \| 7\.64 \|$/m);
       const one = seeded((edit) => {
         paleMuted(edit);
-        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page')));
+        edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(optOut('color.page')));
       });
       assert.equal(one.r.status, 1, one.r.stderr);
       assert.match(one.r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.layer-1 /m);
@@ -249,14 +251,14 @@ export function checkTests({ tmp, run }) {
 
     'opt-out: one that names an unknown check, pair or role fails instead of silently doing nothing'() {
       const cases = [
-        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default\)$/m],
-        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
-        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'dim', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.page, mode dim\) names a mode the brand does not have$/m],
-        [{ reason: 'x' }, /opt-out 3 \(empty\) names no role and no check$/m],
-        [{ role: 'color.nope', reason: 'x' }, /opt-out 3 \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
+        [{ check: 'lock', reason: 'x' }, /opt-out \d+ \(check lock\) names an unknown check \(known: contrast, anti-default\)$/m],
+        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out \d+ \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
+        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'dim', reason: 'x' }, /opt-out \d+ \(contrast color\.text-muted on color\.page, mode dim\) names a mode the brand does not have$/m],
+        [{ reason: 'x' }, /opt-out \d+ \(empty\) names no role and no check$/m],
+        [{ role: 'color.nope', reason: 'x' }, /opt-out \d+ \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
       ];
       for (const [entry, line] of cases) {
-        const { r } = seeded((edit) => edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(entry)));
+        const { r } = seeded((edit) => edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(entry)));
         assert.equal(r.status, 1, r.stderr);
         assert.match(r.stderr, line);
       }
@@ -433,11 +435,10 @@ export function checkTests({ tmp, run }) {
     },
 
     '[anti-default-tokens] defaultTells: every face a round review recorded is a tell, in any slot and any case'() {
-      // The reviews are written down beside the lists, so each name is read from there.
-      const recorded = /added (.*?): the faces/.exec(DEFAULTS.$overused)[1].split(/, | and /);
-      assert.ok(recorded.length >= 8);
+      // What the first list held and the round reviews added. A face that is meant to be free again leaves this list too.
+      const recorded = ['Space Grotesk', 'Space Mono', 'Manrope', 'Plus Jakarta Sans', 'Bricolage Grotesque', 'Work Sans', 'Public Sans', 'Source Code Pro', 'Inter', 'Fraunces', 'JetBrains Mono'];
       const trips = (family, slot = 'sans') => defaultTells({ name: 'x', modes: [{ id: 'light', tokens: { [`font.${slot}`]: { type: 'fontFamily', value: [family, 'sans-serif'] } } }] }, DEFAULTS).map((h) => h.tell.id);
-      for (const f of [...recorded, 'Inter', 'Fraunces', 'JetBrains Mono']) for (const slot of ['sans', 'mono', 'display']) for (const name of [f, f.toLowerCase()]) assert.equal(trips(name, slot).length, 1, `${name} in font.${slot}`);
+      for (const f of recorded) for (const slot of ['sans', 'mono', 'display']) for (const name of [f, f.toLowerCase()]) assert.equal(trips(name, slot).length, 1, `${name} in font.${slot}`);
       assert.deepEqual(trips('Karla'), []);
     },
 

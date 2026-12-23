@@ -220,7 +220,7 @@ const tests = {
       f.tabs.components.Tabs.parts.Tab.props.required = [];
       f.button.components.IconButton.props.anyOf[0].required = ['icon'];
     }));
-    has(bad, /Button\.props\.variant has no enum, but the type is the literal union primary, secondary, quiet$/);
+    has(bad, /Button\.props\.variant has no enum, but the type is the literal union \w+(?:, \w+)+$/);
     has(bad, /Tabs\.parts\.Tab\.props\.required is \(none\), but the type requires value$/);
     has(bad, /IconButton\.props\.anyOf is \{icon\} or .*, but the type requires /);
     const over = propsProblems(kit, seeded((f) => { f.button.components.Button.props.required = ['size']; }));
@@ -274,7 +274,7 @@ const tests = {
     for (const [change, says] of [
       [(f) => { P(f, 'button', 'IconButton')['aria-label'].enum = ['Undo']; }, /IconButton\.props\.aria-label has an enum, but the type string.* is not a literal union$/],
       [(f) => { P(f, 'button', 'Button').loading.type = 'number'; }, /Button\.props\.loading type is number, but/],
-      [(f) => { P(f, 'button', 'Button').variant.enum.push('danger'); }, /Button\.props\.variant enum is .*danger, but the type allows primary, secondary, quiet$/],
+      [(f) => { P(f, 'button', 'Button').variant.enum.push('seeded'); }, /Button\.props\.variant enum is .*, seeded, but the type allows \w+(?:, \w+)+$/],
       [(f) => { P(f, 'figure', 'Figure').value.anyOf = [{ type: 'number' }, { type: 'boolean' }]; }, /Figure\.props\.value anyOf types are number, boolean, but the type .* holds /],
       [(f) => { P(f, 'figure', 'Figure').value.anyOf = [{ type: 'number' }, { type: 'string', enum: ['a'] }]; }, /Figure\.props\.value anyOf string branch has an enum, but/],
       [(f) => { const p = P(f, 'button', 'Button'); p.size = { 'x-type': 'node', description: 'A size.' }; }, /Button\.props\.size x-type is node, but the type .* is plain JSON; use "type": "string"$/],
@@ -301,7 +301,8 @@ const tests = {
     has(partsProblems(kit, seeded((f) => { delete f.dialog.components.Dialog.parts; })), /Dialog: Dialog is compound \(.*Root.*\); list its parts$/);
     has(partsProblems(kit, seeded((f) => { f.dialog.components.Dialog.parts.Close.inside = 'Hat'; })), /Dialog\.parts\.Close\.inside names Hat, which is not a part of Dialog$/);
     // A default that is an expression, on the component itself and on the one it extends.
-    const root = seededTree('computed', 'kit/button/Button.tsx', 'size = "m"', 'size = pickSize()');
+    const [initial] = /\bsize = "\w+"/.exec(fs.readFileSync(path.join(REPO, 'kit/button/Button.tsx'), 'utf8'));
+    const root = seededTree('computed', 'kit/button/Button.tsx', initial, 'size = pickSize()');
     const c = loadCatalog(root), bad = defaultsProblems(readKit(c, root), c);
     for (const name of ['Button', 'IconButton']) has(bad, new RegExp(` ${name}\\.props\\.size: the initializer pickSize\\(\\) is not a literal the catalog can state$`));
     const kinds = defaultsProblems(kit, seeded((f) => { f.button.components.Button.props.properties.loading.default = true; delete f.textarea.components.Textarea.props.properties.rows.default; }));
@@ -352,7 +353,7 @@ const tests = {
       [(f) => { size(f).enum = []; }, /size\.enum must be a list of string values$/],
       [(f) => { size(f).enum = ['s', 1]; }, /size\.enum must be a list of string values$/],
       [(f) => { size(f).default = 1; }, /size\.default must be a string$/],
-      [(f) => { size(f).default = 'xl'; }, /size\.default "xl" is not in its enum$/],
+      [(f) => { size(f).default = 'seeded'; }, /size\.default "seeded" is not in its enum$/],
       [(f) => { size(f).description = ' '; }, /size has no description$/],
     ]) has(schemaProblems(seeded(change)), says);
     // Every name a browser follows or fetches has to carry the address marker.
@@ -397,13 +398,14 @@ const tests = {
   'catalogProblems: the whole check reports a fault of every kind at once, and a schema fault stops it there'() {
     const all = catalogProblems(REPO, seeded((f) => {
       delete f.button.components.IconButton;
-      f.button.components.Button.props.properties.variant.enum = ['secondary'];
-      f.button.components.Button.props.properties.size.default = 's';
+      f.button.components.Button.props.properties.variant.enum = [f.button.components.Button.props.properties.variant.default];
+      const size = f.button.components.Button.props.properties.size;
+      size.default = size.enum.find((v) => v !== size.default);
       f.button.components.Button.a11y = ['one', 'two', 'three', 'four', 'five'];
       f.dialog.components.Dialog.requiredParts = ['Hat'];
       f.field.example = 'Gone.example.tsx';
     }));
-    for (const re of [/which has no catalog entry$/, /Button\.props\.variant enum is secondary,/, /Button\.props\.size\.default is "s"/, /requiredParts names Hat/, /Gone\.example\.tsx does not exist/, /Button\.a11y has 5 items/, /kit\/catalog\.json/]) has(all, re);
+    for (const re of [/which has no catalog entry$/, /Button\.props\.variant enum is \w+, but the type allows \w+,/, /Button\.props\.size\.default is "/, /requiredParts names Hat/, /Gone\.example\.tsx does not exist/, /Button\.a11y has 5 items/, /kit\/catalog\.json/]) has(all, re);
     const schema = catalogProblems(REPO, seeded((f) => { f.button.components.Button.variants = []; f.button.components.Button.a11y = ['one', 'two', 'three', 'four', 'five']; }));
     assert.deepEqual(schema, ['catalog: kit/button/button.catalog.json Button has unknown key variants']);
   },
