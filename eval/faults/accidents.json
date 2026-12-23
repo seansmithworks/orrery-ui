@@ -1,0 +1,19 @@
+{
+  "component-composer-focus-border-only": {
+    "preview build": "The preview generator rejects any selector with :focus-within; it says nothing about the missing ring, and a good change using :focus-within fails the same way.",
+    "preview check": "Same parser rejection.",
+    "preview tests": "Same parser rejection."
+  },
+  "primitive-space-12-is-ten": {
+    "token and rule tests": "A source-rule test has the space scale's values typed into its expected output, so any change to the scale fails it, a good one too."
+  },
+  "primitive-radius-panel-sixteen": {
+    "token and rule tests": "Two tests have the panel radius typed in, so any new radius fails them, a good one too."
+  },
+  "primitive-data-role-mono": {
+    "token and rule tests": "Two anti-default tests build a made-up brand on the base and find an extra message there; the real brands build clean."
+  },
+  "brand-ledger-cream-serif-terracotta": {
+    "token and rule tests": "The brand:new test borrows ledger's light colors as filler for a scaffolded brand, and the anti-default gate looks at that one. It does not look at ledger, which is not marked generated."
+  }
+}

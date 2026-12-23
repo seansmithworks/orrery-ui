@@ -6,7 +6,10 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'eval/faults/**'
+      - 'eval/faults/flaws/**'
+      - 'eval/faults/builds/**'
+      - 'eval/faults/*.mjs'
+      - '!eval/faults/report.mjs'
       - '.github/workflows/faults.yml'
 
 permissions:
@@ -41,13 +44,30 @@ jobs:
           path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
           if-no-files-found: ignore
 
-  rendered:
-    runs-on: ubuntu-latest
+  # The Swift job of checks.yml runs on every change under tokens/, so its tests are part of what a token flaw meets.
+  swift:
+    runs-on: macos-26
     timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - run: node eval/faults/run.mjs --swift --out "$RUNNER_TEMP/swift.json"
+      - if: always()
+        run: test -f "$RUNNER_TEMP/swift.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/swift.json"
+
+  rendered:
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +79,12 @@ jobs:
       # The lane 2 self-test renders the shadcn condition, which has its own install.
       - run: npm ci --legacy-peer-deps
         working-directory: eval/fixtures/conditions/shadcn
-      - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/8 --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: static-*
+          path: ${{ runner.temp }}/static
+          merge-multiple: true
+      - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/14 --skip-caught "$RUNNER_TEMP/static" --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
       # Printed as well as uploaded, so a result can be read from the log alone.
       - if: always()
         run: test -f "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"

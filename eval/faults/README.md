@@ -1,0 +1,37 @@
+# Planted flaws
+
+Which mistakes do Orrery's checks catch, and which get through? This plants known flaws, runs the checks that apply to each, and counts. Latest numbers: [`results/RESULTS.md`](results/RESULTS.md).
+
+![Caught and missed, one square per flaw](results/chart.svg)
+
+## Run it
+
+- `npm run eval:faults`: every check that needs no browser, in throwaway copies of the repo. Narrow it with `--layer brand` or `--only <id,id>`; `--jobs 4` sets how many run at once.
+- `npm run eval:faults -- --rendered`: the browser checks. It plants flaws in this checkout and puts it back with git, so it refuses to start on a tree with changes; do not edit files there while it runs (a separate `git worktree` is safest). A full run is hours of browser time on one machine.
+- `npm run eval:faults -- --swift`: the Swift package's tests, on a Mac, in place too.
+- The `planted flaws` workflow runs all three in shards. Start it by hand, or change the flaw set or its runner in a pull request.
+- `npm run eval:faults:report`: joins the runs into `results/`. Give it a folder to read results downloaded from the workflow.
+- `npm run eval:faults -- --materialize <id> <dir>`: one flaw's finished files with no answer in them, for testing a reviewer (a person or an agent) on the same flaws.
+
+## What is in it
+
+- `flaws/<layer>.json`: the flaws and controls, as small edits. Layers: `primitive` (tokens/base), `component` (kit), `product` (finished screens), `brand` (tokens/brands), `check` (the evals and lint rules themselves).
+- `builds/`: four clean screens the product flaws are planted in. `settings` is an unedited lane 2 build; `dashboard`, `page` and `screen` were made for this.
+- `verdicts.json`: for each entry, whether it is a fair flaw, who it hurts, and which check's own written statement says it covers that case. Written before any check ran.
+- `accidents.json`: checks that failed on a flaw for a reason that has nothing to do with it. Written after, and never counted as a catch.
+
+## How it is kept fair
+
+- The flaws were written by agents who were told not to open the checks, tests, specs or backlog. The brand and primitive authors read `tokens/README.md`, which describes the token gates, so those two layers are less blind. The `check` author had to read the checks, but not their tests.
+- A separate agent judged every entry before any check ran.
+- A catch is a finding the check does not also report on the clean repo. A browser check has to report it twice, and the same Playwright tests have to pass on the clean tree afterwards. A check that crashes or times out is neither a catch nor a miss, and the report refuses to add up until it has run.
+- Generated files are rebuilt after each edit, so "you forgot to rebuild" never counts as a catch.
+- Two checks report that something changed, not that something is wrong: the kit look baseline and the Artifact contract copy (the runner updates the copy, as someone who meant the change would). They trip on good changes too, so they are listed beside a result and never counted.
+- Controls are good changes of the same size. One that gets flagged is a false alarm.
+
+## What it cannot see
+
+- One set of flaws, mostly by one family of models. The catch rate describes this set, not every mistake anyone could make.
+- No judge that needs a model runs here: not the logo-off match and craft judges, not the critic. Taste flaws such as card soup are theirs to catch.
+- The rendered suites run in Chromium, and only the kit specs that name a changed component run for it.
+- `verdicts.json` reads a check's statement literally. A check can be claimed too narrowly or too widely.
