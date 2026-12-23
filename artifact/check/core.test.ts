@@ -114,7 +114,7 @@ describe("page checker core", () => {
   });
 
   it("[accent-branded-pages] a rendered color that is no token fails on text, fill, border, outline, svg and pseudo-element text", () => {
-    for (const s of ["color: #123456", "background-color: #123456", "border: 1px solid #123456", "border-left: 1px solid #123456", "outline: 2px solid #123456", "color: #202022", "color: rgba(29, 29, 31, 0.5)"]) caught("token-colors", `<p style="${s}">Text</p>`);
+    for (const s of ["color: #123456", "background-color: #123456", "border: 1px solid #123456", "border-left: 1px solid #123456", "outline: 2px solid #123456", "color: #211d1f", "color: #1d211f", "color: #1d1d23", "color: rgba(29, 29, 31, 0.5)"]) caught("token-colors", `<p style="${s}">Text</p>`);
     caught("token-colors", `<svg><path style="fill: #123456; stroke: none" d="M0 0"/></svg>`);
     for (const d of ["color: #123456", "background-color: #123456"]) caught("token-colors", `<p class="q">Text</p>`, { css: `.q::before { content: "New"; ${d}; }` });
     for (const s of ["color: #1d1d1f", "background-color: #f5f5f7", "border: 1px solid #d2d2d7", "background-color: transparent"]) clean("token-colors", `<p style="${s}">Text</p>`);

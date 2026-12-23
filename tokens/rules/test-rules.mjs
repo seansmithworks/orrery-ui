@@ -448,6 +448,19 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
     },
 
+    'registry: a rule missing any part of its shape fails, naming the rule and the part'() {
+      const one = (change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === 'no-em-dashes')); }));
+      assert.deepEqual(one((r) => { r.statement = ' '; }), ['rules registry: no-em-dashes has no statement']);
+      for (const applies of [undefined, [], 'source', ['source', 'css']]) assert.deepEqual(one((r) => { r.applies = applies; }), ['rules registry: no-em-dashes applies must list some of tokens, source, page'], JSON.stringify(applies));
+      assert.deepEqual(one((r) => { r.reason = { kind: 'judgment', text: 'Both.' }; }), ['rules registry: no-em-dashes has a check, so it should not carry a reason']);
+      assert.deepEqual(one((r) => { r.check.kind = 'eyeball'; }), ['rules registry: no-em-dashes check.kind "eyeball" is not one of token-gate, source-check, artifact-checker, test']);
+      assert.deepEqual(one((r) => { delete r.check.ref; }), ['rules registry: no-em-dashes check has no ref']);
+      assert.deepEqual(one((r) => { r.scope = 'sometimes'; }), ['rules registry: no-em-dashes scope "sometimes" is not one of enforcing, opt-in']);
+      const at = rules().findIndex((r) => r.id === 'no-em-dashes') + 1;
+      for (const id of [undefined, '', 7]) assert.deepEqual(one((r) => { r.id = id; }), [`rules registry: rule ${at} has no id`], String(id));
+      for (const list of [{}, null, 'rules']) assert.deepEqual(registryProblems(list), ['rules registry: tokens/rules/rules.json must be a list of rules']);
+    },
+
     'registry: a rule deleted, renamed or stripped of its check while its seeded test or source check stays behind fails, naming it'() {
       assert.deepEqual(unclaimedProblems(rules()), []);
       // Every rule a seeded test is titled for: none can leave the registry unnoticed.

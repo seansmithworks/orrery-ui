@@ -129,7 +129,11 @@ const tests = {
       assert.match(changed, /first difference at :root \| --space-8: generated "9px", head\.py "8px"$/);
       const dropped = cssGate(css.replace('  --radius-panel: 10px;\n', ''), head, `css/${name}.css`, 'head.py');
       assert.match(dropped, /first difference at :root \| --radius-panel: generated missing, head\.py "10px"$/);
+      const added = cssGate(css, head.replace('--space-8: 8px;', ''), `css/${name}.css`, 'head.py');
+      assert.match(added, /first difference at :root \| --space-8: generated "8px", head\.py missing$/);
     }
+    // Two empty files agree on nothing, and that is not a pass.
+    assert.match(cssGate('', '', 'css/x.css', 'head.py'), /: no token declarations found$/);
   },
 
   '[hex-matches-components] colorGate: color gate: hex and components that disagree fail, naming the token'() {
@@ -213,6 +217,28 @@ const tests = {
     assert.equal(r.status, 1, r.stderr);
     assert.match(r.stderr, /^spring not converted: iris-open \(brand orrery, mode light\) has no conversion rule for \{ stiffness, damping, bounce, mass \}/m);
     assert.equal(fs.existsSync(out), false);
+  },
+
+  'kit hook: one that points outside font, spacing, radius and border, or holds a literal font stack, fails the build, naming the hook'() {
+    const build = (name, value) => {
+      const out = path.join(tmp, `${name}-out`), src = path.join(tmp, name);
+      for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+      const file = path.join(src, 'base/kit.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+      doc.kit['font-display'] = { ...doc.kit['font-display'], ...value };
+      fs.writeFileSync(file, JSON.stringify(doc));
+      const r = run('build.mjs', '--source', src, '--out', out);
+      assert.equal(fs.existsSync(out), false);
+      assert.equal(r.status, 1, r.stderr);
+      return r.stderr;
+    };
+    assert.match(build('kit-alias', { $type: 'dimension', $value: '{type.size.14}' }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) points at \{type\.size\.14\};/m);
+    assert.match(build('kit-font', { $type: 'fontFamily', $value: ['Georgia', 'serif'] }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) is a literal font stack;/m);
+  },
+
+  'elevation: a level with a drawing nobody builds fails the build, naming the level'() {
+    const r = run('build.mjs', '--source', seededSource('elev-unknown', 'brands/orrery/elevation.tokens.json', '"draw": "fill"', '"draw": "glow"'), '--out', path.join(tmp, 'glow-out'));
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /^elevation not drawn: elevation\.level-0 \(brand orrery, mode light\) has draw "glow"; use fill, hairline or shadow$/m);
   },
 
   'elevation: a level that chooses shadow fails the build, naming the level, and writes nothing'() {
