@@ -145,6 +145,10 @@ describe("hidden-label", () => {
     ["a message box and its Send button in a plain box", '<div><div><textarea aria-label="Message"></textarea></div><div><button aria-label="Send">x</button></div></div>'],
     ["a search box named by what it looks through", '<input aria-label="Email or name" placeholder="Search by email">'],
     ["a checkbox beside the thing it is about", '<ul><li><input type="checkbox" aria-label="Mark Buy milk as done"> Buy milk</li></ul>'],
+    ["a one-line message box", '<form><input aria-label="Message" placeholder="Message Mars"><button>Send</button></form>'],
+    ["a code in several boxes under one title", '<fieldset><legend>Verification code</legend><input aria-label="Digit 1"><input aria-label="Digit 2"></fieldset>'],
+    ["a range under one title", '<div role="group" aria-labelledby="d"><h3 id="d">Dates</h3><input aria-label="Start"><input aria-label="End"></div>'],
+    ["a quantity between its buttons", '<div><button>-</button><input aria-label="Quantity" value="1"><button>+</button></div>'],
     ["a hidden field, a submit button", '<input type="hidden" name="t"><input type="submit" value="Save">'],
     ["a field in a closed panel", '<div style="display: none"><input aria-label="Name"></div>'],
   ])("silent: %s", (_, html) => {
@@ -206,7 +210,8 @@ describe("status-dot", () => {
   const css = ".dot { background: var(--negative); } .plain { background: rgb(9, 9, 9); }";
   it.each([
     ["alone in a cell", `<table><tr><td>Tile saw</td><td>${dot('role="img" aria-label="No reply"')}</td></tr></table>`],
-    ["with no name at all", `<table><tr><td>Tile saw</td><td>${dot()}</td></tr></table>`],
+    ["with no name at all, under a title that makes it the value", `<table><tr><th>Tool</th><th>Status</th></tr><tr><td>Tile saw</td><td>${dot()}</td></tr></table>`],
+    ["with no name and no word in the row", `<table><tr><td>${dot()}</td><td>31</td></tr></table>`],
     ["named for a reader only, beside the row's name", `<ul><li>${dot('aria-label="Late"')} Tile saw</li></ul>`],
     ["its word visually hidden", `<ul><li>${dot()}<span style="display: none">Late</span> Tile saw</li></ul>`],
     ["the value of a titled column, before other words", `<table><thead><tr><th>Status</th><th>Tool</th></tr></thead><tbody><tr><td>${dot()}</td><td>Tile saw</td></tr></tbody></table>`],
@@ -220,6 +225,8 @@ describe("status-dot", () => {
     ["its name is the word beside it", `<p>${dot('aria-label="Late"')} Late by 3 days</p>`],
     ["the word is in the next box", `<div><div>${dot()}</div><span>Healthy</span></div>`],
     ["the word is in the next cell", `<table><tr><td>${dot()}</td><td>Healthy</td></tr></table>`],
+    ["the word is in the cell before", `<table><tr><td>Healthy</td><td>${dot()}</td></tr></table>`],
+    ["a key to a chart", `<table><thead><tr><th>Key</th><th>Series</th></tr></thead><tbody><tr><td>${dot()}</td><td>Gains</td></tr></tbody></table>`],
     ["the word is the term's value", `<dl><dt>${dot()}</dt><dd>Healthy 12</dd></dl>`],
     ["it is not in a status role", '<table><tr><td><span class="plain" data-box="0 0 8 8"></span></td></tr></table>'],
     ["it is a bar", '<table><tr><td><span class="dot" data-box="0 0 90 8"></span></td></tr></table>'],
@@ -255,6 +262,8 @@ describe("number-align", () => {
     ["put at the end by a box inside the cell", table(["Tool", "Loans"], rows.map(([a, b]) => [a, `<div data-text="${100 - 7 * b.length} ${7 * b.length}">${b}</div>`]), "", END)],
     ["dates in digits", table(["Tool", "Due"], [["a", "3.4.2026"], ["b", "13.4.2026"]])],
     ["phone numbers", table(["Tool", "Owner"], [["a", "555 0134"], ["b", "+49 151 2345678"]])],
+    ["places in a list", table(["Tool", ""], [["a", "9"], ["b", "10"], ["c", "11"]])],
+    ["a sort mark after the title", table(["Tool", 'Loans <svg></svg>'], rows, END).replace("<th >Loans", '<th data-text="45 35">Loans')],
     ["seats and ports", table(["Seat", "Port"], [["4", "80"], ["31", "8080"]])],
     ["dates and times", table(["Tool", "Due"], [["a", "Apr 3"], ["b", "Apr 11"], ["c", "1:38 PM"]])],
     ["numbers that name a thing", table(["Tool", "Order no."], [["a", "31"], ["b", "1042"]])],
@@ -278,6 +287,8 @@ describe("reduced-motion", () => {
     expect(run("<section>Loans</section>", "section { animation: in 700ms; } @keyframes in { from { opacity: 0; } }")).toEqual([]);
     for (const none of ["0s", "0.01ms", "0.001s"]) expect(run("<section>Loans</section>", `section { animation: rise ${none}; } ${rise}`), none).toEqual([]);
     expect(checks(run("<section>Loans</section>", `section { animation: rise 80ms; } ${rise}`))).toEqual(["reduced-motion"]);
+    // Moves for those who did not ask, and only fades for those who did.
+    expect(run("<section>Loans</section>", `section { animation: rise 700ms; } @keyframes rise { from { opacity: 0; } } @media (prefers-reduced-motion: no-preference) { ${rise} }`)).toEqual([]);
     reduced(false);
     expect(run("<section>Loans</section>", `section { animation: rise 700ms; } ${rise}`)).toEqual([]);
   });

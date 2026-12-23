@@ -83,7 +83,7 @@
         for (let a = el.parentElement; a && a !== doc.body && a !== root && !kept; a = a.parentElement) {
           const o = cs(a).overflowX;
           // A scroller of its own keeps the content reachable; a small clip is a picture or a carousel; an ellipsis says there is more.
-          kept = /auto|scroll/.test(o) || (/hidden|clip/.test(o) && (box(a).width < 0.9 * iw || (cs(a).textOverflow === "ellipsis" && box(a).right <= iw + 1)));
+          kept = /auto|scroll/.test(o) || (/hidden|clip/.test(o) && (box(a).width < 0.9 * iw || (cs(a).textOverflow === "ellipsis" && !el.matches("button, input, select, textarea") && box(a).right <= iw + 1)));
         }
         if (!kept) wide.push(el);
       }
@@ -149,7 +149,16 @@
       // A message box is named by its Send button.
       let form = el.closest("form") || el.parentElement;
       for (let i = 0; i < 3 && form !== el.closest("form") && !form.querySelector("button") && form.parentElement && !form.parentElement.matches("body, main"); i++) form = form.parentElement;
-      if ((el.localName === "textarea" || el.getAttribute("role") === "textbox") && [...form.querySelectorAll("button")].some((b) => /^(send|stop|reply|post|ask|comment)\b/i.test(squash(b.getAttribute("aria-label") || b.textContent)))) continue;
+      const oneLine = el.matches("input:not([type]), input[type=text]") && form.querySelectorAll(FIELDS).length === 1;
+      if ((el.localName === "textarea" || el.getAttribute("role") === "textbox" || oneLine) && [...form.querySelectorAll("button")].some((b) => /^(send|stop|reply|post|ask|comment)\b/i.test(squash(b.getAttribute("aria-label") || b.textContent)))) continue;
+      // A quantity between its minus and plus.
+      if (el.previousElementSibling?.matches("button") && el.nextElementSibling?.matches("button")) continue;
+      // One question in several fields: a code in six boxes, a price from and to. The group's own title is what a person reads.
+      const group = name && el.closest("fieldset, [role=group], [role=radiogroup]");
+      if (group) {
+        const titles = [...[...group.children].filter((c) => c.localName === "legend"), ...byIds(group.getAttribute("aria-labelledby"))];
+        if (titles.some((t) => seen(t) && readable(t))) continue;
+      }
       // The name is on screen, only not wired as a label: the text beside the field says it.
       if (name) {
         let near = el.parentElement;
@@ -193,8 +202,9 @@
     }
 
     // ---------- a status drawn as a dot with no word
+    const headRow = (table) => table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((r) => !r.querySelector("td"));
     const columnTitle = (cell) => {
-      const head = cell.closest("table")?.tHead?.rows, row = head && head[head.length - 1];
+      const table = cell.closest("table"), row = table && headRow(table);
       return row && row !== cell.parentElement && row.cells[cell.cellIndex] ? readable(row.cells[cell.cellIndex]) : "";
     };
     const statusOf = (el) => {
@@ -230,11 +240,11 @@
       const unit = el.closest("td, th, li, dd, dt, p, button, a, label, [role=cell], [role=gridcell], [role=listitem], figcaption") || el.parentElement;
       let beside = readable(unit);
       const hidden = squash(el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || (el.nextElementSibling && !readable(el.nextElementSibling) ? el.nextElementSibling.textContent : ""));
-      // Next to text, a dot with no name of its own may only be decorating a word that is there: that is not judged. The word may
-      // stand in the next box of the same row, or in the next cell when the dot's own column has no title to be the value of.
+      // Next to text, a dot with no name of its own may only be decorating a word that is there: that is not judged. The word may stand
+      // in the next box of the same row, or in the cell before or after, unless the column says that the dot is its value.
       if (!hidden && !beside) {
         const cell = el.closest("td, th, dt, [role=cell], [role=gridcell]");
-        if (cell) beside = /\p{L}/u.test(cell.nextElementSibling ? readable(cell.nextElementSibling) : "") && !columnTitle(cell) ? readable(cell.nextElementSibling) : "";
+        if (cell) beside = /\b(status|state|health|condition|result|severity)\b/i.test(columnTitle(cell)) ? "" : [cell.previousElementSibling, cell.nextElementSibling].map((c) => (c ? readable(c) : "")).find((t) => /\p{L}/u.test(t)) ?? "";
         else
           for (let a = unit.parentElement; a && !beside && !a.matches("ul, ol, dl, table, main, section, article, body, [role=list]"); a = a.parentElement) {
             beside = readable(a);
@@ -250,12 +260,12 @@
     const NUMBER = /^[-+\u2212(]?\s*[$€£¥]?\s*(\d+([.,]\d+)?|\d{1,3}([,.\s'\u2019]\d{2,3})*[,.\s'\u2019]\d{3}([.,]\d+)?)\s*(%|[kmb]|[kmgt]i?b|pts?|px|ms|s|h|kg|g|km|mi|[$€£¥]|usd|eur|gbp)?\)?$/i;
     const BLANK = /^(|-|\u2013|\u2014|n\/a|none)$/i;
     // Digits that name a thing are not an amount, and need not line up.
-    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|apt|suite|chapter|page)\b|#|\bnumber$/i;
+    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page)\b|#|\bnumber$/i;
     for (const table of doc.querySelectorAll("table")) {
       if (!seen(table) || table.matches('[role=presentation], [role=none]')) continue;
       const rows = [...table.rows].filter((r) => r.closest("table") === table && r.parentElement.localName !== "thead" && r.querySelector("td") && seen(r));
       if (rows.length < 2 || rows.some((r) => [...r.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1))) continue;
-      const head = table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((r) => !r.querySelector("td"));
+      const head = headRow(table);
       const cols = Math.min(...rows.map((r) => r.cells.length));
       for (let i = 0; i < cols; i++) {
         const cells = rows.map((r) => r.cells[i]);
@@ -263,14 +273,17 @@
         const name = title ? readable(title) : "";
         const nums = cells.filter((c) => !BLANK.test(readable(c)));
         if (nums.length < 2 || !nums.every((c) => NUMBER.test(readable(c))) || NAMES.test(name)) continue;
+        // 1, 2, 3 down the rows: places in a list, not amounts.
+        if (nums.every((c, k) => !k || Number(readable(c)) === Number(readable(nums[k - 1])) + 1)) continue;
         // One width of number lines up from either side.
         if (new Set(nums.map((c) => readable(c).length)).size === 1) continue;
         const loose = nums.filter((c) => !atEnd(c));
         if (loose.length) add("number-align", loose[0], `the numbers in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are not aligned to the end, so units do not sit under units`);
-        else if (title && name && !atEnd(title)) add("number-align", title, `the header ${quote(name)} is not aligned with the numbers under it`);
+        else if (title && name && !atEnd(title, title.querySelector("svg, img") ? 32 : 2)) add("number-align", title, `the header ${quote(name)} is not aligned with the numbers under it`);
       }
     }
-    function atEnd(cell) {
+    /** `slack`: room at the end for the sort mark of a title. */
+    function atEnd(cell, slack = 2) {
       const rtl = cs(cell).direction === "rtl";
       const end = (s) => s.textAlign === "end" || s.textAlign.endsWith(rtl ? "left" : "right");
       if (end(cs(cell))) return true;
@@ -279,7 +292,7 @@
       const r = textBox(cell), c = box(cell), s = cs(cell);
       if (!r || !c.width) return false;
       const gap = rtl ? r.left - c.left - parseFloat(s.paddingLeft || 0) : c.right - parseFloat(s.paddingRight || 0) - r.right;
-      return gap <= 2;
+      return gap <= slack;
     }
 
     // ---------- movement for someone who asked for less
@@ -398,6 +411,7 @@
     const MOVES = ["transform", "translate", "scale", "rotate", "top", "right", "bottom", "left", "margin-top", "margin-left", "width", "height"];
     const walk = (rules) => {
       for (const r of rules) {
+        if (r.media && !r.styleSheet && doc.defaultView.matchMedia && !doc.defaultView.matchMedia(r.media.mediaText).matches) continue;
         if (/^@(-webkit-)?keyframes/.test(r.cssText) && r.name) {
           const moved = MOVES.find((p) => [...r.cssRules].some((k) => { const v = k.style.getPropertyValue(p); return v && v !== "none"; }));
           out.set(r.name, moved);
