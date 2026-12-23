@@ -125,6 +125,28 @@ describe("logo-off: the pass bar", () => {
     expect(r.pooled).toMatchObject({ match: { with: null, without: null, lift: null }, craft: { overall: null }, pass: { match: false, lift: false, craft: false, craftFloor: false, all: false } });
   });
 
+  it("a round on the match and craft bars passes, and an answer short of any one does not", () => {
+    // 17 of 20 on the with arm is 85%, and the without arm sits a lift of 20 points under it.
+    const wrong = swap("alpha-with", "beta-with"), both = { ...wrong, ...swap("alpha-without", "beta-without") };
+    const at = (runs: Record<string, Judge>) => round(runs).pooled;
+    const near = at({ a: { runs: 17, pairs: without }, b: { runs: 3, pairs: both } });
+    expect(near).toMatchObject({ match: { with: 0.85, without: 0 }, pass: { match: true, lift: true, all: true } });
+    expect(at({ a: { runs: 16, pairs: without }, b: { runs: 3, pairs: both } }).pass).toMatchObject({ match: false, all: false });
+    expect(at({ a: { runs: 3 }, b: { pairs: without } })).toMatchObject({ match: { with: 1, without: 0.75 }, pass: { lift: true } });
+    expect(at({ a: { runs: 9 }, b: { runs: 2, pairs: without } }).pass).toMatchObject({ lift: false, all: false });
+    // 13 of 20 against in one space is 35%, the floor; the other space carries the half.
+    const floor = (against: number) => at({ a: { runs: 20 - against, pairs: without }, b: { runs: against, pairs: without, crafts: { alpha: "without" } } }).pass;
+    expect([floor(13).craftFloor, floor(14).craftFloor]).toEqual([true, false]);
+  });
+
+  it("agreement, confusion and chance are counted over the answers given", () => {
+    const r = round({ a: { runs: 3 }, b: { pairs: swap("alpha-with", "beta-with"), crafts: { alpha: "without" } } }, { anchors: [] });
+    expect(r.crossJudge).toEqual([{ judges: ["a", "b"], match: 0.5, craft: 0.5 }]);
+    expect(r.confusion).toEqual({ order: LINEUP, counts: [[3, 0, 1, 0], [0, 4, 0, 0], [1, 0, 3, 0], [0, 0, 0, 4]], runs: 4 });
+    expect(r.chance.crop).toBe(1 / 4);
+    expect(round({}).crossJudge).toEqual([]);
+  });
+
   it("the headline reads the crop match; the full-screen match is reported beside it and changes nothing", () => {
     const r = round({ j: { pairs: without, chrome: { ...swap("alpha-with", "beta-with"), ...swap("anchor-a0", "anchor-a1") } } });
     expect(r.judges.j.void).toBe(false);
@@ -151,6 +173,9 @@ describe("logo-off: near misses and signatures", () => {
     const seen = { m1: [true, false], m2: [true, false], m3: [true, false] } as Record<string, [boolean, boolean]>;
     const one = round({ j: { seen } }).pooled.signature;
     expect(one.overall).toMatchObject({ both: { hit: 0, n: 3, pct: 0 }, asClaimed: { hit: 1, n: 3 } });
+    const claimed = (at: Record<string, [boolean, boolean]>) => round({ j: { seen: { m1: [false, false], m2: [false, false], m3: [false, false], ...at } } }).pooled.signature.overall.asClaimed.hit;
+    // Claimed for one screen, a move counts there and not on the other; claimed for both, it needs both.
+    expect([claimed({ m2: [true, false] }), claimed({ m2: [false, true] }), claimed({ m3: [false, true] }), claimed({ m3: [true, false] }), claimed({ m1: [false, true] }), claimed({ m1: [true, true] })]).toEqual([1, 0, 1, 0, 0, 1]);
     const all = round({ good: { seen: { m1: [true, true], m2: [true, true], m3: [false, true] } }, bad: { seen, pairs: swap("anchor-a0", "anchor-a1") } });
     expect(all.pooled.judges).toEqual(["good"]);
     expect(all.pooled.signature.overall).toMatchObject({ both: { hit: 2, n: 3 }, asClaimed: { hit: 3, n: 3 } });
@@ -261,6 +286,34 @@ describe("logo-off: calls and spend", () => {
     const gap = await scoreBrand({ out: traced(["product"], ["p0", "p1", "final"]), round: "u", brand: "b", judges: ["stub"] });
     expect(gap.gates).toEqual({ p1: 1, p2: null, final: null });
     expect(gap.screens.product.p2).toEqual({ delta: null, note: "missing p2" });
+  });
+
+  it("[trace] every word for clutter is a veto, so is a flag that says noise, and a plain finding is neither", () => {
+    const open = (f: object) => vetoProblems([{ id: "f", status: "open", ...f }]).length;
+    const many = ["marks", "elements", "details", "borders", "rules", "lines", "accents", "pins"].map((w) => `Too many ${w} here`), rival = ["marks", "elements", "rules", "borders", "accents"].map((w) => `Competing ${w}`);
+    for (const text of [...many, ...rival, "Clutter", "Ornamental", "Decoration", "Noise", "Noisy", "BUSY", "Too much going on", "Pin hole", "Pinhole", "A double rule", "An extra rule"]) expect(open({ text }), text).toBe(1);
+    expect([open({ text: "Tidy it", noise: true }), open({ text: "Tidy it", kind: "clutter" }), open({ text: "Tidy it", noise: false }), open({ text: "Business hours", kind: "copy" }), open({})]).toEqual([1, 1, 0, 0, 0]);
+    expect(vetoProblems([{ text: "Clutter", status: "open" }])[0]).toMatch(/^finding Clutter: /);
+    expect(vetoProblems()).toEqual([]);
+  });
+
+  it("[trace] the builder cannot keep, reword or rebut a clutter finding by recording the gate again", () => {
+    const at = { out: dir(), round: "u", brand: "b", screen: "product", gate: "p2", shot: png("p2") };
+    const record = (...findings: object[]) => recordGate({ ...at, data: { findings } }).screens.product.gates.p2.findings;
+    expect(() => recordGate({ ...at, gate: "p3" })).toThrow(/gate must be one of/);
+    expect(() => recordGate({ ...at, shot: join(tmp, "none.png") })).toThrow(/no screenshot/);
+    // A verdict only the judges can give is dropped, and so is one written in with the finding.
+    expect(record({ id: "a", text: "Clutter", status: "kept", dispute: { score: 1 } })[0]).toMatchObject({ status: "open", noise: true });
+    expect(record({ id: "a", text: "Fine", kind: "copy", noise: false, status: "kept", dispute: { score: 1 } })[0]).toMatchObject({ text: "Clutter", noise: true, status: "open" });
+    expect(record({ id: "a", status: "fixed", note: "gone" })[0]).toMatchObject({ text: "Clutter", status: "fixed", note: "gone" });
+    expect(record({ id: "a" })[0]).toMatchObject({ status: "fixed" });
+    // A finding with another id, or none, is another finding; one that is no clutter may be rebutted.
+    expect(record({ id: "b", text: "Weak title", status: "rebutted" }, { text: "Loose gap", status: "open" }, { text: "Loose gap", status: "open" })).toHaveLength(4);
+    expect(() => record({ id: "a", status: "rebutted" })).toThrow(/critic veto: a names clutter/);
+    // The final gate reads every screen, each against its own final shot.
+    expect(() => recordGate({ ...at, gate: "final", shot: png("p2") })).toThrow(/product: finding a: marked fixed but no final snapshot/);
+    recordGate({ ...at, gate: "final", shot: png("changed") });
+    recordGate({ ...at, screen: "settings", gate: "final", shot: png("p2") });
   });
 
   it("[trace] a clutter finding closes only by a dispute the judges won or a changed final screen", async () => {

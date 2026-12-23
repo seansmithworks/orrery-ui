@@ -122,6 +122,10 @@ describe("eval lane 1: static scorers", () => {
     expect(kitOnly(page("<B>Go</B>", from("Button as B")))).toEqual({ score: 1, pass: true, details: [] });
     // A spread may hold anything; a handler, a key and an aria attribute are React's; a value that is no string is the type checker's.
     for (const jsx of ["<Image {...p} />", "<IconButton {...p} />", '<Button key="a" ref={r} style={s} id="a" onClick={f} aria-busy data-x="1">Go</Button>', "<Button variant={v}>Go</Button>", "<Button className=\"a\" formNoValidate>Go</Button>", "<div><p /></div><Button>Go</Button>"]) expect(says(jsx), jsx).toEqual([]);
+    // CloseIcon passes nothing on, so there a prop is React's, the catalog's or a mistake.
+    for (const p of ["key", "ref", "style", "id", "render"]) expect(says(`<Dialog.CloseIcon ${p}={x} />`).filter((d) => d.includes("has no prop")), p).toEqual([]);
+    for (const p of ["aria-hidden", "data-x", "onClick"]) expect(says(`<Dialog.CloseIcon ${p}="x" />`).filter((d) => d.includes("has no prop")), p).toEqual([]);
+    for (const p of ["href", "once", "variant"]) expect(says(`<Dialog.CloseIcon ${p}="x" />`), p).toContainEqual(expect.stringContaining(`has no prop "${p}"`));
     expect(says('<Image src="a.png" alt="A" />')).toEqual([]);
     for (const [jsx, need] of [['<IconButton icon="close" />', 1], ['<IconButton aria-label="Close" />', 1], ['<IconButton icon="close" aria-label="Close" />', 0], ['<IconButton icon="close" aria-labelledby="t" />', 0]] as const) expect(says(jsx).length, jsx).toBe(need);
     // A part may sit any depth inside the one it needs, and inside another component's part it does not.

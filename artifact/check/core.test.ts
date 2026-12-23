@@ -493,8 +493,7 @@ describe("page checker core", () => {
     for (const el of [document.body, document.documentElement]) {
       el.setAttribute("data-orrery-exempt", "contrast");
       el.setAttribute("data-orrery-why", "user supplied swatch color shown as is");
-      caught("contrast", `<p style="color: #eeeeee" data-box="0 0 9 9">Text</p>`);
-      el.removeAttribute("data-orrery-exempt");
+      try { caught("contrast", `<p style="color: #eeeeee" data-box="0 0 9 9">Text</p>`); } finally { el.removeAttribute("data-orrery-exempt"); }
     }
   });
 });
