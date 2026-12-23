@@ -295,12 +295,12 @@ export function ciTests() {
     },
 
     'ci: npm test runs every unit test file in the repo'() {
-      // The include list is read from vitest.config.ts, not asked of vitest: starting it here failed now and then on a busy machine.
+      // The include list is read from vitest.config.ts, not asked of vitest.
       const include = /\binclude:\s*\[([^\]]*)\]/.exec(read('vitest.config.ts'))?.[1].replace(/\/\/.*$/gm, '') ?? '';
       const globs = [...include.matchAll(/["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
       assert.ok(globs.length > 0, 'vitest.config.ts has no test.include list to read');
       const runs = (f) => globs.some((g) => new RegExp(`^${g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*/g, (x) => (x === '*' ? '[^/]*' : '(?:[^/]+/)*'))}$`).test(f));
-      const files = ['src', 'kit', 'example', 'gen', 'artifact', 'eval', 'tokens', 'scripts'].flatMap((d) => fs.readdirSync(path.join(REPO, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.test\.tsx?$/.test(f) && !f.includes('node_modules/'));
+      const files = ['src', 'kit', 'example', 'gen', 'artifact', 'eval', 'tokens', 'scripts'].flatMap((d) => fs.readdirSync(path.join(REPO, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.test\.tsx?$/.test(f) && !/node_modules\/|^eval\/results\//.test(f)); // eval/results holds the copies of kit/ that a build is scored with
       assert.ok(files.length > 0);
       assert.deepEqual(files.filter((f) => !runs(f)), []);
       assert.ok(!runs('tokens/a.test.ts') || globs.some((g) => g.startsWith('tokens')), 'the reader above matches everything');
