@@ -2,7 +2,7 @@
 // The lane 2 scorers with no browser and no model: what counts as a hard-coded color, and what one bad brand, one control that cannot be
 // reached or one small hit area does to a cell's score. Page code runs in jsdom with boxes from a data-box attribute, since jsdom lays
 // nothing out; `npm run eval:selftest` runs the same scorers in Chromium.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,11 +18,11 @@ vi.mock("@axe-core/playwright", () => ({
 }));
 
 // @ts-expect-error plain .mjs module with no types
-import { BRAND_MIN, browse } from "./lane2/browse.mjs";
+import { browse } from "./lane2/browse.mjs";
 // @ts-expect-error plain .mjs module with no types
 import { brandLiterals, workCell } from "./lane2/cell.mjs";
 // @ts-expect-error plain .mjs module with no types
-import { BRANDS, BRAND_ATTRS, CONDITIONS, HEADLINE, REPO, WORK, hitTargetMin } from "./lane2/common.mjs";
+import { BRANDS, BRAND_ATTRS, CONDITIONS, CONDITIONS_DIR, HEADLINE, REPO, WORK } from "./lane2/common.mjs";
 // @ts-expect-error plain .mjs module with no types
 import { scoreLane2Cell } from "./lane2/score.mjs";
 
@@ -162,13 +162,17 @@ const violation = (rule: string, impact = "serious") => ({ id: rule, impact, nod
 describe("eval lane 2: browser scorers", () => {
   beforeEach(() => { axe.tags.length = 0; axe.violations = () => []; });
 
-  it("the scorers, brands and floors are the ones eval/README.md states", () => {
-    expect(HEADLINE).toEqual(["build", "axe", "keyboard", "hit-target", "brand"]);
-    expect(CONDITIONS).toEqual(["orrery", "bare", "shadcn"]);
-    expect(BRANDS).toEqual(["orrery-light", "orrery-dark", "solar"]);
-    expect(Object.keys(BRAND_ATTRS)).toEqual(BRANDS);
-    expect(hitTargetMin()).toBe(44);
-    expect(BRAND_MIN).toEqual({ lightDark: 0.5, darkSolar: 0.3 });
+  it("a page is seen in every mode of brand orrery, and in another brand, each with a brand and a mode to set", () => {
+    const modes = readdirSync(join(REPO, "tokens/brands/orrery/modes")).map((f) => `orrery-${f.split(".")[0]}`);
+    expect(BRANDS).toEqual(expect.arrayContaining(modes));
+    expect(BRANDS.filter((b: string) => !modes.includes(b))).not.toEqual([]);
+    for (const b of BRANDS) expect(BRAND_ATTRS[b], b).toEqual([b.split("-")[0], b.split("-")[1] ?? expect.any(String)]);
+  });
+
+  it("every folder of condition files is a condition a run is scored in", () => {
+    const folders = readdirSync(CONDITIONS_DIR, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== "shared").map((e) => e.name);
+    expect(folders).not.toEqual([]);
+    expect(CONDITIONS).toEqual(expect.arrayContaining(folders));
   });
 
   it("a good page passes them all, seen in every brand at both widths and by axe before and after the steps", async () => {

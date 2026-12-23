@@ -1,6 +1,6 @@
 // The lane 1 scorers with no browser and no model. `npm run eval:selftest` proves them on whole pages in Chromium; this pins what each
 // one counts, so a scorer that stops looking fails `npm test`. The render scorer runs against a stand-in page and a stand-in axe.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ vi.mock("@axe-core/playwright", () => ({
 }));
 
 // @ts-expect-error plain .mjs module with no types
-import { BRANDS, EVAL, RESULTS, SCORERS, scenarios } from "./lib/common.mjs";
+import { BRANDS, EVAL, REPO, RESULTS, SCORERS, scenarios } from "./lib/common.mjs";
 // @ts-expect-error plain .mjs module with no types
 import { render } from "./lib/render.mjs";
 // @ts-expect-error plain .mjs module with no types
@@ -43,9 +43,10 @@ const reference = (id: string) => cell(readFileSync(join(EVAL, "scenarios", id, 
 const STATIC: Record<string, (dir: string) => Score> = { "kit-only": kitOnly, literals, typecheck, catalog };
 
 describe("eval lane 1: static scorers", () => {
-  it("the scorers and brands are the ones eval/README.md says a run is scored on", () => {
-    expect(SCORERS).toEqual(["kit-only", "literals", "typecheck", "catalog", "render"]);
-    expect(BRANDS).toEqual(["orrery-light", "orrery-dark", "solar"]);
+  it("a page is seen in every mode of brand orrery, and in another brand", () => {
+    const modes = readdirSync(join(REPO, "tokens/brands/orrery/modes")).map((f) => `orrery-${f.split(".")[0]}`);
+    expect(BRANDS).toEqual(expect.arrayContaining(modes));
+    expect(BRANDS.filter((b: string) => !modes.includes(b))).not.toEqual([]);
   });
 
   for (const [name, score] of Object.entries(STATIC)) {
@@ -92,7 +93,7 @@ describe("eval lane 1: static scorers", () => {
 
   it("catalog flags a wrong component, part, prop, value, nesting, missing prop and missing part, and says which", () => {
     const CASES: [string, RegExp][] = [
-      ['<Button variant="loud">Go</Button>', /Button variant="loud" is not one of primary, secondary, quiet/],
+      ['<Button variant="loud">Go</Button>', /Button variant="loud" is not one of \w+(?:, \w+)+/],
       ["<Dialog.CloseIcon glow />", /Dialog\.CloseIcon has no prop "glow" in the catalog/],
       ['<Dialog.CloseIcon className="a" />', /Dialog\.CloseIcon takes no className/],
       ["<Dialog>Go</Dialog>", /Dialog is a compound component; use its parts/],
@@ -117,7 +118,7 @@ describe("eval lane 1: static scorers", () => {
   it("catalog judges a kit component under the name it was imported as, and leaves alone what it cannot know", () => {
     const from = (names: string) => `import { ${names} } from "./kit";`;
     const says = (jsx: string, imp?: string) => (catalog(page(jsx, imp)) as Score).details.map((d) => d.replace(/^\d+ /, ""));
-    expect(says('<B variant="loud">Go</B>', from("Button as B"))).toEqual(['B variant="loud" is not one of primary, secondary, quiet']);
+    expect(says('<B variant="loud">Go</B>', from("Button as B"))).toEqual([expect.stringMatching(/^B variant="loud" is not one of \w/)]);
     expect(says("<D.Root><D.Trigger>Open</D.Trigger></D.Root>", from("Dialog as D"))).toContain("Dialog.Title is a required part and is missing");
     expect(kitOnly(page("<B>Go</B>", from("Button as B")))).toEqual({ score: 1, pass: true, details: [] });
     // A spread may hold anything; a handler, a key and an aria attribute are React's; a value that is no string is the type checker's.

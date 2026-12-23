@@ -20,7 +20,7 @@ vi.mock("./logo-off/images.mjs", () => ({
 }));
 
 // @ts-expect-error plain .mjs module with no types
-import { ANCHOR_BAR, PASS, REPO, isAnchor, shuffle } from "./logo-off/common.mjs";
+import { REPO, isAnchor, shuffle } from "./logo-off/common.mjs";
 // @ts-expect-error plain .mjs module with no types
 import { JUDGES, ask } from "./logo-off/judges.mjs";
 // @ts-expect-error plain .mjs module with no types
@@ -73,16 +73,16 @@ function round(judges: Record<string, Judge>, { anchors = ANCHORS } = {}) {
 const swap = (a: string, b: string) => ({ [a]: b, [b]: a });
 
 describe("logo-off: which judges count", () => {
-  it("the bars are the ones eval/README.md states", () => {
-    expect(ANCHOR_BAR).toBe(0.9);
-    expect(PASS).toEqual({ match: 0.85, matchLift: 0.2, craft: 0.5, craftFloor: 0.35 });
-  });
-
   it("a judge counts at 90% of anchors and is void below it", () => {
     expect(round({ j: {} }).judges.j).toMatchObject({ void: false, anchor: { hit: 10, n: 10, pct: 1 } });
     // Nine of ten: a judge can only miss in pairs, so one anchor is swapped with a lineup brand.
     expect(round({ j: { pairs: swap("anchor-a0", "alpha-with") } }).judges.j).toMatchObject({ void: false, anchor: { hit: 9, n: 10 } });
     expect(round({ j: { pairs: swap("anchor-a0", "anchor-a1") } }).judges.j).toMatchObject({ void: true, anchor: { hit: 8, n: 10 } });
+    // To the hundredth: 10 misses of 100, then 11.
+    const anchors = Array.from({ length: 100 }, (_, i) => `anchor-b${i}`);
+    const missing = (pairs: object) => round({ j: { pairs: { ...Object.assign({}, ...[0, 2, 4, 6, 8].map((i) => swap(anchors[i], anchors[i + 1]))), ...pairs } } }, { anchors }).judges.j;
+    expect(missing({})).toMatchObject({ void: false, anchor: { hit: 90, n: 100 } });
+    expect(missing(swap(anchors[10], "alpha-with"))).toMatchObject({ void: true, anchor: { hit: 89, n: 100 } });
   });
 
   it("a judge that was never shown to see is void: no anchors in the round, or no match reply that parsed", () => {
@@ -132,11 +132,15 @@ describe("logo-off: the pass bar", () => {
     const near = at({ a: { runs: 17, pairs: without }, b: { runs: 3, pairs: both } });
     expect(near).toMatchObject({ match: { with: 0.85, without: 0 }, pass: { match: true, lift: true, all: true } });
     expect(at({ a: { runs: 16, pairs: without }, b: { runs: 3, pairs: both } }).pass).toMatchObject({ match: false, all: false });
-    expect(at({ a: { runs: 3 }, b: { pairs: without } })).toMatchObject({ match: { with: 1, without: 0.75 }, pass: { lift: true } });
+    expect(at({ a: { runs: 7 }, b: { runs: 2, pairs: without } })).toMatchObject({ match: { with: 1, without: 7 / 9 }, pass: { lift: true } });
     expect(at({ a: { runs: 9 }, b: { runs: 2, pairs: without } }).pass).toMatchObject({ lift: false, all: false });
     // 13 of 20 against in one space is 35%, the floor; the other space carries the half.
     const floor = (against: number) => at({ a: { runs: 20 - against, pairs: without }, b: { runs: against, pairs: without, crafts: { alpha: "without" } } }).pass;
     expect([floor(13).craftFloor, floor(14).craftFloor]).toEqual([true, false]);
+    // Lost in both spaces by 10 of 20 judges' runs is the half that craft needs; one more is under it, and over the floor.
+    const half = (against: number) => at({ a: { runs: 20 - against, pairs: without }, b: { runs: against, pairs: without, crafts: { alpha: "without", beta: "without" } } }).pass;
+    expect(half(10)).toMatchObject({ craft: true, craftFloor: true, all: true });
+    expect(half(11)).toMatchObject({ craft: false, craftFloor: true, all: false });
   });
 
   it("agreement, confusion and chance are counted over the answers given", () => {
