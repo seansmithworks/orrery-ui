@@ -6,9 +6,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
-import { brandOf, checkText, HOUSE } from './check-source.mjs';
-import { artifactRules, registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
-import { designMdGate } from '../lib/designmd.mjs';
+import { brandOf, checkText, CHECKS, HOUSE } from './check-source.mjs';
+import { artifactRules, registryProblems, ruleProblems, RULES_FILE, taggedRules, unclaimedProblems } from './registry.mjs';
+import { designMdGate, designRulesGate } from '../lib/designmd.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const CLI = path.join(TOKENS, 'rules/check-source.mjs');
@@ -79,6 +79,27 @@ export function ruleTests({ tmp, run }) {
       }
       const html = '<body data-brand="ledger"><p class="eyebrow">New</p><h1>Ledger</h1></body>';
       assert.equal(hits(path.join(tmp, 'p.html'), html, 'eyebrow-label').length, 1);
+    },
+
+    'scope: every floor source check fires on a page of another brand, so none can be filed as house without a test failing'() {
+      // One line each check must flag. A new source check adds its own.
+      const BAD = {
+        'literal-color': ['p.css', '.a { color: #fff; }'],
+        'literal-spacing': ['p.css', '.a { padding: 8px; }'],
+        'control-min-size': ['p.css', '/* orrery-control */\n.a { height: 20px; }'],
+        'inline-style-literal': ['p.tsx', 'export const A = () => <p style={{ color: "#fff" }} />;'],
+        'em-dash': ['p.tsx', 'export const a = "x\u2014y";'],
+        'font-family-token': ['p.css', '.a { font-family: Georgia; }'],
+        'type-role-size': ['p.css', '.a { font-size: 15px; }'],
+        'type-line-height-pair': ['p.css', '.a { line-height: 1.2; }'],
+        'mono-outside-code': ['p.css', '.a { font-family: var(--font-mono); }'],
+        'eyebrow-label': ['p.html', '<p class="eyebrow">New</p><h1>Ledger</h1>'],
+      };
+      const floors = rules().filter((r) => r.layer === 'floor' && r.check?.kind === 'source-check').map((r) => r.check.ref);
+      for (const [rule, [file, text]] of Object.entries(BAD)) {
+        assert.ok(floors.includes(rule), `${rule} is no longer a floor rule in the registry`);
+        assert.ok(checkText(path.join(tmp, file), text, [rule], [], { brand: 'ledger' }).length > 0, `${rule} says nothing about another brand's ${file}`);
+      }
     },
 
     'scope: the CLI takes --brand, and a house rule skips a lineup file given another brand while a floor rule still fails it'() {
@@ -368,6 +389,60 @@ export function ruleTests({ tmp, run }) {
     'registry: a rule whose layer is neither floor nor house fails, naming the rule'() {
       const bad = registryProblems(withRule((l) => { l.find((r) => r.id === 'no-em-dashes').layer = 'rule'; }));
       assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
+    },
+
+    'registry: a rule deleted, renamed or stripped of its check while its seeded test or source check stays behind fails, naming it'() {
+      assert.deepEqual(unclaimedProblems(rules()), []);
+      // Every rule a seeded test is titled for: none can leave the registry unnoticed.
+      const tagged = [...taggedRules()];
+      assert.ok(tagged.length > 30, `only ${tagged.length} tagged tests were read; the title pattern may no longer match the test files`);
+      for (const id of tagged) assert.match(unclaimedProblems(rules().filter((r) => r.id !== id)).join('\n'), new RegExp(`a seeded test is titled \\[${id}\\], but no rule has that id`), id);
+      const stripped = withRule((l) => { const r = l.find((x) => x.id === 'no-em-dashes'); r.check = null; r.reason = { kind: 'not-built', text: 'Seeded.' }; });
+      assert.deepEqual(unclaimedProblems(stripped), ['rules registry: no-em-dashes has a seeded test titled [no-em-dashes] but names no check', 'rules registry: no rule names the source check em-dash in tokens/rules/check-source.mjs']);
+      for (const ref of Object.keys(CHECKS)) assert.ok(unclaimedProblems(rules().filter((r) => r.check?.ref !== ref)).includes(`rules registry: no rule names the source check ${ref} in tokens/rules/check-source.mjs`), ref);
+    },
+
+    '[design-md-rules] designRulesGate: a rule DESIGN.md names that the registry lacks, a registry rule DESIGN.md does not name, a rule filed under the other layer and a Foundations line with no rule each fail, naming the rule'() {
+      const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }, { id: 'three', layer: 'floor' }, { id: 'taste', layer: 'house' }, { id: 'copy', layer: 'floor', unnamed: 'Keeps two files equal.' }];
+      const doc = (...l) => ['### Floors (every brand)', '', '**Space**', '- One. Rule: `one`.', '- Two, three. Rules: `two`, `three`.', '### House style (brand orrery)', '- Taste. (prose) Rule: `taste`.', ...l].join('\n');
+      const gate = (text, rs = list) => designRulesGate(text, rs, { file: 'D.md' });
+      assert.deepEqual(gate(doc('## 1. Theme', '- A plain line outside both parts.')), []);
+      assert.deepEqual(gate(doc(), list.filter((r) => r.id !== 'three')), ['D.md:5: rule `three` is not in tokens/rules/rules.json; add it there, or fix the name.']);
+      assert.deepEqual(gate(doc('## 1. Theme', '- Springs. Rule: `gone`.')), ['D.md:9: rule `gone` is not in tokens/rules/rules.json; add it there, or fix the name.']);
+      assert.deepEqual(gate(doc().replace(', `three`', '')), ['rules registry: three is not named in D.md; name it on the line it enforces, or say why not in its "unnamed".']);
+      for (const unnamed of ['', '  ', true]) assert.equal(gate(doc(), [...list, { id: 'extra', layer: 'floor', unnamed }]).length, 1, JSON.stringify(unnamed));
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'one' ? { ...r, layer: 'house' } : r))), ['D.md:4: rule `one` is listed as floor, but tokens/rules/rules.json has it as house.']);
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'taste' ? { ...r, layer: 'floor' } : r))), ['D.md:7: rule `taste` is listed as house, but tokens/rules/rules.json has it as floor.']);
+      assert.deepEqual(gate(doc('- Another line of taste.')), ['D.md:8: this house line names no rule; end it with Rule: `<id>` from tokens/rules/rules.json.']);
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'two' ? { ...r, unnamed: 'Stale.' } : r))), ['rules registry: two says why D.md does not name it, but D.md does; drop its "unnamed".']);
+    },
+
+    '[design-md-rules] designRulesGate: the real files agree, and dropping or re-filing any one named rule fails'() {
+      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
+      assert.deepEqual(designRulesGate(text, rules()), []);
+      const named = rules().filter((r) => r.unnamed === undefined);
+      assert.ok(named.length > 25, 'most rules are named in DESIGN.md');
+      for (const { id } of named) {
+        assert.ok(designRulesGate(text, rules().filter((r) => r.id !== id)).some((l) => l.includes(`rule \`${id}\` is not in tokens/rules/rules.json`)), id);
+        assert.ok(designRulesGate(text, withRule((l) => { const r = l.find((x) => x.id === id); r.layer = r.layer === 'floor' ? 'house' : 'floor'; })).some((l) => l.includes(`rule \`${id}\` is listed as`)), id);
+      }
+    },
+
+    'ci: every check the registry stands on runs as a step of checks.yml that can fail the job'() {
+      const yml = fs.readFileSync(path.join(REPO, '.github/workflows/checks.yml'), 'utf8');
+      const scripts = readJson(path.join(REPO, 'package.json')).scripts;
+      const steps = [...yml.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map((m) => m[1]);
+      const ran = (what, ok) => assert.ok(steps.some(ok), `checks.yml no longer runs ${what}`);
+      // An npm step stands for its script, so the script is read too.
+      const command = (step) => step.replace(/npm (?:run )?([\w:-]+)/, (all, name) => scripts[name] ?? all);
+      for (const cmd of ['tsc -p tsconfig.types.json', 'vitest run', 'node kit/catalog/check.mjs', 'node kit/catalog/test.mjs', 'node tokens/check.mjs', 'node tokens/test.mjs', 'node scripts/audit-css-vars.mjs', 'node artifact/check/test.mjs']) ran(cmd, (s) => command(s) === cmd);
+      ran('every source rule on kit', (s) => /node tokens\/rules\/check-source\.mjs (?!.*--only).*\bkit\b/.test(command(s)));
+      for (const { id, check } of rules()) if (check?.ref?.endsWith('.spec.ts')) ran(`${check.ref}, the check of ${id}`, (s) => command(s).includes('playwright test') && command(s).includes(path.basename(check.ref, '.spec.ts')));
+      // Nothing may turn a failing step green.
+      assert.doesNotMatch(yml, /continue-on-error:\s*true/);
+      for (const s of steps.map(command).filter((x) => /check|test|audit|tsc/.test(x))) assert.doesNotMatch(s, /\|\|\s*(?:true|:|exit 0)|;\s*(?:true|exit 0)|passWithNoTests/, s);
+      const vitest = fs.readFileSync(path.join(REPO, 'vitest.config.ts'), 'utf8');
+      for (const glob of ['src/**/*.test.ts', 'gen/**/*.test.ts', 'artifact/check/*.test.ts', 'eval/*.test.ts']) assert.ok(vitest.includes(`"${glob}"`), `vitest.config.ts no longer includes ${glob}`);
     },
 
     'registry: a duplicate id fails, naming the id'() {

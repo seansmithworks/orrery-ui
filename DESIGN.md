@@ -9,13 +9,13 @@ Preset `refined-minimal`, with motion governed by §4 below instead of the prese
 
 ## Foundations
 
-Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every brand. **House style** is Orrery's own taste and binds brand orrery and Artifact pages only; another brand makes its own calls there. Theory is assumed; these are Orrery's choices. Lines marked (prose) are unproven until the eval loop shows they change output. Each line ends with its rule in `tokens/rules/rules.json`, whose `layer` (floor or house) says which part it is in and which names the check that enforces it or says why none can.
+Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every brand. **House style** is Orrery's own taste and binds brand orrery and Artifact pages only; another brand makes its own calls there. Theory is assumed; these are Orrery's choices. Lines marked (prose) are unproven until the eval loop shows they change output. Each line ends with its rule in `tokens/rules/rules.json`, whose `layer` (floor or house) says which part it is in and which names the check that enforces it or says why none can. `npm run tokens:check` fails when a line names no rule, names one the registry lacks or files it under the other part, and when the registry holds a rule no line names without saying why in its `unnamed` field.
 
 ### Floors (every brand)
 
 **Space**
-- Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rule: `space-scale-only`.
-- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rule: `hit-target-rendered`.
+- Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rules: `space-scale-only`, `no-literal-spacing`, `inline-style-literal`.
+- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rules: `hit-target-rendered`, `hit-target-token`, `hit-target-source`.
 
 **Type**
 - Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.
@@ -29,13 +29,13 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - Numbers that line up (tables, stats, times) use tabular numerals. Rule: `tabular-numerals`.
 
 **Color**
-- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Selected, on, current and highlighted states (the current TabBar item included) read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values. Rule: `color-roles-only`.
+- Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Selected, on, current and highlighted states (the current TabBar item included) read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values. Rules: `color-roles-only`, `no-literal-color`, `inline-style-literal`, `required-roles`.
 - Status roles, in every brand and on Artifact pages too: `color.positive` for a good outcome (passed, done, healthy, up, a gain), `color.negative` for a bad one (failed, error, down, destructive, a loss), `color.caution` for needs attention but not failed (warning, degraded, at risk). Each reads as text on page, layer-1 and layer-2, and as a fill (badge, chip, toast) with its ink `color.on-positive`, `color.on-negative`, `color.on-caution`. Finance gain and loss use positive and negative; there are no separate gain or loss roles. Status color backs a word or a sign and never carries the status alone. Never spend a status role on decoration, emphasis or brand. Rule: `status-is-a-word`.
 - No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 
 **Accessibility**
 - Text meets AA in every brand and mode. Rules: `contrast-aa-tokens`, `contrast-aa-page`.
-- Focus is a `--ring-width` outline in `--accent`, on keyboard focus, never removed. Rules: `focus-ring-drawn`, `focus-ring-contrast`.
+- Focus is a `--ring-width` outline in `--accent`, on keyboard focus, never removed. Rules: `focus-ring-drawn`, `focus-ring-contrast`, `focus-ring-contrast-page`.
 - Under reduced motion every spring falls back to its declared reduced form; nothing moves by transform. Rules: `reduced-motion-form`, `reduced-motion-implemented`.
 
 **Motion**

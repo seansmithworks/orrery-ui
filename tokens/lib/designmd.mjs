@@ -8,6 +8,7 @@
 // Literals read, outside the "Values not yet in code" section: a hex color, an rgb/hsl/oklch/oklab/lab/lch/hwb function, and a number with px or ms, negative included.
 // The one escape: <!-- allow-literal: reason --> on the same line excuses that line's px and ms numbers (never a color). It is for a sentence that needs the number to read as a principle.
 // A marker with no reason, or on a line with no px or ms number, is itself a failure, so a stale marker cannot sit there.
+// designRulesGate, below, holds DESIGN.md and tokens/rules/rules.json to each other: neither may name, drop or re-file a rule alone.
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, loadBrand } from './source.mjs';
@@ -98,5 +99,41 @@ export function designMdGate(text, { root = REPO, facts = designMdFacts(root), f
       for (const lit of units) bad.push(`${at}: literal ${lit.replace(/\s/g, '')}; DESIGN.md names tokens and holds no values. Name the variable or export that owns it, list it under "${SECTION}", or, if the sentence needs the number to read as a principle, add <!-- allow-literal: reason --> to the line.`);
     }
   });
+  return bad;
+}
+
+const PARTS = [[/^Floors\b/i, 'floor'], [/^House style\b/i, 'house']];
+const RULE_LIST = /\bRules?: (`[^`]+`(?:(?:, and |, | and )`[^`]+`)*)/g;
+
+/**
+ * Failure lines when DESIGN.md's text and the registry's rules do not agree, both ways:
+ *   - every rule id DESIGN.md writes after "Rule:" or "Rules:" is in the registry;
+ *   - a bullet in the Floors or House style part names at least one rule, and that rule's layer is the part it sits in;
+ *   - every registry rule is named that way somewhere in DESIGN.md, or its `unnamed` field says why not (never both).
+ * Whether the sentence and the rule's statement say the same thing is not read.
+ */
+export function designRulesGate(text, rules, { file = 'DESIGN.md' } = {}) {
+  const bad = [], byId = new Map(rules.map((r) => [r.id, r])), named = new Set();
+  let part = null, fenced = false;
+  text.split('\n').forEach((line, i) => {
+    if (/^```/.test(line)) fenced = !fenced;
+    if (fenced) return;
+    const at = `${file}:${i + 1}`;
+    const heading = /^#{1,6}\s+(.*)$/.exec(line);
+    if (heading) part = PARTS.find(([re]) => re.test(heading[1]))?.[1] ?? null;
+    const ids = [...line.matchAll(RULE_LIST)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    if (part && /^\s*[-*] /.test(line) && !ids.length) bad.push(`${at}: this ${part} line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`);
+    for (const id of ids) {
+      named.add(id);
+      const rule = byId.get(id);
+      if (!rule) bad.push(`${at}: rule \`${id}\` is not in tokens/rules/rules.json; add it there, or fix the name.`);
+      else if (part && rule.layer !== part) bad.push(`${at}: rule \`${id}\` is listed as ${part}, but tokens/rules/rules.json has it as ${rule.layer}.`);
+    }
+  });
+  for (const { id, unnamed } of rules) {
+    const why = typeof unnamed === 'string' && unnamed.trim();
+    if (named.has(id) && unnamed !== undefined) bad.push(`rules registry: ${id} says why ${file} does not name it, but ${file} does; drop its "unnamed".`);
+    else if (!named.has(id) && !why) bad.push(`rules registry: ${id} is not named in ${file}; name it on the line it enforces, or say why not in its "unnamed".`);
+  }
   return bad;
 }
