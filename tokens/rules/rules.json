@@ -649,6 +649,32 @@
     }
   },
   {
+    "id": "status-meaning",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive is not within 45 degrees of hue of brand orrery's color.negative nor color.negative of its color.positive, and no two status roles trade hues (each read as its nearest within 45 degrees; grays are skipped), unless the brand opts out with a stated reason; client-document brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusMeaning",
+      "test": "[status-meaning] statusMeaning: success and failure colors in each other's place fail, naming brand, mode and role, also when brand orrery holds the swap; a blue success color passes"
+    }
+  },
+  {
+    "id": "status-apart",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive, color.negative and color.caution are each at least 0.04 apart in OKLab from color.accent, color.selected and each other, unless the brand opts out with a stated reason; client-document brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusApart",
+      "test": "[status-apart] statusApart: a status role the same color as the accent, the selected fill or another status role, or nearly so, fails, naming both; a green accent beside a different green passes"
+    }
+  },
+  {
     "id": "brand-orrery-neutral",
     "layer": "house",
     "statement": "Brand orrery's page, layer-1, layer-2, text and text-muted roles each have an OKLCH chroma under 0.01 in light and dark; client brands layered on orrery and other brand folders are not checked, and this does not show the light page is white rather than a neutral off-white.",

@@ -72,6 +72,8 @@ async function build(brand, overlay) {
     bad.push(...systemGate(m.tokens, m.doc, `brand ${b.name}, mode ${m.id}`));
     // Brand orrery itself, not a client brand layered on it (overlay) and not another brand folder.
     if (!overlay && brand === 'orrery') bad.push(...neutralGate(m.tokens, `brand ${b.name}, mode ${m.id}`));
+    // Status roles, on brand folders only: a client brand (overlay) sets only its accent and cannot declare opt-outs.
+    if (!overlay) bad.push(...checks.status(b, m));
   }
   // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
   if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));

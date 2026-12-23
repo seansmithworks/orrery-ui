@@ -1,11 +1,11 @@
-// Tests for the build-time checks (lock list, overrides, opt-outs, required roles, contrast). Run by tokens/test.mjs.
+// Tests for the build-time checks (lock list, overrides, opt-outs, required roles, contrast, status roles). Run by tokens/test.mjs.
 // Every seed is a temp copy of base/ and brands/ built with --source; nothing in the repo is changed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
-import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, overrideGate } from './lib/checks.mjs';
+import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, overrideGate, statusMeaning, statusApart } from './lib/checks.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
@@ -191,7 +191,7 @@ export function checkTests({ tmp, run }) {
 
     'opt-out: one that names an unknown check, pair or role fails instead of silently doing nothing'() {
       const cases = [
-        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default\)$/m],
+        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default, .*\)$/m],
         [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
         [{ role: 'color.nope', reason: 'x' }, /opt-out 3 \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
       ];
@@ -594,6 +594,36 @@ export function checkTests({ tmp, run }) {
       assert.equal(r.status, 1);
       assert.match(r.stderr, /^role with a value: color\.tip in base\/roles\.tokens\.json has a \$value; /);
       assert.equal(fs.existsSync(out), false);
+    },
+
+    "[status-meaning] statusMeaning: success and failure colors in each other's place fail, naming brand, mode and role, also when brand orrery holds the swap; a blue success color passes"() {
+      const swap = (brand, mode) => seeded((edit) => edit(`brands/${brand}/modes/${mode}.tokens.json`, (d) => { [d.color.positive, d.color.negative] = [d.color.negative, d.color.positive]; })).r;
+      const ledger = swap('ledger', 'dark');
+      assert.equal(ledger.status, 1);
+      assert.match(ledger.stderr, /^status meaning: color\.positive \(brand ledger, mode dark\) is #ff7b72, the hue brand orrery gives color\.negative; /m);
+      assert.match(ledger.stderr, /^status meaning: color\.negative \(brand ledger, mode dark\) is #a3e05a, the hue brand orrery gives color\.positive; /m);
+      assert.match(swap('orrery', 'light').stderr, /^status meaning: color\.positive \(brand \w+, mode light\) .* here or in brand orrery\?\)$/m);
+      const ref = Object.fromEntries([['positive', '#15702f'], ['negative', '#cf222e'], ['caution', '#875a00']].map(([k, v]) => [`color.${k}`, { value: srgb(v) }]));
+      const read = (positive, negative, caution) => statusMeaning(Object.fromEntries(Object.entries({ positive, negative, caution }).map(([k, v]) => [`color.${k}`, { value: srgb(v) }])), ref, 'x').map((l) => /color\.(\w+)/.exec(l)[1]);
+      assert.deepEqual(read('#0a5cc0', '#a83a00', '#7a6000'), [], 'blue for good and orange for bad, a color-blind safe pair');
+      assert.deepEqual(read('#b3261e', '#b30000', '#875a00'), ['positive'], 'one reversed role is enough');
+      assert.deepEqual(read('#15702f', '#875a00', '#cf222e'), ['negative', 'caution'], 'warning and failure traded');
+      assert.deepEqual(read('#444444', '#333333', '#555555'), [], 'grays carry no hue to read');
+      // A brand that means it says so.
+      const { r } = seeded((edit) => {
+        edit('brands/ledger/modes/dark.tokens.json', (d) => { [d.color.positive, d.color.negative] = [d.color.negative, d.color.positive]; });
+        edit('brands/ledger/brand.tokens.json', (d) => { brandExt(d).optOut = [{ check: 'status-meaning', mode: 'dark', reason: 'Gains are red in this market.' }]; });
+      });
+      assert.equal(r.status, 0, r.stderr);
+    },
+
+    '[status-apart] statusApart: a status role the same color as the accent, the selected fill or another status role, or nearly so, fails, naming both; a green accent beside a different green passes'() {
+      const set = (role, to) => seeded((edit) => edit('brands/riot/modes/dark.tokens.json', (d) => { d.color[role].$value = to(d); })).r;
+      assert.match(set('negative', (d) => d.color.accent.$value).stderr, /^status not told apart: color\.negative and color\.accent \(brand riot, mode dark\) are the same color to the eye \(#ff3d7f and #ff3d7f\); /m);
+      assert.match(set('caution', () => srgb('#ff5030')).stderr, /^status not told apart: color\.negative and color\.caution \(brand riot, mode dark\) /m);
+      const read = (positive, accent) => statusApart(Object.fromEntries(Object.entries({ positive, accent }).map(([k, v]) => [`color.${k}`, { value: srgb(v) }])), 'x').length;
+      assert.equal(read('#3a7408', '#0a6b4d'), 0, 'ledger: bank green beside its own green for gains');
+      assert.equal(read('#0c6d4f', '#0a6b4d'), 1, 'a hair off the accent is still the accent');
     },
 
     'checks: the real source passes every check with no failure line'() {

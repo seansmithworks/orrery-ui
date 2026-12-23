@@ -1,4 +1,4 @@
-// Build-time token checks: the brand lock list, overrides, opt-outs, required roles, WCAG contrast and the anti-default tells.
+// Build-time token checks: the brand lock list, overrides, opt-outs, required roles, WCAG contrast, the status roles and the anti-default tells.
 // Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json, defaults.json); the required roles are
 // the leaves of base/roles.tokens.json. Every check returns failure lines; none of them writes.
 import fs from 'node:fs';
@@ -79,7 +79,7 @@ export function notePairs(roles) {
 const optOutLabel = (o, i) => {
   const what = !isObj(o) ? 'not an object'
     : o.check === 'anti-default' ? `anti-default ${o.tell}`
-    : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}`)
+    : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}${o.mode ? `, mode ${o.mode}` : ''}`)
     : o.role !== undefined ? `role ${o.role}` : 'empty';
   return `opt-out ${i + 1} (${what})`;
 };
@@ -102,6 +102,7 @@ export function readOptOuts(doc, brand, { schema, pairs, required, defaults }) {
     } else if (o.check !== undefined) {
       if (!schema.optOut.checks.includes(o.check)) return fail(`names an unknown check (known: ${schema.optOut.checks.join(', ')})`);
       const onePair = o.role !== undefined || o.surface !== undefined;
+      if (onePair && o.check !== 'contrast') return fail('names a role or a surface; only a contrast opt-out names a pair');
       if (onePair && !pairs.pairs.some((p) => p.role === o.role && p.surface === o.surface)) return fail('names a pair that is not in tokens/checks/contrast.pairs.json');
       if (o.mode !== undefined && !ext(doc).modes.includes(o.mode)) return fail('names a mode the brand does not have');
     } else if (o.role !== undefined) {
@@ -221,6 +222,46 @@ export const tellRule = (tell) => tell.kind === 'ground'
   : tell.kind === 'type-family' ? `a type role in ${tell.family}; mono is for code only`
   : tell.families.join(', ');
 
+// ---- Status roles (DESIGN.md, Foundations, Color): the same meaning in every brand, and never spent on brand.
+const STATUS = ['positive', 'negative', 'caution'];
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+// A hue within 45 degrees of a status role of brand orrery reads as that role; a color under 0.04 chroma is a gray and reads as none.
+export const STATUS_HUE = 45, STATUS_CHROMA = 0.04;
+/** The status role of `ref` (one mode's tokens of brand orrery) a color reads as by hue, or null. */
+export function readsAs(color, ref) {
+  const c = colorOklch(color);
+  if (!c || c[1] < STATUS_CHROMA) return null;
+  const near = STATUS.filter((r) => ref[`color.${r}`]).map((r) => [r, hueGap(c[2], colorOklch(ref[`color.${r}`].value)[2])]).sort((a, b) => a[1] - b[1])[0];
+  return near && near[1] <= STATUS_HUE ? near[0] : null;
+}
+/**
+ * Failure lines when a brand's status roles mean something else than in brand orrery (`ref`): positive in the hue of orrery's negative,
+ * negative in the hue of its positive, or any two roles traded.
+ */
+export function statusMeaning(tokens, ref, where) {
+  const as = Object.fromEntries(STATUS.map((r) => [r, tokens[`color.${r}`] ? readsAs(tokens[`color.${r}`].value, ref) : null]));
+  const opposite = { positive: 'negative', negative: 'positive' };
+  return STATUS.filter((r) => as[r] && as[r] !== r && (as[r] === opposite[r] || as[as[r]] === r))
+    .map((r) => `status meaning: color.${r} (${where}) is ${tokens[`color.${r}`].value.hex ?? 'a color'}, the hue brand orrery gives color.${as[r]}; a status role means the same in every brand (are two values swapped, here or in brand orrery?)`);
+}
+
+// Two colors closer than this in OKLab read as one color; the closest accent and status role shipping today are 0.074 apart.
+export const SAME_COLOR = 0.04;
+const oklab = (color) => { const c = colorOklch(color); return c && polar(c); };
+/** Failure lines when a status role is the same color as the accent or the selected fill, or as another status role. */
+export function statusApart(tokens, where) {
+  const bad = [];
+  const lab = (r) => tokens[`color.${r}`] && oklab(tokens[`color.${r}`].value);
+  STATUS.forEach((r, i) => {
+    for (const other of ['accent', 'selected', ...STATUS.slice(i + 1)]) {
+      const [a, b] = [lab(r), lab(other)];
+      if (!a || !b || Math.hypot(...a.map((v, k) => v - b[k])) >= SAME_COLOR) continue;
+      bad.push(`status not told apart: color.${r} and color.${other} (${where}) are the same color to the eye (${[r, other].map((x) => tokens[`color.${x}`].value.hex ?? 'no hex').join(' and ')}); ${STATUS.includes(other) ? 'each status role is its own color' : 'a status role is never the brand color'}`);
+    }
+  });
+  return bad;
+}
+
 /** One checker per build. `root` holds base/ and brands/. */
 export function checker(root = TOKENS) {
   const schema = readJson(path.join(CHECKS, 'brand.schema.json'));
@@ -238,6 +279,7 @@ export function checker(root = TOKENS) {
   const brands = fs.readdirSync(brandsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   const optOuts = new Map(); // "brand/mode" -> valid opt-outs
   const results = []; // { brand, mode, rows } in build order
+  const reference = new Map(); // mode -> brand orrery's resolved tokens, what the status roles of every other brand are read against
 
   return {
     brands,
@@ -267,6 +309,21 @@ export function checker(root = TOKENS) {
       return [
         ...setPaths({ color: roles.color }).map((p) => `role with a value: ${p} in base/roles.tokens.json has a $value; that file names roles, and each brand and mode sets their colors`),
         ...[...tokenFiles(dir), ...tokenFiles(path.join(dir, 'modes'))].flatMap((f) => overrideGate(readJson(f), base, `brand ${name}, ${path.relative(dir, f)},`)),
+      ];
+    },
+
+    /** `lines` unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
+    waive(b, m, check, lines) {
+      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines;
+    },
+
+    /** Status roles of one resolved mode of a brand folder. Brand orrery is built first and is what the others are read against. */
+    status(b, m) {
+      const where = `brand ${b.name}, mode ${m.id}`;
+      if (!reference.has(m.id) && b.name === 'orrery') reference.set(m.id, m.tokens);
+      return [
+        ...(reference.has(m.id) ? this.waive(b, m, 'status-meaning', statusMeaning(m.tokens, reference.get(m.id), where)) : []),
+        ...this.waive(b, m, 'status-apart', statusApart(m.tokens, where)),
       ];
     },
 
