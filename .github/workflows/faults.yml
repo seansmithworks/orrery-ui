@@ -17,6 +17,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node eval/faults/run.mjs --jobs 3 --shard ${{ matrix.shard }}/6 --out "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
+      - if: always()
+        run: test -f "$RUNNER_TEMP/static-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-${{ matrix.shard }}
+          path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
   rendered:
     runs-on: ubuntu-latest
     timeout-minutes: 60
