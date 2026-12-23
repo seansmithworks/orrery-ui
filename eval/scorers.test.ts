@@ -113,6 +113,26 @@ describe("eval lane 1: static scorers", () => {
     expect(unknown.details[0]).toMatch(/Fancy is not in the catalog/);
     expect(catalog(page('<Button variant="primary">Go</Button>'))).toEqual({ score: 1, pass: true, details: [] });
   });
+
+  it("catalog judges a kit component under the name it was imported as, and leaves alone what it cannot know", () => {
+    const from = (names: string) => `import { ${names} } from "./kit";`;
+    const says = (jsx: string, imp?: string) => (catalog(page(jsx, imp)) as Score).details.map((d) => d.replace(/^\d+ /, ""));
+    expect(says('<B variant="loud">Go</B>', from("Button as B"))).toEqual(['B variant="loud" is not one of primary, secondary, quiet']);
+    expect(says("<D.Root><D.Trigger>Open</D.Trigger></D.Root>", from("Dialog as D"))).toContain("Dialog.Title is a required part and is missing");
+    expect(kitOnly(page("<B>Go</B>", from("Button as B")))).toEqual({ score: 1, pass: true, details: [] });
+    // A spread may hold anything; a handler, a key and an aria attribute are React's; a value that is no string is the type checker's.
+    for (const jsx of ["<Image {...p} />", "<IconButton {...p} />", '<Button key="a" ref={r} style={s} id="a" onClick={f} aria-busy data-x="1">Go</Button>', "<Button variant={v}>Go</Button>", "<Button className=\"a\" formNoValidate>Go</Button>", "<div><p /></div><Button>Go</Button>"]) expect(says(jsx), jsx).toEqual([]);
+    expect(says('<Image src="a.png" alt="A" />')).toEqual([]);
+    for (const [jsx, need] of [['<IconButton icon="close" />', 1], ['<IconButton aria-label="Close" />', 1], ['<IconButton icon="close" aria-label="Close" />', 0], ['<IconButton icon="close" aria-labelledby="t" />', 0]] as const) expect(says(jsx).length, jsx).toBe(need);
+    // A part may sit any depth inside the one it needs, and inside another component's part it does not.
+    const tabs = (tab: string) => `<Tabs.Root><Tabs.List><Tabs.Tab value="a">A</Tabs.Tab></Tabs.List><Tabs.Panel value="a">A</Tabs.Panel>${tab}</Tabs.Root>`;
+    expect(says(tabs("<Tabs.List><div><div><Tabs.Tab value=\"b\">B</Tabs.Tab></div></div></Tabs.List>"))).toEqual([]);
+    expect(says(tabs('<Tabs.Tab value="b">B</Tabs.Tab>'))).toEqual(["Tabs.Tab must sit inside Tabs.List"]);
+    // One miss in many checks costs its share, not the whole score.
+    const r: Score = catalog(page('<Button variant="loud">Go</Button><Button variant="primary">Go</Button><Button size="s">Go</Button>'));
+    expect(r.score).toBeGreaterThan(0.5);
+    expect(r.score).toBeLessThan(1);
+  });
 });
 
 /** Stands in for the browser: each page remembers its brand, and a script says what goes wrong on it. */
