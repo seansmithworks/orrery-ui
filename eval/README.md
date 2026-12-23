@@ -8,6 +8,8 @@ Proves which instruction-layer files (`DESIGN.md`, the kit catalog, the rules re
 
 Scorers (0..1, deterministic): `kit-only` (imports and raw controls, AST), `literals` (`tokens/rules/check-source.mjs`), `typecheck` (tsc against the real kit), `catalog` (components, parts, props, enum values, required parts, nesting against `kit/catalog.json`), `render` (headless Chromium + axe under orrery-light, orrery-dark and solar, after the scenario's steps).
 
+`literals` runs every source rule that reads `.tsx`, so its score depends on the rules at the time. Scores taken before the checker read inline styles and `<style>` tags for type, space, edge bands, motion, timing, labels and inks (branch `gaps/source-rules`) do not compare with scores taken after it: the same file can now score lower. Re-score both sides with one checker before comparing. Re-read with the new rules, the 90 lane 2 solutions committed under `eval/results/lane-2/` keep their score but one, `superseded/orrery-v1/onboarding__orrery__2` (1.00 to 0.33). Lane 1's solutions are not committed, so its `literals` column cannot be re-scored.
+
 Ablations: `full`, `-design` (no `DESIGN.md`), `-catalog` (no `kit/catalog.json`, `kit/catalog/`, per-component catalog and example files), `-rules` (no `tokens/rules/`), `floor` (none of the three). The agent gets Read, Glob, Grep, Write, Edit only: it cannot run the source checker, so the rules registry reaches it as text.
 
 Scenarios: `eval/scenarios/<id>.json` (prompt plus render steps) and `<id>/reference.tsx`. Solutions import the kit from `./kit`; scoring symlinks `kit` into each cell.
