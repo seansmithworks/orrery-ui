@@ -361,7 +361,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.overrides",
       "test": "[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook nothing reads fails, naming the brand, the file and the path; a brand's own color that another token points at passes"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "roles-hold-no-color",
@@ -374,7 +375,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.overrides",
       "test": "[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role"
-    }
+    },
+    "unnamed": "About which token file holds a color, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "brand-lock",
