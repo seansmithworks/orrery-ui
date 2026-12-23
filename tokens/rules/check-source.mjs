@@ -20,19 +20,22 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CSS_EXT = ['.css'];
 const JS_EXT = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs'];
 const HTML_EXT = ['.html', '.htm'];
+const JSX_EXT = ['.tsx', '.jsx'];
+const STYLE_EXT = [...CSS_EXT, ...HTML_EXT, ...JSX_EXT];
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'generated']);
 
-// The escape, CSS only: `/* orrery-allow: <rule-id> <reason> */` on one line, directly before the declaration it excuses. It covers every
-// finding of that rule within that one declaration. Markers stack, one per rule. A marker with an unknown rule id, with no reason (a word of
-// 3+ letters), or that excuses nothing is itself a finding. JSX has no escape: move the value into CSS or pass it as a custom property.
-export const ALLOWABLE = ['literal-color', 'literal-spacing'];
+// The escape, CSS only (a CSS file or a <style> block): `/* orrery-allow: <rule-id> <reason> */` on one line, directly before the
+// declaration it excuses. It covers every finding of that rule within that one declaration. Markers stack, one per rule. A marker with an
+// unknown rule id, with no reason (a word of 3+ letters), or that excuses nothing is itself a finding. JSX has no escape: move the value
+// into CSS or pass it as a custom property.
+export const ALLOWABLE = ['literal-color', 'literal-spacing', 'space-scale'];
 const ALLOW = /orrery-allow:\s*([\w-]+)[ \t]*(.*?)\s*(?:\*\/)?\s*$/;
 
 // ---- CSS reader. Rules with their declarations; comments blanked (newlines kept) so line numbers hold.
 // A comment `/* orrery-control */` directly before a selector marks that rule as an interactive control;
 // `/* orrery-hit-area: pseudo */` beside it says a pseudo-element supplies the real hit area, so the rule's own box may be small.
 // `/* orrery-code */` directly before a selector marks that rule's elements as code-like (literal code, hashes, paths, commands).
-// `start` is the line the text begins on (an HTML <style> block passes its own).
+// `start` is the line the text begins on (an HTML <style> block passes its own). `within` is the prelude of every block around the rule.
 export function parseCss(text, start = 1) {
   const rules = [], stack = [];
   const fresh = () => ({ control: false, pseudo: false, code: false });
@@ -41,7 +44,7 @@ export function parseCss(text, start = 1) {
   const top = () => stack[stack.length - 1];
   const flush = () => {
     const m = /^\s*([^:\s][^:]*?)\s*:\s*([\s\S]*?)\s*$/.exec(buf);
-    if (m && top()) top().decls.push({ prop: m[1].toLowerCase(), value: m[2], line: bufLine, allows });
+    if (m && top()) top().decls.push({ prop: m[1].toLowerCase(), value: m[2].replace(/\s*!\s*important$/i, ''), line: bufLine, allows });
     if (buf.trim()) allows = [];
     buf = '';
   };
@@ -73,7 +76,7 @@ export function parseCss(text, start = 1) {
     if (ch === '(') paren++;
     else if (ch === ')') paren = Math.max(0, paren - 1);
     if (paren === 0 && ch === '{') {
-      const rule = { selector: buf.trim(), line: bufLine, control: marker.control, hitAreaPseudo: marker.pseudo, code: marker.code, decls: [] };
+      const rule = { selector: buf.trim(), line: bufLine, control: marker.control, hitAreaPseudo: marker.pseudo, code: marker.code, decls: [], within: stack.map((r) => r.selector) };
       rules.push(rule);
       stack.push(rule);
       buf = '';
@@ -121,12 +124,14 @@ function scanValue(value, onToken) {
       const hex = /^#[0-9a-fA-F]{3,8}\b/.exec(rest);
       const word = /^-{0,2}[a-zA-Z][a-zA-Z0-9-]*/.exec(rest);
       const px = /^(\d*\.?\d+)px\b/.exec(rest);
+      const em = /^(\d*\.?\d+)r?em\b/.exec(rest);
       const prev = value[i - 1] ?? ' ';
       const negative = prev === '-' && !/[\w.)-]/.test(value[i - 2] ?? ' ');
       const isFunction = word && value[i + word[0].length] === '(';
       if (hex) { onToken({ kind: 'hex', text: hex[0], index: i }); i += hex[0].length - 1; }
       else if (word && !isFunction && !/[\w.-]/.test(prev)) { onToken({ kind: 'word', text: word[0], index: i }); i += word[0].length - 1; }
       else if (px && (negative || !/[\w.-]/.test(prev))) { onToken({ kind: 'px', text: px[0], px: parseFloat(px[1]), index: i }); i += px[0].length - 1; }
+      else if (em && (negative || !/[\w.-]/.test(prev))) { onToken({ kind: 'em', text: em[0], index: i }); i += em[0].length - 1; }
       else if (word) i += word[0].length - 1;
     }
   }
@@ -187,9 +192,11 @@ function spacingFindings(d, scales) {
 }
 
 // ---- Rules. Each takes (file, text, sf) and returns [{ line, message }]; sf is the parsed tree for a JS or TS file, else undefined.
-const cssDecls = (text) => parseCss(text).flatMap((rule) => rule.decls);
-const literalColor = (file, text) => cssDecls(text).flatMap(colorFindings);
-const literalSpacing = (file, text) => { const scales = scaleValues(); return cssDecls(text).flatMap((d) => spacingFindings(d, scales)); };
+// stylesOf (below) gives every rule the same view of a file: a CSS file, the <style> blocks and style attributes of an HTML page, and the
+// <style> tags and inline styles of a JSX or TSX file. Literal colors and spacing in JSX inline styles have their own rule and message.
+const written = (file, text, sf) => stylesOf(file, text, sf).filter((r) => !(sf && r.inline));
+const literalColor = (file, text, sf) => written(file, text, sf).filter((r) => !r.exempt).flatMap((r) => r.decls).flatMap(colorFindings);
+const literalSpacing = (file, text, sf) => { const scales = scaleValues(); return written(file, text, sf).flatMap((r) => r.decls).flatMap((d) => spacingFindings(d, scales)); };
 
 // ---- JS, TS, JSX and TSX: the syntax tree. Walks are loops, not recursion, so deep nesting cannot overflow the stack.
 const SCRIPT_KIND = { '.ts': 'TS', '.tsx': 'TSX', '.js': 'JS', '.jsx': 'JSX', '.mjs': 'JS', '.cjs': 'JS' };
@@ -241,24 +248,63 @@ function comments(sf) {
 // argument. Each key: value pair (an identifier or string key) is checked like a CSS declaration (camelCase becomes kebab-case).
 // A value is read when it is a string, a number (or a negated one), a template string (its ${} parts dropped), an array of those,
 // a ternary or a parenthesised expression of those, or a side of && / || / ??.
-// Not read: style={identifier}; member access; values computed by a call; computed keys; spreads; a cast of a single value; nested objects
-// (transition inside animate); transform and translate offsets; color literals in TS outside these attributes.
+// An identifier, a member of one (styles.card), a spread and a call are followed when the file itself holds the object: a const set to an
+// object literal, a property of one, or a function whose result is one.
+// Not read: a name the file imports or declares twice; values computed by a call; computed keys; a cast of a single value; nested objects
+// (transition inside animate, which literal-timing reads); transform and translate offsets; color literals in TS outside these attributes.
 const INLINE_ATTRS = new Set(['style', 'animate', 'initial', 'exit', 'whileHover', 'whileTap']);
 const LOGICAL = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken]);
 const isLogical = (e) => ts.isBinaryExpression(e) && LOGICAL.has(e.operatorToken.kind);
-/** The object literals an attribute value holds, in source order. */
-function objectsIn(expr) {
-  const found = [], todo = [expr];
+const unwrap = (e) => { while (e && (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e))) e = e.expression; return e; };
+/** name -> the expression a const holds, or the result of a function, for every name the file declares once. Cached per tree. */
+const DECLARED = new WeakMap();
+function declared(sf) {
+  if (DECLARED.has(sf)) return DECLARED.get(sf);
+  const seen = new Map();
+  const result = (fn) => {
+    if (!fn.body) return undefined;
+    if (!ts.isBlock(fn.body)) return fn.body;
+    const last = fn.body.statements[fn.body.statements.length - 1];
+    return last && ts.isReturnStatement(last) ? last.expression : undefined;
+  };
+  const add = (name, value) => seen.set(name, seen.has(name) ? null : value);
+  for (const node of nodes(sf)) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      const v = unwrap(node.initializer), isConst = !!(node.parent.flags & ts.NodeFlags.Const);
+      add(node.name.text, !v || !isConst ? null : ts.isArrowFunction(v) || ts.isFunctionExpression(v) ? { result: result(v) } : { value: v });
+    } else if (ts.isFunctionDeclaration(node) && node.name) add(node.name.text, { result: result(node) });
+    else if ((ts.isParameter(node) || ts.isBindingElement(node)) && ts.isIdentifier(node.name)) add(node.name.text, null);
+  }
+  DECLARED.set(sf, seen);
+  return seen;
+}
+const propertyNamed = (obj, name) => obj.properties.find((p) => ts.isPropertyAssignment(p) && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === name);
+/** The object expression a name, a member or a call stands for in this file, or undefined. */
+function follow(e, sf) {
+  const names = declared(sf);
+  if (ts.isIdentifier(e)) return names.get(e.text)?.value;
+  if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) return names.get(e.expression.text)?.result;
+  const key = ts.isPropertyAccessExpression(e) ? e.name.text : ts.isElementAccessExpression(e) && ts.isStringLiteral(e.argumentExpression) ? e.argumentExpression.text : null;
+  const obj = key !== null && ts.isIdentifier(e.expression) ? unwrap(names.get(e.expression.text)?.value) : undefined;
+  return obj && ts.isObjectLiteralExpression(obj) ? propertyNamed(obj, key)?.initializer : undefined;
+}
+/** The object literals an attribute value holds, in source order, the ones it spreads included. */
+function objectsIn(expr, sf) {
+  const found = new Set(), todo = [expr], followed = new Set();
+  const chase = (e) => { const to = follow(e, sf); if (to && !followed.has(to)) { followed.add(to); todo.push(to); } };
   while (todo.length) {
     const e = todo.pop();
-    if (ts.isObjectLiteralExpression(e)) found.push(e);
-    else if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) todo.push(e.expression);
+    if (ts.isObjectLiteralExpression(e)) {
+      found.add(e);
+      for (const p of [...e.properties].reverse()) if (ts.isSpreadAssignment(p)) todo.push(p.expression);
+    } else if (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) || ts.isSatisfiesExpression(e)) todo.push(e.expression);
     else if (ts.isConditionalExpression(e)) todo.push(e.whenFalse, e.whenTrue);
     else if (isLogical(e)) todo.push(e.right, e.left);
     else if (ts.isArrayLiteralExpression(e)) todo.push(...[...e.elements].reverse());
-    else if (ts.isCallExpression(e)) todo.push(...[...e.arguments].reverse());
+    else if (ts.isCallExpression(e)) { chase(e); todo.push(...[...e.arguments].reverse()); }
+    else chase(e);
   }
-  return found;
+  return [...found];
 }
 /** Every CSS string this rule can read out of a value expression, in source order. */
 function literals(expr, sf) {
@@ -279,23 +325,36 @@ function literals(expr, sf) {
   }
   return out;
 }
-function inlineStyle(file, text, sf) {
-  const scales = scaleValues(), out = [];
+// Properties whose bare number is not a length in React.
+const UNITLESS = new Set(['line-height', 'opacity', 'font-weight', 'z-index', 'flex', 'flex-grow', 'flex-shrink', 'order', 'scale', 'zoom', 'grid-column', 'grid-row', '-webkit-line-clamp', 'line-clamp']);
+/** The style attributes of a file: [{ tag, attrs, objects }], one per attribute that holds an object literal the file can show. */
+function inlineObjects(sf) {
+  const out = [];
   for (const node of nodes(sf)) {
     if (!ts.isJsxAttribute(node) || !ts.isIdentifier(node.name) || !INLINE_ATTRS.has(node.name.text)) continue;
     const expr = node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : undefined;
     if (!expr) continue;
-    for (const obj of objectsIn(expr)) {
-      for (const p of obj.properties) {
-        if (!ts.isPropertyAssignment(p) || !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))) continue;
-        const key = p.name.text;
-        if (key.startsWith('--')) continue; // a custom property is how a value gets from component code into CSS
-        const prop = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-        const line = lineOf(sf, p.name.getStart(sf));
-        for (const value of literals(p.initializer, sf)) for (const v of [...colorFindings({ prop, value, line }), ...spacingFindings({ prop, value, line }, scales)]) out.push({ line: v.line, message: `inline style: ${v.message}; move it into CSS or pass it as a custom property` });
-      }
-    }
+    const open = node.parent.parent;
+    out.push({ tag: open.tagName.getText(sf), attrs: node.parent.properties, name: node.name.text, line: lineOf(sf, node.getStart(sf)), objects: objectsIn(expr, sf) });
   }
+  return out;
+}
+/** An object literal's CSS declarations: [{ prop, value, line }], a key with two possible values giving two. */
+function declsOf(obj, sf) {
+  const out = [];
+  for (const p of obj.properties) {
+    if (!ts.isPropertyAssignment(p) || !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))) continue;
+    const key = p.name.text;
+    if (key.startsWith('--')) continue; // a custom property is how a value gets from component code into CSS
+    const prop = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/^(webkit|moz)-/, '-$1-');
+    const line = lineOf(sf, p.name.getStart(sf));
+    for (const value of literals(p.initializer, sf)) out.push({ prop, value: UNITLESS.has(prop) ? value.replace(/^(-?[\d.]+)px$/, '$1') : value, line, allows: [] });
+  }
+  return out;
+}
+function inlineStyle(file, text, sf) {
+  const scales = scaleValues(), objects = new Set(inlineObjects(sf).flatMap((a) => a.objects)), out = [];
+  for (const d of [...objects].flatMap((o) => declsOf(o, sf))) for (const v of [...colorFindings(d), ...spacingFindings(d, scales)]) out.push({ line: v.line, message: `inline style: ${v.message}; move it into CSS or pass it as a custom property` });
   // JSX has no escape marker: one found in a comment (a JSX comment {/* */} included) is a finding
   for (const c of comments(sf)) {
     for (const m of text.slice(c.pos, c.end).matchAll(/orrery-allow:\s*[a-z]+(?:-[a-z]+)+\b/g)) out.push({ line: lineOf(sf, c.pos + m.index), message: 'orrery-allow is CSS-only; move the value into CSS' });
@@ -351,10 +410,10 @@ function heroSteps() {
 const SIZE_VAR = /^var\(\s*--type-size-([\w-]+)\s*\)$/;
 const LINE_VAR = /^var\(\s*--type-line-height-([\w-]+)\s*\)$/;
 
-function fontFamilyToken(file, text) {
+function fontFamilyToken(file, text, sf) {
   const fonts = fontTokens(), out = [];
   const tokens = [...fonts].map((f) => `var(--${f})`).join(' or ');
-  for (const d of cssDecls(text)) {
+  for (const d of stylesOf(file, text, sf).flatMap((r) => r.decls)) {
     const v = d.value.trim();
     if (d.prop === 'font' && !isCssWide(v)) out.push({ line: d.line, message: `font: ${v}: the font shorthand sets a family and a size by hand; use font-family: ${tokens} and a type size with its line height` });
     if (d.prop !== 'font-family' || isCssWide(v)) continue;
@@ -365,12 +424,12 @@ function fontFamilyToken(file, text) {
   return out;
 }
 
-function typeRoleSize(file, text) {
+function typeRoleSize(file, text, sf) {
   const steps = roleSteps(), heroes = heroSteps(), out = [];
   const list = [...steps].sort((a, b) => parseFloat(a.replace('-', '.')) - parseFloat(b.replace('-', '.'))).concat([...heroes].map((h) => `${h} (one hero per page)`)).join(', ');
   // The hero step is one use per page: the first rule's selector that sets it; the same selector again (a media query) is the same use.
   let hero = null;
-  for (const rule of parseCss(text)) for (const d of rule.decls) {
+  for (const rule of stylesOf(file, text, sf)) for (const d of rule.decls) {
     const v = d.value.trim();
     if (d.prop !== 'font-size' || isCssWide(v)) continue;
     const m = SIZE_VAR.exec(v);
@@ -383,9 +442,9 @@ function typeRoleSize(file, text) {
   return out;
 }
 
-function typeLineHeightPair(file, text) {
+function typeLineHeightPair(file, text, sf) {
   const out = [];
-  for (const rule of parseCss(text)) {
+  for (const rule of stylesOf(file, text, sf)) {
     const sizes = rule.decls.filter((d) => d.prop === 'font-size' && !isCssWide(d.value));
     const lines = rule.decls.filter((d) => d.prop === 'line-height' && !isCssWide(d.value));
     const sizeSteps = sizes.map((d) => SIZE_VAR.exec(d.value.trim())?.[1]).filter(Boolean);
@@ -456,9 +515,9 @@ function emDash(file, text, sf) {
 // kit) or .os-button (the Artifact page's one button); the kit's selected
 // and highlight hooks read --selected and --on-selected, which a brand may set to its accent.
 const ACCENT_READ = /var\(\s*--accent\s*[,)]/;
-function accentUse(file, text) {
+function accentUse(file, text, sf) {
   const out = [];
-  for (const rule of parseCss(text)) {
+  for (const rule of stylesOf(file, text, sf)) {
     const primary = /\[data-variant="primary"\]|\.os-button(?![\w-])/.test(rule.selector);
     for (const d of rule.decls) {
       const v = d.value.trim();
@@ -470,19 +529,129 @@ function accentUse(file, text) {
   return out;
 }
 
-// ---- CSS in HTML: each <style> block, parsed with its own starting line, and each element's style attribute.
+// ---- One view of the styles in a file. Each entry is a CSS rule: { selector, line, decls, within, inline?, tag?, codeLike?, exempt? }.
+// CSS: every rule. HTML: the rules of each <style> block, then each element's style attribute as a rule of its own. JSX and TSX: the rules
+// of each <style> tag that holds one string or template, then each inline style object. Markup a script builds is not read.
 const styleBlocks = (text) => [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => {
   const at = m.index + m[0].indexOf('>') + 1;
   return { css: m[1], line: text.slice(0, at).split('\n').length };
 });
-const cssRulesOf = (file, text) => (HTML_EXT.includes(path.extname(file)) ? styleBlocks(text).flatMap((b) => parseCss(b.css, b.line)) : parseCss(text));
+// An Artifact page carries the head that artifact/head.py writes: the token definitions and type role classes, then bundle.css, the one
+// place those values are literal. In a block with head.py's opening comment, everything up to the bundle.css comment is that head, and
+// after it a rule that bundle.css holds word for word. Everything else in the block is the page's own.
+const HEAD_MARK = /\/\*\s*Orrery Artifact: generated by head\.py/, BUNDLE_MARK = /\/\*\s*bundle\.css\s*\*\//;
+const flat = (s) => s.replace(/\s+/g, ' ').trim();
+const ruleKey = (r) => [...r.within, r.selector, ...r.decls.map((d) => `${d.prop}:${d.value}`)].map(flat).join('|');
+let bundleRules;
+function pageRules(text) {
+  return styleBlocks(text).flatMap((b) => {
+    const rules = parseCss(b.css, b.line);
+    if (!HEAD_MARK.test(b.css)) return rules;
+    bundleRules ??= new Set(parseCss(fs.readFileSync(path.join(REPO, 'artifact/snapshot/bundle.css'), 'utf8')).map(ruleKey));
+    const cut = b.css.search(BUNDLE_MARK);
+    const from = cut === -1 ? b.line : b.line + b.css.slice(0, cut).split('\n').length - 1;
+    return rules.filter((r) => r.line > from && !bundleRules.has(ruleKey(r)));
+  });
+}
+const attrOf = (attrs, name) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(attrs); return m ? m[2] ?? m[3] : null; };
+const styleDecls = (style, line) => parseCss(`a{${style.replace(/&quot;/g, '"')}}`, line).flatMap((r) => r.decls);
+/** Each element of an HTML page that has a style attribute, as a rule. `exempt` follows data-orrery-exempt down to its descendants. */
+function styleAttributes(text) {
+  const out = [], stack = [];
+  const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
+  let line = 1, at = 0;
+  for (const m of body.matchAll(/<(\/?)([a-z][\w-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)) {
+    for (; at < m.index; at++) if (body[at] === '\n') line++;
+    const tag = m[2].toLowerCase();
+    if (m[1]) { const i = stack.map((f) => f.tag).lastIndexOf(tag); if (i !== -1) stack.length = i; continue; }
+    const exempt = !!stack[stack.length - 1]?.exempt || /\b(literal-values|token-colors)\b/.test(attrOf(m[3], 'data-orrery-exempt') ?? '');
+    const style = attrOf(m[3], 'style');
+    if (style) out.push({ selector: `a <${tag}> style attribute`, line, within: [], inline: true, tag, codeLike: /\bdata-code\b/.test(m[3]), exempt, decls: styleDecls(style, line) });
+    if (!VOID.has(tag) && !/\/\s*$/.test(m[3])) stack.push({ tag, exempt });
+  }
+  return out;
+}
+/** The text of a JSX <style> tag whose one child is a string or a template (its ${} parts dropped). */
+function styleTags(sf) {
+  const out = [];
+  for (const node of nodes(sf)) {
+    if (!ts.isJsxElement(node) || node.openingElement.tagName.getText(sf) !== 'style') continue;
+    for (const kid of node.children) {
+      const e = ts.isJsxExpression(kid) ? kid.expression : undefined;
+      if (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isTemplateExpression(e))) out.push(...parseCss(sf.text.slice(e.getStart(sf) + 1, e.end - 1).replace(/\$\{[^{}]*\}/g, ' '), lineOf(sf, e.getStart(sf))));
+    }
+  }
+  return out;
+}
+/** One rule per style attribute. An object that several tags share is read once per kind of tag, so it is one finding, not one per tag. */
+function jsxStyles(sf) {
+  const read = new Set();
+  return inlineObjects(sf).flatMap((a) => {
+    const codeLike = a.attrs.some((p) => ts.isJsxAttribute(p) && p.name.getText(sf) === 'data-code');
+    const key = [a.tag, codeLike, ...a.objects.map((o) => o.pos)].join(' ');
+    if (!a.objects.length || read.has(key)) return [];
+    read.add(key);
+    return [{ selector: `<${a.tag}> inline style`, line: a.line, within: [], inline: true, tag: a.tag, codeLike, decls: a.objects.flatMap((o) => declsOf(o, sf)) }];
+  });
+}
+function stylesOf(file, text, sf) {
+  if (sf) return [...styleTags(sf), ...jsxStyles(sf)];
+  return HTML_EXT.includes(path.extname(file)) ? [...pageRules(text), ...styleAttributes(text)] : parseCss(text);
+}
+
+// ---- Values behind a var(). A custom property the same file sets to one value is read through; a token is worth its px in orrery.css.
+/** name -> value, or null when the file gives the name two different values. */
+function varsOf(rules) {
+  const vars = new Map();
+  for (const d of rules.flatMap((r) => r.decls)) if (d.prop.startsWith('--')) vars.set(d.prop, vars.has(d.prop) && vars.get(d.prop) !== d.value ? null : d.value);
+  return vars;
+}
+function resolve(value, vars) {
+  let v = value;
+  for (let i = 0; i < 5; i++) {
+    const next = v.replace(/var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)/g, (m, name) => vars.get(name) ?? m);
+    if (next === v) break;
+    v = next;
+  }
+  return v;
+}
+let tokenPx;
+/** The px a length comes to: a px, rem or zero length, a px token, or a calc() that only multiplies one of those; else null. */
+function pxOf(text) {
+  tokenPx ??= new Map([...fs.readFileSync(path.join(REPO, 'tokens/generated/css/orrery.css'), 'utf8').matchAll(/^\s*(--[\w-]+):\s*(\d*\.?\d+)px;/gm)].map((m) => [m[1], Number(m[2])]));
+  let v = flat(text).replace(/var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)/g, (m, name) => (tokenPx.has(name) ? `${tokenPx.get(name)}px` : m));
+  const calc = /^calc\((.*)\)$/.exec(v);
+  if (calc) v = calc[1].trim();
+  const parts = v.split(/\s*\*\s*/);
+  let px = 1, lengths = 0;
+  for (const part of parts) {
+    const m = /^(-?\d*\.?\d+)(px|rem)?$/.exec(part);
+    if (!m) return null;
+    if (m[2]) lengths++;
+    px *= Number(m[1]) * (m[2] === 'rem' ? 16 : 1);
+  }
+  return lengths === 1 || (parts.length === 1 && px === 0) ? px : null;
+}
+/** Splits a value at a separator outside parentheses: commas between shadows, spaces between the parts of a border. */
+function splitTop(value, sep) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const ch of value) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    if (depth === 0 && (sep === ',' ? ch === ',' : /\s/.test(ch))) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  return [...out, cur].map((x) => x.trim()).filter(Boolean);
+}
 
 // ---- Mono only for code (floor). The mono face is for literal code, hashes, file paths and commands. A font-family or font that reads
-// --font-mono or --kit-font-mono, or names monospace or ui-monospace, fails unless every selector of its rule targets code, pre, kbd or
-// samp, carries [data-code], or the rule is marked /* orrery-code */. Dates, counts, labels, metadata and headings use the data role:
-// the brand's sans with tabular numerals. HTML is read in its <style> blocks and style attributes.
+// --font-mono or --kit-font-mono, names monospace or ui-monospace, or reads a custom property the same file sets to one of those, fails
+// unless every selector of its rule targets code, pre, kbd or samp, a class named code, or [data-code], or the rule is marked
+// /* orrery-code */. Dates, counts, labels, metadata and headings use the data role: the brand's sans with tabular numerals. Inline styles
+// count as a rule on their own tag; a component whose name ends in Code, Kbd, Pre or Samp is code.
 const MONO = /var\(\s*--(?:kit-)?font-mono\s*[,)]|(?:^|[\s,"'])(?:ui-)?monospace(?:$|[\s,;"'])/i;
-const CODE_ELEMENT = /(?:^|[\s>+~(,])(?:code|pre|kbd|samp)(?![\w-])|\[data-code\b/;
+const CODE_ELEMENT = /(?:^|[\s>+~(,])(?:code|pre|kbd|samp)(?![\w-])|\[data-code\b|\.(?:[\w-]+(?:__|--))?code(?![\w-])/;
+const CODE_TAG = /^(?:code|pre|kbd|samp)$|(?:Code|Kbd|Pre|Samp)$|^CodeBlock$/;
 /** The subject compound of each selector in a list: the part after the last combinator, pseudo-elements dropped. */
 function subjects(selector) {
   const parts = [];
@@ -506,35 +675,272 @@ function subjects(selector) {
   });
 }
 const monoMessage = (where) => `mono on ${where}: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */`;
-function monoOutsideCode(file, text) {
-  const out = [];
-  for (const rule of cssRulesOf(file, text)) {
+function monoOutsideCode(file, text, sf) {
+  const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
+  for (const rule of rules) {
     if (rule.code || /^@/.test(rule.selector)) continue;
-    const codeOnly = subjects(rule.selector).every((s) => CODE_ELEMENT.test(s));
-    if (codeOnly) continue;
-    for (const d of rule.decls) if ((d.prop === 'font-family' || d.prop === 'font') && MONO.test(d.value)) out.push({ line: d.line, message: monoMessage(rule.selector) });
+    if (rule.inline ? CODE_TAG.test(rule.tag) || rule.codeLike : subjects(rule.selector).every((s) => CODE_ELEMENT.test(s))) continue;
+    for (const d of rule.decls) if ((d.prop === 'font-family' || d.prop === 'font') && MONO.test(resolve(d.value, vars))) out.push({ line: d.line, message: monoMessage(rule.selector) });
   }
-  if (HTML_EXT.includes(path.extname(file))) {
-    const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
-    for (const m of body.matchAll(/<([a-z][\w-]*)\b([^>]*)>/gi)) {
-      const style = /\bstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[2]);
-      const css = style ? style[2] ?? style[3] : '';
-      if (!/font(-family)?\s*:[^;]*/i.test(css) || !MONO.test(/font(?:-family)?\s*:([^;]*)/i.exec(css)[1])) continue;
-      if (/^(code|pre|kbd|samp)$/i.test(m[1]) || /\bdata-code\b/.test(m[2])) continue;
-      out.push({ line: body.slice(0, m.index).split('\n').length, message: monoMessage(`a <${m[1].toLowerCase()}> style attribute`) });
+  return out;
+}
+
+// ---- Space off the scale (floor). DESIGN.md, Foundations, Space: space comes only from --space-*. literal-spacing names the token for a px
+// value the scale holds; this is the rest: a px, rem or em length in padding, margin or gap (or a custom property named for one) that is on
+// no step, and a --space-* name that is no step. 0, percentages and viewport units pass, and so does 1px, the hairline overlap and the
+// visually hidden -1px.
+const GAP_PROP = /^(--(?:[\w-]+-)?(?:pad|padding|gap|gutter|margin|space|spacing)(?:-[\w-]+)?|(padding|margin)(-(top|right|bottom|left|block|inline)(-(start|end))?)?|gap|row-gap|column-gap)$/;
+function spaceScale(file, text, sf) {
+  const { space } = scaleValues(), steps = new Set(space.values()), rules = stylesOf(file, text, sf), vars = varsOf(rules), out = [];
+  const list = [...space.values()].map((s) => s.slice(6)).join(', ');
+  for (const d of rules.flatMap((r) => r.decls)) {
+    for (const m of d.value.matchAll(/var\(\s*--(space-[\w-]+)\s*[,)]/g)) if (!steps.has(m[1]) && !vars.has(`--${m[1]}`)) out.push({ declKey: declKey(d), line: d.line, message: `var(--${m[1]}) in ${d.prop}: the space scale has no such step (${list})` });
+    if (!GAP_PROP.test(d.prop)) continue;
+    scanValue(d.value, (t) => {
+      if (t.kind !== 'px' && t.kind !== 'em') return;
+      if (t.kind === 'px' ? space.has(t.px) || t.px <= 1 : parseFloat(t.text) === 0) return;
+      out.push({ declKey: declKey(d), line: lineAt(d, t), message: `${d.prop}: ${flat(d.value)}: ${t.text} is not a step of the space scale; use var(--space-<step>) (${list})` });
+    });
+  }
+  return out;
+}
+
+// ---- Letter-spacing (floor). DESIGN.md, Foundations, Type: it comes from the tracking tokens, never set by hand.
+function trackingToken(file, text, sf) {
+  const doc = JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/scales.tokens.json'), 'utf8'));
+  const names = Object.keys(doc.tracking).filter((k) => !k.startsWith('$')), out = [];
+  for (const rule of stylesOf(file, text, sf)) for (const d of rule.decls) {
+    const v = d.value.trim();
+    if (d.prop !== 'letter-spacing' || isCssWide(v) || names.includes(/^var\(\s*--([\w-]+)\s*\)$/.exec(v)?.[1])) continue;
+    out.push({ line: d.line, message: `letter-spacing: ${v} in ${rule.selector} is set by hand; use ${names.map((n) => `var(--${n})`).join(', ')}, or on an Artifact page the type role's class` });
+  }
+  return out;
+}
+
+// ---- Labels stay whole (floor). DESIGN.md, Foundations, Type: labels, buttons and tabs are one line; they never wrap or truncate.
+// Read by name: the selector's last class ends in tab, button, btn or label, or its element is button or label; inline, the tag does.
+const LABEL_SUBJECT = /(?:^|[\s>+~(,])(?:button|label)(?![\w-])|\.(?:[\w-]*[-_])?(?:tab|button|btn|label)(?![\w-])|\[role="?(?:tab|button)"?\]/;
+const LABEL_TAG = /(?:^|\.)(?:button|label|\w*(?:Button|Tab|Label))$/;
+function labelOneLine(file, text, sf) {
+  const out = [];
+  for (const rule of stylesOf(file, text, sf)) {
+    if (rule.inline ? !LABEL_TAG.test(rule.tag) : !subjects(rule.selector).some((s) => LABEL_SUBJECT.test(s))) continue;
+    for (const d of rule.decls) {
+      const cut = (d.prop === 'text-overflow' && /ellipsis|["']/.test(d.value)) || (/^(-webkit-)?line-clamp$/.test(d.prop) && /^\s*\d/.test(d.value));
+      if (cut) out.push({ line: d.line, message: `${d.prop}: ${d.value.trim()} on ${rule.selector}: a label, button or tab is one whole line, never cut; shorten the words or let the row scroll` });
     }
   }
   return out;
 }
 
+// ---- Text reads an ink (floor). The usage notes in tokens/base/roles.tokens.json give each color role its job: line, line-dashed and
+// field-border are strokes, layer-1, layer-2 and the scale steps are fills, and contrast.pairs.json measures none of them as text. A
+// separator glyph drawn by a pseudo-element and an svg are not text.
+const NOT_INK = /^var\(\s*--(line|line-dashed|field-border|layer-1|layer-2|scale-[1-5])\s*(,[\s\S]*)?\)$/;
+const DRAWN = /::?(before|after|marker)|(?:^|[\s>+~(,])(svg|path|hr|circle|rect|g)(?![\w-])/;
+function textInkRole(file, text, sf) {
+  const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
+  for (const rule of rules) {
+    if (rule.inline ? /^(svg|path|hr|circle|rect|g|Icon)$/.test(rule.tag) : splitTop(rule.selector, ',').every((s) => DRAWN.test(s))) continue;
+    for (const d of rule.decls) {
+      const m = d.prop === 'color' || d.prop === '-webkit-text-fill-color' ? NOT_INK.exec(resolve(d.value, vars).trim()) : null;
+      if (m) out.push({ line: d.line, message: `${d.prop}: ${d.value.trim()} in ${rule.selector}: --${m[1]} is a ${/^(line|field)/.test(m[1]) ? 'stroke' : 'fill'}, not an ink, and its contrast as text is not measured; use --text or --text-muted` });
+    }
+  }
+  return out;
+}
+
+// ---- Edge bands (floor). DESIGN.md, Foundations, Color: never mark a quote, callout, note or row with a side stripe. Four shapes:
+// a left, right or inline border 2px or wider whose top and bottom are at most half as wide, or a hairline one in a status role or the
+// accent; an inset shadow pushed sideways with no blur; a ::before or ::after 2 to 8px wide, absolutely placed against a side and running
+// the height; a horizontal gradient, or a no-repeat background, that paints a strip that narrow. Widths are read through px tokens and the
+// file's own custom properties; a width the file does not show (a brand's hook) is not judged, and a transparent stripe is none.
+const BAND_MIN = 2, BAND_MAX = 8;
+const TONE = /var\(\s*--(accent|positive|negative|caution)\s*[,)]/;
+const COLOR_ROLE = /^var\(\s*--(page|layer-\d|line|line-strong|line-dashed|text|text-muted|accent|selected|field|field-border|floating|positive|negative|caution|scale-\d|on-[\w-]+)\s*[,)]/;
+const isClear = (v) => /\btransparent\b/i.test(v) && !/color-mix|gradient/i.test(v);
+const WIDTH_WORD = { thin: 1, medium: 3, thick: 5 };
+const isStyle = (p) => /^(none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i.test(p);
+const widthOf = (p) => (Object.hasOwn(WIDTH_WORD, p) ? WIDTH_WORD[p] : pxOf(p));
+/** { width, color } of a border shorthand. No width is medium; `width` is null when it cannot be read. */
+function borderOf(value) {
+  const parts = splitTop(value, ' ');
+  if (parts.some((p) => /^(none|hidden)$/i.test(p))) return { width: 0, color: '' };
+  const width = parts.map(widthOf).find((w) => w !== null);
+  const rest = parts.filter((p) => widthOf(p) === null && !isStyle(p));
+  // Two unread parts are a width and a color; one var() is either, so nothing is claimed about it.
+  const unread = rest.length > 1 || (rest.length === 1 && /^(calc|var)\(/.test(rest[0]) && !COLOR_ROLE.test(rest[0]));
+  return { width: width ?? (unread ? null : parts.some(isStyle) ? WIDTH_WORD.medium : 0), color: rest.join(' ') };
+}
+/** The two sides a border property can set: physical and inline names both land on start or end; block names on top and bottom. */
+const SIDES = { left: ['start'], right: ['end'], 'inline-start': ['start'], 'inline-end': ['end'], inline: ['start', 'end'], top: ['top'], bottom: ['bottom'], 'block-start': ['top'], 'block-end': ['bottom'], block: ['top', 'bottom'] };
+function sideBands(rule, vars) {
+  const side = { start: {}, end: {}, top: {}, bottom: {} }, out = [];
+  const set = (names, v, line) => { for (const n of names) Object.assign(side[n], v, line ? { line } : {}); };
+  for (const d of rule.decls) {
+    const v = resolve(d.value, vars);
+    const m = /^border(?:-(left|right|top|bottom|inline-start|inline-end|block-start|block-end|inline|block))?(?:-(width|color))?$/.exec(d.prop);
+    if (!m) continue;
+    const names = m[1] ? SIDES[m[1]] : ['start', 'end', 'top', 'bottom'], line = m[1] ? d : null;
+    if (!m[2]) set(names, borderOf(v), line);
+    else {
+      const parts = splitTop(v, ' ');
+      const four = m[1] ? names.map((_, i) => parts[i] ?? parts[0]) : [parts[3] ?? parts[1] ?? parts[0], parts[1] ?? parts[0], parts[0], parts[2] ?? parts[0]];
+      names.forEach((n, i) => set([n], m[2] === 'width' ? { width: widthOf(four[i]) } : { color: four[i] }, line ?? (m[2] === 'width' && parts.length > 1 ? d : null)));
+    }
+  }
+  const round = rule.decls.some((d) => d.prop === 'border-radius' && /50%|--radius-round|9999?px/.test(d.value));
+  for (const n of ['start', 'end']) {
+    const { width, color = '', line } = side[n];
+    if (!line || isClear(color) || round) continue;
+    const across = Math.max(side.top.width ?? 0, side.bottom.width ?? 0);
+    const thick = width >= BAND_MIN && across <= width / 2;
+    const toned = TONE.test(color) && width !== 0 && !TONE.test(side.top.color ?? '') && !TONE.test(side.bottom.color ?? '');
+    if (thick || toned) out.push([line, `${line.prop}: ${flat(line.value)}`]);
+  }
+  return out;
+}
+/** A box-shadow part that is a bar down one side: inset, moved sideways only, no blur. */
+function insetBar(part) {
+  if (!/(^|\s)inset(\s|$)/.test(part) || isClear(part)) return false;
+  const lengths = splitTop(part, ' ').map(pxOf).filter((x) => x !== null);
+  const [x, y, blur = 0] = lengths;
+  return lengths.length >= 2 && y === 0 && blur === 0 && (Math.abs(x) >= BAND_MIN || (x !== 0 && TONE.test(part)));
+}
+const inBand = (px) => px !== null && px >= BAND_MIN && px <= BAND_MAX;
+function pseudoBar(rule, vars) {
+  if (!/::?(before|after)\b/.test(rule.selector)) return null;
+  const get = (p) => { const d = rule.decls.filter((x) => x.prop === p).pop(); return d && flat(resolve(d.value, vars)); };
+  if (get('position') !== 'absolute') return null;
+  const box = splitTop(get('inset') ?? '', ' ');
+  const [t, r = t, b = t, l = r] = box;
+  const block = splitTop(get('inset-block') ?? '', ' '), inline = splitTop(get('inset-inline') ?? '', ' ');
+  const set = (v) => v !== undefined && v !== 'auto';
+  const top = get('top') ?? get('inset-block-start') ?? block[0] ?? t, bottom = get('bottom') ?? get('inset-block-end') ?? block[1] ?? block[0] ?? b;
+  const start = get('left') ?? get('inset-inline-start') ?? inline[0] ?? l, end = get('right') ?? get('inset-inline-end') ?? inline[1] ?? inline[0] ?? r;
+  const tall = (set(top) && set(bottom)) || /^100%$/.test(get('height') ?? get('block-size') ?? '');
+  const width = rule.decls.filter((d) => d.prop === 'width' || d.prop === 'inline-size').pop();
+  const atSide = [start, end].some((x) => set(x) && Math.abs(pxOf(x) ?? 99) <= 1);
+  const paint = get('background') ?? get('background-color');
+  return tall && atSide && width && inBand(pxOf(resolve(width.value, vars))) && paint && !/^(none|transparent)$/.test(paint) ? width : null;
+}
+/** A background that paints a strip: `linear-gradient(to right, X 4px, transparent 4px)`, or an image sized `4px 100%` and not repeated. */
+function paintedStrip(rule, vars) {
+  for (const d of rule.decls) {
+    if (!/^background(-image|-size)?$/.test(d.prop)) continue;
+    const v = flat(resolve(d.value, vars));
+    for (const m of v.matchAll(/(?<!repeating-)linear-gradient\(\s*(?:to (?:left|right)|-?(?:90|270)deg)\s*,((?:[^()]|\([^()]*\))*)\)/g)) {
+      const stops = splitTop(m[1], ',').flatMap((s) => splitTop(s, ' ').map(pxOf).filter((x) => x !== null));
+      if (stops.some((x, i) => inBand(x) && stops.indexOf(x) !== i)) return d;
+    }
+    const still = /no-repeat/.test(v) || rule.decls.some((x) => x.prop === 'background-repeat' && /no-repeat|repeat-y/.test(x.value));
+    const size = d.prop === 'background-size' ? v : /\/\s*(.+)$/.exec(v)?.[1] ?? '';
+    const [w, h] = splitTop(size, ' ');
+    if (d.prop !== 'background-image' && still && w && h && h.startsWith('100%') && inBand(pxOf(w))) return d;
+  }
+  return null;
+}
+function edgeBand(file, text, sf) {
+  const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
+  const say = (rule, line, what) => out.push({ line, message: `edge band: ${what} on ${rule.selector} is a stripe down one side; separate with a layer, the selected role or a caption` });
+  for (const rule of rules) {
+    for (const [d, what] of sideBands(rule, vars)) say(rule, d.line, what);
+    for (const d of rule.decls) if (d.prop === 'box-shadow' && splitTop(resolve(d.value, vars), ',').some(insetBar)) say(rule, d.line, `box-shadow: ${flat(d.value)}`);
+    const bar = pseudoBar(rule, vars), strip = paintedStrip(rule, vars);
+    if (bar) say(rule, bar.line, `a bar with ${bar.prop}: ${flat(bar.value)}`);
+    if (strip) say(rule, strip.line, `${strip.prop}: ${flat(strip.value)}`);
+  }
+  return out;
+}
+
+// ---- Timing (floor). DESIGN.md, Foundations, Motion: agents never add a duration or easing. A transition or animation takes its time and
+// curve from a var(); a custom property that holds a time or a curve is a new timing wherever it is written, except in the two files that
+// own one: kit/kit.css and artifact/snapshot/bundle.css. `linear` and steps() (a spinner, a blink) and a time of 1ms or less (a reduced
+// motion reset) pass. In JSX and TSX the transition attribute and a transition key are read as well: Motion's times, curves and spring
+// numbers.
+const TIMING_PROP = /^(transition|animation)(-duration|-delay|-timing-function)?$/;
+const TIMING_HOMES = ['kit/kit.css', 'artifact/snapshot/bundle.css'].map((f) => path.join(REPO, f));
+const TIME = /(?<![\w.-])(\d*\.?\d+)(m?s)\b/g, CURVE = /\b(cubic-bezier|linear)\(|(?<![\w-])ease(-in|-out|-in-out)?(?![\w-])/;
+const ms = (m) => Number(m[1]) * (m[2] === 's' ? 1000 : 1);
+const MOTION_KEYS = new Set(['duration', 'visualDuration', 'delay', 'delayChildren', 'staggerChildren', 'repeatDelay', 'stiffness', 'damping', 'mass', 'bounce', 'ease']);
+const timingMessage = (what) => `${what}: a new duration or easing; read the kit's --orr-dur and --orr-ease (--bundle-dur and --bundle-ease on an Artifact page), or leave the change instant`;
+function literalTiming(file, text, sf) {
+  const out = [], home = TIMING_HOMES.includes(path.resolve(file));
+  for (const rule of stylesOf(file, text, sf)) for (const d of rule.decls) {
+    const own = d.prop.startsWith('--') && !home && (/^\s*(\d*\.?\d+)m?s\s*$/.test(d.value) || /^\s*(cubic-bezier|linear)\(/.test(d.value));
+    if (!own && !TIMING_PROP.test(d.prop)) continue;
+    // a var() fallback only runs when the token is missing; a string is a name
+    const v = d.value.replace(/var\([^()]*(\([^()]*\)[^()]*)*\)/g, 'var()').replace(/(["']).*?\1/g, '');
+    if ([...v.matchAll(TIME)].some((m) => ms(m) > 1) || CURVE.test(v)) out.push({ line: d.line, message: timingMessage(`${d.prop}: ${flat(d.value)}`) });
+  }
+  if (!sf) return out;
+  const timed = [];
+  for (const node of nodes(sf)) if (ts.isJsxAttribute(node) && node.name.getText(sf) === 'transition' && node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression) timed.push(...objectsIn(node.initializer.expression, sf));
+  for (const o of inlineObjects(sf).flatMap((a) => a.objects)) { const t = propertyNamed(o, 'transition'); if (t) timed.push(...objectsIn(t.initializer, sf)); }
+  for (const o of new Set(timed)) for (const p of o.properties) {
+    if (!ts.isPropertyAssignment(p) || !MOTION_KEYS.has(p.name.getText(sf).replace(/['"]/g, ''))) continue;
+    const e = unwrap(p.initializer), number = ts.isNumericLiteral(e) && Number(e.text) !== 0;
+    const curve = p.name.getText(sf) === 'ease' && ((ts.isStringLiteral(e) && e.text !== 'linear') || (ts.isArrayLiteralExpression(e) && e.elements.some((x) => ts.isNumericLiteral(x))));
+    if (number || curve) out.push({ line: lineOf(sf, p.getStart(sf)), message: timingMessage(`transition ${flat(p.getText(sf))}`) });
+  }
+  return out;
+}
+
+// ---- Reduced motion (floor). DESIGN.md, Foundations, Accessibility: under reduced motion nothing moves by transform. A transition that
+// names transform, translate, scale or rotate, or an animation whose @keyframes in the same file set one, sits inside @media
+// (prefers-reduced-motion: no-preference), or the same file answers it in a reduce block: a rule for the same class, or for *, that sets
+// transition, animation or the moving property. A selector that leaves out a reduced-motion attribute the page sets is guarded too. An
+// inline style has no media query, so a moving transition there always fails.
+const MOVES = /(?<![\w-])(transform|translate|scale|rotate)(?![\w-])/;
+const classesOf = (selector) => subjects(selector).flatMap((s) => [...s.matchAll(/\.([\w-]+)/g)].map((m) => m[1]));
+function motionGuard(file, text, sf) {
+  const out = [], rules = stylesOf(file, text, sf);
+  const frames = new Set(rules.filter((r) => r.decls.some((d) => MOVES.test(d.prop))).flatMap((r) => r.within.map((w) => /^@(?:-webkit-)?keyframes\s+([\w-]+)/.exec(w)?.[1])).filter(Boolean));
+  const reduce = rules.filter((r) => r.within.some((w) => /prefers-reduced-motion\s*:\s*reduce/.test(w)));
+  const answers = reduce.filter((r) => r.decls.some((d) => /^(transition|animation)/.test(d.prop) || MOVES.test(d.prop)));
+  const answered = new Set(answers.flatMap((r) => classesOf(r.selector))), all = answers.some((r) => subjects(r.selector).some((s) => /^\s*\*/.test(s)));
+  for (const rule of rules) {
+    if (all || rule.within.some((w) => /prefers-reduced-motion/.test(w)) || /:not\(\[[\w-]*reduced?-motion/.test(rule.selector) || classesOf(rule.selector).some((c) => answered.has(c))) continue;
+    for (const d of rule.decls) {
+      const moves = /^transition(-property)?$/.test(d.prop) ? MOVES.test(d.value) : /^animation(-name)?$/.test(d.prop) && [...frames].some((f) => new RegExp(`(?<![\\w-])${f}(?![\\w-])`).test(d.value));
+      if (moves) out.push({ line: d.line, message: `${d.prop}: ${flat(d.value)} in ${rule.selector} still moves under reduced motion; put it inside @media (prefers-reduced-motion: no-preference)` });
+    }
+  }
+  return out;
+}
+
+// ---- Hit target of a drawn control (floor). DESIGN.md, Foundations, Space: every interactive element's hit area is at least
+// --hit-target-min each way. A rule that sets cursor: pointer and a height or min-height that comes to less, with no ::before or ::after
+// rule for the same class in the file, fails. A box that adds its own padding outside the height is measured with it.
+function pointerMinSize(file, text, sf) {
+  const out = [], rules = stylesOf(file, text, sf), vars = varsOf(rules);
+  const helped = new Set(rules.filter((r) => /::?(before|after)\b/.test(r.selector)).flatMap((r) => classesOf(r.selector)));
+  for (const rule of rules) {
+    if (!rule.decls.some((d) => d.prop === 'cursor' && d.value.trim() === 'pointer') || classesOf(rule.selector).some((c) => helped.has(c))) continue;
+    const border = rule.decls.some((d) => d.prop === 'box-sizing' && /border-box/.test(d.value));
+    const padded = rule.decls.some((d) => /^padding(-block|-top|-bottom)?$/.test(d.prop) && pxOf(splitTop(resolve(d.value, vars), ' ')[0] ?? '') !== 0);
+    const sizes = rule.decls.filter((d) => /^(min-)?(height|block-size)$/.test(d.prop)).map((d) => ({ d, px: pxOf(resolve(d.value, vars)) }));
+    if ((padded && !border) || sizes.some((s) => s.px === null || s.px >= HIT_FLOOR)) continue;
+    for (const { d, px } of sizes.slice(0, 1)) out.push({ line: d.line, message: `${d.prop}: ${d.value.trim()} on ${rule.selector}, which takes a pointer, is ${px}px; the hit target floor is ${HIT_FLOOR}px: use var(--hit-target-min), or grow the hit area with a pseudo-element` });
+  }
+  return out;
+}
+
 // ---- Eyebrows (floor). A small label set directly above a heading or a hero number is slop: the heading or the lead says it.
-// Flagged: an element immediately followed, as the next element in the same parent with no text between, by an h1, h2 or h3, an element
-// with role="heading", a class title, heading, stat or display, or a component whose name ends in Title or Heading, when the first element
-// (a) carries a class whose last hyphen- or underscore-separated segment is eyebrow, kicker, overline, label, caption or pretitle, or is a
-// component whose name ends in one of those, or (b) is uppercased by its style attribute or by a class rule (in the file's <style> blocks,
-// or in a CSS file a JSX or TSX file imports by relative path) that also sets a small size (a type step of 13 or under, 13px or under,
-// under 0.9em or 0.9rem) or tracks the letters (a positive em or px letter-spacing, or var(--tracking-wide)). Read in HTML and in JSX and TSX (string className values, and the string parts of
-// templates and calls).
+// Flagged: an element immediately followed, as the next element in the same parent with no text between, by a head: an h1, h2 or h3, an
+// element with role="heading", a class title, heading, stat or display, a component whose name ends in Title or Heading, a PageHeader, or a
+// Figure or Stat with a value. The first element is an eyebrow when it
+// (a) carries a class whose last hyphen- or underscore-separated segment is eyebrow, kicker, overline, label, caption or pretitle (a CSS
+//     module's styles.kicker too), or is a component whose name ends in one of those;
+// (b) is uppercased by its inline style or by a class rule that also sets a small size (a type step of 13 or under, 13px or under, under
+//     0.9em or 0.9rem) or tracks the letters (a positive em or px letter-spacing, or var(--tracking-wide));
+// (c) is a line of plain text typed in capitals, four letters or more; or
+// (d) is the first thing in its parent, a line of plain text of 60 characters or under, set small (as in b) or in var(--text-muted).
+// For (c) and (d) the head may also lead a div, header or hgroup of its own, and nothing is said when the parent lays its children out in a
+// row, or when the line holds a link or a control, is a live region, is hidden or placed absolutely, has no letters (a step number) or counts a place
+// (Step 2 of 3).
+// Class rules come from a page's <style> blocks, and for JSX and TSX from its <style> tags, the CSS files it imports by relative path and
+// the stylesheet beside it with the same name, which a build loads without an import.
 const EYEBROW_WORDS = new Set(['eyebrow', 'kicker', 'overline', 'label', 'caption', 'pretitle']);
 const HEAD_CLASSES = new Set(['title', 'heading', 'stat', 'display']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
@@ -562,53 +968,49 @@ function capsClasses(rules) {
   }
   return found;
 }
-const isHead = (el) => /^h[1-3]$/.test(el.tag) || el.role === 'heading' || el.classes.some((c) => HEAD_CLASSES.has(c)) || /(?:^|\.)\w*(Title|Heading)$/.test(el.tag);
+const isHead = (el) => /^h[1-3]$/.test(el.tag) || /(?:^|\.)PageHeader$/.test(el.tag) || (/(?:^|\.)(?:Figure|Stat)$/.test(el.tag) && el.attrs.has('value')) || el.role === 'heading' || el.classes.some((c) => HEAD_CLASSES.has(c)) || /(?:^|\.)\w*(Title|Heading)$/.test(el.tag);
 const eyebrowWhy = (el, caps) => {
   const cls = el.classes.find((c) => EYEBROW_WORDS.has(lastSeg(c)));
   if (cls) return `class ${cls}`;
   const comp = /(Eyebrow|Kicker|Overline|Label|Caption|Pretitle)$/.exec(el.tag);
   if (comp && /^[A-Z]/.test(el.tag)) return `<${el.tag}>`;
-  if (el.caps) return 'uppercase small or tracked type';
+  if (capsOf(el.decls)) return 'uppercase small or tracked type';
   const c = el.classes.find((x) => caps.has(x));
   return c ? `class ${c}, uppercase small or tracked type` : null;
 };
 const headName = (el) => (/^h[1-3]$/.test(el.tag) || /^[A-Z]/.test(el.tag) ? `<${el.tag}>` : `the ${el.classes.find((c) => HEAD_CLASSES.has(c)) ?? 'heading'} element`);
 const eyebrowMessage = (why, head) => `eyebrow: an element (${why}) sits directly above ${head}; drop it and let the heading or the lead say it`;
-const inlineCaps = (style) => capsOf(style.split(';').map((x) => { const i = x.indexOf(':'); return { prop: x.slice(0, i).trim().toLowerCase(), value: x.slice(i + 1) }; }).filter((d) => d.prop));
-
-function eyebrowHtml(text) {
-  const out = [], caps = capsClasses(styleBlocks(text).flatMap((b) => parseCss(b.css, b.line)));
+// One element of a page or a JSX tree: { tag, attrs (name -> text), classes, role, decls (its inline style), line, kids, parent }. A kid is
+// an element, a string of text, or null for something the source does not show (an expression).
+function htmlTree(text) {
   const body = blankComments(text, '.html').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, (m) => m.replace(/[^\n]/g, ' '));
-  const stack = [{ tag: '#root', last: null }];
-  const re = /<(\/?)([a-zA-Z][\w-]*)\b([^>]*?)(\/?)>|([^<]+)/g;
-  for (const m of body.matchAll(re)) {
+  const root = { tag: '#root', attrs: new Map(), classes: [], role: '', decls: [], line: 1, kids: [], parent: null };
+  const stack = [root];
+  for (const m of body.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b([^>]*?)(\/?)>|([^<]+)/g)) {
     const top = stack[stack.length - 1];
-    if (m[5] !== undefined) { if (m[5].trim()) top.last = null; continue; }
+    if (m[5] !== undefined) { if (m[5].trim()) top.kids.push(m[5].trim()); continue; }
     const tag = m[2].toLowerCase();
-    if (m[1]) {
-      const at = stack.map((f) => f.tag).lastIndexOf(tag);
-      if (at > 0) { const el = stack[at]; stack.length = at; stack[at - 1].last = el; }
-      continue;
-    }
-    const attr = (name) => new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i').exec(m[3]);
-    const a = attr('class'), r = attr('role'), st = attr('style');
-    const el = { tag, classes: (a ? a[2] ?? a[3] : '').split(/\s+/).filter(Boolean), role: r ? r[2] ?? r[3] : '', caps: st ? inlineCaps(st[2] ?? st[3]) : false, line: body.slice(0, m.index).split('\n').length, last: null };
-    const prev = top.last;
-    if (prev && isHead(el)) { const why = eyebrowWhy(prev, caps); if (why) out.push({ line: prev.line, message: eyebrowMessage(why, headName(el)) }); }
-    if (VOID.has(tag) || m[4]) top.last = el;
-    else stack.push(el);
+    if (m[1]) { const at = stack.map((f) => f.tag).lastIndexOf(tag); if (at > 0) stack.length = at; continue; }
+    const attrs = new Map([...m[3].matchAll(/([\w:-]+)(?:\s*=\s*("([^"]*)"|'([^']*)'|[^\s"'>]+))?/g)].map((a) => [a[1].toLowerCase(), a[3] ?? a[4] ?? a[2] ?? '']));
+    const line = body.slice(0, m.index).split('\n').length;
+    const el = { tag, attrs, classes: (attrs.get('class') ?? '').split(/\s+/).filter(Boolean), role: attrs.get('role') ?? '', decls: attrs.has('style') ? styleDecls(attrs.get('style'), line) : [], line, kids: [], parent: top };
+    top.kids.push(el);
+    if (!VOID.has(tag) && !m[4]) stack.push(el);
   }
-  return out;
+  return root;
 }
 
-/** The string text of a className value: a string, a template's literal parts, or the string arguments of a call. */
-function classText(expr) {
+/** The string text of a className value: a string, a template's literal parts, the string arguments of a call, a CSS module's class names. */
+function classText(expr, modules) {
   const out = [], todo = expr ? [expr] : [];
+  const fromModule = (e) => ts.isIdentifier(e) && modules.has(e.text);
   while (todo.length) {
     const e = todo.pop();
     if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) out.push(e.text);
     else if (ts.isJsxExpression(e) && e.expression) todo.push(e.expression);
-    else if (ts.isTemplateExpression(e)) out.push(e.head.text, ...e.templateSpans.map((s) => s.literal.text));
+    else if (ts.isTemplateExpression(e)) { out.push(e.head.text, ...e.templateSpans.map((s) => s.literal.text)); todo.push(...e.templateSpans.map((s) => s.expression).filter((x) => ts.isPropertyAccessExpression(x))); }
+    else if (ts.isPropertyAccessExpression(e)) { if (fromModule(e.expression)) out.push(e.name.text); }
+    else if (ts.isElementAccessExpression(e)) { if (fromModule(e.expression)) todo.push(e.argumentExpression); }
     else if (ts.isCallExpression(e)) todo.push(...e.arguments);
     else if (ts.isConditionalExpression(e)) todo.push(e.whenTrue, e.whenFalse);
     else if (ts.isBinaryExpression(e)) todo.push(e.left, e.right);
@@ -616,46 +1018,126 @@ function classText(expr) {
   }
   return out.join(' ');
 }
-function jsxEl(node, sf) {
-  const open = ts.isJsxElement(node) ? node.openingElement : node;
-  const attr = (name) => open.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText(sf) === name);
-  const cls = attr('className') ?? attr('class'), role = attr('role'), style = attr('style');
-  let caps = false;
-  const obj = style?.initializer && ts.isJsxExpression(style.initializer) && style.initializer.expression && ts.isObjectLiteralExpression(style.initializer.expression) ? style.initializer.expression : null;
-  if (obj) caps = capsOf(obj.properties.filter((p) => ts.isPropertyAssignment(p) && (ts.isStringLiteral(p.initializer) || ts.isNumericLiteral(p.initializer))).map((p) => ({ prop: p.name.getText(sf).replace(/['"]/g, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), value: ts.isNumericLiteral(p.initializer) ? `${p.initializer.text}px` : p.initializer.text })));
-  return {
-    tag: open.tagName.getText(sf),
-    classes: classText(cls?.initializer).split(/\s+/).filter(Boolean),
-    role: role?.initializer && ts.isStringLiteral(role.initializer) ? role.initializer.text : '',
-    caps,
-    line: lineOf(sf, node.getStart(sf)),
-  };
+/** The one JSX element or fragment an expression can show (`date && <p>`), or null. */
+function shownBy(expr) {
+  let e = unwrap(expr);
+  if (e && ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) e = unwrap(e.right);
+  return e && (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) ? e : null;
 }
-function eyebrowJsx(file, sf) {
-  const out = [];
-  const rules = [];
-  for (const st of sf.statements) {
-    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue;
-    const spec = st.moduleSpecifier.text;
-    const f = path.resolve(path.dirname(file), spec);
-    if (spec.startsWith('.') && spec.endsWith('.css') && fs.existsSync(f)) rules.push(...parseCss(fs.readFileSync(f, 'utf8')));
-  }
-  const caps = capsClasses(rules);
+/** The outermost JSX elements of a file as trees; one inside an expression or a prop is a root of its own as well as its parent's kid. */
+function jsxTrees(sf, modules) {
+  const roots = [], placed = new Set();
+  const make = (node, parent) => {
+    placed.add(node);
+    const open = ts.isJsxElement(node) ? node.openingElement : ts.isJsxFragment(node) ? null : node;
+    const attrs = new Map(), props = open?.attributes.properties.filter(ts.isJsxAttribute) ?? [];
+    for (const p of props) attrs.set(p.name.getText(sf), p.initializer && ts.isStringLiteral(p.initializer) ? p.initializer.text : '');
+    const prop = (name) => props.find((p) => p.name.getText(sf) === name)?.initializer;
+    const style = prop('style'), styled = style && ts.isJsxExpression(style) ? style.expression : undefined;
+    return {
+      tag: open?.tagName.getText(sf) ?? '', attrs, role: attrs.get('role') ?? '', classes: classText(prop('className') ?? prop('class'), modules).split(/\s+/).filter(Boolean),
+      decls: styled ? objectsIn(styled, sf).flatMap((o) => declsOf(o, sf)) : [], line: lineOf(sf, node.getStart(sf)), kids: [], parent, node,
+    };
+  };
   for (const node of nodes(sf)) {
-    if (!ts.isJsxElement(node) && !ts.isJsxFragment(node)) continue;
-    let prev = null;
-    for (const kid of node.children) {
-      if (ts.isJsxText(kid)) { if (kid.text.trim()) prev = null; continue; }
-      if (ts.isJsxExpression(kid)) { if (kid.expression) prev = null; continue; }
-      if (!ts.isJsxElement(kid) && !ts.isJsxSelfClosingElement(kid)) { prev = null; continue; }
-      const el = jsxEl(kid, sf);
-      if (prev && isHead(el)) { const why = eyebrowWhy(prev, caps); if (why) out.push({ line: prev.line, message: eyebrowMessage(why, headName(el)) }); }
-      prev = el;
+    if (placed.has(node) || !(ts.isJsxElement(node) || ts.isJsxFragment(node))) continue;
+    const root = make(node, null), todo = [root];
+    roots.push(root);
+    while (todo.length) {
+      const el = todo.pop();
+      for (const kid of el.node.children ?? []) {
+        if (ts.isJsxText(kid)) { if (kid.text.trim()) el.kids.push(kid.text.trim()); continue; }
+        if (ts.isJsxExpression(kid) && !kid.expression) continue; // a comment
+        const shown = ts.isJsxExpression(kid) ? shownBy(kid.expression) : kid;
+        const words = ts.isJsxExpression(kid) && (ts.isStringLiteral(kid.expression) || ts.isNoSubstitutionTemplateLiteral(kid.expression)) ? kid.expression.text.trim() : null;
+        if (shown) { const child = make(shown, el); el.kids.push(child); todo.push(child); } else if (words !== '') el.kids.push(words);
+      }
     }
   }
-  return out;
+  return roots;
 }
-const eyebrowLabel = (file, text, sf) => (sf ? eyebrowJsx(file, sf) : eyebrowHtml(text));
+
+/** Whether a selector's plain compound (a tag, classes) is this element, inside elements that carry the classes it names before that. */
+function selects(selector, el) {
+  return splitTop(selector, ',').some((sel) => {
+    const parts = flat(sel).split(/\s*[>+~]\s*|\s+/), last = parts.pop();
+    if (!/^(?:[a-z][\w-]*)?(?:\.[\w-]+)*$/i.test(last) || !last) return false;
+    const tag = /^[a-z][\w-]*/i.exec(last)?.[0], names = [...last.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+    if ((tag && tag !== el.tag) || !names.every((n) => el.classes.includes(n))) return false;
+    const around = new Set();
+    for (let up = el.parent; up; up = up.parent) { up.classes.forEach((c) => around.add(`.${c}`)); around.add(up.tag); }
+    return parts.every((p) => (p.match(/\.[\w-]+|^[a-z][\w-]*/gi) ?? ['?']).every((x) => around.has(x)));
+  });
+}
+const lookOf = (el, rules) => [...rules.filter((r) => r.tagged && selects(r.selector, el)).flatMap((r) => r.decls), ...el.decls];
+const PLAIN = new Set(['p', 'span', 'div', 'small', 'time', 'b', 'strong', 'em', 'i', 'abbr', 'Text']);
+/** The words of an element that holds plain text and nothing else, with a space for a part the source does not show; null for any other. */
+function plainText(el) {
+  if (!PLAIN.has(el.tag) || /^(status|alert|log|timer)$/.test(el.role) || el.attrs.has('aria-live') || el.attrs.has('hidden') || el.classes.some((c) => /hidden|sr-only/i.test(c))) return null;
+  const parts = el.kids.map((k) => (k === null ? ' ' : typeof k === 'string' ? k : plainText(k)));
+  return parts.includes(null) ? null : parts.join(' ').trim();
+}
+const isQuiet = (el, rules) => {
+  const look = lookOf(el, rules);
+  if (look.some((d) => (d.prop === 'position' && /absolute|fixed/.test(d.value)) || (d.prop === 'float' && !/none/.test(d.value)))) return false;
+  if (el.tag === 'Text' && (el.attrs.get('tone') === 'muted' || el.attrs.get('size') === 's')) return true;
+  if (look.some((d) => (d.prop === 'font-size' && isSmall(d.value)) || (d.prop === 'color' && /^var\(\s*--text-muted\s*[,)]/.test(d.value.trim())))) return true;
+  const inner = el.kids.filter((k) => k && typeof k === 'object');
+  return inner.length === 1 && el.kids.length === 1 && isQuiet(inner[0], rules);
+};
+const COUNTS = /\bof\s*\d*$/i; // Step 2 of 3: where the reader is, not what the heading is about
+const ROW_PARENT = /(?:^|\.)(?:Toolbar|Row|Inline|HStack|Flex|Cluster|Grid|\w*Actions)$|^Dialog\.Header$/;
+function inRow(el, rules) {
+  if (ROW_PARENT.test(el.tag) || /^row/.test(el.attrs.get('direction') ?? '')) return true;
+  const look = lookOf(el, rules), has = (prop, re) => look.some((d) => d.prop === prop && re.test(d.value));
+  if (has('display', /flex/)) return !has('flex-direction', /column/) && !has('flex-flow', /column/);
+  return has('display', /grid/) && (has('grid-template-columns', /./) || has('grid-template', /\//) || has('grid-auto-flow', /column/));
+}
+/** The head an element is, or the one that leads it when it is a plain wrapper; null for neither. */
+function headLed(el) {
+  let e = el;
+  while (e && typeof e === 'object' && !isHead(e)) e = ['div', 'header', 'hgroup'].includes(e.tag) ? e.kids[0] : null;
+  return e && typeof e === 'object' ? e : null;
+}
+function eyebrowsIn(root, rules) {
+  const out = [], caps = capsClasses(rules), todo = [root];
+  while (todo.length) {
+    const parent = todo.pop();
+    let prev = null;
+    parent.kids.forEach((el, i) => {
+      if (!el || typeof el === 'string') { prev = null; return; }
+      todo.push(el);
+      const over = prev;
+      prev = el;
+      if (!over) return;
+      const named = isHead(el) ? eyebrowWhy(over, caps) : null, head = headLed(el);
+      let why = named;
+      if (!why && head && !isHead(over)) {
+        const words = plainText(over);
+        const letters = words?.replace(/[^\p{L}]/gu, '') ?? '', unseen = over.kids.some((k) => k === null);
+        if (letters.length >= 4 && words === words.toUpperCase() && words !== words.toLowerCase()) why = 'typed in capitals';
+        else if (i === 1 && words !== null && (letters || unseen) && words.length <= 60 && !COUNTS.test(words) && isQuiet(over, rules)) why = 'a small or muted line';
+        if (why && inRow(parent, rules)) why = null;
+      }
+      if (why) out.push({ line: over.line, message: eyebrowMessage(why, headName(head ?? el)) });
+    });
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+const tagged = (rules) => rules.map((r) => ({ ...r, tagged: r.selector !== '' && !r.selector.startsWith('@') }));
+function eyebrowLabel(file, text, sf) {
+  if (!sf) return eyebrowsIn(htmlTree(text), tagged(styleBlocks(text).flatMap((b) => parseCss(b.css, b.line))));
+  const base = path.resolve(file).slice(0, -path.extname(file).length);
+  const sheets = new Set([`${base}.css`, `${base}.module.css`]), modules = new Set();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || !st.moduleSpecifier.text.endsWith('.css')) continue;
+    if (st.moduleSpecifier.text.startsWith('.')) sheets.add(path.resolve(path.dirname(file), st.moduleSpecifier.text));
+    if (st.importClause?.name) modules.add(st.importClause.name.text);
+    if (st.importClause?.namedBindings && ts.isNamespaceImport(st.importClause.namedBindings)) modules.add(st.importClause.namedBindings.name.text);
+  }
+  const rules = tagged([...[...sheets].filter((f) => fs.existsSync(f)).flatMap((f) => parseCss(fs.readFileSync(f, 'utf8'))), ...styleTags(sf)]);
+  return jsxTrees(sf, modules).flatMap((root) => eyebrowsIn(root, rules));
+}
 
 // ---- Scope. Every rule in tokens/rules/rules.json is a floor (every brand) or house style (brand orrery). A house source check runs only
 // on brand orrery's sources; a floor check runs on every file. A file's brand is, in order: the --brand flag; an `orrery-brand: <name>`
@@ -677,17 +1159,25 @@ export function brandOf(file, text, override) {
 
 /** Rule id -> { exts, run }. The registry's `source-check` refs are these keys. A JS/TS rule's run gets the parsed tree as its third argument. */
 export const CHECKS = {
-  'literal-color': { exts: CSS_EXT, run: literalColor },
-  'literal-spacing': { exts: CSS_EXT, run: literalSpacing },
+  'literal-color': { exts: STYLE_EXT, run: literalColor },
+  'literal-spacing': { exts: STYLE_EXT, run: literalSpacing },
+  'space-scale': { exts: STYLE_EXT, run: spaceScale },
   'control-min-size': { exts: CSS_EXT, run: controlMinSize },
-  'inline-style-literal': { exts: ['.tsx', '.jsx'], run: inlineStyle },
+  'pointer-min-size': { exts: STYLE_EXT, run: pointerMinSize },
+  'inline-style-literal': { exts: JSX_EXT, run: inlineStyle },
   'em-dash': { exts: [...CSS_EXT, ...JS_EXT, ...HTML_EXT], run: emDash },
-  'font-family-token': { exts: CSS_EXT, run: fontFamilyToken },
-  'type-role-size': { exts: CSS_EXT, run: typeRoleSize },
-  'type-line-height-pair': { exts: CSS_EXT, run: typeLineHeightPair },
-  'accent-use': { exts: CSS_EXT, run: accentUse },
-  'mono-outside-code': { exts: [...CSS_EXT, ...HTML_EXT], run: monoOutsideCode },
-  'eyebrow-label': { exts: ['.tsx', '.jsx', ...HTML_EXT], run: eyebrowLabel },
+  'font-family-token': { exts: STYLE_EXT, run: fontFamilyToken },
+  'type-role-size': { exts: STYLE_EXT, run: typeRoleSize },
+  'type-line-height-pair': { exts: STYLE_EXT, run: typeLineHeightPair },
+  'tracking-token': { exts: STYLE_EXT, run: trackingToken },
+  'label-one-line': { exts: STYLE_EXT, run: labelOneLine },
+  'text-ink-role': { exts: STYLE_EXT, run: textInkRole },
+  'accent-use': { exts: STYLE_EXT, run: accentUse },
+  'edge-band': { exts: STYLE_EXT, run: edgeBand },
+  'literal-timing': { exts: STYLE_EXT, run: literalTiming },
+  'motion-guard': { exts: STYLE_EXT, run: motionGuard },
+  'mono-outside-code': { exts: STYLE_EXT, run: monoOutsideCode },
+  'eyebrow-label': { exts: [...JSX_EXT, ...HTML_EXT], run: eyebrowLabel },
 };
 
 /**
@@ -707,9 +1197,9 @@ export function checkText(file, text, only = Object.keys(CHECKS), allowedOut = [
   }
   const all = ids.flatMap((id) => CHECKS[id].run(file, text, sf).map((v) => ({ file, rule: id, ...v })));
   const marker = (line, message) => ({ file, rule: 'orrery-allow', line, message });
-  if (CSS_EXT.includes(ext) && only.some((id) => ALLOWABLE.includes(id))) {
-    const parsed = parseCss(text);
-    for (const d of parsed.flatMap((r) => r.decls)) {
+  if ([...CSS_EXT, ...HTML_EXT].includes(ext) && only.some((id) => ALLOWABLE.includes(id))) {
+    const sheets = CSS_EXT.includes(ext) ? [parseCss(text)] : styleBlocks(text).map((b) => parseCss(b.css, b.line));
+    for (const d of sheets.flat().flatMap((r) => r.decls)) {
       for (const a of d.allows) {
         if (!ALLOWABLE.includes(a.rule)) { all.push(marker(a.line, `unknown rule id ${a.rule}; valid ids: ${ALLOWABLE.join(', ')}`)); continue; }
         if (!only.includes(a.rule)) continue;
@@ -719,7 +1209,7 @@ export function checkText(file, text, only = Object.keys(CHECKS), allowedOut = [
         for (const f of mine) { f.allowed = a.reason; f.markerLine = a.line; }
       }
     }
-    for (const a of parsed.orphans) all.push(marker(a.line, `unused orrery-allow: ${a.rule} has no declaration after it`));
+    for (const a of sheets.flatMap((r) => r.orphans)) all.push(marker(a.line, `unused orrery-allow: ${a.rule} has no declaration after it`));
   }
   allowedOut.push(...all.filter((v) => v.allowed));
   return all.filter((v) => !v.allowed);
