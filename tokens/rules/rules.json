@@ -13,6 +13,19 @@
     }
   },
   {
+    "id": "role-note-contrast",
+    "layer": "floor",
+    "statement": "Every pair a color role's note in tokens/base/roles.tokens.json allows (\"reads on `x`\", \"text on it is `x`\", \"text on an `x` fill\", \"set text on it in `x`\", \"as a fill its text is `x`\", \"reads at 3:1 against `x`\") meets its WCAG 2.2 AA ratio in every brand and mode, listed in contrast.pairs.json or not, unless the brand opts out with a stated reason; a note worded another way is not read.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#notePairs",
+      "test": "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio; what a note rules out is not a promise"
+    }
+  },
+  {
     "id": "contrast-aa-page",
     "layer": "floor",
     "statement": "On a rendered Artifact page at 375 and 1280 wide, in light and dark, text meets 4.5:1, or 3:1 when large (24px and up, or 18.66px and up at weight 700 and up); disabled text, SVG text, and text on gradients, images or unknown backgrounds are skipped.",
@@ -38,6 +51,19 @@
     }
   },
   {
+    "id": "mode-ground",
+    "layer": "floor",
+    "statement": "In a brand with a light and a dark mode, color.page is not darker in light than in dark, and the two modes do not hold the same colors throughout, unless the brand opts out with a stated reason. One page color in both modes passes when another color differs; two colors under 0.02 apart in OKLab count as the same, which is the check's own choice, not a design rule. How light or dark either page is, and a brand with one mode, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#modeGroundGate",
+      "test": "[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand; one page color kept in both modes passes, and so does a saturated or dark light page over a darker dark one"
+    }
+  },
+  {
     "id": "hit-target-source",
     "layer": "floor",
     "statement": "Opt-in: a CSS rule marked /* orrery-control */ sets no pixel width or height under 44px, unless it is also marked /* orrery-hit-area: pseudo */; unmarked rules are not checked.",
@@ -49,6 +75,19 @@
       "kind": "source-check",
       "ref": "control-min-size",
       "test": "[hit-target-source] source rules: control-min-size fails a marked control under 44px, naming the property and selector, and passes an unmarked rule, a 44px control and a pseudo hit area"
+    }
+  },
+  {
+    "id": "hit-target-pointer",
+    "layer": "floor",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a rule that sets cursor: pointer and a height or min-height sets at least 44px, read through px tokens, unless a ::before or ::after rule for the same class, element or attribute in the file can supply the hit area, or another rule with the same selector sets 44px or more; not checked are a rule with block padding or a clear border outside its height, a border-box min-height that its block padding and a line of text bring to 44px, a height of 0 or one that cannot be read, a width, a checkbox, radio or range input, a pseudo-element, and a control with no cursor or no height of its own. Nested CSS is read as if written out.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "pointer-min-size",
+      "test": "[hit-target-pointer] source rules: pointer-min-size fails a pointer target whose height or height token is under 44px in CSS and an inline style, and passes the hit target token, a pseudo-element and padding outside the height"
     }
   },
   {
@@ -74,6 +113,19 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.contrast",
       "test": "[focus-ring-contrast] focus ring: an accent too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing"
+    }
+  },
+  {
+    "id": "focus-ring-width",
+    "layer": "floor",
+    "statement": "border.ring-width (rem and em read at 16px) is wider than a hairline, the thinner of the base border.line-width and the brand's own, in every brand and mode, unless the brand opts out with a stated reason; this does not show that a component draws the ring.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#ringGate",
+      "test": "[focus-ring-width] ringGate: a focus ring as thin as a hairline fails in the base and in a brand, naming both widths, and a thicker one passes, in px or rem"
     }
   },
   {
@@ -128,6 +180,19 @@
     }
   },
   {
+    "id": "reduced-motion-source",
+    "layer": "floor",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a transition that names transform, translate, scale or rotate, and an animation whose @keyframes in the same file set one, sits inside @media (prefers-reduced-motion: no-preference), or the same file answers it in a reduce block or under a reduced-motion attribute: it sets the transition, animation or moving property for the same selector, class, element or attribute, or for *, or it sets a custom property the motion reads (a time only to 1ms or less); a selector that leaves out a reduced-motion attribute passes. The reduced form has to be in the same file as the motion. Nested CSS is read as if written out. An inline style has no media query, so it fails unless a condition that names motion chooses it. Motion driven by a script or a spring, keyframes from another file and transition: all are not checked.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "motion-guard",
+      "test": "[reduced-motion-source] source rules: motion-guard fails a transition or keyframes that move by transform with no reduced motion guard, in CSS and an inline style, and passes a no-preference block, a reduce block, a reset and a fade"
+    }
+  },
+  {
     "id": "no-nested-scrolls",
     "layer": "floor",
     "statement": "A scrolling region does not sit inside another scrolling region.",
@@ -144,7 +209,7 @@
   {
     "id": "no-eyebrow-kickers",
     "layer": "floor",
-    "statement": "In HTML, JSX and TSX files given to the source checker, no element sits directly above an h1, h2 or h3, a heading role, a title, heading, stat or display class, or a Title or Heading component, when it carries an eyebrow, kicker, overline, label, caption or pretitle class (or is a component so named), or is set in uppercase with a small size or tracking (a positive em or px letter-spacing, or var(--tracking-wide)) by its style attribute or a class rule in the file's <style> blocks or an imported CSS file; a rendered page whose classes say nothing is not checked.",
+    "statement": "In HTML, JSX and TSX files given to the source checker, no element sits directly above an h1, h2 or h3, a heading role, a title, heading, stat or display class, a Title or Heading component, a PageHeader, or a Figure or Stat with a value, when it carries an eyebrow, kicker, overline, label, caption or pretitle class (a CSS module's included) or is a component so named, or is set in uppercase with a small size or tracking (a positive em or px letter-spacing, or var(--tracking-wide)), or is a line of plain text typed in capitals, or is the first thing in its parent and a line of plain text of 60 characters or under set small or in --text-muted; inline styles, the file's <style> blocks, imported CSS files and a stylesheet beside a JSX or TSX file with the same name are read. The last two pass in a row, with a link or control inside, in a live region, with no letters, or as a count such as Step 2 of 3; styles from anywhere else are not known, so a line set apart only there is not checked.",
     "applies": [
       "source"
     ],
@@ -157,7 +222,7 @@
   {
     "id": "mono-code-only",
     "layer": "floor",
-    "statement": "In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, names monospace, or reads a custom property the same file sets to one of those, sets only code, pre, kbd or samp, a class named code, an element with data-code, a component whose name ends in Code, Kbd, Pre or Samp, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals. A custom property set in another file is not followed.",
     "applies": [
       "source"
     ],
@@ -209,7 +274,7 @@
   {
     "id": "accent-primary-and-ring-only",
     "layer": "house",
-    "statement": "In CSS of brand orrery's sources given to the source checker (the kit, src, artifact and example folders, or a file marked orrery-brand: orrery), var(--accent) appears only in outline or outline-color or in a primary button rule (a selector holding [data-variant=\"primary\"], or .os-button on Artifact pages), and the kit's selected and highlight hooks read --selected and --on-selected, which a brand may set to its accent; other brands' sources are not checked.",
+    "statement": "In the CSS, HTML <style> blocks and style attributes, and JSX and TSX inline styles of brand orrery's sources given to the source checker (the kit, src, artifact and example folders, or a file marked orrery-brand: orrery), var(--accent) appears only in outline or outline-color or in a primary button rule (a selector holding [data-variant=\"primary\"], or .os-button on Artifact pages), and the kit's selected and highlight hooks read --selected and --on-selected, which a brand may set to its accent; other brands' sources are not checked.",
     "applies": [
       "source"
     ],
@@ -222,7 +287,7 @@
   {
     "id": "no-literal-color",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, a color is a var(); a hex, color function, named color or system color appears only as a var() fallback, or on a declaration excused by an orrery-allow marker with a reason.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags (CSS text the same file holds) of JSX and TSX files given to the source checker, a color is a var(); a hex, color function, named color or system color appears only as a var() fallback, or on a declaration excused by an orrery-allow marker with a reason, or in the style attribute of an element (or a descendant of one) whose data-orrery-exempt names literal-values or token-colors; the head artifact/head.py generates is not read, and neither is markup a script builds, nor is an SVG fill or stroke attribute.",
     "applies": [
       "source"
     ],
@@ -235,7 +300,7 @@
   {
     "id": "no-literal-spacing",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, a px value that a space or radius token already holds is written as that token, including negative values and custom properties with a name segment of pad, padding, gap, gutter, margin, space, spacing, inset, offset, indent, radius or radii; other custom properties and declarations excused by an orrery-allow marker with a reason are skipped.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags (CSS text the same file holds) of JSX and TSX files given to the source checker, a px value that a space or radius token already holds is written as that token, including negative values and custom properties with a name segment of pad, padding, gap, gutter, margin, space, spacing, inset, offset, indent, radius or radii (letter-spacing, word-spacing and line-spacing aside); other custom properties and declarations excused by an orrery-allow marker with a reason are skipped; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
       "source"
     ],
@@ -248,7 +313,7 @@
   {
     "id": "inline-style-literal",
     "layer": "floor",
-    "statement": "In JSX and TSX files given to the source checker, an object literal in a style, animate, initial, exit, whileHover or whileTap attribute of a JSX tag (directly, as a ternary, &&, || or ?? branch, or as a call argument) holds no literal color and no spacing or radius value a token already holds, with no escape; not read are style={identifier}, values computed by a call, computed keys, spreads, casts of a single value (a whole-object cast is read), nested objects, transform and translate offsets, and TS outside those attributes.",
+    "statement": "In JSX and TSX files given to the source checker, an object literal in a style, animate, initial, exit, whileHover or whileTap attribute of a JSX tag (directly, as a ternary, &&, || or ?? branch, as a call argument, as a spread, or through a const, a property of a const or a function result declared once in the same file) holds no literal color and no spacing or radius value a token already holds, with no escape; not read are objects from another file, values computed by a call or held in a variable, computed keys, casts of a single value (a whole-object cast is read), nested objects, transform and translate offsets, and TS outside those attributes.",
     "applies": [
       "source"
     ],
@@ -283,6 +348,32 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.source",
       "test": "[required-roles] source: required roles: a role missing from one mode fails, naming brand, mode and role"
+    }
+  },
+  {
+    "id": "brand-override-value",
+    "layer": "floor",
+    "statement": "Every entry in a brand's token files carries a $value (an entry without one passes where every mode sets the value, and a note alone passes in a mode file where the brand's own file sets it), and a color role or kit hook a brand sets exists in tokens/base or is one another token points at; a whole override missing from the file, a group left empty, and a misspelled name in another group are not seen.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook nothing reads fails, naming the brand, the file and the path; a brand's own color that another token points at passes"
+    }
+  },
+  {
+    "id": "roles-hold-no-color",
+    "layer": "floor",
+    "statement": "No color role in tokens/base/roles.tokens.json carries a $value: that file names the roles, and each brand and mode sets their colors.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role"
     }
   },
   {
@@ -511,14 +602,40 @@
   {
     "id": "space-scale-only",
     "layer": "floor",
-    "statement": "Space comes only from the --space-* scale; 8 is the rhythm between components, and --space-4, --space-12 and --space-20 are fine steps inside one.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, space comes only from the --space-* scale: a px length over 1px, a rem or an em in padding, margin or gap (or a custom property named for one) that is on no step fails, and so does a rem that equals a step and a --space-* name that is no step; a px value the scale does hold is no-literal-spacing's. A custom property the same file gives one value is read through when it is a whole part of the value, unless it is named for an offset or sets anything but space too; --letter-spacing, --word-spacing and --line-spacing are type's. Percentages, viewport units, offsets (top, left, inset) and objects from another file are not checked, nor is which step suits a gap: 8 is the rhythm between components, and --space-4, --space-12 and --space-20 are fine steps inside one.",
     "applies": [
       "source"
     ],
-    "check": null,
-    "reason": {
-      "kind": "not-built",
-      "text": "no-literal-spacing fails a px value the space scale already holds, but an off-scale px value (7px) still passes, and whether a gap sits between components or inside one is judgment."
+    "check": {
+      "kind": "source-check",
+      "ref": "space-scale",
+      "test": "[space-scale-only] source rules: space-scale fails an off-scale px, rem or em in padding, margin or gap and a step that does not exist, in CSS, HTML and an inline style, and passes tokens, 0, a hairline, percentages and offsets"
+    }
+  },
+  {
+    "id": "kit-hook-scale",
+    "layer": "floor",
+    "statement": "In every brand, a dimension kit hook named for a space (the name segments no-literal-spacing reads), or whose note in tokens/base says \"A step of the space scale\", aliases a spacing step or spacing.layout-gutter, one whose note says \"A step of the radius scale\" aliases a radius token, or either is 0; and a number hook whose note says \"0 to 1\" or \"Set 0 or 1\" is in that range, unless the brand opts out with a stated reason; other hooks are not checked, and a brand's own note changes nothing.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#kitScaleGate",
+      "test": "[kit-hook-scale] kitScaleGate: a kit space or corner that is a literal or points at another scale fails, naming the hook, as does a number outside the range its base note states, whatever note the brand writes; a step or 0 passes"
+    }
+  },
+  {
+    "id": "radius-cap",
+    "layer": "house",
+    "statement": "In brand orrery, no radius token but radius-round is over 12px, the cap the radius group's note states, unless it opts out with a stated reason; other brands set their own.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#radiusCapGate",
+      "test": "[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it"
     }
   },
   {
@@ -537,7 +654,7 @@
   {
     "id": "type-role-size",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, a font-size is var(--type-size-<step>) for a step one of the type roles in tokens/base/roles.tokens.json uses, or the hero step (var(--type-size-display), a type.size token marked hero in tokens/base/scales.tokens.json) in one rule selector per file; a literal size, a calc(), a step no role uses and a second selector on the hero step fail. One hero per page is checked per file, not per rendered page.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a font-size is var(--type-size-<step>) for a step one of the type roles in tokens/base/roles.tokens.json uses, or the hero step (var(--type-size-display), a type.size token marked hero in tokens/base/scales.tokens.json) in one rule selector per file; a literal size, a calc(), a step no role uses and a second selector on the hero step fail. One hero per page is checked per file, not per rendered page; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
       "source"
     ],
@@ -548,9 +665,22 @@
     }
   },
   {
+    "id": "step-name",
+    "layer": "house",
+    "statement": "In brand orrery, spacing.space-<n>, type.size.<n> and breakpoint.breakpoint-<n> are n px (12-5 is 12.5), unless it opts out with a stated reason.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepNameGate",
+      "test": "[step-name] stepNameGate: a space, type or breakpoint step that is not the size its name says fails, naming the step and both sizes"
+    }
+  },
+  {
     "id": "type-line-height-pair",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, a rule that sets font-size: var(--type-size-<step>) also sets line-height: var(--type-line-height-<step>) for the same step, and a line-height other than a CSS-wide keyword is only ever that pair; a rule inside a media query is its own rule.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a rule that sets font-size: var(--type-size-<step>) also sets line-height: var(--type-line-height-<step>) for the same step, and a line-height other than a CSS-wide keyword is only ever that pair; a rule inside a media query is its own rule, and so is each style attribute and inline style; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
       "source"
     ],
@@ -558,6 +688,19 @@
       "kind": "source-check",
       "ref": "type-line-height-pair",
       "test": "[type-line-height-pair] source rules: type-line-height-pair fails a size with no line height, a mismatched step and a line height set by hand, and passes the matching pair in one rule"
+    }
+  },
+  {
+    "id": "step-line-height",
+    "layer": "house",
+    "statement": "In brand orrery, type.line-height.<step> is within 10 percent of the line height of each type role set at that step's size, unless it opts out with a stated reason; a step no role uses is not checked. The 10 percent is the check's own choice, not a design rule.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepLineHeightGate",
+      "test": "[step-line-height] stepLineHeightGate: a line height step more than a tenth off the role set at its size fails, naming the step, the role and both values; a role a few hundredths off passes"
     }
   },
   {
@@ -574,6 +717,19 @@
     }
   },
   {
+    "id": "measure-unit",
+    "layer": "house",
+    "statement": "In brand orrery, spacing.layout-measure is in em, as its note in tokens/base says, unless it opts out with a stated reason; its length and other brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#measureGate",
+      "test": "[measure-unit] measureGate: a prose measure in rem or px fails in the base, naming the value, and another em length passes, as does a brand's own unit"
+    }
+  },
+  {
     "id": "text-wrap-rendered",
     "layer": "floor",
     "statement": "On every kit golden example and the kit specimen (all three panels and their held-open frames), at 375 and 1280 wide in Chromium: a paragraph or list item of two lines or more ends on two words or more, a heading of two words or more has no one-word line, and button, tab, field label and select value text is one line that is not truncated, cut by a clipping ancestor or past the viewport.",
@@ -586,9 +742,22 @@
     }
   },
   {
+    "id": "labels-one-line-source",
+    "layer": "floor",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, no text-overflow ellipsis and no line clamp is set on a button or label element, a tab or button role, a class ending in tab, button, btn or label (submit-button, submitButton, and a modifier such as btn--quiet), or a component named Button, Tab or Label; what a selector names inside :not() or :has() is not the element, and is not read; a label cut by a clipping ancestor or a narrow width is text-wrap-rendered's.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "label-one-line",
+      "test": "[labels-one-line-source] source rules: label-one-line fails an ellipsis or a line clamp on a tab, a button and a label, in CSS and an inline style, and passes a file name and a tab panel"
+    }
+  },
+  {
     "id": "font-family-token",
     "layer": "floor",
-    "statement": "In CSS files given to the source checker, every font-family is var(--font-<name>) for a font token that exists (--font-display included, which every brand's system CSS or brand CSS defines), var(--kit-font-<name>) for a kit font hook that exists, or a CSS-wide keyword; a named face, a generic family, a literal stack, a var() fallback and the font shorthand fail.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, every font-family is var(--font-<name>) for a font token that exists (--font-display included, which every brand's system CSS or brand CSS defines), var(--kit-font-<name>) for a kit font hook that exists, or a CSS-wide keyword; a named face, a generic family, a literal stack, a var() fallback and the font shorthand fail; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
       "source"
     ],
@@ -599,17 +768,42 @@
     }
   },
   {
+    "id": "font-fallback",
+    "layer": "floor",
+    "statement": "In every brand, no font token's stack is only families the brand loads from the web (the family names in its font $extensions URLs), unless the brand opts out with a stated reason; whether the fallback suits the face, and a web font loaded another way, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#fontFallbackGate",
+      "test": "[font-fallback] fontFallbackGate: a font stack that is only the brand's web fonts fails, naming the token and the stack; an installed face or any generic passes"
+    }
+  },
+  {
     "id": "tracking-scale",
     "layer": "floor",
-    "statement": "Letter-spacing in page and kit CSS is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, letter-spacing is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword; the head artifact/head.py generates is not read, and neither is markup a script builds.",
     "applies": [
-      "source",
-      "page"
+      "source"
     ],
-    "check": null,
-    "reason": {
-      "kind": "not-built",
-      "text": "No source check reads letter-spacing yet; the tracking tokens in tokens/base/scales.tokens.json exist so page and kit CSS stop setting it by hand."
+    "check": {
+      "kind": "source-check",
+      "ref": "tracking-token",
+      "test": "[tracking-scale] source rules: tracking-token fails a letter-spacing set by hand in CSS, HTML and an inline style, and passes the three tracking tokens and a CSS-wide keyword"
+    }
+  },
+  {
+    "id": "tracking-floor",
+    "layer": "house",
+    "statement": "In brand orrery, every tracking step is in em (or 0) and no tighter than the tightest letter-spacing a type role carries, unless it opts out with a stated reason; the roles' own tracking and other brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#trackingGate",
+      "test": "[tracking-floor] trackingGate: a tracking step tighter than every type role fails in the base, naming the step and the tightest role; one a role carries passes, and so does a brand's tighter display type"
     }
   },
   {
@@ -638,6 +832,58 @@
     "reason": {
       "kind": "judgment",
       "text": "Partly enforced elsewhere: no-literal-color fails a literal color in kit CSS and required-roles makes every brand set every role. Whether a component reads the right role for its job is judgment."
+    }
+  },
+  {
+    "id": "text-ink-roles",
+    "layer": "floor",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, color never reads --line, --line-dashed, --field-border, --layer-1, --layer-2 or a --scale step, directly or through a custom property of the same file: their usage notes make them strokes and fills, and no contrast pair measures them as text. An svg, a pseudo-element and an ink too faint for the layer it sits on are not checked.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "text-ink-role",
+      "test": "[text-ink-roles] source rules: text-ink-role fails text in a stroke or fill role in CSS, HTML and an inline style, and passes the inks, a border in a stroke role and a separator glyph"
+    }
+  },
+  {
+    "id": "status-meaning",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive is not within 45 degrees of hue of brand orrery's color.negative nor color.negative of its color.positive, and no two status roles trade hues (each read as its nearest within 45 degrees; grays are skipped), unless the brand opts out with a stated reason; client-document brands are not checked. The 45 degrees, and the chroma under which a color is a gray, are the check's own choice, not design rules.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusMeaning",
+      "test": "[status-meaning] statusMeaning: success and failure colors in each other's place fail, naming brand, mode and role, also when brand orrery holds the swap; a blue success color passes"
+    }
+  },
+  {
+    "id": "current-page-marked",
+    "layer": "floor",
+    "statement": "In every brand, the kit's current navigation item differs from the others in something: it fails only when kit.nav-active-fill is 0, kit.nav-active-underline is 0, kit.nav-active-weight equals kit.weight-label, and color.text and color.text-muted (the colors the kit draws the current row and the others in) are under 0.02 apart in OKLab on color.page, unless the brand opts out with a stated reason. The 0.02 is the check's own choice, not a design rule; how strong the mark is, and how it renders, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#navMarkGate",
+      "test": "[current-page-marked] navMarkGate: a current navigation item with no fill, no underline, no other weight and the color of every other row fails, naming the brand and both colors; any one difference passes, the text color alone included"
+    }
+  },
+  {
+    "id": "status-apart",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive, color.negative and color.caution are each a different color from color.accent, color.selected and each other: at least 0.02 apart in OKLab, unless the brand opts out with a stated reason; two grays and client-document brands are not checked. The 0.02 is the check's own choice, not a design rule.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusApart",
+      "test": "[status-apart] statusApart: a status role the same color as the accent, the selected fill or another status role, or a hair off it, fails, naming both; a green accent beside a different green passes, and so do grays"
     }
   },
   {
@@ -679,6 +925,19 @@
     }
   },
   {
+    "id": "edge-bands-source",
+    "layer": "floor",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, no rule draws a stripe down one side: a left, right or inline border 2px or wider whose top and bottom are at most half as wide, or a thinner one in the accent or a status role; an inset box-shadow moved sideways by 2px or more with no blur; a ::before or ::after 2 to 8px wide, absolutely placed against a side and running the height; a horizontal gradient with a hard stop, or a gradient strip, that narrow. An inline style is judged once per branch of its conditions, up to 256. Two equal opposite sides (borders, inset shadows or strips) are a frame and pass, and so do a triangle, a fade to transparent, and a background drawn shorter than its box or repeated across it. A rail or divider in neither the accent nor a status role passes when its selector says so: an hr, role=separator, a last class (inline, a component) ending in divider, separator, rail or timeline, or a rule that draws only between neighbors (.col + .col, a :not() of the first or last child); any other looks like a stripe in the source and takes an orrery-allow marker with a reason. Widths are read through px tokens and the file's own custom properties; a width from a brand hook, a transparent or round border and a bar built from its own element are not checked.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "source-check",
+      "ref": "edge-band",
+      "test": "[edge-bands-source] source rules: edge-band fails a side border, an inset shadow, a pseudo-element bar and a painted strip in CSS, HTML and an inline style, and passes a hairline, an even border, a triangle, a spinner and a bottom rule"
+    }
+  },
+  {
     "id": "no-decorative-effects",
     "layer": "house",
     "statement": "No decorative gradients, glows or tinted shadows.",
@@ -695,14 +954,14 @@
   {
     "id": "motion-no-new-timing",
     "layer": "floor",
-    "statement": "Agents never add a duration or easing; kit timing waits for the Tuner.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, agents never add a duration or easing: a transition or animation names no time over 1ms, no cubic-bezier() or linear() and no ease keyword outside a var() fallback, a custom property holds none outside kit/kit.css and artifact/snapshot/bundle.css, and Motion's transition prop or key holds no literal duration, delay, ease or spring number; the linear keyword and steps() pass. Timing in scripts (element.animate, timers), a timing object from another file and a new value inside those two CSS files are not checked.",
     "applies": [
       "source"
     ],
-    "check": null,
-    "reason": {
-      "kind": "judgment",
-      "text": "Prose: kit timing lives in kit-local properties marked UN-DIALED in kit/kit.css, and a new literal duration is not detected yet."
+    "check": {
+      "kind": "source-check",
+      "ref": "literal-timing",
+      "test": "[motion-no-new-timing] source rules: literal-timing fails a literal time, a curve, an ease keyword, a custom property holding one and a Motion transition number, and passes var() timing, a reduced motion reset, a linear spinner and kit/kit.css"
     }
   }
 ]

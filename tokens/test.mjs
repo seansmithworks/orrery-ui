@@ -282,7 +282,7 @@ const tests = {
     // text-muted from 62% ink to 20%: unreadable on the page.
     const r = run('build.mjs', '--source', seededSource('solar-contrast', 'brands/solar/modes/dark.tokens.json', '"alpha": 0.62', '"alpha": 0.2'), '--out', out);
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^contrast: brand solar, mode dark: color\.text-muted on color\.page is \d+\.\d+:1, needs 4\.5:1 \(text\)$/m);
+    assert.match(r.stderr, /^contrast: brand solar, mode dark: color\.text-muted on color\.page is \d+\.\d+:1, needs 4\.5:1 \(text\), or opt out in /m);
     assert.equal(fs.existsSync(out), false);
   },
 
@@ -290,7 +290,7 @@ const tests = {
     const out = path.join(tmp, 'solar-role-out');
     const r = run('build.mjs', '--source', seededSource('solar-role', 'brands/solar/modes/dark.tokens.json', '"line-dashed": {', '"line-dotted": {'), '--out', out);
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^required role: brand solar, mode dark: color\.line-dashed is missing$/m);
+    assert.match(r.stderr, /^required role: brand solar, mode dark: color\.line-dashed is missing, or opt out in /m);
     assert.equal(fs.existsSync(out), false);
   },
 
