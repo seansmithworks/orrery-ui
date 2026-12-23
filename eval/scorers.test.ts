@@ -37,7 +37,7 @@ function cell(source: string | null) {
   if (source !== null) writeFileSync(join(dir, "solution.tsx"), source);
   return dir;
 }
-const page = (jsx: string, from = 'import { Button, Dialog, IconButton, Table, Tabs } from "./kit";') => cell(`${from}\nexport default function Page() {\n  return <div>${jsx}</div>;\n}\n`);
+const page = (jsx: string, from = 'import { Button, Dialog, IconButton, Image, Tabs } from "./kit";') => cell(`${from}\nexport default function Page() {\n  return <div>${jsx}</div>;\n}\n`);
 const fixture = (name: string) => cell(readFileSync(join(EVAL, "fixtures/bad", `${name}.tsx`), "utf8"));
 const reference = (id: string) => cell(readFileSync(join(EVAL, "scenarios", id, "reference.tsx"), "utf8"));
 const STATIC: Record<string, (dir: string) => Score> = { "kit-only": kitOnly, literals, typecheck, catalog };
@@ -81,6 +81,12 @@ describe("eval lane 1: static scorers", () => {
     expect(literals(page('<p style={{ color: "#fff", background: "red" }}>a</p>'))).toMatchObject({ score: 1 / 3, pass: false });
     // A file the source checker cannot parse is a finding, not a clean file.
     expect(literals(cell("export default function ( {"))).toMatchObject({ pass: false });
+    // Nor is a checker that could not run: here a `node` that only reports it cannot start.
+    const bin = join(tmp, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "node"), "#!/bin/sh\necho 'rules:check: cannot load the typescript package' >&2\nexit 2\n", { mode: 0o755 });
+    vi.stubEnv("PATH", bin);
+    try { expect(literals(page("<Button>Go</Button>"))).toMatchObject({ score: 1 / 2, pass: false }); } finally { vi.unstubAllEnvs(); }
   });
 
   it("catalog flags a wrong component, part, prop, value, nesting, missing prop and missing part, and says which", () => {
@@ -91,6 +97,7 @@ describe("eval lane 1: static scorers", () => {
       ["<Dialog.Hat />", /Dialog\.Hat is not a part in the catalog/],
       ['<Tabs.Tab value="a">A</Tabs.Tab>', /Tabs\.Tab must sit inside/],
       ["<IconButton />", /IconButton needs one of:/],
+      ['<Image src="a.png" />', /Image is missing required prop "alt"/],
       ["<Dialog.Root><Dialog.Trigger>Open</Dialog.Trigger></Dialog.Root>", /^Dialog\.Title is a required part and is missing$/],
     ];
     for (const [jsx, says] of CASES) {
