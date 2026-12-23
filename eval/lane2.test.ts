@@ -52,6 +52,15 @@ describe("eval lane 2: hard-coded colors", () => {
     for (const c of ["bg-slate-100", "text-red-600", "border-zinc-50", "bg-white", "text-black"]) expect(colors({ "solution.tsx": `export default () => <p className="p-4 ${c}">a</p>;\n` }), c).toHaveLength(1);
   });
 
+  it("knows the sixteen basic CSS colors and every hue of Tailwind's palette, on any utility", () => {
+    const basic = "aqua black blue fuchsia gray green lime maroon navy olive purple red silver teal white yellow".split(" ");
+    const hues = "slate gray zinc neutral stone red orange amber yellow lime green emerald teal cyan sky blue indigo violet purple fuchsia pink rose".split(" ");
+    const css = colors({ "a.css": basic.map((c) => `.a { color: ${c}; }`).join("\n") });
+    expect(css.map((l) => l.split(" ").at(-1))).toEqual(basic);
+    const tsx = colors({ "solution.tsx": hues.map((h, i) => `export const c${i} = "${["bg", "text", "border", "ring", "from"][i % 5]}-${h}-${i % 2 ? 50 : 950}";`).join("\n") });
+    expect(tsx.map((l) => Number(/:(\d+) Tailwind/.exec(l)?.[1]))).toEqual(hues.map((_, i) => i + 1));
+  });
+
   it("passes brand variables, comments and words that only look like a color", () => {
     expect(colors({
       "a.css": "/* #fff */\n.white-space { white-space: nowrap; color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); }\n",
@@ -75,6 +84,7 @@ Element.prototype.getBoundingClientRect = function () {
   return { x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON() {} } as DOMRect;
 };
 Element.prototype.scrollIntoView = () => {};
+Object.defineProperty(HTMLElement.prototype, "isContentEditable", { get(this: HTMLElement) { return this.getAttribute("contenteditable") === "true"; } });
 // What a press lands on: the last element whose box, or whose larger data-hit box, holds the point.
 // data-round clips it to the ellipse in that box, as a full border-radius does.
 document.elementFromPoint = (x, y) => [...document.querySelectorAll("[data-box]")].filter((e) => {
@@ -240,6 +250,7 @@ describe("eval lane 2: browser scorers", () => {
     const small = async (html: string) => (await look({ html: ctl(html), tabs: ["Open"] }))["hit-target"].details.filter((d: string) => d.startsWith("1280px")).length;
     for (const tag of [`<a href="#x" ${at}>X</a>`, `<button ${at}>X</button>`, `<input ${at}>`, `<select ${at}></select>`, `<textarea ${at}></textarea>`, `<details><summary ${at}>X</summary></details>`]) expect(await small(tag), tag).toBe(1);
     for (const role of ["button", "link", "tab", "switch", "checkbox", "radio", "menuitem", "menuitemcheckbox", "menuitemradio", "option", "combobox", "slider", "spinbutton"]) expect(await small(`<div role="${role}" ${at}>X</div>`), role).toBe(1);
+    expect(await small(`<div contenteditable="true" ${at}>X</div>`)).toBe(1);
     for (const role of ["treeitem", "gridcell", "textbox", "searchbox"]) expect(await small(`<div role="${role}" tabindex="0" ${at}>X</div>`), role).toBe(1);
     for (const off of [
       `<a ${at}>X</a>`, `<input type="hidden" ${at}>`, `<button disabled ${at}>X</button>`, `<button aria-disabled="true" ${at}>X</button>`, `<div inert><button ${at}>X</button></div>`, `<div aria-hidden="true"><button ${at}>X</button></div>`,
@@ -258,7 +269,7 @@ describe("eval lane 2: browser scorers", () => {
   it("keyboard: Tab must reach what is a stop, one per radio group, and not an item its own group moves to", async () => {
     const keys = async (html: string, tabs: string[], script: Script = {}) => (await look({ html: `<div id="root"><button data-box="0 0 100 44">Open</button>${html}</div>`, tabs, ...script })).keyboard;
     const at = `data-box="0 100 100 44"`;
-    for (const role of ["tab", "radio", "menuitem", "option"]) {
+    for (const role of ["tab", "radio", "menuitem", "menuitemcheckbox", "menuitemradio", "option"]) {
       expect(await keys(`<button role="${role}" tabindex="-1" ${at}>Two</button>`, ["Open"]), role).toMatchObject({ score: 1, pass: true });
       expect(await keys(`<button role="${role}" ${at}>Two</button>`, ["Open"]), role).toMatchObject({ pass: false, details: ["not reachable by Tab: Two"] });
     }
