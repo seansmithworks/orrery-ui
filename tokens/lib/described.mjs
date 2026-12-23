@@ -24,7 +24,7 @@ const OWN = ['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'sele
 const COLORED = String.raw`(?:positive|negative|feedback|severity|data)(?=\s+(?:colou?rs?|in|series|palette|marks|${Object.keys({ ...HUES, ...PALE }).join('|')})\b)`;
 // Words that make the clause a sentence about one thing ("overdue is red", "the logo is orange", "icons use 2px lines"), not a list of what the
 // brand looks like, or that name what a color is for.
-const USES = new RegExp(String.raw`\b(?:status(?:es)?|semantic|${COLORED}|caution|danger|destructive|alerts?|signals|deltas?|traffic|syntax|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|mode|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b`, 'i');
+const USES = new RegExp(String.raw`\b(?:status(?:es)?|semantic|${COLORED}|caution|danger|destructive|alerts?|signals|deltas?|traffic|syntax|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|in (?:light|dark) mode|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b`, 'i');
 // The nouns among them that a colon or a bracket hands on to its list: "semantic colors: green, amber, red".
 const TOPIC = new RegExp(String.raw`\b(?:status(?:es)?|semantic|${COLORED}|(?:positive|negative|feedback|severity|data)\s*$|caution|danger|destructive|alerts?|signals|deltas?|traffic|syntax|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)(?:\b|$)`, 'i');
 const GROUND = /^(ground|page|paper|sheet|background|canvas)$/;
@@ -38,13 +38,14 @@ const clause = (text, at) => {
   // opening words that only say whose description it is: "Brand atlas (charts and maps): violet accent".
   const start = /^\s*Brand\b[^:]*:/.exec(text)?.[0].length ?? 0;
   const lead = /[:(]/.test(text[from - 1] ?? '') && from > start ? text.slice(start, from - 1).split(/[.;](?!\d)/).pop() : '';
-  return { used: TOPIC.test(lead) || USES.test(end < 0 ? rest : rest.slice(0, end)), before: text.slice(from, at) };
+  return { led: TOPIC.test(lead), used: TOPIC.test(lead) || USES.test(end < 0 ? rest : rest.slice(0, end)), before: text.slice(from, at) };
 };
 /** True when the words before `at` take the phrase back: "no gradients, shadows or rounded corners". */
 const denied = (text, at) => (clause(text, at).before.match(/[A-Za-z]+/g) ?? []).some((w) => DENIES.test(w));
 
 /** The phrase `at` stands in, comma to comma: riot's "black 3px rules, link blue" says one thing about its rules and another about its links. */
 const phrase = (text, at) => `${clause(text, at).before.split(',').pop()} ${text.slice(at).split(/[,;.)](?!\d)/)[0]}`;
+const aside = (text, at) => clause(text, at).led || USES.test(phrase(text, at));
 
 /** The colors a description promises, as [{ word, role, faint }]: role is accent or page when the words beside it say so, null for any of its own. */
 export function colorWords(description) {
@@ -62,7 +63,9 @@ export function colorWords(description) {
     const role = next.some((x) => /^accents?$/.test(x)) ? 'accent' : next.some((x) => GROUND.test(x)) ? 'page' : null;
     if (next.length && !role) continue;
     // "Yellow ground" and "violet accent" say what they color themselves; a bare "red" may belong to anything the clause is about.
-    if (role ? USES.test(phrase(text, m.index)) : clause(text, m.index).used) continue;
+    // Bare, it is the brand's when it stands alone or after a word or two: "bank green", "deep indigo", and not "waveforms in pink".
+    const lead = clause(text, m.index).before.split(/,|\band\b/).pop();
+    if (role ? aside(text, m.index) : clause(text, m.index).used || / in\b/i.test(lead) || (lead.match(/[A-Za-z]+/g) ?? []).length > 2) continue;
     out.push({ word, role, faint: /^-(?:gr[ae]y|white|black)\b/i.test(after) || FAINT.test((text.slice(0, m.index).match(/[A-Za-z]+/g) ?? []).pop() ?? '') });
   }
   return out;
@@ -92,7 +95,7 @@ export function describedGate(description, modes, brand) {
   const gone = [['color.accent', t['color.accent']], ['color.page', t['color.page']], ['border.line-width', line], ['radius.radius-panel', panel], ['radius.radius-control', control]].filter(([, x]) => x === undefined).map(([n]) => n);
   if (gone.length) bad.push(`description not checked: brand ${brand} has no ${gone.join(', ')}; describedGate (tokens/lib/described.mjs) reads it`);
   // Said of the whole brand: not taken back, not in a sentence about one thing, not "on the selected card" or "under headings".
-  const plain = (m) => !denied(text, m.index) && !USES.test(phrase(text, m.index)) && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
+  const plain = (m) => !denied(text, m.index) && !aside(text, m.index) && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
   const says = (re) => { for (const m of text.matchAll(new RegExp(re, 'gi'))) if (plain(m)) return m; return null; };
   if (line) {
     const widths = [...text.matchAll(/(\d+(?:\.\d+)?)px (?:solid )?(?:(?:black|white|gr[ae]y|dark|light|hard|crisp) )?(?:rules?|lines?|borders?)\b/g)];
