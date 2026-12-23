@@ -10,7 +10,13 @@
     "hidden-label",
     "hover-only",
     "status-dot",
+    "status-swap",
     "number-align",
+    "number-clash",
+    "long-lines",
+    "tile-row",
+    "nested-cards",
+    "current-mark",
     "reduced-motion",
   ];
   // Running text squeezed past reading: lines this short, in a box this narrow, on text long enough for its lines to mean
@@ -20,6 +26,12 @@
   const MIN_LINES = 4;
   const MIN_WORDS = 8;
   const DOT_MAX = 20; // px each way: a status mark, not a badge or a bar
+  // Running text (words) and its longest line (characters). WCAG 1.4.8 stops at 80; past 100 is this check's own choice.
+  const PROSE_WORDS = 20;
+  const LONG_LINE = 100;
+  const TILES = 4; // the kit's own count: "a row of four or more small numbers with labels" is not what Figure is for
+  const NESTED = 3; // boxes inside boxes: one or two can have a reason, a page of them has none
+  const MARK_CONTRAST = 3; // a difference in text color alone has to be this strong (WCAG technique G183)
 
   const CONTROLS =
     'button, a[href], input, select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="option"], [role="combobox"]';
@@ -300,6 +312,173 @@
       return gap <= slack;
     }
 
+    // ---------- a status in the color of its opposite
+    const GOOD_NAME = /^(positive|success|successful|passed|ok|good)$/, BAD_NAME = /^(negative|danger|error|failed|failure|destructive|critical|bad)$/;
+    // The whole text of the mark: "Failed", "Status: paid". Words that can go either way are not here.
+    const GOOD_WORD = /^(passed|paid|completed?|done|healthy|success(ful)?|approved|delivered|resolved|on time|on track|up to date|no issues)$/;
+    const BAD_WORD = /^(failed|failing|error|overdue|past due|unpaid|not paid|declined|rejected|offline|expired|critical|outage|over budget)$/;
+    for (const el of all) {
+      const text = ownText(el);
+      const s = cs(el);
+      if (!s.getPropertyValue("--positive").trim() || !s.getPropertyValue("--negative").trim()) break;
+      const names = [...["data-tone", "data-status", "data-state", "data-variant", "data-kind", "data-type"].map((n) => el.getAttribute(n) || ""), ...(el.getAttribute("class") || "").split(/\s+/).map((c) => c.split(/[-_]+/).pop())].map((n) => n.toLowerCase());
+      const word = text ? readable(el).toLowerCase().replace(/^status:?\s+/, "").replace(/[.!]$/, "") : "";
+      const says = names.some((n) => GOOD_NAME.test(n)) || GOOD_WORD.test(word) ? "good" : names.some((n) => BAD_NAME.test(n)) || BAD_WORD.test(word) ? "bad" : null;
+      if (!says || !seen(el)) continue;
+      const [good, bad] = ["positive", "negative"].map((r) => resolve(el, `var(--${r})`));
+      if (!good || !bad || good === bad) continue;
+      const wrong = says === "good" ? bad : good;
+      if (!(text && s.color === wrong) && s.backgroundColor !== wrong && s.borderTopColor !== wrong) continue;
+      // The border takes the text's color when it has none of its own, and is not drawn at no width.
+      if (s.backgroundColor !== wrong && !(text && s.color === wrong) && !parseFloat(s.borderTopWidth)) continue;
+      add("status-swap", el, `${quote(readable(el) || names.find((n) => GOOD_NAME.test(n) || BAD_NAME.test(n)))} says ${says} and is drawn in the ${says === "good" ? "negative" : "positive"} color`);
+    }
+
+    // ---------- numbers that contradict each other
+    const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+    const UNITS = Object.fromEntries("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ").map((w, i) => [w, i]));
+    /** The words of a sentence, a number written out or in digits as { n }. */
+    const tokens = (t) => {
+      const raw = squash(t).toLowerCase().match(/\d[\d,]*(\.\d+)?|[\p{L}]+/gu) || [], got = [];
+      for (let i = 0; i < raw.length; i++) {
+        const w = raw[i];
+        if (/^\d/.test(w)) got.push({ w, n: Number(w.replace(/,/g, "")) });
+        else if (TENS[w]) { const u = UNITS[raw[i + 1]]; got.push({ w, n: TENS[w] + (u > 0 && u < 10 ? u : 0) }); if (u > 0 && u < 10) i++; }
+        else if (UNITS[w] !== undefined) got.push({ w, n: UNITS[w], word: true });
+        else got.push({ w });
+      }
+      return got;
+    };
+    const stem = (w) => w.replace(/(ies|es|s|ing|ed)$/, "").slice(0, 6);
+    // The innermost blocks of text outside a table, sentence by sentence.
+    const sentences = [];
+    for (const el of all) {
+      if (!ownText(el) || /^(inline|contents)/.test(cs(el).display) || el.closest("table, pre, code, button, select, svg, nav") || !seen(el)) continue;
+      for (const t of readable(el).split(/(?<=[.!?;])\s+/)) if (words(t).length >= 5) sentences.push({ el, t });
+    }
+    // A percent a hundred times off: a fraction read as a whole number, or the other way about. The sentence has to be about the same thing.
+    const PERCENT = /(\d[\d,]*(?:\.\d+)?)\s*%/;
+    for (const el of all) {
+      const m = PERCENT.exec(ownText(el));
+      if (!m || words(ownText(el)).filter((w) => /\p{L}/u.test(w)).length > 2 || el.closest("table") || !seen(el)) continue;
+      const drawn = Number(m[1].replace(/,/g, ""));
+      if (!drawn || drawn === 100) continue;
+      let about = el;
+      while (about.parentElement && about.parentElement !== doc.body && !words(readable(about)).some((w) => /\p{L}{4,}/u.test(w))) about = about.parentElement;
+      while (about.parentElement && about.parentElement !== doc.body && words(readable(about.parentElement)).length <= 12) about = about.parentElement;
+      const topic = words(readable(about)).filter((w) => /^\p{L}{4,}$|^\d{2,}$/u.test(w) && !m[1].split(/[.,]/).includes(w)).map(stem);
+      for (const { el: at, t } of sentences) {
+        if (about.contains(at)) continue;
+        const said = [...t.matchAll(new RegExp(PERCENT, "g"))].map((x) => Number(x[1].replace(/,/g, "")));
+        const off = said.find((v) => v && v !== 100 && (Math.abs(v * 100 - drawn) < 1e-6 * drawn || Math.abs(drawn * 100 - v) < 1e-6 * v));
+        if (off === undefined || said.includes(drawn) || !words(t).map(stem).some((w) => topic.includes(w))) continue;
+        add("number-clash", el, `${quote(ownText(el))} here, and ${off}% in ${quote(t)}: a hundred times apart`);
+        break;
+      }
+    }
+    // A sentence that names one row of a table and gives a count under the name of a column: the cell has to agree.
+    const NOT_NOW = /\b(last|previous(ly)?|earlier|ago|was|were|had|yesterday|than|usually|normally|average|expect(ed|s)?|would|will|could|if|goal|target|limit|before|until)\b/i;
+    const LOOSE = /^(about|around|over|under|nearly|almost|another|first|more|least|most|up|to|by|past|some|roughly|only)$/;
+    for (const table of doc.querySelectorAll("table")) {
+      const head = headRow(table);
+      if (!head || !seen(table)) continue;
+      const rows = [...table.rows].filter((r) => r !== head && r.closest("table") === table && r.cells.length === head.cells.length && ![...r.cells].some((c) => c.colSpan > 1));
+      const label = (r) => readable(r.cells[0]).toLowerCase();
+      for (const { el, t } of sentences) {
+        if (NOT_NOW.test(t)) continue;
+        const text = ` ${words(t).join(" ")} `;
+        const named = rows.filter((r) => label(r).length >= 4 && /\p{L}/u.test(label(r)) && [label(r), `${label(r)}s`].some((l) => text.includes(` ${words(l).join(" ")} `)));
+        if (named.length !== 1) continue;
+        const said = tokens(t), cells = [...named[0].cells].slice(1).map((c) => (/^\d[\d,]*(\.\d+)?$/.test(readable(c)) ? Number(readable(c).replace(/,/g, "")) : null));
+        said.forEach((x, i) => {
+          if (x.n === undefined || (x.word && x.n === 1) || cells.includes(x.n) || (said[i - 1] && LOOSE.test(said[i - 1].w))) return;
+          const col = cells.findIndex((v, c) => v !== null && words(readable(head.cells[c + 1])).length <= 2 && words(readable(head.cells[c + 1])).some((h) => h.length > 3 && said.slice(i + 1, i + 4).some((y) => !y.n && y.w.length > 3 && stem(y.w) === stem(h))));
+          if (col !== -1) add("number-clash", el, `${quote(t)} says ${x.n}, and the table's ${quote(readable(head.cells[col + 1]))} for ${quote(readable(named[0].cells[0]))} says ${cells[col]}`);
+        });
+      }
+    }
+
+    // ---------- lines too long to read
+    if (!phone && win.innerWidth >= 1024)
+      for (const el of all) {
+        if (!ownText(el) || /^(inline|contents)/.test(cs(el).display) || el.closest("table, pre, code, button, a, label, nav, textarea, select, svg") || !seen(el)) continue;
+        const text = readable(el);
+        if (words(text).length < PROSE_WORDS) continue;
+        const lines = lineWidths(el), long = Math.round((text.length * Math.max(...lines)) / lines.reduce((a, b) => a + b, 0));
+        // Letters this thin are not drawn text: no layout to measure.
+        if (Math.max(...lines) < 3 * long) continue;
+        if (long > LONG_LINE) add("long-lines", el, `about ${long} characters on one line, of ${quote(text)}: cap running text at the reading measure`);
+      }
+
+    // ---------- a row of small number tiles
+    const COUNT = /^[-+\u2212~<>]?\s*[$€£¥]?\s*\d[\d,.]*\s*(%|[kmb]|ms|s|h|min|pts?|[$€£¥])?$/i;
+    /** The number a tile exists to show, in larger type than the words beside it. */
+    const tile = (el) => {
+      if (!seen(el) || el.matches("table, tr, svg") || el.querySelector(`${CONTROLS}, table, svg text, p + p`)) return null;
+      const text = readable(el);
+      if (words(text).length > 14 || !/\p{L}{2,}/u.test(text)) return null;
+      const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map((e) => ({ t: ownText(e), size: parseFloat(cs(e).fontSize) }));
+      const big = leaves.filter((l) => COUNT.test(l.t)).sort((a, b) => b.size - a.size)[0], rest = leaves.filter((l) => l !== big && /\p{L}{2,}/u.test(l.t));
+      return big && rest.length && rest.every((l) => l.size * 1.2 < big.size) ? big.t : null;
+    };
+    for (const row of all) {
+      if (row.children.length < TILES || !seen(row) || row.closest("table, svg")) continue;
+      const kids = [...row.children].filter(seen);
+      const line = kids.filter((k) => Math.abs(box(k).top - box(kids[0]).top) <= 4);
+      if (line.length < TILES) continue;
+      const nums = line.map(tile);
+      // 1, 2, 3 along the row: days or steps, not counts.
+      if (nums.some((n) => n === null) || nums.every((n, i) => !i || parseFloat(n) === parseFloat(nums[i - 1]) + 1)) continue;
+      add("tile-row", row, `${nums.length} small numbers of one size in a row (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
+    }
+
+    // ---------- boxes inside boxes
+    const clear = (c) => !c || c === "transparent" || /,\s*0\)$|\/\s*0\)$/.test(c);
+    const card = (el) => {
+      if (el.matches(`${CONTROLS}, table, pre, code, blockquote, aside, figure, img, svg, ul, ol, [role=note], [role=status], [role=alert], [role=dialog], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [contenteditable]`) || !seen(el) || !readable(el)) return false;
+      const s = cs(el), r = box(el);
+      if (r.width < 96 || r.height < 48 || /^inline/.test(s.display) || el.querySelector(":scope > textarea, :scope > input, :scope > pre") || el.closest("table, pre, nav, [role=dialog]")) return false;
+      const sides = ["Top", "Right", "Bottom", "Left"].every((d) => parseFloat(s[`border${d}Width`]) > 0 && s[`border${d}Style`] !== "none" && !clear(s[`border${d}Color`]));
+      let under = el.parentElement;
+      while (under && under !== root && clear(cs(under).backgroundColor)) under = under.parentElement;
+      const filled = !clear(s.backgroundColor) && under && !clear(cs(under).backgroundColor) && s.backgroundColor !== cs(under).backgroundColor;
+      return (sides || filled || (s.boxShadow && s.boxShadow !== "none")) && (parseFloat(s.paddingLeft) >= 8 || [...el.children].some((c) => parseFloat(cs(c).paddingLeft) >= 8));
+    };
+    const cards = new Set(all.filter(card));
+    const inside = new Map();
+    for (const c of cards) for (let a = c.parentElement; a; a = a.parentElement) if (cards.has(a)) { inside.set(c, a); break; }
+    // Three deep, or several cards that each hold cards. One panel with a few cards in it is an ordinary layout.
+    const deep = [...inside].find(([, outer]) => inside.has(outer)), outers = new Set(inside.values());
+    if (deep || (inside.size >= NESTED && outers.size > 1))
+      add("nested-cards", deep ? deep[0] : [...outers][0], deep ? "a box in a box in a box: let space and a line group things" : `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
+
+    // ---------- the current page or the chosen tab
+    const LOOK = ["backgroundColor", "backgroundImage", "fontWeight", "fontStyle", "fontSize", "textDecorationLine", "boxShadow", "opacity", "transform", ...["Top", "Right", "Bottom", "Left"].flatMap((d) => [`border${d}Width`, `border${d}Style`, `border${d}Color`])];
+    // What an item looks like apart from its words and their color.
+    const looks = (el) => {
+      const one = (e, pseudo) => { const s = cs(e, pseudo); return LOOK.map((k) => (/^border.*Color$/.test(k) && !parseFloat(s[k.replace("Color", "Width")]) ? "" : s[k] === s.color ? "ink" : s[k])).join("|") + (pseudo ? s.content : ""); };
+      return [el, ...el.querySelectorAll("*")].map((e) => `${e.localName}${one(e)}${one(e, "::before")}${one(e, "::after")}`).join("\n");
+    };
+    for (const group of doc.querySelectorAll("nav, [role=navigation], [role=tablist]")) {
+      if (!seen(group)) continue;
+      const tabs = group.matches("[role=tablist]");
+      const items = [...group.querySelectorAll(tabs ? "[role=tab]" : "a[href], button, [aria-current]")].filter((e) => seen(e) && readable(e) && !e.closest("[aria-label*=readcrumb i]") && !e.querySelector("[aria-current]"));
+      const now = items.filter((e) => (tabs ? e.getAttribute("aria-selected") === "true" : /^(page|true|location|step)$/.test(e.getAttribute("aria-current") || "")));
+      if (now.length !== 1) continue;
+      const mine = now[0], others = items.filter((e) => e !== mine && e.localName === mine.localName && !(e.getAttribute("aria-disabled") === "true" || e.disabled));
+      if (!others.length) continue;
+      // The mark may be on the list item around the link.
+      const up = (e) => { let a = e; while (a.parentElement !== group && a.parentElement.children.length === 1) a = a.parentElement; return a.parentElement !== group && a.parentElement.localName === "li" ? a.parentElement : a; };
+      const same = others.filter((o) => looks(up(o)) === looks(up(mine)));
+      if (!same.length) continue;
+      // Or a bar of its own that moves under the item.
+      const m = box(mine);
+      if ([...group.querySelectorAll("*")].some((e) => !readable(e) && !items.some((i) => i.contains(e)) && seen(e) && box(e).width > 0 && Math.min(box(e).right, m.right) - Math.max(box(e).left, m.left) > 0.5 * box(e).width && !same.some((o) => Math.min(box(e).right, box(o).right) - Math.max(box(e).left, box(o).left) > 0.5 * box(e).width && Math.abs(box(o).top - m.top) <= 4) && box(e).bottom >= m.top && box(e).top <= m.bottom + 4)) continue;
+      const inks = [mine, same[0]].map((e) => rgb(cs([...e.querySelectorAll("*")].find((x) => ownText(x)) || e).color));
+      const apart = inks[0] && inks[1] ? ratio(...inks) : cs(mine).color === cs(same[0]).color ? 1 : Infinity;
+      if (apart < MARK_CONTRAST) add("current-mark", mine, `${quote(readable(mine))} is the current one, and ${apart < 1.05 ? "looks like every other" : `only a shade of its text says so (${apart.toFixed(1)}:1 from the others)`}`);
+    }
+
     // ---------- movement for someone who asked for less
     if (win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const frames = keyframes(doc);
@@ -335,6 +514,31 @@
       if (!tops.length || r.top >= tops[tops.length - 1].bottom - 1) tops.push({ bottom: r.bottom });
       else tops[tops.length - 1].bottom = Math.max(tops[tops.length - 1].bottom, Math.min(r.bottom, r.top + r.height));
     return tops.length;
+  }
+
+  /** How wide the text is on each line it is drawn on. */
+  function lineWidths(el) {
+    const range = el.ownerDocument.createRange();
+    range.selectNodeContents(el);
+    const lines = [];
+    for (const r of [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).sort((a, b) => a.top - b.top)) {
+      const last = lines[lines.length - 1];
+      if (!last || r.top >= last.bottom - 1) lines.push({ bottom: r.bottom, left: r.left, right: r.right });
+      else Object.assign(last, { left: Math.min(last.left, r.left), right: Math.max(last.right, r.right), bottom: Math.max(last.bottom, Math.min(r.bottom, r.top + r.height)) });
+    }
+    return lines.length ? lines.map((l) => l.right - l.left) : [1];
+  }
+
+  /** A solid color as [r, g, b], or null for one this cannot read. */
+  function rgb(c) {
+    const m = /^rgba?\((\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)(?:,\s*1)?\)$/.exec(c);
+    return m && m.slice(1, 4).map(Number);
+  }
+  /** The contrast of two colors. */
+  function ratio(a, b) {
+    const lum = (c) => { const [r, g, l] = c.map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * l; };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
   }
 
   /** Where the words in `el` are drawn. Text only: a block inside it is as wide as `el`, wherever its text stands. */

@@ -65,7 +65,7 @@ export const BROWSER = [
   { id: 'Iris role gates', ci: true, pw: () => ['role-bridge', 'role-fallbacks'], when: (f) => touches(f, 'tokens/base/', 'tokens/brands/orrery/') },
   { id: 'kit look baseline', ci: true, lock: true, pw: () => ['kit-baseline', '--workers=1'], when: look },
   { id: 'kit browser tests', ci: true, slow: true, pw: (root, files) => [...specsFor(root, files), '--workers=3', '--max-failures=5'], when: look },
-  { id: 'build', scores: 'rendered', when: (f) => ['dashboard', 'settings', 'page'].includes(buildOf(f)) },
+  { id: 'build', scores: 'rendered', when: (f) => !!buildOf(f) },
   { id: 'page checker tests', ci: true, cmd: [NODE, 'artifact/check/test.mjs'], when: (f) => touches(f, 'artifact/', 'tokens/base/', 'tokens/brands/orrery/') },
   { id: 'eval self-test', cmd: [NODE, 'eval/selftest.mjs'], when: (f) => touches(f, 'eval/lib', 'eval/lane2', 'gen/', 'tokens/rules/check-source.mjs', 'kit/catalog/') },
   { id: 'logo-off self-test', cmd: [NODE, 'eval/logo-off/selftest.mjs'], when: (f) => touches(f, 'eval/logo-off') },

@@ -10,6 +10,7 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - `npm run eval:faults -- --rendered`: the browser checks. It plants flaws in this checkout and puts it back with git, so it refuses to start on a tree with changes; do not edit files there while it runs (a separate `git worktree` is safest). A full run is hours of browser time on one machine.
 - `npm run eval:faults -- --swift`: the Swift package's tests, on a Mac, in place too.
 - The `planted flaws` workflow runs all three in shards. Start it by hand, or change the flaw set or its runner in a pull request.
+- `node eval/faults/clean.mjs`: the finished-screen checks on work nobody planted anything in: the 54 saved lane 2 builds, the example trees, the kit's own pages. It prints what they say; a person has to say whether each is a real mistake or a false alarm. Needs a browser.
 - `npm run eval:faults:report`: joins the runs into `results/`. Give it a folder to read results downloaded from the workflow.
 - `npm run eval:faults -- --materialize <id> <dir>`: one flaw's finished files with no answer in them, for testing a reviewer (a person or an agent) on the same flaws.
 

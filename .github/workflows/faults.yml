@@ -9,6 +9,8 @@ on:
       - 'eval/faults/flaws/**'
       - 'eval/faults/builds/**'
       - 'eval/faults/*.mjs'
+      - 'artifact/check/screen.js'
+      - 'tokens/lib/described.mjs'
       - '!eval/faults/report.mjs'
       - '.github/workflows/faults.yml'
 
@@ -46,6 +48,28 @@ jobs:
           name: static-${{ matrix.shard }}
           path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
           if-no-files-found: ignore
+
+  # The finished-screen checks on work nobody planted anything in: what they say there is a real mistake or a false alarm.
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm ci --legacy-peer-deps
+        working-directory: eval/fixtures/conditions/shadcn
+      - run: node eval/faults/clean.mjs --shard ${{ matrix.shard }}/4 --out "$RUNNER_TEMP/clean.json"
+      - if: always()
+        run: test -f "$RUNNER_TEMP/clean.json" && node -e 'process.stdout.write("CLEAN "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/clean.json"
 
   # The Swift job of checks.yml runs on every change under tokens/, so its tests are part of what a token flaw meets.
   swift:
