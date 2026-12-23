@@ -860,6 +860,132 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(hits(path.join(dir, 'screen.tsx'), 'export const B = () => <div><p className="when">Today</p><h1>Desk</h1></div>;', 'eyebrow-label'), ['1 eyebrow-label eyebrow: an element (a small or muted line) sits directly above <h1>; drop it and let the heading or the lead say it']);
     },
 
+    '[space-scale-only] [tracking-scale] space-scale reads every space property and custom property name, down to 2px, and a step the file defines is a step; a letter-spacing of 0 or normal is still set by hand'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'space-scale').length;
+      for (const p of ['padding', 'padding-top', 'padding-inline-end', 'margin', 'margin-left', 'margin-block', 'gap', 'row-gap', 'column-gap', ...['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing'].map((s) => `--card-${s}`)]) assert.equal(n(`${p}: 7px`), 1, p);
+      assert.deepEqual([n('margin: 1px'), n('margin: 2px'), n('--space-7: 7px; gap: var(--space-7)')], [0, 1, 1]);
+      for (const v of ['0', 'normal', '0.1em']) assert.equal(hits('k.css', `.a { letter-spacing: ${v}; }`, 'tracking-token').length, 1, v);
+    },
+
+    '[labels-one-line-source] label-one-line reads every name and tag of a tab, a button or a label, one in a list too, and every way to cut the words'() {
+      const n = (sel, d = 'text-overflow: ellipsis') => hits('k.css', `${sel} { ${d}; }`, 'label-one-line').length;
+      for (const s of ['button', 'label', '[role="tab"]', '[role="button"]', ...['tab', 'button', 'btn', 'label'].flatMap((w) => [`.${w}`, `.nav-${w}`, `.nav${w[0].toUpperCase()}${w.slice(1)}`]), '.file-name, .tab']) assert.equal(n(s), 1, s);
+      for (const d of ['text-overflow: "."', 'line-clamp: 2', '-webkit-line-clamp: 1']) assert.equal(n('.tab', d), 1, d);
+      for (const d of ['line-clamp: none', 'overflow: hidden']) assert.equal(n('.tab', d), 0, d);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ textOverflow: "ellipsis" }}>x</${tag}>;`, 'label-one-line').length;
+      assert.deepEqual(['button', 'label', 'Button', 'IconButton', 'Tabs.Tab', 'Field.Label', 'span', 'Table'].map(inline), [1, 1, 1, 1, 1, 1, 0, 0]);
+    },
+
+    '[text-ink-roles] text-ink-role reads every stroke and fill role, with a fallback too, and passes only what is all drawing'() {
+      const n = (sel, d) => hits('k.css', `${sel} { ${d}; }`, 'text-ink-role').length;
+      for (const r of ['line', 'line-dashed', 'field-border', 'layer-1', 'layer-2', 'scale-1', 'scale-2', 'scale-3', 'scale-4', 'scale-5']) for (const d of [`color: var(--${r})`, `color: var(--${r}, var(--text))`, `-webkit-text-fill-color: var(--${r})`]) assert.equal(n('.a', d), 1, d);
+      assert.deepEqual([n('.a::before, .b::marker', 'color: var(--line)'), n('.a::before, .b', 'color: var(--line)')], [0, 1]);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ color: "var(--line)" }} />;`, 'text-ink-role').length;
+      assert.deepEqual(['svg', 'path', 'hr', 'Icon', 'b', 'IconLabel'].map(inline), [0, 0, 0, 0, 1, 1]);
+    },
+
+    '[edge-bands-source] edge-band reads each width, tone, side and place a stripe is drawn with, and stops at a frame, a shadow, a ring and a wide panel'() {
+      const n = (d, sel = '.a') => hits('k.css', `${sel} { ${d}; }`, 'edge-band').length;
+      const each = (want, list, sel) => { for (const d of list) assert.equal(n(d, sel), want, d); };
+      each(1, [
+        'border-left: medium solid var(--line)', 'border-left: thick solid var(--line)', 'border-left: solid var(--line)', 'border: 2px solid var(--line); border-left-width: 4px',
+        ...['accent', 'positive', 'negative', 'caution'].flatMap((r) => [`border-left: 1px solid var(--${r})`, `box-shadow: inset 1px 0 0 var(--${r})`]),
+        ...['to left', '270deg', '-90deg', '.25turn', '0.75turn'].map((to) => `background: linear-gradient(${to}, var(--text) 4px, transparent 4px)`), 'background: linear-gradient(var(--text), var(--text)) left / 4px 100% repeat-y',
+      ]);
+      each(0, [
+        'border-left: thin solid var(--line)', 'border: 3px solid var(--line); border-left-width: 4px', 'border: 1px solid var(--caution); border-left-color: var(--negative)', 'border-left: 3px solid var(--text); border-radius: 50%', 'border-left: 3px solid var(--text); border-radius: var(--radius-round)',
+        'box-shadow: inset 4px 4px 0 var(--text)', 'box-shadow: inset 4px 0 6px var(--text)', 'background: linear-gradient(var(--text), var(--text)) left / 4px 100% no-repeat, linear-gradient(var(--text), var(--text)) right / 4px 100% no-repeat',
+      ]);
+      const bar = (place, width = 'width: 3px', paint = 'background: var(--text)') => `content: ""; position: absolute; ${place}; ${width}; ${paint}`;
+      each(1, [
+        ...['left: 0', 'left: -1px', 'right: 0', 'inset-inline-start: 0', 'inset-inline-end: 0', 'inset-inline: auto 0', 'inset-inline: 0 auto'].map((side) => bar(`inset-block: 0; ${side}`)),
+        ...['top: 0; bottom: 0', 'inset-block-start: 0; inset-block-end: 0', 'height: 100%', 'block-size: 100%'].map((tall) => bar(`${tall}; left: 0`)),
+        ...['width: 2px', 'width: 8px', 'inline-size: 3px'].map((w) => bar('inset-block: 0; left: 0', w)), bar('inset-block: 0; left: 0', undefined, 'background-color: var(--text)'),
+      ], '.a::before');
+      each(0, [bar('inset-block: 0; left: 0', 'width: 1px'), bar('inset-block: 0; left: 0', 'width: 9px'), bar('inset-block: 0; left: 20px'), bar('top: 0; left: 0')], '.a::before');
+      const line = 'border-left: 2px solid var(--line)';
+      for (const s of [...['divider', 'separator', 'rail', 'timeline'].flatMap((w) => [`.nav-${w}`, `.nav${w[0].toUpperCase()}${w.slice(1)}`]), '.col ~ .col', '.col:not(:first-of-type)', '.col:not(:last-child)']) assert.equal(n(line, s), 0, s);
+      assert.equal(n(line, '.col + .col, .note'), 1);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ borderLeft: "2px solid var(--line)" }} />;`, 'edge-band').length;
+      assert.deepEqual(['hr', 'Divider', 'Nav.Rail', 'Timeline', 'ToolbarSeparator', 'li', 'TimelineItem'].map(inline), [0, 0, 0, 0, 0, 1, 1]);
+    },
+
+    '[motion-no-new-timing] literal-timing reads every timing property, curve and Motion key, and passes linear, a name in quotes and the two files that own a timing'() {
+      const n = (d, file = 'k.css') => hits(file, `.a { ${d}; }`, 'literal-timing').length;
+      for (const p of ['transition', 'animation'].flatMap((a) => ['', '-duration', '-delay'].map((b) => a + b))) assert.equal(n(`${p}: 50ms`), 1, p);
+      for (const p of ['transition', 'animation'].flatMap((a) => ['', '-timing-function'].map((b) => a + b))) for (const v of ['ease', 'ease-in', 'ease-out', 'ease-in-out', 'cubic-bezier(0, 0, 1, 1)', 'linear(0, 0.5, 1)']) assert.equal(n(`${p}: ${v}`), 1, p + v);
+      for (const v of ['50ms', '.5s', 'cubic-bezier(0, 0, 1, 1)', 'linear(0, 0.5, 1)']) for (const [file, want] of [['k.css', 1], ['kit/kit.css', 0], ['artifact/snapshot/bundle.css', 0]]) assert.equal(n(`--t: ${v}`, path.join(REPO, file)), want, file + v);
+      for (const d of ['animation-timing-function: linear', 'animation: "rise 200ms" var(--t)', '--t: linear']) assert.equal(n(d), 0, d);
+      const jsx = (key, v) => hits('k.tsx', `export const A = () => <m.div transition={{ ${key}: ${v} }} />;`, 'literal-timing').length;
+      for (const k of ['duration', 'visualDuration', 'delay', 'delayChildren', 'staggerChildren', 'repeatDelay', 'stiffness', 'damping', 'mass', 'bounce']) assert.deepEqual([jsx(k, '0.4'), jsx(k, '0'), jsx(k, 'DUR')], [1, 0, 0], k);
+      assert.deepEqual([jsx('ease', '"easeOut"'), jsx('ease', '[0.2, 0, 0, 1]'), jsx('ease', '"linear"'), jsx('ease', 'EASE'), jsx('repeat', '2')], [1, 1, 0, 0, 0]);
+    },
+
+    '[reduced-motion-source] motion-guard reads all four moving properties and both longhands, and takes every way to ask for reduced motion as an answer'() {
+      const n = (css) => hits('k.css', css, 'motion-guard').length, move = '.a { transition: transform var(--orr-dur); }', still = '.a { transition: none; }';
+      for (const p of ['transform', 'translate', 'scale', 'rotate']) {
+        assert.equal(n(`.a { transition: ${p} var(--orr-dur); }`), 1, p);
+        assert.equal(n(`.a { transition-property: opacity, ${p}; }`), 1, p);
+        for (const at of ['@keyframes', '@-webkit-keyframes']) for (const a of ['animation: go var(--orr-dur)', 'animation-name: go']) assert.equal(n(`.a { ${a}; }\n${at} go { to { ${p}: none; } }`), 1, at + a + p);
+      }
+      for (const css of [
+        `${move}\n@media not (prefers-reduced-motion: no-preference) { ${still} }`, `${move}\n@media (prefers-reduced-motion: reduce) { .a { transform: none; } }`, `@media (--motion-ok) { ${move} }`, `:root:not([data-reduced-motion]) ${move}`, `:root:not(.reduce-motion) ${move}`,
+        ...['reduced', 'reduce', 'none', 'off'].map((v) => `${move}\n[data-motion="${v}"] ${still}`), `${move}\n.reduce-motion ${still}`,
+      ]) assert.equal(n(css), 0, css);
+      for (const css of [`${move}\n[data-motion="full"] ${still}`, `@media (--wide) { ${move} }`, `:root:not([data-open]) ${move}`]) assert.equal(n(css), 1, css);
+      const jsx = (v) => hits('k.tsx', `export const A = () => <p style={{ transition: ${v} }} />;`, 'motion-guard').length;
+      assert.deepEqual([jsx('!reduced && "transform var(--orr-dur)"'), jsx('open && "transform var(--orr-dur)"')], [0, 1]);
+    },
+
+    '[hit-target-pointer] pointer-min-size reads each height, counts padding and a line of text, says nothing of a padding it cannot read, and judges every selector of a list'() {
+      const n = (css) => hits('k.css', css, 'pointer-min-size').length, a = (d) => n(`.a { cursor: pointer; ${d}; }`);
+      for (const p of ['height', 'min-height', 'block-size', 'min-block-size']) assert.deepEqual([20, 43, 44].map((px) => a(`${p}: ${px}px`)), [1, 1, 0], p);
+      // Inside the box a min-height grows with its padding and a 24px line of text, and a height holds.
+      assert.deepEqual([a('box-sizing: border-box; min-height: 20px; padding: 10px'), a('box-sizing: border-box; min-height: 20px; padding: 9px'), a('box-sizing: border-box; height: 20px; padding: 10px')], [0, 1, 1]);
+      assert.deepEqual([a('height: 20px; padding: var(--who) 0'), a('box-sizing: border-box; height: 20px; padding: var(--who) 0')], [0, 0]);
+      for (const t of ['checkbox', 'radio', 'range']) assert.deepEqual([n(`input[type="${t}"] { cursor: pointer; height: 20px; }`), n(`input[type="${t}"], .b { cursor: pointer; height: 20px; }`)], [0, 1], t);
+      assert.equal(n('.a, .b { cursor: pointer; height: 32px; } .a { height: 44px; }'), 1);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ cursor: "pointer", height: 20 }} />;`, 'pointer-min-size').length;
+      assert.deepEqual([inline('input'), inline('a')], [0, 1]);
+      assert.equal(hits('k.tsx', 'const s = { cursor: "pointer", height: 20 };\nexport const A = () => <><a style={s} /><a style={s} /></>;', 'pointer-min-size').length, 1, 'one object on two tags is one finding');
+    },
+
+    '[mono-code-only] mono-outside-code follows a name only when the file gives it one value, and passes each component named for code'() {
+      const n = (first, second) => hits('k.css', `.a { --f: var(--font-${first}); }\n.b { --f: var(--font-${second}); }\n.c { font: 500 14px var(--f); }`, 'mono-outside-code').length;
+      assert.deepEqual([n('mono', 'mono'), n('sans', 'mono'), n('mono', 'sans')], [1, 0, 0]);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ fontFamily: "var(--font-mono)" }} />;`, 'mono-outside-code').length;
+      assert.deepEqual(['InlineCode', 'CodeBlock', 'ShortcutKbd', 'LogPre', 'Samp', 'Codes', 'CodeLabel'].map(inline), [0, 0, 0, 0, 0, 1, 1]);
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label: what a quiet or shouted first line is, which head it stands over, and what lets it pass'() {
+      const html = (s, css = '') => hits('p.html', `<style>${css}</style><section>${s}</section>`, 'eyebrow-label').length, small = 'font-size: 12px', over = (words, attr = `style="${small}"`) => html(`<p ${attr}>${words}</p><h2>b</h2>`);
+      assert.deepEqual([over('a'.repeat(60)), over('a'.repeat(61)), over('NEWS', ''), over('NEW', ''), over('News', ''), over('Step 2 of 3'), over('2')], [1, 0, 1, 0, 0, 0, 0]);
+      for (const a of ['aria-live="polite"', 'role="status"', 'role="alert"', 'role="log"', 'role="timer"', 'hidden', 'class="sr-only"', 'class="visually-hidden"']) assert.equal(over('Saved', `style="${small}" ${a}`), 0, a);
+      for (const d of ['position: absolute', 'position: fixed', 'float: left']) assert.equal(over('Saved', `style="${small}; ${d}"`), 0, d);
+      for (const d of ['position: relative', 'float: none']) assert.equal(over('Saved', `style="${small}; ${d}"`), 1, d);
+      for (const [wrap, want] of [['div', 1], ['header', 1], ['hgroup', 1], ['article', 0]]) assert.equal(html(`<p style="${small}">a</p><${wrap}><h2>b</h2></${wrap}>`), want, wrap);
+      // A class rule is read on the elements it selects and no other, and a row is told by its own styles.
+      const css = `.card .sub { ${small}; }`, pair = '<p class="sub">a</p><h2>b</h2>';
+      assert.deepEqual([html(`<div class="card">${pair}</div>`, css), html(`<div>${pair}</div>`, css)], [1, 0]);
+      for (const [d, want] of [['display: flex', 0], ['display: flex; flex-direction: column', 1], ['display: flex; flex-flow: column wrap', 1], ['display: grid', 1], ['display: grid; grid-template-columns: 1fr auto', 0], ['display: grid; grid-auto-flow: column', 0]]) assert.equal(html(`<div style="${d}"><p style="${small}">a</p><h2>b</h2></div>`), want, d);
+      const jsx = (s, head = '') => hits('p.tsx', `${head}export const A = () => <div>${s}</div>;`, 'eyebrow-label').length;
+      for (const [h, want] of [['<Figure value={2} />', 1], ['<Figure src="a.png" />', 0], ['<Stat value="2" />', 1], ['<Stat />', 0], ['<PageHeader />', 1]]) assert.equal(jsx(`<p className="label">a</p>${h}`), want, h);
+      for (const [row, want] of [...['Toolbar', 'Row', 'Inline', 'HStack', 'Flex', 'Cluster', 'Grid', 'CardActions', 'Dialog.Header', 'Stack direction="row"'].map((r) => [r, 0]), ['Stack', 1], ['Stack direction="column"', 1]]) assert.equal(jsx(`<${row}><Text size="s">a</Text><h2>b</h2></${row.split(' ')[0]}>`), want, row);
+      for (const cls of ['s.kicker', "s['kicker']", '`${s.kicker} x`']) for (const imp of ['s', '* as s']) assert.equal(jsx(`<p className={${cls}}>a</p><h2>b</h2>`, `import ${imp} from "./k.module.css";\n`), 1, cls + imp);
+      assert.equal(jsx('<p className={s.kicker}>a</p><h2>b</h2>', 'import { s } from "./styles";\n'), 0);
+      // The stylesheet beside a file, with its name, is loaded without an import.
+      const dir = path.join(tmp, 'eyebrow-beside');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const f of ['A.css', 'B.module.css', 'other.css']) fs.writeFileSync(path.join(dir, f), `.sub { ${small}; }\n`);
+      assert.deepEqual(['A', 'B', 'C'].map((f) => hits(path.join(dir, `${f}.tsx`), 'export const A = () => <div><p className="sub">a</p><h2>b</h2></div>;', 'eyebrow-label').length), [1, 1, 0]);
+    },
+
+    '[hit-target-source] [mono-code-only] [no-literal-color] a marker before a rule holds in an at-rule nested in it, and either exempt word excuses a swatch'() {
+      const n = (css, rule) => hits('k.css', css, rule).length, wide = (d) => `.a { @media (min-width: 1px) { ${d}; } }`;
+      assert.deepEqual([n(`/* orrery-control */\n${wide('height: 20px')}`, 'control-min-size'), n(`/* orrery-control */ /* orrery-hit-area: pseudo */\n${wide('height: 20px')}`, 'control-min-size'), n(`/* orrery-code */\n${wide('font-family: monospace')}`, 'mono-outside-code'), n(wide('font-family: monospace'), 'mono-outside-code')], [1, 0, 0, 1]);
+      for (const [word, want] of [['literal-values', 0], ['token-colors', 0], ['other', 1]]) assert.equal(hits('p.html', `<div data-orrery-exempt="${word}"><b style="color: #fff">x</b></div>`, 'literal-color').length, want, word);
+    },
+
     'source rules: the CLI prints file:line rule-id message and exits 1, exits 0 when clean, and exits 2 on a missing path'() {
       const dir = path.join(tmp, 'cli');
       fs.mkdirSync(dir, { recursive: true });
