@@ -3,6 +3,7 @@
 Proves which instruction-layer files (`DESIGN.md`, the kit catalog, the rules registry) change what an agent builds with the Orrery kit.
 
 - `npm run eval:selftest`: no model spend. Every scenario reference must score 1.00 on all five scorers, and each file in `eval/fixtures/bad/` must fail the scorer it is named for.
+- `npm test` runs `eval/*.test.ts`: the scorers, the lane 2 page code and the logo-off and gate-trace arithmetic against a stand-in browser, stub judges and seeded replies. No browser, no model, no spend, so CI runs them on every pull request.
 - `npm run eval -- --run <id> --grid smoke|lane1`: runs `claude -p` (subscription auth, no API key, never `--bare`) per cell in a temp workspace outside the repo (`EVAL_TMP` or the OS temp dir). The workspace is seeded from the repo with the ablated files removed. The run checks the repo is unchanged afterwards.
 - `npm run eval:score -- <id>`: scores each cell, writes `scores.json`. `npm run eval:report -- <id> [--summary lane-1]`: tables, and the committed summary.
 
