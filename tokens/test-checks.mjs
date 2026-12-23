@@ -170,6 +170,17 @@ export function checkTests({ tmp, run }) {
       assert.equal(fs.existsSync(out), false);
     },
 
+    'lock list: a brand that lists no modes, or a lock list that is not a list, fails instead of being checked on nothing'() {
+      for (const modes of [undefined, []]) {
+        const { r } = seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { brandExt(d).modes = modes; }));
+        assert.equal(r.status, 1, r.stderr);
+        assert.match(r.stderr, /^brand: brand solar: brand\.tokens\.json must list its modes in \$extensions\.com\.orrery\.modes$/m);
+      }
+      const { r } = seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { brandExt(d).unlocked = '*'; }));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^lock: brand solar: \$extensions\.com\.orrery\.unlocked must be a list of paths$/m);
+    },
+
     'lock list: a brand that unlocks everything passes and is checked like brand orrery; its own narrower list is enforced'() {
       const open = seeded((edit, src) => addBrand(edit, src, 'acme'));
       assert.equal(open.r.status, 0, open.r.stderr);
@@ -239,6 +250,8 @@ export function checkTests({ tmp, run }) {
       const cases = [
         [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default\)$/m],
         [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
+        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'dim', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.page, mode dim\) names a mode the brand does not have$/m],
+        [{ reason: 'x' }, /opt-out 3 \(empty\) names no role and no check$/m],
         [{ role: 'color.nope', reason: 'x' }, /opt-out 3 \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
       ];
       for (const [entry, line] of cases) {

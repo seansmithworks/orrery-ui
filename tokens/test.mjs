@@ -67,6 +67,16 @@ const tests = {
     assert.doesNotMatch(r.stderr, /head\.py mismatch/);
   },
 
+  'snapshotGate: a key only one side has, a list of another length and a value of another type are each a difference, whichever side has it'() {
+    const says = (a, b) => snapshotGate(a, b, 'f') ?? null;
+    assert.equal(says({ a: 1, b: [1, 2] }, { a: 1, b: [1, 2] }), null);
+    assert.match(says({ a: 1 }, { a: 1, b: 2 }), /first difference at b: generated missing, snapshot 2$/);
+    assert.match(says({ a: 1, b: 2 }, { a: 1 }), /first difference at b: generated 2, snapshot missing$/);
+    assert.match(says({ a: [1] }, { a: [1, 2] }), /first difference at a\.1: generated missing, snapshot 2$/);
+    assert.match(says({ a: { 0: 1 } }, { a: [1] }), /first difference at a: /);
+    assert.match(says({ a: '1' }, { a: 1 }), /first difference at a: /);
+  },
+
   'head.py gate: a changed color fails with no brand and with the brand, naming the declaration'() {
     const r = run('check.mjs', '--snapshot', seededSnapshot('page', (tok) => { tok.color.tokens.find((t) => t.name === 'page').value.light = '#fffffe'; }));
     assert.equal(r.status, 1);
