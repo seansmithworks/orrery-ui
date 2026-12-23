@@ -47,7 +47,7 @@ const rows = load().filter((f) => merged.has(f.id)).map((f) => {
   const real = m.caught.filter(isReal(f.id));
   const claimed = v.claimed && !LOCK_CLAIMS.has(v.claimed) ? v.claimed : null;
   const state = f.kind === 'control' ? (real.length ? 'false alarm' : m.down.length ? 'not tested, its check is down' : 'quiet') : real.length ? 'caught' : claimed ? 'missed, a check claims it' : 'missed, no check looks';
-  return { id: f.id, layer: f.layer, kind: f.kind, title: f.title, verdict: v.verdict, harm: v.harm, state, claimed, checks: real.map((c) => c.check), automatic: real.some((c) => c.ci), says: real[0]?.says?.[0] ?? null, accident: m.caught.filter((c) => accidents[f.id]?.[c.check]).map((c) => c.check), locks: m.locks, down: m.down };
+  return { id: f.id, layer: f.layer, kind: f.kind, title: f.title, verdict: v.verdict, harm: v.harm, state, claimed, checks: [...new Set(real.map((c) => c.check))], automatic: real.some((c) => c.ci), says: real[0]?.says?.[0] ?? null, accident: m.caught.filter((c) => accidents[f.id]?.[c.check]).map((c) => c.check), locks: m.locks, down: m.down };
 });
 const count = (list, s) => list.filter((r) => r.state.startsWith(s)).length;
 const table = LAYERS.map((layer) => {
@@ -102,7 +102,7 @@ ${gaps.length ? `\n**Unfinished.** What is missing from the numbers below:\n\n${
 ${table.map((t) => `| ${NAME[t.layer]} | ${t.caught} of ${t.flaws} | ${t.claimed} | ${t.unseen} | ${t.falseAlarms} of ${t.controls} |`).join('\n')}
 | **All** | **${total.caught} of ${total.flaws} (${pct(total.caught, total.flaws)})** | ${total.claimed} | ${total.unseen} | ${total.falseAlarms} of ${total.controls} |
 
-Without the ${flaws.length - valid.length} flaws judged arguable beforehand: ${count(valid, 'caught')} of ${valid.length} (${pct(count(valid, 'caught'), valid.length)}). Caught by a check that runs on every pull request: ${flaws.filter((r) => r.state === 'caught' && r.automatic).length} of ${total.caught}; the rest only when someone runs the build or self-test checks.${down.length ? ` Down on the clean repo, so unable to catch anything: ${down.join(', ')}. ${downMisses.length} of the misses are flaws it is there to notice (${downMisses.map((r) => `\`${r.id}\``).join(', ')}), and ${untested.length} control${untested.length === 1 ? ' was' : 's were'} not tested for the same reason and left out.` : ''}
+Without the ${flaws.length - valid.length} flaws judged arguable beforehand: ${count(valid, 'caught')} of ${valid.length} (${pct(count(valid, 'caught'), valid.length)}). Caught by a check that runs on every pull request: ${flaws.filter((r) => r.state === 'caught' && r.automatic).length} of ${total.caught}; the rest only when someone runs the build or self-test checks.${down.length ? ` Down on the clean repo, so unable to catch anything: ${down.join(', ')}. ${downMisses.length ? `${downMisses.length} of the misses are flaws it is there to notice (${downMisses.map((r) => `\`${r.id}\``).join(', ')}), and ` : ''}${untested.length} control${untested.length === 1 ? ' was' : 's were'} not tested for the same reason and left out.` : ''}
 
 ## Missed, though a check says it covers this
 

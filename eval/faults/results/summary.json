@@ -1,8 +1,5 @@
 {
- "commit": "fdc44de2509094c9c75729495e127007028a1cee",
- "unfinished": [
-  "the Swift tests have not run, so a token flaw only they would notice counts as missed"
- ],
+ "commit": "fa745c2aafdd0db783afabd5bd4674695e8ae105",
  "total": {
   "flaws": 82,
   "caught": 33,
@@ -193,7 +190,8 @@
    "automatic": false,
    "says": null,
    "accident": [
-    "page checker tests"
+    "page checker tests",
+    "Swift tests"
    ],
    "locks": [
     "Artifact contract copy"
@@ -428,7 +426,7 @@
     "kit browser tests"
    ],
    "automatic": true,
-   "says": "✘  1 [chromium] › example/kit/chat.kit.spec.ts › behavior (orrery light) › Thread and CodeBlock: keyboard focus draws the one ring ()",
+   "says": "✘  3 [chromium] › example/kit/chat.kit.spec.ts › behavior (orrery light) › Thread and CodeBlock: keyboard focus draws the one ring ()",
    "accident": [],
    "locks": [
     "Artifact contract copy",
