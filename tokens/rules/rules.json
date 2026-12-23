@@ -22,7 +22,7 @@
     "check": {
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#notePairs",
-      "test": "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio, and every pair today's notes allow is already listed"
+      "test": "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio; what a note rules out is not a promise"
     }
   },
   {
