@@ -13,8 +13,10 @@ export default defineConfig({
       "example/**/*.test.ts",
       "example/**/*.test.tsx",
       "gen/**/*.test.ts",
-      "eval/**/*.test.ts",
+      // The checks themselves: the page checker and the eval scorers, with no browser and no model.
       "artifact/**/*.test.ts",
+      "eval/*.test.ts",
+      "eval/lib/**/*.test.ts",
     ],
   },
 });

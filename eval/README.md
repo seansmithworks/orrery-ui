@@ -2,12 +2,14 @@
 
 Proves which instruction-layer files (`DESIGN.md`, the kit catalog, the rules registry) change what an agent builds with the Orrery kit.
 
-- `npx vitest run eval artifact`: the scorers' and checkers' own logic, with no browser and no model.
 - `npm run eval:selftest`: no model spend, needs a browser. Every scenario reference must score 1.00 on all five scorers, and each file in `eval/fixtures/bad/` must fail the scorer it is named for.
+- `npm test` runs `eval/*.test.ts` and `eval/lib/*.test.ts`: the scorers, the lane 2 page code and the logo-off and gate-trace arithmetic against a stand-in browser, stub judges and seeded replies. No browser, no model, no spend, so CI runs them on every pull request.
 - `npm run eval -- --run <id> --grid smoke|lane1`: runs `claude -p` (subscription auth, no API key, never `--bare`) per cell in a temp workspace outside the repo (`EVAL_TMP` or the OS temp dir). The workspace is seeded from the repo with the ablated files removed. The run checks the repo is unchanged afterwards.
 - `npm run eval:score -- <id>`: scores each cell, writes `scores.json`. `npm run eval:report -- <id> [--summary lane-1]`: tables, and the committed summary.
 
 Scorers (0..1, deterministic): `kit-only` (imports and raw controls, AST), `literals` (`tokens/rules/check-source.mjs`), `typecheck` (tsc against the real kit), `catalog` (components, parts, props, enum values, required parts, nesting against `kit/catalog.json`), `render` (headless Chromium + axe under orrery-light, orrery-dark and solar, after the scenario's steps).
+
+`literals` runs every source rule that reads `.tsx`, so its score depends on the rules at the time. Scores taken before the checker read inline styles and `<style>` tags for type, space, edge bands, motion, timing, labels and inks (branch `gaps/source-rules`) do not compare with scores taken after it: the same file can now score lower. Re-score both sides with one checker before comparing. Re-read with the new rules, the 90 lane 2 solutions committed under `eval/results/lane-2/` keep their score but one, `superseded/orrery-v1/onboarding__orrery__2` (1.00 to 0.33). Lane 1's solutions are not committed, so its `literals` column cannot be re-scored.
 
 Ablations: `full`, `-design` (no `DESIGN.md`), `-catalog` (no `kit/catalog.json`, `kit/catalog/`, per-component catalog and example files), `-rules` (no `tokens/rules/`), `floor` (none of the three). The agent gets Read, Glob, Grep, Write, Edit only: it cannot run the source checker, so the rules registry reaches it as text.
 

@@ -11,6 +11,7 @@ import { resolve } from './lib/resolve.mjs';
 import { colorGate, themeGate } from './lib/gates.mjs';
 import { systemGate, neutralGate, systemCss, systemSwift, motionModule } from './lib/system.mjs';
 import { checker } from './lib/checks.mjs';
+import { fontFallbackGate, modeGroundGate, ringGate, measureGate, trackingGate, navMarkGate, kitScaleGate, radiusCapGate, stepNameGate, stepLineHeightGate } from './lib/limits.mjs';
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
 import { signatureGate } from './lib/signature.mjs';
 
@@ -65,13 +66,35 @@ if (locked.length) {
 
 async function build(brand, overlay) {
   const b = loadBrand(brand, overlay, source);
-  const bad = checks.source(b);
+  const bad = [...(overlay ? [] : checks.overrides(brand)), ...checks.source(b)];
   for (const m of bad.length ? [] : b.modes) {
     m.tokens = await resolve(brand, m);
     bad.push(...colorGate(m.tokens, `brand ${b.name}, mode ${m.id}`), ...checks.contrast(b, m));
     bad.push(...systemGate(m.tokens, m.doc, `brand ${b.name}, mode ${m.id}`));
+    // The limits the source states about itself (tokens/lib/limits.mjs), each waivable by its rule id.
+    const where = `brand ${b.name}, mode ${m.id}`;
+    const limits = {
+      'font-fallback': fontFallbackGate(m.tokens, m.doc.font?.$extensions?.['com.orrery']?.fonts ?? [], where),
+      'focus-ring-width': ringGate(m.tokens, checks.hairline, where),
+      'current-page-marked': navMarkGate(m.tokens, where),
+      'kit-hook-scale': kitScaleGate(m.tokens, checks.base, where),
+    };
     // Brand orrery itself, not a client brand layered on it (overlay) and not another brand folder.
-    if (!overlay && brand === 'orrery') bad.push(...neutralGate(m.tokens, `brand ${b.name}, mode ${m.id}`));
+    if (!overlay && brand === 'orrery') {
+      bad.push(...neutralGate(m.tokens, where));
+      Object.assign(limits, { 'measure-unit': measureGate(m.tokens, where), 'tracking-floor': trackingGate(m.tokens, where), 'radius-cap': radiusCapGate(m.tokens, where), 'step-name': stepNameGate(m.tokens, where), 'step-line-height': stepLineHeightGate(m.tokens, where) });
+    }
+    for (const [check, lines] of Object.entries(limits)) bad.push(...checks.waive(b, m, check, lines));
+    // Status roles, on brand folders only: a client brand (overlay) sets only its accent and cannot declare opt-outs.
+    if (!overlay) bad.push(...checks.status(b, m));
+  }
+  // The two grounds of a brand with a light and a dark mode, read together once both are resolved.
+  if (b.modes.every((m) => m.tokens)) {
+    const cross = { 'mode-ground': modeGroundGate(b.modes, `brand ${b.name}`) };
+    for (const [check, lines] of Object.entries(cross)) {
+      const left = b.modes.map((m) => checks.waive(b, m, check, lines)); // an opt-out in either mode waives it
+      if (left.every((l) => l.length)) bad.push(...left[0]);
+    }
   }
   // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
   if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));
