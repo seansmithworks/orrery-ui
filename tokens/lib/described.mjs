@@ -9,7 +9,7 @@ import { colorOklch, contrastRatio } from './checks.mjs';
 // Hue ranges in OKLCH, wide on purpose: a word covers every shade a person would call by it. `PALE` words are met by a tint, or by a shade near black.
 const HUES = {
   red: [5, 45], crimson: [0, 40], scarlet: [15, 50], brick: [15, 60], terracotta: [20, 70], rust: [20, 70], copper: [30, 80], orange: [35, 80],
-  amber: [45, 100], coral: [10, 50], gold: [65, 110], yellow: [75, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
+  amber: [45, 100], coral: [10, 50], gold: [65, 110], yellow: [60, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
   turquoise: [170, 220], petrol: [180, 245], cyan: [180, 230], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
   purple: [270, 335], plum: [310, 370], magenta: [320, 370], pink: [325, 380],
 };
@@ -20,11 +20,13 @@ const FAINT = /^(pale|light|soft|faint|dark|deep|midnight|ink|inky|ice|icy|paste
 const DENIES = /^(not|no|never|without|instead|avoids?|neither|nor|none|isnt|than)$/i;
 // What a brand's own colors are: not the status roles (green for good is every brand's) and not the chart ramp.
 const OWN = ['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'];
+// These name a use only beside a color: "positive green", "data colors", "data in teal", and not "dense data tables" or "friendly and positive".
+const COLORED = String.raw`(?:positive|negative|feedback|severity|data)(?=\s+(?:colou?rs?|in|series|palette|marks|${Object.keys({ ...HUES, ...PALE }).join('|')})\b)`;
 // Words that make the clause a sentence about one thing ("overdue is red", "the logo is orange", "icons use 2px lines"), not a list of what the
 // brand looks like, or that name what a color is for.
-const USES = /\b(?:status(?:es)?|semantic|positive|negative|caution|danger|destructive|alerts?|signals|deltas?|traffic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b/i;
+const USES = new RegExp(String.raw`\b(?:status(?:es)?|semantic|${COLORED}|caution|danger|destructive|alerts?|signals|deltas?|traffic|syntax|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|mode|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b`, 'i');
 // The nouns among them that a colon or a bracket hands on to its list: "semantic colors: green, amber, red".
-const TOPIC = /\b(?:status(?:es)?|semantic|positive|negative|caution|danger|destructive|alerts?|signals|deltas?|traffic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)\b/i;
+const TOPIC = new RegExp(String.raw`\b(?:status(?:es)?|semantic|${COLORED}|(?:positive|negative|feedback|severity|data)\s*$|caution|danger|destructive|alerts?|signals|deltas?|traffic|syntax|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)(?:\b|$)`, 'i');
 const GROUND = /^(ground|page|paper|sheet|background|canvas)$/;
 
 const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
@@ -54,7 +56,7 @@ export function colorWords(description) {
     if (isColor(/^[\s-]([a-z]+)/i.exec(after)?.[1].toLowerCase()) || isColor(/([a-z]+)[\s-]$/i.exec(text.slice(0, m.index))?.[1].toLowerCase())) continue;
     // The same phrase only: "blue ink on paper" is no blue page. A color with any other noun has a use of its own.
     const next = (after.replace(/^-(?:gr[ae]y|white|black)\b/i, '').split(/[.;:,()]|\b(?:and|or|over|with|on|against|under|beside|in|to|of)\b/)[0].match(/[A-Za-z]+/g) ?? []).slice(0, 3);
-    const role = next.includes('accent') ? 'accent' : next.some((x) => GROUND.test(x)) ? 'page' : null;
+    const role = next.some((x) => /^accents?$/.test(x)) ? 'accent' : next.some((x) => GROUND.test(x)) ? 'page' : null;
     if (next.length && !role) continue;
     out.push({ word, role, faint: /^-(?:gr[ae]y|white|black)\b/i.test(after) || FAINT.test((text.slice(0, m.index).match(/[A-Za-z]+/g) ?? []).pop() ?? '') });
   }
