@@ -49,8 +49,9 @@ jobs:
 
   # The Swift job of checks.yml runs on every change under tokens/, so its tests are part of what a token flaw meets.
   swift:
-    runs-on: macos-26
-    timeout-minutes: 60
+    # An Intel Mac: slower, but GitHub had no Apple silicon Mac free in three tries. Which chip runs the token tests does not matter here.
+    runs-on: macos-26-intel
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
