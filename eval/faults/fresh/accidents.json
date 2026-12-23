@@ -1,0 +1,14 @@
+{
+  "h2-product-main-nav-no-current-page": {
+    "hit target": "It noticed that the links are 41 and 35 wide. It says nothing about which page is open."
+  },
+  "h2-product-seats-free-wrong": {
+    "finished screen": "It measured the line that holds the wrong number, not the number."
+  },
+  "h2-product-trial-cost-parts-do-not-add-up": {
+    "source rules": "The rule that fired is about a small label above a heading. Nothing added the parts up."
+  },
+  "h2-brand-ledger-ground-cream": {
+    "token and rule tests": "The brand:new test borrows ledger's light colors as filler for a scaffolded brand, and the anti-default gate looks at that one. It does not look at ledger."
+  }
+}
