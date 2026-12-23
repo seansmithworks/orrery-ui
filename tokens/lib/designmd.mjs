@@ -105,31 +105,47 @@ export function designMdGate(text, { root = REPO, facts = designMdFacts(root), f
 const PARTS = [[/^Floors\b/i, 'floor'], [/^House style\b/i, 'house']];
 const RULE_LIST = /\bRules?: (`[^`]+`(?:(?:, and |, | and )`[^`]+`)*)/g;
 
+/** DESIGN.md as blocks, [{ line, lines, bullet, heading }], fenced code and HTML comments dropped. A wrapped line belongs to the block above it. */
+function blocks(text) {
+  const out = [];
+  let open = null, fenced = false;
+  text.replace(MARKERS, (m) => m.replace(/[^\n]/g, '')).split('\n').forEach((line, i) => {
+    if (/^\s*```/.test(line)) { fenced = !fenced; open = null; return; }
+    if (fenced || !line.trim()) { open = null; return; }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line), bullet = /^\s*[-*+] /.test(line);
+    if (open && !heading && !bullet) { open.lines.push(line.trim()); return; }
+    const block = { line: i + 1, lines: [line.trim()], bullet, heading: heading && { level: heading[1].length, name: heading[2] } };
+    out.push(block);
+    open = heading ? null : block;
+  });
+  return out;
+}
+
 /**
  * Failure lines when DESIGN.md's text and the registry's rules do not agree, both ways:
  *   - every rule id DESIGN.md writes after "Rule:" or "Rules:" is in the registry;
- *   - a bullet in the Floors or House style part names at least one rule, and that rule's layer is the part it sits in;
+ *   - a bullet in the Floors or House style part (its deeper headings included) names at least one rule, and that rule's layer is the part it sits in;
  *   - every registry rule is named that way somewhere in DESIGN.md, or its `unnamed` field says why not (never both).
  * Whether the sentence and the rule's statement say the same thing is not read.
  */
 export function designRulesGate(text, rules, { file = 'DESIGN.md' } = {}) {
   const bad = [], byId = new Map(rules.map((r) => [r.id, r])), named = new Set();
-  let part = null, fenced = false;
-  text.split('\n').forEach((line, i) => {
-    if (/^```/.test(line)) fenced = !fenced;
-    if (fenced) return;
-    const at = `${file}:${i + 1}`;
-    const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    if (heading) part = PARTS.find(([re]) => re.test(heading[1]))?.[1] ?? null;
-    const ids = [...line.matchAll(RULE_LIST)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
-    if (part && /^\s*[-*] /.test(line) && !ids.length) bad.push(`${at}: this ${part} line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`);
+  let part = null, level = 0;
+  for (const block of blocks(text)) {
+    if (block.heading) {
+      const own = PARTS.find(([re]) => re.test(block.heading.name))?.[1];
+      // A deeper heading is still inside the part; one at the part's own level, or above it, ends it.
+      if (own || block.heading.level <= level) { part = own ?? null; level = own ? block.heading.level : 0; }
+    }
+    const ids = [...block.lines.join(' ').matchAll(RULE_LIST)].flatMap((m) => [...m[1].matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    if (part && block.bullet && !ids.length) bad.push(`${file}:${block.line}: this ${part} line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`);
     for (const id of ids) {
       named.add(id);
-      const rule = byId.get(id);
+      const rule = byId.get(id), at = `${file}:${block.line + Math.max(0, block.lines.findIndex((l) => l.includes(`\`${id}\``)))}`;
       if (!rule) bad.push(`${at}: rule \`${id}\` is not in tokens/rules/rules.json; add it there, or fix the name.`);
       else if (part && rule.layer !== part) bad.push(`${at}: rule \`${id}\` is listed as ${part}, but tokens/rules/rules.json has it as ${rule.layer}.`);
     }
-  });
+  }
   for (const { id, unnamed } of rules) {
     const why = typeof unnamed === 'string' && unnamed.trim();
     if (named.has(id) && unnamed !== undefined) bad.push(`rules registry: ${id} says why ${file} does not name it, but ${file} does; drop its "unnamed".`);
