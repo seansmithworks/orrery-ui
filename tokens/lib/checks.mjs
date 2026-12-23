@@ -312,6 +312,9 @@ export function checker(root = TOKENS) {
       ];
     },
 
+    /** The hairline every brand's focus ring is measured against, in px: border.line-width in base/. */
+    hairline: base.border['line-width'].$value.value,
+
     /** `lines` unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
     waive(b, m, check, lines) {
       return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines;

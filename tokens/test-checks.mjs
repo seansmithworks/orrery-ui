@@ -1,4 +1,4 @@
-// Tests for the build-time checks (lock list, overrides, opt-outs, required roles, contrast, status roles). Run by tokens/test.mjs.
+// Tests for the build-time checks (lock list, overrides, opt-outs, required roles, contrast, status roles, the limits in lib/limits.mjs). Run by tokens/test.mjs.
 // Every seed is a temp copy of base/ and brands/ built with --source; nothing in the repo is changed.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
 import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, overrideGate, statusMeaning, statusApart } from './lib/checks.mjs';
+import { fontFallbackGate, ringGate, measureGate, navMarkGate, stepLineHeightGate } from './lib/limits.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
@@ -624,6 +625,106 @@ export function checkTests({ tmp, run }) {
       const read = (positive, accent) => statusApart(Object.fromEntries(Object.entries({ positive, accent }).map(([k, v]) => [`color.${k}`, { value: srgb(v) }])), 'x').length;
       assert.equal(read('#3a7408', '#0a6b4d'), 0, 'ledger: bank green beside its own green for gains');
       assert.equal(read('#0c6d4f', '#0a6b4d'), 1, 'a hair off the accent is still the accent');
+    },
+
+    '[mode-ground] modeGroundGate: a dark mode copied from light, and a light mode copied from dark, fail, naming brand, mode and both colors'() {
+      const copy = (brand, from, to) => seeded((edit, src) => {
+        const light = readJson(path.join(src, `brands/${brand}/modes/${from}.tokens.json`));
+        edit(`brands/${brand}/modes/${to}.tokens.json`, (d) => { d.color = light.color; });
+      }).r;
+      const dark = copy('launch', 'light', 'dark');
+      assert.equal(dark.status, 1);
+      assert.match(dark.stderr, /^mode ground: color\.page \(brand launch, mode dark\) is #faf8ff, lighter than its text #160f3a, so dark mode shows a light page; /m);
+      assert.match(copy('riot', 'dark', 'light').stderr, /^mode ground: color\.page \(brand riot, mode light\) is #0a0a0a, darker than its text #ffe600, so light mode shows a dark page; /m);
+    },
+
+    '[focus-ring-width] ringGate: a focus ring as thin as a hairline fails in the base and in a brand, naming both widths, and a thicker one passes'() {
+      const px = (value) => ({ $value: { value, unit: 'px' } });
+      const base = seeded((edit) => edit('base/core.tokens.json', (d) => { d.border['ring-width'] = { ...d.border['ring-width'], ...px(1) }; })).r;
+      assert.match(base.stderr, /^focus ring too thin: border\.ring-width \(brand orrery, mode light\) is 1px; it must be wider than the 1px hairline /m);
+      const brand = seeded((edit) => edit('brands/riot/brand.tokens.json', (d) => { d.border['ring-width'] = px(0.5); })).r;
+      assert.match(brand.stderr, /^focus ring too thin: border\.ring-width \(brand riot, mode light\) is 0\.5px; /m);
+      assert.doesNotMatch(brand.stderr, /brand orrery/);
+      assert.deepEqual(ringGate({ 'border.ring-width': { value: { value: 3, unit: 'px' } } }, 1, 'x'), []);
+    },
+
+    '[measure-unit] measureGate: a prose measure in rem or px fails, naming the value, and another em length passes'() {
+      const measure = (value, unit) => measureGate({ 'spacing.layout-measure': { value: { value, unit } } }, 'x').length;
+      const { r } = seeded((edit) => edit('base/core.tokens.json', (d) => { d.spacing['layout-measure'].$value = { value: 640, unit: 'px' }; }));
+      assert.match(r.stderr, /^measure unit: spacing\.layout-measure \(brand orrery, mode light\) is 640px; /m);
+      assert.deepEqual([measure(40, 'rem'), measure(38, 'em')], [1, 0]);
+    },
+
+    '[font-fallback] fontFallbackGate: a font stack with no generic family fails, naming the token and the stack, and any generic passes'() {
+      const { r } = seeded((edit) => edit('brands/ledger/brand.tokens.json', (d) => { d.font.mono.$value = ['JetBrains Mono', 'Menlo']; }));
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /^font fallback: font\.mono \(brand ledger, mode light\) is "JetBrains Mono", "Menlo", with no generic family; /m);
+      const stack = (...value) => fontFallbackGate({ 'font.display': { type: 'fontFamily', value } }, 'x').length;
+      assert.deepEqual([stack('Fraunces', 'Georgia', 'serif'), stack('X', 'ui-monospace'), stack('system-ui'), stack('Georgia'), stack('Noto Serif')], [0, 0, 0, 1, 1]);
+    },
+
+    '[tracking-floor] trackingGate: a tracking step tighter than every type role fails, naming the step and the tightest role, and one a role carries passes'() {
+      const tight = (value, file = 'base/scales.tokens.json') => seeded((edit) => edit(file, (d) => { (d.tracking ??= { $type: 'dimension' })['tracking-tight'] = { $value: { value, unit: 'em' } }; })).r;
+      assert.match(tight(-0.06).stderr, /^tracking too tight: tracking\.tracking-tight \(brand orrery, mode light\) is -0\.06em; the tightest type role, type\.sans\.title, carries -0\.03em/m);
+      assert.match(tight(-0.045, 'brands/riot/brand.tokens.json').stderr, /^tracking too tight: tracking\.tracking-tight \(brand riot, mode light\) /m);
+      assert.equal(tight(-0.03).status, 0);
+    },
+
+    '[current-page-marked] navMarkGate: a current navigation item with no fill, no underline and no heavier label fails in the base and in a brand, and any one of the three passes'() {
+      const nav = (file, fill, weight, line) => seeded((edit) => edit(file, (d) => {
+        for (const [k, v] of Object.entries({ 'nav-active-fill': fill, 'nav-active-weight': weight, 'nav-active-underline': line })) d.kit[k] = { ...d.kit[k], $value: v };
+      })).r;
+      const px = (value) => ({ value, unit: 'px' });
+      assert.match(nav('base/kit.tokens.json', 0, 500, px(0)).stderr, /^current page not marked: brand orrery, mode light draws the current navigation item with kit\.nav-active-fill 0, /m);
+      assert.match(nav('brands/riot/brand.tokens.json', 0, 700, px(0)).stderr, /^current page not marked: brand riot, /m);
+      const hooks = (fill, line, weight) => navMarkGate(Object.fromEntries(Object.entries({ 'nav-active-fill': fill, 'nav-active-underline': px(line), 'nav-active-weight': weight, 'weight-label': 500 }).map(([k, value]) => [`kit.${k}`, { value }])), 'x').length;
+      assert.deepEqual([hooks(1, 0, 500), hooks(0, 1, 500), hooks(0, 0, 600), hooks(0, 0, 400), hooks(0.1, 0, 500)], [0, 0, 0, 1, 1]);
+    },
+
+    '[kit-hook-scale] kitScaleGate: a kit space or corner that is a literal or points at another scale fails, naming the hook, as does a number outside the range its note states; a step or 0 passes'() {
+      const kit = (file, name, value) => seeded((edit) => edit(file, (d) => { d.kit[name] = { ...d.kit[name], $value: value }; })).r;
+      const px = (value) => ({ value, unit: 'px' });
+      const base = 'base/kit.tokens.json', brand = 'brands/console/brand.tokens.json';
+      assert.match(kit(base, 'row-pad', px(10)).stderr, /^off the space scale: kit\.row-pad \(brand orrery, mode light\) is 10px; /m);
+      assert.match(kit(brand, 'layout-gap', '{radius.radius-panel}').stderr, /^off the space scale: kit\.layout-gap \(brand console, mode light\) is \{radius\.radius-panel\}; /m);
+      assert.match(kit(brand, 'radius-chip', px(5)).stderr, /^off the radius scale: kit\.radius-chip \(brand console, mode light\) is 5px; /m);
+      assert.match(kit(brand, 'nav-active-fill', 0.5).stderr, /^out of range: kit\.nav-active-fill \(brand console, mode light\) is 0\.5; its note says 0 or 1$/m);
+      assert.match(kit(brand, 'callout-tint', 8).stderr, /^out of range: kit\.callout-tint \(brand console, mode light\) is 8; its note says 0 to 1$/m);
+      assert.equal(kit(brand, 'row-pad', px(0)).status, 0);
+      assert.equal(kit(base, 'layout-section-gap', '{spacing.space-32}').status, 0);
+    },
+
+    '[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it'() {
+      const { r } = seeded((edit) => edit('base/core.tokens.json', (d) => { d.radius['radius-control'].$value = { value: 14, unit: 'px' }; }));
+      assert.deepEqual(r.stderr.trim().split('\n'), ['light', 'dark'].map((m) => `radius over the cap: radius.radius-control (brand orrery, mode ${m}) is 14px; nothing but radius-round is larger than 12px`));
+      // launch's 20px panels are in the real tree, which builds.
+      assert.equal(readJson(path.join(TOKENS, 'brands/launch/brand.tokens.json')).radius['radius-panel'].$value.value, 20);
+    },
+
+    '[step-name] stepNameGate: a space, type or breakpoint step that is not the size its name says fails, naming the step and both sizes'() {
+      const step = (file, change) => seeded((edit) => edit(file, change)).r;
+      assert.match(step('base/core.tokens.json', (d) => { d.spacing['space-20'].$value.value = 18; }).stderr, /^step misnamed: spacing\.space-20 \(brand orrery, mode light\) is 18px; its name says 20px$/m);
+      assert.match(step('base/core.tokens.json', (d) => { d.type.size['12-5'].$value.value = 13; }).stderr, /^step misnamed: type\.size\.12-5 \(brand orrery, mode light\) is 13px; its name says 12\.5px$/m);
+      assert.match(step('base/scales.tokens.json', (d) => { d.breakpoint['breakpoint-768'].$value.value = 800; }).stderr, /^step misnamed: breakpoint\.breakpoint-768 /m);
+    },
+
+    '[step-line-height] stepLineHeightGate: a line height step more than a tenth off the role set at its size fails, naming the step, the role and both values; a role a few hundredths off passes'() {
+      const { r } = seeded((edit) => edit('base/scales.tokens.json', (d) => { d.type['line-height']['16'].$value = 1.25; }));
+      assert.match(r.stderr, /^line height drift: type\.line-height\.16 \(brand orrery, mode light\) is 1\.25, and type\.sans\.body, set at the same size, is 1\.6; /m);
+      const tokens = (step, role) => ({ 'type.line-height.16': { type: 'number', value: step }, 'type.sans.body': { type: 'typography', value: { lineHeight: role }, original: { fontSize: '{type.size.16}' } } });
+      assert.deepEqual([[1.6, 1.65], [1.6, 1.5], [1.6, 1.3], [1.2, 1.6]].map(([s, l]) => stepLineHeightGate(tokens(s, l), 'x').length), [0, 0, 1, 1]);
+    },
+
+    'opt-outs: a status or limit check is waived by its rule id, in one mode or all; one with a role is refused'() {
+      const nav = (optOut) => seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { d.kit['nav-active-underline'].$value = { value: 0, unit: 'px' }; d.kit['nav-active-weight'].$value = 500; brandExt(d).optOut = [optOut]; }));
+      const ok = nav({ check: 'current-page-marked', reason: 'The page title sits in the nav.' });
+      assert.equal(ok.r.status, 0, ok.r.stderr);
+      assert.match(fs.readFileSync(path.join(ok.out, 'checks.md'), 'utf8'), /^- brand solar: opt-out 1 \(check current-page-marked\): The page title sits in the nav\.$/m);
+      assert.match(nav({ check: 'current-page-marked', role: 'color.text', reason: 'x' }).r.stderr, /names a role or a surface; only a contrast opt-out names a pair$/m);
+      // Every rule id the build waives is one the schema lists.
+      const waived = [...fs.readFileSync(path.join(TOKENS, 'build.mjs'), 'utf8').matchAll(/'([a-z-]+)': \w+Gate\(/g)].map((m) => m[1]);
+      assert.equal(waived.length, 10);
+      assert.deepEqual([...waived, 'status-meaning', 'status-apart', 'contrast', 'anti-default'].sort(), [...SCHEMA.optOut.checks].sort());
     },
 
     'checks: the real source passes every check with no failure line'() {

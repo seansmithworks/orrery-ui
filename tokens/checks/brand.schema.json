@@ -4,6 +4,6 @@
   "$defaultUnlocked": "The three slots a client-document brand may set. artifact/head.py enforces the same three for artifact/brands/*.tokens.json and stays the validator of that file format.",
   "optOut": {
     "$description": "An opt-out is one entry in `$extensions.com.orrery.optOut` in the brand's brand.tokens.json. Every entry needs a non-empty `reason`. An `anti-default` entry names one `tell` from tokens/checks/defaults.json and nothing else. Any other entry names its `check` and may name one `mode`; only a `contrast` entry names a `role` and `surface`. A brand built from npm run brand:seed sets `$extensions.com.orrery.generated: true`; only marked brands are checked for default tells.",
-    "checks": ["contrast", "anti-default", "status-meaning", "status-apart"]
+    "checks": ["contrast", "anti-default", "status-meaning", "status-apart", "font-fallback", "mode-ground", "focus-ring-width", "measure-unit", "tracking-floor", "current-page-marked", "kit-hook-scale", "radius-cap", "step-name", "step-line-height"]
   }
 }

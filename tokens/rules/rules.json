@@ -51,6 +51,19 @@
     }
   },
   {
+    "id": "mode-ground",
+    "layer": "floor",
+    "statement": "In a light mode color.page is lighter than color.text, and in a dark mode it is darker, in every brand, unless the brand opts out with a stated reason; it does not show that the other roles suit the mode.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#modeGroundGate",
+      "test": "[mode-ground] modeGroundGate: a dark mode copied from light, and a light mode copied from dark, fail, naming brand, mode and both colors"
+    }
+  },
+  {
     "id": "hit-target-source",
     "layer": "floor",
     "statement": "Opt-in: a CSS rule marked /* orrery-control */ sets no pixel width or height under 44px, unless it is also marked /* orrery-hit-area: pseudo */; unmarked rules are not checked.",
@@ -87,6 +100,19 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.contrast",
       "test": "[focus-ring-contrast] focus ring: an accent too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing"
+    }
+  },
+  {
+    "id": "focus-ring-width",
+    "layer": "floor",
+    "statement": "border.ring-width is wider than the base border.line-width, the shared hairline, in every brand and mode, unless the brand opts out with a stated reason; this does not show that a component draws the ring.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#ringGate",
+      "test": "[focus-ring-width] ringGate: a focus ring as thin as a hairline fails in the base and in a brand, naming both widths, and a thicker one passes"
     }
   },
   {
@@ -530,6 +556,32 @@
     }
   },
   {
+    "id": "kit-hook-scale",
+    "layer": "floor",
+    "statement": "In every brand, a dimension kit hook named for a space (the name segments no-literal-spacing reads) aliases a spacing.space-* step and one named for a radius aliases a radius token, or is 0; and a number hook whose note says \"0 to 1\" or \"Set 0 or 1\" is in that range, unless the brand opts out with a stated reason; other hooks are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#kitScaleGate",
+      "test": "[kit-hook-scale] kitScaleGate: a kit space or corner that is a literal or points at another scale fails, naming the hook, as does a number outside the range its note states; a step or 0 passes"
+    }
+  },
+  {
+    "id": "radius-cap",
+    "layer": "house",
+    "statement": "In brand orrery, no radius token but radius-round is over 12px, the cap the radius group's note states; other brands set their own.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#radiusCapGate",
+      "test": "[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it"
+    }
+  },
+  {
     "id": "grid-system",
     "layer": "house",
     "statement": "Pages use --grid-columns columns, a gutter from --grid-gutter-tight, -standard or -roomy, margins from --grid-margin-mobile to --grid-margin-wide, capped at --grid-max-width.",
@@ -556,6 +608,19 @@
     }
   },
   {
+    "id": "step-name",
+    "layer": "house",
+    "statement": "In brand orrery, spacing.space-<n>, type.size.<n> and breakpoint.breakpoint-<n> are n px (12-5 is 12.5).",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepNameGate",
+      "test": "[step-name] stepNameGate: a space, type or breakpoint step that is not the size its name says fails, naming the step and both sizes"
+    }
+  },
+  {
     "id": "type-line-height-pair",
     "layer": "floor",
     "statement": "In CSS files given to the source checker, a rule that sets font-size: var(--type-size-<step>) also sets line-height: var(--type-line-height-<step>) for the same step, and a line-height other than a CSS-wide keyword is only ever that pair; a rule inside a media query is its own rule.",
@@ -569,6 +634,19 @@
     }
   },
   {
+    "id": "step-line-height",
+    "layer": "house",
+    "statement": "In brand orrery, type.line-height.<step> is within 10 percent of the line height of each type role set at that step's size; a step no role uses is not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepLineHeightGate",
+      "test": "[step-line-height] stepLineHeightGate: a line height step more than a tenth off the role set at its size fails, naming the step, the role and both values; a role a few hundredths off passes"
+    }
+  },
+  {
     "id": "prose-measure",
     "layer": "floor",
     "statement": "Prose caps at --layout-measure.",
@@ -579,6 +657,19 @@
     "reason": {
       "kind": "judgment",
       "text": "Which block is prose is a judgment about its content. The kit sets no global measure; Artifact pages cap prose in their bundle CSS."
+    }
+  },
+  {
+    "id": "measure-unit",
+    "layer": "floor",
+    "statement": "spacing.layout-measure is in em or ch in every brand, unless the brand opts out with a stated reason; its length is not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#measureGate",
+      "test": "[measure-unit] measureGate: a prose measure in rem or px fails, naming the value, and another em length passes"
     }
   },
   {
@@ -607,6 +698,19 @@
     }
   },
   {
+    "id": "font-fallback",
+    "layer": "floor",
+    "statement": "Every font token in every brand names a CSS generic family (sans-serif, serif, monospace, system-ui and the like) in its stack, unless the brand opts out with a stated reason; whether the generic suits the face is not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#fontFallbackGate",
+      "test": "[font-fallback] fontFallbackGate: a font stack with no generic family fails, naming the token and the stack, and any generic passes"
+    }
+  },
+  {
     "id": "tracking-scale",
     "layer": "floor",
     "statement": "Letter-spacing in page and kit CSS is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword.",
@@ -618,6 +722,19 @@
     "reason": {
       "kind": "not-built",
       "text": "No source check reads letter-spacing yet; the tracking tokens in tokens/base/scales.tokens.json exist so page and kit CSS stop setting it by hand."
+    }
+  },
+  {
+    "id": "tracking-floor",
+    "layer": "floor",
+    "statement": "Every tracking step is in em (or 0) and no tighter than the tightest letter-spacing a type role carries, in every brand, unless the brand opts out with a stated reason; the roles' own tracking is not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#trackingGate",
+      "test": "[tracking-floor] trackingGate: a tracking step tighter than every type role fails, naming the step and the tightest role, and one a role carries passes"
     }
   },
   {
@@ -659,6 +776,19 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#statusMeaning",
       "test": "[status-meaning] statusMeaning: success and failure colors in each other's place fail, naming brand, mode and role, also when brand orrery holds the swap; a blue success color passes"
+    }
+  },
+  {
+    "id": "current-page-marked",
+    "layer": "floor",
+    "statement": "The kit hooks mark the current navigation item in every brand: kit.nav-active-fill is 1, or kit.nav-active-underline is at least 1px, or kit.nav-active-weight is at least 100 above kit.weight-label, unless the brand opts out with a stated reason; it does not show how the mark renders.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#navMarkGate",
+      "test": "[current-page-marked] navMarkGate: a current navigation item with no fill, no underline and no heavier label fails in the base and in a brand, and any one of the three passes"
     }
   },
   {
