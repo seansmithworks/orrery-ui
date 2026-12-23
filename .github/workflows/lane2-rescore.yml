@@ -1,0 +1,73 @@
+name: lane 2 rescore
+
+# Scores the committed lane 2 builds with the brand.css of the base branch and with this branch's, twice each (eval/lane2/rescore.mjs).
+# Runs only when that stylesheet or this measurement changes, or by hand; it is a measurement, not a gate. No model is used.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'eval/fixtures/conditions/shared/brand.css'
+      - 'eval/lane2/rescore.mjs'
+      - '.github/workflows/lane2-rescore.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lane2-rescore-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm ci --legacy-peer-deps
+        working-directory: eval/fixtures/conditions/shadcn
+      - run: |
+          git fetch --depth 1 origin "${BASE:-main}"
+          git show FETCH_HEAD:eval/fixtures/conditions/shared/brand.css > "$RUNNER_TEMP/before.css"
+          cp eval/fixtures/conditions/shared/brand.css "$RUNNER_TEMP/after.css"
+        env:
+          BASE: ${{ github.base_ref }}
+      - run: |
+          for pass in before-1 after-1 before-2 after-2; do
+            echo "== $pass"
+            node eval/lane2/rescore.mjs --css "$RUNNER_TEMP/${pass%-*}.css" --out "$RUNNER_TEMP/rescore/$pass" --shard ${{ matrix.shard }}/6
+          done
+      # Printed as well as uploaded, so a result can be read from the log alone.
+      - run: |
+          cd "$RUNNER_TEMP/rescore"
+          node -e 'const fs=require("fs");for(const p of fs.readdirSync("."))for(const f of fs.readdirSync(p).filter((x)=>x.endsWith(".json")))console.log("RESULT "+JSON.stringify({pass:p,run:f.slice(0,-5),scores:JSON.parse(fs.readFileSync(p+"/"+f,"utf8"))}))'
+          for f in before-1/shots/*/*.png; do cmp -s "$f" "after-1/${f#before-1/}" || echo "SHOT ${f#before-1/shots/}"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rescore-${{ matrix.shard }}
+          path: ${{ runner.temp }}/rescore
+
+  # The harness's own test stops at once when brand.css is behind the token build.
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm ci --legacy-peer-deps
+        working-directory: eval/fixtures/conditions/shadcn
+      - run: npm run eval:selftest
