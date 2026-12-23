@@ -47,7 +47,7 @@ export function navMarkGate(tokens, where) {
   const v = (name) => tokens[`kit.${name}`]?.value;
   const fill = v('nav-active-fill'), line = v('nav-active-underline'), weight = v('nav-active-weight'), rest = v('weight-label');
   const text = tokens['color.text']?.value, muted = tokens['color.text-muted']?.value;
-  if (fill === undefined || line === undefined || !text || !muted || fill > 0 || line.value > 0 || weight !== rest || !sameColor(text, muted)) return [];
+  if (fill === undefined || line === undefined || !text || !muted || fill > 0 || line.value > 0 || weight !== rest || !sameColor(text, muted, tokens['color.page']?.value)) return [];
   return [`current page not marked: ${where} draws the current navigation item with no fill, no underline, the weight of every other label (${rest}) and color.text ${text.hex ?? ''} beside color.text-muted ${muted.hex ?? ''}, the same color to the eye; change any one of the four`];
 }
 

@@ -693,6 +693,9 @@ export function checkTests({ tmp, run }) {
       assert.match(nav(riot, 'riot').stderr, /^current page not marked: brand riot, mode light /m);
       for (const file of [base, riot]) assert.equal(nav(file).status, 0, 'the current row reads text and the others text-muted, which is a mark');
       const hooks = (fill, line, weight, muted = '#111111') => navMarkGate({ ...Object.fromEntries(Object.entries({ 'nav-active-fill': fill, 'nav-active-underline': px(line), 'nav-active-weight': weight, 'weight-label': 500 }).map(([k, value]) => [`kit.${k}`, { value }])), 'color.text': { value: srgb('#111111') }, 'color.text-muted': { value: srgb(muted) } }, 'x').length;
+      // Muted text can be the text color, see-through: solar's is, and it is a different color on the page.
+      const faded = seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { for (const [k, v] of Object.entries({ 'nav-active-fill': 0, 'nav-active-weight': 500, 'weight-label': 500, 'nav-active-underline': px(0) })) d.kit[k] = { $value: v }; })).r;
+      assert.equal(faded.status, 0, faded.stderr);
       assert.deepEqual([hooks(0, 0, 500), hooks(0, 0, 500, '#121212'), hooks(1, 0, 500), hooks(0, 1, 500), hooks(0, 0, 400), hooks(0, 0, 500, '#555555')], [1, 1, 0, 0, 0, 0]);
     },
 

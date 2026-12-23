@@ -781,7 +781,7 @@
   {
     "id": "current-page-marked",
     "layer": "floor",
-    "statement": "In every brand, the kit's current navigation item differs from the others in something: it fails only when kit.nav-active-fill is 0, kit.nav-active-underline is 0, kit.nav-active-weight equals kit.weight-label, and color.text and color.text-muted (the colors the kit draws the current row and the others in) are under 0.02 apart in OKLab, unless the brand opts out with a stated reason. The 0.02 is the check's own choice, not a design rule; how strong the mark is, and how it renders, are not checked.",
+    "statement": "In every brand, the kit's current navigation item differs from the others in something: it fails only when kit.nav-active-fill is 0, kit.nav-active-underline is 0, kit.nav-active-weight equals kit.weight-label, and color.text and color.text-muted (the colors the kit draws the current row and the others in) are under 0.02 apart in OKLab on color.page, unless the brand opts out with a stated reason. The 0.02 is the check's own choice, not a design rule; how strong the mark is, and how it renders, are not checked.",
     "applies": [
       "tokens"
     ],

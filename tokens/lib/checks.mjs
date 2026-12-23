@@ -265,9 +265,15 @@ export function statusMeaning(tokens, ref, where) {
 // Two colors closer than this in OKLab are one color to the eye. It is the just noticeable difference CSS Color 4 uses, not a design rule: colors may sit as close as a brand likes above it.
 export const SAME_COLOR = 0.02;
 const oklab = (color) => { const c = colorOklch(color); return c && polar(c); };
-/** True when two colors are the same to the eye; false when either is in a space the check cannot read. */
-export function sameColor(x, y) {
-  const [a, b] = [oklab(x), oklab(y)];
+// A see-through color as it looks laid over `ground` (mixed the way contrastRatio mixes); null when the two are in different spaces.
+const over = (color, ground) => {
+  const a = color.alpha ?? 1;
+  if (a === 1) return color;
+  return ground?.colorSpace === color.colorSpace ? { colorSpace: color.colorSpace, components: color.components.map((v, i) => v * a + ground.components[i] * (1 - a)) } : null;
+};
+/** True when two colors are the same to the eye on `ground`; false when either is in a space the check cannot read. */
+export function sameColor(x, y, ground) {
+  const [a, b] = [x, y].map((c) => over(c, ground)).map((c) => c && oklab(c));
   return Boolean(a && b) && Math.hypot(...a.map((v, k) => v - b[k])) < SAME_COLOR;
 }
 /** Failure lines when a status role is the same color as the accent or the selected fill, or as another status role. Two grays are skipped: neither spends a status color. */
@@ -277,7 +283,7 @@ export function statusApart(tokens, where) {
   STATUS.forEach((r, i) => {
     for (const other of ['accent', 'selected', ...STATUS.slice(i + 1)]) {
       const [a, b] = [r, other].map((x) => tokens[`color.${x}`]?.value);
-      if (!a || !b || !sameColor(a, b) || (gray(a) && gray(b))) continue;
+      if (!a || !b || !sameColor(a, b, tokens['color.page']?.value) || (gray(a) && gray(b))) continue;
       bad.push(`status not told apart: color.${r} and color.${other} (${where}) are the same color to the eye (${[r, other].map((x) => tokens[`color.${x}`].value.hex ?? 'no hex').join(' and ')}); ${STATUS.includes(other) ? 'each status role is its own color' : 'a status role is never the brand color'}`);
     }
   });
