@@ -117,6 +117,11 @@ const tests = {
     seed('tokens/rules/rules.json', json((d) => { d.splice(d.findIndex((r) => r.id === 'no-em-dashes'), 1); }), /^rules registry: a seeded test is titled \[no-em-dashes\]/m);
     seed('DESIGN.md', (t) => `${t}\nA `.concat('`--no-such-variable`.\n'), /^DESIGN\.md:\d+: `--no-such-variable` is not defined/m);
     seed('DESIGN.md', (t) => t.replace(' Rule: `prose-measure`.', ''), /^rules registry: prose-measure is not named in DESIGN\.md/m);
+    fs.renameSync(path.join(root, 'DESIGN.md'), path.join(root, 'moved.md'));
+    const gone = check();
+    assert.equal(gone.status, 1, gone.stdout);
+    assert.match(gone.stderr, /^DESIGN\.md is missing;/m);
+    for (const args of [['--snapshot'], ['--fast'], ['--snapshot', 'a', 'b']]) assert.equal(run('check.mjs', ...args).status, 2, args.join(' '));
   },
 
   '[head-py-matches] cssGate: head.py gate alone: generated CSS that drifts from head.py fails while the snapshot gate passes'() {

@@ -605,6 +605,49 @@ export function ruleTests({ tmp, run }) {
       assert.match(swap('springs-match-src', { kind: 'test', ref: 'tokens/missing.test.mjs' }), /^rules registry: springs-match-src check ref does not resolve: file tokens\/missing\.test\.mjs does not exist$/m);
     },
 
+    'registry: a ref that names no export, no known module or no method, a scripted check with no seeded test, and an empty reason or name each fail'() {
+      const swap = (id, check) => registryProblems(withRule((l) => { const r = l.find((x) => x.id === id); r.check = { ...r.check, ...check }; }));
+      const test = checkOf(rules(), 'hit-target-token').test;
+      for (const [ref, says] of [['tokens/lib/system.mjs', 'must be <file>#<export>'], ['tokens/build.mjs#main', 'is not a module the registry can load'], ['tokens/lib/checks.mjs#checker.noSuch', 'has no method noSuch'], ['tokens/lib/checks.mjs#checker.report', null]]) {
+        const bad = swap('hit-target-token', { ref, test }).join('\n');
+        if (says) assert.ok(bad.includes(`hit-target-token check ref does not resolve: `) && bad.includes(says), `${ref}: ${bad}`);
+        else assert.doesNotMatch(bad, /does not resolve/);
+      }
+      assert.deepEqual(swap('css-var-audit', { test: undefined }), ['rules registry: css-var-audit check has no seeded-failure test; name one in check.test']);
+      for (const ref of ['', 7]) assert.deepEqual(swap('css-var-audit', { ref }), ['rules registry: css-var-audit check has no ref'], String(ref));
+      for (const name of ['', 7]) assert.deepEqual(swap('css-var-audit', { test: name }), ['rules registry: css-var-audit check has no seeded-failure test; name one in check.test'], String(name));
+      const one = (change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === 'no-gradients')); }));
+      for (const text of ['', '  ', undefined, 7]) assert.deepEqual(one((r) => { r.reason.text = text; }), ['rules registry: no-gradients has no check and no reason; give it a check, or say why none is possible'], String(text));
+      assert.deepEqual(one((r) => { delete r.check; }), []);
+      // A gate called with its own name as a method of something else is not the function, and a mention after a comment or an escaped quote is code again.
+      const root = path.join(tmp, 'wired-root'), gate = 'systemGate(tokens);\n';
+      fs.mkdirSync(path.join(root, 'tokens/lib'), { recursive: true });
+      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(root, 'tokens/lib/system.mjs'));
+      fs.writeFileSync(path.join(root, 'tokens/check.mjs'), '');
+      const wired = (text) => { fs.writeFileSync(path.join(root, 'tokens/build.mjs'), text); return !registryProblems([rules().find((r) => r.id === 'hit-target-token')], { root, names: new Set([test]), artifact: [] }).length; };
+      for (const text of [gate, `/* a */ ${gate}`, `// a\n${gate}`, `const s = 'it\\'s'; ${gate}`, `const s = "a"; ${gate}`, `const s = \`a\n\`; ${gate}`]) assert.ok(wired(text), text);
+      for (const text of ['', 'function systemGate(tokens) {}', 'mySystemGate(tokens);', `/* ${gate}`, `const s = '\\'${gate.trim()}';`, `// ${gate}`, `const s = \`${gate}\`;`]) assert.ok(!wired(text), text);
+      // A module only reached through another import counts too.
+      fs.writeFileSync(path.join(root, 'tokens/lib/all.mjs'), `import './none.mjs';\nimport { a } from '../build.mjs';\n${gate}`);
+      assert.ok(wired("import { all } from './lib/all.mjs';\n"));
+    },
+
+    'registry: every test file that titles a test with a rule id is one whose titles are read'() {
+      const ids = new Set(rules().map((r) => r.id)), root = path.join(tmp, 'tag-root');
+      const files = ['tokens', 'kit', 'artifact', 'gen', 'eval', 'src', 'example', 'scripts'].flatMap((d) => fs.readdirSync(path.join(REPO, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /test[^/]*\.(?:mjs|tsx?)$/.test(f) && !/node_modules|results|faults/.test(f));
+      let read = 0;
+      for (const f of files) {
+        const tag = [...fs.readFileSync(path.join(REPO, f), 'utf8').matchAll(/^\s*(?:it\()?["'`]\[([a-z-]+)\] /gm)].map((m) => m[1]).find((id) => ids.has(id));
+        if (!tag) continue;
+        read++;
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+        fs.copyFileSync(path.join(REPO, f), path.join(root, f));
+        assert.ok(taggedRules(root).has(tag), `${f} titles a test [${tag}], but its titles are not read`);
+      }
+      assert.ok(read >= 4, `only ${read} files with tagged tests were found`);
+    },
+
     'registry: a rule whose layer is neither floor nor house fails, naming the rule'() {
       const bad = registryProblems(withRule((l) => { l.find((r) => r.id === 'no-em-dashes').layer = 'rule'; }));
       assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
