@@ -775,6 +775,7 @@ export function checkTests({ tmp, run }) {
       for (const build of [
         paste((edit) => edit('brands/ledger/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; })),
         paste((edit, src) => { const { color } = readJson(path.join(src, 'brands/ledger/modes/light.tokens.json')); edit('brands/ledger/modes/dark.tokens.json', (d) => { d.color = color; }); }),
+        paste((edit) => edit('brands/ledger/modes/dark.tokens.json', (d) => { d.color.accent.$value = d.color.positive.$value; })),
         paste((edit) => edit('brands/ledger/brand.tokens.json', (d) => { d.kit['row-pad'] = { $value: { value: 10, unit: 'px' } }; })),
       ]) {
         const failed = build([]);

@@ -355,9 +355,9 @@ export function checker(root = TOKENS) {
     /** The hairline every brand's focus ring is measured against, in px: border.line-width in base/. */
     hairline: base.border['line-width'].$value.value,
 
-    /** `lines`, each naming the opt-out, unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
-    waive(b, m, check, lines) {
-      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines.map((l) => l + optOutHint(b, { check }));
+    /** `lines`, each naming the opt-out (`entry`), unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
+    waive(b, m, check, lines, entry = { check }) {
+      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines.map((l) => l + optOutHint(b, entry));
     },
 
     /** Status roles of one resolved mode of a brand folder. Brand orrery is built first and is what the others are read against. */
@@ -365,8 +365,8 @@ export function checker(root = TOKENS) {
       const where = `brand ${b.name}, mode ${m.id}`;
       if (!reference.has(m.id) && b.name === 'orrery') reference.set(m.id, m.tokens);
       return [
-        ...(reference.has(m.id) ? this.waive(b, m, 'status-meaning', statusMeaning(m.tokens, reference.get(m.id), where)) : []),
-        ...this.waive(b, m, 'status-apart', statusApart(m.tokens, where)),
+        ...(reference.has(m.id) ? this.waive(b, m, 'status-meaning', statusMeaning(m.tokens, reference.get(m.id), where), { check: 'status-meaning', mode: m.id }) : []),
+        ...this.waive(b, m, 'status-apart', statusApart(m.tokens, where), { check: 'status-apart', mode: m.id }),
       ];
     },
 
@@ -406,7 +406,7 @@ export function checker(root = TOKENS) {
         const optOut = outs.find((o) => o.role === undefined || (o.role === p.role && o.surface === p.surface));
         const pass = ratio >= needs;
         rows.push({ ...p, ratio, needs, pass, optOut });
-        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})${optOutHint(b, { check: 'contrast', role: p.role, surface: p.surface })}`);
+        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})${optOutHint(b, { check: 'contrast', role: p.role, surface: p.surface, mode: m.id })}`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
       return bad;
