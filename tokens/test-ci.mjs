@@ -1,11 +1,13 @@
 // Tests that checks.yml still runs the checks the registry stands on. Run by tokens/test.mjs.
+// The real workflow is only asked for a clean answer. Every fault is planted in SEED below, a small workflow of its own, so a step or a job
+// of checks.yml can be named, moved, split or reworded without a word changing here.
 // No YAML parser is installed, so the reader below knows only the shapes a workflow in this repo takes, and a step it cannot follow does
 // not count: a new way to write a step fails here and is added on purpose, never passed over.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO, TOKENS } from './lib/source.mjs';
+import { REPO } from './lib/source.mjs';
 
 const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8');
 const ALWAYS = /^(?:\$\{\{\s*)?(?:always\(\)|!cancelled\(\)|success\(\)|!failure\(\))(?:\s*\}\})?$/;
@@ -46,93 +48,246 @@ function failing(script) {
     return i === run.length - 1 ? and : and.slice(-1);
   });
 }
+/** The jobs of a workflow by name, each as its lines, comments and blank lines dropped. */
+function jobsOf(yml) {
+  const lines = yml.split('\n').filter((l) => l.trim() && !/^\s*#/.test(l)).map((l) => l.replace(/^(\s*[\w-]+:)\s+#.*$/, '$1'));
+  return new Map(groups(lines.slice(lines.indexOf('jobs:') + 1), /^ {2}[\w-]+:\s*$/).map((job) => [job[0].trim().slice(0, -1), job]));
+}
+/** Each step of a job as its lines, the leading dash replaced, so every key sits at 8 spaces. */
+const stepsOf = (job) => groups(job, /^ {6}- /).filter((step) => /^ {6}- /.test(step[0])).map((step) => [step[0].replace('- ', '  '), ...step.slice(1)]);
 /** Every command of a workflow whose failure fails it: [{ cmd, job }], an npm script replaced by what it runs. */
-function gating(yml, scripts) {
-  const lines = yml.split('\n').filter((l) => l.trim() && !/^\s*#/.test(l));
-  const from = lines.indexOf('jobs:');
-  const jobs = new Map(groups(lines.slice(from + 1), /^ {2}[\w-]+:\s*$/).map((job) => [job[0].trim().slice(0, -1), job]));
+function gating(jobs, scripts) {
   const counts = (name) => {
     const job = jobs.get(name);
     return !!job && runsAlways(job, 4) && (valueOf(job, 'needs', 4) ?? '').split(/[[\],\s]+/).filter(Boolean).every(counts);
   };
-  return [...jobs].filter(([name]) => counts(name)).flatMap(([, job]) => groups(job, /^ {6}- /).flatMap((step) => {
-    if (!/^ {6}- /.test(step[0])) return [];
-    const keys = [step[0].replace('- ', '  '), ...step.slice(1)];
+  return [...jobs].filter(([name]) => counts(name)).flatMap(([, job]) => stepsOf(job).flatMap((keys) => {
     if (!runsAlways(keys, 8) || valueOf(keys, 'working-directory', 8) !== undefined || !/^(?:bash|sh)?$/.test(valueOf(keys, 'shell', 8) ?? '')) return [];
     return failing(valueOf(keys, 'run', 8) ?? '').map((cmd) => ({ cmd: expand(cmd, scripts), job }));
   }));
 }
+/** Every command any step mentions, whether or not it counts, so a message can say that a check is there and why it is not enough. */
+const mentioned = (jobs, scripts) => [...jobs.values()].flatMap((job) => stepsOf(job).flatMap((keys) => (valueOf(keys, 'run', 8) ?? '')
+  .split(/\n|&&?|\|\|?|;/).map((cmd) => ({ cmd: expand(cmd.trim().replace(/^!\s*/, ''), scripts), job }))));
 function expand(cmd, scripts) {
   const bare = cmd.replace(/^(?:(?:CI|FORCE_COLOR|NO_COLOR)=\S*\s+)+/, '').replace(/^npx\s+/, '');
   const m = /^npm (?:run )?([\w:-]+)(?:\s+--(?=\s)(.*))?$/.exec(bare);
   return `${m && scripts[m[1]] ? `${scripts[m[1]]}${m[2] ?? ''}` : bare}`.replace(REPORTING, '').replace(/\s+/g, ' ').trim();
 }
 
-/** What CI must run, and what it does not: one line per check that no step runs, or whose failure would not show. */
-function ciGaps(yml, scripts, rules) {
-  const steps = gating(yml, scripts), bad = [];
-  const need = (what, ok) => { if (!steps.some(ok)) bad.push(`checks.yml: no step runs ${what} so that its failure fails the job`); };
-  for (const cmd of ['tsc -p tsconfig.types.json', 'vitest run', 'node kit/catalog/check.mjs', 'node kit/catalog/test.mjs', 'node tokens/check.mjs', 'node tokens/test.mjs', 'node scripts/audit-css-vars.mjs', 'node artifact/check/test.mjs', 'python3 -I artifact/check/test_head.py']) need(cmd, (s) => s.cmd === cmd);
-  // tokens:build rewrites generated/ before tokens:check compares it, so only this step sees a stale commit.
-  need('the look for a stale tokens/generated', (s) => s.cmd === 'test -z "$(git status --porcelain -- tokens/generated)"');
-  const read = (s) => /^node tokens\/rules\/check-source\.mjs (.*)$/.exec(s.cmd)?.[1].split(' ') ?? [];
-  need('every source rule on kit', (s) => read(s).includes('kit') && !read(s).some((a) => a.startsWith('--')));
-  for (const [ids, where] of [['accent-use,mono-outside-code,eyebrow-label', ['artifact/snapshot', 'artifact/template.html', 'example/kit']], ['literal-color', ['src/styles.module.css']]]) {
-    for (const p of where) for (const id of ids.split(',')) need(`${id} on ${p}`, (s) => read(s).includes(p) && !read(s).includes('--brand') && (!read(s).includes('--only') || read(s)[read(s).indexOf('--only') + 1].split(',').includes(id)));
-  }
-  const specs = new Map(rules.filter((r) => r.check?.ref?.endsWith('.spec.ts')).map((r) => [path.basename(r.check.ref, '.spec.ts'), r.id]));
-  for (const spec of ['role-fallbacks', 'kit-baseline', 'role-bridge', 'kit']) if (!specs.has(spec)) specs.set(spec, null);
-  for (const [spec, id] of specs) {
-    need(`${spec}.spec.ts${id ? `, the check of ${id},` : ''} whole`, ({ cmd, job }) => {
-      const m = /^playwright test -c example\/playwright\.config\.ts (.*)$/.exec(cmd.replace(/\$\{\{\s*([\w.]+)\s*\}\}/g, '<$1>'));
-      if (!m) return false;
-      const args = m[1].split(' '), shard = args.map((a) => /^--shard=(\S+)\/(\d+)$/.exec(a)).find(Boolean);
-      if (!args.some((a) => path.basename(a, '.spec.ts') === spec) || !args.every((a) => !a.startsWith('-') || /^--(?:project=chromium|workers=\d+|shard=\S+)$/.test(a))) return false;
-      // A sharded spec is whole only when the matrix lists every shard.
-      return !shard || (shard[1] === '<matrix.shard>' && job.some((l) => l.trim() === `shard: [${Array.from({ length: Number(shard[2]) }, (_, i) => i + 1).join(', ')}]`));
-    });
-  }
-  // The look lock compares nothing in update mode, so CI may not set it.
-  if (/^[^#]*(?:UPDATE_KIT_BASELINE|KIT_BASELINE_BLOCKS)/m.test(yml)) bad.push('checks.yml: sets a kit-baseline update variable');
-  const on = groups(yml.split('\n'), /^\S/).find((g) => g[0].startsWith('on:')) ?? [];
-  if (!on.some((l) => /^ {2}pull_request:\s*$/.test(l)) || on.some((l) => /^\s+(?:paths|paths-ignore|types):/.test(l))) bad.push('checks.yml: does not run on every pull request');
-  return bad;
+const COMMANDS = [
+  'tsc -p tsconfig.types.json', 'vitest run', 'node kit/catalog/check.mjs', 'node kit/catalog/test.mjs', 'node tokens/check.mjs', 'node tokens/test.mjs',
+  'node scripts/audit-css-vars.mjs', 'node artifact/check/test.mjs', 'python3 -I artifact/check/test_head.py',
+];
+const PARTIAL = [
+  { ids: ['accent-use', 'mono-outside-code', 'eyebrow-label'], paths: ['artifact/snapshot', 'artifact/template.html', 'example/kit'] },
+  { ids: ['literal-color'], paths: ['src/styles.module.css'] },
+];
+const SPECS = ['role-fallbacks', 'kit-baseline', 'role-bridge', 'kit'];
+const PLAYWRIGHT = 'playwright test -c example/playwright.config.ts ';
+
+/** What a Playwright command does with one spec: null when it does not name it, '' when it runs it whole, else the words that may not. */
+function specWords({ cmd, job }, spec) {
+  if (!cmd.startsWith(PLAYWRIGHT)) return null;
+  const args = cmd.slice(PLAYWRIGHT.length).replace(/\$\{\{\s*([\w.]+)\s*\}\}/g, '<$1>').split(' ');
+  if (!args.some((a) => path.basename(a, '.spec.ts') === spec)) return null;
+  const shard = args.map((a) => /^--shard=(\S+)\/(\d+)$/.exec(a)).find(Boolean);
+  // The value after a flag that is not known is part of what is not known.
+  const strange = args.filter((a, i) => (a.startsWith('-') ? !/^--(?:project=chromium|workers=\d+|shard=\S+)$/.test(a) : /^-[^=]*$/.test(args[i - 1] ?? '')));
+  if (strange.length || !shard) return strange.join(' ');
+  // A sharded spec is whole only when the matrix lists every shard.
+  const listed = job.map((l) => /^\s+shard: \[(.*)\]$/.exec(l)?.[1].split(',').map((n) => n.trim()).join()).find(Boolean);
+  const all = Array.from({ length: Number(shard[2]) }, (_, i) => i + 1).join();
+  return shard[1] === '<matrix.shard>' && listed === all ? '' : `${shard[0]} without a matrix line shard: [${all.replaceAll(',', ', ')}]`;
 }
 
-export function ciTests() {
-  const yml = read('.github/workflows/checks.yml'), scripts = JSON.parse(read('package.json')).scripts, rules = JSON.parse(fs.readFileSync(path.join(TOKENS, 'rules/rules.json'), 'utf8'));
-  const gaps = (from, to, s = scripts) => {
-    const text = yml.replace(from, () => to);
-    if (from) assert.notEqual(text, yml, `the seed ${from} is not in checks.yml`);
-    return ciGaps(text, s, rules);
+/** What CI must run, and what it does not: one line per check that no step runs, or whose failure would not show. */
+function ciGaps(yml, scripts, rules) {
+  const jobs = jobsOf(yml), steps = gating(jobs, scripts), bad = [];
+  // `words` says of a command: null when it is another one, '' when it is this check whole, else what in it may narrow the check.
+  const need = (what, words) => {
+    if (steps.some((s) => words(s) === '')) return;
+    const near = steps.find((s) => words(s));
+    if (near) bad.push(`checks.yml: ${what} may not run whole: "${words(near)}" in "${near.cmd}" is not understood; drop it, or teach tokens/test-ci.mjs to read it`);
+    else if (mentioned(jobs, scripts).some((s) => words(s) !== null)) bad.push(`checks.yml: ${what} runs only in a step that can be skipped, or whose failure does not fail the job`);
+    else bad.push(`checks.yml: no step runs ${what}`);
   };
-  const TEST = '      - run: npm test\n';
+  const whole = (command) => ({ cmd }) => (cmd === command ? '' : cmd.startsWith(`${command} `) ? cmd.slice(command.length + 1) : null);
+  for (const command of COMMANDS) need(command, whole(command));
+  // tokens:build rewrites generated/ before tokens:check compares it, so only this step sees a stale commit.
+  need('the look for a stale tokens/generated', whole('test -z "$(git status --porcelain -- tokens/generated)"'));
+  const source = (where, ids) => ({ cmd }) => {
+    const args = /^node tokens\/rules\/check-source\.mjs (.*)$/.exec(cmd)?.[1].split(' ');
+    if (!args?.includes(where)) return null;
+    const only = args.includes('--only') ? args[args.indexOf('--only') + 1] ?? '' : null;
+    if (only !== null && !ids?.every((id) => only.split(',').includes(id))) return `--only ${only}`;
+    return args.filter((a) => a.startsWith('--') && a !== '--only').join(' ');
+  };
+  need('every source rule on kit', source('kit', null));
+  for (const { ids, paths } of PARTIAL) for (const p of paths) for (const id of ids) need(`${id} on ${p}`, source(p, [id]));
+  const specs = new Map(rules.filter((r) => r.check?.ref?.endsWith('.spec.ts')).map((r) => [path.basename(r.check.ref, '.spec.ts'), r.id]));
+  for (const spec of SPECS) if (!specs.has(spec)) specs.set(spec, null);
+  for (const [spec, id] of specs) need(`${spec}.spec.ts${id ? `, the check of ${id},` : ''}`, (s) => specWords(s, spec));
+  // The look lock compares nothing in update mode, so CI may not set it.
+  if (/^[^#]*(?:UPDATE_KIT_BASELINE|KIT_BASELINE_BLOCKS)/m.test(yml)) bad.push('checks.yml: sets a kit-baseline update variable');
+  return [...bad, ...triggerGaps(yml)];
+}
+/** Whether the workflow starts on every pull request. A list of types is fine when it holds the three GitHub starts on by default. */
+function triggerGaps(yml) {
+  const on = groups(yml.split('\n').filter((l) => l.trim() && !/^\s*#/.test(l)), /^\S/).find((g) => /^(['"]?)on\1:/.test(g[0])) ?? [''];
+  if (/\bpull_request\b(?!_)/.test(on[0])) return [];
+  const event = groups(on.slice(1), /^ {2}\S/).find((g) => /^ {2}pull_request:\s*(?:#.*)?$/.test(g[0]));
+  if (!event) return ['checks.yml: does not run on pull requests'];
+  const all = (l) => { const types = /^\s+types: \[(.*)\]\s*(?:#.*)?$/.exec(l)?.[1].split(/\s*,\s*/); return ['opened', 'synchronize', 'reopened'].every((t) => types?.includes(t)); };
+  const keys = event.slice(1).filter((l) => /^ {4}[^\s-]/.test(l) && !all(l)).map((l) => l.trim());
+  return keys.map((k) => `checks.yml: may not run on every pull request: "${k}" under pull_request is not understood; drop it, or teach tokens/test-ci.mjs to read it`);
+}
+
+// ---- A workflow that runs everything, in as few words as that takes.
+const SEED = `
+name: seed
+on:
+  pull_request:
+jobs:
+  units:
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+      - run: npm run types
+      - run: node kit/catalog/check.mjs
+      - run: node kit/catalog/test.mjs
+      - run: node tokens/check.mjs
+      - run: node tokens/test.mjs
+      - run: node scripts/audit-css-vars.mjs
+      - run: node artifact/check/test.mjs
+      - run: python3 -I artifact/check/test_head.py
+      - run: test -z "$(git status --porcelain -- tokens/generated)"
+      - run: npm run source -- kit
+      - run: npm run source -- --only accent-use,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
+      - run: npm run source -- --only literal-color src/styles.module.css
+  screens:
+    steps:
+      - run: npm run spec -- role-fallbacks kit-baseline role-bridge --project=chromium
+      - run: npx playwright test -c example/playwright.config.ts seen --project=chromium
+  shards:
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - run: npx playwright test -c example/playwright.config.ts kit.spec.ts --project=chromium --shard=\${{ matrix.shard }}/3
+  sometimes:
+    if: github.event_name == 'schedule'
+    steps:
+      - run: echo nightly
+`;
+const SCRIPTS = { test: 'vitest run', types: 'tsc -p tsconfig.types.json', source: 'node tokens/rules/check-source.mjs', spec: 'playwright test -c example/playwright.config.ts' };
+const RULES = [{ id: 'seen-rule', check: { kind: 'test', ref: 'example/seen.spec.ts' } }, { id: 'no-check', check: null }];
+const TEST = '      - run: npm test\n';
+const NOT_RUN = 'checks.yml: no step runs vitest run';
+const NOT_HELD = 'checks.yml: vitest run runs only in a step that can be skipped, or whose failure does not fail the job';
+
+export function ciTests() {
+  /** What SEED lacks once `from` is replaced by `to`. */
+  const gaps = (from = '', to = '', scripts = SCRIPTS) => {
+    const text = SEED.replace(from, () => to);
+    if (from) assert.notEqual(text, SEED, `the seed ${from} is not in SEED`);
+    return ciGaps(text, scripts, RULES);
+  };
+  const step = (...lines) => lines.map((l, i) => `      ${i ? '  ' : '- '}${l}\n`).join('');
+  const block = (...lines) => step('run: |', ...lines.map((l) => `  ${l}`));
+
   return {
     'ci: every check the registry stands on runs as a step of checks.yml that can fail the job'() {
-      assert.deepEqual(gaps('', ''), []);
+      const json = (f) => JSON.parse(read(f));
+      assert.deepEqual(ciGaps(read('.github/workflows/checks.yml'), json('package.json').scripts, json('tokens/rules/rules.json')), []);
     },
 
     'ci: the same command written another way still counts: a reporter flag, a run block, npx, a quoted or folded line, a step that always runs'() {
-      for (const step of [
-        '      - run: npm test -- --reporter=dot\n', '      - run: npx vitest run --reporter verbose\n', '      - run: "npm test"\n', '      - run: CI=1 npm test\n',
-        '      - run: |\n          npm test\n', '      - run: |\n          echo "tests"\n          npm test # unit\n          echo done\n', '      - run: >-\n          npm test --\n          --reporter=dot\n',
-        '      - name: unit tests\n        run: npm test\n', '      - name: unit tests\n        if: always()\n        run: |\n          npm test\n        env:\n          FORCE_COLOR: 1\n', '      - run: npm run typecheck && npm test\n',
-      ]) assert.deepEqual(gaps(TEST, step), [], step);
+      assert.deepEqual(gaps(), []);
+      const same = [
+        step('run: npm test -- --reporter=dot'),
+        step('run: npx vitest run --reporter verbose'),
+        step('run: "npm test"'),
+        step('run: CI=1 npm test'),
+        block('npm test'),
+        block('echo "tests"', 'npm test # unit', 'echo done'),
+        step('run: >-', '  npm test --', '  --reporter=dot'),
+        step('name: unit tests', 'run: npm test'),
+        step('name: unit tests', 'run: npm test -- --reporter=github-actions'),
+        step('name: unit tests', 'if: always()', 'run: |', '  npm test', 'env:', '  FORCE_COLOR: 1'),
+        step('run: echo first && npm test'),
+      ];
+      for (const s of same) assert.deepEqual(gaps(TEST, s), [], s);
     },
 
-    'ci: a step that is skipped, swallowed or narrowed does not count, however it is written'() {
-      const lost = ['checks.yml: no step runs vitest run so that its failure fails the job'];
-      for (const step of [
-        '', '      # - run: npm test\n', '      - if: false\n        run: npm test\n', '      - run: npm test\n        if: ${{ false }}\n', "      - if: github.event_name == 'schedule'\n        run: npm test\n",
-        '      - run: npm test\n        continue-on-error: true\n', '      - run: npm test || true\n', '      - run: npm test || echo failed\n', '      - run: npm test | tee log\n', '      - run: npm test &\n', '      - run: "! npm test"\n', '      - run: true || npm test\n',
-        '      - run: |\n          set +e\n          npm test\n', '      - run: |\n          npm test && echo ok\n          echo done\n', '      - run: |\n          if [ -n "$CI_FULL" ]; then\n            npm test\n          fi\n', '      - run: |\n          exit 0\n          npm test\n', '      - run: |\n          # npm test\n          echo ok\n',
-        '      - run: npm test\n        shell: bash {0}\n', '      - run: npm test\n        working-directory: example\n',
-        '      - run: npm test -- src\n', '      - run: npm test -- -t motion\n', '      - run: npm test -- --passWithNoTests\n', '      - run: npx vitest list\n',
-      ]) assert.deepEqual(gaps(TEST, step), lost, step);
-      assert.deepEqual(gaps('', '', { ...scripts, test: 'vitest run src' }), lost);
-      // A job that is skipped, that may fail, or that waits for one that is skipped takes its steps with it.
-      for (const key of ['if: false', "if: github.ref == 'refs/heads/main'", 'continue-on-error: true', 'needs: swift', 'needs: [swift-changes, swift]']) assert.deepEqual(gaps('  checks:\n', `  checks:\n    ${key}\n`).slice(0, 2), ['checks.yml: no step runs tsc -p tsconfig.types.json so that its failure fails the job', ...lost], key);
-      for (const [from, to] of [['rules:check -- kit', 'rules:check -- --only em-dash kit'], ['rules:check -- kit', 'rules:check -- --brand solar kit'], ['accent-use,mono', 'mono'], ['artifact/template.html ', ''], ['shard: [1, 2, 3, 4]', 'shard: [1, 2, 3]'], ['kit-text --project', 'kit-text -g width --project'], [/ +- run: test -z .*\n/, ''], ['  pull_request:\n', ''], ['  pull_request:\n', "  pull_request:\n    paths: ['kit/**']\n"], ['npm run test:kit-baseline\n', 'npm run test:kit-baseline\n        env:\n          UPDATE_KIT_BASELINE: 1\n']]) assert.ok(gaps(from, to).length > 0, `${from} -> ${to}`);
+    'ci: a job may be renamed, given a name or a comment, split in two, or cut into more shards'() {
+      assert.deepEqual(gaps('  units:\n', '  fast: # the quick ones\n    name: Fast checks\n'), []);
+      assert.deepEqual(gaps(TEST, `${TEST}  more:\n    needs: units\n    steps:\n`), []);
+      for (const list of ['[1, 2, 3, 4, 5, 6]', '[1,2,3,4,5,6]']) {
+        const more = SEED.replace('[1, 2, 3]', list).replace('}}/3', '}}/6');
+        assert.deepEqual(ciGaps(more, SCRIPTS, RULES), [], list);
+      }
+    },
+
+    'ci: a step that is gone, skipped, swallowed or narrowed does not count, however it is written'() {
+      for (const s of ['', '      # - run: npm test\n', block('# npm test', 'echo ok'), step('run: npx vitest list')]) assert.deepEqual(gaps(TEST, s), [NOT_RUN], s);
+      const loose = [
+        step('if: false', 'run: npm test'),
+        step('run: npm test', 'if: ${{ false }}'),
+        step("if: github.event_name == 'schedule'", 'run: npm test'),
+        step('run: npm test', 'continue-on-error: true'),
+        step('run: npm test || true'),
+        step('run: npm test || echo failed'),
+        step('run: npm test &'),
+        step('run: "! npm test"'),
+        step('run: true || npm test'),
+        block('set +e', 'npm test'),
+        block('npm test && echo ok', 'echo done'),
+        block('if [ -n "$CI_FULL" ]; then', '  npm test', 'fi'),
+        block('exit 0', 'npm test'),
+        step('run: npm test', 'shell: bash {0}'),
+        step('run: npm test', 'working-directory: example'),
+      ];
+      for (const s of loose) assert.deepEqual(gaps(TEST, s), [NOT_HELD], s);
+      assert.equal(gaps(TEST, step('run: npm test | tee log')).length, 1);
+    },
+
+    'ci: a word the reader does not know is named, with the command it is in, and not called a missing step'() {
+      const says = (what, words, cmd) => [`checks.yml: ${what} may not run whole: "${words}" in "${cmd}" is not understood; drop it, or teach tokens/test-ci.mjs to read it`];
+      for (const w of ['--coverage', '--retry=1', 'src', '-t motion', '--passWithNoTests']) assert.deepEqual(gaps(TEST, step(`run: npm test -- ${w}`)), says('vitest run', w, `vitest run ${w}`), w);
+      assert.deepEqual(gaps('', '', { ...SCRIPTS, test: 'vitest run src' }), says('vitest run', 'src', 'vitest run src'));
+      const seen = 'playwright test -c example/playwright.config.ts seen --project=chromium';
+      for (const w of ['--retries=1', '-g width', '--grep=width']) assert.deepEqual(gaps(seen, `${seen} ${w}`), says('seen.spec.ts, the check of seen-rule,', w, `${seen} ${w}`), w);
+      assert.match(gaps('shard: [1, 2, 3]', 'shard: [1, 2]').join('\n'), /^checks\.yml: kit\.spec\.ts may not run whole: "--shard=\S+\/3 without a matrix line shard: \[1, 2, 3\]" in /);
+      assert.match(gaps('source -- kit', 'source -- --only em-dash kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--only em-dash" in /);
+      assert.match(gaps('source -- kit', 'source -- --brand solar kit').join('\n'), /^checks\.yml: every source rule on kit may not run whole: "--brand" in /);
+      assert.match(gaps('accent-use,mono', 'mono').join('\n'), /^checks\.yml: accent-use on artifact\/snapshot may not run whole: "--only mono-outside-code,eyebrow-label" in /);
+    },
+
+    'ci: a job that is skipped, may fail, or waits for one that is skipped takes every one of its steps with it'() {
+      for (const key of ['if: false', "if: github.ref == 'refs/heads/main'", 'continue-on-error: true', 'needs: sometimes', 'needs: [screens, sometimes]']) {
+        const bad = gaps('  units:\n', `  units:\n    ${key}\n`);
+        assert.ok(bad.includes(NOT_HELD) && bad.length > COMMANDS.length, `${key}: ${bad.join('\n')}`);
+      }
+    },
+
+    'ci: each step that is dropped is missed, and so is a path dropped from one'() {
+      const steps = SEED.split('\n').filter((l) => l.startsWith('      - run: ') && !l.includes('nightly'));
+      for (const l of steps) assert.ok(gaps(`${l}\n`).length > 0, l);
+      assert.deepEqual(gaps('artifact/template.html ').length, 3);
+      assert.deepEqual(gaps(TEST, `${TEST}        env:\n          UPDATE_KIT_BASELINE: 1\n`), ['checks.yml: sets a kit-baseline update variable']);
+    },
+
+    'ci: the workflow starts on every pull request, and a key that may leave some out is named'() {
+      const on = (text) => gaps('on:\n  pull_request:\n', text);
+      for (const text of [
+        'on: pull_request\n', 'on: [push, pull_request]\n', 'on:\n  push:\n    branches: [main]\n  pull_request: # each one\n',
+        'on:\n  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]\n',
+      ]) assert.deepEqual(on(text), [], text);
+      for (const text of ['', 'on: push\n', 'on:\n  push:\n', 'on: pull_request_target\n']) assert.deepEqual(on(text), ['checks.yml: does not run on pull requests'], text);
+      for (const key of ['types: [opened]', "paths: ['kit/**']", 'paths-ignore: [docs]', 'branches: [main]']) {
+        assert.deepEqual(on(`on:\n  pull_request:\n    ${key}\n`), [`checks.yml: may not run on every pull request: "${key}" under pull_request is not understood; drop it, or teach tokens/test-ci.mjs to read it`], key);
+      }
     },
 
     'ci: npm test runs every unit test file in the repo'() {
