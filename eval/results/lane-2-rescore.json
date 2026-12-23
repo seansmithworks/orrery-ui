@@ -1,0 +1,2432 @@
+[
+ {
+  "run": "confirm-delete__bare__1",
+  "scenario": "confirm-delete",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "confirm-delete__bare__2",
+  "scenario": "confirm-delete",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "confirm-delete__bare__3",
+  "scenario": "confirm-delete",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "confirm-delete__orrery__1",
+  "scenario": "confirm-delete",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "confirm-delete__orrery__2",
+  "scenario": "confirm-delete",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "confirm-delete__orrery__3",
+  "scenario": "confirm-delete",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "confirm-delete__shadcn__1",
+  "scenario": "confirm-delete",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "confirm-delete__shadcn__2",
+  "scenario": "confirm-delete",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "confirm-delete__shadcn__3",
+  "scenario": "confirm-delete",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-roster__bare__1",
+  "scenario": "crew-roster",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-roster__bare__2",
+  "scenario": "crew-roster",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-roster__bare__3",
+  "scenario": "crew-roster",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-roster__orrery__1",
+  "scenario": "crew-roster",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  }
+ },
+ {
+  "run": "crew-roster__orrery__2",
+  "scenario": "crew-roster",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-roster__orrery__3",
+  "scenario": "crew-roster",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.96
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.96
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.96
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.96
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.96
+  }
+ },
+ {
+  "run": "crew-roster__shadcn__1",
+  "scenario": "crew-roster",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  }
+ },
+ {
+  "run": "crew-roster__shadcn__2",
+  "scenario": "crew-roster",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  }
+ },
+ {
+  "run": "crew-roster__shadcn__3",
+  "scenario": "crew-roster",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 0,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 0.8
+  }
+ },
+ {
+  "run": "crew-tabs__bare__1",
+  "scenario": "crew-tabs",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__bare__2",
+  "scenario": "crew-tabs",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__bare__3",
+  "scenario": "crew-tabs",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__orrery__1",
+  "scenario": "crew-tabs",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__orrery__2",
+  "scenario": "crew-tabs",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__orrery__3",
+  "scenario": "crew-tabs",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__shadcn__1",
+  "scenario": "crew-tabs",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.4,
+   "brand": 1,
+   "total": 0.8800000000000001
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.4,
+   "brand": 1,
+   "total": 0.8800000000000001
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.4,
+   "brand": 1,
+   "total": 0.8800000000000001
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.4,
+   "brand": 1,
+   "total": 0.8800000000000001
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.4,
+   "brand": 1,
+   "total": 0.8800000000000001
+  }
+ },
+ {
+  "run": "crew-tabs__shadcn__2",
+  "scenario": "crew-tabs",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "crew-tabs__shadcn__3",
+  "scenario": "crew-tabs",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__bare__1",
+  "scenario": "onboarding",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__bare__2",
+  "scenario": "onboarding",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__bare__3",
+  "scenario": "onboarding",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__orrery__1",
+  "scenario": "onboarding",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__orrery__2",
+  "scenario": "onboarding",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__orrery__3",
+  "scenario": "onboarding",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "onboarding__shadcn__1",
+  "scenario": "onboarding",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__shadcn__2",
+  "scenario": "onboarding",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "onboarding__shadcn__3",
+  "scenario": "onboarding",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__bare__1",
+  "scenario": "profile-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__bare__2",
+  "scenario": "profile-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__bare__3",
+  "scenario": "profile-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__orrery__1",
+  "scenario": "profile-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 0.3333333333333333,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.8166666666666667
+  }
+ },
+ {
+  "run": "profile-settings__orrery__2",
+  "scenario": "profile-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__orrery__3",
+  "scenario": "profile-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "profile-settings__shadcn__1",
+  "scenario": "profile-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "profile-settings__shadcn__2",
+  "scenario": "profile-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.75,
+   "brand": 1,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "profile-settings__shadcn__3",
+  "scenario": "profile-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.5,
+   "brand": 1,
+   "total": 0.9
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.5,
+   "brand": 1,
+   "total": 0.9
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.5,
+   "brand": 1,
+   "total": 0.9
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.5,
+   "brand": 1,
+   "total": 0.9
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.5,
+   "brand": 1,
+   "total": 0.9
+  }
+ },
+ {
+  "run": "workspace-settings__bare__1",
+  "scenario": "workspace-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  }
+ },
+ {
+  "run": "workspace-settings__bare__2",
+  "scenario": "workspace-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 0.75,
+   "total": 0.95
+  }
+ },
+ {
+  "run": "workspace-settings__bare__3",
+  "scenario": "workspace-settings",
+  "condition": "bare",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 0.75,
+   "total": 0.89
+  }
+ },
+ {
+  "run": "workspace-settings__orrery__1",
+  "scenario": "workspace-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "workspace-settings__orrery__2",
+  "scenario": "workspace-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "workspace-settings__orrery__3",
+  "scenario": "workspace-settings",
+  "condition": "orrery",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 1,
+   "brand": 1,
+   "total": 1
+  }
+ },
+ {
+  "run": "workspace-settings__shadcn__1",
+  "scenario": "workspace-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  }
+ },
+ {
+  "run": "workspace-settings__shadcn__2",
+  "scenario": "workspace-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 0.8,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9
+  }
+ },
+ {
+  "run": "workspace-settings__shadcn__3",
+  "scenario": "workspace-settings",
+  "condition": "shadcn",
+  "saved": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "before-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "before-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "after-1": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  },
+  "after-2": {
+   "build": 1,
+   "axe": 1,
+   "keyboard": 1,
+   "hit-target": 0.7,
+   "brand": 1,
+   "total": 0.9400000000000001
+  }
+ }
+]
