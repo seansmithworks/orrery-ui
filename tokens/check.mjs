@@ -14,7 +14,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { REPO, TOKENS, loadBrand } from './lib/source.mjs';
 import { resolve } from './lib/resolve.mjs';
-import { describedGate, navStrengthGate, originGate } from './lib/described.mjs';
+import { brandsGate } from './lib/described.mjs';
 import { snapshotGate, cssGate, headOutput, driftGate } from './lib/gates.mjs';
 import { readRules, ruleProblems } from './rules/registry.mjs';
 import { designMdGate, designRulesGate } from './lib/designmd.mjs';
@@ -56,19 +56,13 @@ try {
   fs.rmSync(fresh, { recursive: true, force: true });
 }
 
-const described = [];
-for (const name of fs.readdirSync(path.join(TOKENS, 'brands')).filter((d) => fs.existsSync(path.join(TOKENS, 'brands', d, 'brand.tokens.json'))).sort()) {
-  const dir = path.join(TOKENS, 'brands', name);
-  try {
-    const { modes } = loadBrand(name);
-    for (const m of modes) m.tokens = await resolve(name, m);
-    described.push(...describedGate(JSON.parse(fs.readFileSync(path.join(dir, 'brand.tokens.json'), 'utf8')).$description ?? '', modes, name));
-    for (const m of modes) described.push(...navStrengthGate(m.tokens, `brand ${name}, mode ${m.id}`));
-    if (fs.existsSync(path.join(dir, 'signature.json'))) described.push(...originGate(JSON.parse(fs.readFileSync(path.join(dir, 'signature.json'), 'utf8')), name));
-  } catch (e) {
-    described.push(`check failed: brand ${name}: ${e.message.split('\n')[0]}`);
-  }
-}
+const brands = fs.readdirSync(path.join(TOKENS, 'brands')).filter((d) => fs.existsSync(path.join(TOKENS, 'brands', d, 'brand.tokens.json'))).sort();
+const described = await brandsGate(brands, async (name) => {
+  const read = (file) => { const f = path.join(TOKENS, 'brands', name, file); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; };
+  const { modes } = loadBrand(name);
+  for (const m of modes) m.tokens = await resolve(name, m);
+  return { description: read('brand.tokens.json').$description, modes, signature: read('signature.json') };
+});
 
 const registry = readRules();
 const designMd = path.join(REPO, 'DESIGN.md');

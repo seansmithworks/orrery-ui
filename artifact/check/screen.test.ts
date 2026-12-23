@@ -314,6 +314,9 @@ describe("status-swap", () => {
       `<span class="badge badge--success" style="background: var(--negative)">Shipped</span>`,
       `<span style="color: var(--positive)">Failed</span>`,
       `<table><tr><td>Invoice 12</td><td style="color: var(--negative)">Paid</td></tr></table>`,
+      `<span style="color: var(--positive)">Payment failed</span>`,
+      `<span class="badge badge--success" style="color: var(--positive)">Failed</span>`,
+      `<span style="background: var(--negative)"><span>Delivered</span></span>`,
       `<span class="dot status-error" style="background: var(--positive)" data-box="0 0 8 8"></span>`,
     ])
       expect(checks(run(html)).filter((c) => c === "status-swap"), html).toEqual(["status-swap"]);
@@ -327,8 +330,27 @@ describe("status-swap", () => {
       `<span style="color: var(--positive)">No longer overdue</span>`,
       `<p class="error-free" style="color: var(--positive)">Clean run</p>`,
       `<span data-tone="positive" style="color: var(--caution)">Due soon</span>`,
+      `<button style="color: var(--negative)">Clear completed</button>`,
+      `<span style="color: var(--positive)">2 fewer overdue</span>`,
+      `<span style="color: var(--positive)">Works offline</span>`,
+      `<div class="delta negative" style="color: var(--positive)">-4% from last month</div>`,
+      `<div class="delta negative" style="color: var(--positive)">Down 4% from last month</div>`,
+      `<s style="color: var(--positive)">Unpaid</s>`,
+      `<div data-type="error" class="data-[type=success]:bg-positive" style="background: var(--negative)">Could not save</div>`,
+      `<span style="color: var(--negative)">12% complete</span>`,
+      `<span style="color: var(--negative)">Tax paid</span>`,
+      `<div><span>Churn</span><div class="delta negative" style="color: var(--positive)">-0.4%</div></div>`,
+      `<button class="btn btn-ok" style="background: var(--negative)">Delete</button>`,
+      `<div><span style="color: var(--positive)">0</span> <span style="color: var(--positive)">Overdue</span></div>`,
+      `<pre><span class="error" style="color: var(--positive)">+ throw error</span></pre>`,
+      `<span style="color: var(--positive)">Nothing overdue</span>`,
     ])
       expect(checks(run(html)), html).not.toContain("status-swap");
+  });
+  it("a part of the page with its own theme is judged, whatever stands before it", () => {
+    document.head.innerHTML = `<style>.app { --positive: rgb(0, 128, 0); --negative: rgb(200, 0, 0) }</style>`;
+    document.body.innerHTML = `<a href="/x">Skip</a><div class="app"><span style="color: var(--positive)">Failed</span></div>`;
+    expect(checks(orreryScreen(document))).toEqual(["status-swap"]);
   });
   it("silent on a page without the status colors", () => {
     document.head.innerHTML = "";
@@ -344,6 +366,8 @@ describe("number-clash", () => {
   it("a percent a hundred times off, either way", () => {
     expect(clash(`<p>November was good: 364 loans, up 3.7% on October.</p>${figure("+370%")}`)).toBe(1);
     expect(clash(`<p>November was good: 364 loans, up 3.7% on October.</p>${figure("+0.037%")}`)).toBe(1);
+    // A rate, and how far it moved.
+    expect(clash(`<p>The error rate fell 20% after the deploy this morning.</p><div><div>Error rate</div><div>0.2%</div></div>`)).toBe(0);
   });
   it("silent: the same percent, another subject, a whole hundred, two different figures", () => {
     for (const html of [
@@ -357,7 +381,37 @@ describe("number-clash", () => {
   it("a sentence and the table's cell give different counts, in words or digits", () => {
     expect(clash(`<p>One thing needs you, the pressure washer, with fourteen people waiting for a single machine.</p>${table}`)).toBe(1);
     expect(clash(`<p>The pressure washer now has 14 waiting for it.</p>${table}`)).toBe(1);
-    expect(clash(`<p>The tile saw went out on twenty-two loans this month.</p>${table}`)).toBe(1);
+    expect(clash(`<p>The tile saw has twenty-two loans.</p>${table}`)).toBe(1);
+  });
+  it("silent: a number that is not a plain count under that name", () => {
+    const orders = `<table><thead><tr><th>Region</th><th>Orders</th><th>Returns</th></tr></thead><tbody><tr><td>North</td><td>120</td><td>8</td></tr><tr><td>South</td><td>1,200</td><td>9</td></tr></tbody></table>`;
+    const plans = `<table><thead><tr><th>Plan</th><th>Seats</th></tr></thead><tbody><tr><td>Team</td><td>20</td></tr><tr><td>Business</td><td>50</td></tr></tbody></table>`;
+    for (const [p, t] of [
+      ["North has 12% more orders and a new manager.", orders],
+      ["North passes its 100th order this morning.", orders],
+      ["North closes at 17:30, orders after that wait.", orders],
+      ["In 2026 orders in the North come mostly by phone.", orders],
+      ["North takes 100-130 orders when the weather holds.", orders],
+      ["North has one hundred twenty orders this week.", orders],
+      ["North has 9 new orders waiting for you.", orders],
+      ["North has 14 orders waiting to ship.", orders],
+      ["Your Team plan has 12 seats used.", plans],
+      ["North refunded 2 orders and called both customers.", orders],
+      ["North needs 2 returns and a new label.", orders],
+      ["North completed 3 orders.", orders],
+      ["Today, North has 14 orders and one driver.", orders],
+      ["On mobile alone, North has 31 orders.", orders],
+      ["You have 1,320 orders and North needs a driver.", orders],
+      ["North has 14 ordinals and nothing else.", orders],
+      ["North has 140 orders and a new manager.", `${orders}${orders.replace("120", "140")}`],
+      ["North has a 30-day returns window for all.", orders],
+      ["South has 1.2k orders and nine of them came back.", orders],
+      ["Your Team plan has 4 seats left this month.", plans],
+      ["Team costs $12 a seat each month.", plans],
+    ])
+      expect(clash(`<p>${p}</p>${t}`), p).toBe(0);
+    expect(clash(`<p>North has 140 orders and a new manager.</p>${orders}`)).toBe(1);
+    expect(clash(`<p>North has 40 open orders right now.</p>${orders.replace("Orders", "Open orders")}`)).toBe(1);
   });
   it("silent: the same count, another time, a part or a bound, no row or two rows named", () => {
     for (const p of [
@@ -388,6 +442,9 @@ describe("long-lines", () => {
     expect(run(p(1180, 1, "pre"))).toEqual([]);
     expect(run(`<div data-box="0 0 560 200" data-lines="1">In short: <ul data-box="0 0 1180 200">${"<li>One of many short lines.</li>".repeat(9)}</ul></div>`)).toEqual([]);
     expect(run(`<table><tr><td>a</td><td>${p(1180, 1)}</td></tr></table>`)).toEqual([]);
+    expect(run(p(1180, 1).replace(/>([^<]{40})([^<]{80})/, '>$1<a href="/x">$2</a>'))).toEqual([]);
+    expect(run(p(1180, 1).replace("data-box", 'style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis" data-box'))).toEqual([]);
+    expect(checks(run(p(1180, 1).replace(/>([^<]*)</, '><span data-box="0 0 1180 20">$1</span><')))).toEqual(["long-lines"]);
     vi.stubGlobal("innerWidth", 375);
     expect(checks(run(p(1180, 1), "", true))).not.toContain("long-lines");
   });
@@ -409,8 +466,18 @@ describe("tile-row", () => {
       tiles(["14", "15", "16", "17", "18"], ["Mon", "Tue", "Wed", "Thu", "Fri"]),
       tiles(["11", "3", "6", "118"], L).replaceAll('class="n"', 'class="l"'),
       tiles(["$9", "$19", "$49", "$99"], ["Starter <button>Choose</button>"]),
+      tiles(["29", "30", "31", "1", "2"], ["Mon", "Tue", "Wed", "Thu", "Fri"]),
+      tiles(["02", "14", "33", "10"], ["Days", "Hours", "Minutes", "Seconds"]),
+      tiles(["2019", "2021", "2024", "2026"], ["Founded", "First office", "Series A", "Profitable"]),
+      tiles(["14", "15", "17", "16"], ["9 AM", "10 AM", "11 AM", "Noon"]),
+      tiles(["11", "3", "6", "118"], L).replaceAll('<div data-box="', '<button data-box="').replaceAll("</div></div>", "</div></button>"),
+      tiles(["12", "18", "9", "22"], ["Week 1", "Week 2", "Week 3", "Week 4"]),
     ])
       expect(checks(run(html, css)), html).not.toContain("tile-row");
+  });
+  it("a tile of two paragraphs, a duration or a rounded number among them", () => {
+    const pair = (n: string, i: number) => `<div data-box="${i * 240} 0 220 90"><p class="l">${L[i]}</p><p class="n">${n}</p></div>`;
+    expect(checks(run(`<div data-box="0 0 1000 90">${["12.4k", "10k+", "42%", "3m 24s"].map(pair).join("")}</div>`, css))).toEqual(["tile-row"]);
   });
 });
 
@@ -420,7 +487,6 @@ describe("nested-cards", () => {
   it("several cards that hold cards, or a card in a card in a card", () => {
     expect(checks(run(`${c(c("One") + c("Two"))}${c(c("Three"))}`, css))).toEqual(["nested-cards"]);
     expect(checks(run(c(c(c("Deep"))), css))).toEqual(["nested-cards"]);
-    expect(checks(run(`<style>.f { background: rgb(240, 240, 240); padding: 16px } .c2 { background: white; padding: 12px } body { background: white }</style>${`<section class="f" data-box="0 0 600 300"><div class="c2" data-box="0 0 200 90">A</div><div class="c2" data-box="0 0 200 90">B</div></section>`.repeat(2)}`))).toEqual(["nested-cards"]);
   });
   it("silent: cards side by side, one panel of cards, fields, notes, code and tables inside a card", () => {
     for (const html of [
@@ -430,6 +496,21 @@ describe("nested-cards", () => {
       `${c(`<table class="c" data-box="0 0 280 90"><tr><td class="c">1</td></tr></table>`)}${c(`<label class="c" data-box="0 0 280 60"><input aria-label="Name"></label>`)}`,
     ])
       expect(checks(run(html, css)), html).not.toContain("nested-cards");
+  });
+  it("silent: lanes of a board, bands across the window, tinted grounds, a page's own frame", () => {
+    const at = (l: number, w: number, inner: string, cls = "c") => `<div class="${cls}" data-box="${l} 0 ${w} 400">${inner}</div>`;
+    const two = c("One") + c("Two");
+    const tint = ".t { background: rgb(240, 240, 240); padding: 16px }";
+    for (const html of [
+      at(0, 300, two) + at(320, 300, two) + at(640, 300, two),
+      at(0, window.innerWidth, two) + at(0, window.innerWidth, two),
+      at(0, 600, two, "t") + at(0, 600, two, "t"),
+      c(c(`<div class="t" data-box="0 0 200 90">Note</div>`), "main"),
+      c(`<ul>${c("Ana, admin", "li")}${c("Bo, editor", "li")}</ul>`) + c(`<ul>${c("Cy", "li")}${c("Di", "li")}</ul>`),
+      `<dialog open class="c" data-box="0 0 500 300">${c(c("Pro plan"))}</dialog>`,
+      c(c(`<span><input type="radio"></span>Free`, "label") + c(`<span><input type="radio"></span>Pro`, "label")) + c(c(`<span><input type="radio"></span>Monthly`, "label")),
+    ])
+      expect(checks(run(html, css + tint)), html).not.toContain("nested-cards");
   });
 });
 
@@ -450,6 +531,34 @@ describe("current-mark", () => {
     expect(checks(tabs(`<span data-box="0 38 160 2"></span>`))).toEqual(["current-mark"]);
     expect(tabs(`<svg><path d="M0 0"></path></svg>`)).toEqual([]);
     expect(run(`<nav><a href="/a">Home</a><a href="/b">People</a></nav>`)).toEqual([]);
+  });
+  it("silent: a mark on the box around the link, a rail beside it, an outline, a filled icon", () => {
+    const ink = "a, button { color: rgb(90, 95, 102); text-decoration: none } a[aria-current] { color: rgb(60, 62, 66) } ";
+    const row = (now: string, name: string, cls: string) => `<div class="${cls}"><a href="/${name}" ${now}>${name}</a><button aria-label="More">...</button></div>`;
+    expect(run(`<nav>${row('aria-current="page"', "Home", "on")}${row("", "People", "")}</nav>`, `${ink}.on { background: rgb(230, 230, 230) }`)).toEqual([]);
+    expect(checks(run(`<nav>${row('aria-current="page"', "Home", "")}${row("", "People", "")}</nav>`, ink))).toEqual(["current-mark"]);
+    const side = `<nav data-box="0 0 200 120"><a href="/a" aria-current="page" data-box="8 0 190 40">Home</a><a href="/b" data-box="8 40 190 40">People</a><span data-box="0 4 3 32"></span></nav>`;
+    expect(run(side, ink)).toEqual([]);
+    expect(run(`<nav><a href="/a" aria-current="page">Home</a><a href="/b">People</a></nav>`, `${ink}[aria-current] { outline: 2px solid black }`)).toEqual([]);
+    expect(run(`<nav><a href="/a" aria-current="page">\u2022 Home</a><a href="/b">People</a></nav>`, ink)).toEqual([]);
+    const own = (d: string, name: string, now = "") => `<a href="/${name}" ${now}><svg>${d}</svg>${name}</a>`;
+    expect(checks(run(`<nav>${own("<path></path>", "Home", 'aria-current="page"')}${own("<circle></circle><path></path>", "People")}</nav>`, ink))).toEqual(["current-mark"]);
+    const tab = (now: boolean, name: string, x: number) => `<button role="tab" aria-selected="${now}" data-box="${x} 0 90 44">${name}</button>`;
+    const strip = `<div role="tablist" data-box="0 0 300 48">${tab(true, "Day", 0)}${tab(false, "Week", 100)}</div>`;
+    expect(checks(run(`<div>${strip}</div>`, ink))).toEqual(["current-mark"]);
+    expect(run(`<div>${strip}<span data-box="0 46 90 2"></span></div>`, ink)).toEqual([]);
+    for (const [now, rest] of [["0, 122, 255", "142, 142, 147"], ["234, 88, 12", "37, 99, 235"], ["147, 51, 234", "37, 99, 235"], ["20, 83, 45", "107, 114, 128"]])
+      expect(run(`<div>${strip}</div>`, `button { color: rgb(${rest}) } [aria-selected="true"] { color: rgb(${now}) }`), now).toEqual([]);
+    expect(checks(run(`<div>${strip}</div>`, `button { color: rgb(37, 99, 235) } [aria-selected="true"] { color: rgb(29, 78, 216) }`))).toEqual(["current-mark"]);
+    expect(run(`<nav><ol><li><a href="/a">Tools</a></li><li><a href="/b" aria-current="page">Saw</a></li></ol></nav>`, ink)).toEqual([]);
+    expect(run(`<nav><a href="/a" aria-current="page">Home</a><a href="/b">People</a><a href="/c">Rooms</a></nav>`, `a { color: rgb(20, 20, 20); text-decoration: underline; text-decoration-color: rgba(0, 0, 0, 0) } a[aria-current] { text-decoration-color: rgb(17, 17, 17) }`)).toEqual([]);
+    // One look-alike is no missing mark: a button as bold as the current page. Most of them alike is.
+    const bold = `${ink}.b { font-weight: 600 }`;
+    const link = (name: string, cls = "", now = "") => `<a href="/${name}" class="${cls}" ${now}>${name}</a>`;
+    expect(run(`<nav>${link("Docs")}${link("Pricing", "b", 'aria-current="page"')}${link("Blog")}${link("Start", "b")}</nav>`, bold)).toEqual([]);
+    expect(run(`<footer><nav>${link("Docs", "", 'aria-current="page"')}${link("Blog")}</nav></footer>`, ink)).toEqual([]);
+    const icon = (fill: string) => `<svg><path style="fill: ${fill}" d="M0 0"></path></svg>`;
+    expect(run(`<nav><a href="/a" aria-current="page">${icon("rgb(60, 62, 66)")}Home</a><a href="/b">${icon("none")}People</a></nav>`, ink)).toEqual([]);
   });
 });
 

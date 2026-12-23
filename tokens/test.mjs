@@ -365,7 +365,7 @@ let failed = 0;
 try {
   for (const [name, fn] of Object.entries(tests)) {
     try {
-      fn();
+      await fn();
       console.log(`ok    ${name}`);
     } catch (e) {
       failed++;
