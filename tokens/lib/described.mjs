@@ -22,7 +22,9 @@ const DENIES = /^(not|no|never|without|instead|avoids?|neither|nor|none|isnt|tha
 const OWN = ['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'];
 // Words that make the clause a sentence about one thing ("overdue is red", "the logo is orange", "icons use 2px lines"), not a list of what the
 // brand looks like, or that name what a color is for.
-const USES = /\b(?:status(?:es)?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b/i;
+const USES = /\b(?:status(?:es)?|semantic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b/i;
+// The nouns among them that a colon or a bracket hands on to its list: "semantic colors: green, amber, red".
+const TOPIC = /\b(?:status(?:es)?|semantic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)\b/i;
 const GROUND = /^(ground|page|paper|sheet|background|canvas)$/;
 
 const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
@@ -30,9 +32,11 @@ const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
 /** The part of the text `at` stands in, from one full stop, semicolon or colon to the next, and where in it. */
 const clause = (text, at) => {
   const from = Math.max(...['.', ';', ':', '('].map((c) => text.lastIndexOf(c, at - 1))) + 1, rest = text.slice(from), end = rest.search(/[.;)](?!\d)/);
-  // What a colon or a bracket opens belongs to the words before it: "status colors: green, amber, red", "charts (teal to orange)".
-  const lead = /[:(]/.test(text[from - 1] ?? '') ? text.slice(0, from - 1).split(/[.;](?!\d)/).pop() : '';
-  return { all: `${lead} ${end < 0 ? rest : rest.slice(0, end)}`, lead, before: text.slice(from, at) };
+  // What a colon or a bracket opens belongs to the noun before it: "status colors: green, amber, red", "charts (teal to orange)". Not to the
+  // opening words that only say whose description it is: "Brand atlas (charts and maps): violet accent".
+  const start = /^\s*Brand\b[^:]*:/.exec(text)?.[0].length ?? 0;
+  const lead = /[:(]/.test(text[from - 1] ?? '') && from > start ? text.slice(start, from - 1).split(/[.;](?!\d)/).pop() : '';
+  return { used: TOPIC.test(lead) || USES.test(end < 0 ? rest : rest.slice(0, end)), before: text.slice(from, at) };
 };
 /** True when the words before `at` take the phrase back: "no gradients, shadows or rounded corners". */
 const denied = (text, at) => (clause(text, at).before.match(/[A-Za-z]+/g) ?? []).some((w) => DENIES.test(w));
@@ -42,7 +46,7 @@ export function colorWords(description) {
   const text = String(description), out = [];
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
     const word = m[0].toLowerCase(), after = text.slice(m.index + m[0].length);
-    if (!(Object.hasOwn(HUES, word) || Object.hasOwn(PALE, word)) || denied(text, m.index) || USES.test(clause(text, m.index).all)) continue;
+    if (!(Object.hasOwn(HUES, word) || Object.hasOwn(PALE, word)) || denied(text, m.index) || clause(text, m.index).used) continue;
     // In capitals it is a name, unless it opens the sentence and nothing in capitals follows: "Green Sans", "Green accent".
     if (m[0] !== word && (!/(?:^|[.;:]\s*)$/.test(text.slice(0, m.index)) || /^[\s-]+[A-Z]/.test(after))) continue;
     // "Rose gold", "blue-green": a color of its own, not the two.
@@ -80,7 +84,7 @@ export function describedGate(description, modes, brand) {
   const gone = [['color.accent', t['color.accent']], ['color.page', t['color.page']], ['border.line-width', line], ['radius.radius-panel', panel], ['radius.radius-control', control]].filter(([, x]) => x === undefined).map(([n]) => n);
   if (gone.length) bad.push(`description not checked: brand ${brand} has no ${gone.join(', ')}; describedGate (tokens/lib/described.mjs) reads it`);
   // Said of the whole brand: not taken back, not in a sentence about one thing, not "on the selected card" or "under headings".
-  const plain = (m) => !denied(text, m.index) && !USES.test(clause(text, m.index).all) && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
+  const plain = (m) => !denied(text, m.index) && !clause(text, m.index).used && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
   const says = (re) => { for (const m of text.matchAll(new RegExp(re, 'gi'))) if (plain(m)) return m; return null; };
   if (line) {
     const widths = [...text.matchAll(/(\d+(?:\.\d+)?)px (?:solid )?(?:(?:black|white|gr[ae]y|dark|light|hard|crisp) )?(?:rules?|lines?|borders?)\b/g)];

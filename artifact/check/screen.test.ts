@@ -552,6 +552,13 @@ describe("current-mark", () => {
     expect(checks(run(`<div>${strip}</div>`, `button { color: rgb(37, 99, 235) } [aria-selected="true"] { color: rgb(29, 78, 216) }`))).toEqual(["current-mark"]);
     expect(run(`<nav><ol><li><a href="/a">Tools</a></li><li><a href="/b" aria-current="page">Saw</a></li></ol></nav>`, ink)).toEqual([]);
     expect(run(`<nav><a href="/a" aria-current="page">Home</a><a href="/b">People</a><a href="/c">Rooms</a></nav>`, `a { color: rgb(20, 20, 20); text-decoration: underline; text-decoration-color: rgba(0, 0, 0, 0) } a[aria-current] { text-decoration-color: rgb(17, 17, 17) }`)).toEqual([]);
+    for (const [rest, now] of [
+      ["text-decoration: underline", "text-decoration-thickness: 3px"],
+      ["", "text-transform: uppercase"],
+      ["font-family: Arial", "font-family: Georgia"],
+    ])
+      expect(run(`<nav><a href="/a" aria-current="page">Home</a><a href="/b">People</a></nav>`, `a { color: rgb(20, 20, 20); ${rest} } a[aria-current] { ${now} }`), now).toEqual([]);
+    expect(run(`<nav><a href="/a" aria-current="page"><svg><path></path></svg>Home</a><a href="/b"><svg><path></path></svg>People</a></nav>`, `${ink}[aria-current] svg { stroke-width: 3px }`)).toEqual([]);
     // One look-alike is no missing mark: a button as bold as the current page. Most of them alike is.
     const bold = `${ink}.b { font-weight: 600 }`;
     const link = (name: string, cls = "", now = "") => `<a href="/${name}" class="${cls}" ${now}>${name}</a>`;

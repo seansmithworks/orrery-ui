@@ -80,6 +80,10 @@ export function describedTests() {
         ['monochrome; status colors: green, amber, violet', { accent: '#111111', selected: '#111111' }],
         ['monochrome, white page; the only hue is in status roles (red, amber, violet)', { accent: '#111111', selected: '#111111' }],
         ['1px rules; charts (teal to orange) carry the color', {}],
+        ['monochrome; semantic colors: green, amber, violet', { accent: '#111111', selected: '#111111' }],
+        ['yellow accent, near-square corners', { accent: '#ffb81c', selected: '#ffb81c' }, { panel: 4 }],
+        ['sage accent, sharp corners', { accent: '#b2ac88', selected: '#b2ac88' }, { panel: 2 }],
+        ['large corners', {}, { panel: 10 }],
         ['navy and white', { text: '#0f172a' }],
         ['midnight blue and white, serif headlines', { text: '#0b1220' }],
         ['brown and cream, serif titles', { text: '#3e2723', page: '#fffaf0' }],
@@ -93,7 +97,7 @@ export function describedTests() {
         ['indigo accent', { accent: '#4b0082', selected: '#4b0082' }],
         ['thick rules under headings, hairline borders elsewhere', {}],
       ]) assert.deepEqual(says(text, mode(over, shape)), [], text);
-      for (const [text, over, shape] of [['square cards', {}, { panel: 12 }], ['rounded corners', {}, { panel: 0, control: 0 }], ['rounded cards', {}, { panel: 0, control: 8 }], ['12px corners', {}, { panel: 0, control: 0 }], ['Violet accent on a white page', {}], ['a coral accent', { accent: '#0b5fff' }], ['a 2px border', {}, { line: 1 }], ['a dark navy ground', { page: '#1a0f0a' }]]) assert.equal(says(text, mode(over, shape)).length, 1, text);
+      for (const [text, over, shape] of [['square cards', {}, { panel: 12 }], ['rounded corners', {}, { panel: 0, control: 0 }], ['rounded cards', {}, { panel: 0, control: 8 }], ['12px corners', {}, { panel: 0, control: 0 }], ['Violet accent on a white page', {}], ['a coral accent', { accent: '#0b5fff' }], ['Brand pulse (for clinics): violet accent', {}], ['Brand atlas is a map tool: violet accent', {}], ['Brand atlas (charts and maps): violet accent', {}], ['Brand atlas (dev tool, dark only): square corners', {}], ['a 2px border', {}, { line: 1 }], ['a dark navy ground', { page: '#1a0f0a' }]]) assert.equal(says(text, mode(over, shape)).length, 1, text);
     },
     'navStrengthGate: text color alone marks the current page only at 3:1 from the others; a fill, a line or a heavier label is enough'() {
       const nav = ({ fill = 0, line = 0, weight = 500, muted = '#5b5f66', alpha }) => navStrengthGate({ 'kit.nav-active-fill': { value: fill }, 'kit.nav-active-underline': px(line), 'kit.nav-active-weight': { value: weight }, 'kit.weight-label': { value: 500 }, 'color.text': { value: srgb('#111111') }, 'color.text-muted': { value: srgb(muted, alpha) }, 'color.page': { value: srgb('#ffffff') } }, 'brand x, mode light');
