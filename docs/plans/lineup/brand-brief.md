@@ -45,7 +45,7 @@ A product is recognisable by owned moves repeated across screens. In order of we
 
 - **Origin**: the reference id and the one signature component of it you picked, verbatim from the card.
 - **Moves**: 2 or 3. Each has a name; what it is, in one concrete sentence; where it must appear (`product`, `settings` or `both`); and how a reviewer sees it in a screenshot. Builders must show every `both` move on the product screen and on Settings.
-- **Composition**: density, hierarchy, grid, surface and number treatment, each one value. Keep the card's proposal or change it from the reference.
+- **Composition**: density, hierarchy, grid, surface and number treatment, each one value. Keep the card's proposal or change it from the reference. `npm run brand:new` has already set the base grid to match (the `kit.layout-*` tokens in `brand.tokens.json`); if you change `grid`, change those too, or `tokens:build` stops.
 
 Good: "Rows that belong together are joined by a thin square bracket drawn in the right gutter of the list" (where `both`; see: a bracket in the right gutter ties Daily summary with Mentions and replies in Settings). A reviewer can point at it on both screens.
 

@@ -42,7 +42,7 @@
     "layout-gutter": {
       "$type": "dimension",
       "$value": "{spacing.space-40}",
-      "$description": "Page: the least space between the content column and the window edge, and the inline padding of AppShell's header row. Density. A step of the space scale."
+      "$description": "The brand's side margin: the least space between the content column and the window edge, and the inline padding of AppShell's header row. A narrow window caps it at the grid's margin for that width (--grid-margin). Also the space above a Page. Density. A step of the space scale."
     },
     "layout-lead": {
       "$type": "number",
@@ -52,12 +52,12 @@
     "layout-split": {
       "$type": "number",
       "$value": 2,
-      "$description": "Split: how many times wider the main pane is than the side pane. 1 is an even grid of two peers; 2 or more is a lead pane with a rail."
+      "$description": "Split: how many times wider the main pane is than the side pane. 1 is an even grid of two peers; 2 or more is a lead pane with a rail. One more than it must divide grid-columns (1, 2, 3, 5 or 11), so both panes end on a column."
     },
     "layout-gap": {
       "$type": "dimension",
-      "$value": "{spacing.space-16}",
-      "$description": "Stack's default gap and the gap inside Split, PageHeader and Section. Density. A step of the space scale."
+      "$value": "{grid.grid-gutter-tight}",
+      "$description": "The gutter between the base grid's columns (--grid-gutter), so also the gap in Split and Grid, Stack's default gap and the gap inside PageHeader and Section. Density. A grid gutter, or a step of the space scale."
     },
     "layout-section-gap": {
       "$type": "dimension",

@@ -66,7 +66,7 @@
     align-items: center;
     gap: var(--space-12);
     min-height: calc(var(--hit-target-min) + 2 * var(--space-8));
-    padding: var(--space-8) var(--kit-layout-gutter);
+    padding: var(--space-8) var(--grid-margin, var(--kit-layout-gutter));
     border-bottom: var(--kit-layout-rule) solid var(--line-strong);
     min-width: 0;
   }
@@ -150,7 +150,7 @@
     }
     .orr-shell[data-drawer] .orr-shell__header {
       display: flex;
-      padding-inline: var(--kit-layout-gutter);
+      padding-inline: var(--grid-margin, var(--kit-layout-gutter));
     }
     .orr-shell[data-drawer] .orr-shell__menu {
       display: inline-flex;
