@@ -402,9 +402,9 @@
     if (!phone && win.innerWidth >= 1024)
       for (const el of all) {
         if (!ownText(el) || /^(inline|contents)/.test(cs(el).display) || el.closest("table, pre, code, button, a, label, nav, textarea, select, svg") || !seen(el)) continue;
-        const text = readable(el);
-        if (words(text).length < PROSE_WORDS) continue;
-        const lines = lineWidths(el), long = Math.round((text.length * Math.max(...lines)) / lines.reduce((a, b) => a + b, 0));
+        const { text, lines } = ownLines(el);
+        if (words(text).length < PROSE_WORDS || !lines.length) continue;
+        const long = Math.round((text.length * Math.max(...lines)) / lines.reduce((a, b) => a + b, 0));
         // Letters this thin are not drawn text: no layout to measure.
         if (Math.max(...lines) < 3 * long) continue;
         if (long > LONG_LINE) add("long-lines", el, `about ${long} characters on one line, of ${quote(text)}: cap running text at the reading measure`);
@@ -472,8 +472,11 @@
       const same = others.filter((o) => looks(up(o)) === looks(up(mine)));
       if (!same.length) continue;
       // Or a bar of its own that moves under the item.
+      const bars = [...group.querySelectorAll("*")].filter((e) => !readable(e) && !items.some((i) => i.contains(e)) && seen(e) && box(e).width > 0);
+      // Placed by a clip or a transform, its box does not say where it is drawn: left alone.
+      if (bars.some((e) => (cs(e).clipPath && cs(e).clipPath !== "none") || (cs(e).transform && cs(e).transform !== "none"))) continue;
       const m = box(mine);
-      if ([...group.querySelectorAll("*")].some((e) => !readable(e) && !items.some((i) => i.contains(e)) && seen(e) && box(e).width > 0 && Math.min(box(e).right, m.right) - Math.max(box(e).left, m.left) > 0.5 * box(e).width && !same.some((o) => Math.min(box(e).right, box(o).right) - Math.max(box(e).left, box(o).left) > 0.5 * box(e).width && Math.abs(box(o).top - m.top) <= 4) && box(e).bottom >= m.top && box(e).top <= m.bottom + 4)) continue;
+      if (bars.some((e) => Math.min(box(e).right, m.right) - Math.max(box(e).left, m.left) > 0.5 * box(e).width && !same.some((o) => Math.min(box(e).right, box(o).right) - Math.max(box(e).left, box(o).left) > 0.5 * box(e).width && Math.abs(box(o).top - m.top) <= 4) && box(e).bottom >= m.top && box(e).top <= m.bottom + 4)) continue;
       const inks = [mine, same[0]].map((e) => rgb(cs([...e.querySelectorAll("*")].find((x) => ownText(x)) || e).color));
       const apart = inks[0] && inks[1] ? ratio(...inks) : cs(mine).color === cs(same[0]).color ? 1 : Infinity;
       if (apart < MARK_CONTRAST) add("current-mark", mine, `${quote(readable(mine))} is the current one, and ${apart < 1.05 ? "looks like every other" : `only a shade of its text says so (${apart.toFixed(1)}:1 from the others)`}`);
@@ -516,17 +519,27 @@
     return tops.length;
   }
 
-  /** How wide the text is on each line it is drawn on. */
-  function lineWidths(el) {
-    const range = el.ownerDocument.createRange();
-    range.selectNodeContents(el);
+  /** The running text of `el` itself, without the blocks inside it, and how wide it is on each line it is drawn on. */
+  function ownLines(el) {
+    const doc = el.ownerDocument, walk = doc.createTreeWalker(el, 4), rects = [];
+    let text = "";
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      let block = node.parentElement;
+      while (block !== el && /^(inline|contents)$/.test(doc.defaultView.getComputedStyle(block).display)) block = block.parentElement;
+      if (block !== el) continue;
+      text += node.nodeValue;
+      const range = doc.createRange();
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+    }
     const lines = [];
-    for (const r of [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).sort((a, b) => a.top - b.top)) {
+    for (const r of rects.sort((a, b) => a.top - b.top)) {
       const last = lines[lines.length - 1];
       if (!last || r.top >= last.bottom - 1) lines.push({ bottom: r.bottom, left: r.left, right: r.right });
       else Object.assign(last, { left: Math.min(last.left, r.left), right: Math.max(last.right, r.right), bottom: Math.max(last.bottom, Math.min(r.bottom, r.top + r.height)) });
     }
-    return lines.length ? lines.map((l) => l.right - l.left) : [1];
+    return { text: squash(text), lines: lines.map((l) => l.right - l.left) };
   }
 
   /** A solid color as [r, g, b], or null for one this cannot read. */

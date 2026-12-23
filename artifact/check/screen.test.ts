@@ -386,6 +386,7 @@ describe("long-lines", () => {
     expect(run(p(560, 3))).toEqual([]);
     expect(run(`<p data-box="0 0 1200 20">Counts update each time a tool is scanned.</p>`)).toEqual([]);
     expect(run(p(1180, 1, "pre"))).toEqual([]);
+    expect(run(`<div data-box="0 0 560 200" data-lines="1">In short: <ul data-box="0 0 1180 200">${"<li>One of many short lines.</li>".repeat(9)}</ul></div>`)).toEqual([]);
     expect(run(`<table><tr><td>a</td><td>${p(1180, 1)}</td></tr></table>`)).toEqual([]);
     vi.stubGlobal("innerWidth", 375);
     expect(checks(run(p(1180, 1), "", true))).not.toContain("long-lines");
@@ -445,6 +446,8 @@ describe("current-mark", () => {
     expect(run(`<nav><a href="/a" aria-current="page" style="color: rgb(0, 0, 0)">Home</a><a href="/b" style="color: rgb(150, 150, 150)">People</a></nav>`)).toEqual([]);
     const tabs = (more: string) => run(`<div role="tablist"><button role="tab" aria-selected="true" data-box="0 0 80 40">Day${more.startsWith("<svg") ? more : ""}</button><button role="tab" aria-selected="false" data-box="80 0 80 40">Week</button>${more.startsWith("<svg") ? "" : more}</div>`);
     expect(tabs(`<span data-box="0 38 80 2"></span>`)).toEqual([]);
+    expect(tabs(`<span style="clip-path: inset(0 80px 0 0)" data-box="0 38 160 2"></span>`)).toEqual([]);
+    expect(checks(tabs(`<span data-box="0 38 160 2"></span>`))).toEqual(["current-mark"]);
     expect(tabs(`<svg><path d="M0 0"></path></svg>`)).toEqual([]);
     expect(run(`<nav><a href="/a">Home</a><a href="/b">People</a></nav>`)).toEqual([]);
   });

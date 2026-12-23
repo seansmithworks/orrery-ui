@@ -80,8 +80,8 @@ describe("page checker runner", () => {
   });
 
   it("a verdict is given on every rule the page code has, and on no other", () => {
-    // screen.js looks for three more things that only a built screen is scored on: see check.mjs.
-    const notHere = ["number-align", "sideways-scroll", "squeezed-text"];
+    // screen.js looks for five more things that only a built screen is scored on: see check.mjs.
+    const notHere = ["number-align", "tile-row", "nested-cards", "sideways-scroll", "squeezed-text"];
     expect([...RULES].sort()).toEqual([...CORE.RULES, ...SCREEN.CHECKS.filter((c) => !notHere.includes(c))].sort());
   });
 
