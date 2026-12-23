@@ -60,7 +60,7 @@ describe("eval lane 2: hard-coded colors", () => {
   });
 
   it("reads every file the agent wrote, and only the lines it added to a kit file", () => {
-    expect(colors({ "solution.tsx": "export default () => null;\n", "parts/Card.tsx": 'export const c = "#fff";\n', "parts/card.css": ".a { color: #333; }\n" }).map((l) => l.split(":")[0]).sort()).toEqual(["parts/Card.tsx", "parts/card.css"]);
+    expect(colors({ "solution.tsx": "export default () => null;\n", "parts/Card.tsx": 'export const c = "#fff";\n', "parts/card.css": ".a { color: #333; }\n", "parts/theme.ts": 'export const ink = "tomato";\nexport const page = { fill: "rgb(1 2 3)", className: "bg-zinc-50" };\n' }).map((l) => l.split(" ")[0]).sort()).toEqual(["parts/Card.tsx:1", "parts/card.css:1", "parts/theme.ts:1", "parts/theme.ts:2", "parts/theme.ts:2"]);
     const kit = readFileSync(join(REPO, "kit/kit.css"), "utf8");
     expect(colors({ "kit/kit.css": kit }, "orrery")).toEqual([]);
     expect(colors({ "kit/kit.css": `${kit}\n.mine { color: #123; }\n` }, "orrery")).toHaveLength(1);
@@ -76,8 +76,10 @@ Element.prototype.getBoundingClientRect = function () {
 };
 Element.prototype.scrollIntoView = () => {};
 // What a press lands on: the last element whose box, or whose larger data-hit box, holds the point.
+// data-round clips it to the ellipse in that box, as a full border-radius does.
 document.elementFromPoint = (x, y) => [...document.querySelectorAll("[data-box]")].filter((e) => {
   const [l, t, w, h] = (e.getAttribute("data-hit") ?? e.getAttribute("data-box"))!.split(" ").map(Number);
+  if (e.hasAttribute("data-round")) return ((x - l - w / 2) / (w / 2)) ** 2 + ((y - t - h / 2) / (h / 2)) ** 2 <= 1;
   return x >= l && x <= l + w && y >= t && y <= t + h;
 }).pop() ?? document.body;
 
@@ -214,6 +216,21 @@ describe("eval lane 2: browser scorers", () => {
     const dialog = HTML.replace("</div>", '<div role="dialog"><button data-box="0 200 30 20">Close</button></div></div>');
     expect((await look({ html: dialog }, { steps: [step] }))["hit-target"].details).toContain('375px overlay: "Close" is 30x20, its hit area is under 44x44');
     expect((await look({ html: small('data-hit="0 90 60 40"') }))["hit-target"].pass).toBe(false);
+  });
+
+  it("hit-target: the whole 44px square is looked at, so a neighbour over any edge, corner or the middle of it fails, and a 44px circle passes", async () => {
+    // One 44px control at 0 0, with something else laid over one part of it.
+    const covered = (cover: string) => `<div id="root"><button data-box="0 0 44 44">Open</button>${cover && `<i data-box="${cover}"></i>`}</div>`;
+    const passes = async (html: string) => (await look({ html, tabs: ["Open"] }))["hit-target"].pass;
+    expect(await passes(covered(""))).toBe(true);
+    for (const [part, cover] of Object.entries({
+      "left edge": "0 0 3 44", "right edge": "41 0 3 44", "top edge": "0 0 44 3", "bottom edge": "0 41 44 3", middle: "18 18 8 8",
+      "top left": "0 0 12 12", "top right": "32 0 12 12", "bottom left": "0 32 12 12", "bottom right": "32 32 12 12",
+    })) expect(await passes(covered(cover)), part).toBe(false);
+    expect(await passes(covered("44 0 44 44"))).toBe(true);
+    expect(await passes(covered("").replace("<button", "<button data-round"))).toBe(true);
+    // Too narrow, or too short, by a few pixels.
+    for (const b of ["0 0 38 44", "0 0 44 38"]) expect(await passes(covered("").replace("0 0 44 44", b)), b).toBe(false);
   });
 
   it("brand: under half the page changing from light to dark, or under 30% from dark to solar, each cost half", async () => {

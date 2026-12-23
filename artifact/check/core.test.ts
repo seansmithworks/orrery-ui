@@ -115,7 +115,8 @@ describe("page checker core", () => {
 
   it("[accent-branded-pages] a rendered color that is no token fails on text, fill, border, outline, svg and pseudo-element text", () => {
     for (const s of ["color: #123456", "background-color: #123456", "border: 1px solid #123456", "border-left: 1px solid #123456", "outline: 2px solid #123456", "color: #211d1f", "color: #1d211f", "color: #1d1d23", "color: rgba(29, 29, 31, 0.5)"]) caught("token-colors", `<p style="${s}">Text</p>`);
-    caught("token-colors", `<svg><path style="fill: #123456; stroke: none" d="M0 0"/></svg>`);
+    for (const tag of ["path", "circle", "rect", "line", "polyline", "polygon", "ellipse", "text", "use"]) for (const s of ["fill: #123456; stroke: none", "fill: none; stroke: #123456; stroke-width: 2px", "fill: #1d1d1f; stroke: #123456; stroke-width: 0.5px"]) caught("token-colors", `<svg><${tag} style="${s}"/></svg>`);
+    for (const s of ["fill: #1d1d1f; stroke: #1d1d1f; stroke-width: 2px", "fill: none; stroke: none", "fill: none; stroke: #123456; stroke-width: 0px", "fill: url(#g); stroke: url(#g); stroke-width: 2px"]) clean("token-colors", `<svg><path style="${s}"/></svg>`);
     for (const d of ["color: #123456", "background-color: #123456"]) caught("token-colors", `<p class="q">Text</p>`, { css: `.q::before { content: "New"; ${d}; }` });
     for (const s of ["color: #1d1d1f", "background-color: #f5f5f7", "border: 1px solid #d2d2d7", "background-color: transparent"]) clean("token-colors", `<p style="${s}">Text</p>`);
   });
@@ -153,6 +154,14 @@ describe("page checker core", () => {
     clean("one-shadow", lift);
     caught("one-shadow", lift, { theme: "dark" });
     caught("one-shadow", lift + lift);
+    // Chrome computes backdrop-filter and jsdom does not, so the check is handed the value the way Chrome would.
+    const computed = window.getComputedStyle;
+    window.getComputedStyle = (el, pe) => new Proxy(computed.call(window, el, pe), { get: (s, k) => (k === "backdropFilter" ? (el.getAttribute("data-backdrop") ?? "none") : typeof s[k as never] === "function" ? (s[k as never] as () => void).bind(s) : s[k as never]) });
+    try {
+      caught("one-shadow", `<div data-backdrop="blur(4px) drop-shadow(rgb(0, 0, 0) 0px 1px 2px)">Panel</div>`);
+      caught("one-shadow", lift.replace("<div", `<div data-backdrop="drop-shadow(rgb(0, 0, 0) 0px 1px 2px)"`));
+      clean("one-shadow", `<div data-backdrop="blur(4px)">Panel</div>`);
+    } finally { window.getComputedStyle = computed; }
     for (const s of ["box-shadow: 0px 1px 2px rgb(0, 0, 0)", "text-shadow: 0px 1px 2px rgb(0, 0, 0)", "filter: drop-shadow(0px 1px 2px black)", "box-shadow: 0px 0px 0px 3px rgb(210, 210, 215)", "box-shadow: 0px 0px 0px 1px rgb(1, 2, 3)", "box-shadow: 0px 0px 6px 1px rgb(210, 210, 215)", "box-shadow: 0px 2px 0px 0px rgb(210, 210, 215)"]) caught("one-shadow", `<div style="${s}">Panel</div>`);
     clean("one-shadow", `<div style="box-shadow: 0px 0px 0px 1px rgb(210, 210, 215)">Panel</div>`);
   });

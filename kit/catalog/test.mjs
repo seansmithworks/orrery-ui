@@ -119,6 +119,17 @@ const tests = {
     has(schemaProblems(seeded((f) => { f.button.components.Button.props.properties.disabled['x-from'] = ['base', 'ui'].join('-'); })), /Button\.props\.properties\.disabled\.x-from may only be "ui-sdk"$/);
   },
 
+  '[catalog-matches-kit] props: extends that names no entry, or a compound one with no props of its own, fails, and what it no longer lists is missing'() {
+    const child = Object.entries(Object.assign({}, ...real.map((c) => c.data.components))).find(([, e]) => e.extends)?.[0];
+    const to = (name) => propsProblems(kit, seeded((f) => { for (const d of Object.values(f)) if (d.components[child]) d.components[child].extends = name; }));
+    assert.ok(child, 'no entry in the catalog extends another');
+    for (const [name, why] of [['Nowhere', 'has no entry'], ['Dialog', 'has no props of its own'], ['', 'has no entry']]) {
+      const bad = to(name);
+      has(bad, new RegExp(`${child}\\.extends names ${name}, which ${why}$`));
+      has(bad, new RegExp(`${child}: kit-owned prop \\w+ \\(declared under kit/\\) is not listed$`));
+    }
+  },
+
   '[catalog-matches-kit] props: className false on a part that takes className fails, and a missing false where it takes none fails'() {
     const bad = propsProblems(kit, seeded((f) => {
       const parts = f.dialog.components.Dialog.parts;
