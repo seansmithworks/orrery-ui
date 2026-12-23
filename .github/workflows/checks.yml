@@ -165,7 +165,7 @@ jobs:
 
   # GitHub drops a job that no Mac picks up and calls the run failed, with no Swift code run (run 50009480407 on main).
   # This waits for that and for the other jobs, then cancels itself, so the run ends as cancelled. Cancelled is not a
-  # pass: use Re-run all jobs later ("failed jobs" leaves this one out). If any other job failed, the run stays failed.
+  # pass: use Re-run all jobs later. If any other job did not pass, the run stays failed.
   # It never runs the repo's code, since it can cancel runs. A pull request from a fork has no such right and keeps
   # GitHub's own behavior.
   no-mac:
@@ -187,11 +187,11 @@ jobs:
           while :; do
             if (( SECONDS > 3600 )); then echo "Still no news; leaving the run alone."; exit 0; fi
             # Dropped: swift ended as cancelled, with no Mac. Then the jobs still going besides this one, and the ones
-            # that failed. A failed lookup only waits.
+            # that did not pass (GitHub calls a job that ran out of time cancelled). A failed lookup only waits.
             read -r state open failed < <(gh api "$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
               (.jobs | map(select(.name != "swift" and (.name | startswith("cancel if") | not)))) as $others
               | ($others | map(select(.status != "completed")) | length) as $open
-              | ($others | map(select(.conclusion == "failure" or .conclusion == "timed_out")) | length) as $failed
+              | ($others | map(select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped")) | length) as $failed
               | .jobs[] | select(.name == "swift")
               | (if .status != "completed" then .status
                  elif .conclusion == "cancelled" and (.runner_name // "") == "" then "dropped"
@@ -199,7 +199,7 @@ jobs:
             case "$state" in
               in_progress | completed) echo "The Swift job ran, or is running."; exit 0 ;;
               dropped)
-                if (( failed > 0 )); then echo "Another job failed, so the run stays failed."; exit 0; fi
+                if (( failed > 0 )); then echo "Another job did not pass, so the run stays failed."; exit 0; fi
                 if (( open == 0 )); then break; fi ;;
             esac
             sleep 15
