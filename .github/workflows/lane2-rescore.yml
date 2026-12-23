@@ -51,6 +51,8 @@ jobs:
           cd "$RUNNER_TEMP/rescore"
           node -e 'const fs=require("fs");for(const p of fs.readdirSync("."))for(const f of fs.readdirSync(p).filter((x)=>x.endsWith(".json")))console.log("RESULT "+JSON.stringify({pass:p,run:f.slice(0,-5),scores:JSON.parse(fs.readFileSync(p+"/"+f,"utf8"))}))'
           for f in before-1/shots/*/*.png; do cmp -s "$f" "after-1/${f#before-1/}" || echo "SHOT ${f#before-1/shots/}"; done
+          # The pictures of a build whose score moved, so a person can see why.
+          node -e 'const fs=require("fs"),t=(p,f)=>JSON.parse(fs.readFileSync(p+"/"+f,"utf8")).total;for(const f of fs.readdirSync("before-1").filter((x)=>x.endsWith(".json")))if(t("before-1",f)!==t("after-1",f))for(const p of ["before-1","after-1"])for(const g of ["final-orrery-light-1280","final-orrery-dark-1280","final-solar-1280"])console.log("PNG "+[p,f.slice(0,-5),g,fs.readFileSync(p+"/shots/"+f.slice(0,-5)+"/"+g+".png").toString("base64")].join(" "))'
       - uses: actions/upload-artifact@v4
         with:
           name: rescore-${{ matrix.shard }}
