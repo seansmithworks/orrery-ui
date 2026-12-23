@@ -50,6 +50,9 @@ function seededBridge(name, change) {
   return src;
 }
 
+// The files the registry's checks point at, which its self-check looks for.
+const readRefs = () => JSON.parse(fs.readFileSync(path.join(TOKENS, 'rules/rules.json'), 'utf8')).map((r) => r.check).filter((c) => c?.kind === 'test').map((c) => c.ref);
+
 const tests = {
   'real tree: tokens:check passes'() {
     const r = run('check.mjs');
@@ -69,6 +72,40 @@ const tests = {
     assert.equal(r.status, 1);
     assert.match(r.stderr, /^head\.py mismatch: tokens\/generated\/css\/orrery\.css vs artifact\/head\.py: first difference at :root \| --page: generated "#ffffff", head\.py "#fffffe"$/m);
     assert.match(r.stderr, /^head\.py mismatch: tokens\/generated\/css\/northwind-kiln\.css vs artifact\/head\.py --brand artifact\/brands\/example\.tokens\.json: first difference at :root \| --page: /m);
+  },
+
+  'tokens:check: a build that fails, a stale generated file, a broken registry and a bad DESIGN.md each fail the command itself, naming why, and nothing else passes in their place'() {
+    // The gates are tested on their own elsewhere. This runs the command in a copy of the repo, so a gate whose result it drops shows.
+    const root = path.join(tmp, 'check-root');
+    const copy = ['tokens', 'artifact', 'src', 'kit', 'scripts', 'DESIGN.md', 'README.md', ...new Set(readRefs())];
+    for (const p of copy) if (!fs.existsSync(path.join(root, p))) fs.cpSync(path.join(REPO, p), path.join(root, p), { recursive: true });
+    fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(root, 'node_modules'), 'dir');
+    const check = () => spawnSync(process.execPath, [path.join(root, 'tokens/check.mjs')], { encoding: 'utf8' });
+    const clean = check();
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /^tokens:check: /);
+    const seed = (file, change, expected) => {
+      const f = path.join(root, file), was = fs.readFileSync(f, 'utf8'), now = change(was);
+      assert.notEqual(now, was, `${file}: the seed changed nothing`);
+      fs.writeFileSync(f, now);
+      try {
+        const r = check();
+        assert.equal(r.status, 1, `${file}: exit ${r.status}, ${r.stdout}`);
+        assert.equal(r.stdout, '', `${file}: a failing run still printed its all clear`);
+        assert.match(r.stderr, expected);
+      } finally { fs.writeFileSync(f, was); }
+    };
+    const json = (change) => (t) => { const d = JSON.parse(t); change(d); return JSON.stringify(d, null, 2); };
+    // The build stops on a gate of its own, then crashes outright: both have to reach the exit code.
+    seed('tokens/brands/orrery/modes/dark.tokens.json', json((d) => { delete d.color.text; }), /^check failed: Command failed: .*build\.mjs/m);
+    seed('tokens/build.mjs', (t) => t.replace('\n', '\nthrow new Error("seeded");\n'), /^check failed: /m);
+    seed('tokens/generated/checks.md', (t) => `${t}\nedited by hand\n`, /^differs from source: tokens\/generated\/checks\.md$/m);
+    seed('artifact/snapshot/tokens.json', () => 'not json', /^check failed: /m);
+    seed('artifact/head.py', (t) => `raise SystemExit("seeded")\n${t}`, /^check failed: /m);
+    seed('tokens/rules/rules.json', json((d) => { d[0].layer = 'neither'; }), /^rules registry: contrast-aa-tokens has layer "neither"/m);
+    seed('tokens/rules/rules.json', json((d) => { d.splice(d.findIndex((r) => r.id === 'no-em-dashes'), 1); }), /^rules registry: a seeded test is titled \[no-em-dashes\]/m);
+    seed('DESIGN.md', (t) => `${t}\nA `.concat('`--no-such-variable`.\n'), /^DESIGN\.md:\d+: `--no-such-variable` is not defined/m);
+    seed('DESIGN.md', (t) => t.replace(' Rule: `prose-measure`.', ''), /^rules registry: prose-measure is not named in DESIGN\.md/m);
   },
 
   '[head-py-matches] cssGate: head.py gate alone: generated CSS that drifts from head.py fails while the snapshot gate passes'() {
@@ -143,7 +180,7 @@ const tests = {
     assert.equal(fs.existsSync(path.join(TOKENS, 'base/core.tokens.json')), true);
   },
 
-  'motion: the promoted springs equal src/motion.ts, and a changed spring fails naming it'() {
+  '[springs-match-src] motion: the promoted springs equal src/motion.ts, and a changed spring fails naming it'() {
     const real = run('motion.test.mjs');
     assert.equal(real.status, 0, real.stdout + real.stderr);
     const r = run('motion.test.mjs', '--source', seededSource('spring', 'base/motion.tokens.json', '"damping": 42.5', '"damping": 43'));

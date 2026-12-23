@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO, TOKENS } from './lib/source.mjs';
+import { REPO, TOKENS, loadBrand } from './lib/source.mjs';
 import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells } from './lib/checks.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
@@ -77,6 +77,52 @@ export function checkTests({ tmp, run }) {
       assert.equal(contrastRatio({ ...c(0, 0, 0), alpha: 0 }, c(1, 1, 1)), 1);
       // #767676 on white is the well-known 4.54:1.
       assert.equal(contrastRatio(c(0.4627, 0.4627, 0.4627), c(1, 1, 1)).toFixed(2), '4.54');
+    },
+
+    '[contrast-aa-tokens] contrast: a color that is not srgb, as the text or as its surface, fails as unmeasured in every color space, and is never passed over'() {
+      const c = checker(), b = loadBrand('orrery');
+      assert.deepEqual(c.source(b), []);
+      const m = b.modes.find((x) => x.id === 'light');
+      const pair = (fg, bg) => c.contrast(b, { ...m, tokens: { 'color.on-accent': { value: fg }, 'color.accent': { value: bg } } });
+      const white = { colorSpace: 'srgb', components: [1, 1, 1] }, black = { colorSpace: 'srgb', components: [0, 0, 0] };
+      assert.deepEqual(pair(white, black), []);
+      // The DTCG color spaces, and one no format has. Components are black on black: unreadable, so a pass can only mean nobody looked.
+      for (const colorSpace of ['srgb-linear', 'hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020', 'xyz-d65', 'xyz-d50', 'seeded-space']) {
+        const other = { colorSpace, components: [0, 0, 0] };
+        for (const [fg, bg] of [[other, black], [black, other], [other, other]]) assert.deepEqual(pair(fg, bg), ['contrast: brand orrery, mode light: color.on-accent on color.accent cannot be measured: only srgb colors are supported'], `${fg.colorSpace} on ${bg.colorSpace}`);
+      }
+      const { out, r } = seeded((edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = { colorSpace: 'oklch', components: [0.9, 0, 0] }; }));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.page cannot be measured: only srgb colors are supported$/m);
+      assert.equal(fs.existsSync(out), false);
+    },
+
+    '[contrast-aa-tokens] contrast: the bar is 4.5 for text and 3 for ui, to the hundredth, and an opt-out covers only its own mode'() {
+      assert.deepEqual(PAIRS.required, { text: 4.5, ui: 3 });
+      const c = checker(), b = loadBrand('orrery');
+      c.source(b);
+      const on = (mode, role, surface, fg) => c.contrast(b, { ...b.modes.find((x) => x.id === mode), tokens: { [role]: { value: srgb(fg) }, [surface]: { value: srgb('#ffffff') } } });
+      // Neighbouring greys on white, either side of each bar: 4.54 and 4.48, 3.03 and 2.99.
+      assert.deepEqual(on('light', 'color.text', 'color.page', '#767676'), []);
+      assert.match(on('light', 'color.text', 'color.page', '#777777')[0], /color\.text on color\.page is 4\.47:1, needs 4\.5:1 \(text\)$/);
+      assert.deepEqual(on('light', 'color.accent', 'color.page', '#949494'), []);
+      assert.match(on('light', 'color.accent', 'color.page', '#959595')[0], /color\.accent on color\.page is 2\.9\d:1, needs 3:1 \(ui\)$/);
+      // Brand orrery's one opt-out names mode light: the same pale line in dark is a failure.
+      assert.deepEqual(on('light', 'color.line-dashed', 'color.page', '#c7c7cc'), []);
+      assert.equal(on('dark', 'color.line-dashed', 'color.page', '#c7c7cc').length, 1);
+    },
+
+    '[contrast-aa-tokens] contrast: the pair list holds every pair DESIGN.md and the role notes promise, at the right bar'() {
+      const has = (role, surface, kind) => assert.ok(PAIRS.pairs.some((p) => p.role === `color.${role}` && p.surface === `color.${surface}` && p.kind === kind), `no ${kind} pair ${role} on ${surface} in tokens/checks/contrast.pairs.json`);
+      // Foundations, Color: each status role reads as text on page, layer-1 and layer-2, and as a fill with its own ink.
+      for (const s of ['positive', 'negative', 'caution']) { for (const on of ['page', 'layer-1', 'layer-2']) has(s, on, 'text'); has(`on-${s}`, s, 'text'); }
+      for (const on of ['page', 'layer-1', 'layer-2']) { has('text', on, 'text'); has('accent', on, 'ui'); }
+      for (const on of ['page', 'layer-1', 'field', 'floating']) has('text-muted', on, 'text');
+      for (const on of ['page', 'layer-1', 'field', 'floating']) has('selected', on, 'ui');
+      for (const on of ['page', 'layer-1', 'field']) has('field-border', on, 'ui');
+      for (const fill of ['accent', 'selected']) has(`on-${fill}`, fill, 'text');
+      for (const on of ['field', 'floating']) has('text', on, 'text');
+      for (const n of [1, 2, 3, 4, 5]) has(`scale-${n}-ink`, `scale-${n}`, 'text');
     },
 
     '[required-roles] source: required roles: a role missing from one mode fails, naming brand, mode and role'() {
