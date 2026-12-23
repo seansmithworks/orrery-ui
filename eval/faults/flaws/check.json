@@ -22,8 +22,8 @@
     "edits": [
       {
         "file": "tokens/rules/rules.json",
-        "find": "  {\n    \"id\": \"mono-code-only\",\n    \"layer\": \"floor\",\n    \"statement\": \"In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.\",\n    \"applies\": [\n      \"source\"\n    ],\n    \"check\": {\n      \"kind\": \"source-check\",\n      \"ref\": \"mono-outside-code\",\n      \"test\": \"[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule\"\n    }\n  },\n",
-        "replace": "  {\n    \"id\": \"mono-code-only\",\n    \"layer\": \"house\",\n    \"statement\": \"In CSS files and the <style> blocks and style attributes of HTML files given to the source checker, a font-family or font that reads --font-mono or --kit-font-mono, or names monospace, sets only code, pre, kbd or samp, an element with data-code, or a rule marked /* orrery-code */; numbers, dates, labels, metadata and headings use the sans data role with tabular numerals.\",\n    \"applies\": [\n      \"source\"\n    ],\n    \"check\": {\n      \"kind\": \"source-check\",\n      \"ref\": \"mono-outside-code\",\n      \"test\": \"[mono-code-only] source rules: mono-outside-code fails mono on a label, a number, a heading and an HTML style attribute, naming the line, and passes code, pre, kbd, samp, data-code and an orrery-code rule\"\n    }\n  },\n"
+        "find": "\"id\": \"mono-code-only\",\n    \"layer\": \"floor\"",
+        "replace": "\"id\": \"mono-code-only\",\n    \"layer\": \"house\""
       }
     ]
   },

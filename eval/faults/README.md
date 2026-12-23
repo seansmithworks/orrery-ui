@@ -25,7 +25,7 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - The flaws were written by agents who were told not to open the checks, tests, specs or backlog. The brand and primitive authors read `tokens/README.md`, which describes the token gates, so those two layers are less blind. The `check` author had to read the checks, but not their tests.
 - A separate agent judged every entry before any check ran.
 - A catch is a finding the check does not also report on the clean repo. A browser check has to report it twice, and the same Playwright tests have to pass on the clean tree afterwards. A check that crashes or times out is neither a catch nor a miss, and the report refuses to add up until it has run.
-- Generated files are rebuilt after each edit, so "you forgot to rebuild" never counts as a catch.
+- Generated files are rebuilt after each edit, so "you forgot to rebuild" never counts as a catch. That includes the page checker's own test pages, which carry the tokens' CSS.
 - Two checks report that something changed, not that something is wrong: the kit look baseline and the Artifact contract copy (the runner updates the copy, as someone who meant the change would). They trip on good changes too, so they are listed beside a result and never counted.
 - Controls are good changes of the same size. One that gets flagged is a false alarm.
 

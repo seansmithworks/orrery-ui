@@ -135,7 +135,14 @@ async function rebuild(root, files) {
     if (id === 'contract') { // the Artifact snapshot is a second copy of the contract; someone who meant the change updates it too
       const a = path.join(root, 'tokens/generated/tokens.json'), b = path.join(root, 'artifact/snapshot/tokens.json');
       const sorted = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
-      if (sorted(JSON.parse(fs.readFileSync(a, 'utf8'))) !== sorted(JSON.parse(fs.readFileSync(b, 'utf8')))) { fs.copyFileSync(a, b); locks.push('Artifact contract copy'); }
+      if (sorted(JSON.parse(fs.readFileSync(a, 'utf8'))) !== sorted(JSON.parse(fs.readFileSync(b, 'utf8')))) {
+        fs.copyFileSync(a, b);
+        locks.push('Artifact contract copy');
+        // The page checker's test pages carry the contract's CSS, so its README has them rebuilt too. Unbuilt, they fail on good changes as well.
+        const at = 'artifact/check/fixtures';
+        steps.push(...[['build-kitchen-sink.py'], ['build-kitchen-sink.py', '--brand', `${at}/brands/test.tokens.json`, '--out', 'kitchen-sink-branded.html'], ['build-mutations.py']]
+          .map(([f, ...more]) => ['page fixtures build', ['python3', '-I', `${at}/${f}`, ...more]]));
+      }
       continue;
     }
     const r = await exec(cmd, root, 120000);
