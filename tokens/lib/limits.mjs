@@ -24,12 +24,19 @@ export function fontFallbackGate(tokens, urls, where) {
     .map((id) => `font fallback: ${id} (${where}) is ${[].concat(tokens[id].value).map((f) => `"${f}"`).join(', ')}, only fonts loaded from the web; name what to draw until they load, for example sans-serif`);
 }
 
-/** A brand with a light and a dark mode has two grounds: its light page is lighter than its dark page. How light either is, is the brand's call. */
+/**
+ * A brand with a light and a dark mode: the light page is never the darker one (the modes are traded), and the two modes do not hold the same colors
+ * throughout (one is a copy of the other). One ground kept in both modes, with other colors that differ, passes; how light either page is, is the brand's call.
+ */
 export function modeGroundGate(modes, where) {
-  const [light, dark] = ['light', 'dark'].map((id) => modes.find((m) => m.id === id)?.tokens['color.page']?.value);
-  const [l, d] = [light, dark].map((c) => c && colorOklch(c)?.[0]);
-  if (typeof l !== 'number' || typeof d !== 'number' || l > d) return [];
-  return [`mode ground: color.page (${where}) is ${light.hex ?? 'a color'} in light and ${dark.hex ?? 'a color'} in dark, so the light page is not lighter than the dark one; give each mode its own colors, or list only the mode the brand has`];
+  const [light, dark] = ['light', 'dark'].map((id) => modes.find((m) => m.id === id)?.tokens);
+  const [l, d] = [light, dark].map((t) => t?.['color.page']?.value);
+  if (!l || !d) return [];
+  const same = (id) => JSON.stringify(light[id].value) === JSON.stringify(dark[id]?.value) || (dark[id] && sameColor(light[id].value, dark[id].value, l));
+  if (under(light, 'color.').every(same)) return [`mode ground: every color of ${where} is the same in light and in dark, so one mode is a copy of the other; give each mode its own colors, or list only the mode the brand has`];
+  const [a, b] = [l, d].map((c) => colorOklch(c)?.[0]);
+  if (typeof a !== 'number' || typeof b !== 'number' || a >= b || sameColor(l, d)) return [];
+  return [`mode ground: color.page (${where}) is ${l.hex ?? 'a color'} in light and ${d.hex ?? 'a color'} in dark, so the light page is darker than the dark one; trade them back (one page color in both modes is fine)`];
 }
 
 /** The focus ring is wider than a hairline, or it reads as one more border: the shared one (`hairline`, border.line-width in base/, in px) or the brand's own, whichever is thinner. */
@@ -78,10 +85,10 @@ export function kitScaleGate(tokens, base, where) {
 
 // ---- Brand orrery, which carries the shared base scales; another brand makes its own calls here.
 
-/** The prose measure is in a unit that follows the text's own size (the token's own note). */
+/** The prose measure is in em, which follows the text's own size (the token's own note). The token parser takes no ch. */
 export function measureGate(tokens, where) {
   const t = tokens['spacing.layout-measure'];
-  return !t || ['em', 'ch'].includes(t.value.unit) ? [] : [`measure unit: spacing.layout-measure (${where}) is ${dim(t.value)}; write it in em, so the line length follows the size of the text it caps`];
+  return !t || t.value.unit === 'em' ? [] : [`measure unit: spacing.layout-measure (${where}) is ${dim(t.value)}; write it in em, so the line length follows the size of the text it caps`];
 }
 
 /** No tracking step is tighter than the tightest type role: tight and normal are the tracking a type role already carries (the group's own note). */

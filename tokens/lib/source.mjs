@@ -25,7 +25,7 @@ export function merge(a, b) {
 
 const ext = (doc) => doc?.$extensions?.['com.orrery'] ?? {};
 
-/** One merged DTCG document per mode for a brand folder under tokens/brands/. */
+/** One merged DTCG document per mode for a brand folder under tokens/brands/. `client` marks a client-document brand, a layer (`overlay`) on it. */
 export function loadBrand(brand = 'orrery', overlay = null, root = TOKENS) {
   const base = readDir(path.join(root, 'base')).reduce(merge, {});
   const brandDocs = readDir(path.join(root, 'brands', brand));
@@ -38,7 +38,7 @@ export function loadBrand(brand = 'orrery', overlay = null, root = TOKENS) {
     if (overlay) merged = merge(merged, overlay(id));
     return { id, name: ext(doc).mode.name, doc: merged };
   });
-  return { name: overlay?.brandName ?? ext(withBrand).name, modes };
+  return { name: overlay?.brandName ?? ext(withBrand).name, client: Boolean(overlay), modes };
 }
 
 /**

@@ -31,10 +31,11 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 **Color**
 - Components read roles, never hues: page, layer-1, layer-2, line, text, text-muted, accent, field, field-border, selected, floating, and the status roles positive, negative, caution. Brands change values, never roles. Selected, on, current and highlighted states (the current TabBar item included) read `color.selected` with a `color.on-selected` mark, inputs sit on `color.field`, and dialogs, popovers, menus, the select popup and tooltips sit on `color.floating`; the brand owns those values. Rules: `color-roles-only`, `current-page-marked`.
 - Status roles, in every brand and on Artifact pages too: `color.positive` for a good outcome (passed, done, healthy, up, a gain), `color.negative` for a bad one (failed, error, down, destructive, a loss), `color.caution` for needs attention but not failed (warning, degraded, at risk). Each reads as text on page, layer-1 and layer-2, and as a fill (badge, chip, toast) with its ink `color.on-positive`, `color.on-negative`, `color.on-caution`. Finance gain and loss use positive and negative; there are no separate gain or loss roles. Status color backs a word or a sign and never carries the status alone. Never spend a status role on decoration, emphasis or brand. Rules: `status-is-a-word`, `status-meaning`, `status-apart`.
+- A brand with a light and a dark mode: the light page is never darker than the dark page, and dark is not a copy of light. One page color kept in both modes is fine. Rule: `mode-ground`.
 - No edge bands: never mark a quote, callout, note or row with a side stripe (a thick or colored left or inline-start border, an inset shadow bar or a pseudo-element bar). Separate with a layer, the selected role, or a caption. Rule: `no-edge-bands`.
 
 **Accessibility**
-- Text meets AA in every brand and mode, on every surface a role's note says it reads on. Rules: `contrast-aa-tokens`, `role-note-contrast`, `contrast-aa-page`, `mode-ground`.
+- Text meets AA in every brand and mode, on every surface a role's note says it reads on. Rules: `contrast-aa-tokens`, `role-note-contrast`, `contrast-aa-page`.
 - Focus is a `--ring-width` outline in `--accent`, on keyboard focus, never removed. Rules: `focus-ring-drawn`, `focus-ring-width`, `focus-ring-contrast`.
 - Under reduced motion every spring falls back to its declared reduced form; nothing moves by transform. Rules: `reduced-motion-form`, `reduced-motion-implemented`.
 

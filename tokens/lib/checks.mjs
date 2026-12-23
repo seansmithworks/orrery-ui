@@ -29,10 +29,13 @@ export const setPaths = (doc) => leafPaths(doc).filter((p) => at(doc, p).$value 
 /** A lock list entry is `*`, a whole group (`color.*`) or one path. */
 export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === p || (u.endsWith('.*') && p.startsWith(u.slice(0, -1))));
 
+/** What a message says about opting out: the entry to write, as `entry` with a reason. A client-document brand cannot declare one, so it is told nothing. */
+export const optOutHint = (b, entry) => (b.client ? '' : `, or opt out in $extensions.com.orrery.optOut with { ${Object.entries({ ...entry, reason: '<why>' }).map(([k, v]) => `"${k}": "${v}"`).join(', ')} }`);
+
 /**
- * Failure lines for one brand file: an entry with no `$value` (the brand falls back to the base silently), a bare value where a
- * token belongs, and a color role or kit hook the base does not have that no token reads (it overrides nothing). `base` is the merged base
- * document, `read` the paths some token points at (readPaths), and `filled` the paths every mode file gives a value, which a note may stand beside.
+ * Failure lines for one brand file: an entry with no `$value` (it sets nothing, silently), a bare value where a token belongs, and a
+ * color role or kit hook the base does not have that no token reads (it overrides nothing). A group with nothing in it names no token. `base` is
+ * the merged base document, `read` the paths some token points at (readPaths), and `filled` the paths another file of the brand gives a value.
  */
 export function overrideGate(doc, base, where, { read = new Set(), filled = new Set() } = {}) {
   const bad = [];
@@ -43,10 +46,10 @@ export function overrideGate(doc, base, where, { read = new Set(), filled = new 
       if (!isObj(v)) { bad.push(`no value: ${where} writes ${p} as ${JSON.stringify(v)}, which is not a token; write it under $value`); continue; }
       const token = v.$value !== undefined && v.$value !== null;
       if (!token && Object.keys(v).some((c) => !c.startsWith('$'))) { walk(v, p); continue; }
-      // A group that carries only a note or $extensions (a font group's web fonts) sets no token and claims none.
-      const claims = !own ? !v.$extensions : own.$value !== undefined || !leafPaths(own).length || !v.$description;
-      if (!token && claims && !filled.has(p)) bad.push(`no value: ${where} names ${p} with no $value, so it falls back to the base silently; give it a $value or remove the entry`);
-      else if (token && ['color', 'kit'].includes(group) && !own && !read.has(p)) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have and no token points at, so nothing reads it; brands change values, never ${group === 'color' ? 'roles' : 'hooks'}`);
+      // A group of the base that is empty, or carries only a note or $extensions (a font group's web fonts), sets no token and claims none.
+      const claims = own ? own.$value !== undefined || !leafPaths(own).length : !v.$extensions;
+      if (!token && claims && !filled.has(p)) bad.push(`no value: ${where} names ${p} with no $value, so it sets nothing, silently; give it a $value or remove the entry`);
+      else if (token && ['color', 'kit'].includes(group) && !own && !read.has(p)) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have and no token points at, so nothing reads it; remove it, or point a ${group === 'color' ? 'role' : 'hook'} at it (brands change values, never ${group === 'color' ? 'roles' : 'hooks'})`);
     }
   };
   walk(doc, '');
@@ -58,7 +61,8 @@ export function overrideGate(doc, base, where, { read = new Set(), filled = new 
  * color and kit): color.bank-green is read when color.accent is {color.bank-green}, and not when only another unread token names it.
  */
 export function readPaths(docs, base) {
-  const edges = docs.flatMap((d) => setPaths(d).flatMap((p) => [...JSON.stringify(at(d, p).$value).matchAll(/\{([a-z][a-z0-9.-]*)\}/gi)].map((m) => [p, m[1]])));
+  // Any name between braces is an alias; \x22 is a double quote, which only a composite value's own braces hold (the registry's reader takes a bare one for a string).
+  const edges = docs.flatMap((d) => setPaths(d).flatMap((p) => [...JSON.stringify(at(d, p).$value).matchAll(/\{([^{}\x22]+)\}/g)].map((m) => [p, m[1]])));
   const read = new Set(), live = (p) => read.has(p) || !/^(?:color|kit)\./.test(p) || at(base, p) !== undefined;
   for (let size = -1; size !== read.size;) {
     size = read.size;
@@ -337,9 +341,11 @@ export function checker(root = TOKENS) {
       const top = tokenFiles(dir), modes = tokenFiles(path.join(dir, 'modes')), docs = [...top, ...modes].map(readJson);
       const read = readPaths([base, ...docs], base), sets = modes.map((f) => new Set(setPaths(readJson(f))));
       const filled = new Set([...(sets[0] ?? [])].filter((p) => sets.every((s) => s.has(p))));
+      // A mode file may note a token the brand's own file sets. An entry there with no note lost the mode's value.
+      const brandSets = docs.slice(0, top.length).flatMap(setPaths), noted = (doc) => new Set(brandSets.filter((p) => at(doc, p)?.$description));
       return [
         ...setPaths({ color: roles.color }).map((p) => `role with a value: ${p} in base/roles.tokens.json has a $value; that file names roles, and each brand and mode sets their colors`),
-        ...[...top, ...modes].flatMap((f, i) => overrideGate(docs[i], base, `brand ${name}, ${path.relative(dir, f)},`, { read, filled: i < top.length ? filled : undefined })),
+        ...[...top, ...modes].flatMap((f, i) => overrideGate(docs[i], base, `brand ${name}, ${path.relative(dir, f)},`, { read, filled: i < top.length ? filled : noted(docs[i]) })),
       ];
     },
 
@@ -349,9 +355,9 @@ export function checker(root = TOKENS) {
     /** The hairline every brand's focus ring is measured against, in px: border.line-width in base/. */
     hairline: base.border['line-width'].$value.value,
 
-    /** `lines` unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
+    /** `lines`, each naming the opt-out, unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
     waive(b, m, check, lines) {
-      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines;
+      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines.map((l) => l + optOutHint(b, { check }));
     },
 
     /** Status roles of one resolved mode of a brand folder. Brand orrery is built first and is what the others are read against. */
@@ -381,7 +387,7 @@ export function checker(root = TOKENS) {
           if (dropped.includes(role)) {
             const keys = role.split('.'), leaf = keys.pop();
             delete at(m.doc, keys.join('.'))?.[leaf];
-          } else if (at(m.doc, role)?.$value === undefined) bad.add(`required role: brand ${b.name}, mode ${m.id}: ${role} is missing`);
+          } else if (at(m.doc, role)?.$value === undefined) bad.add(`required role: brand ${b.name}, mode ${m.id}: ${role} is missing${optOutHint(b, { role })}`);
         }
       }
       return [...bad];
@@ -400,7 +406,7 @@ export function checker(root = TOKENS) {
         const optOut = outs.find((o) => o.role === undefined || (o.role === p.role && o.surface === p.surface));
         const pass = ratio >= needs;
         rows.push({ ...p, ratio, needs, pass, optOut });
-        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})`);
+        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})${optOutHint(b, { check: 'contrast', role: p.role, surface: p.surface })}`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
       return bad;
@@ -425,7 +431,7 @@ export function checker(root = TOKENS) {
         if (waived.has(h.tell.id) || (h.tell.fails === 'co-occur' && ids.length < defaults.coOccur)) continue;
         const why = `${h.tell.kind === 'ground' ? 'inside ' : ''}${h.tell.label} (${tellRule(h.tell)})`;
         const also = h.tell.fails === 'co-occur' ? `, and the brand trips ${ids.length} default tells (${ids.join(', ')})` : '';
-        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction), or waive it in $extensions.com.orrery.optOut with { "check": "anti-default", "tell": "${h.tell.id}", "reason": "<why>" }`);
+        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction)${optOutHint(b, { check: 'anti-default', tell: h.tell.id })}`);
       }
       return bad;
     },

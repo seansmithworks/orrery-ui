@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS, merge } from './lib/source.mjs';
-import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, overrideGate, readPaths, statusMeaning, statusApart } from './lib/checks.mjs';
+import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, optOutHint, overrideGate, readPaths, statusMeaning, statusApart } from './lib/checks.mjs';
 import { fontFallbackGate, modeGroundGate, ringGate, measureGate, navMarkGate, kitScaleGate, stepLineHeightGate } from './lib/limits.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
@@ -65,8 +65,8 @@ export function checkTests({ tmp, run }) {
     '[contrast-aa-tokens] contrast: a text role set too close to its surface fails, naming brand, mode, both roles and both ratios, and writes nothing'() {
       const { out, r } = seeded(paleMuted);
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.page is 1\.68:1, needs 4\.5:1 \(text\)$/m);
-      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.layer-1 is \d\.\d\d:1, needs 4\.5:1 \(text\)$/m);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.page is 1\.68:1, needs 4\.5:1 \(text\), or opt out in /m);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.layer-1 is \d\.\d\d:1, needs 4\.5:1 \(text\), or opt out in /m);
       assert.doesNotMatch(r.stderr, /mode dark/);
       assert.equal(fs.existsSync(out), false);
     },
@@ -83,7 +83,7 @@ export function checkTests({ tmp, run }) {
     '[required-roles] source: required roles: a role missing from one mode fails, naming brand, mode and role'() {
       const { out, r } = seeded((edit) => edit('brands/orrery/modes/dark.tokens.json', (d) => { delete d.color['text-muted']; }));
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^required role: brand orrery, mode dark: color\.text-muted is missing$/m);
+      assert.match(r.stderr, /^required role: brand orrery, mode dark: color\.text-muted is missing, or opt out in /m);
       assert.doesNotMatch(r.stderr, /mode light/);
       assert.equal(fs.existsSync(out), false);
     },
@@ -91,15 +91,15 @@ export function checkTests({ tmp, run }) {
     'required roles: the list is every leaf of base/roles.tokens.json, so a role added there is required at once'() {
       const { r } = seeded((edit) => edit('base/roles.tokens.json', (d) => { d.color['seeded-role'] = { $description: 'Seeded.' }; }));
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^required role: brand orrery, mode light: color\.seeded-role is missing$/m);
-      assert.match(r.stderr, /^required role: brand orrery, mode dark: color\.seeded-role is missing$/m);
+      assert.match(r.stderr, /^required role: brand orrery, mode light: color\.seeded-role is missing, or opt out in /m);
+      assert.match(r.stderr, /^required role: brand orrery, mode dark: color\.seeded-role is missing, or opt out in /m);
     },
 
     'required roles: a brand missing a status role or its ink fails, naming brand, mode and role'() {
       const { out, r } = seeded((edit) => edit('brands/ledger/modes/dark.tokens.json', (d) => { delete d.color.negative; delete d.color['on-caution']; }));
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.negative is missing$/m);
-      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.on-caution is missing$/m);
+      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.negative is missing, or opt out in /m);
+      assert.match(r.stderr, /^required role: brand ledger, mode dark: color\.on-caution is missing, or opt out in /m);
       assert.doesNotMatch(r.stderr, /mode light|brand orrery/);
       assert.equal(fs.existsSync(out), false);
     },
@@ -109,8 +109,8 @@ export function checkTests({ tmp, run }) {
       const PALE_GREEN = { colorSpace: 'srgb', components: [0.7255, 0.9098, 0.8275], hex: '#b9e8d3' };
       const { out, r } = seeded((edit) => edit('brands/ledger/modes/light.tokens.json', (d) => { d.color.positive.$value = PALE_GREEN; }));
       assert.equal(r.status, 1, r.stderr);
-      for (const surface of ['page', 'layer-1', 'layer-2']) assert.match(r.stderr, new RegExp(`^contrast: brand ledger, mode light: color\\.positive on color\\.${surface} is \\d\\.\\d\\d:1, needs 4\\.5:1 \\(text\\)$`, 'm'));
-      assert.match(r.stderr, /^contrast: brand ledger, mode light: color\.on-positive on color\.positive is \d\.\d\d:1, needs 4\.5:1 \(text\)$/m);
+      for (const surface of ['page', 'layer-1', 'layer-2']) assert.match(r.stderr, new RegExp(`^contrast: brand ledger, mode light: color\\.positive on color\\.${surface} is \\d\\.\\d\\d:1, needs 4\\.5:1 \\(text\\), or opt out in `, 'm'));
+      assert.match(r.stderr, /^contrast: brand ledger, mode light: color\.on-positive on color\.positive is \d\.\d\d:1, needs 4\.5:1 \(text\), or opt out in /m);
       assert.doesNotMatch(r.stderr, /mode dark|negative|caution/);
       assert.equal(fs.existsSync(out), false);
     },
@@ -209,7 +209,7 @@ export function checkTests({ tmp, run }) {
         edit('brands/acme/brand.tokens.json', (d) => { d.font.display = { $value: ['Fraunces', 'Georgia', 'serif'] }; });
       });
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^anti-default: brand acme: default-display: font\.display is "Fraunces", a Claude-default display face \(Fraunces, Newsreader, .*\)\. Pick outside tokens\/checks\/defaults\.json .*or waive it in \$extensions\.com\.orrery\.optOut with \{ "check": "anti-default", "tell": "default-display", "reason": "<why>" \}$/m);
+      assert.match(r.stderr, /^anti-default: brand acme: default-display: font\.display is "Fraunces", a Claude-default display face \(Fraunces, Newsreader, .*\)\. Pick outside tokens\/checks\/defaults\.json .*, or opt out in \$extensions\.com\.orrery\.optOut with \{ "check": "anti-default", "tell": "default-display", "reason": "<why>" \}$/m);
       assert.equal(r.stderr.trim().split('\n').length, 1, r.stderr);
       assert.equal(fs.existsSync(out), false);
     },
@@ -559,7 +559,7 @@ export function checkTests({ tmp, run }) {
       ]) {
         const { out, r } = seeded((edit) => edit('base/roles.tokens.json', (d) => { d.color[role].$description = note; }));
         assert.equal(r.status, 1, note);
-        assert.match(r.stderr, new RegExp(`^contrast: brand orrery, mode light: ${line} is \\d+\\.\\d\\d:1, needs 4\\.5:1 \\(text\\)$`, 'm'));
+        assert.match(r.stderr, new RegExp(`^contrast: brand orrery, mode light: ${line} is \\d+\\.\\d\\d:1, needs 4\\.5:1 \\(text\\), or opt out in `, 'm'));
         assert.equal(fs.existsSync(out), false);
       }
       // What a note rules out, or says about another role, is not a promise.
@@ -574,7 +574,10 @@ export function checkTests({ tmp, run }) {
       const lost = seed('launch', 'brand.tokens.json', (d) => { d.kit['row-rule'] = {}; (d.radius ??= {})['radius-panel'] = { $description: 'Soft.' }; });
       assert.equal(lost.status, 1);
       for (const p of ['radius\\.radius-panel', 'kit\\.row-rule']) assert.match(lost.stderr, new RegExp(`^no value: brand launch, brand\\.tokens\\.json, names ${p} with no \\$value`, 'm'));
-      assert.match(seed('riot', 'brand.tokens.json', (d) => { d.border = {}; }).stderr, /^no value: brand riot, brand\.tokens\.json, names border with no \$value/);
+      // A group with nothing in it names no token; one the base does not have is a stray name.
+      const empty = seed('riot', 'brand.tokens.json', (d) => { d.kit = {}; d.border = {}; });
+      assert.equal(empty.status, 0, empty.stderr);
+      assert.match(seed('riot', 'brand.tokens.json', (d) => { d.borders = {}; }).stderr, /^no value: brand riot, brand\.tokens\.json, names borders with no \$value/);
       assert.match(seed('riot', 'brand.tokens.json', (d) => { d.kit['chart-grid'] = { value: 0, unit: 'px' }; }).stderr, /^no value: brand riot, brand\.tokens\.json, writes kit\.chart-grid\.value as 0, which is not a token/);
       assert.match(seed('riot', 'brand.tokens.json', (d) => { d.kit['chart-curve'] = 1; }).stderr, /^no value: brand riot, brand\.tokens\.json, writes kit\.chart-curve as 1/);
       assert.match(seed('ledger', 'modes/dark.tokens.json', (d) => { delete d.color.positive.$value; }).stderr, /^no value: brand ledger, modes\/dark\.tokens\.json, names color\.positive with no \$value/);
@@ -585,10 +588,25 @@ export function checkTests({ tmp, run }) {
       const green = own((c) => { c.leaf = { $value: '{color.bank-green}' }; c.accent.$value = '{color.leaf}'; c.selected.$value = '{color.bank-green}'; });
       assert.equal(green.status, 0, green.stderr);
       assert.match(own((c) => { c.leaf = { $value: '{color.bank-green}' }; }).stderr, /^unknown role: brand ledger, modes\/dark\.tokens\.json, sets color\.bank-green, .*\nunknown role: .* sets color\.leaf, /);
+      // Any name an alias can hold is read, not only lowercase words; a spare step of a pasted palette is told what to do.
+      for (const name of ['deep_navy', 'bleu-foncé', '900', 'Deep Navy']) {
+        const named = own((c) => { c[name] = { $value: c.text.$value }; c.text.$value = `{color.${name}}`; c.selected.$value = `{color.${name}}`; delete c['bank-green']; });
+        assert.equal(named.status, 0, `${name}: ${named.stderr}`);
+      }
+      assert.match(own(() => {}).stderr, /sets color\.bank-green, .* so nothing reads it; remove it, or point a role at it \(/);
       assert.deepEqual([...readPaths([{ color: { accent: { $value: '{color.green}' }, a: { $value: '{color.b}' } } }], { color: { accent: {} } })], ['color.green']);
       // A note beside values the modes set claims no value of its own; a note on a group claims no token.
       const note = seeded((edit) => edit('brands/ledger/brand.tokens.json', (d) => { d.color = { $description: 'Bank green on cool gray.', accent: { $description: 'The green of the bank notes.' } }; d.radius.$description = 'Soft.'; })).r;
       assert.equal(note.status, 0, note.stderr);
+      // In a mode file a note may stand over the value the brand's own file sets; an entry with nothing in it lost the mode's value.
+      const over = (entry) => seeded((edit, src) => {
+        const { positive } = readJson(path.join(src, 'brands/ledger/modes/dark.tokens.json')).color;
+        edit('brands/ledger/brand.tokens.json', (d) => { (d.color ??= {}).positive = { $value: positive.$value }; });
+        edit('brands/ledger/modes/dark.tokens.json', (d) => { d.color.positive = entry; });
+      }).r;
+      const kept = over({ $description: 'Gains.' });
+      assert.equal(kept.status, 0, kept.stderr);
+      assert.match(over({}).stderr, /^no value: brand ledger, modes\/dark\.tokens\.json, names color\.positive with no \$value, so it sets nothing, silently; /);
       // A group that only names its web fonts claims no token.
       assert.deepEqual(overrideGate({ font: { $extensions: { 'com.orrery': { fonts: [] } } } }, {}, 'x'), []);
       assert.deepEqual(checker().brands.flatMap((b) => checker().overrides(b)), []);
@@ -607,7 +625,7 @@ export function checkTests({ tmp, run }) {
       assert.equal(ledger.status, 1);
       assert.match(ledger.stderr, /^status meaning: color\.positive \(brand ledger, mode dark\) is #[0-9a-f]{6}, the hue brand orrery gives color\.negative; /m);
       assert.match(ledger.stderr, /^status meaning: color\.negative \(brand ledger, mode dark\) is #[0-9a-f]{6}, the hue brand orrery gives color\.positive; /m);
-      assert.match(swap('orrery', 'light').stderr, /^status meaning: color\.positive \(brand \w+, mode light\) .* here or in brand orrery\?\)$/m);
+      assert.match(swap('orrery', 'light').stderr, /^status meaning: color\.positive \(brand \w+, mode light\) .* here or in brand orrery\?\), or opt out in /m);
       const ref = Object.fromEntries([['positive', '#15702f'], ['negative', '#cf222e'], ['caution', '#875a00']].map(([k, v]) => [`color.${k}`, { value: srgb(v) }]));
       const read = (positive, negative, caution) => statusMeaning(Object.fromEntries(Object.entries({ positive, negative, caution }).map(([k, v]) => [`color.${k}`, { value: srgb(v) }])), ref, 'x').map((l) => /color\.(\w+)/.exec(l)[1]);
       assert.deepEqual(read('#0a5cc0', '#a83a00', '#7a6000'), [], 'blue for good and orange for bad, a color-blind safe pair');
@@ -632,16 +650,21 @@ export function checkTests({ tmp, run }) {
       assert.equal(read('#111111', '#111111'), 0, 'ink for good news in an ink-only brand spends no status color');
     },
 
-    '[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand and both pages; a saturated or dark light page over a darker dark one passes'() {
+    '[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand; one page color kept in both modes passes, and so does a saturated or dark light page over a darker dark one'() {
       const page = (brand, change) => seeded((edit, src) => {
         const [light, dark] = ['light', 'dark'].map((m) => readJson(path.join(src, `brands/${brand}/modes/${m}.tokens.json`)).color);
         for (const [m, color] of Object.entries(change(light, dark))) edit(`brands/${brand}/modes/${m}.tokens.json`, (d) => { d.color = color; });
       }).r;
       const copied = page('launch', (light) => ({ dark: light }));
       assert.equal(copied.status, 1);
-      assert.match(copied.stderr, /^mode ground: color\.page \(brand launch\) is (#[0-9a-f]{6}) in light and \1 in dark, so the light page is not lighter than the dark one; /m);
-      assert.match(page('riot', (light, dark) => ({ light: dark, dark: light })).stderr, /^mode ground: color\.page \(brand riot\) is #[0-9a-f]{6} in light and #[0-9a-f]{6} in dark, /m);
-      const modes = (pages) => modeGroundGate(Object.entries(pages).map(([id, hex]) => ({ id, tokens: { 'color.page': { value: srgb(hex) } } })), 'x').length;
+      // Launch keeps its own dark shadows: the colors alone make it a copy. The opt-out is named once.
+      assert.match(copied.stderr, /^mode ground: every color of brand launch is the same in light and in dark, [^{]*\{ "check": "mode-ground", "reason": "<why>" \}$/m);
+      const fixed = page('launch', (light) => ({ dark: { ...light, accent: { $value: '{color.text}' }, 'on-accent': { $value: '{color.page}' } } }));
+      assert.equal(fixed.status, 0, fixed.stderr);
+      assert.match(page('riot', (light, dark) => ({ light: dark, dark: light })).stderr, /^mode ground: color\.page \(brand riot\) is #[0-9a-f]{6} in light and #[0-9a-f]{6} in dark, so the light page is darker than the dark one; /m);
+      const modes = (pages, text = {}) => modeGroundGate(Object.entries(pages).map(([id, hex]) => ({ id, tokens: { 'color.page': { value: srgb(hex) }, 'color.text': { value: srgb(text[id] ?? '#808080') } } })), 'x').length;
+      const two = { light: '#0a5cc0', dark: '#cf222e' };
+      assert.deepEqual([modes({ light: '#f5e400', dark: '#f5e400' }, two), modes({ light: '#fafafa', dark: '#fbfbfb' }, two), modes({ light: '#fafafa', dark: '#fbfbfb' }), modes({ light: '#cccccc', dark: '#ffffff' }, two)], [0, 0, 1, 1]);
       assert.deepEqual([modes({ light: '#1f3bd6', dark: '#0a1240' }), modes({ light: '#222222', dark: '#000000' }), modes({ light: '#111111' }), modes({ dark: '#ffffff' })], [0, 0, 0, 0]);
     },
 
@@ -660,7 +683,7 @@ export function checkTests({ tmp, run }) {
       const measure = (value, unit) => measureGate({ 'spacing.layout-measure': { value: { value, unit } } }, 'x').length;
       const { r } = seeded((edit) => edit('base/core.tokens.json', (d) => { d.spacing['layout-measure'].$value = { value: 640, unit: 'px' }; }));
       assert.match(r.stderr, /^measure unit: spacing\.layout-measure \(brand orrery, mode light\) is 640px; /m);
-      assert.deepEqual([measure(40, 'rem'), measure(38, 'em')], [1, 0]);
+      assert.deepEqual([measure(40, 'rem'), measure(66, 'ch'), measure(38, 'em')], [1, 1, 0]);
       const brand = seeded((edit) => edit('brands/riot/brand.tokens.json', (d) => { d.spacing = { 'layout-measure': { $value: { value: 40, unit: 'rem' } } }; })).r;
       assert.equal(brand.status, 0, brand.stderr);
     },
@@ -706,8 +729,8 @@ export function checkTests({ tmp, run }) {
       assert.match(kit(base, 'row-pad', px(10)).stderr, /^off the space scale: kit\.row-pad \(brand orrery, mode light\) is 10px; /m);
       assert.match(kit(brand, 'layout-gap', '{radius.radius-panel}').stderr, /^off the space scale: kit\.layout-gap \(brand console, mode light\) is \{radius\.radius-panel\}; /m);
       assert.match(kit(brand, 'radius-chip', px(5)).stderr, /^off the radius scale: kit\.radius-chip \(brand console, mode light\) is 5px; /m);
-      assert.match(kit(brand, 'nav-active-fill', 0.5).stderr, /^out of range: kit\.nav-active-fill \(brand console, mode light\) is 0\.5; its note says 0 or 1$/m);
-      assert.match(kit(brand, 'callout-tint', 8).stderr, /^out of range: kit\.callout-tint \(brand console, mode light\) is 8; its note says 0 to 1$/m);
+      assert.match(kit(brand, 'nav-active-fill', 0.5).stderr, /^out of range: kit\.nav-active-fill \(brand console, mode light\) is 0\.5; its note says 0 or 1, or opt out in /m);
+      assert.match(kit(brand, 'callout-tint', 8).stderr, /^out of range: kit\.callout-tint \(brand console, mode light\) is 8; its note says 0 to 1, or opt out in /m);
       // A brand's own note does not switch the check off, and does not switch one on.
       const base0 = readJson(path.join(TOKENS, base)), noted = (name, t) => kitScaleGate({ [`kit.${name}`]: t }, base0, 'x').length;
       const own = seeded((edit) => edit(brand, (d) => { d.kit['nav-active-fill'] = { $value: 0.5, $description: 'A half fill.' }; })).r;
@@ -721,15 +744,15 @@ export function checkTests({ tmp, run }) {
     '[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it'() {
       const px = (value) => ({ $value: { value, unit: 'px' } });
       const base = seeded((edit) => edit('base/core.tokens.json', (d) => { d.radius['radius-control'] = px(14); })).r;
-      assert.match(base.stderr, /^radius over the cap: radius\.radius-control \(brand orrery, mode light\) is 14px; nothing but radius-round is larger than 12px$/m);
+      assert.match(base.stderr, /^radius over the cap: radius\.radius-control \(brand orrery, mode light\) is 14px; nothing but radius-round is larger than 12px, or opt out in /m);
       const brand = seeded((edit) => edit('brands/launch/brand.tokens.json', (d) => { (d.radius ??= {})['radius-panel'] = px(24); })).r;
       assert.equal(brand.status, 0, brand.stderr);
     },
 
     '[step-name] stepNameGate: a space, type or breakpoint step that is not the size its name says fails, naming the step and both sizes'() {
       const step = (file, change) => seeded((edit) => edit(file, change)).r;
-      assert.match(step('base/core.tokens.json', (d) => { d.spacing['space-20'].$value.value = 18; }).stderr, /^step misnamed: spacing\.space-20 \(brand orrery, mode light\) is 18px; its name says 20px$/m);
-      assert.match(step('base/core.tokens.json', (d) => { d.type.size['12-5'].$value.value = 13; }).stderr, /^step misnamed: type\.size\.12-5 \(brand orrery, mode light\) is 13px; its name says 12\.5px$/m);
+      assert.match(step('base/core.tokens.json', (d) => { d.spacing['space-20'].$value.value = 18; }).stderr, /^step misnamed: spacing\.space-20 \(brand orrery, mode light\) is 18px; its name says 20px, or opt out in /m);
+      assert.match(step('base/core.tokens.json', (d) => { d.type.size['12-5'].$value.value = 13; }).stderr, /^step misnamed: type\.size\.12-5 \(brand orrery, mode light\) is 13px; its name says 12\.5px, or opt out in /m);
       assert.match(step('base/scales.tokens.json', (d) => { d.breakpoint['breakpoint-768'].$value.value = 800; }).stderr, /^step misnamed: breakpoint\.breakpoint-768 /m);
     },
 
@@ -746,6 +769,20 @@ export function checkTests({ tmp, run }) {
       assert.equal(ok.r.status, 0, ok.r.stderr);
       assert.match(fs.readFileSync(path.join(ok.out, 'checks.md'), 'utf8'), /^- brand solar: opt-out 1 \(check current-page-marked\): The page title sits in the nav\.$/m);
       assert.match(nav({ check: 'current-page-marked', role: 'color.text', reason: 'x' }).r.stderr, /names a role or a surface; only a contrast opt-out names a pair$/m);
+      // A failure names the entry that waives it, once, and that entry, pasted in with a reason, does.
+      const told = (r) => r.stderr.trim().split('\n').map((l) => l.split(', or opt out in $extensions.com.orrery.optOut with ')).map((p) => { assert.equal(p.length, 2, r.stderr); return JSON.parse(p[1]); });
+      const paste = (change) => (outs) => seeded((edit, src) => { change(edit, src); edit('brands/ledger/brand.tokens.json', (d) => { brandExt(d).optOut = outs; }); }).r;
+      for (const build of [
+        paste((edit) => edit('brands/ledger/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = TOO_PALE; })),
+        paste((edit, src) => { const { color } = readJson(path.join(src, 'brands/ledger/modes/light.tokens.json')); edit('brands/ledger/modes/dark.tokens.json', (d) => { d.color = color; }); }),
+        paste((edit) => edit('brands/ledger/brand.tokens.json', (d) => { d.kit['row-pad'] = { $value: { value: 10, unit: 'px' } }; })),
+      ]) {
+        const failed = build([]);
+        assert.equal(failed.status, 1);
+        const again = build(told(failed));
+        assert.equal(again.status, 0, again.stderr);
+      }
+      assert.equal(optOutHint({ client: true }, { check: 'contrast' }), '', 'a client-document brand cannot opt out');
       // Every rule id the build waives is one the schema lists.
       const waived = [...fs.readFileSync(path.join(TOKENS, 'build.mjs'), 'utf8').matchAll(/'([a-z-]+)': \w+Gate\(/g)].map((m) => m[1]);
       assert.deepEqual([...waived, 'status-meaning', 'status-apart', 'contrast', 'anti-default'].sort(), [...SCHEMA.optOut.checks].sort());

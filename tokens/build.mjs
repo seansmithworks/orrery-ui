@@ -91,7 +91,10 @@ async function build(brand, overlay) {
   // The two grounds of a brand with a light and a dark mode, read together once both are resolved.
   if (b.modes.every((m) => m.tokens)) {
     const cross = { 'mode-ground': modeGroundGate(b.modes, `brand ${b.name}`) };
-    for (const [check, lines] of Object.entries(cross)) bad.push(...b.modes.reduce((left, m) => checks.waive(b, m, check, left), lines));
+    for (const [check, lines] of Object.entries(cross)) {
+      const left = b.modes.map((m) => checks.waive(b, m, check, lines)); // an opt-out in either mode waives it
+      if (left.every((l) => l.length)) bad.push(...left[0]);
+    }
   }
   // Anti-default tells, on brand folders only: a client brand (overlay) sets three slots and cannot declare opt-outs.
   if (!overlay && b.modes.every((m) => m.tokens)) bad.push(...checks.defaults(b));

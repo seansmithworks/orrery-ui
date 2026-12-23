@@ -53,14 +53,14 @@
   {
     "id": "mode-ground",
     "layer": "floor",
-    "statement": "In a brand with a light and a dark mode, color.page is lighter in light than in dark, unless the brand opts out with a stated reason; how light or dark either page is, a brand with one mode, and the other roles are not checked.",
+    "statement": "In a brand with a light and a dark mode, color.page is not darker in light than in dark, and the two modes do not hold the same colors throughout, unless the brand opts out with a stated reason. One page color in both modes passes when another color differs; two colors under 0.02 apart in OKLab count as the same, which is the check's own choice, not a design rule. How light or dark either page is, and a brand with one mode, are not checked.",
     "applies": [
       "tokens"
     ],
     "check": {
       "kind": "token-gate",
       "ref": "tokens/lib/limits.mjs#modeGroundGate",
-      "test": "[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand and both pages; a saturated or dark light page over a darker dark one passes"
+      "test": "[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand; one page color kept in both modes passes, and so does a saturated or dark light page over a darker dark one"
     }
   },
   {
@@ -324,7 +324,7 @@
   {
     "id": "brand-override-value",
     "layer": "floor",
-    "statement": "Every entry in a brand's token files carries a $value (a note alone passes where every mode sets the value), and a color role or kit hook a brand sets exists in tokens/base or is one another token points at; a whole override missing from the file, and a misspelled name in another group, are not seen.",
+    "statement": "Every entry in a brand's token files carries a $value (an entry without one passes where every mode sets the value, and a note alone passes in a mode file where the brand's own file sets it), and a color role or kit hook a brand sets exists in tokens/base or is one another token points at; a whole override missing from the file, a group left empty, and a misspelled name in another group are not seen.",
     "applies": [
       "tokens"
     ],
@@ -571,7 +571,7 @@
   {
     "id": "radius-cap",
     "layer": "house",
-    "statement": "In brand orrery, no radius token but radius-round is over 12px, the cap the radius group's note states; other brands set their own.",
+    "statement": "In brand orrery, no radius token but radius-round is over 12px, the cap the radius group's note states, unless it opts out with a stated reason; other brands set their own.",
     "applies": [
       "tokens"
     ],
@@ -610,7 +610,7 @@
   {
     "id": "step-name",
     "layer": "house",
-    "statement": "In brand orrery, spacing.space-<n>, type.size.<n> and breakpoint.breakpoint-<n> are n px (12-5 is 12.5).",
+    "statement": "In brand orrery, spacing.space-<n>, type.size.<n> and breakpoint.breakpoint-<n> are n px (12-5 is 12.5), unless it opts out with a stated reason.",
     "applies": [
       "tokens"
     ],
@@ -636,7 +636,7 @@
   {
     "id": "step-line-height",
     "layer": "house",
-    "statement": "In brand orrery, type.line-height.<step> is within 10 percent of the line height of each type role set at that step's size; a step no role uses is not checked. The 10 percent is the check's own choice, not a design rule.",
+    "statement": "In brand orrery, type.line-height.<step> is within 10 percent of the line height of each type role set at that step's size, unless it opts out with a stated reason; a step no role uses is not checked. The 10 percent is the check's own choice, not a design rule.",
     "applies": [
       "tokens"
     ],
@@ -662,7 +662,7 @@
   {
     "id": "measure-unit",
     "layer": "house",
-    "statement": "In brand orrery, spacing.layout-measure is in em or ch, as its note in tokens/base says; its length and other brands are not checked.",
+    "statement": "In brand orrery, spacing.layout-measure is in em, as its note in tokens/base says, unless it opts out with a stated reason; its length and other brands are not checked.",
     "applies": [
       "tokens"
     ],
@@ -727,7 +727,7 @@
   {
     "id": "tracking-floor",
     "layer": "house",
-    "statement": "In brand orrery, every tracking step is in em (or 0) and no tighter than the tightest letter-spacing a type role carries; the roles' own tracking and other brands are not checked.",
+    "statement": "In brand orrery, every tracking step is in em (or 0) and no tighter than the tightest letter-spacing a type role carries, unless it opts out with a stated reason; the roles' own tracking and other brands are not checked.",
     "applies": [
       "tokens"
     ],
