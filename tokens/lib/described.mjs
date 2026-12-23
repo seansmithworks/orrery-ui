@@ -43,12 +43,15 @@ const clause = (text, at) => {
 /** True when the words before `at` take the phrase back: "no gradients, shadows or rounded corners". */
 const denied = (text, at) => (clause(text, at).before.match(/[A-Za-z]+/g) ?? []).some((w) => DENIES.test(w));
 
+/** The phrase `at` stands in, comma to comma: riot's "black 3px rules, link blue" says one thing about its rules and another about its links. */
+const phrase = (text, at) => `${clause(text, at).before.split(',').pop()} ${text.slice(at).split(/[,;.)](?!\d)/)[0]}`;
+
 /** The colors a description promises, as [{ word, role, faint }]: role is accent or page when the words beside it say so, null for any of its own. */
 export function colorWords(description) {
   const text = String(description), out = [];
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
     const word = m[0].toLowerCase(), after = text.slice(m.index + m[0].length);
-    if (!(Object.hasOwn(HUES, word) || Object.hasOwn(PALE, word)) || denied(text, m.index) || clause(text, m.index).used) continue;
+    if (!(Object.hasOwn(HUES, word) || Object.hasOwn(PALE, word)) || denied(text, m.index)) continue;
     // In capitals it is a name, unless it opens the sentence and nothing in capitals follows: "Green Sans", "Green accent".
     if (m[0] !== word && (!/(?:^|[.;:]\s*)$/.test(text.slice(0, m.index)) || /^[\s-]+[A-Z]/.test(after))) continue;
     // "Rose gold", "blue-green": a color of its own, not the two.
@@ -58,6 +61,8 @@ export function colorWords(description) {
     const next = (after.replace(/^-(?:gr[ae]y|white|black)\b/i, '').split(/[.;:,()]|\b(?:and|or|over|with|on|against|under|beside|in|to|of)\b/)[0].match(/[A-Za-z]+/g) ?? []).slice(0, 3);
     const role = next.some((x) => /^accents?$/.test(x)) ? 'accent' : next.some((x) => GROUND.test(x)) ? 'page' : null;
     if (next.length && !role) continue;
+    // "Yellow ground" and "violet accent" say what they color themselves; a bare "red" may belong to anything the clause is about.
+    if (role ? USES.test(phrase(text, m.index)) : clause(text, m.index).used) continue;
     out.push({ word, role, faint: /^-(?:gr[ae]y|white|black)\b/i.test(after) || FAINT.test((text.slice(0, m.index).match(/[A-Za-z]+/g) ?? []).pop() ?? '') });
   }
   return out;
@@ -87,7 +92,7 @@ export function describedGate(description, modes, brand) {
   const gone = [['color.accent', t['color.accent']], ['color.page', t['color.page']], ['border.line-width', line], ['radius.radius-panel', panel], ['radius.radius-control', control]].filter(([, x]) => x === undefined).map(([n]) => n);
   if (gone.length) bad.push(`description not checked: brand ${brand} has no ${gone.join(', ')}; describedGate (tokens/lib/described.mjs) reads it`);
   // Said of the whole brand: not taken back, not in a sentence about one thing, not "on the selected card" or "under headings".
-  const plain = (m) => !denied(text, m.index) && !clause(text, m.index).used && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
+  const plain = (m) => !denied(text, m.index) && !USES.test(phrase(text, m.index)) && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
   const says = (re) => { for (const m of text.matchAll(new RegExp(re, 'gi'))) if (plain(m)) return m; return null; };
   if (line) {
     const widths = [...text.matchAll(/(\d+(?:\.\d+)?)px (?:solid )?(?:(?:black|white|gr[ae]y|dark|light|hard|crisp) )?(?:rules?|lines?|borders?)\b/g)];
