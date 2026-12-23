@@ -20,7 +20,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 **Grid**
 - Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
 - The columns and the phone margin are shared by every brand. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
-- Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns.
+- Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns. Rule: `grid-system`.
 
 **Type**
 - Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.
