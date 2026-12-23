@@ -50,6 +50,8 @@ function compare(dir) {
   const same = (a, b) => [...HEADLINE, 'total'].every((h) => Math.abs((a[h].score ?? a[h]) - (b[h].score ?? b[h])) < 1e-9);
   const noisy = rows.filter((r) => !same(r.at['before-1'], r.at['before-2']) || !same(r.at['after-1'], r.at['after-2']));
   const moved = rows.filter((r) => !same(r.at['before-1'], r.at['after-1']));
+  const facts = (s) => JSON.stringify([...HEADLINE.map((h) => [s[h].details, s[h].ratios, s[h].total])]);
+  const underneath = rows.filter((r) => !moved.includes(r) && facts(r.at['before-1']) !== facts(r.at['after-1']));
   const drifted = rows.filter((r) => !same(r.at.saved, r.at['before-1']));
   const total = (rs, p) => mean(rs.map((r) => r.at[p].total));
   const order = (rs, p) => CONDITIONS.map((c) => [c, total(rs.filter((r) => r.condition === c), p)]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c, v], i, all) => `${i ? (f3(v) === f3(all[i - 1][1]) ? ' = ' : ' > ') : ''}${c} ${f3(v)}`).join('');
@@ -57,10 +59,11 @@ function compare(dir) {
   const table = (head, body) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n');
   const why = (r, a, b) => HEADLINE.filter((h) => r.at[a][h].score !== r.at[b][h].score).map((h) => `${h} ${f3(r.at[a][h].score)} to ${f3(r.at[b][h].score)}${r.at[b][h].details[0] ? ` (${(r.at[b][h].score < r.at[a][h].score ? r.at[b] : r.at[a])[h].details[0]?.replace(/\|/g, '/') ?? ''})` : ''}`).join('; ');
   const md = ['# Lane 2 builds scored again with the rebuilt brand.css', '',
-    'The 54 committed builds, nothing regenerated and no model used. **saved**: the scores committed beside the builds. **before**: scored today with the old `brand.css`. **after**: scored today with the rebuilt one. Before and after differ in that file alone, so only their difference is its effect; saved to before is what the kit and the scorers have changed since. Each was scored twice.', '',
+    'The 54 committed builds, nothing regenerated and no model used. **saved**: the scores committed beside the builds. **before**: scored today with the old `brand.css`. **after**: scored today with the rebuilt one. Before and after differ in that file alone, so only their difference is its effect; saved to before is everything else that changed since: the kit, the scorers, the browser. Each was scored twice.', '',
     '## Order by total', '', table(['', 'saved', 'before', 'after'], [['all', ...['saved', 'before-1', 'after-1'].map((p) => order(rows, p))], ...scenarios.map((s) => [s, ...['saved', 'before-1', 'after-1'].map((p) => order(rows.filter((r) => r.scenario === s), p))])]), '',
     '## By scorer', '', table(['condition', 'scorer', 'saved', 'before', 'after'], CONDITIONS.flatMap((c) => [...HEADLINE, 'total'].map((h) => [c, h, ...['saved', 'before-1', 'after-1'].map((p) => f3(mean(rows.filter((r) => r.condition === c).map((r) => (h === 'total' ? r.at[p].total : r.at[p][h].score)))))]))), '',
     `## Moved by the stylesheet (${moved.length} of ${rows.length})`, '', ...(moved.length ? moved.map((r) => `- \`${r.run}\` ${f3(r.at['before-1'].total)} to ${f3(r.at['after-1'].total)}: ${why(r, 'before-1', 'after-1')}`) : ['None.']), '',
+    `## Measured differently, scored the same (${underneath.length} of ${rows.length})`, '', underneath.length ? `The page changed enough to move a measurement or a finding, not a score: ${underneath.map((r) => `\`${r.run}\``).join(', ')}.` : 'None.', '',
     `## Moved since the scores were saved, by something else (${drifted.length} of ${rows.length})`, '', ...(drifted.length ? drifted.map((r) => `- \`${r.run}\` ${f3(r.at.saved.total)} to ${f3(r.at['before-1'].total)}: ${why(r, 'saved', 'before-1')}`) : ['None.']), '',
     `## Not the same twice (${noisy.length} of ${rows.length})`, '', ...(noisy.length ? noisy.map((r) => `- \`${r.run}\`: before ${PASSES.slice(0, 2).map((p) => f3(r.at[p].total)).join(', ')}; after ${PASSES.slice(2).map((p) => f3(r.at[p].total)).join(', ')}`) : ['None.']), ''].join('\n');
   fs.writeFileSync(path.join(RESULTS, 'lane-2-rescore.md'), md);

@@ -39,6 +39,7 @@ jobs:
           git fetch --depth 1 origin "${BASE:-main}"
           git show FETCH_HEAD:eval/fixtures/conditions/shared/brand.css > "$RUNNER_TEMP/before.css"
           cp eval/fixtures/conditions/shared/brand.css "$RUNNER_TEMP/after.css"
+          if cmp -s "$RUNNER_TEMP/before.css" "$RUNNER_TEMP/after.css"; then echo "::notice::brand.css is the same as on ${BASE:-main}: before and after can only agree"; fi
         env:
           BASE: ${{ github.base_ref }}
       - run: |
@@ -58,7 +59,7 @@ jobs:
           name: rescore-${{ matrix.shard }}
           path: ${{ runner.temp }}/rescore
 
-  # The harness's own test stops at once when brand.css is behind the token build.
+  # The harness's own test, which fails when brand.css is behind the token build.
   selftest:
     runs-on: ubuntu-latest
     timeout-minutes: 30
