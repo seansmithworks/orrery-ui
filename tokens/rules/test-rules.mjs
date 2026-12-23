@@ -119,6 +119,14 @@ export function ruleTests({ tmp, run }) {
         'literal-spacing': ['p.css', '.a { padding: 8px; }'],
         'control-min-size': ['p.css', '/* orrery-control */\n.a { height: 20px; }'],
         'inline-style-literal': ['p.tsx', 'export const A = () => <p style={{ color: "#fff" }} />;'],
+        'space-scale': ['p.css', '.a { padding: 7px; }'],
+        'pointer-min-size': ['p.css', '.a { cursor: pointer; height: 20px; }'],
+        'tracking-token': ['p.css', '.a { letter-spacing: 0.1em; }'],
+        'label-one-line': ['p.css', '.tab { text-overflow: ellipsis; }'],
+        'text-ink-role': ['p.css', '.a { color: var(--line); }'],
+        'edge-band': ['p.css', '.a { border-left: 4px solid var(--line); }'],
+        'literal-timing': ['p.css', '.a { transition: opacity 200ms; }'],
+        'motion-guard': ['p.css', '.a { transition: transform var(--t); }'],
         'em-dash': ['p.tsx', 'export const a = "x\u2014y";'],
         'font-family-token': ['p.css', '.a { font-family: Georgia; }'],
         'type-role-size': ['p.css', '.a { font-size: 15px; }'],
@@ -361,18 +369,21 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(n('k.ts', `/** ${dash} */\nexport function a() {} // ${dash}\n/* ${dash} */ export const b = "${dash}"; /* ${dash} */`), [3]);
     },
 
-    '[mono-code-only] mono-outside-code reads every way to ask for mono, and only code, pre, kbd and samp, or a rule marked for code, may'() {
+    '[mono-code-only] mono-outside-code reads every way to ask for mono, and only code, pre, kbd and samp, a class named code, or a rule marked for code, may'() {
       const css = (sel, d = 'font-family: var(--font-mono)') => hits('k.css', `${sel} { ${d}; }`, 'mono-outside-code').length;
       for (const v of ['var(--font-mono)', 'var( --font-mono )', 'var(--font-mono, monospace)', 'var(--kit-font-mono)', 'monospace', 'ui-monospace', 'MONOSPACE', 'Menlo, monospace', '"Berkeley Mono",monospace', 'ui-monospace, Menlo']) { assert.equal(css('.a', `font-family: ${v}`), 1, v); assert.equal(css('.a', `font: 500 14px ${v}`), 1, v); }
       for (const v of ['var(--font-sans)', '"Monospaced Sans"', 'var(--font-monolith)']) assert.equal(css('.a', `font-family: ${v}`), 0, v);
       assert.equal(css('.a', '--x: monospace'), 0);
       for (const el of ['code', 'pre', 'kbd', 'samp']) {
         for (const sel of [el, `.a ${el}`, `.a>${el}`, `${el}.b`, `${el}::before`, `${el}, .a ${el}`, `:is(${el}, [data-code])`, `.a:not(.b) ${el}`, `[title="x, y"] ${el}`]) assert.equal(css(sel), 0, sel);
-        for (const sel of [`${el} .a`, `${el}, .a`, `.a, ${el}`, `.${el}`, `${el}-list`, `${el} > span`, `.a:hover`]) assert.equal(css(sel), 1, sel);
+        for (const sel of [`${el} .a`, `${el}, .a`, `.a, ${el}`, `${el}-list`, `.${el}-list`, `.a:not(${el})`, `${el} > span`, `.a:hover`]) assert.equal(css(sel), 1, sel);
         const html = (tag, attr) => hits('p.html', `<p>x</p>\n<${tag} ${attr}>x</${tag}>`, 'mono-outside-code').map((h) => Number(h.split(' ')[0]));
         for (const attr of ['style="font-family: monospace"', "style='font-family: monospace'", 'STYLE="FONT-FAMILY: monospace"', 'class="a" style="color: red; font: 14px var(--font-mono); margin: 0"']) { assert.deepEqual(html(el, attr), [], el + attr); assert.deepEqual(html(el.toUpperCase(), attr), [], el + attr); assert.deepEqual(html('span', attr), [2], attr); }
         assert.deepEqual(html('span', `style="color: red"`), []);
       }
+      // A class named code says what it holds, as the element does; a class named for the other three does not (pre and samp shorten other words).
+      for (const sel of ['.code', '.card__code', '.a .code', '.code::before']) assert.equal(css(sel), 0, sel);
+      for (const sel of ['.pre', '.kbd', '.samp', '.promo-code', '.code-label', '.barcode', '.code .a']) assert.equal(css(sel), 1, sel);
       assert.deepEqual(hits('p.html', '<script>\nconst a = "<b style=\'font-family: monospace\'>";\n</script>\n<!-- <b style="font-family: monospace"> -->\n<STYLE>\n.a { font-family: monospace; }</STYLE>', 'mono-outside-code').map((h) => Number(h.split(' ')[0])), [6]);
       assert.deepEqual(hits('k.css', '@font-face { font-family: monospace; }', 'mono-outside-code'), []);
       // The marker is for the next rule alone.
@@ -386,11 +397,17 @@ export function ruleTests({ tmp, run }) {
       assert.equal(html('<p class="label">a</p><svg/><h2>b</h2>'), 0);
       for (const s of ["<p class='label'>a</p><h2>b</h2>", '<p CLASS="big label">a</p><H2>b</H2>', "<p class='label'>a</p><b role='heading'>b</b>", '<p class="label"><b>a</b> c</p>\n<!-- x -->\n<h2>b</h2>', "<p style='text-transform: UPPERCASE; font-size: 11px'>a</p><h2>b</h2>"]) assert.equal(html(s), 1, s);
       for (const s of ['<h2>b</h2><p class="label">a</p>', '<p class="label">a</p><h4>b</h4>', '<p class="label">a</p><p>b</p>', '<p class="labels">a</p><h2>b</h2>', '<p class="label-row">a</p><h2>b</h2>', '<div><p class="label">a</p></div><h2>b</h2>', '<p>a</p><h2>b</h2>', '<script>"<p class=\'label\'>a</p><h2>b</h2>"</script>']) assert.equal(html(s), 0, s);
-      const caps = (d) => html(`<p style="${d}">a</p><h2>b</h2>`);
+      // A line of text over the pair, so only the capitals are read here and not the quiet first line.
+      const caps = (d) => html(`<p>x</p><p style="${d}">a</p><h2>b</h2>`);
       for (const d of ['font-size: 13px', 'font-size: 0.89em', 'font-size: 0.89rem', 'font-size: var(--type-size-13)', 'letter-spacing: 0.01em', 'letter-spacing: .1em', 'letter-spacing: 1.5px']) { assert.equal(caps(`text-transform: uppercase; ${d}`), 1, d); assert.equal(caps(d), 0, d); assert.equal(caps(`text-transform: lowercase; ${d}`), 0, d); }
       for (const d of ['font-size: 13.5px', 'font-size: 14px', 'font-size: 0.9em', 'font-size: 1rem', 'font-size: large', 'font-size: var(--type-size-14)', 'letter-spacing: 0', 'letter-spacing: normal', 'letter-spacing: -1px', 'content: uppercase']) assert.equal(caps(`text-transform: uppercase; ${d}`), 0, d);
+      // First in its parent, a small or muted line is an eyebrow with no capitals at all: DESIGN.md says in any type.
+      const quiet = (d) => html(`<p style="${d}">a</p><h2>b</h2>`);
+      for (const d of ['font-size: 13px', 'font-size: 0.89em', 'font-size: var(--type-size-13)', 'color: var(--text-muted)']) assert.equal(quiet(d), 1, d);
+      for (const d of ['font-size: 14px', 'font-size: 0.9em', 'font-size: var(--type-size-14)', 'color: var(--text)', 'letter-spacing: 0.1em']) assert.equal(quiet(d), 0, d);
       for (const c of ['className="label"', "className={'label'}", 'className={`label`}', 'className={`a ${b} label`}', 'className={`label ${b}`}', 'className={on ? "label" : "b"}', 'className={on ? "b" : "label"}', 'className={on && "label"}', 'className={"a " + "label"}', 'className={("label")}', 'className={cx("a", "label")}', 'class="label"', 'style={{ textTransform: "uppercase", fontSize: 11 }}', 'style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}', 'style={{ "textTransform": "uppercase", "fontSize": "11px" }}']) for (const ext of ['tsx', 'jsx']) { assert.equal(jsx(`<p ${c}>a</p><h2>b</h2>`, ext), 1, c); assert.equal(jsx(`<p>a</p><h2 ${c}>b</h2>`, ext), 0, c); }
-      for (const c of ['data-class="label"', 'className={label}', 'className={}', 'className', 'title="label"', 'style={s}', 'style="x"', 'style={{ textTransform: "uppercase" }}', 'style={{ textTransform: "uppercase", fontSize: 22 }}', 'style={{ ...s, fontSize: 11 }}', '{...p}']) assert.equal(jsx(`<p ${c}>a</p><h2>b</h2>`), 0, c);
+      for (const c of ['data-class="label"', 'className={label}', 'className={}', 'className', 'title="label"', 'style={s}', 'style="x"', 'style={{ textTransform: "uppercase" }}', 'style={{ textTransform: "uppercase", fontSize: 22 }}', 'style={{ ...s, fontSize: 11 }}', '{...p}']) assert.equal(jsx(`<p>x</p><p ${c}>a</p><h2>b</h2>`), 0, c);
+      assert.equal(jsx('<p style={{ ...s, fontSize: 11 }}>a</p><h2>b</h2>'), 1);
       for (const h of ['<b role="heading">b</b>', '<b className="title">b</b>', '<Title>b</Title>', '<Heading />', '<Card.Title>b</Card.Title>', '<Card.Heading>b</Card.Heading>', '<PageHeading>b</PageHeading>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 1, h);
       for (const h of ['<b role={r}>b</b>', '<b role>b</b>', '<Titles>b</Titles>', '<Label>b</Label>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 0, h);
       for (const s of ['<Label>a</Label><h2>b</h2>', '<Card.Label>a</Card.Label><h2>b</h2>', '<Label /><h2>b</h2>', '<><Label>a</Label><h2>b</h2></>', '<p className="label">a</p>\n{/* x */}\n<h2>b</h2>']) assert.equal(jsx(s), 1, s);
@@ -398,7 +415,7 @@ export function ruleTests({ tmp, run }) {
       // Only a stylesheet the file itself imports by path says how its classes look.
       const dir = path.join(tmp, 'eyebrow-sheets');
       fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, 'x.css'), '.up { text-transform: uppercase; font-size: 11px; }\n.plain { font-size: 11px; }\n');
+      fs.writeFileSync(path.join(dir, 'x.css'), '.up { text-transform: uppercase; font-size: 11px; }\n.plain { text-transform: uppercase; }\n');
       const sheet = (imp, cls = 'up') => n(path.join(dir, 'A.tsx'), `${imp}\nexport const A = () => <div><p className="${cls}">a</p><h2>b</h2></div>;`);
       assert.deepEqual([sheet('import "./x.css";'), sheet('import s from "./x.css";'), sheet('import "./x.css";', 'plain'), sheet('import "./gone.css";'), sheet('import "x.css";'), sheet('import "./x";'), sheet('')], [1, 1, 0, 0, 0, 0, 0]);
     },
