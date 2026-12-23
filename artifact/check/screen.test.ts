@@ -121,7 +121,7 @@ describe("hidden-label", () => {
     ["a placeholder", '<input placeholder="Workspace name" value="Orbit Lab">'],
     ["aria-label", '<input aria-label="Workspace name" value="Orbit Lab">'],
     ["a hint below the field", '<div><input value="Orbit Lab"><p>Shown to everyone.</p></div>'],
-    ["title", '<select title="Role"><option>Editor</option></select>'],
+    ["title", '<form><select title="Role"><option>Editor</option></select></form>'],
     ["a visually hidden label", '<label for="n" class="sr">Workspace name</label><input id="n">'],
     ["a label that is not displayed", '<label for="n" style="display: none">Workspace name</label><input id="n">'],
     ["a label with no text", '<label><input></label>'],
@@ -149,6 +149,10 @@ describe("hidden-label", () => {
     ["a code in several boxes under one title", '<fieldset><legend>Verification code</legend><input aria-label="Digit 1"><input aria-label="Digit 2"></fieldset>'],
     ["a range under one title", '<div role="group" aria-labelledby="d"><h3 id="d">Dates</h3><input aria-label="Start"><input aria-label="End"></div>'],
     ["a quantity between its buttons", '<div><button>-</button><input aria-label="Quantity" value="1"><button>+</button></div>'],
+    ["a checkbox in a row that says more than its title", '<ul><li><input type="checkbox" aria-label="Mark Buy milk as done"> Buy milk <span>Dec 24</span><button>Delete</button></li></ul>'],
+    ["a group of choices that are each labelled", '<div role="radiogroup" aria-label="Theme"><label><input type="radio"> Light</label><label><input type="radio"> Dark</label></div>'],
+    ["the unit beside an amount", '<form><label for="b">Budget</label><div><input id="b"><select aria-label="Currency"><option>USD</option></select></div></form>'],
+    ["a list that shows its own choice", '<select aria-label="Sort by"><option>Newest</option></select>'],
     ["a hidden field, a submit button", '<input type="hidden" name="t"><input type="submit" value="Save">'],
     ["a field in a closed panel", '<div style="display: none"><input aria-label="Name"></div>'],
   ])("silent: %s", (_, html) => {
@@ -289,6 +293,7 @@ describe("reduced-motion", () => {
     expect(checks(run("<section>Loans</section>", `section { animation: rise 80ms; } ${rise}`))).toEqual(["reduced-motion"]);
     // Moves for those who did not ask, and only fades for those who did.
     expect(run("<section>Loans</section>", `section { animation: rise 700ms; } @keyframes rise { from { opacity: 0; } } @media (prefers-reduced-motion: no-preference) { ${rise} }`)).toEqual([]);
+    expect(run("<section>Loans</section>", "section { animation: in 700ms; } @keyframes in { from { opacity: 0; transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); } }")).toEqual([]);
     reduced(false);
     expect(run("<section>Loans</section>", `section { animation: rise 700ms; } ${rise}`)).toEqual([]);
   });
