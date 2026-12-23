@@ -18,8 +18,8 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rule: `hit-target-rendered`.
 
 **Grid**
-- Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split and Grid land on its columns. Rule: `grid-system`.
-- The columns and the phone margin are shared. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
+- Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
+- The columns and the phone margin are shared by every brand. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
 - Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns.
 
 **Type**

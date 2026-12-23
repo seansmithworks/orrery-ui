@@ -127,12 +127,3 @@
 @media (min-width: 480px) {
   :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-tablet)); }
 }
-@media (min-width: 1024px) {
-  :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-laptop)); }
-}
-@media (min-width: 1280px) {
-  :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-desktop)); }
-}
-@media (min-width: 1600px) {
-  :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-wide)); }
-}

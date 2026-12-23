@@ -12,16 +12,20 @@ const MARGINS = [
   ['grid-margin-wide', 'breakpoint-1600'],
 ];
 
+const num = (tokens, id) => (typeof tokens[id]?.value === 'number' ? tokens[id].value : tokens[id]?.value?.value);
+
 /**
  * The live grid, as lines for a brand's system CSS: --grid-gutter (the brand's) and --grid-margin (the brand's, never wider
  * than the step for this window). `root` goes inside :root; `steps` follows it, since only a media query can see the window.
+ * Steps past the first one as wide as the brand's margin would change nothing, so they are left out.
  */
 export function gridCss(tokens) {
   const margin = (name) => `--grid-margin: min(var(--kit-layout-gutter), var(--${name}));`;
+  const last = MARGINS.findIndex(([name]) => num(tokens, `grid.${name}`) >= num(tokens, 'kit.layout-gutter'));
   const px = (name) => `${tokens[`breakpoint.${name}`].value.value}${tokens[`breakpoint.${name}`].value.unit}`;
   return {
     root: ['  --grid-gutter: var(--kit-layout-gap);', `  ${margin(MARGINS[0][0])}`],
-    steps: MARGINS.slice(1).flatMap(([name, from]) => [`@media (min-width: ${px(from)}) {`, `  :root { ${margin(name)} }`, '}']),
+    steps: MARGINS.slice(1, last < 0 ? undefined : last + 1).flatMap(([name, from]) => [`@media (min-width: ${px(from)}) {`, `  :root { ${margin(name)} }`, '}']),
   };
 }
 
@@ -59,21 +63,24 @@ export function gridTokens(composition) {
 }
 
 /**
- * Failure lines for one mode of a brand whose layout cannot sit on the base grid: a pane ratio the columns do not divide into, a
- * content column placed outside the page, no gutter, or a grid that is not the character its signature.json names.
+ * Failure lines for one mode of a brand whose layout cannot sit on the base grid: columns that Grid's counts do not divide, a
+ * pane ratio the columns do not divide into or the content column has no room for, a content column placed outside the page, no
+ * gutter, or a grid that is not the character its signature.json names.
  */
 export function gridGate(tokens, where, character) {
-  const num = (id) => (typeof tokens[id]?.value === 'number' ? tokens[id].value : tokens[id]?.value?.value);
+  const v = (id) => num(tokens, id);
   const g = {
-    columns: num('grid.grid-columns'), cap: num('grid.grid-max-width'), gutter: num('kit.layout-gap'),
-    width: num('kit.layout-max-width'), lead: num('kit.layout-lead'), split: num('kit.layout-split'),
+    columns: v('grid.grid-columns'), cap: v('grid.grid-max-width'), gutter: v('kit.layout-gap'),
+    width: v('kit.layout-max-width'), lead: v('kit.layout-lead'), split: v('kit.layout-split'),
   };
   const bad = [];
-  const side = g.columns / (g.split + 1);
-  if (!(g.split > 0) || !Number.isInteger(side) || !Number.isInteger(side * g.split)) {
-    const fits = Array.from({ length: g.columns - 1 }, (_, i) => i + 1).filter((s) => g.columns % (s + 1) === 0);
-    bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, which does not divide ${g.columns} columns; use ${fits.join(', ')}`);
-  }
+  // Grid lays out 1, 2, 3, 4 or 6 across, and they all land only on a multiple of twelve.
+  if (!(g.columns > 0) || g.columns % 12) return [`off the grid: grid.grid-columns (${where}) is ${g.columns}; every brand shares 12, which Grid's 2, 3, 4 and 6 all divide`];
+  // The width a Split needs before its panes stand side by side: kit/layout/layout.css, --orr-split-floor.
+  const room = (s) => (s + 1) * Math.max(v('spacing.layout-label'), (v('spacing.layout-rail') - (s - 1) * g.gutter) / s) + s * g.gutter;
+  const fits = Array.from({ length: g.columns - 1 }, (_, i) => i + 1).filter((s) => g.columns % (s + 1) === 0 && room(s) <= g.width);
+  if (!(g.split > 0) || g.columns % (g.split + 1)) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, which does not divide ${g.columns} columns; use ${fits.join(', ')}`);
+  else if (room(g.split) > g.width) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, so the panes need ${Math.ceil(room(g.split))}px to stand side by side and kit.layout-max-width is ${g.width}px; use ${fits.join(', ')}`);
   if (!(g.lead >= 0 && g.lead <= 1)) bad.push(`off the grid: kit.layout-lead (${where}) is ${g.lead}; it is a share from 0 to 1`);
   if (!(g.gutter > 0)) bad.push(`off the grid: kit.layout-gap (${where}) is ${g.gutter}; it is the gutter between columns and must be more than 0`);
   const c = CHARACTERS[character];

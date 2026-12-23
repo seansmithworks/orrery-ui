@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // npm run grid:check -- <url or .html file> [--width 390,1280] [--shot <folder>]
 // Opens a screen, measures it against the base grid (kit/layout/on-grid.ts) at each width and prints what is off it.
-// --shot saves a picture at each width with the columns drawn over the screen. Exit 0 on the grid, 1 off it, 2 on a bad call.
+// --shot saves a picture at each width with the columns drawn over the screen. Exit 0 on the grid, 1 off it, 2 on a bad call or a screen that does not open.
 // Needs Node 22.18 or later, which reads the TypeScript import as it is.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const [target, ...rest] = process.argv.slice(2);
 if (!target || target.startsWith('--')) usage('name the screen first');
 const opts = { '--width': '390,1280', '--shot': '' };
 for (let i = 0; i < rest.length; i += 2) {
-  if (!(rest[i] in opts)) usage(`unknown argument ${rest[i]}`);
+  if (!Object.hasOwn(opts, rest[i])) usage(`unknown argument ${rest[i]}`);
   if (rest[i + 1] === undefined || rest[i + 1].startsWith('--')) usage(`${rest[i]} needs a value`);
   opts[rest[i]] = rest[i + 1];
 }
@@ -45,7 +45,10 @@ try {
     }
     await page.close();
   }
+} catch (e) {
+  console.error(`grid:check: could not open ${target}: ${e.message.split('\n')[0]}`);
+  off = -1;
 } finally {
   await browser.close();
 }
-process.exit(off ? 1 : 0);
+process.exit(off < 0 ? 2 : off ? 1 : 0);

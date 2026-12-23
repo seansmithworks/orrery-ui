@@ -19,7 +19,8 @@ export type GridScan = {
  *
  * A row counts as a layout when two or more of its cells are at least 64px tall, so buttons, chips and lines of text in a
  * row are not measured. It stops at anything with its own side padding or border (a card, a table cell): what is inside
- * sits on that part's inset, not on the page. data-off-grid="<reason>" leaves a block and its contents out.
+ * sits on that part's inset, not on the page. A kit Grid inside a Split divides its pane evenly, so its cells follow the pane,
+ * not the page. data-off-grid="<reason>" leaves a block and its contents out.
  */
 export function scanGrid(): GridScan {
   const BLOCK = 64;
@@ -83,7 +84,8 @@ export function scanGrid(): GridScan {
       }
       const s = getComputedStyle(el);
       const cells = kids(el);
-      if (/grid|flex/.test(s.display)) {
+      const dividesPane = el.matches(".orr-split .orr-grid");
+      if (/grid|flex/.test(s.display) && !dividesPane) {
         const boxes = cells.map((c) => c.getBoundingClientRect());
         const beside = cells.filter((_, i) =>
           boxes.some((b, j) => {

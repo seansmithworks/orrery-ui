@@ -499,12 +499,12 @@ export function checkTests({ tmp, run }) {
       assert.doesNotMatch(r.stderr, /brand console/);
     },
 
-    '[grid-tokens] gridGate: a pane ratio the columns do not divide into, a lead outside 0 to 1, no gutter, or a grid character the tokens do not draw fails the build, naming the brand and the token'() {
+    '[grid-tokens] gridGate: other columns, a pane ratio the columns do not divide into or the page has no room for, a lead outside 0 to 1, no gutter, or a grid character the tokens do not draw fails the build, naming the brand and the token'() {
       const build = (edit, character) => {
         const src = path.join(tmp, `grid-${++n}`), out = path.join(tmp, `grid-out-${n}`);
         for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
         const file = path.join(src, 'brands/riot/brand.tokens.json'), brand = readJson(file);
-        edit(brand.kit);
+        edit(brand.kit, brand);
         fs.writeFileSync(file, JSON.stringify(brand, null, 2));
         if (character) {
           const example = readJson(path.join(TOKENS, 'checks/signature.example.json'));
@@ -515,7 +515,9 @@ export function checkTests({ tmp, run }) {
         return { ...r, wrote: fs.existsSync(out) };
       };
       for (const [edit, line] of [
-        [(k) => { k['layout-split'].$value = 1.7; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 1\.7, which does not divide 12 columns; use 1, 2, 3, 5, 11$/m],
+        [(k) => { k['layout-split'].$value = 1.7; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 1\.7, which does not divide 12 columns; use 1, 2, 3$/m],
+        [(k) => { k['layout-split'].$value = 5; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 5, so the panes need 920px to stand side by side and kit\.layout-max-width is 880px; use 1, 2, 3$/m],
+        [(k, d) => { d.grid = { 'grid-columns': { $value: 10 } }; }, /^off the grid: grid\.grid-columns \(brand riot, mode light\) is 10; /m],
         [(k) => { k['layout-split'].$value = 4; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 4, /m],
         [(k) => { k['layout-lead'].$value = 1.2; }, /^off the grid: kit\.layout-lead \(brand riot, mode light\) is 1\.2; /m],
         [(k) => { k['layout-gap'].$value = { value: 0, unit: 'px' }; }, /^off the grid: kit\.layout-gap \(brand riot, mode light\) is 0; /m],
@@ -538,7 +540,7 @@ export function checkTests({ tmp, run }) {
       for (const grid of SIGNATURE_SCHEMA.properties.composition.properties.grid.enum) {
         for (const density of SIGNATURE_SCHEMA.properties.composition.properties.density.enum) {
           const kit = gridTokens({ grid, density });
-          const tokens = { 'grid.grid-columns': { value: 12 }, 'grid.grid-max-width': { value: { value: 1440 } }, ...Object.fromEntries(Object.entries(kit).map(([k, t]) => [`kit.${k}`, { value: px(t.$value) }])) };
+          const tokens = { 'grid.grid-columns': { value: 12 }, 'grid.grid-max-width': { value: { value: 1440 } }, 'spacing.layout-label': { value: { value: 140 } }, 'spacing.layout-rail': { value: { value: 300 } }, ...Object.fromEntries(Object.entries(kit).map(([k, t]) => [`kit.${k}`, { value: px(t.$value) }])) };
           assert.deepEqual(gridGate(tokens, 'x', grid), [], `${grid} ${density}`);
         }
       }

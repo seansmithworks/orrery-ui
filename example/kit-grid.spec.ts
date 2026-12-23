@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { drawGrid, scanGrid } from "../kit/layout/on-grid";
 
@@ -9,8 +11,10 @@ import { drawGrid, scanGrid } from "../kit/layout/on-grid";
  * The first tests plant layouts that miss the grid and prove the check names each one, so a green run means something.
  */
 
-const BRANDS = ["orrery", "solar", "launch", "ledger", "console", "riot"];
-const WIDTHS = [390, 640, 768, 1024, 1280, 1440, 1920];
+// Every brand folder, so a new brand is drawn too.
+const BRANDS = readdirSync(join(import.meta.dirname, "../tokens/brands"));
+// 1291 and 1399 are where six columns in console and launch just stop fitting.
+const WIDTHS = [390, 640, 768, 1024, 1280, 1291, 1399, 1440, 1920];
 const SCREENS = ["kit-grid", "kit-shell", "kit-blocks"];
 
 async function open(page: Page, screen: string, brand: string) {
@@ -50,6 +54,13 @@ test.describe("the check", () => {
     </div>`);
     expect(r.off).toEqual([]);
     expect(r.blocks).toBe(7 + 15 + 2);
+  });
+
+  test("lets a kit Grid divide a Split pane evenly, but not a layout of your own in one", async ({ page }) => {
+    const split = (cls: string) => `<div class="orr-page"><div class="row orr-split"><div class="cell" style="flex: 2 1 16px">
+      <div class="grid ${cls}" style="grid-template-columns: repeat(3, 1fr)">${cell.repeat(3)}</div></div><div class="cell" style="flex: 1 1 0">x</div></div></div>`;
+    expect((await plant(page, split("orr-grid"))).off).toEqual([]);
+    expect((await plant(page, split(""))).off.length).toBe(3);
   });
 
   test("names an uneven split, five columns, a gap of its own, a shifted block and one that runs past the page", async ({ page }) => {
