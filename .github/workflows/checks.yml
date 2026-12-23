@@ -97,6 +97,9 @@ jobs:
       # and 1280 wide. No lone last word, no one-word heading line, labels on one whole line, every tab stop draws
       # the ring, every hit area meets --hit-target-min. Last, so a failure here skips none of the gates above.
       - run: npx playwright test -c example/playwright.config.ts kit-text --project=chromium
+      # The base grid, rendered (example/kit-grid.spec.ts): the kit's screens in every brand, 390 to 1920 wide, start and
+      # end their blocks on a column, and phones keep the phone margin.
+      - run: npx playwright test -c example/playwright.config.ts kit-grid --project=chromium
 
   # Kit exemplars (example/kit.spec.ts): axe, keyboard, focus ring, hit area, reduced motion. Chromium only.
   # Sharded four ways: the file alone took 17.9 minutes on main 0c953cb (572 tests) as one job. The Vite dev server

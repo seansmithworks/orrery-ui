@@ -492,15 +492,27 @@
   },
   {
     "id": "grid-system",
-    "layer": "house",
-    "statement": "Pages use --grid-columns columns, a gutter from --grid-gutter-tight, -standard or -roomy, margins from --grid-margin-mobile to --grid-margin-wide, capped at --grid-max-width.",
+    "layer": "floor",
+    "statement": "On the kit's row, app shell and block screens, in every brand under tokens/brands, from 390 to 1920 wide in Chromium: a Page holds --grid-columns columns with --grid-gutter between them and at least --grid-margin at each side, each of its children starts on a column, and every block at least 64px tall that sits beside another that tall starts and ends on one, to within a pixel; what sits inside a padded or bordered part, the cells of a Grid inside a Split, and any screen outside the kit, is not checked here (npm run grid:check checks one).",
     "applies": [
       "page"
     ],
-    "check": null,
-    "reason": {
-      "kind": "judgment",
-      "text": "Prose: no kit component or page reads the grid tokens yet, so there is nothing to check until the eval loop shows the line changes output."
+    "check": {
+      "kind": "test",
+      "ref": "example/kit-grid.spec.ts"
+    }
+  },
+  {
+    "id": "grid-tokens",
+    "layer": "floor",
+    "statement": "Every brand's layout tokens can sit on the base grid: grid.grid-columns is a multiple of 12, kit.layout-split plus one divides it and leaves room in kit.layout-max-width for both panes side by side, kit.layout-lead is a share from 0 to 1, kit.layout-gap is more than 0, and a brand with a signature.json has the grid character its composition names.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/grid.mjs#gridGate",
+      "test": "[grid-tokens] gridGate: other columns, a pane ratio the columns do not divide into or the page has no room for, a lead outside 0 to 1, no gutter, or a grid character the tokens do not draw fails the build, naming the brand and the token"
     }
   },
   {

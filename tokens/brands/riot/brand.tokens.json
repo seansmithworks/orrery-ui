@@ -113,7 +113,7 @@
       "$value": 2
     },
     "layout-gap": {
-      "$value": "{spacing.space-16}"
+      "$value": "{grid.grid-gutter-tight}"
     },
     "layout-section-gap": {
       "$value": "{spacing.space-48}"

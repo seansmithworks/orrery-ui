@@ -12,7 +12,8 @@ import { colorGate, themeGate } from './lib/gates.mjs';
 import { systemGate, neutralGate, systemCss, systemSwift, motionModule } from './lib/system.mjs';
 import { checker } from './lib/checks.mjs';
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
-import { signatureGate } from './lib/signature.mjs';
+import { signatureGate, gridCharacter } from './lib/signature.mjs';
+import { gridGate } from './lib/grid.mjs';
 
 const usage = (why) => {
   console.error(`tokens:build: ${why}\nusage: node tokens/build.mjs [--out <dir>]`);
@@ -66,10 +67,12 @@ if (locked.length) {
 async function build(brand, overlay) {
   const b = loadBrand(brand, overlay, source);
   const bad = checks.source(b);
+  const character = overlay ? undefined : gridCharacter(path.join(source, 'brands', brand));
   for (const m of bad.length ? [] : b.modes) {
     m.tokens = await resolve(brand, m);
     bad.push(...colorGate(m.tokens, `brand ${b.name}, mode ${m.id}`), ...checks.contrast(b, m));
     bad.push(...systemGate(m.tokens, m.doc, `brand ${b.name}, mode ${m.id}`));
+    bad.push(...gridGate(m.tokens, `brand ${b.name}, mode ${m.id}`, character));
     // Brand orrery itself, not a client brand layered on it (overlay) and not another brand folder.
     if (!overlay && brand === 'orrery') bad.push(...neutralGate(m.tokens, `brand ${b.name}, mode ${m.id}`));
   }
