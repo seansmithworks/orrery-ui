@@ -1,7 +1,7 @@
 // The page checker's runner (check.mjs) with a stand-in for Playwright, so no browser runs: what a page that never loads, one bad window
 // out of four, a weak focus ring or a popup off the screen does to the verdict and to the exit code.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -17,6 +17,8 @@ type Script = {
   rules?: (w: Window) => Record<string, string[]>;
   focus?: (w: Window) => object | null;
   popup?: (w: Window) => { selector: string; detail: string }[];
+  changed?: number;
+  baseline?: (b: { tokens: Record<string, Record<string, string>>; brand: boolean; headBlocks: string[] }) => void;
 };
 
 /** A `playwright` whose pages answer from a script instead of rendering. */
@@ -33,13 +35,14 @@ function stub(script: Script, seen: string[] = []) {
       evaluate: async (fn: unknown, arg?: unknown) => {
         const text = String(fn);
         if (arg !== undefined) {
+          script.baseline?.(arg as never);
           const bad = script.rules?.(w) ?? {};
           return RULES.map((rule) => ({ rule, pass: !bad[rule], count: bad[rule]?.length ?? 0, items: (bad[rule] ?? []).map((detail) => ({ selector: "p", detail })) }));
         }
         if (typeof fn === "string") return undefined;
         if (text.includes("orreryCheck.focus")) return (tabs === 1 && script.focus?.(w)) || { end: true };
         if (text.includes("visibleTriggers")) return script.popup ? 1 : 0;
-        if (text.includes("offscreen")) return { bad: script.popup?.(w) ?? [], changed: 0 };
+        if (text.includes("offscreen")) return { bad: script.popup?.(w) ?? [], changed: script.changed ?? 0 };
         return undefined;
       },
     };
@@ -110,6 +113,36 @@ describe("page checker runner", () => {
     expect([r.pass, failing(r)]).toEqual([false, ["fits-window"]]);
   });
 
+  it("what a popup changed is undone by loading the page again, and what changed nothing is not", async () => {
+    for (const [changed, loads] of [[0, 1], [3, 2]] as const) {
+      const seen: string[] = [];
+      await checkPages(["page.html"], { pw: stub({ popup: () => [], changed }, seen), themes: ["light"], widths: [375] });
+      expect(seen).toEqual(Array(loads).fill("light@375"));
+    }
+  });
+
+  it("a page is judged by the snapshot's token values, or the tokens or brand file it is given, never by its own", async () => {
+    const root = join(import.meta.dirname, ".."), brandFile = join(root, "brands/example.tokens.json");
+    const baseline = async (opts: object) => { let b: Parameters<NonNullable<Script["baseline"]>>[0] | undefined; await check({ baseline: (x) => { b = x; } }, opts); return b!; };
+    const snapshot = JSON.parse(readFileSync(join(root, "snapshot/tokens.json"), "utf8"));
+    const own = await baseline({}), branded = await baseline({ brandFile });
+    for (const { name, value: v } of snapshot.color.tokens) if (typeof v === "object") expect(own.tokens[name], name).toEqual(v);
+    expect([own.brand, branded.brand]).toEqual([false, true]);
+    expect(branded.tokens.accent).not.toEqual(own.tokens.accent);
+    expect(branded.headBlocks[0]).not.toBe(own.headBlocks[0]);
+    for (const b of [own, branded]) expect(b.headBlocks[0]).toMatch(/^\s*[^<]*--page:/);
+    snapshot.color.tokens.find((x: { name: string }) => x.name === "page").value = { light: "#fefefe", dark: "#010101" };
+    const tokensFile = join(tmp, "tokens.json");
+    writeFileSync(tokensFile, JSON.stringify(snapshot));
+    for (const opts of [{ tokensFile }, { tokensFile, brandFile }]) {
+      const b = await baseline(opts);
+      expect(b.tokens.page).toEqual({ light: "#fefefe", dark: "#010101" });
+      expect(b.headBlocks[0]).toContain("#fefefe");
+    }
+    writeFileSync(join(tmp, "bad.tokens.json"), "{}");
+    await expect(check({}, { brandFile: join(tmp, "bad.tokens.json") })).rejects.toThrow();
+  });
+
   it("the command exits 1 and prints FAIL for a page that does not load, and 0 for one that passes", () => {
     const cli = (goto: string, ...args: string[]) => {
       const pw = join(tmp, "playwright.cjs");
@@ -130,6 +163,9 @@ describe("page checker runner", () => {
     // By default it looks in both themes at both widths, and one bad window or one bad page of several is enough.
     for (const [theme, width] of [["light", 375], ["light", 1280], ["dark", 375], ["dark", 1280]]) expect(cli(`if (colorScheme === "${theme}" && viewport.width === ${width}) throw new Error("boom");`, "page.html").status, `${theme}@${width}`).toBe(1);
     expect(cli('if (url.endsWith("b.html")) throw new Error("boom");', "a.html", "b.html", "c.html").status).toBe(1);
-    expect(cli("").status).toBe(2);
+    // Asked for one theme or one width, it looks there and nowhere else.
+    const only = "if (!(colorScheme === 'dark' && viewport.width === 500)) throw new Error('boom');";
+    expect([cli(only, "page.html", "--theme", "dark", "--widths", "500").status, cli(only, "page.html", "--theme", "light", "--widths", "500").status, cli(only, "page.html", "--theme", "dark").status]).toEqual([0, 1, 1]);
+    for (const args of [[], ["--theme", "blue", "a.html"], ["a.html", "--tokens"], ["a.html", "--brand", "--json"], ["a.html", "--fast"], ["a.html", "--brand", "no-such-brand.json"]]) { const r = cli("", ...args); expect([r.status, r.stdout], args.join(" ")).toEqual([2, ""]); }
   });
 });
