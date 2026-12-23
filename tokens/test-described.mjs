@@ -28,7 +28,9 @@ export function describedTests() {
       assert.match(says('a white page with a violet accent')[0], /says "violet \.\.\. accent", and its color\.accent is #0a6b4d in light/);
       assert.match(says('signal yellow ground')[0], /says "yellow \.\.\. page"/);
       assert.deepEqual(says('signal yellow ground', mode({ page: '#ffe600' })), []);
-      assert.deepEqual(says('violet accent', mode(), { ...mode({ accent: '#9d8bff' }), id: 'dark' }), [], 'one mode is enough');
+      assert.deepEqual(says('violet accent', mode({ accent: '#5b3df5' }), { ...mode({ accent: '#9d8bff' }), id: 'dark' }), []);
+      assert.equal(says('violet accent', mode({ accent: '#b91c1c' }), { ...mode({ accent: '#9d8bff' }), id: 'dark' }).length, 1, 'a refresh of one mode');
+      assert.deepEqual(says('signal yellow ground', mode({ page: '#ffe600' }), { ...mode({ page: '#101010' }), id: 'dark' }), [], 'one mode is enough for the page');
     },
     'describedGate: a deeper or lighter shade, a color after not, a name in capitals and a mood are left alone'() {
       for (const accent of ['#074f39', '#0a6b4d', '#3ddc97', '#1f8a5f']) assert.deepEqual(says('bank green', mode({ accent, selected: accent })), [], accent);
@@ -84,6 +86,11 @@ export function describedTests() {
         ['yellow accent, near-square corners', { accent: '#ffb81c', selected: '#ffb81c' }, { panel: 4 }],
         ['sage accent, sharp corners', { accent: '#b2ac88', selected: '#b2ac88' }, { panel: 2 }],
         ['large corners', {}, { panel: 10 }],
+        ['neutral gray with blue accent; positive violet, negative red, caution amber', { accent: '#2563eb' }],
+        ['cool gray page, green accent. Alerts: red, amber, violet', {}],
+        ['green accent, red and amber alerts', {}],
+        ['purple accent', { accent: '#6161ff' }],
+        ['amber accent', { accent: '#b45309' }],
         ['navy and white', { text: '#0f172a' }],
         ['midnight blue and white, serif headlines', { text: '#0b1220' }],
         ['brown and cream, serif titles', { text: '#3e2723', page: '#fffaf0' }],

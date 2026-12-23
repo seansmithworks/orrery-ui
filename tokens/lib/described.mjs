@@ -9,9 +9,9 @@ import { colorOklch, contrastRatio } from './checks.mjs';
 // Hue ranges in OKLCH, wide on purpose: a word covers every shade a person would call by it. `PALE` words are met by a tint, or by a shade near black.
 const HUES = {
   red: [5, 45], crimson: [0, 40], scarlet: [15, 50], brick: [15, 60], terracotta: [20, 70], rust: [20, 70], copper: [30, 80], orange: [35, 80],
-  amber: [55, 100], coral: [10, 50], gold: [65, 110], yellow: [75, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
+  amber: [45, 100], coral: [10, 50], gold: [65, 110], yellow: [75, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
   turquoise: [170, 220], petrol: [180, 245], cyan: [180, 230], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
-  purple: [280, 335], plum: [310, 370], magenta: [320, 370], pink: [325, 380],
+  purple: [270, 335], plum: [310, 370], magenta: [320, 370], pink: [325, 380],
 };
 const PALE = { navy: [230, 290], brown: [20, 95], cream: [55, 115], ivory: [55, 120], mint: [135, 190], lilac: [275, 335], lavender: [270, 320], rose: [335, 390], blush: [335, 410], olive: [90, 135], peach: [30, 95], sage: [85, 170], sand: [55, 110] };
 const STRONG_CHROMA = 0.04, PALE_CHROMA = 0.002;
@@ -22,9 +22,9 @@ const DENIES = /^(not|no|never|without|instead|avoids?|neither|nor|none|isnt|tha
 const OWN = ['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'];
 // Words that make the clause a sentence about one thing ("overdue is red", "the logo is orange", "icons use 2px lines"), not a list of what the
 // brand looks like, or that name what a color is for.
-const USES = /\b(?:status(?:es)?|semantic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b/i;
+const USES = /\b(?:status(?:es)?|semantic|positive|negative|caution|danger|destructive|alerts?|signals|deltas?|traffic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|pictures?|images?|links?|logos?|icons?|usual(?:ly)?|hint|touch|for|when|if|only|is|are|was|uses?|used|gets?|has|have|takes?|runs?|turns?|marks?|means?|hover(?:ed)?|focus(?:ed)?|selected|pressed|leans?|leaning)\b/i;
 // The nouns among them that a colon or a bracket hands on to its list: "semantic colors: green, amber, red".
-const TOPIC = /\b(?:status(?:es)?|semantic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)\b/i;
+const TOPIC = /\b(?:status(?:es)?|semantic|positive|negative|caution|danger|destructive|alerts?|signals|deltas?|traffic|feedback|syntax|data|badges?|tags?|states?|errors?|warnings?|success|charts?|graphs?|diagrams?|illustrat\w*|photos?|links?|logos?|icons?)\b/i;
 const GROUND = /^(ground|page|paper|sheet|background|canvas)$/;
 
 const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
@@ -75,7 +75,8 @@ export function describedGate(description, modes, brand) {
   for (const said of colorWords(description)) {
     const { word, role } = said;
     const seen = modes.flatMap((m) => (role ? [role] : OWN).map((r) => isWord(said, m.tokens[`color.${r}`]?.value)));
-    if (seen.includes(true) || seen.every((x) => x === null)) continue;
+    // An accent is an accent in every mode; a page is dark in one of them.
+    if ((role === 'accent' ? !seen.includes(false) : seen.includes(true)) || seen.every((x) => x === null)) continue;
     const hex = modes.map((m) => `${m.tokens[`color.${role ?? 'accent'}`]?.value.hex ?? 'a color'} in ${m.id}`).join(', ');
     fail(role ? `${word} ... ${role}` : word, role ? `its color.${role} is ${hex}` : `none of its own colors is (color.accent is ${hex})`);
   }
