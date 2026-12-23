@@ -68,7 +68,7 @@ describe("eval lane 2: hard-coded colors", () => {
 });
 
 // ---- A stand-in page. Its DOM is this file's jsdom document; brand, focus, steps and pixels come from the script.
-type Script = { html?: string; load?: (brand: string) => string | undefined; error?: (brand: string) => string | undefined; missing?: string[]; tabs?: string[]; ring?: (el: Element | null) => boolean; ratios?: [number, number]; overlay?: "stuck" | "lost" };
+type Script = { html?: string; load?: (brand: string) => string | undefined; error?: (brand: string) => string | undefined; missing?: string[]; tabs?: string[]; ring?: (el: Element | null) => boolean; ratios?: [number, number]; overlay?: "stuck" | "lost"; changed?: number };
 const box = (e: Element) => (e.getAttribute("data-box") ?? "0 0 100 44").split(" ").map(Number);
 Element.prototype.getBoundingClientRect = function () {
   const [x, y, w, h] = box(this);
@@ -90,9 +90,9 @@ function runner(script: Script = {}) {
     const on: Record<string, (e: Error) => void> = {};
     let tab = 0, open = false;
     const target = (name: string) => [...document.querySelectorAll<HTMLElement>("button, a, input")].find((e) => e.textContent === name) ?? null;
-    const locator = (name: string) => ({
+    const locator = (name: string, role = "text") => ({
       first() { return this; },
-      isVisible: async () => (name === "Popup text" ? open : !script.missing?.includes(name)),
+      isVisible: async () => (name === "Popup text" ? open : !script.missing?.some((m) => m === name || m === `${role} ${name}`)),
       click: async () => { p.steps++; },
       focus: async () => target(name)?.focus(),
       evaluate: async (fn: (el: Element | null) => boolean) => fn(target(name)),
@@ -120,7 +120,7 @@ function runner(script: Script = {}) {
           if (key === "Escape" && script.overlay !== "stuck") { open = false; if (script.overlay === "lost") (document.activeElement as HTMLElement).blur(); }
         },
       },
-      getByRole: (_r: string, { name }: { name: string }) => locator(name),
+      getByRole: (role: string, { name }: { name: string }) => locator(name, role),
       getByText: (name: string) => locator(name),
     };
     return p;
@@ -136,7 +136,7 @@ function runner(script: Script = {}) {
       diff: async (a: Buffer, b: Buffer) => {
         const [x, y] = [a, b].map((v) => v.toString().split("|")[0]);
         if (x !== y) return { ratio: x === "orrery-light" ? lightDark : darkSolar, changed: 1 };
-        return { ratio: 0, changed: script.ring?.(document.activeElement) === false ? 0 : 10000 };
+        return { ratio: 0, changed: script.ring?.(document.activeElement) === false ? 0 : script.changed ?? 10000 };
       },
     },
   };
@@ -231,6 +231,67 @@ describe("eval lane 2: browser scorers", () => {
     expect(await passes(covered("").replace("<button", "<button data-round"))).toBe(true);
     // Too narrow, or too short, by a few pixels.
     for (const b of ["0 0 38 44", "0 0 44 38"]) expect(await passes(covered("").replace("0 0 44 44", b)), b).toBe(false);
+  });
+
+  it("a control is anything a person can operate: every tag and role that says so, and not one that is off, hidden or only a container", async () => {
+    const ctl = (html: string) => `<div id="root"><button data-box="0 0 100 44">Open</button>${html}</div>`;
+    const at = `data-box="0 100 30 20"`;
+    // Too small to press, so each one that is looked at is a finding by name.
+    const small = async (html: string) => (await look({ html: ctl(html), tabs: ["Open"] }))["hit-target"].details.filter((d: string) => d.startsWith("1280px")).length;
+    for (const tag of [`<a href="#x" ${at}>X</a>`, `<button ${at}>X</button>`, `<input ${at}>`, `<select ${at}></select>`, `<textarea ${at}></textarea>`, `<details><summary ${at}>X</summary></details>`]) expect(await small(tag), tag).toBe(1);
+    for (const role of ["button", "link", "tab", "switch", "checkbox", "radio", "menuitem", "menuitemcheckbox", "menuitemradio", "option", "combobox", "slider", "spinbutton"]) expect(await small(`<div role="${role}" ${at}>X</div>`), role).toBe(1);
+    for (const role of ["treeitem", "gridcell", "textbox", "searchbox"]) expect(await small(`<div role="${role}" tabindex="0" ${at}>X</div>`), role).toBe(1);
+    for (const off of [
+      `<a ${at}>X</a>`, `<input type="hidden" ${at}>`, `<button disabled ${at}>X</button>`, `<button aria-disabled="true" ${at}>X</button>`, `<div inert><button ${at}>X</button></div>`, `<div aria-hidden="true"><button ${at}>X</button></div>`,
+      `<button style="visibility: hidden" ${at}>X</button>`, `<button style="display: none" ${at}>X</button>`, `<button style="opacity: 0" ${at}>X</button>`, `<button data-box="0 100 0 0">X</button>`,
+      `<div role="tablist" tabindex="0" ${at}>X</div>`, `<div role="radiogroup" tabindex="0" ${at}>X</div>`, `<div ${at}>X</div>`,
+    ]) expect(await small(off), off).toBe(0);
+    // A visually hidden input is pressed through its label.
+    expect(await small(`<label data-box="0 100 30 20"><input type="checkbox" data-box="0 100 1 1">X</label>`)).toBe(0);
+    // The label that names a control, or wraps it, is part of what can be pressed.
+    const label = (html: string) => look({ html: ctl(html), tabs: ["Open"] }).then((r) => r["hit-target"].pass);
+    expect(await label(`<input type="checkbox" id="c" data-box="15 100 30 20"><label for="c" data-box="0 88 60 44">X</label>`)).toBe(true);
+    expect(await label(`<label data-box="0 88 60 44"><input type="checkbox" data-box="15 100 30 20">X</label>`)).toBe(true);
+    expect(await label(`<input type="checkbox" id="c" data-box="15 100 30 20"><label for="other" data-box="0 88 60 44">X</label>`)).toBe(false);
+  });
+
+  it("keyboard: Tab must reach what is a stop, one per radio group, and not an item its own group moves to", async () => {
+    const keys = async (html: string, tabs: string[], script: Script = {}) => (await look({ html: `<div id="root"><button data-box="0 0 100 44">Open</button>${html}</div>`, tabs, ...script })).keyboard;
+    const at = `data-box="0 100 100 44"`;
+    for (const role of ["tab", "radio", "menuitem", "option"]) {
+      expect(await keys(`<button role="${role}" tabindex="-1" ${at}>Two</button>`, ["Open"]), role).toMatchObject({ score: 1, pass: true });
+      expect(await keys(`<button role="${role}" ${at}>Two</button>`, ["Open"]), role).toMatchObject({ pass: false, details: ["not reachable by Tab: Two"] });
+    }
+    // Taken out of the Tab order by hand: not a stop, so not a miss either.
+    expect(await keys(`<button tabindex="-1" ${at}>Two</button>`, ["Open"])).toMatchObject({ pass: true });
+    const radio = (name: string, label: string) => `<label ${at}><input type="radio" name="${name}" aria-label="${label}" ${at}></label>`;
+    const group = await keys(radio("a", "One") + radio("a", "Two") + radio("b", "Three"), ["Open"]);
+    expect(group.details).toEqual(["not reachable by Tab: One", "not reachable by Tab: Three"]);
+    expect(group.score).toBeCloseTo((1 / 3 + 1) / 2);
+    expect(await keys("", [])).toMatchObject({ score: 0, pass: false });
+    expect((await look({ html: '<div id="root"><p>Text</p></div>', tabs: [] })).keyboard).toMatchObject({ score: 1, pass: true });
+    // A ring is seen when 1% of the area around the control changes, and never under 20 pixels: here 116 by 60.
+    for (const [changed, pass] of [[70, true], [69, false], [1, false]] as const) expect((await keys("", ["Open"], { changed })).pass, String(changed)).toBe(pass);
+    const tiny = (changed: number) => look({ html: '<div id="root"><button data-box="0 0 10 10">Open</button></div>', tabs: ["Open"], changed }).then((r) => r.keyboard.pass);
+    expect([await tiny(20), await tiny(19)]).toEqual([true, false]);
+  });
+
+  it("a step finds its target by role, then as a button, then by its words, and says when the role was wrong", async () => {
+    const steps = (role: string, missing: string[] = []) => look({ missing }, { steps: [{ role, name: "Open" }] }).then((r) => r.notes);
+    expect(await steps("button")).toEqual([]);
+    expect(await steps("tab", ["tab Open"])).toEqual(['"Open" has no role=tab; found as a button']);
+    expect(await steps("tab", ["tab Open", "button Open"])).toEqual(['"Open" has no role=tab; found by its text']);
+    expect(await steps("tab", ["Open"])).toEqual(['step "Open" (tab) not found']);
+    const overlay = { overlay: { trigger: { role: "link", name: "Open" }, text: "Popup text" } };
+    expect((await look({ missing: ["link Open"] }, overlay)).keyboard).toMatchObject({ score: 1, details: ['overlay: "Open" has no role=link; found as a button'] });
+  });
+
+  it("hit-target: what a step opens is looked at too, whichever kind of overlay it is, and only that", async () => {
+    for (const el of ['div role="dialog"', 'div role="alertdialog"', 'div role="menu"', 'div role="listbox"', "dialog open"]) {
+      const html = HTML.replace("</div>", `<${el}><button data-box="0 200 30 20">Close</button></${el.split(" ")[0]}></div>`);
+      const d: string[] = (await look({ html }, { steps: [step] }))["hit-target"].details;
+      expect(d.filter((x) => x.includes("overlay")), el).toEqual(['1280px overlay: "Close" is 30x20, its hit area is under 44x44', '375px overlay: "Close" is 30x20, its hit area is under 44x44']);
+    }
   });
 
   it("brand: under half the page changing from light to dark, or under 30% from dark to solar, each cost half", async () => {
