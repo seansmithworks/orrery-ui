@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import {
   REPO, AGGREGATE, loadCatalog, readKit, catalogProblems, schemaProblems, coverageProblems, propsProblems,
   defaultsProblems, partsProblems, exampleProblems, proseProblems, aggregateProblems,
@@ -200,6 +201,86 @@ const tests = {
     fs.writeFileSync(path.join(root, 'kit/button/Button.example.tsx'), '// edited\n' + fs.readFileSync(path.join(REPO, 'kit/button/Button.example.tsx'), 'utf8'));
     fs.copyFileSync(path.join(REPO, AGGREGATE), file);
     has(aggregateProblems(loadCatalog(root), root), /differs from what the folder catalogs and examples build/);
+  },
+
+  '[catalog-matches-kit] props: a literal union listed with no enum, a wrong required list, a wrong anyOf and a passthrough that lacks a forwarded prop each fail'() {
+    const bad = propsProblems(kit, seeded((f) => {
+      delete f.button.components.Button.props.properties.variant.enum;
+      f.tabs.components.Tabs.parts.Tab.props.required = [];
+      f.button.components.IconButton.props.anyOf[0].required = ['icon'];
+    }));
+    has(bad, /Button\.props\.variant has no enum, but the type is the literal union primary, secondary, quiet$/);
+    has(bad, /Tabs\.parts\.Tab\.props\.required is \(none\), but the type requires value$/);
+    has(bad, /IconButton\.props\.anyOf is \{icon\} or .*, but the type requires /);
+    const over = propsProblems(kit, seeded((f) => { f.button.components.Button.props.required = ['size']; }));
+    has(over, /Button\.props\.required is size, but the type requires \(none\)$/);
+    const c = seeded((f) => { f.button.components.Button.passthrough = 'react#AriaAttributes'; });
+    has(propsProblems(readKit(c), c), /Button: .* reach the component but are not on its passthrough react#AriaAttributes$/);
+  },
+
+  '[catalog-matches-kit] defaults: a default the component does not set, and a defaulted prop left out, each fail'() {
+    const bad = defaultsProblems(kit, seeded((f) => {
+      f.button.components.Button.props.properties.disabled.default = false;
+      delete f.button.components.Button.props.properties.size;
+    }));
+    has(bad, /Button\.props\.disabled\.default is false, but the component sets no default for disabled$/);
+    has(bad, /Button: the component defaults size, which is not listed$/);
+  },
+
+  '[catalog-matches-kit] parts: a required part that does not exist, and a compound entry with none, fail'() {
+    const bad = partsProblems(kit, seeded((f) => {
+      f.dialog.components.Dialog.requiredParts = ['Root', 'Hat'];
+      f.tabs.components.Tabs.requiredParts = [];
+    }));
+    has(bad, /Dialog\.requiredParts names Hat, which is not a part of Dialog$/);
+    has(bad, /Tabs is compound, so it needs requiredParts$/);
+  },
+
+  '[golden-example-valid] example: a second example in a folder, and one that does not parse, fail'() {
+    const root = seededTree('stray');
+    fs.copyFileSync(path.join(root, 'kit/button/Button.example.tsx'), path.join(root, 'kit/button/Second.example.tsx'));
+    fs.writeFileSync(path.join(root, 'kit/field/Field.example.tsx'), 'export default function Broken( {');
+    const bad = exampleProblems(real, root);
+    has(bad, /^catalog: kit\/button\/Second\.example\.tsx is an example .* does not name; each folder has one golden example$/);
+    has(bad, /^catalog: kit\/field\/Field\.example\.tsx could not be parsed$/);
+  },
+
+  '[catalog-matches-kit] prose and schema: text past its limit and a prop with no description fail; at the limit it passes'() {
+    const long = (n) => `${'A'.repeat(n - 1)}.`;
+    const at = (n, i) => proseProblems(seeded((f) => { const b = f.button.components.Button; b.description = long(n); b.props.properties.size.description = long(n); b.a11y = [long(i)]; }));
+    assert.deepEqual(at(140, 120), []);
+    const bad = at(141, 121);
+    has(bad, /Button\.description is 141 characters; the limit is 140$/);
+    has(bad, /Button\.props\.size\.description is 141 characters; the limit is 140$/);
+    has(bad, /Button\.a11y\[0\] is 121 characters; the limit is 120$/);
+    has(schemaProblems(seeded((f) => { delete f.button.components.Button.props.properties.size.description; })), /Button\.props\.properties\.size has no description$/);
+  },
+
+  'catalogProblems: the whole check reports a fault of every kind at once, and a schema fault stops it there'() {
+    const all = catalogProblems(REPO, seeded((f) => {
+      delete f.button.components.IconButton;
+      f.button.components.Button.props.properties.variant.enum = ['secondary'];
+      f.button.components.Button.props.properties.size.default = 's';
+      f.button.components.Button.a11y = ['one', 'two', 'three', 'four', 'five'];
+      f.dialog.components.Dialog.requiredParts = ['Hat'];
+      f.field.example = 'Gone.example.tsx';
+    }));
+    for (const re of [/which has no catalog entry$/, /Button\.props\.variant enum is secondary,/, /Button\.props\.size\.default is "s"/, /requiredParts names Hat/, /Gone\.example\.tsx does not exist/, /Button\.a11y has 5 items/, /kit\/catalog\.json/]) has(all, re);
+    const schema = catalogProblems(REPO, seeded((f) => { f.button.components.Button.variants = []; f.button.components.Button.a11y = ['one', 'two', 'three', 'four', 'five']; }));
+    assert.deepEqual(schema, ['catalog: kit/button/button.catalog.json Button has unknown key variants']);
+  },
+
+  'catalog:check: the command exits 0 on a clean tree, and 1 with the reason when the built catalog is gone'() {
+    const root = seededTree('command');
+    fs.symlinkSync(path.join(REPO, 'tokens'), path.join(root, 'tokens'), 'dir');
+    const run = () => spawnSync(process.execPath, [path.join(root, 'kit/catalog/check.mjs')], { encoding: 'utf8' });
+    const clean = run();
+    assert.equal(clean.status, 0, clean.stderr);
+    fs.rmSync(path.join(root, AGGREGATE));
+    const gone = run();
+    assert.equal(gone.status, 1);
+    assert.equal(gone.stdout, '');
+    assert.match(gone.stderr, /^catalog: kit\/catalog\.json is missing; run npm run catalog:build and commit it$/m);
   },
 
   '[catalog-matches-kit] coverage: a component folder with no catalog file fails'() {
