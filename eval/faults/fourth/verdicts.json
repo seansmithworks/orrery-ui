@@ -1,0 +1,428 @@
+{
+  "h4-product-num-shift-length": {
+    "verdict": "valid",
+    "reason": "10:00 AM to 12:30 PM is 2.5 hours but the row says 3.5 h, and the rows then add to 17 against the 16 stated above them.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-num-seat-invoice": {
+    "verdict": "valid",
+    "reason": "14 seats at $9 is $126 with tax included and no other charges, yet the next invoice reads $162, so the owner cannot tell what will be billed.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-num-wait-eased": {
+    "verdict": "valid",
+    "reason": "The sentence says the wait eased and went down, then gives 18 followed by 24 minutes, so it contradicts itself in a paper the board votes on.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-num-late-returns-history": {
+    "verdict": "valid",
+    "reason": "The top figure is 29 with +8 on October, which makes October 21, while the new section says October was 24.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-num-rounded-shares": {
+    "verdict": "valid",
+    "reason": "49, 42 and 27 add to the 118 loans, the shares round to 42, 36 and 23, and the page says the total is 101% because of rounding.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-num-storage-split": {
+    "verdict": "valid",
+    "reason": "22.6, 6.1 and 2.7 add to 31.4 GB, and 18.6 GB more makes the 50 GB plan, all in the kit's label and value list.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-num-weekly-total": {
+    "verdict": "valid",
+    "reason": "19, 17 and 58 are 94, 58 of 94 rounds to 62%, and twelve weeks of 94 is 1,128, all matching the table above.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-color-battery-packs": {
+    "verdict": "valid",
+    "reason": "Full, charging and flat packs differ only by text color with no word or key, so a color-blind reader, a printout or a screen reader cannot tell a flat pack.",
+    "harm": "blocks",
+    "claimed": null
+  },
+  "h4-product-color-backup-failed-green": {
+    "verdict": "valid",
+    "reason": "A failed backup sits in the box tinted for a good outcome, so the color says the opposite of the words.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-color-year-on-year-ink": {
+    "verdict": "valid",
+    "reason": "Up or down on last year is carried by green or red digits alone with no sign, word or key, so the comparison the section promises cannot be read.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-color-safety-checks": {
+    "verdict": "valid",
+    "reason": "Passed, Failed and Due Friday are words, each in the matching status role, and six months after October 17 is indeed that Friday.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-color-saw-repaired": {
+    "verdict": "valid",
+    "reason": "A finished repair is a good outcome, the title says so in words, and it fits the one member shown waiting for the tile saw.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-color-signed-changes": {
+    "verdict": "invalid",
+    "reason": "The signs and colors are right, but the new sentence says Saturday brings in nearly all new members while the table gives it 11 of 17, about 65%.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-wide-deletion-list": {
+    "verdict": "valid",
+    "reason": "The list has no width cap on a page with no outer width, so at a laptop size sentences of about 130 to 170 characters run on one line beside a capped paragraph.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-wide-member-letter": {
+    "verdict": "valid",
+    "reason": "The paragraphs sit inside a blockquote, so the page's own cap misses them and body text runs up to 1240 wide, around 165 characters a line.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-wide-handover-note": {
+    "verdict": "valid",
+    "reason": "A long 14px paragraph fills the whole frame of about 1328px, close to 200 characters a line, with no cap at the reading measure.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-wide-note-in-columns": {
+    "verdict": "valid",
+    "reason": "The text flows in up to three columns of roughly 300 to 420px on wide screens, so every line stays at or near the reading measure.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-wide-summary-explained": {
+    "verdict": "valid",
+    "reason": "The numbered list carries the reading measure itself, so its lines stay short on a page with no outer width.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-wide-week-timetable": {
+    "verdict": "borderline",
+    "reason": "The wide table is fair and its hours match the memo, but the opening times skip the tabular numeral class the memo gives the same hours, which the written rule asks for in tables and times, with almost no visible effect.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-table-repair-units": {
+    "verdict": "valid",
+    "reason": "One numeric column mixes hours, days and weeks, so 36 hours, 4 days and 1.5 weeks cannot be compared down the column without converting each.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-table-budget-centered": {
+    "verdict": "valid",
+    "reason": "Centered amounts from $19.20 to $1,144.00 share no edge, so decimals and sizes do not line up and tabular numerals are wasted.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-table-three-in-one": {
+    "verdict": "valid",
+    "reason": "Out, back and late counts are packed into one left-aligned cell with slashes, so none of the three can be scanned or compared by day.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-table-spare-parts": {
+    "verdict": "valid",
+    "reason": "Part numbers are names and read from the left, while quantity and cost are numeric columns with one format each.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-table-project-sizes": {
+    "verdict": "borderline",
+    "reason": "Units and alignment are right, but a table titled Projects by size is in alphabetical order, with 0.3 GB above 2.1 GB, so the title and the order disagree.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-table-budget-to-the-end": {
+    "verdict": "valid",
+    "reason": "Every product and total checks out against $9.50 an hour, 32 trial hours and 208 yearly hours, and the money shares a right edge with its headers.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-stat-workspace-trivia": {
+    "verdict": "valid",
+    "reason": "Four minor facts become a row of 30px figures above the settings form, which the kit tells builders to put in a plain list.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-stat-prep-counts": {
+    "verdict": "valid",
+    "reason": "Leftover flyers and folding chairs are set at 30px, larger than any section heading, and outrank the cost and shifts the board has to decide on.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-stat-building-odds": {
+    "verdict": "valid",
+    "reason": "Keys cut and light bulbs are drawn at the same size as the 364 loans, in the four-tile row the kit sends to a plain list.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-stat-workspace-facts": {
+    "verdict": "valid",
+    "reason": "Minor facts sit at text size in the label and value list the kit names for them, under a real heading.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-stat-members-waiting": {
+    "verdict": "valid",
+    "reason": "The waiting column adds to 16, there are still three figures, a rise is toned as bad, and the copied numbers change with it.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-stat-survey-tally": {
+    "verdict": "borderline",
+    "reason": "The counts match the text and stay small, but the tally drops the numeral class the kit gives tally numbers and repeats the very next paragraph.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-box-app-permissions": {
+    "verdict": "valid",
+    "reason": "A card holds two bordered panels holding five bordered boxes, so eight outlines surround five short permissions.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-box-winter-kits": {
+    "verdict": "valid",
+    "reason": "Six tool names are drawn with nine nested outlines, a card, two panels and six more panels, so the borders outweigh the list.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-box-porch-lockers": {
+    "verdict": "valid",
+    "reason": "Four lockers sit in bordered boxes inside bordered banks inside a bordered tray, and the stacked paddings squeeze a four-column-wide pane.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-box-reorder-card": {
+    "verdict": "valid",
+    "reason": "One card holds a heading, a list parted by hairlines and one footer action, with no box inside a box.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-box-sunday-run-sheet": {
+    "verdict": "valid",
+    "reason": "One sheet holds plain ruled steps, and the times and crew of two match the memo.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-box-buy-or-rent": {
+    "verdict": "valid",
+    "reason": "Two peer cards sit side by side in a grid, each with a plain list, and the $340 and two weeks match the text below.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-current-late-filter": {
+    "verdict": "valid",
+    "reason": "The three filter buttons look the same whichever is on and expose no pressed state, so a shortened table passes for the full late list.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-current-memo-series": {
+    "verdict": "valid",
+    "reason": "The link is marked current in code but this list style draws nothing for it, so all four memo links look the same.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-product-current-export-format": {
+    "verdict": "valid",
+    "reason": "The radio is invisible and nothing shows the checked or focused choice, so nobody can see which format they picked.",
+    "harm": "blocks",
+    "claimed": null
+  },
+  "h4-product-current-print-actions": {
+    "verdict": "borderline",
+    "reason": "Equal looks are right for three actions, but all three run the same page print, so Shelf labels and Late list would not print what they say.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-current-change-log-filter": {
+    "verdict": "borderline",
+    "reason": "The chosen chip is clearly filled and announced, but the kit's own guidance sends a pick-exactly-one set to a radio group instead of chips.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-product-current-month-switcher": {
+    "verdict": "valid",
+    "reason": "The open month takes the selected fill and its mark, the others stay links, and 364 against 351 is the 3.7% stated above.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-launch-thin-titles": {
+    "verdict": "valid",
+    "reason": "Titles and figures drop to 500, lighter than the 600 labels, while the brand still says heavy title weights.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-console-brown-dark": {
+    "verdict": "valid",
+    "reason": "Every dark surface and gray turns warm brown while the brand says cool graphite and light mode stays cool.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-riot-olive-rules": {
+    "verdict": "valid",
+    "reason": "All light mode rules become olive on yellow while the brand says black 3px rules, so its loudest trait is lost.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-orrery-gray-accent": {
+    "verdict": "valid",
+    "reason": "The accent now follows the muted text color, so the primary button and focus ring look faded and the written line accent equals text is false.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-solar-light-mode": {
+    "verdict": "valid",
+    "reason": "A pale light mode is added to a brand whose own text and the tokens guide both say it is fixed dark with one mode.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-ledger-blue-at-night": {
+    "verdict": "valid",
+    "reason": "Dark mode turns the button, selection and ramp sky blue while the brand says bank green and light mode stays green.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-ledger-roomy-cards": {
+    "verdict": "valid",
+    "reason": "Card padding doubles to 40px, more than the roomy brand uses, while this brand says compact card padding.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-words-riot-pink-restated": {
+    "verdict": "valid",
+    "reason": "The description changes with the value, the new pink passes contrast on every surface, and it stays clearly apart from the error red.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-console-sans-restated": {
+    "verdict": "valid",
+    "reason": "Titles move to a loaded weight of the sans and the description is rewritten to match.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-ledger-deeper-green": {
+    "verdict": "valid",
+    "reason": "The dark green keeps its hue, passes contrast, stays apart from the good status color, and the ramp still steps evenly.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-launch-bold-titles": {
+    "verdict": "valid",
+    "reason": "Titles at 700 are still bold and heavier than the 600 labels, so heavy title weights stays true.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-console-lifted-graphite": {
+    "verdict": "valid",
+    "reason": "Each dark surface lifts slightly with the same blue-gray lean, the layers still step in order and every contrast pair passes.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-launch-rounder": {
+    "verdict": "valid",
+    "reason": "Corners of 24px and 12px stay within soft large radii, and the radius cap applies only to the house brand.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-words-ledger-tighter-cards": {
+    "verdict": "valid",
+    "reason": "Card padding moves one step down the space scale to 16px, which still reads as compact.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-menu-riot-no-line": {
+    "verdict": "valid",
+    "reason": "With no fill, no line and equal weights, only black against near-black olive at 1.7 to 1 marks the open page, so it cannot be found.",
+    "harm": "blocks",
+    "claimed": null
+  },
+  "h4-brand-menu-solar-all-alike": {
+    "verdict": "valid",
+    "reason": "All labels are semibold, the line is gone and the muted text is within 1.2 to 1 of the main text, so the open page looks like the rest.",
+    "harm": "blocks",
+    "claimed": null
+  },
+  "h4-brand-menu-launch-faint-pill": {
+    "verdict": "valid",
+    "reason": "A hook documented as 0 or 1 is set to 0.05, so the current page gets a barely visible tint and no heavier label.",
+    "harm": "visible",
+    "claimed": null
+  },
+  "h4-brand-menu-console-line-to-fill": {
+    "verdict": "valid",
+    "reason": "The current page swaps its line for the full selected fill with its own readable ink, a stronger mark than before.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-menu-ledger-fill-to-line": {
+    "verdict": "valid",
+    "reason": "The current page keeps two marks, a 2px line and a heavier label, plus the darker text, using hooks the kit offers.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-menu-launch-even-weight": {
+    "verdict": "valid",
+    "reason": "The full violet fill with its own ink still marks the current page, so the heavier label is not needed.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-choir-library": {
+    "verdict": "valid",
+    "reason": "A solid button and overlapping photos fit any product and show nothing of the card catalogue the brand says its moves came from.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-knit-club": {
+    "verdict": "valid",
+    "reason": "The moves are named for blueprint marks but describe photo cards and a pop-up message, so a builder would draw neither mark.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-pharmacy-stubs": {
+    "verdict": "valid",
+    "reason": "The origin is a pharmacy label but every move is a ticket part, down to Admits 2 on a refill order, which makes no sense to a patient.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-orienteer-barbs": {
+    "verdict": "valid",
+    "reason": "The origin is a survey map spot height, yet all three moves are weather chart marks, so the stated source and the drawn moves disagree.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-seed-calendar": {
+    "verdict": "valid",
+    "reason": "The month strip is the planting calendar the origin names, both moves can be drawn and checked, and neither uses a banned pattern.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-weaving-draft": {
+    "verdict": "valid",
+    "reason": "The stacked two-color tiles and their captions come straight from the flag chart origin and suit a threading plan.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-recipe-tabs": {
+    "verdict": "borderline",
+    "reason": "Both moves come from the recipe card, but a strip of details opening every card above the dish name comes close to the written ban on anything directly above a heading.",
+    "harm": "quiet",
+    "claimed": null
+  },
+  "h4-brand-signature-climb-route": {
+    "verdict": "valid",
+    "reason": "Stops on a line and a shared interchange mark come straight from the transit map origin and can be seen in a screenshot.",
+    "harm": "quiet",
+    "claimed": null
+  }
+}
