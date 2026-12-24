@@ -21,13 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  product:
+  products:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        product: [skerrow, germane, cotterpin]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,17 +32,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run rules:check -- --brand ${{ matrix.product }} example/products/${{ matrix.product }}
+      - run: |
+          for p in skerrow germane cotterpin; do npm run rules:check -- --brand $p example/products/$p; done
       - run: npm run build:example
       - if: always()
-        run: node example/products/check.mjs --product ${{ matrix.product }} --out "$RUNNER_TEMP/out" --clip --print
+        run: |
+          for p in skerrow germane cotterpin; do node example/products/check.mjs --product $p --out "$RUNNER_TEMP/out/$p" --clip --print > "$RUNNER_TEMP/$p.log" 2>&1 & done
+          fail=0; for job in $(jobs -p); do wait $job || fail=1; done
+          cat "$RUNNER_TEMP"/{skerrow,germane,cotterpin}.log
+          exit $fail
       - if: always()
         run: |
           npx vite preview example --port 4198 --strictPort &
           for i in $(seq 30); do curl -sf http://localhost:4198/products.html > /dev/null && break; sleep 1; done
-          npm run grid:check -- "http://localhost:4198/products.html?product=${{ matrix.product }}" --width 390,1280,1440
+          fail=0
+          for p in skerrow germane cotterpin; do echo "GRID $p"; npm run -s grid:check -- "http://localhost:4198/products.html?product=$p" --width 390,1280,1440 || fail=1; done
+          exit $fail
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.product }}
+          name: products
           path: ${{ runner.temp }}/out

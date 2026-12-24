@@ -31,10 +31,12 @@ export default function Germane() {
       sidebar={
         <Sidebar header={<span className="gm-wordmark">Germane</span>} footer={<Text size="s">Mara Quill, Room 2</Text>}>
           <NavList.Root aria-label="Main">
-            <NavList.Item href="#germination" current count={due.length || undefined}>Germination</NavList.Item>
-            <NavList.Item href="#vault">Vault</NavList.Item>
-            <NavList.Item href="#collections">Collections</NavList.Item>
-            <NavList.Item href="#reports">Reports</NavList.Item>
+            <NavList.Section>
+              <NavList.Item href="#germination" current count={due.length || undefined}>Germination</NavList.Item>
+              <NavList.Item href="#vault">Vault</NavList.Item>
+              <NavList.Item href="#collections">Collections</NavList.Item>
+              <NavList.Item href="#reports">Reports</NavList.Item>
+            </NavList.Section>
           </NavList.Root>
         </Sidebar>
       }

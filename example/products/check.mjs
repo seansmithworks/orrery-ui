@@ -62,13 +62,13 @@ const FLOWS = {
     ],
   },
 };
-const flow = FLOWS[product];
+const flow = FLOWS[product], PORT = 4190 + Object.keys(FLOWS).indexOf(product);
 if (!flow) throw new Error(`--product is one of ${Object.keys(FLOWS).join(", ")}`);
 
 mkdirSync(join(out, "shots"), { recursive: true });
-const server = await preview({ root: "example", preview: { port: 4199, strictPort: true } });
+const server = await preview({ root: "example", preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
-const at = (build, theme) => `http://localhost:4199/products.html?product=${product}&build=${build}&theme=${theme}`;
+const at = (build, theme) => `http://localhost:${PORT}/products.html?product=${product}&build=${build}&theme=${theme}`;
 const findings = [];
 
 /** Every control a press can reach: 22px from its middle, each way, still hits it or its label. */
@@ -97,6 +97,7 @@ const smallTargets = (page) =>
 /** Tab stops with no ring drawn. */
 async function ringless(page) {
   const bare = new Set(), stops = new Set();
+  await page.bringToFront(); // axe leaves a page of its own in front
   await page.evaluate(() => document.activeElement?.blur?.());
   for (let i = 0; i < 60; i++) {
     await page.keyboard.press("Tab");
@@ -117,7 +118,7 @@ async function ringless(page) {
 }
 
 for (const build of ["orrery", "plain"]) {
-  for (const [width, height, theme] of [[390, 844, flow.theme], [flow.wide, 900, flow.theme], [390, 844, flow.theme === "dark" ? "light" : "dark"], [320, 700, flow.theme]]) {
+  for (const [width, height, theme] of [[390, 844, flow.theme], [flow.wide, 900, flow.theme], [390, 844, flow.theme === "dark" ? "light" : "dark"], [320, 1600, flow.theme]]) {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: width < 500 ? 2 : 1, hasTouch: width < 500, reducedMotion: "reduce" });
     const page = await context.newPage();
     page.on("pageerror", (e) => findings.push({ build, width, theme, step: "page", kind: "error", what: String(e) }));

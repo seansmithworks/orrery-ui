@@ -1,13 +1,14 @@
 // orrery-brand: skerrow
 // Skerrow: book a bunk on a night ferry, built from the Orrery kit. app.css holds only the drawings (flags, chart, deck)
 // and where they sit; every control, list, header and dialog is a kit part with no style of its own.
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   AppShell, Button, Card, Chip, DataList, Dialog, Figure, Heading, Icon, NavList, Page, PageHeader, RowList, Section, Sidebar,
   Split, Stack, TabBar, Text, type IconName,
 } from "../../../kit";
 import "../../../kit/kit.css";
 import "./app.css";
+import { EAST, SKERRIES, WEST } from "./coast";
 import { DAYS, ROUTE, SHIPS, cabinsFor, euro, isTaken, type Cabin, type Ship } from "./data";
 import { Flag, Hoist } from "./flags";
 
@@ -43,13 +44,14 @@ export default function Skerrow() {
 
   return (
     <AppShell
-      header={<span className="sk-wordmark">Skerrow</span>}
       sidebar={
-        <Sidebar header={<Text tone="muted">Night ferries</Text>}>
+        <Sidebar header={<span className="sk-wordmark">Skerrow</span>}>
           <NavList.Root aria-label="Main">
-            {SCREENS.map((s) => (
-              <NavList.Item key={s.id} icon={<Icon name={s.icon} size={16} />} {...link(s.id)}>{s.label}</NavList.Item>
-            ))}
+            <NavList.Section>
+              {SCREENS.map((s) => (
+                <NavList.Item key={s.id} icon={<Icon name={s.icon} size={16} />} {...link(s.id)}>{s.label}</NavList.Item>
+              ))}
+            </NavList.Section>
           </NavList.Root>
         </Sidebar>
       }
@@ -92,6 +94,7 @@ export default function Skerrow() {
 }
 
 function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) => void; onShip: (s: Ship) => void }) {
+  const [sailing, setSailing] = useState(SHIPS[0]!.id);
   return (
     <>
       <PageHeader title={`${ROUTE.from} to ${ROUTE.to}`} description="Overnight, bed included" />
@@ -111,40 +114,46 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
                 secondary={<>{s.name}<br />{s.note}</>}
                 trailing={`from ${euro(s.from)}`}
                 meta={`${20 - s.taken.length} cabins left`}
+                onPointerEnter={() => setSailing(s.id)}
+                onFocus={() => setSailing(s.id)}
                 onClick={() => onShip(s)}
               />
             ))}
           </RowList.Root>
         </Section>
       }>
-        <SeaChart />
+        <SeaChart sailing={sailing} />
       </Split>
     </>
   );
 }
 
-// Three routes over one sea: each ship's own track, its flag riding halfway.
-const TRACKS = [
-  { ship: SHIPS[0]!, d: "M62 150C96 104 118 60 176 52S268 66 306 60", at: [172, 52] },
-  { ship: SHIPS[1]!, d: "M62 150C130 132 220 96 306 60", at: [200, 104] },
-  { ship: SHIPS[2]!, d: "M62 150C120 182 236 176 270 120S296 78 306 60", at: [236, 157] },
-] as const;
-const SOUNDINGS = [[112, 34, 18], [226, 26, 31], [146, 88, 74], [246, 74, 112], [124, 128, 46], [176, 144, 140], [292, 150, 62], [112, 192, 27], [310, 196, 39], [200, 194, 88]] as const;
-function SeaChart() {
+// Three routes over one sea: each ship's own track. The one under the pointer or the keyboard is drawn in full and its flag
+// sails it; the others wait, dashed.
+const TRACKS: Record<string, string> = {
+  kittiwake: "M58 158C92 128 104 78 158 66S262 88 318 60",
+  fulmar: "M58 158C120 160 148 108 206 98S282 86 318 60",
+  gannet: "M58 158C104 206 196 208 252 176S300 96 318 60",
+};
+const SOUNDINGS = [[90, 104, 18], [196, 34, 31], [132, 118, 74], [248, 52, 112], [104, 186, 46], [168, 178, 140], [286, 150, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [160, 20, 12]] as const;
+function SeaChart({ sailing }: { sailing: string }) {
+  const last = SHIPS.find((s) => s.id === sailing)!;
   return (
-    <svg className="sk-chart" viewBox="0 0 370 212" role="img" aria-label="Three routes from Haldness to Sandrøy. Kittiwake goes north about, Fulmar straight across, Gannet south about.">
-      <path className="sk-land" d="M0 212V96l18 6 10 18 20 4 14 26-18 12-4 20-16 6-6 24z" />
-      <path className="sk-land" d="M370 0v118l-22-6-8-18-16-8-18-26 14-14 2-22 18-10 4-14z" />
-      <path className="sk-land" d="M206 0l10 12 20-2 8-10zM52 212l12-14 22 2 8 12z" />
-      {SOUNDINGS.map(([x, y, n]) => <text key={`${x}${y}`} className="sk-sounding" x={x} y={y}>{n}</text>)}
-      {TRACKS.map((t) => <path key={t.ship.id} className="sk-track" d={t.d} />)}
-      {TRACKS.map((t) => (
-        <svg key={t.ship.id} x={t.at[0] - 12} y={t.at[1] - 12} width="24" height="24" viewBox="0 0 24 24"><Flag letter={t.ship.letter} /></svg>
+    <svg className="sk-chart" viewBox="0 0 370 250" role="img" aria-label="Three routes from Haldness to Sandrøy. Kittiwake goes north about, Fulmar straight across, Gannet south about.">
+      {["sk-shoal sk-shoal--far", "sk-shoal", "sk-land"].map((c) => (
+        <g key={c} className={c}><path d={WEST} /><path d={EAST} /><path d={SKERRIES} /></g>
       ))}
-      <circle className="sk-port" cx="62" cy="150" r="5" />
-      <circle className="sk-port" cx="306" cy="60" r="5" />
-      <text className="sk-place" x="54" y="176" textAnchor="middle">{ROUTE.from}</text>
-      <text className="sk-place" x="316" y="42" textAnchor="middle">{ROUTE.to}</text>
+      <path className="sk-graticule" d="M0 62.5H370M0 125H370M0 187.5H370M74 0V250M148 0V250M222 0V250M296 0V250" />
+      {SOUNDINGS.map(([x, y, n]) => <text key={`${x}-${y}`} className="sk-sounding" x={x} y={y}>{n}</text>)}
+      {SHIPS.map((s) => <path key={s.id} className="sk-track" data-sailing={s.id === sailing || undefined} d={TRACKS[s.id]} pathLength={100} />)}
+      <circle className="sk-port" cx="58" cy="158" r="5" />
+      <circle className="sk-port" cx="318" cy="60" r="5" />
+      <text className="sk-place" x="68" y="150">{ROUTE.from}</text>
+      <text className="sk-place" x="310" y="44" textAnchor="end">{ROUTE.to}</text>
+      <g key={sailing} className="sk-ship" style={{ "--sk-track": `path("${TRACKS[sailing]}")` } as CSSProperties}>
+        <rect className="sk-ship__edge" x="-15" y="-15" width="30" height="30" />
+        <svg x="-14" y="-14" width="28" height="28" viewBox="0 0 24 24"><Flag letter={last.letter} /></svg>
+      </g>
     </svg>
   );
 }
@@ -195,25 +204,39 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
           </Card.Footer>
         </Card.Root>
       }>
-        <div className="sk-deck" role="group" aria-label="D deck, bow at the top">
-          <svg className="sk-hull" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <path vectorEffect="non-scaling-stroke" d="M0 100V30C0 15 24 4 50 0c26 4 50 15 50 30v70z" />
-          </svg>
-          {cabins.map((c) => (
-            <Chip
-              key={c.letter}
-              className="sk-berth"
-              selected={c.letter === picked}
-              disabled={isTaken(ship, c)}
-              onSelectedChange={() => onPick(c.letter)}
-              aria-label={`Cabin ${c.letter}, ${c.outside ? "sea view" : "inside"}, ${isTaken(ship, c) ? "taken" : euro(c.price)}`}
-            >
-              {c.letter}
-            </Chip>
-          ))}
-        </div>
+        <DeckPlan ship={ship} cabins={cabins} picked={picked} onPick={onPick} />
       </Split>
     </>
+  );
+}
+
+/** The plan of the deck, bow up: one flag for each free cabin, an empty berth for a taken one, sea on both sides. */
+function DeckPlan({ ship, cabins, picked, onPick }: { ship: Ship; cabins: Cabin[]; picked: string; onPick: (l: string) => void }) {
+  return (
+    <fieldset className="sk-deck">
+      <legend className="sk-hidden">Cabins on D deck, bow at the top</legend>
+      <svg className="sk-hull" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 100V26C0 13 24 4 50 0c26 4 50 13 50 26v74z" />
+      </svg>
+      {cabins.map((c) => {
+        const taken = isTaken(ship, c);
+        return (
+          <label key={c.letter} className="sk-berth" data-outside={c.outside || undefined} data-taken={taken || undefined}>
+            <input
+              type="radio"
+              name="cabin"
+              value={c.letter}
+              checked={c.letter === picked}
+              disabled={taken}
+              onChange={() => onPick(c.letter)}
+              aria-label={`Cabin ${c.letter}, ${c.outside ? "sea view" : "inside"}, ${taken ? "taken" : euro(c.price)}`}
+            />
+            {taken ? <span className="sk-berth__empty" /> : <Flag letter={c.letter} size="s" />}
+            <span aria-hidden="true">{c.letter}</span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }
 

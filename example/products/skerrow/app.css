@@ -1,6 +1,6 @@
 /* orrery-brand: skerrow
-   Skerrow's own drawings: signal flags, the sea chart, the deck plan, and where they sit. No kit part is styled here except
-   .sk-berth, which stretches a Chip to its berth on the deck (a gap: Chip cannot fill a cell). */
+   Skerrow's own drawings: signal flags, the sea chart, the deck plan, and where they sit. No kit part is styled here. The deck plan is
+   drawn here from native radios, because the kit has no part for picking a place on a drawing. */
 
 .sk-page:focus { outline: none; }
 .sk-page:focus-visible { outline: var(--ring-width) solid var(--accent); outline-offset: calc(var(--ring-width) * -1); }
@@ -16,22 +16,52 @@
 .sk-cloth--5 { fill: var(--scale-5); }
 
 .sk-hoist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--line-width) solid var(--line-strong); }
-.sk-hoist__flag { display: grid; grid-template-columns: calc(var(--space-40) * 3) auto minmax(0, 1fr); align-items: center; gap: var(--space-16); height: calc(var(--space-40) * 3); }
+.sk-hoist__flag { box-sizing: border-box; display: grid; grid-template-columns: calc(var(--space-40) * 3) auto minmax(0, 1fr); align-items: center; gap: var(--space-16); height: calc(var(--space-40) * 3); }
 .sk-hoist__flag + .sk-hoist__flag { border-block-start: var(--line-width) solid var(--line-strong); }
 .sk-hoist__letter { font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); min-width: var(--space-48); }
 .sk-hoist__meaning { font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
 
 /* Chart */
-.sk-chart { display: block; width: 100%; height: auto; border: var(--line-width) solid var(--line); background: var(--layer-1); font-family: var(--font-sans); }
-.sk-land { fill: var(--layer-2); stroke: var(--line-strong); stroke-width: 1; }
+.sk-chart { display: block; width: 100%; height: auto; border: var(--line-width) solid var(--line-strong); box-sizing: border-box; background: var(--page); font-family: var(--font-sans); }
+.sk-shoal { fill: var(--layer-1); stroke: var(--layer-1); stroke-width: 30; stroke-linejoin: round; }
+.sk-shoal--far { fill: color-mix(in srgb, var(--layer-1) 55%, var(--page)); stroke: color-mix(in srgb, var(--layer-1) 55%, var(--page)); stroke-width: 64; }
+.sk-land { fill: color-mix(in srgb, var(--line-strong) 38%, var(--layer-2)); stroke: var(--line-strong); stroke-width: 1; }
+.sk-graticule { fill: none; stroke: var(--line); stroke-width: 0.5; }
 .sk-sounding { fill: var(--text-muted); font-size: var(--type-size-11); line-height: var(--type-line-height-11); text-anchor: middle; }
-.sk-track { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.sk-port { fill: var(--accent); }
-.sk-place { fill: var(--text); font-size: var(--type-size-13); line-height: var(--type-line-height-13); font-weight: 600; }
+.sk-track { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 1.5 1.5; }
+.sk-track[data-sailing] { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+.sk-port { fill: var(--page); stroke: var(--accent); stroke-width: 3; }
+.sk-place { fill: var(--text); font-size: var(--type-size-14); line-height: var(--type-line-height-14); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 3; stroke-linejoin: round; }
+.sk-ship { offset-path: var(--sk-track); offset-rotate: 0deg; offset-distance: 52%; }
+.sk-ship__edge { fill: var(--page); }
 
 /* Deck */
-.sk-deck { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12); padding: var(--space-72) var(--space-20) var(--space-20); }
-.sk-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--layer-1); stroke: var(--line-strong); }
-.sk-berth { width: 100%; justify-content: center; }
+.sk-deck { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-8) var(--space-4); margin: 0; border: 0; padding: var(--space-72) var(--space-20) var(--space-20); min-width: 0; }
+.sk-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sk-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk-hull path { fill: var(--layer-1); stroke: var(--line-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sk-berth { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-8); min-height: var(--space-48); border: var(--line-width) solid transparent; cursor: pointer; font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
+.sk-berth:nth-of-type(4n + 1) { margin-inline-end: var(--space-8); }
+.sk-berth:nth-of-type(4n) { margin-inline-start: var(--space-8); }
+.sk-berth input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.sk-berth .sk-flag { width: var(--space-32); height: var(--space-32); }
+.sk-berth__empty { box-sizing: border-box; width: var(--space-32); height: var(--space-32); border: var(--line-width) dashed var(--line-strong); }
+.sk-berth[data-taken] { color: var(--text-muted); cursor: not-allowed; }
+.sk-berth:has(input:checked) { background: var(--selected); color: var(--on-selected); }
+.sk-berth:has(input:focus-visible) { outline: var(--ring-width) solid var(--accent); outline-offset: var(--ring-width); }
+/* A window onto the sea beside each outside cabin, on the hull's own line. */
+.sk-berth[data-outside]::after { content: ""; position: absolute; inset-block: var(--space-12); inset-inline-start: calc(var(--space-20) * -1 - var(--line-width) * 2); width: var(--space-4); background: var(--accent); }
+.sk-berth[data-outside]:nth-of-type(4n)::after { inset-inline: auto calc(var(--space-20) * -1 - var(--line-width) * 2); }
 .sk-cabin { display: flex; align-items: center; gap: var(--space-12); }
 .sk-facts { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-16); }
+
+/* The chosen ship sails out along its track; the hoist runs up flag by flag. */
+@media (prefers-reduced-motion: no-preference) {
+  .sk-ship { animation: sk-sail calc(var(--orr-dur) * 5) var(--orr-ease) both; }
+  .sk-hoist__flag { overflow: hidden; }
+  .sk-hoist__flag > * { animation: sk-hoist calc(var(--orr-dur) * 3) var(--orr-ease) both; }
+  .sk-hoist__flag:nth-child(2) > * { animation-delay: var(--orr-dur); }
+  .sk-hoist__flag:nth-child(3) > * { animation-delay: calc(var(--orr-dur) * 2); }
+}
+@keyframes sk-sail { from { offset-distance: 0%; } }
+@keyframes sk-hoist { from { transform: translateY(100%); } }

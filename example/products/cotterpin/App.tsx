@@ -66,7 +66,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
             onClick={() => {
               setGears(g.id);
               const v = verdict(stretch!, g.id);
-              say(g.label, `${v.title}. ${v.body}`, "verdict");
+              say(g.label, v.body, "verdict");
             }}
           >
             {g.label}
@@ -104,6 +104,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
         label="Message Cotterpin"
         placeholder="Ask about chains, brakes or punctures"
         hint=""
+        data-off-grid="Centered under the thread, at its reading width"
         streaming={streaming}
         onStop={() => setItems((all) => all.map((m, i) => (i === all.length - 1 ? { ...m, stopped: true } : m)))}
         onSend={(text) => say(text.trim(), SMALL_TALK.find((t) => t.match.test(text))!.reply)}
@@ -121,7 +122,7 @@ function RulerPanel({ answer, onAnswer }: { answer?: Stretch; onAnswer: (id: Str
         <ChainOnRuler past={past} />
         <Heading level={2} id="ruler-title">How far past 12 is it?</Heading>
         {!answer && (
-          <Stack direction="row" gap={12}>
+          <Stack gap={12}>
             {STRETCH.map((s) => (
               <Button key={s.id} onPointerEnter={() => setLook(s.id)} onPointerLeave={() => setLook(undefined)} onFocus={() => setLook(s.id)} onBlur={() => setLook(undefined)} onClick={() => onAnswer(s.id)}>
                 {s.label}
@@ -140,8 +141,8 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
   return (
     <Card.Root render={<section />} aria-labelledby="verdict-title">
       <Card.Body>
-        <Heading level={2} id="verdict-title">Chain wear</Heading>
-        <Figure size="display" value={percent} format={{ minimumFractionDigits: 2 }} unit="%" label={`Your limit is ${limit}%`} />
+        <Heading level={2} id="verdict-title">{result.title}</Heading>
+        <Figure size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} label={`Your limit is ${limit}%`} />
         {result.parts.length > 0 && (
           <>
             <RowList.Root aria-label="Parts">
