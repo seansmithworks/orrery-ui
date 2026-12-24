@@ -8,27 +8,23 @@ import Testing
 //       struct Item: Sendable, Equatable, Identifiable {
 //           let id: String
 //           init(id: String, title: String, isDisabled: Bool = false, count: Int? = nil)
-//           var accessibilityLabel: String { get }
+//           var label: String { get }                   // the segment's words and what VoiceOver reads
 //       }
-//       enum Key: Sendable { case left, right, home, end }
-//       init(items: [Item], selection: String? = nil, selectsOnFocus: Bool = false,
-//            layoutDirection: LayoutDirection = .leftToRight)
+//       init(items: [Item], selection: String? = nil)
 //       private(set) var selection: String?
-//       private(set) var focused: String?               // nil while focus is outside the row
-//       mutating func enter()                           // Tab came into the row
-//       mutating func leave()
-//       mutating func move(_ key: Key)
-//       mutating func activate() -> Bool                // Return or Space on the focused tab
-//       mutating func select(_ id: String) -> Bool      // a press; false when nothing was selected
+//       mutating func select(_ id: String) -> Bool      // false when nothing was selected (`@discardableResult`)
 //       mutating func update(items: [Item])
 //       func mountedPanels(keepsPanels: Bool) -> [String]
 //   }
 //   struct OrreryTabs<Panel: View>: View {
-//       init(_ name: String, items: [OrreryTabsState.Item], selection: Binding<String>, selectsOnFocus: Bool = false,
-//            keepsPanels: Bool = false, @ViewBuilder panel: @escaping (String) -> Panel)
+//       init(_ name: String, items: [OrreryTabsState.Item], selection: Binding<String>, keepsPanels: Bool = false,
+//            @ViewBuilder panel: @escaping (String) -> Panel)
 //   }
 
 /// Waits for tabs; spec in docs/plans/swift-parts/tabs.md. Not run until the flag is removed.
+///
+/// Keys and VoiceOver are the system segmented `Picker`'s own, so nothing here tests them. The state cases test a
+/// proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct TabsTests {
     typealias Item = OrreryTabsState.Item
     static let items = [
@@ -36,74 +32,20 @@ import Testing
     ]
     static let lastDisabled = [items[0], items[1], Item(id: "history", title: "History", isDisabled: true)]
 
-    /// tabs.kit.spec.ts:182: arrows move focus only; Return or Space selects.
-    @Test func arrowsMoveWithoutSelecting() {
+    /// tabs.kit.spec.ts:182: choosing a tab selects it, and only it.
+    @Test func choosingATabSelectsIt() {
         var state = OrreryTabsState(items: Self.items, selection: "overview")
-        state.enter()
-        state.move(.right)
-        #expect(state.focused == "moons")
-        #expect(state.selection == "overview")
-        let activated = state.activate()
-        #expect(activated)
+        let selected = state.select("moons")
+        #expect(selected)
         #expect(state.selection == "moons")
     }
 
-    /// Tabs.tsx:59: activateOnFocus selects as the arrows reach a tab, but never a disabled one.
-    @Test func selectsOnFocusStopsAtADisabledTab() {
-        var state = OrreryTabsState(items: Self.lastDisabled, selection: "overview", selectsOnFocus: true)
-        state.enter()
-        state.move(.right)
-        #expect(state.selection == "moons")
-        state.move(.right)
-        #expect(state.focused == "history")
-        #expect(state.selection == "moons")
-    }
-
-    /// tabs.kit.spec.ts:205: both ends loop, Home and End jump.
-    @Test func theEndsLoopAndHomeAndEndJump() {
-        var state = OrreryTabsState(items: Self.items, selection: "overview")
-        state.enter()
-        state.move(.left)
-        #expect(state.focused == "history")
-        state.move(.right)
-        #expect(state.focused == "overview")
-        state.move(.end)
-        #expect(state.focused == "history")
-        state.move(.home)
-        #expect(state.focused == "overview")
-    }
-
-    /// The base library reads the direction: right to left, Left is forward.
-    @Test func rightToLeftSwapsTheArrows() {
-        var state = OrreryTabsState(items: Self.items, selection: "overview", layoutDirection: .rightToLeft)
-        state.enter()
-        state.move(.left)
-        #expect(state.focused == "moons")
-    }
-
-    /// tabs.kit.spec.ts:218: reachable, never selected by press, Return or Space.
-    @Test func aDisabledTabIsReachableButNeverSelected() {
+    /// tabs.kit.spec.ts:218: a disabled tab is never selected.
+    @Test func aDisabledTabIsNeverSelected() {
         var state = OrreryTabsState(items: Self.lastDisabled, selection: "overview")
         let selected = state.select("history")
         #expect(!selected)
-        state.enter()
-        state.move(.end)
-        #expect(state.focused == "history")
-        let activated = state.activate()
-        #expect(!activated)
         #expect(state.selection == "overview")
-    }
-
-    /// tabs.kit.spec.ts:211: one stop, on the selected tab, wherever the arrows were left.
-    @Test func comingBackLandsOnTheSelectedTab() {
-        var state = OrreryTabsState(items: Self.items, selection: "moons")
-        state.enter()
-        #expect(state.focused == "moons")
-        state.move(.right)
-        state.leave()
-        #expect(state.focused == nil)
-        state.enter()
-        #expect(state.focused == "moons")
     }
 
     /// The defaultValue prop (tabs.catalog.json): unset, the first enabled tab, not simply the first.
@@ -117,9 +59,6 @@ import Testing
         var state = OrreryTabsState(items: Self.items, selection: "history")
         state.update(items: Self.lastDisabled)
         #expect(state.selection == "history")
-        state.enter()
-        #expect(state.focused == "overview")    // the one stop is an enabled tab
-        state.leave()
         state.update(items: [Item(id: "overview", title: "Overview", isDisabled: true), Self.items[1]])
         #expect(state.selection == "moons")
     }
@@ -131,13 +70,13 @@ import Testing
         #expect(state.mountedPanels(keepsPanels: true) == ["overview", "moons", "history"])
     }
 
-    /// Draft 128, Tabs.tsx: a count is part of the tab's name, and zero is still a count.
+    /// Tabs.tsx:103: a count is part of the tab's name, and zero is still a count.
     @Test func aCountIsPartOfTheName() {
-        #expect(Item(id: "a", title: "Moons", count: 0).accessibilityLabel == "Moons 0")
-        #expect(Item(id: "a", title: "Moons").accessibilityLabel == "Moons")
+        #expect(Item(id: "a", title: "Moons", count: 0).label == "Moons 0")
+        #expect(Item(id: "a", title: "Moons").label == "Moons")
     }
 
-    /// Catches crashes, not looks. Six tabs at the largest type cannot fit, so the row has to scroll (tabs.css:34).
+    /// Six tabs, one disabled, at the largest type: more than fits. Catches crashes, not looks.
     @Test(arguments: OrreryTheme.all.map(\.id))
     func rendersInEveryBrandAtTheLargestType(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })

@@ -7,25 +7,24 @@ import Testing
 ///
 /// Expects:
 /// - `struct OrreryRadioState<Value: Hashable & Sendable>: Equatable, Sendable`
-///   - `init(options: [Value], disabled: Set<Value> = [], selection: Value? = nil, isEnabled: Bool = true, isRequired: Bool = false)`
+///   - `init(disabled: Set<Value> = [], selection: Value? = nil, isEnabled: Bool = true, isRequired: Bool = false)`
 ///   - `private(set) var selection: Value?`
 ///   - `var isMissing: Bool { get }`: a required choice has not been made, so a submit must stop
-///   - `var focusStop: Value? { get }`: where Tab enters the group; nil when it cannot be entered
 ///   - `mutating func choose(_ value: Value) -> Bool`: true only when the selection changed (`@discardableResult`)
-///   - `mutating func move(from value: Value, by step: Int) -> Value?`: an arrow key, step 1 or -1; chooses the
-///     next enabled option, wrapping, and returns it (`@discardableResult`)
+///
+/// Arrows, Tab and focus are the system `Picker`'s own, so nothing here tests them. The state cases test a proposed
+/// model: a view that ignored it would still pass them.
 @MainActor @Suite struct RadioTests {
     typealias State = OrreryRadioState<String>
-    static let options = ["email", "sms", "none"]
 
     /// radio.catalog.json, defaultValue: unset, none is chosen. Starting on the first option fails here.
     @Test func startsWithNothingChosen() {
-        #expect(State(options: Self.options).selection == nil)
+        #expect(State().selection == nil)
     }
 
-    /// radio.kit.spec.ts:113: choosing one clears the other; choosing it again keeps it and reports no change.
+    /// radio.kit.spec.ts:128: choosing one clears the other; choosing it again keeps it and reports no change.
     @Test func choosingAgainKeepsTheChoice() {
-        var state = State(options: Self.options, selection: "email")
+        var state = State(selection: "email")
         let changed = state.choose("sms")
         #expect(changed)
         #expect(state.selection == "sms")
@@ -34,63 +33,28 @@ import Testing
         #expect(state.selection == "sms")
     }
 
-    /// radio.kit.spec.ts:71: arrows move and select, and wrap at both ends.
-    @Test func arrowsChooseAndWrap() {
-        var state = State(options: Self.options, selection: "sms")
-        let down = state.move(from: "sms", by: 1)
-        #expect(down == "none")
-        #expect(state.selection == "none")
-        let past = state.move(from: "none", by: 1)
-        #expect(past == "email")
-        #expect(state.selection == "email")
-        let back = state.move(from: "email", by: -1)
-        #expect(back == "none")
-        #expect(state.selection == "none")
-    }
-
-    /// radio.kit.spec.ts:194: arrows skip a disabled option, also across the wrap.
-    @Test func arrowsSkipADisabledOption() {
-        var state = State(options: Self.options, disabled: ["email"], selection: "sms")
-        let up = state.move(from: "sms", by: -1)
-        #expect(up == "none")
-        #expect(state.selection == "none")
-        let down = state.move(from: "none", by: 1)
-        #expect(down == "sms")
-        #expect(state.selection == "sms")
-    }
-
     /// radio.kit.spec.ts:167: a disabled option or group cannot be chosen, and a chosen one stays chosen.
     @Test func disabledCannotBeChosen() {
-        var option = State(options: Self.options, disabled: ["email"], selection: "sms")
+        var option = State(disabled: ["email"], selection: "sms")
         let choseOption = option.choose("email")
         #expect(!choseOption)
         #expect(option.selection == "sms")
 
-        var group = State(options: Self.options, selection: "sms", isEnabled: false)
+        var group = State(selection: "sms", isEnabled: false)
         let choseInGroup = group.choose("email")
-        let moved = group.move(from: "sms", by: 1)
         #expect(!choseInGroup)
-        #expect(moved == nil)
         #expect(group.selection == "sms")
-    }
-
-    /// radio.kit.spec.ts:51: Tab enters at the chosen option, else the first enabled one; a disabled group has no stop.
-    @Test func tabEntersAtTheChoiceOrTheFirstEnabled() {
-        #expect(State(options: Self.options, selection: "none").focusStop == "none")
-        #expect(State(options: Self.options).focusStop == "email")
-        #expect(State(options: Self.options, disabled: ["email"]).focusStop == "sms")
-        #expect(State(options: Self.options, selection: "sms", isEnabled: false).focusStop == nil)
     }
 
     /// Radio.example.tsx:33: a required group with nothing chosen stops the submit; a choice clears it.
     @Test func requiredIsMissingUntilChosen() {
-        var state = State(options: Self.options, isRequired: true)
+        var state = State(isRequired: true)
         #expect(state.isMissing)
         state.choose("none")
         #expect(!state.isMissing)
-        #expect(!State(options: Self.options).isMissing)
+        #expect(!State().isMissing)
         // Proposed: a group nobody can answer must not block the form for good.
-        #expect(!State(options: Self.options, isEnabled: false, isRequired: true).isMissing)
+        #expect(!State(isEnabled: false, isRequired: true).isMissing)
     }
 
     /// Renders a chosen, an empty and a disabled group in every brand at the largest text size. Catches crashes, not looks.
