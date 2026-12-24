@@ -31,8 +31,15 @@ export function createStage(options: StageOptions): StageHandle {
   let { look, playing, visible, reduced } = options;
 
   const canvas = document.createElement("canvas");
-  // Throws when WebGL 2 is missing or refused. The frame keeps the poster.
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // Asked for here rather than by three.js, which logs an error when WebGL 2 is missing or refused.
+  // A machine with no graphics card would draw it in software, seconds a frame: refused as well.
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: true,
+    failIfMajorPerformanceCaveat: true,
+  });
+  if (!context) throw new Error("WebGL 2 is not available.");
+  const renderer = new WebGLRenderer({ canvas, context, alpha: true });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;

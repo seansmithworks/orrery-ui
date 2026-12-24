@@ -9,10 +9,7 @@ import {
   type Material,
 } from "three";
 import type { SceneSetup } from "../../packages/scene/src";
-import {
-  contact,
-  createMaterials,
-} from "../../packages/scene/src/materials";
+import { contact, createMaterials } from "../../packages/scene/src/materials";
 import {
   bead,
   gear,
@@ -58,7 +55,7 @@ const setup: SceneSetup = ({ scene, look }) => {
   const geometries: BufferGeometry[] = [];
 
   function mesh(shapes: BufferGeometry[], material: Material, parent: Group) {
-    const geometry = merge(shapes);
+    const geometry = merge(shapes, material === materials.brushed);
     geometries.push(geometry);
     const part = new Mesh(geometry, material);
     part.castShadow = part.receiveShadow = true;
@@ -111,22 +108,13 @@ const setup: SceneSetup = ({ scene, look }) => {
     root,
   );
   const feet = [0, 1, 2].map((i) =>
-    turned(
-      [
-        [0, 0],
-        [0.1, 0],
-        [0.1, 0],
-        ...bead(0.12, 0.08, 0.0, 0.14),
-      ],
-      32,
-    )
+    turned([[0, 0], [0.1, 0], [0.1, 0], ...bead(0.12, 0.08, 0.0, 0.14)], 32)
       .translate(1.72, 0, 0)
       .rotateY((i / 3) * Math.PI * 2 + Math.PI / 6),
   );
   mesh(
     [
-      ...feet,
-      // The calendar ring, and the bright line round the foot.
+      // The calendar ring.
       turned(
         [
           [1.945, 0.6],
@@ -142,6 +130,14 @@ const setup: SceneSetup = ({ scene, look }) => {
         ],
         96,
       ),
+    ],
+    materials.brushed,
+    root,
+  );
+  mesh(
+    [
+      ...feet,
+      // The bright line round the stand.
       new TorusGeometry(1.905, 0.014, 6, 96)
         .rotateX(Math.PI / 2)
         .translate(0, 0.37, 0),
@@ -154,7 +150,7 @@ const setup: SceneSetup = ({ scene, look }) => {
     materials.ink,
     root,
   ).castShadow = false;
-  soft(root, 0.004, 1.5, 2.75, 0, 0.62);
+  soft(root, 0.004, 1.5, 2.6, 0, 0.62);
 
   // ---- The drive arbor and its three pinions
   const { distance, direction } = ARBOR;
@@ -344,6 +340,12 @@ const setup: SceneSetup = ({ scene, look }) => {
           [tube + 0.045, y + 0.08],
           [tube, y + 0.09],
         ]),
+      ],
+      materials.brushed,
+      arm,
+    );
+    mesh(
+      [
         // The arm: out along the level, then up to the planet.
         rod(
           [
@@ -431,11 +433,7 @@ const setup: SceneSetup = ({ scene, look }) => {
   ringed.position.set(WHEELS[2].reach, SUN, 0);
   ringed.rotation.set(0.42, 0, 0.3);
   arms[2].add(ringed);
-  mesh(
-    [new SphereGeometry(outer.radius, 44, 28)],
-    materials.base,
-    ringed,
-  );
+  mesh([new SphereGeometry(outer.radius, 44, 28)], materials.base, ringed);
   // Latitude lines, engraved.
   const engraved = [-0.62, -0.42, 0.42, 0.62].map((at) =>
     new TorusGeometry(Math.cos(at) * outer.radius, 0.005, 4, 40)
@@ -457,7 +455,7 @@ const setup: SceneSetup = ({ scene, look }) => {
       ],
       72,
     );
-  mesh([band(0.52, 0.65), band(0.68, 0.76)], materials.raised, ringed);
+  mesh([band(0.52, 0.65), band(0.68, 0.76)], materials.brushed, ringed);
 
   // The moon has its own small wheel, on the middle planet's post.
   const moon = new Group();
@@ -465,8 +463,12 @@ const setup: SceneSetup = ({ scene, look }) => {
   arms[1].add(moon);
   mesh(
     [
-      gear({ teeth: 20, module: 0.0182, thickness: 0.035, bore: 0.026 })
-        .translate(0, SUN - 0.42, 0),
+      gear({
+        teeth: 20,
+        module: 0.0182,
+        thickness: 0.035,
+        bore: 0.026,
+      }).translate(0, SUN - 0.42, 0),
       rod(
         [
           [0.03, SUN - 0.365, 0],
@@ -529,13 +531,13 @@ const setup: SceneSetup = ({ scene, look }) => {
   return {
     poses: {
       front: {
-        position: [0.5, 4.3, 10.9],
-        target: [0.42, 1.52, 0],
+        position: [0.5, 4.14, 10.9],
+        target: [0.42, 1.36, 0],
         label: "Front",
       },
       gears: {
-        position: [2.3, 2.9, 4.4],
-        target: [0.35, 0.78, 0.35],
+        position: [2.1, 3.2, 5.2],
+        target: [0.12, 0.72, 0.3],
         label: "Gears",
       },
       above: {
@@ -551,11 +553,9 @@ const setup: SceneSetup = ({ scene, look }) => {
       WHEELS.forEach(({ teeth, pinion, start }, i) => {
         arms[i].rotation.y = start - (turn * pinion) / teeth;
       });
-      idler.rotation.y =
-        (turn * WHEELS[idle.wheel].pinion) / idle.teeth;
+      idler.rotation.y = (turn * WHEELS[idle.wheel].pinion) / idle.teeth;
       moon.rotation.y =
-        0.9 +
-        (turn * WHEELS[1].pinion * MOON_TURNS) / WHEELS[1].teeth;
+        0.9 + (turn * WHEELS[1].pinion * MOON_TURNS) / WHEELS[1].teeth;
     },
     relook: materials.relook,
     dispose() {

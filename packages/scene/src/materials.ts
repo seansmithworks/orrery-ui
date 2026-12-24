@@ -12,8 +12,9 @@ import { mix, type SceneLook } from "./look";
 
 export type SceneMaterials = {
   base: MeshStandardMaterial;
-  /** Brushed along a shape's `tangent` attribute. A shape needs one: see `brushed`. */
-  raised: MeshPhysicalMaterial;
+  raised: MeshStandardMaterial;
+  /** `raised`, with the marks of a lathe. For flat and turned parts that have been through `lathed`. */
+  brushed: MeshPhysicalMaterial;
   ink: MeshStandardMaterial;
   mark: MeshPhysicalMaterial;
   /** Soft dark where two parts meet. For `contact` only. */
@@ -28,7 +29,8 @@ const between = (from: number, to: number, share: number) =>
 /** One of each preset. Share them between meshes, and pass every new look to `relook`. */
 export function createMaterials(look: SceneLook): SceneMaterials {
   const base = new MeshStandardMaterial();
-  const raised = new MeshPhysicalMaterial();
+  const raised = new MeshStandardMaterial();
+  const brushed = new MeshPhysicalMaterial();
   const ink = new MeshStandardMaterial();
   const mark = new MeshPhysicalMaterial({ clearcoat: 1 });
   const contact = new MeshBasicMaterial({
@@ -40,17 +42,19 @@ export function createMaterials(look: SceneLook): SceneMaterials {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const all = [base, raised, ink, mark, contact];
+  const all = [base, raised, brushed, ink, mark, contact];
 
   // UN-DIALED: how each preset answers `finish`, from paint (0) to polished metal (1).
   function relook({ materials: m, ground, dark }: SceneLook) {
     base.color.set(m.base);
     base.roughness = between(0.85, 0.34, m.finish);
     // Paint shows its own color. Metal takes some of the brand's selected color, as an alloy does.
-    raised.color.set(mix(m.mark, m.raised, m.finish * 0.4));
-    raised.metalness = m.finish;
-    raised.roughness = between(0.6, 0.24, m.finish);
-    raised.anisotropy = m.finish * 0.75;
+    for (const metal of [raised, brushed]) {
+      metal.color.set(mix(m.mark, m.raised, m.finish * 0.4));
+      metal.metalness = m.finish;
+      metal.roughness = between(0.6, 0.24, m.finish);
+    }
+    brushed.anisotropy = m.finish * 0.75;
     ink.color.set(m.ink);
     ink.metalness = m.finish * 0.6;
     ink.roughness = between(0.5, 0.3, m.finish);
@@ -64,6 +68,7 @@ export function createMaterials(look: SceneLook): SceneMaterials {
   return {
     base,
     raised,
+    brushed,
     ink,
     mark,
     contact,
@@ -78,7 +83,7 @@ export function createMaterials(look: SceneLook): SceneMaterials {
  * Gives a shape centered on the y axis the marks of a lathe: brushed round the axis, so polished
  * metal catches light in a bow tie. Call it before moving the shape.
  */
-export function brushed<Shape extends BufferGeometry>(shape: Shape): Shape {
+export function lathed<Shape extends BufferGeometry>(shape: Shape): Shape {
   const { position, normal } = shape.attributes;
   const tangent = new Float32Array(position.count * 4);
   const [n, t] = [new Vector3(), new Vector3()];

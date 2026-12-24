@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { brushed } from "../../packages/scene/src/materials";
+import { lathed } from "../../packages/scene/src/materials";
 
 const TAU = Math.PI * 2;
 
@@ -33,7 +33,9 @@ function solid(shape: BufferGeometry): BufferGeometry {
     new BufferAttribute(
       new Float32Array(
         keep.flatMap((i) =>
-          Array.from({ length: from.itemSize }, (_, k) => from.getComponent(i, k)),
+          Array.from({ length: from.itemSize }, (_, k) =>
+            from.getComponent(i, k),
+          ),
         ),
       ),
       from.itemSize,
@@ -41,15 +43,21 @@ function solid(shape: BufferGeometry): BufferGeometry {
   const result = new BufferGeometry();
   result.setAttribute("position", pick(position));
   result.setAttribute("normal", pick(normal));
-  result.setAttribute("tangent", pick(tangent));
+  if (tangent) result.setAttribute("tangent", pick(tangent));
   shape.dispose();
   return result;
 }
 
-/** Many shapes as one, so a whole group of parts is one draw call per material. */
-export function merge(shapes: BufferGeometry[]): BufferGeometry {
+/**
+ * Many shapes as one, so a whole group of parts is one draw call per material. `keepMarks` keeps the
+ * lathe marks, which only the brushed material reads.
+ */
+export function merge(
+  shapes: BufferGeometry[],
+  keepMarks = false,
+): BufferGeometry {
   const plain = shapes.map((shape) => {
-    if (!shape.attributes.tangent) brushed(shape);
+    if (!keepMarks) shape.deleteAttribute("tangent");
     const flat = shape.index ? shape.toNonIndexed() : shape;
     if (flat !== shape) shape.dispose();
     flat.deleteAttribute("uv");
@@ -128,17 +136,19 @@ export function gear({
     }
   }
   const bevel = Math.min(0.009, module * 0.25);
-  return brushed(new ExtrudeGeometry(shape, {
-    depth: thickness - bevel * 2,
-    bevelEnabled: true,
-    bevelSize: bevel,
-    bevelOffset: -bevel,
-    bevelThickness: bevel,
-    bevelSegments: 1,
-    curveSegments: 8,
-  })
-    .translate(0, 0, bevel)
-    .rotateX(-Math.PI / 2));
+  return lathed(
+    new ExtrudeGeometry(shape, {
+      depth: thickness - bevel * 2,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelOffset: -bevel,
+      bevelThickness: bevel,
+      bevelSegments: 1,
+      curveSegments: 8,
+    })
+      .translate(0, 0, bevel)
+      .rotateX(-Math.PI / 2),
+  );
 }
 
 /** A part turned on a lathe. `profile` is radius and height, bottom to top; a repeated point is a hard edge. */
@@ -146,7 +156,7 @@ export function turned(
   profile: [number, number][],
   around = 32,
 ): BufferGeometry {
-  return brushed(
+  return lathed(
     new LatheGeometry(
       profile.map(([r, y]) => new Vector2(r, y)),
       around,

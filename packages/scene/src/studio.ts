@@ -36,7 +36,9 @@ function room({ ground, fill, key, dark, materials }: SceneLook): Scene {
   ) => {
     const mesh = new Mesh(
       box,
-      new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength) }),
+      new MeshBasicMaterial({
+        color: new Color(color).multiplyScalar(strength),
+      }),
     );
     mesh.position.set(...at);
     mesh.scale.set(...size);
@@ -55,7 +57,9 @@ function room({ ground, fill, key, dark, materials }: SceneLook): Scene {
   const floor = new Mesh(
     new CircleGeometry(19, 32).rotateX(-Math.PI / 2),
     // Half its strength, or a loud page would repaint every part.
-    new MeshBasicMaterial({ color: mix(ground, dark ? ground : "#e4e4e4", 0.4) }),
+    new MeshBasicMaterial({
+      color: mix(ground, dark ? ground : "#e4e4e4", 0.4),
+    }),
   );
   floor.position.y = -4;
   scene.add(floor);
@@ -114,7 +118,7 @@ export function createStudio(
   floor.receiveShadow = true;
   // On a dark page a shadow has nothing to darken, so the lamp also lights the floor a little.
   const pool = new Mesh(
-    contactGeometry(radius * 0.35, radius * 1.5, 0, 1),
+    contactGeometry(radius * 0.3, radius, 0, 1),
     new MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
