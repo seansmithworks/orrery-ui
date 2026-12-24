@@ -59,7 +59,9 @@ export type RowListRootProps = Own<"ul"> & {
 
 function RowListRoot({ size = "m", className, ...props }: RowListRootProps) {
   return (
+    // The role is said outright: Safari drops a list's when its CSS takes the markers away.
     <ul
+      role="list"
       {...props}
       data-size={size === "l" ? "l" : undefined}
       className={cx("orr-rows", className)}

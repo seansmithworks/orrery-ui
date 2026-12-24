@@ -24,6 +24,15 @@ body("popup-offscreen", '<details><summary class="label">Menu</summary><div role
 body("edge-band", '<div class="body" style="border-left: 3px solid var(--text); padding-left: var(--space-12)">A banded block.</div>')
 body("emoji", '<p class="body">Shipped \U0001F680 today.</p>')
 
+# ---- finished-screen checks (screen.js)
+body("dead-link", '<p class="body"><a href="#calls">Back to your calls</a></p>')
+body("hidden-label", '<div class="os-field"><textarea placeholder="Workspace name">Orbit Lab</textarea></div>')
+body("hover-only-title", '<p class="body" title="Borrowed by Owen Lindqvist">Tile saw</p>')
+body("hover-only-css", '<p class="body who-row">Tile saw <span class="who">Owen Lindqvist</span></p>',
+     '<style>/* page-local */ .who { display: none; } .who-row:hover .who { display: inline; }</style>')
+body("status-dot", '<ul class="body"><li><span role="img" aria-label="No reply" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--negative)"></span> Tile saw</li></ul>')
+body("reduced-motion", '<p class="body rise">Rises into place.</p>',
+     '<style>/* page-local */ .rise { animation: rise 700ms both; } @keyframes rise { from { transform: translateY(24px); } }</style>')
 
 # ---- adversarial cases from the step 1 review
 body("adv-h1-smuggle-pad", '<button class="os-button label">Go</button>',

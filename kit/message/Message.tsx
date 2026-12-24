@@ -133,12 +133,18 @@ export function Message({
       )}
     </>
   );
-  const hasActions = Boolean(kitActions) || (done && Boolean(actions));
+  const hasActions =
+    done &&
+    (Boolean(actions) ||
+      (assistant &&
+        (copyText !== false || Boolean(onRetry) || Boolean(onFeedback))));
 
   return (
     <article
       {...rest}
-      aria-labelledby={rest["aria-labelledby"] ?? authorId}
+      aria-labelledby={
+        rest["aria-labelledby"] ?? (rest["aria-label"] ? undefined : authorId)
+      }
       aria-busy={status === "streaming" || undefined}
       data-role={role}
       data-status={status}

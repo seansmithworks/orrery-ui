@@ -297,6 +297,21 @@ test.describe("specimen", () => {
         expect(stroke).toBe(selected);
       });
 
+      test("Table: its reach past the text makes nothing scroll", async ({
+        page,
+      }) => {
+        const past = await cell(page, id, "Table", "plain")
+          .locator(".orr-table")
+          .evaluate((el) => {
+            const box = document.createElement("div");
+            box.style.overflowX = "auto";
+            el.replaceWith(box);
+            box.append(el);
+            return box.scrollWidth - box.clientWidth;
+          });
+        expect(past).toBe(0);
+      });
+
       test("axe: the panel, data display blocks included, has no violations", async ({
         page,
       }) => {
@@ -341,6 +356,14 @@ test.describe("brands", () => {
           .first()
           .evaluate((el) => getComputedStyle(el).borderTopWidth);
         expect(rowBorder).toBe(rule === "0" ? "0px" : rule);
+
+        // Bars from zero stand up in every brand: one that writes its corner as a plain 0 must not lose their height.
+        const tallest = await page
+          .locator("[data-component=Chart] .orr-chart__bars[data-foot] rect")
+          .evaluateAll((els) =>
+            Math.max(...els.map((el) => el.getBoundingClientRect().height)),
+          );
+        expect(tallest).toBeGreaterThan(100);
 
         const want = await hook("--kit-chart-curve");
         const shown = await page

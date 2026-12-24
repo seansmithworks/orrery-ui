@@ -4,34 +4,39 @@ import { cx } from "../cx";
 /** The role the filled part reads: neutral no judgment, positive good, caution needs a look, negative bad. */
 export type GaugeTone = "neutral" | "positive" | "caution" | "negative";
 
+// A meter needs a name: the drawn label, or an aria one when the words are already beside it.
+type Named =
+  { label: string } | { "aria-label": string } | { "aria-labelledby": string };
+
 export type GaugeProps = Omit<
   ComponentPropsWithRef<"div">,
   "className" | "children" | "role"
-> & {
-  /** The amount now, between min and max. */
-  value: number;
-  /** The low end of the scale. */
-  min?: number;
-  /** The high end of the scale. */
-  max?: number;
-  /** An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative. */
-  adding?: number;
-  /** What is measured, drawn under the start of the scale and read as its name. */
-  label?: string;
-  /** The amount in words, drawn under the end of the scale: 68% up. */
-  valueText?: string;
-  /** An amount to reach or stay under, drawn as a line across the scale. */
-  mark?: number;
-  /** What the mark means, drawn above it: Pass mark 85%. */
-  markLabel?: string;
-  /** The role the filled part reads. */
-  tone?: GaugeTone;
-  /** Your drawing of the whole scale, empty, in place of the bar. */
-  track?: ReactNode;
-  /** Your drawing of the whole scale, full. It shows from the start up to the value. */
-  fill?: ReactNode;
-  className?: string;
-};
+> &
+  Named & {
+    /** The amount now, between min and max. */
+    value: number;
+    /** The low end of the scale. */
+    min?: number;
+    /** The high end of the scale. */
+    max?: number;
+    /** An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative. */
+    adding?: number;
+    /** What is measured, drawn under the start of the scale and read as its name. */
+    label?: string;
+    /** The amount in words, drawn under the end of the scale: 68% up. */
+    valueText?: string;
+    /** An amount to reach or stay under, drawn as a line across the scale. Only markLabel says it to a screen reader. */
+    mark?: number;
+    /** What the mark means, drawn above it: Pass mark 85%. */
+    markLabel?: string;
+    /** The role the filled part reads. */
+    tone?: GaugeTone;
+    /** Your drawing of the whole scale, empty, in place of the bar. */
+    track?: ReactNode;
+    /** Your drawing of the whole scale, full. It shows from the start up to the value. */
+    fill?: ReactNode;
+    className?: string;
+  };
 
 /**
  * Gauge: how far an amount has come along a scale, with a mark to reach or stay under. The bar is the default; a brand's

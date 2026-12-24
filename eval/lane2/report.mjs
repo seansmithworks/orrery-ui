@@ -3,7 +3,7 @@
 // The verdict paragraph is hand-written in eval/lane2/verdict.md (it reads the data; the data does not write it).
 import fs from 'node:fs';
 import path from 'node:path';
-import { CONDITIONS, HEADLINE, LANE2, OUT, RESULTS, SECONDARY, allScenarios, readJson } from './common.mjs';
+import { BESIDE, CONDITIONS, HEADLINE, LANE2, OUT, RESULTS, SECONDARY, allScenarios, readJson } from './common.mjs';
 
 const cells = fs.readdirSync(OUT)
   .filter((c) => fs.existsSync(path.join(OUT, c, 'scores.json')))
@@ -64,6 +64,17 @@ out.push(table(['condition', 'turns', 'wall s', 'CLI cost USD (mean)', 'CLI cost
   return [c, f2(runStat(cs, (x) => x.meta.run?.num_turns)), f2(runStat(cs, (x) => x.meta.wallMs / 1000)), runStat(cs, (x) => x.meta.run?.total_cost_usd)?.toFixed(3), cs.reduce((a, x) => a + (x.meta.run?.total_cost_usd ?? 0), 0).toFixed(2)];
 })));
 out.push('', 'Subscription auth: cost is the CLI\'s own estimate, not a bill.');
+
+for (const key of BESIDE) {
+  const scored = cells.filter((x) => x.s[key]);
+  if (!scored.length) continue;
+  out.push('', `## Beside the total: ${key}`, '', `Runs scored with it (${scored.length}/${cells.length}); not in the total, so totals compare with runs scored before it existed.`, '');
+  out.push(table(['condition', key, 'commonest findings'], CONDITIONS.map((c) => {
+    const cs = scored.filter((x) => x.meta.condition === c), counts = new Map();
+    for (const x of cs) for (const k of new Set(x.s[key].details.map((d) => d.split(': ')[1] ?? d))) counts.set(k, (counts.get(k) ?? 0) + 1);
+    return [c, cs.length ? `${f2(mean(cs.map((x) => x.s[key].score)))} (${passes(cs, key)})` : '-', [...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n}x ${k}`).join('; ') || '-'];
+  })));
+}
 
 const orr = sel((x) => x.meta.condition === 'orrery' && x.s.secondary);
 out.push('', '## Orrery only: lane-1 kit scorers (secondary, not in the total)', '');

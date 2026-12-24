@@ -6,7 +6,7 @@
    a full-height pane divider, never a marker on a row.
 
    Current item: the brand picks the look with three hooks, mixed as it likes.
-   - --kit-nav-active-fill: the selected fill, 0 for none, a tint up to 0.2 under the text role, or 1 under the
+   - --kit-nav-active-fill: the selected fill, 0 for none, a tint up to 0.12 under the text role, or 1 under the
      on-selected mark.
    - --kit-nav-active-weight: the label's weight.
    - --kit-nav-active-underline: a line under the label (an inset shadow at the label's foot), 0px for none.
@@ -160,6 +160,10 @@
     flex: none;
     width: var(--space-16);
     height: var(--space-16);
+  }
+  /* Closed, it points at the label's end side; open, down in both directions. */
+  [dir="rtl"] .orr-navlist__chevron {
+    rotate: 180deg;
   }
   .orr-navlist__toggle[aria-expanded="true"] .orr-navlist__chevron {
     rotate: 90deg;

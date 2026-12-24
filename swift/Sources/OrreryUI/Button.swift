@@ -1,7 +1,10 @@
 import SwiftUI
 
 /// Orrery's button: the system glass button, tinted and shaped by the brand.
-/// Variants match `kit/button/button.catalog.json`.
+/// Variants match `kit/button/button.catalog.json`, but the default does not: primary here, secondary on the web.
+/// The web also has a size l, a `negative` tone and a loading state; none is here yet. `role: .destructive` gets no
+/// Orrery look, so the label has to name what goes ("Delete project").
+/// `kit/catalog/swift.test.ts` compares the variants, sizes and tones, and lists the known differences.
 public struct OrreryButtonStyle: PrimitiveButtonStyle {
     public enum Variant: Sendable { case primary, secondary, quiet }
     public enum Size: Sendable { case m, s }

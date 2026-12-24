@@ -30,7 +30,7 @@ type ChartProps<T> = Omit<
   xLabels?: readonly [ReactNode, ReactNode];
   /** The bottom and top of the y range, drawn at the end of the chart: [min, max]. Pair with yDomain. */
   yLabels?: readonly [ReactNode, ReactNode];
-  /** The y range drawn, [min, max]. Defaults to the data's extent (and zero, for bars). */
+  /** The y range drawn, [min, max]. Defaults to the data's extent, with zero for bars and the mark for a line. */
   yDomain?: readonly [number, number];
   /** Adds a visually hidden table of the data, with these column headers. */
   table?: { x: string; y: string };
@@ -51,7 +51,7 @@ export type LineChartProps<T> = ChartProps<T> & {
   /** The x range drawn, [first, last], when the data stops short of it, such as a test with days to run. */
   xDomain?: readonly [number | Date, number | Date];
   /** An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain. */
-  xMark?: number;
+  xMark?: number | Date;
   /** Labels under the plot at their own x, [x, label], in place of xLabels. */
   xTicks?: readonly (readonly [number | Date, ReactNode])[];
   /** Writes each value over its point, in formatY, for a handful of points. The first at zero is left out. */
@@ -227,23 +227,21 @@ export function LineChart<T>({
   const { data, x, y, formatY = defaultY } = props;
   const range = data.map((d, i) => (x ? x(d, i) : i));
   const xs = xPositions(range, xDomain);
-  // Where any other x falls on the same scale.
-  const put = (v: number | Date) =>
-    xPositions(
-      [v],
-      xDomain ??
-        ([range[0], range[range.length - 1]] as unknown as readonly [
-          number,
-          number,
-        ]),
-    )[0];
+  // Where any other x falls on the same scale: strings sit by position, so the scale is their order.
+  const scale = xDomain ?? range.map((v, i) => (typeof v === "string" ? i : v));
+  const put = (v: number | Date) => xPositions([v], scale)[0];
   const values = data.map((d, i) => y(d, i));
-  const extent = yExtent(values, yDomain, false);
+  const extent = yExtent(
+    limit === undefined ? values : [...values, limit],
+    yDomain,
+    false,
+  );
   const pts = values.map((v, i) => [xs[i], yPosition(v, extent)] as const);
   const mark = highlight !== undefined ? pts[highlight] : undefined;
   return (
     <Frame
       {...props}
+      xLabels={xTicks ? undefined : props.xLabels}
       kind="line"
       plot={
         <>

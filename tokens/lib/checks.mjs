@@ -1,9 +1,9 @@
-// Build-time token checks: the brand lock list, opt-outs, required roles, WCAG contrast and the anti-default tells.
+// Build-time token checks: the brand lock list, overrides, opt-outs, required roles, WCAG contrast, the status roles and the anti-default tells.
 // Data lives in tokens/checks/ (brand.schema.json, contrast.pairs.json, defaults.json); the required roles are
 // the leaves of base/roles.tokens.json. Every check returns failure lines; none of them writes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { TOKENS } from './source.mjs';
+import { TOKENS, merge } from './source.mjs';
 
 const CHECKS = path.join(TOKENS, 'checks');
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -29,10 +29,77 @@ export const setPaths = (doc) => leafPaths(doc).filter((p) => at(doc, p).$value 
 /** A lock list entry is `*`, a whole group (`color.*`) or one path. */
 export const unlocks = (unlocked, p) => unlocked.some((u) => u === '*' || u === p || (u.endsWith('.*') && p.startsWith(u.slice(0, -1))));
 
+/** What a message says about opting out: the entry to write, as `entry` with a reason. A client-document brand cannot declare one, so it is told nothing. */
+export const optOutHint = (b, entry) => (b.client ? '' : `, or opt out in $extensions.com.orrery.optOut with { ${Object.entries({ ...entry, reason: '<why>' }).map(([k, v]) => `"${k}": "${v}"`).join(', ')} }`);
+
+/**
+ * Failure lines for one brand file: an entry with no `$value` (it sets nothing, silently), a bare value where a token belongs, and a
+ * color role or kit hook the base does not have that no token reads (it overrides nothing). A group with nothing in it names no token. `base` is
+ * the merged base document, `read` the paths some token points at (readPaths), and `filled` the paths another file of the brand gives a value.
+ */
+export function overrideGate(doc, base, where, { read = new Set(), filled = new Set() } = {}) {
+  const bad = [];
+  const walk = (node, prefix) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (k.startsWith('$')) continue;
+      const p = prefix ? `${prefix}.${k}` : k, own = at(base, p), group = prefix.split('.')[0];
+      if (!isObj(v)) { bad.push(`no value: ${where} writes ${p} as ${JSON.stringify(v)}, which is not a token; write it under $value`); continue; }
+      const token = v.$value !== undefined && v.$value !== null;
+      if (!token && Object.keys(v).some((c) => !c.startsWith('$'))) { walk(v, p); continue; }
+      // A group of the base that is empty, or carries only a note or $extensions (a font group's web fonts), sets no token and claims none.
+      const claims = own ? own.$value !== undefined || !leafPaths(own).length : !v.$extensions;
+      if (!token && claims && !filled.has(p)) bad.push(`no value: ${where} names ${p} with no $value, so it sets nothing, silently; give it a $value or remove the entry`);
+      else if (token && ['color', 'kit'].includes(group) && !own && !read.has(p)) bad.push(`unknown ${group === 'color' ? 'role' : 'kit hook'}: ${where} sets ${p}, which tokens/base does not have and no token points at, so nothing reads it; remove it, or point a ${group === 'color' ? 'role' : 'hook'} at it (brands change values, never ${group === 'color' ? 'roles' : 'hooks'})`);
+    }
+  };
+  walk(doc, '');
+  return bad;
+}
+
+/**
+ * The paths a token points at, across the files of one brand and the base, starting from the tokens the base has (and any brand token outside
+ * color and kit): color.bank-green is read when color.accent is {color.bank-green}, and not when only another unread token names it.
+ */
+export function readPaths(docs, base) {
+  // Any name between braces is an alias; \x22 is a double quote, which only a composite value's own braces hold (the registry's reader takes a bare one for a string).
+  const edges = docs.flatMap((d) => setPaths(d).flatMap((p) => [...JSON.stringify(at(d, p).$value).matchAll(/\{([^{}\x22]+)\}/g)].map((m) => [p, m[1]])));
+  const read = new Set(), live = (p) => read.has(p) || !/^(?:color|kit)\./.test(p) || at(base, p) !== undefined;
+  for (let size = -1; size !== read.size;) {
+    size = read.size;
+    for (const [from, to] of edges) if (live(from)) read.add(to);
+  }
+  return read;
+}
+
+/**
+ * The contrast pairs a color role's own usage note allows, as [{ role, surface, kind, from }]. Read clause by clause (a clause ends at a
+ * period or a semicolon, and stops at never, not, except or but): "reads on `x`", "text on it is `x`", "text on an `x` fill", "set text on
+ * it in `x`", "as a fill its text is `x`" (text), and "reads at 3:1 against `x`" (ui). A clause about another role ("that reads at") is skipped.
+ */
+export function notePairs(roles) {
+  const out = [];
+  // \x60 is a backtick: the registry's reader (rules/registry.mjs) takes a bare one in a regex for the start of a string.
+  const named = (text) => [...text.matchAll(/\x60([a-z][a-z0-9-]*)\x60/g)].map((m) => m[1]).filter((r) => isObj(roles.color[r]));
+  for (const [role, node] of Object.entries(roles.color ?? {})) {
+    if (role.startsWith('$') || !isObj(node)) continue;
+    for (const raw of (node.$description ?? '').split(/[.;](?=\s|$)/)) {
+      const from = `${role}: ${raw.trim()}`, clause = raw.split(/\b(?:never|not|except|but)\b/i)[0];
+      const add = (r, s, kind) => { if (r !== s) out.push({ role: `color.${r}`, surface: `color.${s}`, kind, from }); };
+      const after = (re) => { const m = re.exec(clause); return m ? named(clause.slice(m.index + m[0].length)) : []; };
+      for (const s of after(/\breads on\b/i)) add(role, s, 'text');
+      for (const r of [...after(/\b(?:text|marks)\b[^\x60]*\bon it (?:is|are)\b/i), ...after(/\bset text on it in\b/i), ...after(/\bas a fill\b.*\bits text is\b/i)]) add(r, role, 'text');
+      const fill = /^\s*text\b.*\bon an? \x60([a-z0-9-]+)\x60 fill/i.exec(clause);
+      if (fill && isObj(roles.color[fill[1]])) add(role, fill[1], 'text');
+      if (!/\bthat reads at\b/i.test(clause)) for (const s of after(/\breads at 3:1 against\b/i)) add(role, s, 'ui');
+    }
+  }
+  return out;
+}
+
 const optOutLabel = (o, i) => {
   const what = !isObj(o) ? 'not an object'
     : o.check === 'anti-default' ? `anti-default ${o.tell}`
-    : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}`)
+    : o.check !== undefined ? (o.role || o.surface ? `${o.check} ${o.role} on ${o.surface}${o.mode ? `, mode ${o.mode}` : ''}` : `check ${o.check}${o.mode ? `, mode ${o.mode}` : ''}`)
     : o.role !== undefined ? `role ${o.role}` : 'empty';
   return `opt-out ${i + 1} (${what})`;
 };
@@ -55,6 +122,7 @@ export function readOptOuts(doc, brand, { schema, pairs, required, defaults }) {
     } else if (o.check !== undefined) {
       if (!schema.optOut.checks.includes(o.check)) return fail(`names an unknown check (known: ${schema.optOut.checks.join(', ')})`);
       const onePair = o.role !== undefined || o.surface !== undefined;
+      if (onePair && o.check !== 'contrast') return fail('names a role or a surface; only a contrast opt-out names a pair');
       if (onePair && !pairs.pairs.some((p) => p.role === o.role && p.surface === o.surface)) return fail('names a pair that is not in tokens/checks/contrast.pairs.json');
       if (o.mode !== undefined && !ext(doc).modes.includes(o.mode)) return fail('names a mode the brand does not have');
     } else if (o.role !== undefined) {
@@ -174,17 +242,76 @@ export const tellRule = (tell) => tell.kind === 'ground'
   : tell.kind === 'type-family' ? `a type role in ${tell.family}; mono is for code only`
   : tell.families.join(', ');
 
+// ---- Status roles (DESIGN.md, Foundations, Color): the same meaning in every brand, and never spent on brand.
+const STATUS = ['positive', 'negative', 'caution'];
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+// The rule is DESIGN.md's (a status role means the same in every brand); the two numbers are this check's own choice, not design rules.
+// A hue within 45 degrees of a status role of brand orrery reads as that role; a color under 0.04 chroma is a gray and reads as none.
+export const STATUS_HUE = 45, STATUS_CHROMA = 0.04;
+/** The status role of `ref` (one mode's tokens of brand orrery) a color reads as by hue, or null. */
+export function readsAs(color, ref) {
+  const c = colorOklch(color);
+  if (!c || c[1] < STATUS_CHROMA) return null;
+  const near = STATUS.filter((r) => ref[`color.${r}`]).map((r) => [r, hueGap(c[2], colorOklch(ref[`color.${r}`].value)[2])]).sort((a, b) => a[1] - b[1])[0];
+  return near && near[1] <= STATUS_HUE ? near[0] : null;
+}
+/**
+ * Failure lines when a brand's status roles mean something else than in brand orrery (`ref`): positive in the hue of orrery's negative,
+ * negative in the hue of its positive, or any two roles traded.
+ */
+export function statusMeaning(tokens, ref, where) {
+  const as = Object.fromEntries(STATUS.map((r) => [r, tokens[`color.${r}`] ? readsAs(tokens[`color.${r}`].value, ref) : null]));
+  const opposite = { positive: 'negative', negative: 'positive' };
+  return STATUS.filter((r) => as[r] && as[r] !== r && (as[r] === opposite[r] || as[as[r]] === r))
+    .map((r) => `status meaning: color.${r} (${where}) is ${tokens[`color.${r}`].value.hex ?? 'a color'}, the hue brand orrery gives color.${as[r]}; a status role means the same in every brand (are two values swapped, here or in brand orrery?)`);
+}
+
+// Two colors closer than this in OKLab are one color to the eye. It is the just noticeable difference CSS Color 4 uses, not a design rule: colors may sit as close as a brand likes above it.
+export const SAME_COLOR = 0.02;
+const oklab = (color) => { const c = colorOklch(color); return c && polar(c); };
+// A see-through color as it looks laid over `ground` (mixed the way contrastRatio mixes); null when the two are in different spaces.
+const over = (color, ground) => {
+  const a = color.alpha ?? 1;
+  if (a === 1) return color;
+  return ground?.colorSpace === color.colorSpace ? { colorSpace: color.colorSpace, components: color.components.map((v, i) => v * a + ground.components[i] * (1 - a)) } : null;
+};
+/** True when two colors are the same to the eye on `ground`; false when either is in a space the check cannot read. */
+export function sameColor(x, y, ground) {
+  const [a, b] = [x, y].map((c) => over(c, ground)).map((c) => c && oklab(c));
+  return Boolean(a && b) && Math.hypot(...a.map((v, k) => v - b[k])) < SAME_COLOR;
+}
+/** Failure lines when a status role is the same color as the accent or the selected fill, or as another status role. Two grays are skipped: neither spends a status color. */
+export function statusApart(tokens, where) {
+  const bad = [];
+  const gray = (c) => (colorOklch(c)?.[1] ?? 0) < STATUS_CHROMA;
+  STATUS.forEach((r, i) => {
+    for (const other of ['accent', 'selected', ...STATUS.slice(i + 1)]) {
+      const [a, b] = [r, other].map((x) => tokens[`color.${x}`]?.value);
+      if (!a || !b || !sameColor(a, b, tokens['color.page']?.value) || (gray(a) && gray(b))) continue;
+      bad.push(`status not told apart: color.${r} and color.${other} (${where}) are the same color to the eye (${[r, other].map((x) => tokens[`color.${x}`].value.hex ?? 'no hex').join(' and ')}); ${STATUS.includes(other) ? 'each status role is its own color' : 'a status role is never the brand color'}`);
+    }
+  });
+  return bad;
+}
+
 /** One checker per build. `root` holds base/ and brands/. */
 export function checker(root = TOKENS) {
   const schema = readJson(path.join(CHECKS, 'brand.schema.json'));
   const pairs = readJson(path.join(CHECKS, 'contrast.pairs.json'));
+  const roles = readJson(path.join(root, 'base/roles.tokens.json'));
+  // A pair a role's note allows and the list does not hold (or holds only at the ui ratio) is measured all the same, so a note cannot promise what fails.
+  for (const p of notePairs(roles)) {
+    if (!pairs.pairs.some((x) => x.role === p.role && x.surface === p.surface && pairs.required[x.kind] >= pairs.required[p.kind])) pairs.pairs.push(p);
+  }
   const defaults = readJson(path.join(CHECKS, 'defaults.json'));
   // The required roles, declared in one place: every leaf of base/roles.tokens.json.
-  const required = leafPaths(readJson(path.join(root, 'base/roles.tokens.json')));
+  const required = leafPaths(roles);
+  const base = tokenFiles(path.join(root, 'base')).map(readJson).reduce(merge, {});
   const brandsDir = path.join(root, 'brands');
   const brands = fs.readdirSync(brandsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   const optOuts = new Map(); // "brand/mode" -> valid opt-outs
   const results = []; // { brand, mode, rows } in build order
+  const reference = new Map(); // mode -> brand orrery's resolved tokens, what the status roles of every other brand are read against
 
   return {
     brands,
@@ -208,6 +335,41 @@ export function checker(root = TOKENS) {
       return bad;
     },
 
+    /** Every file of one brand folder sets what it names (overrideGate), and base/roles.tokens.json holds names and notes, no colors (tokens/README.md). */
+    overrides(name) {
+      const dir = path.join(brandsDir, name);
+      const top = tokenFiles(dir), modes = tokenFiles(path.join(dir, 'modes')), docs = [...top, ...modes].map(readJson);
+      const read = readPaths([base, ...docs], base), sets = modes.map((f) => new Set(setPaths(readJson(f))));
+      const filled = new Set([...(sets[0] ?? [])].filter((p) => sets.every((s) => s.has(p))));
+      // A mode file may note a token the brand's own file sets. An entry there with no note lost the mode's value.
+      const brandSets = docs.slice(0, top.length).flatMap(setPaths), noted = (doc) => new Set(brandSets.filter((p) => at(doc, p)?.$description));
+      return [
+        ...setPaths({ color: roles.color }).map((p) => `role with a value: ${p} in base/roles.tokens.json has a $value; that file names roles, and each brand and mode sets their colors`),
+        ...[...top, ...modes].flatMap((f, i) => overrideGate(docs[i], base, `brand ${name}, ${path.relative(dir, f)},`, { read, filled: i < top.length ? filled : noted(docs[i]) })),
+      ];
+    },
+
+    /** The merged tokens/base document: what a kit hook's own note says, whatever a brand writes over it. */
+    base,
+
+    /** The hairline every brand's focus ring is measured against, in px: border.line-width in base/. */
+    hairline: base.border['line-width'].$value.value,
+
+    /** `lines`, each naming the opt-out (`entry`), unless the brand opted out of `check` (all of it, or in this mode) with a reason. */
+    waive(b, m, check, lines, entry = { check }) {
+      return optOuts.get(`${b.name}/${m.id}`).some((o) => o.check === check && (o.mode === undefined || o.mode === m.id)) ? [] : lines.map((l) => l + optOutHint(b, entry));
+    },
+
+    /** Status roles of one resolved mode of a brand folder. Brand orrery is built first and is what the others are read against. */
+    status(b, m) {
+      const where = `brand ${b.name}, mode ${m.id}`;
+      if (!reference.has(m.id) && b.name === 'orrery') reference.set(m.id, m.tokens);
+      return [
+        ...(reference.has(m.id) ? this.waive(b, m, 'status-meaning', statusMeaning(m.tokens, reference.get(m.id), where), { check: 'status-meaning', mode: m.id }) : []),
+        ...this.waive(b, m, 'status-apart', statusApart(m.tokens, where), { check: 'status-apart', mode: m.id }),
+      ];
+    },
+
     /** Opt-outs and required roles, on each mode's merged document, before it is resolved. A role the brand opted out of is dropped from that brand. */
     source(b) {
       const bad = new Set();
@@ -225,7 +387,7 @@ export function checker(root = TOKENS) {
           if (dropped.includes(role)) {
             const keys = role.split('.'), leaf = keys.pop();
             delete at(m.doc, keys.join('.'))?.[leaf];
-          } else if (at(m.doc, role)?.$value === undefined) bad.add(`required role: brand ${b.name}, mode ${m.id}: ${role} is missing`);
+          } else if (at(m.doc, role)?.$value === undefined) bad.add(`required role: brand ${b.name}, mode ${m.id}: ${role} is missing${optOutHint(b, { role })}`);
         }
       }
       return [...bad];
@@ -244,7 +406,7 @@ export function checker(root = TOKENS) {
         const optOut = outs.find((o) => o.role === undefined || (o.role === p.role && o.surface === p.surface));
         const pass = ratio >= needs;
         rows.push({ ...p, ratio, needs, pass, optOut });
-        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})`);
+        if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})${optOutHint(b, { check: 'contrast', role: p.role, surface: p.surface, mode: m.id })}`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
       return bad;
@@ -269,7 +431,7 @@ export function checker(root = TOKENS) {
         if (waived.has(h.tell.id) || (h.tell.fails === 'co-occur' && ids.length < defaults.coOccur)) continue;
         const why = `${h.tell.kind === 'ground' ? 'inside ' : ''}${h.tell.label} (${tellRule(h.tell)})`;
         const also = h.tell.fails === 'co-occur' ? `, and the brand trips ${ids.length} default tells (${ids.join(', ')})` : '';
-        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction), or waive it in $extensions.com.orrery.optOut with { "check": "anti-default", "tell": "${h.tell.id}", "reason": "<why>" }`);
+        bad.push(`anti-default: brand ${b.name}: ${h.tell.id}: ${h.where} is ${h.measured}, ${why}${also}. Pick outside tokens/checks/defaults.json (npm run brand:seed draws a direction)${optOutHint(b, { check: 'anti-default', tell: h.tell.id })}`);
       }
       return bad;
     },

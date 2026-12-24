@@ -167,7 +167,7 @@ for (const id of PANELS) {
       ).toBeDisabled();
       await expect(
         fields
-          .filter({ has: page.locator("input[readonly]") })
+          .filter({ has: page.locator("input.orr-input[readonly]") })
           .getByRole("textbox"),
       ).not.toBeEditable();
       // Typing works in the live field.
