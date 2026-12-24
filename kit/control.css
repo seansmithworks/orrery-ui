@@ -72,15 +72,10 @@
   .orr-field[data-disabled] > .orr-field__label:has(> .orr-control) {
     cursor: not-allowed;
   }
-  /* Description and error line up with the label text, past the control. */
-  .orr-field:has(> .orr-field__label > .orr-control) > .orr-field__description {
+  /* Description and error start where the label text does, past the control. The error's sign leads its sentence, as
+     under a text field: it belongs to the words, and never sits alone under the control. */
+  .orr-field:has(> .orr-field__label > .orr-control)
+    > :is(.orr-field__description, .orr-field__error) {
     margin-inline-start: calc(var(--orr-control-width) + var(--space-12));
-  }
-  /* The error's sign hangs under the control, so its words start where the label's do. */
-  .orr-field:has(> .orr-field__label > .orr-control) > .orr-field__error {
-    gap: var(--space-12);
-  }
-  .orr-field:has(> .orr-field__label > .orr-control) > .orr-field__error > svg {
-    margin-inline-start: calc(var(--orr-control-width) - var(--space-16));
   }
 }
