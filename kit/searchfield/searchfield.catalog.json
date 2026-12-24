@@ -67,6 +67,10 @@
           "instead": "Select"
         },
         {
+          "text": "It would filter a Menu's items: a menu holds only items.",
+          "instead": "Popover"
+        },
+        {
           "text": "The text is an answer to save, not a search.",
           "instead": "Input"
         }

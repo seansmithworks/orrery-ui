@@ -16,7 +16,7 @@
               "onSubmit": {
                 "x-type": "function",
                 "x-from": "ui-sdk",
-                "description": "Called when the browser's checks pass. Call event.preventDefault() to handle it yourself, then set the button's loading."
+                "description": "Called when the browser's checks pass. Call event.preventDefault() to handle it yourself, then return a promise or set the button's loading."
               }
             },
             "required": []
@@ -81,7 +81,7 @@
           }
         },
         "Actions": {
-          "description": "The buttons, from the start; in a narrow form each fills the width, stacked in the same order.",
+          "description": "The buttons, main first and full width in a narrow form; in a Dialog they sit at its end, main last.",
           "inside": "Root",
           "passthrough": "react#ComponentProps<\"div\">",
           "slots": [
@@ -139,7 +139,7 @@
         }
       ],
       "a11y": [
-        "Put the main button first with type=\"submit\", so Enter sends the form, and set its loading while it sends.",
+        "Give the main button type=\"submit\", so Enter sends the form, and set its loading while it sends.",
         "Put a destructive button last, tone=\"negative\" and not primary; the solid one belongs in the dialog that confirms it.",
         "Leave Form.Status in the page at all times and change only its words, or a screen reader misses them.",
         "Set invalid on the Field.Root your server refuses, with a Field.Error that says what to fix."

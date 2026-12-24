@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type ReactElement,
@@ -56,16 +57,20 @@ function Results({ words = "", search }: { words?: string; search: number }) {
   );
 }
 
-/** Keys that type or move the caret. In a menu they would otherwise jump between its items. */
-const typing = (event: KeyboardEvent<HTMLInputElement>) =>
-  (event.key.length === 1 && !event.ctrlKey && !event.metaKey) ||
-  (event.currentTarget.value !== "" &&
-    /^(Home|End|ArrowLeft|ArrowRight)$/.test(event.key));
+const never = () => () => {};
+/** False in the server's markup and while React takes it over, true from then on. */
+const useLive = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
 /**
  * SearchField on UI SDK: the kit's Input with a search icon, its own label and a button that clears it. Styles: kit.css
  * (.orr-search). Escape clears the text; with none, Escape passes on, so a dialog around the field can close. It is a
- * whole field: do not put it in a Field.Root.
+ * whole field: do not put it in a Field.Root. Not for a Menu: a menu holds only items, and a box that filters them is a
+ * combobox.
  *
  * ```tsx
  * <SearchField label="Search people" value={query} onValueChange={setQuery} results={`${found.length} people`} />
@@ -100,20 +105,21 @@ export function SearchField({
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event as Parameters<NonNullable<typeof onKeyDown>>[0]);
     if (event.defaultPrevented) return;
-    const inMenu = !!event.currentTarget.closest('[role="menu"]');
     // While an input method is composing, every key is its own: Escape drops the draft and Enter takes it.
     // keyCode 229 is Safari's word for the same.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
-      if (inMenu) event.stopPropagation();
-      return;
-    }
-    if (event.key === "Escape") {
-      if (!event.currentTarget.value || props.readOnly) return;
-      event.preventDefault();
-      event.stopPropagation();
-      input.clear({ reason: "clear-press", event: event.nativeEvent });
-    } else if (inMenu && typing(event)) event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key !== "Escape") return;
+    if (!event.currentTarget.value || props.readOnly) return;
+    // Spent on the text: nothing around the field hears it too, UI SDK's layers or a handler of the page's own.
+    event.preventDefault();
+    event.stopPropagation();
+    input.clear({ reason: "clear-press", event: event.nativeEvent });
   };
+
+  // UI SDK learns what the input holds once it is in the page, so the server's markup has no clear button of its own.
+  const live = useLive();
+  const servedFull =
+    !!(props.value ?? props.defaultValue) && !disabled && !props.readOnly;
 
   const clear: ReactElement<Record<string, unknown>> = (
     <IconButton
@@ -149,7 +155,7 @@ export function SearchField({
           size={size === "s" ? 16 : 20}
           className="orr-search__icon"
         />
-        <InputClear render={clear} />
+        {live ? <InputClear render={clear} /> : servedFull && clear}
       </InputGroup>
       <Results words={results} search={search} />
     </Field.Root>

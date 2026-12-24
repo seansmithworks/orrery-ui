@@ -10,7 +10,7 @@ import {
 
 /**
  * searchfield.kit.spec.ts: SearchField on the specimen page, once per brand panel, then on fixtures/kit-forms.html: its
- * name, the clear button, Escape on its own and in a Dialog, a Popover and a Menu, input methods, the results said once
+ * name, the clear button, Escape on its own and in a Dialog and a Popover, input methods, the results said once
  * typing pauses, controlled and not, reset, sizes and hit areas, right to left.
  */
 
@@ -144,21 +144,30 @@ test.describe("clearing", () => {
     await expect(page.getByRole("searchbox", { name: "Off" })).toBeDisabled();
   });
 
-  for (const [what, role] of [
-    ["dialog", "dialog"],
-    ["popover", "dialog"],
-    ["menu", "menu"],
-  ] as const)
+  test("the Escape that clears stops at the field; the next one reaches the page's own handler", async ({
+    page,
+  }) => {
+    await open(page, "search");
+    const c = page.getByTestId("controlled");
+    const input = c.getByRole("searchbox");
+    await input.fill("luna");
+    await input.press("Escape");
+    await expect(input).toHaveValue("");
+    await expect(c).toHaveAttribute("data-escapes", "0");
+    await input.press("Escape");
+    await expect(c).toHaveAttribute("data-escapes", "1");
+  });
+
+  for (const what of ["dialog", "popover"])
     test(`in a ${what}: Escape clears and leaves it open, a second Escape closes it`, async ({
       page,
     }) => {
       await open(page, "places");
       const trigger = page.getByRole("button", { name: `Open ${what}` });
       await trigger.click();
-      const popup = page.getByRole(role).filter({ visible: true });
+      const popup = page.getByRole("dialog").filter({ visible: true });
       const input = popup.getByRole("searchbox");
       await input.focus();
-      // "e" and "l" would jump to Europa and Luna if the menu took the keys.
       await page.keyboard.type("el x");
       for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
       await page.keyboard.type("a");
@@ -173,13 +182,13 @@ test.describe("clearing", () => {
       await expect(trigger).toBeFocused();
     });
 
-  test("while an input method composes, Escape and Enter are its own, on the page and in a menu", async ({
+  test("while an input method composes, Escape and Enter are its own, in a dialog and a popover", async ({
     page,
   }) => {
     await open(page, "places");
-    for (const what of ["dialog", "menu"] as const) {
+    for (const what of ["dialog", "popover"]) {
       await page.getByRole("button", { name: `Open ${what}` }).click();
-      const popup = page.getByRole(what).filter({ visible: true });
+      const popup = page.getByRole("dialog").filter({ visible: true });
       const input = popup.getByRole("searchbox");
       await input.fill("lu");
       const after = await input.evaluate((el: HTMLInputElement) => {

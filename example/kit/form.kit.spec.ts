@@ -36,12 +36,21 @@ async function hear(form: Locator) {
   return () =>
     form.page().evaluate(() => (window as unknown as { heard: string[] }).heard);
 }
-const answer = (page: Page, a: { status?: string; bad?: string }) =>
+type Answer = { status?: string; bad?: string };
+const call = (name: "answer" | "push") => (page: Page, a: Answer) =>
   page.evaluate(
-    (next) =>
-      (window as unknown as { answer: (a: unknown) => void }).answer(next),
-    a,
+    ([fn, next]) =>
+      (window as unknown as Record<string, (a: unknown) => void>)[fn as string](
+        next,
+      ),
+    [name, a] as const,
   );
+/** Ends the submit that is waiting. */
+const answer = call("answer");
+/** Changes the page with no submit behind it. */
+const push = call("push");
+/** Past the time a form takes to act on an outcome. */
+const settled = (page: Page) => page.waitForTimeout(150);
 
 test.describe("layout", () => {
   test("at 1280 a form is 480 wide, its actions start at its edge with the main one first, and the destructive one ends it", async ({
@@ -125,14 +134,14 @@ test.describe("layout", () => {
     expect(to).toBeGreaterThan(from);
   });
 
-  for (const view of ["settings", "form", "served", "places", "sized"])
+  for (const view of ["settings", "form", "served", "places", "sized", "dialogs"])
     test(`${view}: nothing scrolls sideways at 320, in either direction of reading`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       for (const dir of ["ltr", "rtl"]) {
         await open(page, view, `&dir=${dir}`);
-        await expect(page.locator("form").first()).toBeVisible();
+        await expect(page.locator("form, button").first()).toBeVisible();
         expect(await noSideScroll(page)).toBe(0);
       }
     });
@@ -307,6 +316,82 @@ test.describe("submit", () => {
     await expect(left).toBeFocused();
   });
 
+  for (const [what, go] of [
+    ["presses plain text", (page: Page) => page.getByText("Boarding closes").click()],
+    ["scrolls by hand", (page: Page) => page.mouse.wheel(0, 300)],
+    ["keeps typing in the same field", (page: Page) => page.keyboard.type("s")],
+    ["moves the caret in the same field", (page: Page) => page.keyboard.press("ArrowLeft")],
+  ] as const)
+    test(`a person who ${what} while it sends keeps the focus and the place, and still hears the words`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await open(page, "served");
+      const heard = await hear(page.getByTestId("served"));
+      const field = page.getByLabel("Call sign");
+      const send = async () => {
+        await field.press("Enter");
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(1);
+      };
+      await send();
+      await answer(page, { status: "Not saved." });
+      await expect.poll(heard).toEqual(["Not saved."]);
+      await send();
+      await go(page);
+      await settled(page);
+      const place = () =>
+        page.evaluate(() => [scrollY, document.activeElement!.outerHTML.slice(0, 40)]);
+      // Far from the field, so a jump back to it would show.
+      await page.evaluate(() => scrollBy(0, 500));
+      const before = await place();
+      expect(before[0]).toBeGreaterThan(400);
+      await answer(page, { status: "Not saved.", bad: "berth" });
+      await expect.poll(heard).toEqual(["Not saved.", "Not saved."]);
+      await settled(page);
+      expect(await place()).toEqual(before);
+    });
+
+  test("asking twice is not moving on: a second press, a second Enter or Control still ends on the bad field", async ({
+    page,
+  }) => {
+    await open(page, "served");
+    const board = page.getByRole("button", { name: "Board" });
+    const field = page.getByLabel("Call sign");
+    for (const [ask, bad, name] of [
+      [() => board.dblclick(), "berth", /^Berth/],
+      [
+        async () => {
+          await field.press("Enter");
+          await field.press("Enter");
+          await page.keyboard.press("Control");
+        },
+        "crew",
+        /^Ben/,
+      ],
+    ] as const) {
+      await ask();
+      await answer(page, { bad });
+      await expect(page.locator(":focus")).toHaveAccessibleName(name);
+    }
+  });
+
+  for (const how of ["both", "promise", "loading", "late", "none"])
+    test(`the watch ends with the outcome (told by: ${how}): an error that comes later moves nothing`, async ({
+      page,
+    }) => {
+      await open(page, "served", `&how=${how}`);
+      const field = page.getByLabel("Call sign");
+      await field.press("Enter");
+      await settled(page);
+      await answer(page, { status: "Saved." });
+      await expect(page.getByRole("status")).toHaveText("Saved.");
+      await settled(page);
+      await push(page, { status: "Saved.", bad: "berth" });
+      await expect(page.getByText("No berths left.")).toBeVisible();
+      await settled(page);
+      await expect(field).toBeFocused();
+    });
+
   test("while sending, a second submit does nothing: Enter, the same button, another submit button, a script", async ({
     page,
   }) => {
@@ -381,6 +466,29 @@ test.describe("status", () => {
     await page.waitForTimeout(100);
     expect(await heard()).toHaveLength(2);
   });
+
+  for (const how of ["promise", "loading", "late", "none"])
+    test(`told by ${how}: the last submit's words are never said again before this one ends`, async ({
+      page,
+    }) => {
+      await open(page, "served", `&how=${how}`);
+      const heard = await hear(page.getByTestId("served"));
+      const field = page.getByLabel("Call sign");
+      const send = async (a: Answer) => {
+        const before = await heard();
+        await field.press("Enter");
+        await page.waitForTimeout(300);
+        expect(await heard()).toEqual(before);
+        await answer(page, a);
+        await settled(page);
+      };
+      await send({ status: "Not saved." });
+      await send({ status: "Saved." });
+      expect(await heard()).toEqual(["Not saved.", "Saved."]);
+      await send({ status: "Saved." });
+      // With nothing to tell the end by, the same words are not known to be new.
+      expect(await heard()).toHaveLength(how === "none" ? 2 : 3);
+    });
 
   test("with a server: silent while sending, then once per answer, also for the same words", async ({
     page,
@@ -470,6 +578,108 @@ test.describe("groups and places", () => {
   });
 });
 
+test.describe("in a dialog", () => {
+  for (const [rest, what] of [
+    ["", "centered"],
+    ["&narrow=sheet", "a sheet when narrow"],
+    ["&long=1", "with labels that do not fit side by side"],
+  ])
+    test(`${what}: Form.Actions sits exactly where Dialog.Actions does`, async ({
+      page,
+    }) => {
+      for (const w of [1280, 480, 390, 320]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        const places = [];
+        for (const name of ["Open form", "Open plain"]) {
+          await open(page, "dialogs", rest);
+          await page.getByRole("button", { name }).click();
+          const popup = page.getByRole("dialog");
+          await expect(popup).toBeVisible();
+          await expect
+            .poll(() =>
+              popup.evaluate((el) => el.getAnimations({ subtree: true }).length),
+            )
+            .toBe(0);
+          places.push(
+            await popup.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              return [...el.querySelectorAll(".orr-button")].map((b) => {
+                const r = b.getBoundingClientRect();
+                return {
+                  text: b.textContent,
+                  fromEnd: Math.round(box.right - r.right),
+                  fromBottom: Math.round(box.bottom - r.bottom),
+                  width: Math.round(r.width),
+                  height: Math.round(r.height),
+                  font: getComputedStyle(b).fontSize,
+                };
+              });
+            }),
+          );
+        }
+        expect(places[0], `at ${w}`).toHaveLength(2);
+        expect(places[0], `at ${w}`).toEqual(places[1]);
+      }
+    });
+});
+
+/** Every type size and line height, twice as large: a browser that enlarges text only. */
+const doubleText = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.documentElement;
+    const cs = getComputedStyle(root);
+    const names = new Set<string>();
+    for (const sheet of document.styleSheets) {
+      if (sheet.href && !sheet.href.startsWith(location.origin)) continue;
+      const text = [...sheet.cssRules].map((r) => r.cssText).join("");
+      for (const [n] of text.matchAll(/--type-(?:size|line-height)-[\w-]+/g))
+        names.add(n);
+    }
+    const sizes = [...names].map((n) => [n, cs.getPropertyValue(n)] as const);
+    let doubled = 0;
+    for (const [n, v] of sizes)
+      if (/^[\d.]+(px|rem)$/.test(v.trim())) {
+        root.style.setProperty(n, `calc(${v} * 2)`);
+        doubled++;
+      }
+    return doubled;
+  });
+
+test.describe("text at 200%", () => {
+  for (const brand of ["orrery", "riot"])
+    test(`${brand}: nothing is cut or scrolls sideways, at 1280 and 390`, async ({
+      page,
+    }) => {
+      for (const w of [1280, 390])
+        for (const view of ["settings", "form", "places", "sized", "group", "search"]) {
+          await page.setViewportSize({ width: w, height: 900 });
+          await open(page, view, `&brand=${brand}`);
+          const label = page.locator(".orr-field__label").first();
+          const size = () =>
+            label.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+          const before = await size();
+          expect(await doubleText(page)).toBeGreaterThan(5);
+          expect(await size()).toBe(before * 2);
+          expect(await noSideScroll(page), `${view} at ${w}`).toBe(0);
+          const cut = await page.evaluate(() =>
+            [
+              ...document.querySelectorAll<HTMLElement>(
+                ".orr-form :is(.orr-form__actions > .orr-button, .orr-field__label, .orr-form__legend, .orr-form__status), .orr-search .orr-field__label",
+              ),
+            ]
+              .filter(
+                (el) =>
+                  el.scrollWidth > el.clientWidth + 1 ||
+                  (el.matches(".orr-button") &&
+                    el.scrollHeight > el.clientHeight + 1),
+              )
+              .map((el) => el.textContent),
+          );
+          expect(cut, `${view} at ${w}`).toEqual([]);
+        }
+    });
+});
+
 test.describe("axe", () => {
   for (const [brand, theme] of [
     ["orrery", "light"],
@@ -486,10 +696,22 @@ test.describe("axe", () => {
             .analyze()
         ).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html)}`);
       const q = `&brand=${brand}&theme=${theme}`;
-      for (const view of ["settings", "form", "sized", "group", "search"]) {
+      for (const view of ["settings", "form", "served", "places", "sized", "group", "search"]) {
         await open(page, view, q);
         await expect(page.locator("form, [role=search], .orr-search").first()).toBeVisible();
         expect(await check(), view).toEqual([]);
+      }
+      for (const what of ["dialog", "popover"]) {
+        await open(page, "places", q);
+        await page.getByRole("button", { name: `Open ${what}` }).click();
+        const popup = page.getByRole("dialog").filter({ visible: true });
+        await popup.getByRole("searchbox").fill("luna");
+        await expect
+          .poll(() =>
+            popup.evaluate((el) => el.getAnimations({ subtree: true }).length),
+          )
+          .toBe(0);
+        expect(await check(), what).toEqual([]);
       }
       await open(page, "form", `${q}&blank=all`);
       await page.getByRole("button", { name: "Save" }).click();

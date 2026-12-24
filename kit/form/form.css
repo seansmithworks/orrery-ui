@@ -84,6 +84,13 @@
     min-width: clamp(0px, (var(--orr-form-narrow) - 100%) * 999, 100%);
   }
 
+  /* Labels are one line (text.css), with one exception, here and on the buttons below: with no room left in the form, a
+     label takes a second line, inside a word if it must, rather than scroll the page sideways. */
+  .orr-form .orr-field__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .orr-form__actions {
     display: flex;
     flex-wrap: wrap;
@@ -94,8 +101,10 @@
   }
   .orr-form__actions > * {
     box-sizing: border-box;
-    min-width: clamp(0px, (var(--orr-form-narrow) - 100%) * 999, 100%);
     max-width: 100%;
+  }
+  .orr-form__actions:not(.orr-dialog *) > * {
+    min-width: clamp(0px, (var(--orr-form-narrow) - 100%) * 999, 100%);
   }
   /* A label stays on one line while it fits the form. One longer than the form itself takes a second line rather than
      run off the screen. */
@@ -114,10 +123,27 @@
     min-height: var(--space-48);
   }
   /* A destructive action that follows another goes to the far end, clear of it. */
-  .orr-form__actions
+  .orr-form__actions:not(.orr-dialog *)
     > .orr-button
     ~ .orr-button[data-tone="negative"]:not([data-variant="primary"]) {
     margin-inline-start: auto;
+  }
+
+  /* In a dialog the buttons are the dialog's: placed, spaced and stacked as .orr-dialog__actions (dialog.css). */
+  .orr-dialog .orr-form__actions {
+    justify-content: flex-end;
+    margin-top: calc(var(--space-24) - var(--orr-form-gap));
+  }
+  @media (max-width: 479px) {
+    .orr-dialog[data-narrow="sheet"] .orr-form__actions {
+      flex-direction: column;
+    }
+    .orr-dialog[data-narrow="sheet"] .orr-form__actions > .orr-button {
+      width: 100%;
+      min-height: var(--space-48);
+      font-size: var(--type-size-16);
+      line-height: var(--type-line-height-16);
+    }
   }
 
   /* A group stands further from its neighbors than its own fields do from each other. */

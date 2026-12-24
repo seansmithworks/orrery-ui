@@ -1,6 +1,6 @@
 // Fixture for example/kit/form.kit.spec.ts, checkboxgroup.kit.spec.ts and searchfield.kit.spec.ts: the three parts on a
-// page and inside a Dialog, a Menu, a Popover, a Card and a Panel, in one brand and mode.
-// ?brand=<name>&theme=<light|dark>&dir=<ltr|rtl>&view=<form|places|sized|group|search>. The brand's generated token CSS
+// page and inside a Dialog, a Popover, a Card and a Panel, in one brand and mode.
+// ?brand=<name>&theme=<light|dark>&dir=<ltr|rtl>&view=<settings|form|served|places|dialogs|sized|group|search>. The brand's generated token CSS
 // loads alone, with its prefers-color-scheme block dropped so data-theme picks the mode.
 import { StrictMode, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -13,7 +13,6 @@ import {
   Field,
   Form,
   Input,
-  Menu,
   Page,
   PageHeader,
   Panel,
@@ -67,6 +66,7 @@ const record = (form: HTMLFormElement) =>
 
 const LONG = "Änderungen an den Benachrichtigungseinstellungen speichern";
 const DELETE = "Benachrichtigungen unwiderruflich löschen";
+const WORD = "Benachrichtigungseinstellungsaktualisierungstag";
 const PLAN = { basic: "Basic", pro: "Pro" };
 
 /** One required field of each kind. &blank=<name> leaves only that one unanswered. */
@@ -76,7 +76,7 @@ function Required({ blank }: { blank: string }) {
   return (
     <Form.Root
       data-testid="required"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
         record(event.currentTarget);
         setStatus("Saved.");
@@ -147,23 +147,34 @@ function Required({ blank }: { blank: string }) {
 }
 
 type Answer = { status?: string; bad?: string };
-/** A form whose server is the spec: window.answer({ status, bad }) ends the wait. bad names the field it refuses. */
+/**
+ * A form whose server is the spec: window.answer({ status, bad }) ends the wait. bad names the field it refuses, and
+ * window.push does the same with no submit. &how= is what the handler tells the form: both (default), a promise, the
+ * button's loading, loading set a moment late, or none.
+ */
 function Served() {
+  const how = params.get("how") ?? "both";
   const [sending, setSending] = useState(false);
   const [answer, setAnswer] = useState<Answer>({});
   const refused = (name: string) => answer.bad === name || undefined;
+  Object.assign(window, { push: setAnswer });
+  const send = async () => {
+    if (how === "both" || how === "loading") setSending(true);
+    if (how === "late") setTimeout(() => setSending(true));
+    const next = await new Promise<Answer>((resolve) =>
+      Object.assign(window, { answer: resolve }),
+    );
+    setSending(false);
+    setAnswer(next);
+  };
   return (
     <Form.Root
       data-testid="served"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
         record(event.currentTarget);
-        setSending(true);
-        const next = await new Promise<Answer>((resolve) =>
-          Object.assign(window, { answer: resolve }),
-        );
-        setSending(false);
-        setAnswer(next);
+        const sent = send();
+        return how === "both" || how === "promise" ? sent : undefined;
       }}
     >
       <Field.Root name="callsign" invalid={refused("callsign")}>
@@ -220,8 +231,17 @@ function Served() {
   );
 }
 
-function Rename({ id, search = false }: { id: string; search?: boolean }) {
+function Rename({ id, dialog = false }: { id: string; dialog?: boolean }) {
   const [status, setStatus] = useState("");
+  const buttons = [
+    <Button key="rename" variant="primary" type="submit">
+      Rename
+    </Button>,
+    <Button key="cancel">Cancel</Button>,
+    <Button key="delete" variant="quiet" tone="negative">
+      Delete
+    </Button>,
+  ];
   return (
     <Form.Root
       data-testid={id}
@@ -231,21 +251,13 @@ function Rename({ id, search = false }: { id: string; search?: boolean }) {
         setStatus("Renamed.");
       }}
     >
-      {search && <SearchField label="Search orbits" name="q" />}
+      {dialog && <SearchField label="Search orbits" name="q" />}
       <Field.Root name="name">
         <Field.Label>Name</Field.Label>
         <Input required defaultValue="Orbit 7" />
         <Field.Error match="valueMissing">Enter a name.</Field.Error>
       </Field.Root>
-      <Form.Actions>
-        <Button variant="primary" type="submit">
-          Rename
-        </Button>
-        <Button>Cancel</Button>
-        <Button variant="quiet" tone="negative">
-          Delete
-        </Button>
-      </Form.Actions>
+      <Form.Actions>{dialog ? buttons.reverse() : buttons}</Form.Actions>
       <Form.Status tone="positive">{status}</Form.Status>
     </Form.Root>
   );
@@ -256,7 +268,7 @@ function Places() {
     <Stackish>
       <Card.Root data-place="card">
         <Card.Header>
-          <h3>Rename orbit</h3>
+          <h2>Rename orbit</h2>
         </Card.Header>
         <Rename id="in-card" />
       </Card.Root>
@@ -283,7 +295,7 @@ function Places() {
               <Dialog.Title>Rename orbit</Dialog.Title>
               <Dialog.CloseIcon />
             </Dialog.Header>
-            <Rename id="in-dialog" search />
+            <Rename id="in-dialog" dialog />
           </Dialog.Popup>
         </Dialog.Root>
         <Popover.Root>
@@ -293,15 +305,57 @@ function Places() {
             <SearchField label="Search orbits" hideLabel size="s" />
           </Popover.Popup>
         </Popover.Root>
-        <Menu.Root>
-          <Menu.Trigger>Open menu</Menu.Trigger>
-          <Menu.Popup>
-            <SearchField label="Search orbits" hideLabel size="s" />
-            <Menu.Item>Europa</Menu.Item>
-            <Menu.Item>Luna</Menu.Item>
-          </Menu.Popup>
-        </Menu.Root>
       </Form.Root>
+    </Stackish>
+  );
+}
+
+/** The same dialog twice, its buttons once in Form.Actions and once in Dialog.Actions. &narrow=sheet, &long=1. */
+function Dialogs() {
+  const narrow = params.get("narrow") === "sheet" ? "sheet" : "center";
+  const long = params.has("long");
+  const field = (
+    <Field.Root>
+      <Field.Label>Name</Field.Label>
+      <Input defaultValue="Orbit 7" />
+    </Field.Root>
+  );
+  const buttons = (
+    <>
+      <Button>{long ? "Discard every change" : "Cancel"}</Button>
+      <Button variant="primary" type="submit">
+        {long ? "Rename this orbit" : "Rename"}
+      </Button>
+    </>
+  );
+  const dialog = (name: string, body: ReactNode) => (
+    <Dialog.Root>
+      <Dialog.Trigger>{name}</Dialog.Trigger>
+      <Dialog.Popup narrow={narrow}>
+        <Dialog.Header>
+          <Dialog.Title>Rename orbit</Dialog.Title>
+        </Dialog.Header>
+        {body}
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+  return (
+    <Stackish>
+      {dialog(
+        "Open form",
+        <Form.Root>
+          {field}
+          <Form.Actions>{buttons}</Form.Actions>
+          <Form.Status />
+        </Form.Root>,
+      )}
+      {dialog(
+        "Open plain",
+        <>
+          {field}
+          <Dialog.Actions>{buttons}</Dialog.Actions>
+        </>,
+      )}
     </Stackish>
   );
 }
@@ -353,6 +407,10 @@ function Sized() {
         <Rename id="sized-bare-grid" />
       </div>
       <Form.Root data-testid="long">
+        <Field.Root name="c">
+          <Field.Label>{WORD}</Field.Label>
+          <Input />
+        </Field.Root>
         <Form.Row>
           <Field.Root name="a">
             <Field.Label>Von</Field.Label>
@@ -422,10 +480,18 @@ function Groups() {
 function Searches() {
   const [value, setValue] = useState("");
   const [log, setLog] = useState<string[]>([]);
+  const [escapes, setEscapes] = useState(0);
   return (
     <Stackish>
       <FindCrew />
-      <div data-testid="controlled">
+      {/* The page's own Escape, which a cleared search must not reach. */}
+      <div
+        data-testid="controlled"
+        data-escapes={escapes}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setEscapes((n) => n + 1);
+        }}
+      >
         <SearchField
           label="Controlled"
           value={value}
@@ -454,7 +520,13 @@ function Searches() {
 const views: Record<string, () => ReactNode> = {
   settings: () => <NotificationSettings />,
   form: () => <Required blank={params.get("blank") ?? ""} />,
-  served: () => <Served />,
+  served: () => (
+    <>
+      <Served />
+      <p style={{ marginBottom: "200vh" }}>Boarding closes at noon.</p>
+    </>
+  ),
+  dialogs: () => <Dialogs />,
   places: () => <Places />,
   sized: () => <Sized />,
   group: () => <Groups />,

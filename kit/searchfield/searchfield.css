@@ -49,6 +49,9 @@
     margin-block: auto;
     color: var(--text-muted);
   }
+  fieldset[disabled] .orr-search__clear {
+    display: none;
+  }
   .orr-search[data-size="s"] .orr-button.orr-search__clear {
     inset-inline-end: var(--space-4);
     width: var(--space-24);
