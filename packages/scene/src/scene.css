@@ -37,6 +37,7 @@
     position: relative;
     aspect-ratio: var(--orr-scene-ratio, 3 / 2);
     overflow: hidden;
+    isolation: isolate;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -48,10 +49,13 @@
     cursor: grabbing;
   }
 
+  /* The still hands over to the scene: one goes as the other comes. Added together (plus-lighter) they always make one
+     whole picture, where a plain crossfade would let the page show through halfway. */
   .orr-scene__poster,
   .orr-scene__stage {
     position: absolute;
     inset: 0;
+    mix-blend-mode: plus-lighter;
     transition: opacity var(--orr-dur) var(--orr-ease);
   }
   .orr-scene__stage,

@@ -1,5 +1,6 @@
 import type { PerspectiveCamera, Scene } from "three";
 import type { SceneLook } from "./look";
+import type { View } from "./turn-text";
 
 export type Triple = [number, number, number];
 
@@ -36,8 +37,15 @@ export type StageStats = {
 };
 
 export type StageHandle = {
-  setPose(name: string): void;
-  setTurn(degrees: number, now?: boolean): void;
+  /** Move the camera to a pose, or, `now`, be there. Either way the view is square to it again. */
+  setPose(name: string, now?: boolean): void;
+  /** Turn and tilt to here at once, in degrees. */
+  setView(turn: number, tilt: number): void;
+  /** Take hold of the subject, even while it moves. Times are event times, in ms. */
+  grab(time: number): void;
+  /** Pixels from where it was grabbed. */
+  drag(x: number, y: number, time: number): void;
+  drop(time: number): void;
   setLook(look: SceneLook): void;
   setPlaying(playing: boolean): void;
   setVisible(visible: boolean): void;
@@ -52,11 +60,13 @@ export type StageOptions = {
   setup: SceneSetup;
   look: SceneLook;
   pose: string;
-  turn: number;
+  view: View;
   playing: boolean;
   visible: boolean;
   reduced: boolean;
   onReady(): void;
+  /** The view moved, by hand or on its own. Called with each frame that shows it. */
+  onView(view: View): void;
   /** The graphics context went away. */
   onLost(): void;
   /** It can be had again: start a new stage. */

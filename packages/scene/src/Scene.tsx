@@ -12,7 +12,7 @@ import {
 import { Button } from "../../../kit/button/Button";
 import { cx } from "../../../kit/cx";
 import { readLook } from "./look";
-import { DRAG_RATE, keyTurn, turnText, wrap } from "./turn";
+import { keyView, viewText, wrap, type View } from "./turn-text";
 import type { SceneSetup, StageHandle } from "./types";
 import { watchLook } from "./watch-look";
 
@@ -43,7 +43,7 @@ export type SceneProps = {
   pose?: string;
   /** ambient plays the scene's own movement, with a Pause button. still never does. */
   motion?: "ambient" | "still";
-  /** turn lets a person turn the scene, by dragging or with the slider. */
+  /** turn lets a person turn and tilt the scene, by dragging it or with the slider and its arrow keys. */
   controls?: "turn" | "none";
   className?: string;
   /** For tests and tuning: the running stage, then null when it stops. */
@@ -84,16 +84,32 @@ export function Scene({
   const [ready, setReady] = useState(false);
   // A new number starts a new stage, after a lost graphics context comes back.
   const [attempt, setAttempt] = useState(0);
-  const [turn, setTurn] = useState(0);
   // What the person last chose. Until then the system's motion setting decides.
   const [choice, setChoice] = useState<boolean | null>(null);
   const playing = motion === "ambient" && (choice ?? !reduced);
 
+  // The view changes with every frame of a drag, so it lives here and on the slider, not in state.
+  const view3d = useRef<View>({ turn: 0, tilt: 0 });
+  const dial = useRef<HTMLInputElement>(null);
+  const showView = useCallback((next: View) => {
+    view3d.current = next;
+    if (!dial.current) return;
+    dial.current.value = String(Math.round(wrap(next.turn)));
+    dial.current.setAttribute("aria-valuetext", viewText(next));
+  }, []);
+  const holdDial = useCallback(
+    (element: HTMLInputElement | null) => {
+      dial.current = element;
+      showView(view3d.current);
+    },
+    [showView],
+  );
+
   // The stage starts late, so it starts from whatever is true by then.
-  const now = useRef({ load, onStage, pose, playing, reduced, turn });
+  const now = useRef({ load, onStage, pose, playing, reduced });
   const visible = useRef(false);
   useEffect(() => {
-    now.current = { load, onStage, pose, playing, reduced, turn };
+    now.current = { load, onStage, pose, playing, reduced };
   });
 
   useEffect(() => {
@@ -127,7 +143,7 @@ export function Scene({
         if (over) return;
         const element = host.current!;
         const look = readLook(element);
-        const { pose, playing, reduced, turn } = now.current;
+        const { pose, playing, reduced } = now.current;
         const started = createStage({
           host: element,
           setup,
@@ -135,7 +151,8 @@ export function Scene({
           pose,
           playing,
           reduced,
-          turn,
+          view: view3d.current,
+          onView: showView,
           visible: visible.current,
           onReady: () => setReady(true),
           onLost: () => setReady(false),
@@ -159,7 +176,7 @@ export function Scene({
       stage.current = null;
       now.current.onStage?.(null);
     };
-  }, [near, attempt]);
+  }, [near, attempt, showView]);
 
   useEffect(() => {
     stage.current?.setReduced(reduced);
@@ -168,41 +185,59 @@ export function Scene({
     stage.current?.setPlaying(playing);
   }, [playing]);
 
-  const turnTo = useCallback((degrees: number, atOnce: boolean) => {
-    setTurn(degrees);
-    stage.current?.setTurn(degrees, atOnce);
+  // A key is pressed for its result, so the camera is simply there. A pointer sends it on its way.
+  const keyed = useRef(false);
+  useEffect(() => {
+    const note = (event: Event) => {
+      keyed.current = event.type === "keydown";
+    };
+    addEventListener("keydown", note, true);
+    addEventListener("pointerdown", note, true);
+    return () => {
+      removeEventListener("keydown", note, true);
+      removeEventListener("pointerdown", note, true);
+    };
   }, []);
-
-  // A pose is framed from its own front, so a new one drops the turn.
   const shown = useRef(pose);
   useEffect(() => {
     if (shown.current === pose) return;
     shown.current = pose;
-    stage.current?.setPose(pose);
-    turnTo(0, false);
-  }, [pose, turnTo]);
+    stage.current?.setPose(pose, keyed.current);
+  }, [pose]);
 
   const turns = controls === "turn" && ready;
-  const grip = useRef<{ x: number; turn: number } | null>(null);
+  const grip = useRef<{ id: number; x: number; y: number } | null>(null);
   function grab(event: PointerEvent<HTMLDivElement>) {
-    if (!turns || event.button !== 0) return;
-    grip.current = { x: event.clientX, turn };
+    // One hand at a time: a second finger would make the subject jump to it.
+    if (!turns || grip.current || event.button !== 0) return;
+    grip.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
+    stage.current?.grab(event.timeStamp);
   }
   function drag(event: PointerEvent<HTMLDivElement>) {
-    if (!grip.current) return;
-    const moved = event.clientX - grip.current.x;
-    turnTo(wrap(grip.current.turn + moved * DRAG_RATE), true);
+    if (grip.current?.id !== event.pointerId) return;
+    // An up or down swipe belongs to the page, so touch only turns.
+    const y =
+      event.pointerType === "touch" ? 0 : event.clientY - grip.current.y;
+    stage.current?.drag(event.clientX - grip.current.x, y, event.timeStamp);
   }
-  const drop = () => {
+  function drop(event: PointerEvent<HTMLDivElement>) {
+    if (grip.current?.id !== event.pointerId) return;
     grip.current = null;
-  };
+    stage.current?.drop(event.timeStamp);
+  }
   function press(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = keyTurn(event.key, turn);
-    if (next === null) return;
+    const next = keyView(event.key, view3d.current);
+    if (!next) return;
     event.preventDefault();
-    turnTo(next, false);
+    // Kept now, not at the next frame, so two quick presses count as two.
+    showView(next);
+    stage.current?.setView(next.turn, next.tilt);
   }
 
   const bar = controls === "turn" || motion === "ambient";
@@ -238,11 +273,14 @@ export function Scene({
                   type="range"
                   min={-180}
                   max={180}
-                  value={Math.round(turn)}
-                  aria-valuetext={turnText(turn)}
+                  ref={holdDial}
+                  defaultValue={0}
                   onKeyDown={press}
-                  onChange={(event) =>
-                    turnTo(wrap(event.currentTarget.valueAsNumber), true)
+                  onInput={(event) =>
+                    stage.current?.setView(
+                      event.currentTarget.valueAsNumber,
+                      view3d.current.tilt,
+                    )
                   }
                 />
               </span>

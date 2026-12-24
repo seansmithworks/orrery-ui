@@ -79,8 +79,8 @@ async function open(page: Page, query = "") {
 }
 /** No frame is drawn while this waits. */
 async function expectStill(page: Page) {
-  // A frame already under way may still land.
-  await page.waitForTimeout(150);
+  // The movement slows to a stop, and a frame already under way may still land.
+  await page.waitForTimeout(1200);
   const before = await frames(page);
   await page.waitForTimeout(500);
   expect(await frames(page)).toBe(before);
@@ -161,6 +161,28 @@ test.describe("with motion allowed", () => {
     await page.evaluate(() => scrollTo(0, 0));
     await running();
   });
+
+  test("the camera travels for a pointer and is simply there for a key", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expectStill(page);
+    const drawnFor = async (act: () => Promise<void>) => {
+      const before = await frames(page);
+      await act();
+      await expect.poll(() => frames(page), SLOW).toBeGreaterThan(before);
+      await expectStill(page);
+      return (await frames(page)) - before;
+    };
+    await slider(page).focus();
+    expect(await drawnFor(() => page.keyboard.press("ArrowRight"))).toBe(1);
+    const gears = page.getByRole("button", { name: "The gear train" });
+    await gears.focus();
+    expect(await drawnFor(() => page.keyboard.press("Enter"))).toBe(1);
+    const whole = page.getByRole("button", { name: "The whole instrument" });
+    expect(await drawnFor(() => whole.click())).toBeGreaterThan(3);
+  });
 });
 
 test("reduced motion shows a still, offers Play, and changes pose at once", async ({
@@ -172,8 +194,8 @@ test("reduced motion shows a still, offers Play, and changes pose at once", asyn
   await page.getByRole("button", { name: "The gear train" }).click();
   await expect.poll(() => frames(page), SLOW).toBeGreaterThan(before);
   await expectStill(page);
-  // One frame for the pose, one for the turn it drops. A spring would take dozens.
-  expect((await frames(page)) - before).toBeLessThanOrEqual(2);
+  // One frame. A spring would take dozens.
+  expect((await frames(page)) - before).toBe(1);
 
   const from = await frames(page);
   await page.getByRole("button", { name: "Play" }).click();
@@ -181,7 +203,9 @@ test("reduced motion shows a still, offers Play, and changes pose at once", asyn
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 });
 
-test("the keyboard and the pointer both turn it", async ({ page }) => {
+test("the keyboard turns and tilts it, and a drag does both", async ({
+  page,
+}) => {
   await open(page);
   const text = (value: string) =>
     expect(slider(page)).toHaveAttribute("aria-valuetext", value);
@@ -190,6 +214,8 @@ test("the keyboard and the pointer both turn it", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await text("30 degrees right");
+  await page.keyboard.press("ArrowUp");
+  await text("30 degrees right, 15 degrees higher");
   await page.keyboard.press("Home");
   await text("Front");
 
@@ -198,12 +224,42 @@ test("the keyboard and the pointer both turn it", async ({ page }) => {
   const y = box.y + box.height / 2;
   await page.mouse.move(box.x + 300, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + 200, y, { steps: 4 });
+  await page.mouse.move(box.x + 200, y + 50, { steps: 4 });
   await page.mouse.up();
-  await text("40 degrees left");
+  // With reduced motion the subject stays where it is let go.
+  await text("40 degrees left, 20 degrees higher");
   await page.mouse.move(box.x + 100, y);
-  await text("40 degrees left");
+  await text("40 degrees left, 20 degrees higher");
   await expect.poll(() => frames(page), SLOW).toBeGreaterThan(drawn);
+});
+
+test("a second finger never moves it", async ({ page }) => {
+  await open(page);
+  await page.locator(".orr-scene__view").evaluate((view) => {
+    const send = (type: string, pointerId: number, clientX: number) =>
+      view.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId,
+          clientX,
+          clientY: 100,
+          pointerType: "touch",
+          bubbles: true,
+        }),
+      );
+    // Made-up fingers cannot be captured.
+    view.setPointerCapture = () => {};
+    send("pointerdown", 11, 300);
+    send("pointermove", 11, 350);
+    send("pointerdown", 12, 100);
+    send("pointermove", 12, 60);
+    send("pointerup", 12, 60);
+    send("pointermove", 11, 375);
+  });
+  await expect(slider(page)).toHaveAttribute(
+    "aria-valuetext",
+    "30 degrees right",
+    SLOW,
+  );
 });
 
 test("a new brand and mode relight the same scene", async ({ page }) => {

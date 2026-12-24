@@ -4,16 +4,17 @@ import {
   NeutralToneMapping,
   PerspectiveCamera,
   Scene,
+  Spherical,
   Vector3,
   VSMShadowMap,
   WebGLRenderer,
 } from "three";
-import { DEFAULT_OPEN_SPRING, SNAP_SPRING } from "../../../src/motion";
+import { DEFAULT_OPEN_SPRING } from "../../../src/motion";
 import { createOutline } from "./outline";
 import { cappedRatio, createGovernor, overBudget } from "./quality";
 import { createSpring, type SpringShape } from "./spring";
 import { createStudio } from "./studio";
-import { nearest } from "./turn";
+import { createTurntable } from "./turn";
 import type { StageHandle, StageOptions, StageStats } from "./types";
 
 declare const process: { env: { NODE_ENV?: string } };
@@ -22,12 +23,15 @@ declare const process: { env: { NODE_ENV?: string } };
 const POSE_LENS = 50;
 /** Half the height of 35mm film. */
 const HALF_FILM = 12;
-const UP = new Vector3(0, 1, 0);
+/** UN-DIALED: how low and how high the camera may stand, in degrees above the floor. */
+const LOWEST = 3;
+const HIGHEST = 84;
+const DEGREE = Math.PI / 180;
 /** The longest step a frame may take, so a slow frame is a slow move and never a jump. */
 const LONGEST_STEP = 0.1;
 
 export function createStage(options: StageOptions): StageHandle {
-  const { host, setup, onReady, onLost, onRestored } = options;
+  const { host, setup, onReady, onView, onLost, onRestored } = options;
   let { look, playing, visible, reduced } = options;
 
   const canvas = document.createElement("canvas");
@@ -82,7 +86,7 @@ export function createStage(options: StageOptions): StageHandle {
   undo.push(() => outline.dispose());
   outline.relook(look);
 
-  // ---- The camera: a pose and a turn, each on a dialed spring. UN-DIALED: which spring does which.
+  // ---- The camera: a pose on a spring, seen from wherever the turntable stands. UN-DIALED: the pairing.
   const poseOf = (name: string) =>
     subject.poses[name] ?? Object.values(subject.poses)[0];
   const flat = (name: string) => {
@@ -93,18 +97,28 @@ export function createStage(options: StageOptions): StageHandle {
     DEFAULT_OPEN_SPRING as SpringShape,
     flat(options.pose),
   );
-  const turn = createSpring(SNAP_SPRING as SpringShape, [options.turn]);
+  const table = createTurntable();
+  function limit(name: string) {
+    const { position, target } = poseOf(name);
+    const [x, y, z] = position.map((v, i) => v - target[i]);
+    const height = Math.atan2(y, Math.hypot(x, z)) / DEGREE;
+    table.limit(Math.min(0, LOWEST - height), Math.max(0, HIGHEST - height));
+  }
+  limit(options.pose);
+  table.set(options.view.turn, options.view.tilt);
   const target = new Vector3();
+  const from = new Spherical();
 
   function aim() {
     const [x, y, z, tx, ty, tz] = pose.value;
     target.set(tx, ty, tz);
+    from.setFromCartesianCoords(x - tx, y - ty, z - tz);
+    from.theta -= table.turn * DEGREE;
+    from.phi -= table.tilt * DEGREE;
+    from.makeSafe();
     // A longer lens stands further back by the same factor, so the subject keeps its size.
-    camera.position
-      .set(x - tx, y - ty, z - tz)
-      .multiplyScalar(look.lens / POSE_LENS)
-      .applyAxisAngle(UP, (-turn.value[0] * Math.PI) / 180)
-      .add(target);
+    from.radius *= look.lens / POSE_LENS;
+    camera.position.setFromSpherical(from).add(target);
     camera.lookAt(target);
     const distance = camera.position.distanceTo(target);
     camera.near = distance / 20;
@@ -130,6 +144,9 @@ export function createStage(options: StageOptions): StageHandle {
 
   // ---- One clock. It runs while something moves and stops when nothing does.
   let seconds = 0;
+  // How fast the ambient movement runs, 0 to 1. It gathers way and slows down; it never starts or stops dead.
+  const pace = createSpring(DEFAULT_OPEN_SPRING as SpringShape, [0]);
+  pace.to([playing ? 1 : 0]);
   let last = 0;
   let frames = 0;
   let cost = { calls: 0, triangles: 0 };
@@ -160,20 +177,27 @@ export function createStage(options: StageOptions): StageHandle {
     request = 0;
     const gap = last ? now - last : 0;
     const step = Math.min(gap / 1000, LONGEST_STEP);
-    const ambient = playing && !!subject.frame;
+    const ambient = !!subject.frame && (playing || pace.moving);
     if (ambient) {
-      seconds += step;
+      pace.advance(step);
+      seconds += step * Math.max(0, pace.value[0]);
       subject.frame!(seconds);
       const cap = governor.frame(gap, renderer.getPixelRatio());
       if (cap !== null) resize();
     }
-    const moving = pose.moving || turn.moving;
-    if (moving) {
+    if (pose.moving) {
       pose.advance(step);
-      turn.advance(step);
+      dirty = true;
     }
-    if (ambient || moving || dirty) draw();
-    if (ambient || pose.moving || turn.moving || dirty) {
+    if (table.moving) {
+      table.advance(step);
+      dirty = true;
+    }
+    if (ambient || dirty) {
+      draw();
+      onView({ turn: table.turn, tilt: table.tilt });
+    }
+    if (ambient || pose.moving || table.moving || dirty) {
       last = now;
       wake();
     } else rest();
@@ -216,15 +240,28 @@ export function createStage(options: StageOptions): StageHandle {
   }
 
   return {
-    setPose(name) {
-      if (reduced) pose.jump(flat(name));
-      else pose.to(flat(name));
+    setPose(name, now = false) {
+      limit(name);
+      if (now || reduced) {
+        pose.jump(flat(name));
+        table.set(0, 0);
+      } else {
+        pose.to(flat(name));
+        table.home();
+      }
       invalidate();
     },
-    setTurn(degrees, now = false) {
-      const next = [nearest(turn.value[0], degrees)];
-      if (now || reduced) turn.jump(next);
-      else turn.to(next);
+    setView(turn, tilt) {
+      table.set(turn, tilt);
+      invalidate();
+    },
+    grab: table.grab,
+    drag(x, y, time) {
+      table.drag(x, y, time);
+      invalidate();
+    },
+    drop(time) {
+      table.drop(time, reduced);
       invalidate();
     },
     setLook(next) {
@@ -236,7 +273,9 @@ export function createStage(options: StageOptions): StageHandle {
     },
     setPlaying(next) {
       playing = next;
-      if (playing) wake();
+      if (reduced) pace.jump([playing ? 1 : 0]);
+      else pace.to([playing ? 1 : 0]);
+      wake();
     },
     setVisible(next) {
       visible = next;
