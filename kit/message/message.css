@@ -225,42 +225,37 @@
     flex-wrap: wrap;
     gap: var(--space-16);
   }
+  /* Any action may stand where a Thread clips, since every line the actions wrap to starts there. So each draws its
+     focus ring inside its own box. */
+  .orr-message__actions .orr-button:focus-visible {
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+  /* An icon button's fill also steps in, by the ring's width again: a pressed toggle's fill can be the ring's own
+     color, and this way the ring is read against what lies behind the message. */
+  .orr-message__actions .orr-button[data-icon]:focus-visible {
+    padding: calc(2 * var(--ring-width) - var(--line-width));
+    background-clip: content-box;
+  }
   /* With no time before them, the actions line up with the words: the first drawing starts where the text does, or
      the last one ends where the line does under a message set there. An icon button draws --space-16 in a
-     --space-32 box, so the row moves out by the room on one side. */
+     --space-32 box, so the row moves out by the room on one side, to where a Thread clips. Each hit area then takes
+     all its reach on the other side, where a full line leaves --space-8 for it. */
   .orr-message__actions:first-child {
     --orr-message-pull: calc((var(--space-32) - var(--space-16)) / 2);
+    --orr-message-room: var(--space-8);
     margin-inline: calc(
-        var(--orr-message-pull) * (var(--orr-message-align) - 1)
+        var(--orr-message-align) * var(--orr-message-room) -
+          (1 - var(--orr-message-align)) * var(--orr-message-pull)
       )
-      calc(var(--orr-message-pull) * var(--orr-message-align) * -1);
+      calc(
+        (1 - var(--orr-message-align)) * var(--orr-message-room) -
+          var(--orr-message-align) * var(--orr-message-pull)
+      );
   }
-  /* The buttons now end where a Thread clips, --space-8 past the text. So each hit area takes all its reach on the
-     inner side, and the end buttons draw the focus ring inside their box. */
   .orr-message__actions:first-child .orr-button::after {
     --orr-message-reach: min(0px, calc(100% - var(--hit-target-min)));
     inset-inline: calc(var(--orr-message-reach) * var(--orr-message-align))
       calc(var(--orr-message-reach) * (1 - var(--orr-message-align)));
-  }
-  .orr-message__actions:first-child
-    > .orr-copy:is(:first-child, :last-child)
-    > .orr-button:focus-visible,
-  .orr-message__actions:first-child
-    > .orr-button:is(:first-child, :last-child):not(
-      [aria-pressed]
-    ):focus-visible {
-    outline-offset: calc(-1 * var(--ring-width));
-  }
-  /* A toggle at the end stays in: pressed, it is a filled box, whose edge lines up and would hide a ring inside it. */
-  .orr-message__actions:first-child:has(
-      > .orr-button[aria-pressed]:first-child
-    ) {
-    margin-inline-start: 0;
-  }
-  .orr-message__actions:first-child:has(
-      > .orr-button[aria-pressed]:last-child
-    ) {
-    margin-inline-end: 0;
   }
   .orr-message__actions .orr-button[data-variant="quiet"] {
     color: var(--text-muted);
