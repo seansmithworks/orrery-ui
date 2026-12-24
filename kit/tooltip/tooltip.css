@@ -1,7 +1,8 @@
 /* Tooltip. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALED
-   properties below. The label's fill, border and shadow are the floating level's drawing: the
-   .orr-floating class in kit/floating.css, which Tooltip.tsx adds to the popup.
-   STRAWMAN (Sean's call): the floating surface at the control radius, small type, no arrow.
+   properties below. The label takes the floating level's class (.orr-floating in kit/floating.css,
+   which Tooltip.tsx adds to the popup) and turns its fill over: page on text, in every brand and mode.
+   On the floating fill, with a hairline and the control radius, it was the secondary button's drawing.
+   STRAWMAN (Sean's call): ink in every brand at the control radius, small type, no arrow.
    Delays are UI SDK's defaults (600ms to open, none to close); DESIGN.md sets none. */
 
 @layer orrery.kit {
@@ -17,6 +18,9 @@
   /* The label sits in the browser's top layer, so it needs no z-index. UI SDK places its border
      box, so the gap to the trigger is Tooltip.tsx's sideOffset, never a margin. */
   .orr-tooltip {
+    --orr-floating-fill: var(--text);
+    /* Clear, not gone: it keeps the label's size, and forced colors paint it. */
+    --orr-floating-border: var(--line-width) solid transparent;
     --orr-floating-radius: var(--radius-control);
     box-sizing: border-box;
     max-width: min(
@@ -27,7 +31,7 @@
     overflow: visible;
     /* UN-DIALED */
     padding: var(--space-4) var(--space-8);
-    color: var(--text);
+    color: var(--page);
     font-family: var(--font-sans);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);

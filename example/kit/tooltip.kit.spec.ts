@@ -183,39 +183,67 @@ for (const id of PANELS) {
       ).toEqual({ inCell: true, panel: id, onTop: true });
     });
 
-    test("drawing: the floating level's fill and hairline at the control radius, small type", async ({
+    test("drawing: ink, not paper: a --text fill under --page words at 4.5:1 or more, never the trigger's fill, at the control radius, small type", async ({
       page,
     }) => {
       const { text, textTip } = live(page, id);
       await hover(page, text);
       await settledOpen(textTip);
-      expect(
-        await textTip.evaluate((p) => {
-          const cs = getComputedStyle(p);
-          const probe = document.createElement("span");
-          probe.style.cssText =
-            "background: var(--orr-floating-fill); border-color: color-mix(in srgb, var(--line-strong) calc(var(--kit-floating-edge) * 100%), var(--orr-floating-fill)); border-radius: var(--radius-control); font-size: var(--type-size-13); border-style: solid; border-width: var(--line-width)";
-          p.append(probe);
-          const want = getComputedStyle(probe);
-          const got = {
+      const got = await textTip.evaluate((p) => {
+        const cs = getComputedStyle(p);
+        const trigger = [
+          ...p.closest('[data-cell="rest"]')!.querySelectorAll("button"),
+        ].find((b) => b.textContent === "Export")!;
+        const probe = document.createElement("span");
+        probe.style.cssText =
+          "background: var(--text); color: var(--page); border: var(--line-width) solid transparent; border-radius: var(--radius-control); font-size: var(--type-size-13)";
+        p.append(probe);
+        const want = getComputedStyle(probe);
+        // Any computed color as sRGB bytes.
+        const ctx = document
+          .createElement("canvas")
+          .getContext("2d", { willReadFrequently: true })!;
+        const luminance = (color: string) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+            const c = v / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [hi, lo] = [
+          luminance(cs.color),
+          luminance(cs.backgroundColor),
+        ].sort((x, y) => y - x);
+        const out = {
+          contrast: (hi + 0.05) / (lo + 0.05),
+          drawing: {
             fill: cs.backgroundColor === want.backgroundColor,
+            words: cs.color === want.color,
+            unlikeTrigger:
+              cs.backgroundColor !== getComputedStyle(trigger).backgroundColor,
             border: cs.borderTopColor === want.borderTopColor,
             width: cs.borderTopWidth === want.borderTopWidth,
             radius: cs.borderTopLeftRadius === want.borderTopLeftRadius,
             size: cs.fontSize === want.fontSize,
             shadow: cs.boxShadow,
-          };
-          probe.remove();
-          return got;
-        }),
-      ).toEqual({
+          },
+        };
+        probe.remove();
+        return out;
+      });
+      expect(got.drawing).toEqual({
         fill: true,
+        words: true,
+        unlikeTrigger: true,
         border: true,
         width: true,
         radius: true,
         size: true,
         shadow: "none",
       });
+      expect(got.contrast).toBeGreaterThanOrEqual(4.5);
     });
 
     test("focus ring: --ring-width solid --accent on the keyboard-focused trigger", async ({
