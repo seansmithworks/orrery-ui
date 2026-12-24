@@ -530,6 +530,16 @@ describe("arithmetic that does not add up", () => {
     ])
       expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^left-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
   });
+  it("silent and not: the whole said last, and the state said between the two", () => {
+    for (const [right, wrong] of [
+      ["9 done, 6 to go, 15 in all", "9 done, 6 to go, 18 in all"],
+      ["$600 raised of $800 (75%)", "$640 raised of $800 (75%)"],
+      ["18 used of 25, 7 left", "18 used of 25, 9 left"],
+    ]) {
+      expect(off(p(right)), right).toEqual([]);
+      expect(off(p(wrong)), wrong).toHaveLength(1);
+    }
+  });
   it("share-off: a percent beside its counts, and shares of one whole over 100%", () => {
     for (const [html, says] of [
       [p("72% used, 38% left"), "72% used and 38% left come to 110%"],

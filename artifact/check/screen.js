@@ -708,6 +708,7 @@
       const find = (re, make) => { for (const m of t.matchAll(new RegExp(re, "g"))) { const x = make(m); if (x) got.push({ start: m.index, end: m.index + m[0].length, ...x }); } };
       const n = (i) => ({ i: Number(i), ...nums[i] });
       find(`(?<![#\\w])${OF}(?:${BE} (${USED}|${LEFT})(?![a-z]))?`, (m) => { const lead = t.slice(0, m.index); return { kind: "of", part: n(m[1]), whole: n(m[2]), noun: m[3], said: m[4] || (/\b(used|spent|filled) $/.test(lead) ? "used" : ""), state: m[4] ? (new RegExp(`^${USED}$`).test(m[4]) ? "used" : "left") : new RegExp(`\\b${USED} $`).test(lead) ? "used" : "", place: PLACE.test(lead) }; });
+      find(`(?<![#\\w])${N}${NOUN} (?:${USED}|raised|pledged) (?:of|out of) (?:the |your |our |a )?${N}${NOUN}`, (m) => ({ kind: "of", part: n(m[1]), whole: n(m[3]), noun: m[2] || m[4], said: "", state: "used", place: false }));
       find(`(?<![#\\w])${N}(?: of them)?${NOUN}${BE} (${USED})(?![a-z])`, (m) => ({ kind: "used", part: n(m[1]), noun: m[2], said: m[3] }));
       find(`\\b(?:used|spent|sold|booked|filled|finished|completed|packed|assigned) (?:up )?${N}(?: of them)?${NOUN}(?= *[.,;:|(\u2014]| and\\b| so\\b)`, (m) => ({ kind: "used", part: n(m[1]), noun: m[2], said: "used" }));
       find(`(?<![#\\w])${N}(?: more)?${NOUN}(?: (?:are|is))?(?: still)? ${LEFT}${END}`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2] }));
@@ -716,6 +717,7 @@
       find(`\\b(?:add|invite|book|sell|use|seat|fit|take|order|borrow|assign|spend|upload|send|room for|space for) (?:another )?${N} more${NOUN}${END}`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2] }));
       find(`(?:^|[.,;:|(] |(?:^|[.,;:|(] )of (?:the |your )?|\\b(?:covers?|allows?|offers?|has|have|had|includes?|with|for|holds?|gives you|comes with|got|are|a total of|all) )${N}${NOUN}(?: (?:in total|in all|altogether|included|on (?:this|your|the) plan))?(?= *[.,;:|(\u2014])`, (m) => (last(m[2]) || nums[m[1]].unit ? { kind: "whole", part: n(m[1]), noun: m[2] } : null));
       find(`\\b(?:room for|space for|holds|seats|fits|sleeps|capacity(?: of|:| is)?) (?:up to )?${N}(?= *(?:[.,;:|(\u2014]|and\\b))`, (m) => ({ kind: "whole", part: n(m[1]), noun: "" }));
+      find(`(?<![#\\w])${N}${NOUN} (?:in all|in total|altogether)(?![a-z])`, (m) => ({ kind: "whole", part: n(m[1]), noun: m[2] }));
       return got;
     };
     const sameThing = (a, b, t) => !last(a) || (!last(b) && SPOTS.test(last(a))) || (last(b) ? last(a) === last(b) || (SPOTS.test(last(a)) && SPOTS.test(last(b))) : words(t).filter((w) => stem(w) === last(a)).length > 1);
@@ -766,9 +768,9 @@
           return { check: "share-off", detail: `${of.part.said} of ${of.whole.said} is ${show(Math.round(is * 10) / 10, "%")}, not ${pct.said}` };
         }
       }
-      // "25 seats. 18 are taken, so you can invite 7 more."
+      // "25 seats. 18 are taken, so you can invite 7 more", or "9 done, 6 to go, 15 in all".
       for (const whole of are("whole")) for (const used of are("used")) for (const left of are("left"))
-        if (whole.end <= used.start && used.end <= left.start && near(whole, used, left) && joined(whole, used) && joined(used, left) && sure(whole, used, left) && sameThing(used.noun, whole.noun, t) && sameThing(left.noun, whole.noun, t)) {
+        if (used.end <= left.start && (whole.end <= used.start ? joined(whole, used) : left.end <= whole.start && joined(left, whole)) && near(whole, used, left) && joined(used, left) && sure(whole, used, left) && sameThing(used.noun, whole.noun, t) && sameThing(left.noun, whole.noun, t)) {
           const said = check(whole.part, used.part, left.part, whole.noun, used.said, ...around(left));
           if (said) return said;
         }
