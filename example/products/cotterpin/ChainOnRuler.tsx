@@ -31,7 +31,7 @@ export function ChainOnRuler({ past }: { past: number }) {
 }
 
 function Rule({ from, start }: { from: number; start: number }) {
-  const ticks = Array.from({ length: 33 }, (_, i) => i - 16);
+  const ticks = Array.from({ length: 33 }, (_, i) => i - 16).filter((t) => Math.abs(from + (t * INCH) / 16 - 180) < 168);
   return (
     <>
       <rect className="ct-ruler__wood" x="6" y="74" width="348" height="66" rx="4" />

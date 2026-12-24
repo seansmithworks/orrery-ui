@@ -143,7 +143,7 @@ function StatusWord({ status: s }: { status: Status }) {
   const mark = MARK[s];
   return (
     <Text tone={s === "running" ? "muted" : "default"}>
-      <span className="gm-status">{mark && <Icon name={mark} size={16} />}{STATUS_WORD[s]}</span>
+      <span className="gm-status">{mark && <Icon name={mark} size={16} />} {STATUS_WORD[s]}</span>
     </Text>
   );
 }
@@ -184,7 +184,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
             summary={`${lot.latin}, seedlings up by day, ${normal(lot)} by day ${points.at(-1)!.day}`}
             table={{ x: "Day", y: "Up" }}
           />
-        </div>
+          <Stack>
         <Table.Root aria-label="Counts so far">
           <Table.Head>
             <Table.Row>
@@ -204,6 +204,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
           </Table.Body>
         </Table.Root>
         {s === "running" && next && <Text tone="muted">{`Next count on day ${next}`}</Text>}
+          </Stack>
         <div className="gm-label">
           <i className="gm-label__name">{lot.latin}</i>
           <DataList.Root>
@@ -211,6 +212,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
             <DataList.Item label="Place" value={lot.place} />
             <DataList.Item label="Collected" value={lot.collected} />
           </DataList.Root>
+        </div>
         </div>
       </Card.Body>
     </Card.Root>

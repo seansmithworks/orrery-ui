@@ -92,7 +92,7 @@ const smallTargets = (page) =>
         return hit === null || el.contains(hit) || hit.contains(el) && hit.closest("label") !== null || hit.closest("label")?.control === el || hit.closest("label")?.contains(el);
       };
       const reach = (dx, dy) => { let n = 0; while (n < 22 && own(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
-      const w = Math.max(r.width, reach(-1, 0) + reach(1, 0)), h = reach(0, -1) + reach(0, 1);
+      const w = Math.max(r.width, el.closest("label")?.getBoundingClientRect().width ?? 0, reach(-1, 0) + reach(1, 0)), h = reach(0, -1) + reach(0, 1);
       if (w < 43 || h < 43) seen.push(`${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40) || el.tagName} ${Math.round(w)}x${h}`);
     }
     return seen;
@@ -113,11 +113,15 @@ async function ringless(page) {
       const wrap = el.parentElement;
       return { id: el.dataset.stop, name: (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName).trim().slice(0, 40), ring: Boolean(ring(el) || ring(wrap) || ring(el.nextElementSibling)) };
     });
-    if (!stop) break;
+    if (!stop) {
+      if (stops.size === 0 && i < 3) continue;
+      break;
+    }
     if (stops.has(stop.id)) break;
     stops.add(stop.id);
     if (!stop.ring) bare.add(stop.name);
   }
+  if (stops.size === 0) bare.add("no tab stop was reached");
   return { stops: stops.size, bare: [...bare] };
 }
 

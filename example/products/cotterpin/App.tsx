@@ -39,6 +39,10 @@ function Chat({ onRestart }: { onRestart: () => void }) {
     return () => clearInterval(timer);
   }, [streaming]);
 
+  // The first visit reads from the top; the kit's thread always opens at its end.
+  const column = useRef<HTMLDivElement>(null);
+  useEffect(() => column.current?.querySelector('[role="log"]')?.scrollTo(0, 0), []);
+
   const say = (mine: string, reply: string, panel?: Panel) =>
     setItems((all) => [
       ...all.map((m) => (m.said < words(m.text).length && !m.stopped ? { ...m, said: Infinity } : m)),
@@ -87,7 +91,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
   };
 
   return (
-    <Page className="ct-page">
+    <Page ref={column} className="ct-page">
       <PageHeader title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart}>Start over</Button>} />
       <Thread.Root>
         {items.map((m) => {

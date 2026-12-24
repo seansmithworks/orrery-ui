@@ -36,6 +36,7 @@ export function Flag({ letter, size = "m" }: { letter: string; size?: "s" | "m" 
   return (
     <svg className="sk-flag" data-size={size} viewBox="0 0 24 24" aria-hidden="true">
       {FLAGS[letter]}
+      <path className="sk-flag__edge" d={letter === "A" || letter === "B" ? "M0 0h24l-6 12 6 12H0z" : "M0 0h24v24H0z"} />
     </svg>
   );
 }
