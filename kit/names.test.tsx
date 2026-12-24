@@ -296,7 +296,8 @@ describe("the page's own parts", () => {
 
   it("Figure says a change with its sign, not by its arrow or color", () => {
     draw(<Figure value={92} label="Orders" change={-0.12} />);
-    expect(attrs("svg", "aria-hidden")).toEqual(["true"]);
+    // Any arrow is decoration.
+    expect(attrs("svg:not([aria-hidden=true])", "class")).toEqual([]);
     expect(said($(".orr-figure__change"))).toBe("-12%");
   });
 });
