@@ -64,12 +64,28 @@
     gap: var(--space-8);
     min-width: 0;
   }
-  /* An action that destroys something sits at the far end from the main one: the last button before it takes the
-     free room of the line. Where they do not fit on one line it wraps, and starts where the main one does. */
-  .orr-card__footer
-    > .orr-button:not([data-tone="negative"]):has(
-      ~ .orr-button[data-tone="negative"]:not([data-variant="primary"])
-    ):not(:has(~ .orr-button:not([data-tone="negative"]))) {
-    margin-inline-end: auto;
+  .orr-card__footer > * {
+    max-width: 100%;
+  }
+  /* An action that destroys something sits at the far end from what comes before it, whatever that is: a spacer
+     between the two (::after, with Remove ordered past it) takes the free room of the line. The spacer cancels its
+     own gap, so it stays on the first line, and a Remove that wraps starts where the first button does. Remove
+     goes last; ahead of another control it keeps its place, so the eye and the Tab key agree. */
+  .orr-card__footer:has(
+      > * ~ .orr-button[data-tone="negative"]:not([data-variant="primary"])
+    ):not(
+      :has(
+        > .orr-button[data-tone="negative"]:not([data-variant="primary"])
+          ~ :is(.orr-button:not([data-tone="negative"]), a, span)
+      )
+    ) {
+    &::after {
+      content: "";
+      flex: 1 0 0;
+      margin-inline-start: calc(-1 * var(--space-8));
+    }
+    > .orr-button[data-tone="negative"]:not([data-variant="primary"]) {
+      order: 1;
+    }
   }
 }

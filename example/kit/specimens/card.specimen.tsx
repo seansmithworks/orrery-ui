@@ -84,6 +84,21 @@ export default function CardSpecimen({ panel }: SpecimenProps) {
         </Card.Root>
       </div>
 
+      <div className="spec-cell" data-cell="note and remove">
+        <span className="spec-label" aria-hidden="true">
+          footer with a note
+        </span>
+        <Card.Root>
+          <p style={{ margin: 0 }}>Lin Chen, navigator.</p>
+          <Card.Footer>
+            Last saved today
+            <Button variant="quiet" tone="negative">
+              Remove from crew
+            </Button>
+          </Card.Footer>
+        </Card.Root>
+      </div>
+
       <div className="spec-cell" data-cell="overflow">
         <span className="spec-label" aria-hidden="true">
           long content

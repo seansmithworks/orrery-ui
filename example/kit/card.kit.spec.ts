@@ -151,7 +151,7 @@ for (const id of PANELS) {
     test("adds no role and no tab stop of its own", async ({ page }) => {
       const cards = panel(page, id).locator('[data-block="Card"] .orr-card');
       const n = await cards.count();
-      expect(n).toBe(7);
+      expect(n).toBe(8);
       for (let i = 0; i < n; i++) {
         const card = cards.nth(i);
         await expect(card).not.toHaveAttribute("role", /.*/);
@@ -168,6 +168,7 @@ for (const id of PANELS) {
       expect(stops).toEqual([
         "BUTTON",
         "INPUT",
+        "BUTTON",
         "BUTTON",
         "BUTTON",
         "BUTTON",
@@ -259,4 +260,104 @@ for (const id of PANELS) {
       expect(cancel.x - (save.x + save.width)).toBeLessThanOrEqual(8.5);
     });
   }
+}
+
+/** Lays a footer out at a width, and measures from its start: each thing in it that has a box, in reading order. */
+const laidOut = (card: Locator, width: number) =>
+  card.evaluate((el, w) => {
+    (el as HTMLElement).style.width = `${w}px`;
+    const footer = el.querySelector(".orr-card__footer")!;
+    const f = footer.getBoundingClientRect();
+    return [...footer.childNodes].flatMap((n) => {
+      const r = document.createRange();
+      if (n instanceof Element) r.selectNode(n);
+      else r.selectNodeContents(n);
+      const b = r.getBoundingClientRect();
+      if (!b.width) return [];
+      return [{ start: b.left - f.left, end: f.right - b.right, top: b.top }];
+    });
+  }, width);
+
+for (const id of PANELS) {
+  test.describe(`Card footer, panel ${id}: what comes before Remove`, () => {
+    const noteCard = (page: Page) =>
+      cell(page, id, "note and remove").locator(".orr-card");
+    const threeCard = (page: Page) =>
+      cell(page, id, "remove").locator(".orr-card");
+
+    test("words before Remove: it takes the far end, and their start when it wraps", async ({
+      page,
+    }) => {
+      const wide = (await laidOut(noteCard(page), 480)).at(-1)!;
+      expect(wide.end).toBeLessThanOrEqual(0.5);
+      expect(wide.start).toBeGreaterThan(200);
+      const [words, remove] = await laidOut(noteCard(page), 240);
+      expect(remove.top).toBeGreaterThan(words.top);
+      expect(remove.start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("words longer than the line: Remove still starts where they do", async ({
+      page,
+    }) => {
+      await noteCard(page)
+        .locator(".orr-card__footer")
+        .evaluate((el) => {
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          walk.nextNode()!.nodeValue =
+            "Last saved today by Ada Okafor from the harbor office";
+        });
+      const remove = (await laidOut(noteCard(page), 288)).at(-1)!;
+      expect(remove.start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("a link before Remove, or a closed popup's empty mount, gives it the far end too", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      await footer.evaluate((el) => {
+        const mount = document.createElement("div");
+        mount.style.display = "contents";
+        el.lastElementChild!.before(mount);
+      });
+      let at = await laidOut(threeCard(page), 480);
+      expect(at.at(-1)!.end).toBeLessThanOrEqual(0.5);
+      expect(at[1].end).toBeGreaterThan(at.at(-1)!.end + 100);
+
+      await footer.evaluate((el) => {
+        const link = document.createElement("a");
+        link.href = "#history";
+        link.textContent = "See history";
+        while (el.children.length > 1) el.firstElementChild!.remove();
+        el.prepend(link);
+      });
+      at = await laidOut(threeCard(page), 480);
+      expect(at).toHaveLength(2);
+      expect(at[0].start).toBeLessThanOrEqual(0.5);
+      expect(at[1].end).toBeLessThanOrEqual(0.5);
+      at = await laidOut(threeCard(page), 200);
+      expect(at[1].top).toBeGreaterThan(at[0].top);
+      expect(at[1].start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("a lone destructive button, and one that confirms, stay at the start", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      // Cancel beside a filled Remove: it is the main action, so nothing parts them.
+      await footer.evaluate((el) => {
+        el.firstElementChild!.remove();
+        el.lastElementChild!.setAttribute("data-variant", "primary");
+      });
+      const [cancel, confirm] = await laidOut(threeCard(page), 480);
+      expect(cancel.start).toBeLessThanOrEqual(0.5);
+      expect(confirm.start).toBeLessThan(120);
+      // Alone, and quiet again.
+      await footer.evaluate((el) => {
+        el.firstElementChild!.remove();
+        el.lastElementChild!.setAttribute("data-variant", "quiet");
+      });
+      const [alone] = await laidOut(threeCard(page), 480);
+      expect(alone.start).toBeLessThanOrEqual(0.5);
+    });
+  });
 }

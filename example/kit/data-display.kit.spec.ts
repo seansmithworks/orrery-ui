@@ -29,6 +29,34 @@ const cell = (page: Page, id: string, name: string, c: string) =>
 const prop = (el: Element, name: string) =>
   getComputedStyle(el).getPropertyValue(name).trim();
 
+/** In-page: contrast of a part's text on its row's fill over the page, once the fill has settled. */
+async function inkOnRow(row: Element, part: string) {
+  const main = row.querySelector(".orr-row__main")!;
+  await Promise.all(main.getAnimations().map((a) => a.finished));
+  const c = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true })!;
+  const lum = (...colors: string[]) => {
+    c.clearRect(0, 0, 1, 1);
+    for (const x of colors) {
+      c.fillStyle = x;
+      c.fillRect(0, 0, 1, 1);
+    }
+    const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const page = getComputedStyle(row.closest("main")!).backgroundColor;
+  const fill = getComputedStyle(main).backgroundColor;
+  const ink = getComputedStyle(row.querySelector(part)!).color;
+  const [hi, lo] = [lum(page, fill, ink), lum(page, fill)].sort(
+    (a, b) => b - a,
+  );
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 test.describe("specimen", () => {
   test.beforeEach(({ page }) => openSpecimen(page));
 
@@ -134,6 +162,96 @@ test.describe("specimen", () => {
         expect(four.map((i) => i.rule)).toEqual(["0px", "0px", "0px", want]);
         for (const w of four[3].weights) expect(w).toBeGreaterThanOrEqual(600);
         for (const w of four[2].weights) expect(w).toBeLessThan(600);
+      });
+
+      test("DataList: one pair and a total has one rule; a total alone has no rule and no room for one", async ({
+        page,
+      }) => {
+        const items = cell(page, id, "DataList", "with a total").locator(
+          ".orr-datalist__item",
+        );
+        const total = () =>
+          items.last().evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return {
+              rule: cs.borderTopWidth,
+              style: cs.borderTopStyle,
+              margin: cs.marginTop,
+              top: cs.paddingTop,
+              bottom: cs.paddingBottom,
+            };
+          });
+        const drop = (n: number) =>
+          items.evaluateAll(
+            (els, k) => els.slice(0, k).forEach((e) => e.remove()),
+            n,
+          );
+        await drop(2);
+        await expect(items).toHaveCount(2);
+        expect((await total()).style).toBe("solid");
+        expect((await total()).margin).not.toBe("0px");
+        await drop(1);
+        await expect(items).toHaveCount(1);
+        const alone = await total();
+        expect([alone.rule, alone.margin]).toEqual(["0px", "0px"]);
+        expect(alone.top).toBe(alone.bottom);
+      });
+
+      test("RowList: the chevron points toward the end side in right-to-left", async ({
+        page,
+      }) => {
+        const list = cell(page, id, "DataList", "rows that open");
+        const mark = list.locator(".orr-row__opens").first();
+        await expect(mark).toHaveCSS("transform", "none");
+        await list.evaluate((el) => el.setAttribute("dir", "rtl"));
+        await expect(mark).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+      });
+
+      test("RowList: in 240px a long value wraps, the title keeps its width and the chevron stays in the list", async ({
+        page,
+      }) => {
+        for (const c of ["rows that open", "link rows"]) {
+          const at = await cell(page, id, "DataList", c)
+            .locator(".orr-rows")
+            .evaluate((list) => {
+              (list as HTMLElement).style.width = "240px";
+              const row = list.querySelector(".orr-row")!;
+              const trailing = row.querySelector(".orr-row__trailing")!;
+              trailing.lastChild!.nodeValue =
+                "Waiting on customs in Aberdeen until Monday";
+              const box = (s: string) =>
+                row.querySelector(s)?.getBoundingClientRect();
+              const l = list.getBoundingClientRect();
+              return {
+                title: box(".orr-row__text")!.width,
+                valuePast: box(".orr-row__end")!.right - l.right,
+                // The chevron's box is pulled 4px past the edge; its ink is not.
+                chevronPast: (box(".orr-row__opens")?.right ?? 0) - l.right,
+              };
+            });
+          expect(at.title, c).toBeGreaterThanOrEqual(90);
+          expect(at.valuePast, c).toBeLessThanOrEqual(0.5);
+          expect(at.chevronPast, c).toBeLessThanOrEqual(4.5);
+        }
+      });
+
+      test("RowList: a value that fits keeps to one line beside a long title", async ({
+        page,
+      }) => {
+        const lines = await cell(page, id, "DataList", "link rows")
+          .locator(".orr-rows")
+          .evaluate((list) => {
+            (list as HTMLElement).style.width = "300px";
+            const row = list.querySelector(".orr-row")!;
+            row.querySelector(".orr-row__title")!.textContent =
+              "Northwind Traders of Aberdeen and the northern isles";
+            const value = row.querySelector(".orr-row__trailing")!;
+            value.textContent = "2 h 30 min";
+            const r = document.createRange();
+            r.selectNodeContents(value);
+            return r.getClientRects().length;
+          });
+        expect(lines).toBe(1);
       });
 
       test("RowList: a row that opens ends in one chevron, on one line, and its name is only its words", async ({
@@ -448,6 +566,17 @@ test.describe("brands", () => {
 
         // Under the pointer a row's fill has no rule on either side, as in a Table.
         const second = page.locator(".orr-row").nth(1);
+        // At rest the rule is drawn in --line.
+        const [atRest, line] = await second.evaluate((el) => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--line)";
+          el.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return [getComputedStyle(el).borderTopColor, c];
+        });
+        expect(atRest).toBe(line);
+        expect(atRest).not.toBe("rgba(0, 0, 0, 0)");
         const before = (await second.boundingBox())!.height;
         await second.locator("a").hover();
         for (const n of [1, 2])
@@ -456,6 +585,11 @@ test.describe("brands", () => {
             "rgba(0, 0, 0, 0)",
           );
         expect((await second.boundingBox())!.height).toBe(before);
+        // Muted words firm on the hover tint, so they still meet AA.
+        for (const part of [".orr-row__secondary", ".orr-row__meta"])
+          expect(await second.evaluate(inkOnRow, part)).toBeGreaterThanOrEqual(
+            4.5,
+          );
         await page.mouse.move(0, 0);
 
         const want = await hook("--kit-chart-curve");

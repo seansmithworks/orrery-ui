@@ -103,8 +103,8 @@ export type RowListRowProps = Omit<
   current?: boolean;
   /**
    * Ends the row in a chevron, the sign that it opens something. On by default for a link; off where current is
-   * passed, true or false, since that list shows its choice beside it. A row with onClick may act in place, so it
-   * asks for the sign. Ignored on a static row.
+   * passed, whatever its value (undefined too), since that list shows its choice beside it. A row with onClick may
+   * act in place, so it asks for the sign. Ignored on a static row.
    */
   opens?: boolean;
 };
@@ -117,16 +117,17 @@ function RowListRow({
   meta,
   href,
   onClick,
-  current,
   opens,
   tone = "neutral",
   className,
-  ...props
+  ...rest
 }: RowListRowProps) {
+  const { current, ...props } = rest;
   const interactive = href !== undefined || onClick !== undefined;
-  // A link opens a page, unless its list marks the current row: that list shows its choice beside it.
+  // A link opens a page, unless its list marks the current row: that list shows its choice beside it. Passed is
+  // enough: current={isOpen || undefined} is undefined on every row but one.
   const chevron =
-    interactive && (opens ?? (href !== undefined && current === undefined));
+    interactive && (opens ?? (href !== undefined && !("current" in rest)));
   // Spans only: a row that is a button may hold phrasing content alone.
   const content = (
     <>

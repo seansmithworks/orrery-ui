@@ -50,7 +50,7 @@
 
   /* total: bold in every brand, since a brand's title weight may be regular, and as far from its rule as the
      pairs above are */
-  .orr-datalist__item[data-total] {
+  .orr-datalist__item + .orr-datalist__item[data-total] {
     margin-block-start: calc(var(--kit-row-pad) / 2);
     padding-block-start: var(--kit-row-pad);
   }
@@ -60,6 +60,9 @@
   }
 
   /* RowList */
+  .orr-rows {
+    --orr-row-text-min: calc(2 * var(--space-48)); /* the narrowest a title gets beside a long value */
+  }
   .orr-row {
     --orr-row-muted: color-mix(
       in srgb,
@@ -111,13 +114,15 @@
     flex-direction: column;
     min-width: 0;
   }
+  /* The end is as wide as its words while the text keeps --orr-row-text-min; past that its words wrap. */
   .orr-row__text {
-    flex: 1 1 auto;
+    flex: 1 0 var(--orr-row-text-min);
     overflow-wrap: anywhere;
   }
   .orr-row__end {
-    flex: none;
+    flex: 0 1 auto;
     align-items: flex-end;
+    overflow-wrap: anywhere;
     text-align: end;
   }
   .orr-row__title {
@@ -125,7 +130,6 @@
   }
   .orr-row__trailing {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .orr-row__secondary,
   .orr-row__meta {
@@ -135,7 +139,6 @@
   }
   .orr-row__meta {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   /* opens: the chevron, pulled out by the air inside its box, so its ink meets the edge */
@@ -144,6 +147,10 @@
     flex: none;
     margin-inline-end: calc(-1 * var(--space-4));
     color: var(--text-muted);
+  }
+  /* It points toward the end side. */
+  [dir="rtl"] .orr-row__opens {
+    transform: scaleX(-1);
   }
 
   /* size l: the name and the amount take the display face, one step under a section's title */
@@ -171,7 +178,7 @@
   /* The rows then share one end column, as wide as its widest value, so the signs stand in a line. */
   .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading)) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(var(--orr-row-text-min), 1fr) auto;
   }
   .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
     :is(.orr-row, .orr-row__main) {
@@ -183,12 +190,13 @@
     .orr-row__end {
     grid-column: 2;
     align-items: flex-start;
+    text-align: start;
   }
   /* The chevrons take a third column, past the widest value. */
   .orr-rows:has(.orr-row__trailing > svg):has(.orr-row__opens):not(
       :has(.orr-row__leading)
     ) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(var(--orr-row-text-min), 1fr) auto auto;
   }
   .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
     .orr-row__opens {
