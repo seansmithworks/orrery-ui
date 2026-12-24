@@ -228,15 +228,17 @@ function scanHits() {
         const h = doc.elementFromPoint(x, y);
         return !!h && (h === el || el.contains(h));
       };
-      const reach = (dx: number, dy: number) => {
+      // Walks out half a pixel at a time, and no farther than `most`: past the floor the answer can't change.
+      const reach = (dx: number, dy: number, most: number) => {
         let d = 0;
-        // Past the floor on one side the verdict is settled, so a wide row is not walked to its end.
-        while (d < min && hits(cx + dx * (d + 0.5), cy + dy * (d + 0.5)))
+        while (d < most && hits(cx + dx * (d + 0.5), cy + dy * (d + 0.5)))
           d += 0.5;
         return d;
       };
-      const w = reach(-1, 0) + reach(1, 0);
-      const h = reach(0, -1) + reach(0, 1);
+      const across = reach(-1, 0, min);
+      const w = across + reach(1, 0, min - across);
+      const up = reach(0, -1, min);
+      const h = up + reach(0, 1, min - up);
       el.removeAttribute("data-hit-probe");
       // Each reach stops half a pixel inside the edge it finds, so a box exactly at the floor measures min - 1.
       if (w < min - 1 || h < min - 1) {
