@@ -206,7 +206,7 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
               <DataList.Root>
                 <DataList.Item label="Crossing" value={`${ship.departs} to ${ship.arrives}`} />
                 <DataList.Item label="Cabin" value={`${cabin.letter}, ${cabin.outside ? "sea view" : "inside"}`} />
-                <DataList.Item label="Total" value={euro(cabin.price)} />
+                <DataList.Item label="Total" value={euro(cabin.price)} total />
               </DataList.Root>
               <Dialog.Actions>
                 <Dialog.Close variant="secondary">Keep looking</Dialog.Close>

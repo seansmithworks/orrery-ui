@@ -977,7 +977,7 @@
       }
     },
     "DataList": {
-      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "description": "Label and value pairs as a description list, values at the end in tabular numerals, closed by a ruled, bold total where there is one.",
       "parts": {
         "Root": {
           "description": "The dl, which holds DataList.Item rows only.",
@@ -1005,6 +1005,10 @@
               "value": {
                 "x-type": "node",
                 "description": "The value: text, a number, a time element or a static Chip."
+              },
+              "total": {
+                "type": "boolean",
+                "description": "The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item."
               }
             },
             "required": [

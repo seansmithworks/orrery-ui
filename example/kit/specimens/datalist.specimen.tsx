@@ -25,6 +25,17 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
           <DataList.Item label="Renews" value="Mar 1, 2027" />
         </DataList.Root>
       </div>
+      <div className="spec-cell" data-cell="with a total">
+        <span className="spec-label" aria-hidden="true">
+          with a total
+        </span>
+        <DataList.Root>
+          <DataList.Item label="Crossing" value="21:30 to 08:30" />
+          <DataList.Item label="Cabin" value="C, sea view" />
+          <DataList.Item label="Dogs" value="1" />
+          <DataList.Item label="Total" value="$186.00" total />
+        </DataList.Root>
+      </div>
       <div className="spec-cell" data-cell="static rows">
         <span className="spec-label" aria-hidden="true">
           static rows

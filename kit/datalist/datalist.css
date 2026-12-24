@@ -1,9 +1,10 @@
 /* DataList and RowList. Every value is a role, a token or a kit hook.
    States (interactive rows only): rest, hover, pressed, focus-visible, current.
 
-   Ruled or spaced is the brand's: rows are parted by a --kit-row-rule hairline in --line (0 draws none) and
-   padded by --kit-row-pad. An interactive row reaches --space-8 past the list on each side, so its hover fill
-   has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
+   Rows are separate records. Ruled or spaced is the brand's: they are parted by a --kit-row-rule hairline in
+   --line (0 draws none) and padded by --kit-row-pad. Pairs are one fact sheet: they sit --kit-row-pad apart with
+   no rule, but for the one above a total. An interactive row reaches --space-8 past the list on each side, so its
+   hover fill has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
 
 @layer orrery.kit {
   .orr-datalist,
@@ -21,7 +22,7 @@
     list-style: none;
   }
 
-  .orr-datalist__item + .orr-datalist__item,
+  .orr-datalist__item + .orr-datalist__item[data-total],
   .orr-row + .orr-row {
     border-block-start: var(--kit-row-rule) solid var(--line);
   }
@@ -33,7 +34,7 @@
     align-items: baseline;
     justify-content: space-between;
     column-gap: var(--space-16);
-    padding-block: var(--kit-row-pad);
+    padding-block: calc(var(--kit-row-pad) / 2);
   }
   .orr-datalist__term {
     margin: 0;
@@ -45,6 +46,17 @@
     font-variant-numeric: tabular-nums;
     text-align: end;
     overflow-wrap: anywhere;
+  }
+
+  /* total: bold in every brand, since a brand's title weight may be regular, and as far from its rule as the
+     pairs above are */
+  .orr-datalist__item[data-total] {
+    margin-block-start: calc(var(--kit-row-pad) / 2);
+    padding-block-start: var(--kit-row-pad);
+  }
+  .orr-datalist__item[data-total] > * {
+    color: var(--text);
+    font-weight: max(600, var(--kit-weight-title));
   }
 
   /* RowList */

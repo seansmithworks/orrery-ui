@@ -21,16 +21,23 @@ export type DataListItemProps = Omit<Own<"div">, "children"> & {
   label: ReactNode;
   /** The value, aligned to the end with tabular numerals. */
   value: ReactNode;
+  /** The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item. */
+  total?: boolean;
 };
 
 function DataListItem({
   label,
   value,
+  total,
   className,
   ...props
 }: DataListItemProps) {
   return (
-    <div {...props} className={cx("orr-datalist__item", className)}>
+    <div
+      {...props}
+      data-total={total ? "" : undefined}
+      className={cx("orr-datalist__item", className)}
+    >
       <dt className="orr-datalist__term">{label}</dt>
       <dd className="orr-datalist__value">{value}</dd>
     </div>
@@ -39,12 +46,13 @@ function DataListItem({
 
 /**
  * DataList: label and value pairs as a description list. Styles: kit.css (.orr-datalist).
- * Rows are ruled or spaced by the brand (--kit-row-rule, --kit-row-pad), never by a prop.
+ * The pairs are one fact sheet, parted by space (--kit-row-pad); only a total is ruled off (--kit-row-rule).
  *
  * ```tsx
  * <DataList.Root>
  *   <DataList.Item label="Plan" value="Team" />
  *   <DataList.Item label="Seats" value="12 of 20" />
+ *   <DataList.Item label="Total" value="$240.00" total />
  * </DataList.Root>
  * ```
  */

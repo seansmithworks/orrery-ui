@@ -106,15 +106,36 @@ test.describe("specimen", () => {
             .first()
             .evaluate((el) => getComputedStyle(el).fontVariantNumeric),
         ).toBe("tabular-nums");
-        // Rows are parted by the brand's row rule.
-        const [rule, width] = await list
-          .locator(".orr-datalist__item")
-          .nth(1)
-          .evaluate((el) => [
-            getComputedStyle(el).getPropertyValue("--kit-row-rule").trim(),
-            getComputedStyle(el).borderTopWidth,
-          ]);
-        expect(width).toBe(rule === "0" ? "0px" : rule);
+      });
+
+      test("DataList: pairs carry no rule but the one above a bold total", async ({
+        page,
+      }) => {
+        const items = (c: string) =>
+          cell(page, id, "DataList", c)
+            .locator(".orr-datalist__item")
+            .evaluateAll((els) =>
+              els.map((el) => {
+                const cs = getComputedStyle(el);
+                return {
+                  rule: cs.borderTopWidth,
+                  want: cs.getPropertyValue("--kit-row-rule").trim(),
+                  weights: [...el.children].map(
+                    (c) => +getComputedStyle(c).fontWeight,
+                  ),
+                };
+              }),
+            );
+        expect((await items("pairs")).map((i) => i.rule)).toEqual([
+          "0px",
+          "0px",
+          "0px",
+        ]);
+        const four = await items("with a total");
+        const want = four[3].want === "0" ? "0px" : four[3].want;
+        expect(four.map((i) => i.rule)).toEqual(["0px", "0px", "0px", want]);
+        for (const w of four[3].weights) expect(w).toBeGreaterThanOrEqual(600);
+        for (const w of four[2].weights) expect(w).toBeLessThan(600);
       });
 
       test("RowList: static rows are text, link rows are links, button rows are buttons, current is announced", async ({
