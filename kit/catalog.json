@@ -437,7 +437,7 @@
           }
         },
         "Footer": {
-          "description": "The bottom slot: a row of actions, aligned to the end, wrapping when it runs out of room.",
+          "description": "The bottom slot: actions from the start, main one first, wrapping; a Button with tone negative goes last, at the far end.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": [
@@ -475,7 +475,7 @@
       ],
       "example": {
         "file": "kit/card/Card.example.tsx",
-        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"quiet\">Remove from crew</Button>\n        <Button variant=\"primary\">Save changes</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
+        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"primary\">Save changes</Button>\n        <Button variant=\"quiet\" tone=\"negative\">\n          Remove from crew\n        </Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
       }
     },
     "LineChart": {

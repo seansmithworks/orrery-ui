@@ -62,8 +62,8 @@ export default function CardSpecimen({ panel }: SpecimenProps) {
             <p>The new name appears everywhere the orbit is listed.</p>
           </Card.Body>
           <Card.Footer>
-            <Button variant="quiet">Cancel</Button>
             <Button variant="primary">Save</Button>
+            <Button variant="quiet">Cancel</Button>
           </Card.Footer>
         </Card.Root>
       </div>

@@ -60,8 +60,17 @@
   .orr-card__footer {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--space-8);
     min-width: 0;
+  }
+  /* An action that destroys something sits at the far end from the main one. On the button that confirms, or
+     alone, it is the main one. */
+  .orr-card__footer
+    > .orr-button[data-tone="negative"]:not(
+      [data-variant="primary"],
+      :only-child
+    ) {
+    margin-inline-start: auto;
   }
 }

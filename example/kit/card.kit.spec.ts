@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   PANELS,
   openSpecimen,
@@ -121,6 +121,15 @@ for (const id of PANELS) {
       }
     });
 
+    test("the footer's first button starts where the heading does", async ({
+      page,
+    }) => {
+      const card = cell(page, id, "parts").locator(".orr-card");
+      const heading = (await card.locator("h4").boundingBox())!;
+      const first = (await card.locator("button").first().boundingBox())!;
+      expect(Math.abs(first.x - heading.x)).toBeLessThanOrEqual(0.5);
+    });
+
     test("long content wraps inside the card", async ({ page }) => {
       const fits = await cell(page, id, "overflow").evaluate((c) => {
         const card = c.querySelector(".orr-card") as HTMLElement;
@@ -182,3 +191,29 @@ for (const id of PANELS) {
     });
   });
 }
+
+test.describe("golden example (fixtures/kit-examples.html)", () => {
+  for (const width of [1280, 390]) {
+    test(`Remove sits at the far end of the footer from Save, ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/fixtures/kit-examples.html");
+      const card = page.locator(
+        '[data-example="kit/card/Card.example.tsx"] .orr-card',
+      );
+      const box = async (l: Locator) => (await l.boundingBox())!;
+      const heading = await box(card.locator("h3"));
+      const footer = await box(card.locator(".orr-card__footer"));
+      const save = await box(card.getByRole("button", { name: "Save" }));
+      const remove = await box(card.getByRole("button", { name: "Remove" }));
+      expect(Math.abs(save.x - heading.x)).toBeLessThanOrEqual(0.5);
+      expect(
+        Math.abs(remove.x + remove.width - (footer.x + footer.width)),
+      ).toBeLessThanOrEqual(0.5);
+      // One row where both fit; on a phone Remove drops under Save and keeps its end.
+      if (width === 1280) expect(remove.y).toBe(save.y);
+      else expect(remove.y).toBeGreaterThanOrEqual(save.y);
+    });
+  }
+});
