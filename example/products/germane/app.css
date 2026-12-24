@@ -12,7 +12,7 @@
 .gm-lot__more { color: var(--text-muted); font-weight: 400; }
 .gm-up { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-12); }
 .gm-up svg { width: var(--space-72); }
-.gm-status { display: inline-flex; align-items: center; gap: var(--space-4); }
+.gm-status { display: inline-flex; white-space: nowrap; align-items: center; gap: var(--space-4); }
 .gm-was { color: var(--text-muted); margin-inline-end: var(--space-4); }
 
 /* Dishes */
@@ -36,12 +36,16 @@
 .gm-key__mark { width: var(--space-16); height: var(--space-16); }
 
 /* Sheet */
+.gm-sheet { scroll-margin-top: var(--space-16); }
+.gm-sheet__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
 .gm-result { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: end; gap: var(--space-24); }
 .gm-label { align-self: flex-end; width: min(100%, var(--layout-rail)); margin-inline-start: auto; padding: var(--space-12) var(--space-16); border: var(--line-width) solid var(--line-strong); box-sizing: border-box; }
 .gm-label__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
 .gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
 
+.gm-narrow { display: none; }
 @media (max-width: 767px) {
+  .gm-narrow { display: inline; }
   .gm-wide { display: none; }
   .gm-lot__more { display: block; }
   .gm-dishes__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }

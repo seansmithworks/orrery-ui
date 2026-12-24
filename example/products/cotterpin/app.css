@@ -11,7 +11,7 @@
 .ct-page::before {
   content: ""; position: absolute; z-index: -1; inset: 0; grid-column: 1 / -1; pointer-events: none;
   background: radial-gradient(circle, var(--scale-3) 22%, transparent 24%) 0 0 / var(--space-12) var(--space-12);
-  mask-image: linear-gradient(to bottom left, #000, transparent 45%); opacity: 0.55;
+  mask-image: linear-gradient(to bottom left, var(--text), transparent 45%); opacity: 0.55;
 }
 
 /* The balloon's tail, inked like the balloon, down toward the rider: the same triangle twice, ink then fill. */

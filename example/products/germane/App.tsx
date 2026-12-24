@@ -1,7 +1,7 @@
 // orrery-brand: germane
 // Germane: a seed vault's counting desk, built from the Orrery kit. app.css holds the dishes, the label block and the sheet's
 // layout; the list, the charts, the numbers, the form and the frame are kit parts with no style of their own.
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AppShell, Button, Card, DataList, Dialog, Field, Figure, Heading, Icon, Input, LineChart, NavList, Page, PageHeader,
   Sidebar, Sparkline, Split, Stack, Table, Tabs, Text, type TableSort,
@@ -102,7 +102,8 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                     <Table.Head>
                       <Table.Row>
                         <Table.Header>Lot</Table.Header>
-                        <Table.Header numeric className="gm-wide">Test</Table.Header>
+                        <Table.Header className="gm-wide">Number</Table.Header>
+                        <Table.Header numeric className="gm-wide">Day</Table.Header>
                         <Table.Header numeric sort={sort} onSort={() => setSort(sort === "descending" ? "ascending" : "descending")}>Up</Table.Header>
                         <Table.Header>Status</Table.Header>
                       </Table.Row>
@@ -112,10 +113,11 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                         <Table.Row key={l.id} className={l.id === openId ? "gm-open" : undefined}>
                           <Table.Cell>
                             <Button variant="quiet" className="gm-lot" aria-current={l.id === openId || undefined} onClick={() => onOpen(l.id)}>
-                              <span className="gm-lot__name"><i>{l.latin}</i> <span className="gm-lot__more">{`${l.common}, ${l.id}`}</span></span>
+                              <span className="gm-lot__name"><i>{l.latin}</i> <span className="gm-lot__more">{l.common}<span className="gm-narrow">{`, ${l.id}`}</span></span></span>
                             </Button>
                           </Table.Cell>
-                          <Table.Cell numeric className="gm-wide">{`Day ${l.day}`}</Table.Cell>
+                          <Table.Cell className="gm-wide">{l.id}</Table.Cell>
+                          <Table.Cell numeric className="gm-wide">{l.day}</Table.Cell>
                           <Table.Cell numeric>
                             <span className="gm-up">
                               <span className="gm-wide"><Sparkline data={curve(l).map((p) => p.total)} summary={`${l.latin}, percent up by day`} /></span>
@@ -148,14 +150,23 @@ function StatusWord({ status: s }: { status: Status }) {
 
 function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
   const s = status(lot), points = curve(lot), today = lot.counts.at(-1)?.day === lot.day, next = nextCount(lot);
+  // On a phone the sheet lies under the list, so opening a lot brings it up.
+  const sheet = useRef<HTMLDivElement>(null), shown = useRef(lot.id);
+  useEffect(() => {
+    if (shown.current === lot.id) return;
+    shown.current = lot.id;
+    if (sheet.current!.getBoundingClientRect().top > window.innerHeight * 0.6) sheet.current!.scrollIntoView({ block: "start" });
+  }, [lot.id]);
   return (
-    <Card.Root render={<section />} aria-labelledby="open-lot">
+    <Card.Root ref={sheet} render={<section />} aria-labelledby="open-lot" className="gm-sheet">
       <Card.Header>
+        <div className="gm-sheet__head">
         <Stack gap={4}>
           <Heading level={2} id="open-lot"><i>{lot.latin}</i></Heading>
           <Text tone="muted">{`${lot.common}, ${lot.id}, day ${lot.day}`}</Text>
         </Stack>
-        {(s === "due" || today) && <Button variant={today ? "secondary" : "primary"} onClick={onCount}>{today ? "Correct count" : "Count tray"}</Button>}
+        {(s === "due" || today) && <Button onClick={onCount}>{today ? "Correct count" : "Count tray"}</Button>}
+        </div>
       </Card.Header>
       <Card.Body>
         <Dishes lot={lot} />
@@ -167,8 +178,9 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
             y={(p) => p.total}
             yDomain={[0, 100]}
             area
+            highlight={points.length - 1}
             xLabels={["Sown", `Day ${points.at(-1)!.day}`]}
-            yLabels={["100%", "0%"]}
+            yLabels={["0%", "100%"]}
             summary={`${lot.latin}, seedlings up by day, ${normal(lot)} by day ${points.at(-1)!.day}`}
             table={{ x: "Day", y: "Up" }}
           />

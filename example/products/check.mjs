@@ -23,7 +23,11 @@ const FLOWS = {
     wide: 1280,
     steps: [
       ["crossings", async () => {}],
-      ["cabin", (p) => p.getByText("21:30 to 08:45").first().click()],
+      ["cabin", async (p) => {
+        await p.getByText("21:30 to 08:45").first().click();
+        const h = p.getByLabel(/^Cabin H,/).first();
+        if (!(await h.isChecked().catch(() => false))) await h.click({ force: true });
+      }],
       ["confirm", (p) => press(p, "Book cabin H")],
       ["pass", (p) => press(p, "Book for €92")],
     ],
