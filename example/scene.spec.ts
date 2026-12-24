@@ -77,10 +77,9 @@ async function open(page: Page, query = "") {
   await page.goto(`/scene.html${query}`);
   await expect(scene(page)).toHaveAttribute("data-ready", "true", SLOW);
 }
-/** No frame is drawn while this waits. */
+/** The clock stops, and then no frame is drawn. */
 async function expectStill(page: Page) {
-  // The movement slows to a stop, and a frame already under way may still land.
-  await page.waitForTimeout(1200);
+  await expect.poll(async () => (await stats(page))!.running, SLOW).toBe(false);
   const before = await frames(page);
   await page.waitForTimeout(500);
   expect(await frames(page)).toBe(before);
@@ -125,7 +124,12 @@ test("three.js is asked for only when the scene comes near the screen", async ({
 });
 
 test.describe("with motion allowed", () => {
-  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+  // Many frames, and a machine without a graphics card takes seconds for each: a small canvas and a long wait.
+  test.use({
+    contextOptions: { reducedMotion: "no-preference" },
+    viewport: { width: 390, height: 700 },
+  });
+  test.describe.configure({ timeout: 300_000 });
 
   test("it draws only while it plays, on screen, in a visible tab", async ({
     page,

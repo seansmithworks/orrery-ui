@@ -34,6 +34,8 @@ export type StageStats = {
   textures: number;
   /** Device pixels per CSS pixel in use. */
   ratio: number;
+  /** The clock runs. False means nothing is drawn until something changes. */
+  running: boolean;
 };
 
 export type StageHandle = {

@@ -291,6 +291,7 @@ export function createStage(options: StageOptions): StageHandle {
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
       ratio: renderer.getPixelRatio(),
+      running: request !== 0,
     }),
     dispose: release,
   };
