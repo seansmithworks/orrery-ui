@@ -13,6 +13,19 @@
     }
   },
   {
+    "id": "role-note-contrast",
+    "layer": "floor",
+    "statement": "Every pair a color role's note in tokens/base/roles.tokens.json allows (\"reads on `x`\", \"text on it is `x`\", \"text on an `x` fill\", \"set text on it in `x`\", \"as a fill its text is `x`\", \"reads at 3:1 against `x`\") meets its WCAG 2.2 AA ratio in every brand and mode, listed in contrast.pairs.json or not, unless the brand opts out with a stated reason; a note worded another way is not read.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#notePairs",
+      "test": "[role-note-contrast] notePairs: a note that says a role reads on a surface where it fails contrast fails the build, naming brand, mode and ratio; what a note rules out is not a promise"
+    }
+  },
+  {
     "id": "contrast-aa-page",
     "layer": "floor",
     "statement": "On a rendered Artifact page at 375 and 1280 wide, in light and dark, text meets 4.5:1, or 3:1 when large (24px and up, or 18.66px and up at weight 700 and up); disabled text, SVG text, and text on gradients, images or unknown backgrounds are skipped.",
@@ -35,6 +48,19 @@
       "kind": "token-gate",
       "ref": "tokens/lib/system.mjs#systemGate",
       "test": "[hit-target-token] systemGate: hit target: a value under 44 fails the build, naming the token, and writes nothing"
+    }
+  },
+  {
+    "id": "mode-ground",
+    "layer": "floor",
+    "statement": "In a brand with a light and a dark mode, color.page is not darker in light than in dark, and the two modes do not hold the same colors throughout, unless the brand opts out with a stated reason. One page color in both modes passes when another color differs; two colors under 0.02 apart in OKLab count as the same, which is the check's own choice, not a design rule. How light or dark either page is, and a brand with one mode, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#modeGroundGate",
+      "test": "[mode-ground] modeGroundGate: a dark mode copied from light, and two modes traded, fail, naming the brand; one page color kept in both modes passes, and so does a saturated or dark light page over a darker dark one"
     }
   },
   {
@@ -87,6 +113,19 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.contrast",
       "test": "[focus-ring-contrast] focus ring: an accent too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing"
+    }
+  },
+  {
+    "id": "focus-ring-width",
+    "layer": "floor",
+    "statement": "border.ring-width (rem and em read at 16px) is wider than a hairline, the thinner of the base border.line-width and the brand's own, in every brand and mode, unless the brand opts out with a stated reason; this does not show that a component draws the ring.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#ringGate",
+      "test": "[focus-ring-width] ringGate: a focus ring as thin as a hairline fails in the base and in a brand, naming both widths, and a thicker one passes, in px or rem"
     }
   },
   {
@@ -309,6 +348,32 @@
     }
   },
   {
+    "id": "brand-override-value",
+    "layer": "floor",
+    "statement": "Every entry in a brand's token files carries a $value (an entry without one passes where every mode sets the value, and a note alone passes in a mode file where the brand's own file sets it), and a color role or kit hook a brand sets exists in tokens/base or is one another token points at; a whole override missing from the file, a group left empty, and a misspelled name in another group are not seen.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook nothing reads fails, naming the brand, the file and the path; a brand's own color that another token points at passes"
+    }
+  },
+  {
+    "id": "roles-hold-no-color",
+    "layer": "floor",
+    "statement": "No color role in tokens/base/roles.tokens.json carries a $value: that file names the roles, and each brand and mode sets their colors.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#checker.overrides",
+      "test": "[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role"
+    }
+  },
+  {
     "id": "brand-lock",
     "layer": "floor",
     "statement": "A brand sets only the token paths its lock list unlocks.",
@@ -517,6 +582,32 @@
     }
   },
   {
+    "id": "kit-hook-scale",
+    "layer": "floor",
+    "statement": "In every brand, a dimension kit hook named for a space (the name segments no-literal-spacing reads), or whose note in tokens/base says \"A step of the space scale\", aliases a spacing step, a base grid gutter or spacing.layout-gutter, one whose note says \"A step of the radius scale\" aliases a radius token, or either is 0; and a number hook whose note says \"0 to 1\" or \"Set 0 or 1\" is in that range, unless the brand opts out with a stated reason; other hooks are not checked, and a brand's own note changes nothing.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#kitScaleGate",
+      "test": "[kit-hook-scale] kitScaleGate: a kit space or corner that is a literal or points at another scale fails, naming the hook, as does a number outside the range its base note states, whatever note the brand writes; a step or 0 passes"
+    }
+  },
+  {
+    "id": "radius-cap",
+    "layer": "house",
+    "statement": "In brand orrery, no radius token but radius-round is over 12px, the cap the radius group's note states, unless it opts out with a stated reason; other brands set their own.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#radiusCapGate",
+      "test": "[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it"
+    }
+  },
+  {
     "id": "grid-system",
     "layer": "floor",
     "statement": "On the kit's row, app shell and block screens, in every brand under tokens/brands, from 390 to 1920 wide in Chromium: a Page holds --grid-columns columns with --grid-gutter between them and at least --grid-margin at each side, each of its children starts on a column, and every block at least 64px tall that sits beside another that tall starts and ends on one, to within a pixel; what sits inside a padded or bordered part, the cells of a Grid inside a Split, and any screen outside the kit, is not checked here (npm run grid:check checks one).",
@@ -555,6 +646,19 @@
     }
   },
   {
+    "id": "step-name",
+    "layer": "house",
+    "statement": "In brand orrery, spacing.space-<n>, type.size.<n> and breakpoint.breakpoint-<n> are n px (12-5 is 12.5), unless it opts out with a stated reason.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepNameGate",
+      "test": "[step-name] stepNameGate: a space, type or breakpoint step that is not the size its name says fails, naming the step and both sizes"
+    }
+  },
+  {
     "id": "type-line-height-pair",
     "layer": "floor",
     "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, a rule that sets font-size: var(--type-size-<step>) also sets line-height: var(--type-line-height-<step>) for the same step, and a line-height other than a CSS-wide keyword is only ever that pair; a rule inside a media query is its own rule, and so is each style attribute and inline style; the head artifact/head.py generates is not read, and neither is markup a script builds.",
@@ -568,6 +672,19 @@
     }
   },
   {
+    "id": "step-line-height",
+    "layer": "house",
+    "statement": "In brand orrery, type.line-height.<step> is within 10 percent of the line height of each type role set at that step's size, unless it opts out with a stated reason; a step no role uses is not checked. The 10 percent is the check's own choice, not a design rule.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#stepLineHeightGate",
+      "test": "[step-line-height] stepLineHeightGate: a line height step more than a tenth off the role set at its size fails, naming the step, the role and both values; a role a few hundredths off passes"
+    }
+  },
+  {
     "id": "prose-measure",
     "layer": "floor",
     "statement": "Prose caps at --layout-measure.",
@@ -578,6 +695,19 @@
     "reason": {
       "kind": "judgment",
       "text": "Which block is prose is a judgment about its content. The kit sets no global measure; Artifact pages cap prose in their bundle CSS."
+    }
+  },
+  {
+    "id": "measure-unit",
+    "layer": "house",
+    "statement": "In brand orrery, spacing.layout-measure is in em, as its note in tokens/base says, unless it opts out with a stated reason; its length and other brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#measureGate",
+      "test": "[measure-unit] measureGate: a prose measure in rem or px fails in the base, naming the value, and another em length passes, as does a brand's own unit"
     }
   },
   {
@@ -619,6 +749,19 @@
     }
   },
   {
+    "id": "font-fallback",
+    "layer": "floor",
+    "statement": "In every brand, no font token's stack is only families the brand loads from the web (the family names in its font $extensions URLs), unless the brand opts out with a stated reason; whether the fallback suits the face, and a web font loaded another way, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#fontFallbackGate",
+      "test": "[font-fallback] fontFallbackGate: a font stack that is only the brand's web fonts fails, naming the token and the stack; an installed face or any generic passes"
+    }
+  },
+  {
     "id": "tracking-scale",
     "layer": "floor",
     "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, letter-spacing is var(--tracking-tight), var(--tracking-normal), var(--tracking-wide) or a CSS-wide keyword; the head artifact/head.py generates is not read, and neither is markup a script builds.",
@@ -629,6 +772,19 @@
       "kind": "source-check",
       "ref": "tracking-token",
       "test": "[tracking-scale] source rules: tracking-token fails a letter-spacing set by hand in CSS, HTML and an inline style, and passes the three tracking tokens and a CSS-wide keyword"
+    }
+  },
+  {
+    "id": "tracking-floor",
+    "layer": "house",
+    "statement": "In brand orrery, every tracking step is in em (or 0) and no tighter than the tightest letter-spacing a type role carries, unless it opts out with a stated reason; the roles' own tracking and other brands are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#trackingGate",
+      "test": "[tracking-floor] trackingGate: a tracking step tighter than every type role fails in the base, naming the step and the tightest role; one a role carries passes, and so does a brand's tighter display type"
     }
   },
   {
@@ -670,6 +826,45 @@
       "kind": "source-check",
       "ref": "text-ink-role",
       "test": "[text-ink-roles] source rules: text-ink-role fails text in a stroke or fill role in CSS, HTML and an inline style, and passes the inks, a border in a stroke role and a separator glyph"
+    }
+  },
+  {
+    "id": "status-meaning",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive is not within 45 degrees of hue of brand orrery's color.negative nor color.negative of its color.positive, and no two status roles trade hues (each read as its nearest within 45 degrees; grays are skipped), unless the brand opts out with a stated reason; client-document brands are not checked. The 45 degrees, and the chroma under which a color is a gray, are the check's own choice, not design rules.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusMeaning",
+      "test": "[status-meaning] statusMeaning: success and failure colors in each other's place fail, naming brand, mode and role, also when brand orrery holds the swap; a blue success color passes"
+    }
+  },
+  {
+    "id": "current-page-marked",
+    "layer": "floor",
+    "statement": "In every brand, the kit's current navigation item differs from the others in something: it fails only when kit.nav-active-fill is 0, kit.nav-active-underline is 0, kit.nav-active-weight equals kit.weight-label, and color.text and color.text-muted (the colors the kit draws the current row and the others in) are under 0.02 apart in OKLab on color.page, unless the brand opts out with a stated reason. The 0.02 is the check's own choice, not a design rule; how strong the mark is, and how it renders, are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/limits.mjs#navMarkGate",
+      "test": "[current-page-marked] navMarkGate: a current navigation item with no fill, no underline, no other weight and the color of every other row fails, naming the brand and both colors; any one difference passes, the text color alone included"
+    }
+  },
+  {
+    "id": "status-apart",
+    "layer": "floor",
+    "statement": "In every brand folder and mode, color.positive, color.negative and color.caution are each a different color from color.accent, color.selected and each other: at least 0.02 apart in OKLab, unless the brand opts out with a stated reason; two grays and client-document brands are not checked. The 0.02 is the check's own choice, not a design rule.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/checks.mjs#statusApart",
+      "test": "[status-apart] statusApart: a status role the same color as the accent, the selected fill or another status role, or a hair off it, fails, naming both; a green accent beside a different green passes, and so do grays"
     }
   },
   {
