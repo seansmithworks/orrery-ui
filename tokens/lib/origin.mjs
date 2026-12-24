@@ -1,20 +1,22 @@
 // Does a brand's signature.json draw anything of the thing it says it comes from? originGate reads the moves by what is SEEN (what and see), with
-// their names set aside: "Drawer tabs: views switch with a row of text tabs" borrows a word and draws a stock control. It fails on two signs together,
-// and on nothing less:
-//   1. no move shares a word with the origin, read as the whole entry in checks/references.json (its name, what it lends, all its signatures);
-//   2. what every move does draw is known: a stock control or a current fashion with the treatment it always gets ("a filled button in the accent",
-//      "the top bar blurs the page"), or a thing of another trade (film sprockets on a tide table). Two moves from one other thing (a cassette's
-//      reels and its inlay card) are enough alone. A trade the product itself is in is no other trade: a quilt on a quilting app is its content.
-// One move in words of its own ("two bites out of each side") passes the brand, whatever it means: whether it belongs is a reader's call.
+// their names set aside: "Drawer tabs: views switch with a row of text tabs" borrows a word and draws a stock control. It speaks when no move shares
+// a word with the origin, read as the whole entry in checks/references.json (its name, what it lends, all its signatures), and one of these holds:
+//   1. every move is a stock control or a current fashion and NOTHING ELSE: a control, its usual treatment, and no word left over ("the main button
+//      is filled with the accent color"). A line, a dot, a hole, a letter, a color by its name, a word the lists do not know: any one of them
+//      ("bubbles with a thick black outline and a point toward whoever wrote them") is something drawn, and the brand passes.
+//   2. two moves, in two different words, draw one other thing with a single reading (a cassette's reels and its inlay card), or another entry of
+//      references.json; or one move names it twice (a film strip's sprocket holes) and every other move is foreign or stock.
+// The rest passes: whether a move belongs is a reader's call. One ordinary word of another trade is no sign, and neither is a material, a fastener
+// or a dial (vinyl, neon, stitches, a push pin, a speedometer): any origin may be drawn in them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { TOKENS } from './source.mjs';
 
-const set = (s) => new Set(s.split(/\s+/));
+const set = (s) => new Set(s.trim().split(/\s+/));
 // Words that say nothing of what is drawn.
 const GRAMMAR = set(`a about above across after again against all almost alone along already also always am an and another any anyone anything apart are around as at away
 back be been before behind being below beneath beside besides between beyond both but by can could did do does done down during each eight either
-eleven ever every everyone everything few first five for four from had half has have having he here i if in inside instead into is it its itself just
+eleven ever every everyone everything few first five for four from had has have having he here i if in inside instead into is it its itself just
 kind last least less let lets like many may me might more most much must my near neither never next nine no none nor not nothing now of off often on
 once one only onto or other others our out outside over own per quite rather rest same second seven several shall she should six so some someone
 something sometimes soon still such ten than that the their them then there these they third this those three through throughout to together too
@@ -33,103 +35,68 @@ roomy round rounded row rows screen screens secondary section sections set sets 
 size sizes small smaller soft space spaced spacing split square stand stands stat state states stats status stay stays step strip subtle table tables
 testimonial testimonials text thin tight tile tiles title titles toast toolbar tooltip top type upper use used user users uses using value values view
 views website weight weights white whitespace wide word`);
-// The rest of the ordinary words for an interface. A word that can carry an origin (stamp, notch, flap, fold, frame, cut, hang, stitch) stays out: it silences the gate.
-const ORDINARY = set(`account active add addition address ago ai alert alternate alternating amount animate animated animation answer api appear appears approve approved
-archive archived area arrange arrow article ask asks assign assistant attach attachment audio aurora available avatar average axis background bar base
-basic basket become behavior behaviour beige belong bento best blink blinking blur blurred blurry blurs bonus booking bordered bounce bounces bouncing
-boxed bright brighter bubble bulk burst busy calendar call car carousel cart cartoon category cell centered centre centred chart chat check checkbox
-checked checkout chip choice choose chosen circular class click clickable client close closed closes code collapse collapsible collect collection
-colorful come comes comment common compact company complete completed confetti confirm confirmation connect contact contain control conversation coral
-cost count counter counts course cover covering cream create crimson crisp currency current cursor curve curved custom customer cyan darken darker
-data date day deal deep default delete delivery depth description design detail device different dim dimmed direction disabled disappear discount
-dismiss dismissed dismissible display distance divide divided divider document donut dotted draft drag draggable dragged draw drawer drawing drop
-dropped due duration early earn ease edit effect element ellipsis email emoji empty ends enter entry equal equally error evening evenly event expand
-expandable explain explains export extra face fact fade faded fades faint fall falls family far fast faster favorite featured feed file filling find
-finds finish finished fit fixed flame flat float floating floats folder follow font footer free freeze front frosted fully future gallery gentle
-gently get gets gift give gives glass glassy gloss glossy glow glowing glows go goal goes gradient grain grainy ground grouped grow grows guest guide
-halo hamburger hand handle heart height help helpful helps hidden hide hides highlight highlighted hint hold holds home horizontal hovered hovering
-how huge illustration image import important inbox include indigo info information initial inline interface invite invoice iridescent job join jumps
-kept key keyboard labeled labelled lands language late later layer layered lead leaf leave leaves lefthand length lesson level lies lift lighter lime
-little live lives load loaded loading loads location lock locked login logo long loop low magenta magic make makes manager map marked marquee mascot
-match matching matter measure medal medium member mesh minimal minor minus missing mobile mode monochrome month monthly moon morning motion mouse move
-movement moves moving multi narrows natural navy nearby neat need needs neutral new news night noise normal note notice notification numbered offer
-older online opened opening opens option optional orange order ordered organized outline outlined overdue overlap overlapped overlapping overlay owner
-padded paid pair palette paragraph parallax part partly partner password past paste pastel pattern pause payment peak pending people percent
-percentage person phone photo photograph pick picked picks pie piece pill pin pink pixel pixels place placed placeholder plan play player plugin plus
-point pointed pointer pointing popover pops popular popup portrait position post present preview previous price profile progress project prominent
-proportion provide pulse pulsing push quarter question quick quiet quotation quote raise raised range rate rating reach reaction ready recent record
-redo reduce refresh regular reject related remain reminder remove repeat replace reply report required responsive result reveal reveals review reward
-righthand rise rises rising robot roll route rule run runs sale save saved saving scale scaled schedule script scroll scroll-driven scrolled scrolling
-scrolls search see see-through seen sees select selected selection send sent sentence separate separated separator service setting settings shade
-shaded shape share sharp shift shimmer shimmering shine shiny shorter show showing shows shrink shrinks sign signup since single sized skeleton slide
-slider slides sliding slight slightly slim slow slowly smallest smile smiley smooth smoothly snap softly sold solid sort sortable sorted sparkle speed
-spin spinner spread stack stacked staff standard star stars start starting statistic stick sticks sticky stop story straight streak stripe striped
-strong stronger style subtitle subtotal suggest suggested suggestion sum summary sun support surface swap swipe swipeable switch symbol sync tab tag
-take takes tall tap task teal team teaser tell tells template texture theme thick thicker thing thinner thumb thumbnail thumbs tick tidy tilt tilted
-time tinted tiny tip today toggle token tomorrow tone total touch translate translucent transparent trend triangle trophy try turn turned turns typed
-typeface typical typing underline underlined undo uniform unread update updated upload uppercase urgent useful usual vertical video viewed violet
-visible visit visitor visual voice waits wand want wants warm warning watch wave week weekend weekly welcome went whatever whether whole wider width
-window work works wrap write year yearly yellow yes yesterday zebra zero zoom`);
 
-// The stock controls and fashions, each named with the treatment it always gets: `near` is two words in either order. A control alone is not enough:
-// "buttons have a bite out of both sides" may be a ticket's.
-const near = (a, b) => String.raw`\b(?:${a})\b.*\b(?:${b})\b|\b(?:${b})\b.*\b(?:${a})\b`;
-const STOCK = new RegExp([
-  // Words of the web trade: they name no thing outside a screen.
-  String.raw`\b(?:tooltips?|toasts?|snackbars?|toggles?|avatars?|carousels?|sliders?|accordions?|kanban|modals?|donut|steppers?|masonry|breadcrumbs?|hamburger|chevrons?|unread|log-?ins?|sign-?ups?|sign-in|bento|hero|testimonials?|sticky|dropdowns?)\b`,
-  String.raw`\b(?:gradients?|blur(?:s|red|ry)?|glassy|glass (?:cards?|panels?|headers?|bars?)|frosted|translucent|sparkles?|confetti|emojis?|shimmer|skeleton|parallax|aurora|hover(?:s|ed|ing)?|pointer is|glow(?:s|ing)?)\b`,
-  near('buttons?', 'filled|solid|outlined?|accent|primary|main|floats?|plus|load(?:s|ed)?|bottom|wide|rounded'),
-  near('tabs?', 'switch(?:es|ed)?|underlined?|line under|active|current|chosen|along the top'),
-  near('badges?|pills?|chips?|tags', 'rounded|round|colou?red|states?|status|count|new|earn|carry|filter|row|small'),
-  near('labels', 'rounded'),
-  near('menus?|sidebar|navigation', 'slides?|expands?|icons?|opens?|lists?|dark(?:er)?|light|left|sort'),
-  near('dialogs?|popups?|forms?', 'opens? in|dimmed|middle of|two buttons|centered'),
-  near('messages?|notifications?|panels?|details|drawer', 'slides?|fades?|corner after'),
-  near('filters?|search', 'row|above|sits?|narrows?|panel|bar|fields?|box|top'),
-  near('checkbox(?:es)?', 'rows?|bulk'),
-  near('columns', 'drag(?:s|ged)?'),
-  near('flames?', 'days|streak'),
-  near('logos?', 'rows?|gr[ae]y|strip'),
-  near('cards?|tiles|boxes|blocks|photos?|pictures?|images?|fields?|inputs?|panels?', 'content|rounded|borders?|bordered|shadows?|soft corners|equal|same size|sizes|spacing|spaced|gaps?|icons?|grid|change since|large numbers|(?:at|across) the top|full-width'),
-  near('photos?|pictures?|images?', 'round|circular'),
-  near('photos?|faces?|pictures?|people', 'overlap(?:s|ped|ping)?|covering|covers|video tiles'),
-  near('titles?|headings?|headlines?', 'larger?|big|bigger|huge|bold|heavier|smaller'),
-  near('rows?|lists?|items', 'dividers?|shaded|gr[ae]y|spaced|evenly|darker|lighter|loads?|loaded|thin line|thumbnails?|small icons?'),
-  near('tables?', 'sortable|fill|gr[ae]y|small text'),
-  near('header|sections?', 'stays?|fades?|scroll(?:s|ed)?|open and close|expand'),
-  near('bar', 'loads|play|progress|five icons|how far|a button'),
-  near('stars?', 'suggest\\w*|filled|average|fields?'),
-  near('dots?', 'states?|status|bounces?|typing|new'),
-  near('circle|rings?', 'percentage|percent|progress|goals?'),
-  near('quotes?|photos?', 'customers?'),
-  near('messages?', 'bubbles?'),
-  near('errors?', 'red|below|under'),
-  near('charts?', 'line|bar|fill|export|legend'),
-  near('numbers?|totals?|figures?', 'counts? up|page loads'),
-  near('plans?|steps', 'popular|highlighted|how it works|current step'),
-  near('illustration|drawing', 'nothing to show|empty list|empty state'),
-  near('play|skip', 'buttons?'),
-  near('switch', 'settings?|theme|mode'),
-].join('|'));
-// Things with a look of their own, the references they could also have come from, and the products they are the content of, beside a product named in
-// a word of the thing itself (a rocket in space news). A move that draws one no other way leads to says where it is from.
-const TRADES = [
-  ['a cassette or a record', /\b(?:cassettes?|mixtapes?|tape (?:reels?|decks?)|vinyl|record (?:sleeves?|players?)|album (?:sleeves?|covers?)|turntables?|tone ?arms?|grooves?|jukebox)\b/, [], /\b(?:vinyl|albums?|records? (?:shops?|stores?|labels?|fairs?|collect\w*|club)|cassettes?|mixtapes?|DJs?)\b/i],
-  ['film', /\b(?:film ?strips?|sprockets?|film reels?|clapper ?boards?|celluloid|projector)\b/, ['contact-sheet', 'ticket-stub'], /\b(?:films?|movies?|cinemas?|darkrooms?|video edit\w*|animation)\b/i],
-  ['a scrapbook', /\b(?:polaroids?|instant photos?|photo booth|scrapbook|washi|patterned tape|masking tape|paper ?clips?|push ?pins?|thumb ?tacks?|cork ?board|sticky notes?|post-its?)\b/, ['contact-sheet', 'herbarium-sheet', 'lab-notebook', 'field-guide', 'message-pad', 'recipe-card', 'trading-card', 'race-bib'], /\b(?:scrapbook\w*|stationery|photo ?booths?|instant photo\w*|craft\w*)\b/i],
-  ['a sticker', /\b(?:stickers?|decals?)\b/, ['pharmacy-label', 'freight-manifest', 'airmail-letter', 'race-bib', 'auction-catalogue', 'shop-receipt', 'herbarium-sheet', 'trading-card', 'lab-notebook', 'seed-packet', 'signal-flags'], /\b(?:stickers?|decals?|labels?)\b/i],
-  ['a chalkboard', /\b(?:chalk(?:ed|y|boards?)?|blackboards?)\b/, ['scoreboard', 'recipe-card', 'court-transcript', 'lab-notebook', 'dispatch-log', 'departure-board'], /\b(?:climb\w*|bouldering|billiards|snooker|chalk\w*)\b/i],
-  ['a neon sign', /\bneon\b/, ['ticket-stub', 'scoreboard'], /\b(?:neon|signs?|sign ?(?:makers?|writers?|shops?)|signage)\b/i],
-  ['a video game', /\b(?:arcade|pixel(?:ated| art)|blocky pixels|joysticks?|8-bit|(?:video|arcade) games?|pinball|power-ups?)\b/, ['scoreboard'], /\b(?:games?|gaming|gamers?|arcades?|esports|pinball)\b/i],
-  ['a painted wall', /\b(?:graffiti|spray(?:ed)?[- ]paint(?:ed)?|sprayed|paint (?:drips?|splashe?s?|splatters?)|brick wall|murals?)\b/, [], /\b(?:murals?|street art\w*|graffiti|paint\w*|decorat\w*|bricklay\w*)\b/i],
-  ['playing cards', /\b(?:playing cards?|tarot|hearts and spades|poker|dominoe?s?|dice|dealt hand|jigsaw|chess ?board|puzzle pieces?)\b/, ['trading-card'], /\b(?:chess|poker|tarot|jigsaws?|puzzles?|games?|casinos?|dominoe?s?|croupiers?)\b/i],
-  ['needlework', /\b(?:knit(?:ted|ting)?|embroider(?:ed|y)|cross-stitch(?:ed)?|yarn|quilt(?:ed|s)?|crochet(?:ed)?|stitche[ds]|stitching)\b/, [], /\b(?:sew\w*|craft\w*|textiles?|fabrics?|knit\w*|quilt\w*|yarns?|wool|haberdash\w*|tailor\w*|embroider\w*|crochet\w*|dressmak\w*|shoe\w*|cobblers?|wounds?|surg\w*)\b/i],
-  ['a passport or a boarding pass', /\b(?:passport stamps?|passports?|boarding pass(?:es)?|luggage tags?|suitcases?)\b/, ['departure-board', 'ticket-stub', 'airmail-letter', 'transit-map', 'freight-manifest', 'railway-timetable'], /\b(?:passports?|visas?|borders?|immigration|airlines?|airports?|flights?|luggage|travel\w*|trips?)\b/i],
-  ['a cockpit', /\b(?:cockpits?|speedometers?|altimeters?|gauge needles?|dashboard dials?)\b/, ['weather-chart', 'nautical-chart', 'ships-logbook', 'dispatch-log'], /\b(?:cockpits?|aviation|flights?|flying|pilots?|cars?|vehicles?|fleets?|driv\w*|motor\w*|racing|gliders?|aircraft)\b/i],
-  ['a letter with a seal', /\b(?:wax seals?|sealing wax|parchment|quills?|scrolls? of paper)\b/, ['airmail-letter', 'telegram-form', 'banknote', 'court-transcript', 'ships-logbook'], /\b(?:letters?|calligraphy|notar\w*|wax|candles?|archives?|manuscripts?)\b/i],
-  ['space travel', /\b(?:rockets?|planets?|constellations?|orbits?|astronauts?|galax(?:y|ies))\b/, ['tide-table', 'nautical-chart', 'survey-map'], /\b(?:space|astronom\w*|observator\w*|stars?|stargaz\w*|satellites?|rockets?|planet\w*|orbit\w*|astrolog\w*|telescopes?)\b/i],
-  ['a stage', /\b(?:stage curtains?|velvet curtains?|spotlights?|marquee bulbs?)\b/, ['ticket-stub', 'scoreboard'], /\b(?:theat\w*|stage\w*|concerts?|comedy|drama|opera|gigs?|plays|musicals?|lighting|cabaret|curtains?)\b/i],
-  ['a coffee house', /\b(?:coffee (?:rings?|stains?|cups?|beans?)|latte)\b/, ['recipe-card', 'lab-notebook'], /\b(?:coffees?|cafes?|caf\u00e9|barista\w*|espresso|roast\w*|latte)(?!\w)/i],
+// What a stock move is made of. A word belongs here only when it draws nothing by itself: line, dot, ring, corner, letter, number, column, thick and
+// the names of colors stay out, since a reference's own device is told in them.
+// Words of the web trade: they name no thing outside a screen.
+const WEB = set(`accordion accordions avatar avatars bento blur blurred blurry blurs breadcrumbs carousel chevron collapsible collapsing confetti drag
+draggable drags dropdown dropdowns emoji emojis frosted glassy gradient gradients hamburger hero hover hovered hovering hovers icon icons illustration
+kanban login masonry modal modals navigation parallax popup shimmer shimmers sidebar signup skeleton snackbar snackbars sparkle sparkles stepper
+steppers sticky stockmove testimonial testimonials toast toasts toggle toggles tooltip tooltips translucent`);
+const CONTROL = set(`action actions badge badges bar bars block blocks box boxes bubble bubbles button buttons card cards chart charts checkbox
+checkboxes chip chips content dashboard dialog dialogs field fields filter filters footer form forms grid header headers heading headings headline
+headlines image images input inputs item items label labels list lists logo logos menu menus message messages notification notifications page pages
+panel panels photo photos picture pictures pill pills quote quotes row rows search section sections tab table tables tabs tag tags text tile tiles
+title titles toolbar`);
+const TREATMENT = set(`above accent active big bigger bold bordered bottom brand centered clickable colored coloured consistent corner-radius current
+equal evenly fades fill filled floating floats full full-width highlighted large larger outlined padding pointer primary rise rises rounded same
+shadow shadows shown slide slides small smaller soft solid sortable spaced spacing top wide`);
+// What they hold and do, in words that draw nothing.
+const PLAIN = set(`account accounts add added answer answers any app appear appears appointment appointments article articles ask asks assistant
+author authors average away background balance balances benefit benefits body booking bookings browse buy category change changed changes choose
+chosen class classes clean click clicked close closed closes collapse collapses come comes comment comments confirm confirmation confirms contact
+contacts contain contains content cost costs country course courses create creates customer customers data date day days delivery description detail
+details different display displays document documents due each earn earns empty ends event events every expand expands explain explains far favorite
+favorites feature features file files find finish finished first follow follows free friend friends fully get goal group grow grows guest guests habit
+habits heavier help holds home how idea income information inside invoice invoices job jobs kind kpi kpis last lasts late lead leaves
+legend lesson lessons like likes little live lives load loaded loads main match matches meal meals meeting meetings member members menu
+money move moves name names new newsletter nothing offer offers open opened opens order orders overview own owner owners page paid paragraph pay
+payment payments pending people percentage person plan plans plenty popular post posts price prices pricing primary priority product products profile
+profiles profit progress project projects question questions reach reached reaches read reads recent recipe recipes record records regular related
+reminder reminders replies reply report reports request requests result results revenue review reviews reward rewards running sale sales save saved
+saves score scores screen screens scroll scrolled scrolls search searches second select selected send sent sentence service services set share shares
+shop short show shows signed simple since sit site sits size sizes slightly sort sorted spending start starts stat state states stats status stay
+stays step steps stories story student students subscription suggested suggestion suggestions summary swipe switch switches task tasks team theme
+third time title told topic topics total totals trip trips try type update updated use user users uses value view views visit visits week weight
+welcome whether whole whose width work works year`);
+// Treatments told in words that do draw, whole: the words alone stay out of the lists.
+const PHRASES = new RegExp([
+  String.raw`\b(?:the same |soft |rounded |small )*corner radi(?:us|i)\b|\b(?:rounded|soft) corners\b`,
+  String.raw`\b(?:thin|light|subtle|gr[ae]y|hairline|same)(?: and (?:thin|light|subtle|gr[ae]y))? (?:borders?|dividers?|fills?|shadows?)\b`,
+  String.raw`\b(?:thin |light |subtle |gr[ae]y )*(?:dividers?|lines?) between (?:them|rows|items|the rows|each)\b`,
+  String.raw`\btabs?\b[^.]*\b(?:has|with|gets) a line under(?:neath)? it\b|\bunderlined tabs?\b|\btabs? (?:is|are) underlined\b`,
+  String.raw`\b(?:slightly )?(?:darker|lighter) (?:fill|background)\b|\bdark(?:-| )mode\b|\bsets the theme\b|\bdark (?:theme|sidebar|menu)\b|\bwhite cards?\b|\bgr[ae]y headers?\b`,
+  String.raw`\b(?:slides?|pops?|appears?) (?:in |up )?(?:at|in|from) the (?:top|bottom|lower|upper)(?: (?:left|right))? corner\b|\b(?:by itself|on its own) after a (?:few seconds|moment)\b|\bleaves by itself\b`,
+  String.raw`\b(?:\w+[- ])?column grid\b|\bequal gaps?\b|\bkanban board\b|\bsplit into tabs\b|\b(?:darker|lighter) on hover\b|\b(?:lots? of |generous |plenty of )?(?:white ?space|space around them|space between them)\b`,
+  String.raw`\brow of (?:overlapping )?(?:round|circular) (?:photos|pictures|faces|avatars)\b|\boverlapping (?:round )?(?:photos|faces|avatars)\b|\beach covering part of the (?:one before|next)\b`,
+  String.raw`\b(?:four-pointed |small )*stars?\b(?=[^.]*\b(?:suggest\w*|filled in|generated|the assistant)\b)`,
+  String.raw`\bsee-through\b|\bbehind glass\b|\bfrosted glass\b|\bglass (?:cards?|panels?|headers?|bars?)\b`,
+  String.raw`\brings? (?:fills?|closes?|shows?|that)\b(?=[^.]*\b(?:goals?|percent(?:age)?|move|progress)\b)|\bflames?\b(?=[^.]*\b(?:streak|days in a row)\b)(?: with a number counts)?(?: shows the streak)?|\b(?:three |the )?dots bounce\b`,
+  String.raw`\b(?:average|ratings?|rated)\b[^.]*\bstars?\b|\bheart (?:icon|button)\b|\b(?:magnifier|plus|search|menu) icon\b|\bwith a plus\b|\bconfetti falls\b|\bcounts? up\b|\bfolds away\b|\bturns on\b`,
+  String.raw`\b(?:round|circular) (?:avatars?|photos?|pictures?)\b|\bicons? in (?:a |tinted |colou?red )*circles?\b|\b\w+ gradient\b|\bdimmed (?:page|background)\b|\bin the middle of the (?:page|screen)\b|\blines? up on\b|\b(?:accent|brand|primary|main|page) colou?r\b|\bside (?:panels?|menus?)\b|\bcontent (?:sits|is) in (?:cards|panels|boxes)\b`,
+  String.raw`\b(?:stat(?:istic)?|kpi|metric|summary) (?:cards?|tiles?)\b[^.]*\blarge (?:numbers|figures)\b|\blogos? in gr[ae]y\b|\bgr[ae]y logos?\b|\b(?:panel|sidebar|menu) (?:at|on) the (?:left|right)\b`,
+  String.raw`\bprogress (?:ring|circle)s?\b|\bdonut charts?\b|\b(?:line|bar|pie) charts?\b`,
+].join('|'), 'g');
+// Things with one reading: the words that name each, the references they could also have come from, and the products they are the content of.
+const THINGS = [
+  ['a cassette or a record', /\b(?:cassettes?|mixtapes?|(?:tape )?reels?|tape decks?|inlay(?: card)?|record (?:sleeves?|players?)|turntables?|tone ?arms?|jukebox)\b/g, [], /\b(?:music\w*|songs?|audio|sound|radio|podcasts?|bands?|vinyl|albums?|records? (?:shops?|stores?|labels?|fairs?|collect\w*|club)|cassettes?|mixtapes?|DJs?|fishing|angl\w*|films?|flooring|furniture)\b/i],
+  ['film', /\b(?:film ?strips?|sprockets?|film reels?|clapper ?boards?|celluloid)\b/g, ['contact-sheet', 'ticket-stub'], /\b(?:films?|movies?|cinemas?|photo\w*|camera\w*|darkrooms?|video\w*|animation|bik\w*|bicycl\w*|cycl\w*)\b/i],
+  ['a scrapbook', /\b(?:polaroids?|instant photos?|photo booth|scrapbook|washi|cork ?board)\b/g, ['contact-sheet', 'herbarium-sheet', 'lab-notebook', 'field-guide', 'message-pad', 'recipe-card', 'trading-card', 'race-bib'], /\b(?:scrapbook\w*|stationery|photo ?booths?|instant photo\w*|camera\w*|craft\w*|memor\w*|famil\w*)\b/i],
+  ['a video game', /\b(?:arcade|pixel(?:ated| art)|joysticks?|8-bit|pinball|power-ups?)\b/g, ['scoreboard'], /\b(?:games?|gaming|gamers?|arcades?|esports|pinball)\b/i],
+  ['playing cards', /\b(?:playing cards?|tarot|hearts and spades|poker|dominoe?s?|dice)\b/g, ['trading-card'], /\b(?:chess|poker|tarot|puzzles?|games?|casinos?|dominoe?s?|croupiers?|bridge)\b/i],
+  ['needlework', /\b(?:knit(?:ted|ting)?|embroider(?:ed|y)|cross-stitch(?:ed)?|yarn|quilt(?:ed|s)?|crochet(?:ed)?)\b/g, [], /\b(?:sew\w*|craft\w*|textiles?|fabrics?|cloth\w*|costumes?|fashion|knit\w*|quilt\w*|yarns?|wool\w*|sheep|haberdash\w*|tailor\w*|embroider\w*|crochet\w*|dressmak\w*|curtains?|bedding)\b/i],
+  ['a passport or a boarding pass', /\b(?:passport(?: stamp)?s?|boarding pass(?:es)?|luggage tags?|suitcases?)\b/g, ['departure-board', 'ticket-stub', 'airmail-letter', 'transit-map', 'freight-manifest', 'railway-timetable'], /\b(?:passports?|visas?|borders?|immigration|airlines?|airports?|flights?|luggage|hotels?|tour\w*|travel\w*|trips?)\b/i],
+  ['space travel', /\b(?:rockets?|planets?|constellations?|astronauts?|galax(?:y|ies))\b/g, ['tide-table', 'nautical-chart', 'survey-map'], /\b(?:space|astronom\w*|observator\w*|stars?|stargaz\w*|satellites?|rockets?|planet\w*|orbit\w*|astrolog\w*|telescopes?|science)\b/i],
 ];
 
 const REFERENCES = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/references.json'), 'utf8')).references;
@@ -138,7 +105,7 @@ const one = (w) => w.replace(/ies$/, 'y').replace(/(ss|sh|ch|x)es$/, '$1').repla
 /** A word and what it may be a form of: "filled" fill, "sliding" slide, "bigger" big. */
 const forms = (w) => [w, one(w)].flatMap((x) => [x, ...[/ing$/, /ed$/, /er$/, /est$/, /ly$/].filter((re) => re.test(x) && x.length > 4).map((re) => x.replace(re, '')).flatMap((b) => [b, `${b}e`, b.replace(/(.)\1$/, '$1')])]);
 const isIn = (...sets) => (w) => forms(w).some((f) => sets.some((s) => s.has(f)));
-const isCommon = isIn(GRAMMAR, COMMON), isOrdinary = isIn(GRAMMAR, COMMON, ORDINARY);
+const isCommon = isIn(GRAMMAR, COMMON);
 const root = (w) => one(w).replace(/(?:ation|ing|led|ed|er|e|y)$/, '');
 /** Forms of one word: initials and initialled, postmark and postmarked. A longer word of its own is none: a switch and a switchboard, a count and a counterfoil. */
 const same = (a, b) => { const [x, y] = [root(a), root(b)].sort((p, q) => p.length - q.length); return x === y || (x.length >= 5 && y.startsWith(x) && !/^(?:board|erfoil|ator|ur)$/.test(y.slice(x.length))); };
@@ -147,29 +114,43 @@ const shapes = (t) => new Set(words(t).filter((w) => w.length > 3 && !GRAMMAR.ha
 const phrases = (r) => [r.name, r.id.replace(/-/g, ' '), ...r.borrow.split(','), ...r.signature];
 const meets = (a, b) => a.filter((x) => b.some((y) => same(x, y)));
 
-/** `description` is the brand's own: what it is for, in brackets, gives the product's nouns ("each loan"), and "Origin: ..." more of the origin's. */
+const lent = new Map(REFERENCES.map((r) => [r, phrases(r).flatMap(telling)]));
+// Whole words and plurals only: "letter" is no form of "let".
+const has = (...sets) => (w) => sets.some((s) => s.has(w) || s.has(one(w)));
+const isPlain = has(GRAMMAR, WEB, CONTROL, TREATMENT, PLAIN), isWeb = has(WEB), isControl = has(CONTROL), isTreatment = has(TREATMENT);
+/** The words only one reference of the list has: "date" and "stamp" are in several, "balloon" and "gutter" in one. */
+const only = new Map(REFERENCES.map((r) => [r, lent.get(r).filter((w) => !isPlain(w) && !REFERENCES.some((o) => o !== r && meets([w], lent.get(o)).length))]));
+
+/** A stock control with its usual treatment and no word left over. The product's own nouns are known, and so is the thing the move opens with ("Appointments are ..."). */
+function isStock(what, product) {
+  const text = String(what).toLowerCase().replace(PHRASES, ' stockmove '), subject = /^(?:(?:the |all )?([a-z]+s) (?:are|sit|show|open|have|appear|use|start)|(?:each|every) ([a-z]+) (?:is|sits|shows|opens|has|appears|uses|starts))\b/.exec(text)?.slice(1).find(Boolean);
+  const ws = words(text), known = (w) => isPlain(w) || w === subject || product.some((p) => same(p, w));
+  return ws.every(known) && !/\d/.test(text) && (ws.some(isWeb) || (ws.some(isControl) && ws.some(isTreatment)));
+}
+
+/** `description` is the brand's own: what it is for, in brackets, gives the product's nouns ("each loan"); "Origin: ..." more of the origin's, where it speaks of the same one. */
 export function originGate(doc, brand, description = '') {
   if (!doc?.origin?.signature || !Array.isArray(doc.moves) || !doc.moves.length) return [];
   const { reference, signature } = doc.origin, entry = REFERENCES.find((r) => r.id === reference);
-  const origin = [signature, String(reference).replace(/-/g, ' '), ...(entry ? phrases(entry) : []), /\bOrigin: ([^.]*)/i.exec(description)?.[1] ?? ''];
-  const own = origin.flatMap(telling), pairs = origin.map(shapes), line = /\(([^()]*)\)/.exec(description)?.[1], product = words(line ?? '');
+  const origin = [signature, String(reference).replace(/-/g, ' '), ...(entry ? phrases(entry) : [])];
+  // "Origin: seed packets on a rack" adds its telling words. One that names another thing contradicts signature.json, and "rounded cards" tells nothing.
+  const more = telling(/\bOrigin: ([^.]*)/i.exec(description)?.[1] ?? '').filter((w) => !isPlain(w));
+  const lends = origin.flatMap(telling), own = meets(more, lends).length ? [...lends, ...more] : lends, pairs = origin.map(shapes);
   // What the product is about is no other trade's. A line with no brackets is read whole.
-  const about = line ?? description.replace(/^Brand \S+/, ''), theirs = telling(about);
-  const kinds = [];
-  let strange = 0;
-  for (const { name, what, see } of doc.moves) {
-    const seen = `${what} ${see}`, shown = shapes(seen);
-    if (meets(telling(seen), own).length || pairs.some((p) => [...p].filter((w) => shown.has(w)).length > 1)) return [];
-    // A product has nouns of its own ("revenue", "appointments"), so a stock move may hold two words that are not here.
-    const odd = words(what).filter((w) => !(isOrdinary(w) || product.some((p) => same(p, w)))).length;
-    strange += odd;
-    const trade = TRADES.find(([, re, also, subject]) => { const hit = re.exec(`${name} ${seen}`.toLowerCase()); return hit && !also.includes(reference) && !subject.test(about) && !meets(words(hit[0]).filter((w) => w.length > 3), theirs).length; })?.[0];
-    // Two telling words of another reference: the signature was written for that one.
-    const other = REFERENCES.find((r) => { const lent = phrases(r).flatMap(telling); return r !== entry && !meets(lent, theirs).length && new Set(meets(lent, telling(what)).map(root)).size > 1; })?.name;
-    kinds.push(trade ?? other ?? (odd <= 2 && STOCK.test(String(what).toLowerCase()) ? 'stock' : null));
+  const line = /\(([^()]*)\)/.exec(description)?.[1], about = line ?? description.replace(/^Brand \S+/, ''), product = words(line ?? ''), theirs = telling(about);
+  const what = String(entry?.name ?? reference), called = [what.replace(/^an? /, ''), String(reference).replace(/-/g, ' ')];
+  const drawn = [];
+  for (const { name, what: says, see } of doc.moves) {
+    const seen = `${says} ${see}`, shown = shapes(seen), all = `${name} ${seen}`.toLowerCase();
+    if (called.some((n) => seen.toLowerCase().includes(n)) || meets(telling(seen), own).length || pairs.some((p) => [...p].filter((w) => shown.has(w)).length > 1)) return [];
+    const things = THINGS.filter(([, , also, subject]) => !also.includes(reference) && !subject.test(about)).map(([thing, re]) => [thing, all.match(re) ?? []]);
+    const others = REFERENCES.filter((r) => r !== entry).map((r) => [r.name, meets(telling(says), only.get(r)).filter((w) => !theirs.some((t) => same(t, w)))]);
+    drawn.push({ from: [...things, ...others].map(([thing, ws]) => [thing, new Set(ws.map(root))]).filter(([, ws]) => ws.size), stock: isStock(says, product) });
   }
-  const things = kinds.filter((k) => k && k !== 'stock'), twice = things.find((k, i) => things.indexOf(k) < i);
-  if (!twice && !(kinds.every(Boolean) && (things.length || strange <= 3))) return [];
-  const from = things.length ? `come from ${[...new Set(things)].join(' and ')}${things.length < kinds.length && !twice ? ' and from what any product has' : ''}` : 'are what any product has';
-  return [`signature without its origin: brand ${brand}: signature.json comes from ${JSON.stringify(signature)} (${reference}), and its moves (${doc.moves.map((m) => m.name).join(', ')}) draw none of it and ${from}; write the move that does, or name the origin these come from`];
+  const told = new Map();
+  for (const { from } of drawn) for (const [thing, ws] of from) { const t = told.get(thing) ?? { moves: 0, words: new Set() }; t.moves += 1; ws.forEach((w) => t.words.add(w)); told.set(thing, t); }
+  const isThing = (t) => THINGS.some(([name]) => name === t), rest = drawn.every((d) => d.stock || d.from.length);
+  const [foreign] = [...told].find(([thing, t]) => t.words.size > 1 && (t.moves > 1 || (isThing(thing) && rest))) ?? [], stock = drawn.every((d) => d.stock);
+  if (!foreign && !stock) return [];
+  return [`signature without its origin: brand ${brand}: signature.json comes from ${JSON.stringify(signature)} (${reference}), and its moves (${doc.moves.map((m) => m.name).join(', ')}) draw none of it and ${foreign ? `come from ${foreign}` : 'are what any product has'}; rewrite the "what" of a move so it draws a part of ${what} and names it ("..., as on ${what}")`];
 }
