@@ -210,8 +210,13 @@
 
 /* kit/toolbar/toolbar.css */
 @layer orrery.kit {
-  .orr-toolbar .orr-button[data-preview~="focus"] {
-    outline-offset: calc(-1 * var(--space-4));
+  @media (hover: hover) {
+    .orr-button.orr-toolbar__item[aria-pressed="true"]:not([data-disabled])[data-preview~="hover"] {
+      --orr-edge-share: 75%;
+    }
+  }
+  .orr-button.orr-toolbar__item[data-preview~="focus"] {
+    outline-offset: calc(var(--ring-width) - var(--orr-inset));
   }
 }
 
@@ -397,6 +402,12 @@
     @media (hover: hover) {
       .orr-switch[data-checked]:not([data-disabled], [data-readonly])[data-preview~="hover"] {
         --orr-switch-on-fill: Highlight;
+      }
+    }
+    @media (hover: hover) {
+      :where( .orr-toolbar__item:not( [data-disabled], [aria-haspopup][aria-expanded="true"] ) )[data-preview~="hover"] {
+        outline: var(--line-width) solid CanvasText;
+        outline-offset: calc(-1 * var(--orr-inset));
       }
     }
     .orr-input[data-size="s"]:not([data-disabled])[data-preview~="focus"] {
