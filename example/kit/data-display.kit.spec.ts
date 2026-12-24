@@ -705,14 +705,19 @@ test("RowList: under a value whose sign comes last, the second line starts with 
   expect(Math.abs(words - meta)).toBeLessThanOrEqual(0.5);
 });
 
-/** In-page: how far apart things are, from the list's start edge, and how many lines each run of words takes. */
+/** In-page: where things are, from the list's start and top edges, and how many lines each run of words takes. */
 function measured(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
   const edge = list.getBoundingClientRect();
   const at = (r: Element | Range) => {
     const b = r.getBoundingClientRect();
     const start = rtl ? edge.right - b.right : b.left - edge.left;
-    return { start, end: start + b.width, top: b.top, bottom: b.bottom };
+    return {
+      start,
+      end: start + b.width,
+      top: b.top - edge.top,
+      bottom: b.bottom - edge.top,
+    };
   };
   const words = (el: Element) => {
     const r = document.createRange();
@@ -741,14 +746,36 @@ function measured(list: Element) {
   };
 }
 
+/** What is wrong with a list whose values share a column: signs in a line, and an end by the chevron. */
+function columnFaults({ width, rows }: ReturnType<typeof measured>) {
+  const faults: string[] = [];
+  const say = (bad: boolean, what: string) => bad && faults.push(what);
+  const signs = rows.flatMap((r) => (r.sign ? [r.sign.start] : []));
+  say(Math.max(...signs) - Math.min(...signs) > 0.5, "signs off line");
+  // The column reaches the gap before the chevron, or the list's end; so do its widest words, while none wrap.
+  const stop = rows[0].chevron ? rows[0].chevron.start - 12 : width;
+  for (const r of rows)
+    say(Math.abs(r.end.end - stop) > 0.5, "column ends early or late");
+  if (rows.every((r) => r.value.lines === 1))
+    say(
+      Math.abs(Math.max(...rows.map((r) => r.value.end)) - stop) > 0.5,
+      "widest value ends early or late",
+    );
+  say(
+    rows.some((r) => r.end.top >= r.text.bottom - 0.5),
+    "value under the title",
+  );
+  return faults;
+}
+
 for (const brand of ["orrery", "riot"]) {
   test(`RowList, ${brand}: a list sized by its content shows every word on one line`, async ({
     page,
   }) => {
     await page.goto(`/fixtures/kit-rows.html?only=content&brand=${brand}`);
     const lists = page.locator("[data-content]");
-    // 2 directions, 5 parents, with and without picture and chevron, 3 rows.
-    await expect(lists).toHaveCount(2 * 5 * 4 * 3);
+    // 2 directions, 5 parents, with and without picture and chevron, 2 sizes, 3 rows.
+    await expect(lists).toHaveCount(2 * 5 * 4 * 2 * 3);
     const faults: string[] = [];
     for (const list of await lists.all()) {
       const name = await list.getAttribute("data-content");
@@ -773,7 +800,10 @@ for (const brand of ["orrery", "riot"]) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/fixtures/kit-rows.html?only=signs&brand=${brand}`);
     const lists = page.locator("[data-signs]");
-    await expect(lists).toHaveCount(8);
+    // 2 directions, with and without chevron, 2 sizes, 3 lists.
+    await expect(lists).toHaveCount(2 * 2 * 2 * 3);
+    const toggled = page.locator("[data-toggled]");
+    const toggle = page.getByRole("button", { name: "Toggle the signed row" });
     const faults: string[] = [];
     for (const width of [240, 320, 560, 900]) {
       await page.evaluate(
@@ -782,34 +812,29 @@ for (const brand of ["orrery", "riot"]) {
       );
       for (const list of await lists.all()) {
         const name = `${width}px ${await list.getAttribute("data-signs")}`;
-        const { rows } = await list.evaluate(measured);
+        const at = await list.evaluate(measured);
         const say = (bad: boolean, what: string) =>
           bad && faults.push(`${name}: ${what}`);
-        const signs = rows.map((r) => r.sign!.start);
-        say(Math.max(...signs) - Math.min(...signs) > 0.5, "signs off line");
-        // The column reaches the gap before the chevron, or the list's end; so do its widest words, while none wrap.
-        const stop = rows[0].chevron ? rows[0].chevron.start - 12 : width;
-        for (const r of rows)
-          say(Math.abs(r.end.end - stop) > 0.5, "column ends early or late");
-        if (rows.every((r) => r.value.lines === 1))
-          say(
-            Math.abs(Math.max(...rows.map((r) => r.value.end)) - stop) > 0.5,
-            "widest value ends early or late",
-          );
-        say(
-          rows.some((r) => r.end.top >= r.text.bottom - 0.5),
-          "value under the title",
-        );
-        say(
-          rows.some((r) => r.text.end > r.end.start + 0.5),
-          "title over the value",
-        );
-        if (name.includes("amounts") || width >= 320)
-          say(
-            rows.some((r) => r.value.lines > 1),
-            "value on two lines",
-          );
+        // Size l has no shared column: its amounts are too wide for one in a narrow list.
+        if (!name.includes("size l"))
+          for (const what of columnFaults(at)) say(true, what);
+        for (const r of at.rows) {
+          const under = r.end.top >= r.text.bottom - 0.5;
+          say(!under && r.text.end > r.end.start + 0.5, "title over the value");
+          say(r.value.end > at.width + 0.5, "value leaves the list");
+          if (name.includes("amounts") || width >= 320)
+            say(r.value.lines > 1, "value on two lines");
+        }
       }
+      // A signed row that joins a list brings the column, and takes it away when it leaves.
+      const before = await toggled.evaluate(measured);
+      await toggle.click();
+      const joined = await toggled.evaluate(measured);
+      expect(joined.rows).toHaveLength(3);
+      for (const what of columnFaults(joined))
+        faults.push(`${width}px toggled: ${what}`);
+      await toggle.click();
+      expect(await toggled.evaluate(measured)).toEqual(before);
     }
     expect(faults).toEqual([]);
   });

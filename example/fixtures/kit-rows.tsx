@@ -4,7 +4,7 @@
 // (card.kit.spec.ts).
 // ?brand=<orrery|riot>. The lists are --w wide; the test sets it on the root. ?only=narrow shows a few, for a picture;
 // ?only=content, lists in parents sized by their content; ?only=signs, lists of several rows with signs.
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Button, Card, Chip, Dialog, Icon, Panel, RowList } from "../../kit";
 import "../../kit/kit.css";
@@ -101,6 +101,7 @@ const PARENTS: Record<string, CSSProperties> = {
     alignItems: "flex-start",
   },
 };
+const SIZES = ["m", "l"] as const;
 const TITLE = "Northwind Traders of Aberdeen";
 /** title, value, sign. */
 const CONTENT = [
@@ -114,41 +115,48 @@ function ByContent() {
     Object.entries(PARENTS).map(([parent, look]) =>
       FLAGS.flatMap((picture) =>
         FLAGS.flatMap((chevron) =>
-          CONTENT.map(([title, value, sign]) => {
-            const name = [
-              dir,
-              parent,
-              picture && "picture",
-              chevron && "chevron",
-              sign && "sign",
-              title,
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <div key={name} dir={dir} style={{ display: "flow-root" }}>
-                <div style={look}>
-                  <RowList.Root aria-label={name} data-content={name}>
-                    <RowList.Row
-                      title={title}
-                      leading={picture ? <Picture /> : undefined}
-                      trailing={sign ? signed(value) : value}
-                      meta="Due on Friday, January 8"
-                      href={chevron ? "#open" : undefined}
-                    />
-                  </RowList.Root>
+          SIZES.flatMap((size) =>
+            CONTENT.map(([title, value, sign]) => {
+              const name = [
+                dir,
+                parent,
+                picture && "picture",
+                chevron && "chevron",
+                sign && "sign",
+                size === "l" && "size l",
+                title,
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <div key={name} dir={dir} style={{ display: "flow-root" }}>
+                  <div style={look}>
+                    <RowList.Root
+                      size={size}
+                      aria-label={name}
+                      data-content={name}
+                    >
+                      <RowList.Row
+                        title={title}
+                        leading={picture ? <Picture /> : undefined}
+                        trailing={sign ? signed(value) : value}
+                        meta="Due on Friday, January 8"
+                        href={chevron ? "#open" : undefined}
+                      />
+                    </RowList.Root>
+                  </div>
                 </div>
-              </div>
-            );
-          }),
+              );
+            }),
+          ),
         ),
       ),
     ),
   );
 }
 
-/** title, value, meta. */
-const SIGNS: Record<string, [string, string, string?][]> = {
+/** title, value, meta; a value in an array has no sign. */
+const SIGNS: Record<string, [string, string | [string], string?][]> = {
   statuses: [
     ["Fuel line", "Done"],
     ["Radio", "Needs a look", "46 min"],
@@ -160,35 +168,69 @@ const SIGNS: Record<string, [string, string, string?][]> = {
     ["Harbor office", "-$1,280,000.00"],
     ["Kiln & Co.", "$95.00", "Due Fri"],
   ],
+  "mixed amounts": [
+    ["Northwind Traders", ["$12,800.00"]],
+    ["Harbor office", "$1,280.00"],
+    ["Kiln & Co.", ["$95.00"], "Due Fri"],
+  ],
 };
+
+/** A list without signs, until a row with one joins it. */
+function Toggled() {
+  const [on, setOn] = useState(false);
+  return (
+    <div>
+      <Button onClick={() => setOn(!on)}>Toggle the signed row</Button>
+      <RowList.Root
+        aria-label="Toggled"
+        data-toggled=""
+        style={{ width: "var(--w, 320px)" }}
+      >
+        <RowList.Row title="Northwind Traders" trailing="$1,280.00" href="#a" />
+        {on && (
+          <RowList.Row title="Radio" trailing={signed("Late")} href="#b" />
+        )}
+        <RowList.Row title="Kiln & Co." trailing="$95.00" href="#c" />
+      </RowList.Root>
+    </div>
+  );
+}
 
 function Signs() {
   return (["ltr", "rtl"] as const).map((dir) =>
     FLAGS.flatMap((chevron) =>
-      Object.entries(SIGNS).map(([kind, rows]) => {
-        const name = [dir, chevron && "chevron", kind]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          <RowList.Root
-            key={name}
-            dir={dir}
-            aria-label={name}
-            data-signs={name}
-            style={{ width: "var(--w, 320px)" }}
-          >
-            {rows.map(([title, value, meta]) => (
-              <RowList.Row
-                key={title}
-                title={title}
-                trailing={signed(value)}
-                meta={meta}
-                href={chevron ? "#open" : undefined}
-              />
-            ))}
-          </RowList.Root>
-        );
-      }),
+      SIZES.flatMap((size) =>
+        Object.entries(SIGNS).map(([kind, rows]) => {
+          const name = [
+            dir,
+            chevron && "chevron",
+            size === "l" && "size l",
+            kind,
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return (
+            <RowList.Root
+              key={name}
+              dir={dir}
+              size={size}
+              aria-label={name}
+              data-signs={name}
+              style={{ width: "var(--w, 320px)" }}
+            >
+              {rows.map(([title, value, meta]) => (
+                <RowList.Row
+                  key={title}
+                  title={title}
+                  trailing={typeof value === "string" ? signed(value) : value}
+                  meta={meta}
+                  href={chevron ? "#open" : undefined}
+                />
+              ))}
+            </RowList.Root>
+          );
+        }),
+      ),
     ),
   );
 }
@@ -295,5 +337,14 @@ const widths = () => (
 root.render(
   only === "content"
     ? sheet(<ByContent />, false)
-    : sheet(only === "signs" ? <Signs /> : widths()),
+    : sheet(
+        only === "signs" ? (
+          <>
+            <Signs />
+            <Toggled />
+          </>
+        ) : (
+          widths()
+        ),
+      ),
 );

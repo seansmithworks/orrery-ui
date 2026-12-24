@@ -201,8 +201,11 @@
   }
   /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
      in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
-     list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's. */
-  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading)) {
+     list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's.
+     Size l has no such column: its amounts are too wide for one in a narrow list. */
+  .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):not(
+      :has(.orr-row__leading)
+    ) {
     --orr-row-beside: calc(var(--orr-row-gap) / 2);
     --orr-row-column: fit-content(
       max(60%, 100% - var(--orr-row-text-min) - var(--orr-row-beside))
@@ -227,9 +230,9 @@
       grid-column: 3;
     }
   }
-  .orr-rows:has(.orr-row__trailing > svg):has(.orr-row__opens):not(
-      :has(.orr-row__leading)
-    ) {
+  .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):has(
+      .orr-row__opens
+    ):not(:has(.orr-row__leading)) {
     --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
   }
