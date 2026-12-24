@@ -57,8 +57,8 @@ export type VoiceState = {
   hearing: boolean;
   /** The phrase being heard now. It lives only in the caption until it is final. */
   partial: string | null;
-  /** The turn id that phrase will have. */
-  partialId: string | null;
+  /** The turn id of the last phrase heard since the session was last at rest. */
+  phraseId: string | null;
   turns: VoiceTurn[];
   problem: VoiceProblem | null;
   /** The engine's own words for the problem, shown in place of the kit's. */
@@ -71,13 +71,19 @@ export type VoiceState = {
   announcement: string;
   /** Counts openings, so ids an engine reuses after a restart stay apart. */
   run: number;
-  /** The reply being spoken, and whether its playback ended before its text did. */
+  /**
+   * The question the person has asked, by the order engine.ts allows. asked: an answer may come. thinking: the engine
+   * said so with an event, so it will for the next one too. stopped: this answer is not wanted, and it had not begun,
+   * so its id is unknown; the next `thinking` belongs to a new question. null: no question.
+   */
+  question: "asked" | "thinking" | "stopped" | null;
+  /** The answer to that question, once it has begun. */
+  replyId: string | null;
+  /** The reply being spoken, and the one whose playback has ended. */
   speakingId: string | null;
   spokenId: string | null;
   /** How much of the reply has been spoken, in characters. null when the engine does not say. */
   spokenChars: number | null;
-  /** The person stopped the answer, so no new one begins until they have said something more. */
-  stopped: boolean;
   /** Ids of phrases and replies that were dropped. Whatever still arrives for them is ignored. */
   dropped: string[];
 };
@@ -111,7 +117,7 @@ export function initialVoiceState(
     talking: false,
     hearing: false,
     partial: null,
-    partialId: null,
+    phraseId: null,
     turns: [],
     problem: null,
     problemMessage: null,
@@ -120,10 +126,11 @@ export function initialVoiceState(
     note: null,
     announcement: "",
     run: 0,
+    question: null,
+    replyId: null,
     speakingId: null,
     spokenId: null,
     spokenChars: null,
-    stopped: false,
     dropped: [],
     ...options,
   };
@@ -157,45 +164,46 @@ const rest = (s: VoiceState): VoiceState => ({
   talking: false,
   hearing: false,
   partial: null,
-  partialId: null,
+  phraseId: null,
+  question: null,
+  replyId: null,
   speakingId: null,
 });
 
 const drop = (s: VoiceState, id: string | null): VoiceState =>
-  id === null || s.dropped.includes(id)
-    ? s
-    : { ...s, dropped: [...s.dropped, id] };
-/** The phrase being heard is thrown away, along with its words that are still on their way. */
-const dropPhrase = (s: VoiceState): VoiceState => ({
-  ...drop(s, s.partialId),
-  hearing: false,
-  partial: null,
-  partialId: null,
-});
+  id ? { ...s, dropped: [...s.dropped, id] } : s;
+/** The phrase being said is thrown away, along with its words that are still on their way. */
+const dropPhrase = (s: VoiceState): VoiceState =>
+  rest(s.partial === null ? s : drop(s, s.phraseId));
 
-/** Marks the reply in progress as cut off. A reply whose text and voice are both finished stays as it is. */
-const cutReply = (s: VoiceState): VoiceState => ({
-  ...s,
-  speakingId: null,
+/** Whether a reply not seen before answers a question the person still wants answered. Hands-free, nobody presses
+ * for a question and the engine need not say it heard one, so only a stopped one is refused. */
+const awaited = (s: VoiceState) =>
+  s.question ? s.question !== "stopped" : s.mode === "hands-free";
+
+/** Cuts off the answer in progress. One with words is marked; one with only a voice so far is dropped. */
+const cutReply = (
+  s: VoiceState,
+  heardChars: number | null = null,
+): VoiceState => ({
+  ...(s.turns.some((t) => t.id === s.replyId) ? s : drop(s, s.replyId)),
   turns: s.turns.map((t) =>
-    t.role === "assistant" &&
-    t.status !== "interrupted" &&
-    (t.status === "streaming" || t.id === s.speakingId)
-      ? { ...t, status: "interrupted", heardChars: null }
+    t.status === "streaming" || (t.id === s.replyId && t.status === "done")
+      ? { ...t, status: "interrupted", heardChars }
       : t,
   ),
 });
 
+/** After an answer was cut off: "Go ahead.", unless they are muted, when that would be a lie. */
+const halt = (s: VoiceState): VoiceState =>
+  s.muted ? rest(s) : { ...rest(s), phase: "interrupted" };
+
 /** The engine is gone: nothing is heard, said or under way. */
 const shut = (s: VoiceState): VoiceState => ({
-  ...cutReply(s),
+  ...rest(cutReply(s)),
   open: false,
   phase: "idle",
   muted: false,
-  talking: false,
-  hearing: false,
-  partial: null,
-  partialId: null,
 });
 
 const ended = (s: VoiceState): VoiceState => ({
@@ -215,7 +223,6 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         active: true,
         phase: cutOff(s) ? "idle" : "asking",
         run: s.run + 1,
-        stopped: false,
         dropped: [],
         problem: null,
         problemMessage: null,
@@ -228,61 +235,63 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
     case "press":
       if (!canPress(s)) return s;
       return {
-        ...cutReply(s),
+        ...rest(cutReply(s)),
         phase: "listening",
         talking: true,
-        hearing: false,
-        partial: null,
-        partialId: null,
         note: null,
-        stopped: canStop(s),
       };
     case "release":
-      return s.talking ? { ...s, phase: "thinking", talking: false, stopped: false }
+      return s.talking ? { ...s, phase: "thinking", talking: false, question: "asked" }
         : s;
     case "discard":
       return s.talking
-        ? { ...rest(dropPhrase(s)), note: "discarded" }
+        ? { ...dropPhrase(s), note: "discarded" }
         : s;
     case "stop": {
       if (!canStop(s)) return s;
-      const cut = { ...cutReply(s), stopped: true };
-      // Muted, "Go ahead." would be a lie: nothing they say is heard.
-      return s.muted
-        ? rest(cut)
-        : {
-            ...cut,
-            phase: "interrupted",
-            hearing: false,
-            partial: null,
-            partialId: null,
-          };
+      const cut = halt(cutReply(s));
+      return s.question === "thinking" && s.replyId === null
+        ? { ...cut, question: "stopped" }
+        : cut;
     }
     case "mute": {
       if (!s.open || s.mode !== "hands-free" || s.muted === a.on) return s;
-      const next = { ...dropPhrase(s), muted: a.on };
-      return s.phase === "interrupted" ? rest(next) : next;
+      const next = { ...s, muted: a.on };
+      if (canStop(s)) return next;
+      // Muted, no new question can come: until then what arrives unasked belongs to the phrase dropped here.
+      const { question, partial } = s;
+      return {
+        ...dropPhrase(next),
+        question:
+          a.on && partial !== null
+            ? (question ?? "stopped")
+            : !a.on && question === "stopped"
+              ? null
+              : question,
+      };
     }
     case "mode": {
       if (s.mode === a.mode) return s;
       const next = { ...s, mode: a.mode, muted: false, note: null };
-      const replying = s.phase === "thinking" || s.phase === "speaking";
-      return s.open && !replying ? rest(dropPhrase(next)) : next;
+      // A question already asked is still answered.
+      return s.open && !canStop(s)
+        ? { ...dropPhrase(next), question: s.question }
+        : next;
     }
     case "speak": {
       if (s.speakReplies === a.on) return s;
       const next = { ...s, speakReplies: a.on };
       if (a.on) return next;
       // The voice stops and the text stays whole: nobody cut the reply off.
-      const last = s.turns[s.turns.length - 1];
-      if (!canStop(s) || last?.role !== "assistant") return next;
+      if (!canStop(s)) return next;
+      const reply = s.turns.find((t) => t.id === s.replyId);
       const silent: VoiceState = {
         ...next,
         phase: "thinking",
         speakingId: null,
-        turns: s.turns.map((t) => (t === last ? { ...t, aloud: false } : t)),
+        turns: s.turns.map((t) => (t === reply ? { ...t, aloud: false } : t)),
       };
-      return last.status === "streaming" ? silent : rest(silent);
+      return reply?.status === "done" ? rest(silent) : silent;
     }
     case "online": {
       if (s.online === a.online) return s;
@@ -295,151 +304,133 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
   }
 }
 
+const turnFor = (
+  id: string,
+  role: VoiceTurn["role"],
+  text: string,
+  status: VoiceTurn["status"],
+  aloud: boolean,
+): VoiceTurn => ({ id, role, text, status, heardChars: null, aloud });
+
+/** What an event changes. The orders an engine may send them in are written down once, in engine.ts. */
 function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
   const key = "id" in e ? `${s.run}-${e.type === "heard" ? "u" : "a"}-${e.id}` : "";
-  if (s.dropped.includes(key)) return s;
+  if (key && (!s.open || s.dropped.includes(key))) return s;
   const turn = s.turns.find((t) => t.id === key);
   const patch = (change: Partial<VoiceTurn>) =>
     s.turns.map((t) => (t.id === key ? { ...t, ...change } : t));
+  const pushed = s.mode === "push-to-talk";
+  const answers = e.type === "reply" || e.type === "speaking";
+  if (answers && !turn && key !== s.replyId && !awaited(s)) return drop(s, key);
+  /** The state once this reply is the answer under way. */
+  const answered: VoiceState = {
+    ...s,
+    question: s.question ?? "asked",
+    replyId: key,
+    hearing: false,
+    partial: null,
+  };
 
   switch (e.type) {
     case "listening":
       if (s.phase === "asking") return rest({ ...s, open: true });
       // "Go ahead." stays until words are heard, and push-to-talk listens only to a press.
-      return s.mode === "hands-free" && s.phase === "thinking" ? rest(s) : s;
+      return !pushed && s.phase === "thinking" ? rest(s) : s;
 
     case "heard": {
-      if (!s.open) return s;
-      const pushed = s.mode === "push-to-talk";
-      // Words nobody pressed for: a late one of a discarded turn, whose id the session had not seen yet.
-      if (pushed && !s.talking && s.phase !== "thinking") return drop(s, key);
+      // Nobody pressed for these: late words of a discarded turn, whose id the session had not seen yet.
+      if (pushed && !s.talking && !s.question && s.phase !== "interrupted")
+        return drop(s, key);
+      const own = s.phraseId === null || s.phraseId === key;
       if (!e.final) {
         // Talking over a reply counts once the engine says `interrupted`; until then it may be an echo.
-        const replying = s.turns.some((t) => t.status === "streaming");
-        if (s.muted || s.phase === "speaking" || replying) return s;
+        if (s.muted || s.replyId || (pushed && s.phase === "interrupted"))
+          return s;
         return {
           ...s,
-          phase: pushed ? s.phase : "listening",
+          // Words of the question being thought about may lag behind it; another phrase is new speech.
+          phase: pushed || (own && s.phase === "thinking") ? s.phase : "listening",
           hearing: true,
           partial: e.text,
-          partialId: key,
+          phraseId: key,
         };
       }
       const text = e.text.trim();
-      const next = { ...s, hearing: false, partial: null, partialId: null };
+      const next = own
+        ? { ...s, hearing: false, partial: null, phraseId: key }
+        : s;
       if (!text)
-        return pushed && !s.talking
+        return pushed && s.phase === "thinking" && !s.replyId
           ? { ...rest(next), note: "nothing-heard" }
           : next;
+      const said = turnFor(key, "user", text, "done", false);
+      // A transcript that lags behind its answer still goes above it.
+      const at = s.turns.findIndex((t) => t.id === s.replyId);
       return {
         ...next,
-        phase: s.phase === "interrupted" ? "listening" : s.phase,
-        stopped: false,
+        phase: !pushed && s.phase === "interrupted" ? "listening" : s.phase,
+        question: s.question ?? (pushed ? null : "asked"),
         turns: turn
           ? patch({ text })
-          : [
-              ...s.turns,
-              {
-                id: key,
-                role: "user",
-                text,
-                status: "done",
-                heardChars: null,
-                aloud: false,
-              },
-            ],
+          : at < 0
+            ? [...s.turns, said]
+            : [...s.turns.slice(0, at), said, ...s.turns.slice(at)],
       };
     }
 
     case "thinking":
-      return s.phase === "listening" && !s.talking
-        ? { ...s, phase: "thinking", hearing: false }
-        : s;
+      if (!s.open || s.replyId) return s;
+      if (pushed) return s.question ? { ...s, question: "thinking" } : s;
+      return s.muted && s.question === "stopped"
+        ? s
+        : { ...s, question: "thinking", phase: "thinking", hearing: false };
 
     case "reply": {
-      if (!s.open) return s;
-      // Its text may still be arriving after it was cut off: keep the whole reply, change nothing else.
-      if (turn?.status === "interrupted")
-        return {
-          ...s,
-          turns: patch({ text: e.text }),
-        };
-      const late = s.talking || s.phase === "interrupted" || s.phase === "idle";
-      if (!turn && (late || s.stopped)) return drop(s, key);
+      // Cut off, or over: keep its whole text, change nothing else.
+      if (
+        turn?.status === "interrupted" ||
+        (turn?.status === "done" && key !== s.replyId)
+      )
+        return { ...s, turns: patch({ text: e.text }) };
       const aloud = turn?.aloud ?? s.speakReplies;
       const status = e.final ? "done" : "streaming";
       const turns: VoiceTurn[] = turn
         ? patch({ text: e.text, status })
         : [
             ...s.turns,
-            {
-              id: key,
-              role: "assistant",
-              text: e.text,
-              status,
-              heardChars: null,
-              aloud,
-            },
+            turnFor(key, "assistant", e.text, status, aloud),
           ];
       const next: VoiceState = {
-        ...s,
+        ...answered,
         turns,
-        phase: s.phase === "speaking" || late ? s.phase : "thinking",
+        phase: s.phase === "speaking" ? s.phase : "thinking",
       };
-      const over = e.final && !late && (!aloud || s.spokenId === key);
-      return over ? rest(next) : next;
+      return e.final && (!aloud || s.spokenId === key) ? rest(next) : next;
     }
 
     case "speaking": {
-      if (!s.open) return s;
-      if (s.phase === "speaking" && s.speakingId === key)
-        return e.heardChars === undefined || e.heardChars === s.spokenChars
+      if (s.spokenId === key) return s;
+      const spokenChars = e.heardChars ?? null;
+      if (s.speakingId === key)
+        return spokenChars === null || spokenChars === s.spokenChars
           ? s
-          : { ...s, spokenChars: e.heardChars };
-      // The voice may start before the text, but only for an answer that is awaited.
-      if (!turn && (s.stopped || s.phase !== "thinking")) return drop(s, key);
-      return !s.talking &&
-        (s.phase === "thinking" || s.phase === "listening") &&
-        (turn ? turn.aloud && turn.status !== "interrupted" : s.speakReplies) &&
-        s.spokenId !== key
-        ? {
-            ...s,
-            phase: "speaking",
-            speakingId: key,
-            spokenChars: e.heardChars ?? null,
-            partial: null,
-            partialId: null,
-          }
-        : s;
+          : { ...s, spokenChars };
+      if (turn ? !turn.aloud || key !== s.replyId : !s.speakReplies) return s;
+      return { ...answered, phase: "speaking", speakingId: key, spokenChars };
     }
 
     case "spoken":
-      if (s.phase !== "speaking" || s.speakingId !== key) return s;
+      if (key !== s.replyId) return s;
       return turn?.status === "done"
         ? rest({ ...s, spokenId: key })
         : { ...s, phase: "thinking", speakingId: null, spokenId: key };
 
     case "interrupted": {
-      if (!turn) return s;
-      const known = Math.max(0, Math.min(turn.text.length, e.heardChars));
-      const current = s.speakingId === key || turn.status === "streaming";
+      if (key === s.replyId) return halt(cutReply(s, e.heardChars));
       // An answer to stop() or press(), which already changed the turn, or news that the person talked over it.
-      if (!current && turn.status !== "interrupted") return s;
-      const next: VoiceState = {
-        ...s,
-        speakingId: null,
-        turns: patch({ status: "interrupted", heardChars: known }),
-      };
-      if (!current || !canStop(s)) return next;
-      return s.muted
-        ? rest(next)
-        : {
-            ...next,
-            phase: "interrupted",
-            hearing: false,
-            partial: null,
-            partialId: null,
-          };
+      return turn?.status === "interrupted"
+        ? { ...s, turns: patch({ heardChars: e.heardChars }) }
+        : s;
     }
 
     case "problem":
@@ -481,11 +472,13 @@ export function createVoiceController(
   // The current opening. Its signal also marks events and results of an earlier one as stale.
   let opening: AbortController | null = null;
 
+  /** Returns false when the action means nothing in this state, and then the engine is not asked either. */
   const set = (action: VoiceAction) => {
     const next = reduceVoice(state, action);
-    if (next === state) return;
+    if (next === state) return false;
     state = next;
     for (const listener of [...listeners]) listener();
+    return true;
   };
   const shutEngine = () => {
     if (!opening) return;
@@ -545,46 +538,33 @@ export function createVoiceController(
     },
     end,
     press() {
-      if (!canPress(state)) return;
       const replying = canStop(state);
-      set({ type: "press" });
+      if (!set({ type: "press" })) return;
       if (replying) engine.interrupt();
       engine.press();
     },
     release() {
-      if (!state.talking) return;
-      set({ type: "release" });
-      engine.release();
+      if (set({ type: "release" })) engine.release();
     },
     discard() {
-      if (!state.talking) return;
-      set({ type: "discard" });
-      engine.discard();
+      if (set({ type: "discard" })) engine.discard();
     },
     /** Stops the reply. The state leaves speaking before the engine is asked, so the interface never waits for it. */
     stop() {
-      if (!canStop(state)) return;
-      set({ type: "stop" });
-      engine.interrupt();
+      if (set({ type: "stop" })) engine.interrupt();
     },
     setMuted(on: boolean) {
-      const was = state.muted;
-      set({ type: "mute", on });
-      if (state.muted !== was) engine.setMuted(on);
+      if (set({ type: "mute", on })) engine.setMuted(on);
     },
     setMode(mode: VoiceMode) {
-      if (state.mode === mode) return;
-      const { muted, open } = state;
-      if (state.talking) engine.discard();
-      set({ type: "mode", mode });
-      if (!open) return;
+      const { muted, open, talking } = state;
+      if (!set({ type: "mode", mode }) || !open) return;
+      if (talking) engine.discard();
       if (muted) engine.setMuted(false);
       engine.setMode(mode);
     },
     setSpeakReplies(on: boolean) {
-      if (state.speakReplies === on) return;
-      set({ type: "speak", on });
-      if (state.open) engine.setSpeakReplies(on);
+      if (set({ type: "speak", on }) && state.open) engine.setSpeakReplies(on);
     },
     setOnline(online: boolean) {
       set({ type: "online", online });

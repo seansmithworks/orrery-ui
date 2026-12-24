@@ -1,6 +1,11 @@
 // Every word the voice parts show or announce. Pure: a state in, words out.
 import type { VoiceProblem } from "./engine";
-import { statusOf, type VoiceState, type VoiceTurn } from "./session";
+import {
+  statusOf,
+  type VoiceState,
+  type VoiceStatus,
+  type VoiceTurn,
+} from "./session";
 
 const PROBLEMS: Record<VoiceProblem, { title: string; detail: string }> = {
   denied: {
@@ -34,28 +39,24 @@ const HOW_TO_TALK =
   "Hold the microphone while you talk, or press once to start and again to send.";
 const NOTES = { discarded: "Not sent.", "nothing-heard": "Nothing was heard." };
 
+const STATUS: Record<VoiceStatus, string> = {
+  offline: "Offline",
+  error: "Voice is off",
+  asking: "Waiting",
+  interrupted: "Go ahead",
+  speaking: "Speaking",
+  thinking: "Thinking",
+  muted: "Muted",
+  listening: "Listening",
+  idle: "Ready",
+};
+
 /** The state in a word or two, beside the level. */
 export function statusWords(state: VoiceState): string {
-  switch (statusOf(state)) {
-    case "offline":
-      return "Offline";
-    case "error":
-      return "Voice is off";
-    case "asking":
-      return "Waiting";
-    case "interrupted":
-      return "Go ahead";
-    case "speaking":
-      return "Speaking";
-    case "thinking":
-      return replyInProgress(state) ? "Replying" : "Thinking";
-    case "muted":
-      return "Muted";
-    case "listening":
-      return state.hearing ? "Hearing you" : "Listening";
-    case "idle":
-      return "Ready";
-  }
+  const status = statusOf(state);
+  if (status === "thinking" && replyInProgress(state)) return "Replying";
+  if (status === "listening" && state.hearing) return "Hearing you";
+  return STATUS[status];
 }
 
 export type VoiceCaption =
@@ -67,17 +68,27 @@ export type VoiceCaption =
   | { kind: "problem"; title: string; detail: string };
 
 const lastTurn = (state: VoiceState) => state.turns[state.turns.length - 1];
+/** The answer under way has words to show. */
 const replyInProgress = (state: VoiceState) =>
-  lastTurn(state)?.role === "assistant" &&
-  lastTurn(state).status === "streaming" &&
-  lastTurn(state).text !== "";
+  !!lastTurn(state)?.text && lastTurn(state).id === state.replyId;
+
+/** The first `count` string units of a text, never ending inside a character such as an emoji. */
+function upTo(text: string, count: number): string {
+  let end = 0;
+  for (const { segment } of new Intl.Segmenter().segment(text)) {
+    if (!(end + segment.length <= count)) break;
+    end += segment.length;
+  }
+  return text.slice(0, end);
+}
 
 /** The last turn's words. While its voice reports how far it has got, only the words it has reached. */
 const wordsOf = (state: VoiceState) => {
-  const text = lastTurn(state)?.text ?? "";
-  return state.phase === "speaking" && state.spokenChars !== null
-    ? text.slice(0, state.spokenChars)
-    : text;
+  const last = lastTurn(state);
+  if (!last) return "";
+  return last.id === state.speakingId && state.spokenChars !== null
+    ? upTo(last.text, state.spokenChars)
+    : last.text;
 };
 
 /** The line to show: the words being heard or spoken now, or what to do when there are none. */
@@ -104,9 +115,7 @@ export function captionOf(state: VoiceState): VoiceCaption {
     case "speaking":
       // The question stays up while it is thought about, then the reply takes over. An older reply never shows.
       return wordsOf(state) &&
-        (last.role === "user" ||
-          state.phase === "speaking" ||
-          replyInProgress(state))
+        (last.role === "user" || replyInProgress(state))
         ? { kind: "speech", who: last.role, text: wordsOf(state) }
         : hint("One moment.");
     case "interrupted":
@@ -154,11 +163,9 @@ export function announcementFor(prev: VoiceState, next: VoiceState): string {
     case "asking":
       return ASKING;
     case "listening":
-      return "Listening.";
     case "muted":
-      return "Muted.";
     case "interrupted":
-      return "Go ahead.";
+      return `${STATUS[now]}.`;
     case "thinking":
     case "speaking":
       return "";
@@ -175,8 +182,6 @@ export function announcementFor(prev: VoiceState, next: VoiceState): string {
 export function splitHeard(turn: VoiceTurn): [heard: string, unheard: string] {
   if (turn.status !== "interrupted" || turn.heardChars === null)
     return [turn.text, ""];
-  return [
-    turn.text.slice(0, turn.heardChars),
-    turn.text.slice(turn.heardChars),
-  ];
+  const heard = upTo(turn.text, turn.heardChars);
+  return [heard, turn.text.slice(heard.length)];
 }

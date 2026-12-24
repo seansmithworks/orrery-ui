@@ -284,6 +284,22 @@ describe("the reducer", () => {
     expect(statusOf(run(s, { type: "stop" }, at(16)))).toBe("interrupted");
   });
 
+  it("the spoken count is for the reply alone, stays inside its text and never splits a character", () => {
+    const at = (heardChars: number) => ev({ type: "speaking", id: "1", heardChars });
+    const text = (s: VoiceState) => (captionOf(s) as { text: string }).text;
+    // The voice before the text: the question stays whole.
+    expect(text(run(asked(HANDS_FREE), at(3)))).toBe("Any room?");
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    const s = run(asked(HANDS_FREE), reply(`Hi ${family} there`, true));
+    expect(text(run(s, at(5)))).toBe("Hi ");
+    expect(text(run(s, at(3 + family.length)))).toBe(`Hi ${family}`);
+    expect(text(run(s, at(999)))).toBe(`Hi ${family} there`);
+    for (const [heardChars, said] of [[-5, ""], [NaN, ""], [4, "Hi "], [999, `Hi ${family} there`]] as const) {
+      const cut = run(s, at(1), { type: "stop" }, ev({ type: "interrupted", id: "1", heardChars }));
+      expect(splitHeard(cut.turns[1])[0]).toBe(said);
+    }
+  });
+
   it.each<[string, VoiceAction]>([
     ["End", { type: "end" }],
     ["a problem", ev({ type: "problem", problem: "engine" })],
