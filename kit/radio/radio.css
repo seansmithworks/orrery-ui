@@ -18,35 +18,25 @@
     min-width: 0;
   }
 
-  /* The space between options: at least --space-12, and enough that rings sit --hit-target-min apart, so no
-     option's hit area overlaps its neighbor's. The ring is centered on the first line, so ring to ring is the
-     option above's height plus this gap; a one-line option is 1lh tall. */
-  .orr-radio-option + .orr-radio-option {
-    margin-top: max(var(--space-12), calc(var(--hit-target-min) - 1lh));
-  }
-
   /* horizontal: the options in one row, wrapping when they do not fit. Rings in a row sit at least --hit-target-min
-     apart through the column gap and the text between them; wrapped rows keep the vertical rule above. */
+     apart through the column gap and the text between them; wrapped rows through the options' own room. */
   .orr-radio-group[data-orientation="horizontal"] {
     flex-direction: row;
     flex-wrap: wrap;
     column-gap: var(--space-24);
-    /* The options' own size, so 1lh here is an option's line. */
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
-    row-gap: max(var(--space-12), calc(var(--hit-target-min) - 1lh));
-  }
-  .orr-radio-group[data-orientation="horizontal"]
-    > .orr-radio-option
-    + .orr-radio-option {
-    margin-top: 0;
   }
 
-  /* The option. The ring sits centered on the first line's capitals, however many lines the text wraps to. */
+  /* The option. Its padding holds the room its hit area needs, above the first and below the last too, so rings sit
+     at least --hit-target-min apart, no two hit areas overlap however many lines the text wraps to, and no gap
+     inside the group is bigger than the gap to a button after it. A CheckboxGroup's options take the same room. */
   .orr-radio-option {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-12);
+    padding-block: max(
+      calc(var(--space-12) / 2),
+      calc((var(--hit-target-min) - 1lh) / 2)
+    );
     color: var(--text);
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
@@ -55,9 +45,22 @@
     cursor: pointer;
   }
   .orr-radio-option > .orr-radio {
-    contain: layout;
-    top: calc((var(--space-16) - 1cap) / 2);
-    margin-top: calc(-1 * var(--space-16));
+    align-self: flex-start;
+    margin-top: calc((1lh - var(--space-16)) / 2);
+  }
+
+  /* The ring sits centered on the first line's capitals. Without the cap unit it stays centered on the first line's
+     box, as set above. */
+  @supports (top: 1cap) {
+    .orr-radio-option {
+      align-items: baseline;
+    }
+    .orr-radio-option > .orr-radio {
+      contain: layout;
+      align-self: auto;
+      top: calc((var(--space-16) - 1cap) / 2);
+      margin-top: calc(-1 * var(--space-16));
+    }
   }
 
   .orr-radio {
