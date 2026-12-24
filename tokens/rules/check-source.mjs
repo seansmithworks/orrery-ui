@@ -182,7 +182,8 @@ const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisqu
   'linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace ' +
   'olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen ' +
   'seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
-// CSS system colors (Canvas, ButtonText, ...). artifact/snapshot/bundle.css uses none, so they count as literals here.
+// CSS system colors (Canvas, ButtonText, ...). They count as literals, but inside @media (forced-colors: active), where they are the
+// person's own palette and the only colors a browser keeps.
 const SYSTEM = new Set('canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder field fieldtext highlight highlighttext selecteditem selecteditemtext mark marktext graytext accentcolor accentcolortext'.split(' '));
 // Properties whose value can be a color. A named color is only looked for there, so `animation-name: red` is not a finding.
 const COLOR_PROPS = /^(--[\w-]+|color|background(-color|-image)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|fill|stroke|box-shadow|text-shadow|filter|backdrop-filter|caret-color|accent-color|column-rule(-color)?|text-decoration(-color)?|text-emphasis-color|scrollbar-color|mask(-[a-z-]+)?)$/;
@@ -211,11 +212,12 @@ const scaleFor = (prop, scales) => (SPACE_PROP.test(prop) ? scales.space : RADIU
 
 const declKey = (d) => `${d.line}:${d.prop}`;
 const lineAt = (d, t) => d.line + (d.value.slice(0, t.index).match(/\n/g)?.length ?? 0);
-/** Color findings for one declaration: [{ line, message }]. `d` is { prop, value, line }. */
-function colorFindings(d) {
+const FORCED = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
+/** Color findings for one declaration: [{ line, message }]. `d` is { prop, value, line }; forced: it sits in a forced-colors block. */
+function colorFindings(d, forced = false) {
   const out = [];
   scanValue(d.value, (t) => {
-    const named = t.kind === 'word' && COLOR_PROPS.test(d.prop) && (NAMED.has(t.text.toLowerCase()) || SYSTEM.has(t.text.toLowerCase()));
+    const named = t.kind === 'word' && COLOR_PROPS.test(d.prop) && (NAMED.has(t.text.toLowerCase()) || (!forced && SYSTEM.has(t.text.toLowerCase())));
     const what = t.kind === 'hex' ? t.text : t.kind === 'function' && COLOR_FUNCTIONS.has(t.text) ? `${t.text}()` : named ? t.text : null;
     if (what) out.push({ declKey: declKey(d), line: lineAt(d, t), message: `literal color ${what} in ${d.prop}: use a color role, with a ${t.kind === 'hex' ? 'hex' : 'literal'} only as a var() fallback` });
   });
@@ -238,7 +240,7 @@ function spacingFindings(d, scales) {
 // stylesOf (below) gives every rule the same view of a file: a CSS file, the <style> blocks and style attributes of an HTML page, and the
 // <style> tags and inline styles of a JSX or TSX file. Literal colors and spacing in JSX inline styles have their own rule and message.
 const written = (file, text, sf) => stylesOf(file, text, sf).filter((r) => !(sf && r.inline));
-const literalColor = (file, text, sf) => written(file, text, sf).filter((r) => !r.exempt).flatMap((r) => r.decls).flatMap(colorFindings);
+const literalColor = (file, text, sf) => written(file, text, sf).filter((r) => !r.exempt).flatMap((r) => r.decls.flatMap((d) => colorFindings(d, r.within?.some((w) => FORCED.test(w)))));
 const literalSpacing = (file, text, sf) => { const scales = scaleValues(); return written(file, text, sf).flatMap((r) => r.decls).flatMap((d) => spacingFindings(d, scales)); };
 
 // ---- JS, TS, JSX and TSX: the syntax tree. Walks are loops, not recursion, so deep nesting cannot overflow the stack.
