@@ -32,8 +32,8 @@ export type MessageProps = Omit<
   onRetry?: () => void;
   /** Adds Good reply and Bad reply to an assistant message's actions; called with the pick, or null when taken back. */
   onFeedback?: (feedback: MessageFeedback | null) => void;
-  /** What Copy copies. Defaults to the body's text at the moment of the press. */
-  copyText?: string;
+  /** What Copy copies. Defaults to the body's text at the moment of the press; false leaves Copy out, for a reply that is a control. */
+  copyText?: string | false;
   /** More buttons after the kit's own: size s quiet IconButtons, each with an aria-label. */
   actions?: ReactNode;
   /** The body: text, or blocks such as p, ul, ol, table and CodeBlock. */
@@ -93,10 +93,12 @@ export function Message({
 
   const kitActions = assistant && done && (
     <>
-      <CopyButton
-        label="Copy"
-        text={() => copyText ?? body.current?.innerText ?? ""}
-      />
+      {copyText !== false && (
+        <CopyButton
+          label="Copy"
+          text={() => copyText ?? body.current?.innerText ?? ""}
+        />
+      )}
       {onRetry && (
         <IconButton
           size="s"

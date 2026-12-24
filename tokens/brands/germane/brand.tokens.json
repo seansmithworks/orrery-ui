@@ -57,7 +57,7 @@
       "$value": 1
     },
     "layout-gap": {
-      "$value": "{spacing.space-12}"
+      "$value": "{grid.grid-gutter-standard}"
     },
     "layout-gutter": {
       "$value": "{spacing.space-24}"

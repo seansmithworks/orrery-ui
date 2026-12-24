@@ -113,7 +113,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
               {items.map((m) => {
                 const all = words(m.text), whole = m.said >= all.length;
                 return (
-                  <Message key={m.id} role={m.role} author={m.role === "assistant" ? "Cotterpin" : "You"} status={whole || m.stopped ? "done" : "streaming"}>
+                  <Message key={m.id} role={m.role} author={m.role === "assistant" ? "Cotterpin" : "You"} status={whole || m.stopped ? "done" : "streaming"} copyText={m.panel ? false : m.text}>
                     <p>{whole ? m.text : all.slice(0, m.said).join(" ")}</p>
                     {(whole || m.stopped) && m.panel && panels[m.panel]()}
                   </Message>
@@ -174,7 +174,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
         />
       </Stack>
       {result.parts.length > 0 && (
-        <div>
+        <Stack>
           <RowList.Root aria-label="Parts">
             {result.parts.map((p) => (
               <RowList.Row
@@ -198,7 +198,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
             ))}
           </RowList.Root>
           <Figure className="ct-figure" value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
-        </div>
+        </Stack>
       )}
       {!started && <Button variant="primary" onClick={onStart}>Start the repair</Button>}
     </Stack>

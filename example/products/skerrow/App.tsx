@@ -137,7 +137,7 @@ const TRACKS: Record<string, string> = {
 };
 // The sea runs on past the chart's frame, so it reaches the edges of any window.
 const GRATICULE = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7].map((n) => `M-900 ${n * 62.5}H1600`).join("") + Array.from({ length: 28 }, (_, n) => `M${(n - 10) * 74} -320V620`).join("");
-const SOUNDINGS = [[90, 104, 18], [196, 34, 31], [132, 118, 74], [248, 52, 112], [82, 216, 46], [168, 178, 140], [304, 172, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [160, 20, 12], [96, -46, 64], [188, -84, 128], [132, 300, 51], [232, 292, 73], [286, 268, 44], [204, 366, 116]] as const;
+const SOUNDINGS = [[90, 104, 18], [132, 118, 74], [248, 52, 112], [82, 216, 46], [168, 178, 140], [304, 172, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [96, -46, 64], [188, -84, 128], [132, 300, 51], [232, 292, 73], [286, 268, 44], [204, 366, 116]] as const;
 function SeaChart({ sailing }: { sailing: string }) {
   const last = SHIPS.find((s) => s.id === sailing)!;
   return (
@@ -176,12 +176,12 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
         <>
           <div className="sk-cabin">
             <Flag letter={cabin.letter} />
-            <Heading level={2}>Cabin {cabin.letter}</Heading>
+            <div>
+              <Heading level={2}>Cabin {cabin.letter}</Heading>
+              <Text>{`${cabin.outside ? "Sea view" : "Inside"}, ${cabin.beds.toLowerCase()}`}</Text>
+              <Text tone="muted">{cabin.where}</Text>
+            </div>
             <Figure value={cabin.price} format={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
-          </div>
-          <div>
-            <Text>{`${cabin.outside ? "Sea view" : "Inside"}, ${cabin.beds.toLowerCase()}`}</Text>
-            <Text tone="muted">{cabin.where}</Text>
           </div>
           <Dialog.Root>
             <Dialog.Trigger variant="primary">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
@@ -216,7 +216,7 @@ function DeckPlan({ ship, cabins, picked, onPick }: { ship: Ship; cabins: Cabin[
     <fieldset className="sk-deck">
       <legend className="sk-hidden">Cabins on D deck, bow at the top</legend>
       <svg className="sk-hull" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 100V22C0 11 24 3 50 0c26 3 50 11 50 22v78" />
+        <path d="M0 100V15C0 8 26 2 50 0c24 2 50 8 50 15v85" />
       </svg>
       {cabins.map((c) => {
         const taken = isTaken(ship, c);

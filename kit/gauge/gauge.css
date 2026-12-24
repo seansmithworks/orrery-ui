@@ -27,7 +27,11 @@
     min-width: 0;
   }
   .orr-gauge__fill {
-    clip-path: inset(0 calc((1 - var(--orr-gauge-at)) * 100%) 0 0);
+    /* Open on the other three sides, so a drawing may reach past the scale. */
+    clip-path: inset(
+      calc(var(--space-16) * -1) calc((1 - var(--orr-gauge-at)) * 100%)
+        calc(var(--space-16) * -1) calc(var(--space-16) * -1)
+    );
   }
   .orr-gauge__scale[data-drawn] :is(.orr-gauge__track, .orr-gauge__fill) > * {
     display: block;

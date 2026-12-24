@@ -55,8 +55,8 @@
             "description": "Adds Good reply and Bad reply (aria-pressed); called with good, bad, or null when taken back."
           },
           "copyText": {
-            "type": "string",
-            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text."
+            "anyOf": [{ "type": "string" }, { "type": "boolean" }],
+            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text; false leaves Copy out."
           },
           "actions": {
             "x-type": "node",

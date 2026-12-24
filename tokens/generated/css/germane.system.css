@@ -68,7 +68,7 @@
   --kit-layout-gutter: var(--space-24);
   --kit-layout-lead: 0.5;
   --kit-layout-split: 1;
-  --kit-layout-gap: var(--space-12);
+  --kit-layout-gap: var(--grid-gutter-standard);
   --kit-layout-section-gap: var(--space-24);
   --kit-layout-rule: var(--line-width);
   --kit-layout-step: 1;

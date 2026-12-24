@@ -107,7 +107,8 @@ for (const id of PANELS) {
       const list = cell(page, id, "Steps", "checkable");
       const print = list.getByRole("checkbox", { name: "Print the label" });
       await expect(print).not.toBeChecked();
-      await list.getByText("Print the label").click();
+      // The checkbox lies over the row, so a press on the words lands on it.
+      await list.getByText("Print the label").click({ force: true });
       await expect(print).toBeChecked();
       await page.keyboard.press("Space");
       await expect(print).not.toBeChecked();
