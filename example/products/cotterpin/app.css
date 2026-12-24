@@ -7,6 +7,7 @@
 .ct-picture > .ct-scene { display: none; }
 .ct-band { position: absolute; inset: auto calc(var(--space-20) * -1) calc(var(--space-12) * -1); }
 .ct-scene { box-sizing: border-box; height: auto; overflow: visible; }
+.ct-spoke { fill: none; stroke: var(--scale-3); stroke-width: 1.5; }
 .ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
 .ct-rim { fill: none; stroke: var(--scale-2); stroke-width: 14; }
 .ct-part { background-color: var(--selected); }
@@ -55,7 +56,7 @@
 .ct-pin { fill: var(--layer-1); stroke: var(--line); stroke-width: 2; }
 .ct-plate--mark { fill: var(--accent); }
 .ct-plate--cog { stroke-dasharray: 4 2; }
-.ct-partpic { display: block; width: var(--space-72); height: auto; overflow: hidden; }
+.ct-partpic { display: block; width: var(--space-48); height: auto; overflow: hidden; }
 .ct-partpic .ct-plate:not(.ct-plate--inner, .ct-plate--mark, .ct-plate--cog) { fill: var(--scale-3); }
 .ct-scale[data-worn] .ct-plate { fill: var(--scale-3); }
 .ct-scale[data-worn] .ct-plate--inner { fill: var(--accent); }
@@ -74,7 +75,7 @@
 .ct-answers > *,
 .ct-two > * { flex: 1 1 var(--layout-label); }
 @media (max-width: 767px) { .ct-answers > * { flex-basis: 100%; } }
-.ct-wear { display: grid; gap: var(--space-8) var(--space-24); align-items: center; }
+.ct-wear { display: grid; gap: 0 var(--space-24); margin-block-start: calc(-1 * var(--space-12)); align-items: center; }
 @media (min-width: 1024px) { .ct-wear { grid-template-columns: auto minmax(0, 1fr); } }
 
 /* The chat */

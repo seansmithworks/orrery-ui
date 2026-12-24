@@ -16,7 +16,12 @@ const POSES: Record<string, Pose> = {
   "Repeat until it shifts without a click": { cog: 1, chain: "on", mark: "barrel" },
 };
 const AT_REST: Pose = { chain: "on", cog: 1 };
-const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27];
+const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27], RIM = 158;
+
+const SPOKES = Array.from({ length: 24 }, (_, i) => {
+  const a = ((i + 0.5) / 24) * Math.PI * 2, b = a + (i % 2 ? 0.7 : -0.7);
+  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + RIM * Math.cos(a)).toFixed(1)} ${(HUB.y + RIM * Math.sin(a)).toFixed(1)}`;
+}).join("");
 
 
 /** A toothed wheel: a circle whose edge steps out at every tooth. */
@@ -40,7 +45,7 @@ export function StepPanel({ step, tall }: { step?: string; tall?: boolean }) {
   const r = COGS[on ?? 2]!, top = HUB.y - r - 1;
   const wheels = <>{[[160, 146], [128, 172]].map(([x, y]) => <g key={x}><circle className="ct-wheel" cx={x} cy={y} r="10" /><circle className="ct-hub" cx={x} cy={y} r="3" /></g>)}</>;
   return (
-    <svg className="ct-scene" viewBox={tall ? "24 -20 260 230" : "0 14 330 160"} aria-hidden="true">
+    <svg className="ct-scene" viewBox={tall ? "10 -20 260 230" : "0 14 330 160"} aria-hidden="true">
       {chain === "pair" ? (
         <>
           <Chain d="M-900 70H300" />
@@ -50,8 +55,9 @@ export function StepPanel({ step, tall }: { step?: string; tall?: boolean }) {
         </>
       ) : (
         <>
-          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="372" />
-          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="356" />
+          <path className="ct-spoke" d={SPOKES} />
+          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r={RIM + 15} />
+          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r={RIM} />
           {turning && <path className="ct-turn" d="M44 40A80 80 0 0 1 84 4M34 58A86 86 0 0 1 38 50M192 108A80 80 0 0 1 168 140" />}
           {chain !== "off" && <path className="ct-arm" d="M150 84L176 120 160 146 128 172" />}
           {COGS.map((c, i) => <path key={c} className="ct-cog" data-mark={(mark === "cog" && i === on) || mark === "cassette" || undefined} d={cog(c)} />)}

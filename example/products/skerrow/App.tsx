@@ -20,7 +20,7 @@ const SCREENS: { id: Screen; label: string }[] = [
 ];
 // The kit's icon set has no route, no berth and no hoist, so the bar takes Skerrow's own.
 const GLYPH: Record<Screen, string> = {
-  crossings: "M7 17h7a4 4 0 0 0 0-8h-2.500M4 15h3v4H4zM8.500 7h3v4h-3z",
+  crossings: "M4 17h4v4H4zM16 3h4v4h-4zM8 19h5a4 4 0 0 0 0-8h-2a3 3 0 0 1 0-6h5",
   cabin: "M5 21V9.500C5 6 8 4 12 2.500 16 4 19 6 19 9.500V21zM9 11h6v5H9z",
   pass: "M5 2v20M5 3h13v5H5M5 9.500h13v5H5M5 16h13v5H5",
 };
@@ -146,9 +146,7 @@ const TRACKS: Record<string, string> = {
 };
 // The sea runs on past the chart's frame, so it reaches the edges of any window.
 const GRATICULE = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7].map((n) => `M-900 ${n * 62.5}H1600`).join("") + Array.from({ length: 28 }, (_, n) => `M${(n - 10) * 74} -320V620`).join("");
-const SOUNDINGS = [[90, 104, 18], [132, 118, 74], [248, 52, 112], [82, 216, 46], [168, 178, 140], [304, 172, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [20, -60, 64], [132, 300, 51], [232, 292, 73], [286, 268, 44], [204, 366, 116]] as const;
-// Lights as a chart prints them: how they flash, and how far they reach.
-const LIGHTS = [[152, 178, "Fl 5s 12M"], [44, 214, "Iso 4s 9M"]] as const;
+const SOUNDINGS = [[90, 104, 18], [132, 118, 74], [248, 52, 112], [82, 216, 46], [168, 178, 140], [304, 172, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [132, 300, 51], [232, 292, 73], [286, 268, 44], [204, 366, 116]] as const;
 function SeaChart({ sailing }: { sailing: string }) {
   const last = SHIPS.find((s) => s.id === sailing)!;
   return (
@@ -159,13 +157,6 @@ function SeaChart({ sailing }: { sailing: string }) {
       <path className="sk-graticule" d={GRATICULE} />
       <defs><linearGradient id="sk-haze" x1="0" y1="0" x2="0" y2="1"><stop className="sk-haze" offset="0.700" /><stop className="sk-haze sk-haze--clear" offset="1" /></linearGradient></defs>
       <rect x="-900" y="-320" width="2500" height="368" fill="url(#sk-haze)" />
-      {LIGHTS.map(([x, y, says]) => (
-        <g key={says} transform={`translate(${x} ${y})`}>
-          <path className="sk-light" d="M0 0C6 -4 12 -12 22 -16 17 -7 9 -1 0 0Z" />
-          <circle className="sk-light sk-light--lamp" r="2.500" />
-          <text className="sk-sounding" x="26" y="-10" textAnchor="start">{says}</text>
-        </g>
-      ))}
       {SOUNDINGS.map(([x, y, n]) => <text key={`${x}-${y}`} className="sk-sounding" x={x} y={y}>{n}</text>)}
       {SHIPS.map((s) => <path key={s.id} className="sk-track" data-sailing={s.id === sailing || undefined} d={TRACKS[s.id]} pathLength={100} />)}
       {SHIPS.filter((s) => s.id !== sailing).map((s) => (
