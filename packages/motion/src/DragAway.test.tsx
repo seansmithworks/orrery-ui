@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { biggestStep, stage } from "../test/stage.ts";
 
@@ -36,7 +37,7 @@ const alone = async (
   const onAway = vi.fn();
   const view = await at.mount(
     <move.DragAway actionLabel="Dismiss" onAway={onAway} {...props}>
-      <span className="words">Words</span>
+      {props.children ?? <span className="words">Words</span>}
     </move.DragAway>,
   );
   return { ...view, onAway };
@@ -129,11 +130,174 @@ it("a vertical move is left to the page", async () => {
   expect(x()).toBe(0);
 });
 
-it("kept by the product, it comes back into view", async () => {
-  await alone({ onAway: () => {} });
+it.each([
+  ["false", () => false as const],
+  ["a promise of false", async () => false as const],
+  ["a promise that fails", () => Promise.reject(new Error("offline"))],
+])("kept by the product (%s), it comes back into view", async (_, onAway) => {
+  const failed = (event: PromiseRejectionEvent | Error) => event;
+  process.on("unhandledRejection", failed);
+  await alone({ onAway });
   await lift(await drag(200, -30, 5));
   await at.run(1500);
   expect([x(), fade()]).toEqual([0, 1]);
+  process.off("unhandledRejection", failed);
+});
+
+it("answered late, it stays out of sight until the answer", async () => {
+  const onAway = vi.fn();
+  await alone({ onAway });
+  await lift(await drag(200, -30, 5));
+  await at.run(500);
+  expect(onAway).toHaveBeenCalledTimes(1);
+  await at.run(1000, () => expect([x(), fade()]).toEqual([-400, 0]));
+});
+
+it("answered after it is gone, it starts nothing", async () => {
+  let answer: (kept: false) => void = () => {};
+  const { unmount } = await alone({
+    onAway: () => new Promise<false>((done) => (answer = done)),
+  });
+  await lift(await drag(200, -30, 5));
+  await at.run(600);
+  await unmount();
+  await at.run(48);
+  const asked = at.framesAsked();
+  await at.act(async () => answer(false));
+  await at.run(200);
+  expect(at.framesAsked()).toBe(asked);
+});
+
+it("caught after it was thrown, it is not taken away under the finger", async () => {
+  const { onAway } = await alone();
+  await lift(await drag(300, -12, 5));
+  await at.run(32);
+  const caught = x();
+  expect(caught).toBeLessThan(-60);
+  await press(200);
+  await at.run(700, () => expect(x()).toBe(caught));
+  expect(onAway).not.toHaveBeenCalled();
+  expect(fade()).toBe(1);
+  await lift(200);
+  await at.run(700);
+  expect(x()).toBe(0);
+  expect(onAway).not.toHaveBeenCalled();
+  // And it can be thrown again.
+  await lift(await drag(300, -30, 5));
+  await at.run(700);
+  expect(onAway).toHaveBeenCalledTimes(1);
+});
+
+it("by keyboard the button takes it away at once, and it returns at once", async () => {
+  const { onAway } = await alone();
+  onAway.mockReturnValue(false);
+  const button = [...document.querySelectorAll("button")].at(-1)!;
+  await at.enter(button);
+  expect(onAway).toHaveBeenCalledTimes(1);
+  await at.run(16);
+  expect([x(), fade()]).toEqual([0, 1]);
+});
+
+it("Escape during a drag puts it back at once", async () => {
+  await alone();
+  await drag(200, -10, 4);
+  await at.key(window, "Escape");
+  await at.run(16);
+  expect(x()).toBe(0);
+});
+
+it.each([
+  ["mounted elsewhere", (item: ReactNode) => createPortal(item, document.body)],
+  [
+    "drawn above the page from here",
+    (item: ReactNode) => <div popover="auto">{item}</div>,
+  ],
+])(
+  "a press in a menu opened from inside it (%s) is not a press on it",
+  async (_, open) => {
+    const picked = vi.fn();
+    const onAway = vi.fn();
+    await at.mount(
+      <move.DragAway actionLabel="Dismiss" onAway={onAway}>
+        <span className="words">Words</span>
+        {open(
+          <button className="item" onClick={picked}>
+            Item
+          </button>,
+        )}
+      </move.DragAway>,
+    );
+    const item = document.querySelector<HTMLElement>(".item")!;
+    await at.pointer("pointerdown", item, { x: 300 });
+    await at.pointer("pointermove", window, { x: 292 });
+    await at.pointer("pointermove", window, { x: 100 });
+    await at.run(16);
+    expect(x()).toBe(0);
+    await lift(100);
+    expect(onAway).not.toHaveBeenCalled();
+    // A drag on the card itself must not swallow a later click in the menu either.
+    await lift(await drag(200, -10, 2));
+    await at.act(
+      async () =>
+        void item.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail: 1 }),
+        ),
+    );
+    expect(picked).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("a drag that ends on a button inside does not press it, and the next real press does", async () => {
+  const pressed = vi.fn();
+  await alone({
+    children: (
+      <button className="words" onClick={pressed}>
+        Open
+      </button>
+    ),
+  });
+  const button = document.querySelector<HTMLElement>(".words")!;
+  const click = () =>
+    at.act(
+      async () =>
+        void button.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail: 1 }),
+        ),
+    );
+  await lift(await drag(200, -10, 2));
+  await click();
+  expect(pressed).not.toHaveBeenCalled();
+  await at.run(600);
+  await at.click(button);
+  expect(pressed).toHaveBeenCalledTimes(1);
+});
+
+it("a second finger does not take over", async () => {
+  await alone();
+  await drag(200, -10, 3);
+  const held = x();
+  const words = document.querySelector(".words")!;
+  await at.pointer("pointerdown", words, { x: 300, id: 2 });
+  await at.pointer("pointermove", window, { x: 200, id: 2 });
+  await at.run(16);
+  expect(x()).toBe(held);
+  await at.pointer("pointerdown", words, { x: 300 });
+  await at.pointer("pointermove", window, { x: 160 });
+  await at.run(16);
+  expect(x()).toBe(held - 10);
+  await lift(160);
+  await at.run(600);
+  // A second finger alone, first on the page elsewhere, starts nothing.
+  await at.pointer("pointerdown", words, { x: 300, id: 2 });
+  await at.pointer("pointermove", window, { x: 200, id: 2 });
+  await at.run(16);
+  expect(x()).toBe(0);
+});
+
+it("a press in a text field selects text, it does not drag", async () => {
+  await alone({ children: <input className="words" /> });
+  await drag(200, -20, 3);
+  expect(x()).toBe(0);
 });
 
 it("reduced motion: it dims instead of moving, and fades out", async () => {
@@ -183,6 +347,44 @@ it("in a list: told at once, and put back mid-flight it returns from where it wa
   expect(biggestStep(back)).toBeLessThan(Math.abs(last) * 0.4);
   expect(x()).toBe(0);
   expect(document.querySelectorAll("li").length).toBe(2);
+});
+
+it("in a list: thrown off to the left and put back later, it comes in from the left", async () => {
+  let set: (keys: string[]) => void;
+  function List() {
+    const [keys, setKeys] = useState(["a", "b"]);
+    set = setKeys;
+    return (
+      <move.MoveList items={keys} getKey={(k) => k} label="Rows">
+        {(key) => (
+          <move.DragAway
+            actionLabel="Remove"
+            onAway={() => setKeys((now) => now.filter((k) => k !== key))}
+          >
+            <span className="words">{key}</span>
+          </move.DragAway>
+        )}
+      </move.MoveList>
+    );
+  }
+  for (const strict of [false, true]) {
+    const { unmount } = await at.mount(<List />, { strict });
+    await lift(await drag(300, -25, 5));
+    await at.run(800);
+    expect(document.querySelectorAll("li").length).toBe(1);
+    await at.act(async () => set(["a", "b"]));
+    expect(x()).toBe(-400);
+    const seen = [x()];
+    await at.run(700, () => seen.push(x()));
+    expect(Math.max(...seen)).toBeLessThan(5);
+    expect(x()).toBe(0);
+    // Removed with the button, it went nowhere, so it does not come in from the side.
+    await at.click(document.querySelector("li button")!);
+    await at.run(800);
+    await at.act(async () => set(["a", "b"]));
+    expect(x()).toBe(0);
+    await unmount();
+  }
 });
 
 it("removed mid-drag, it says nothing and leaves nothing running", async () => {

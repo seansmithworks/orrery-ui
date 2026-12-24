@@ -2,6 +2,10 @@
    --orr-spring-*: the dialed springs. --orr-move-*: the jobs, which is what to read:
      transition: opacity var(--orr-move-enter-dur) var(--orr-move-enter-ease);
    Under reduced motion a fade shortens, travel is zero and everything else is instant, with nothing to add.
+   While the keyboard was the last thing used, the React pieces put data-orr-still on <html> and every job takes no
+   time: nothing animates on a key press. Without the React pieces, set it yourself.
+   These are for things that arrive, leave, change places or are let go. A press, a menu and a tooltip use the kit's own
+   short ease-out instead (--orr-dur and --orr-ease in kit/kit.css): they are seen too often for a spring.
    A CSS transition turned around mid-way starts from where it is but not at the speed it had. Where that shows,
    use the React pieces. */
 :root {
@@ -19,19 +23,19 @@
   --orr-move-enter-ease: var(--orr-spring-iris-shared-open-ease);
   --orr-move-exit-dur: var(--orr-spring-iris-snap-dur);
   --orr-move-exit-ease: var(--orr-spring-iris-snap-ease);
-  --orr-move-shift-dur: var(--orr-spring-iris-shared-open-dur);
-  --orr-move-shift-ease: var(--orr-spring-iris-shared-open-ease);
+  --orr-move-shift-dur: var(--orr-spring-iris-snap-dur);
+  --orr-move-shift-ease: var(--orr-spring-iris-snap-ease);
   --orr-move-release-dur: var(--orr-spring-iris-snap-dur);
   --orr-move-release-ease: var(--orr-spring-iris-snap-ease);
   --orr-move-count-dur: var(--orr-spring-iris-snap-dur);
   --orr-move-count-ease: var(--orr-spring-iris-snap-ease);
   --orr-move-share-open-dur: var(--orr-spring-iris-shared-open-dur);
   --orr-move-share-open-ease: var(--orr-spring-iris-shared-open-ease);
-  --orr-move-share-close-dur: var(--orr-spring-iris-shared-close-dur);
-  --orr-move-share-close-ease: var(--orr-spring-iris-shared-close-ease);
+  --orr-move-share-close-dur: var(--orr-spring-iris-snap-dur);
+  --orr-move-share-close-ease: var(--orr-spring-iris-snap-ease);
   --orr-move-enter-travel: var(--space-8);
-  --orr-move-page-dur: 400ms;
-  --orr-move-page-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --orr-move-page-dur: 200ms;
+  --orr-move-page-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -49,4 +53,15 @@
     --orr-move-enter-travel: 0px;
     --orr-move-page-dur: 200ms;
   }
+}
+:root[data-orr-still] {
+  --orr-move-enter-dur: 0ms;
+  --orr-move-exit-dur: 0ms;
+  --orr-move-shift-dur: 0ms;
+  --orr-move-release-dur: 0ms;
+  --orr-move-count-dur: 0ms;
+  --orr-move-share-open-dur: 0ms;
+  --orr-move-share-close-dur: 0ms;
+  --orr-move-enter-travel: 0px;
+  --orr-move-page-dur: 0ms;
 }

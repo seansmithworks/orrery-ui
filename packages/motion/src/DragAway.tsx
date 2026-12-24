@@ -14,9 +14,12 @@ import { Button } from "../../../kit/button/Button";
 import { SWIPE_OFFSET_PX, SWIPE_VELOCITY_PX_S } from "../../../src/motion.ts";
 import { followFinger } from "./finger.ts";
 import { createGlide } from "./glide.ts";
-import { StayingContext } from "./MoveList.tsx";
+import { RowLifeContext } from "./MoveList.tsx";
 import { useMove } from "./MoveRoot.tsx";
+import { byKey } from "./press.ts";
 import { REDUCED_DRAG_OPACITY } from "./roles.ts";
+
+type Kept = false | void;
 
 export type DragAwayProps = {
   /** x: swipe sideways. y: swipe up or down. */
@@ -27,15 +30,30 @@ export type DragAwayProps = {
   actionLabel: string;
   /** What the button acts on, added for screen readers: Remove, Orcas Island. */
   actionTarget?: string;
-  onAway: () => void;
+  /**
+   * Take it away. It stays out of sight until you do, however long that takes. To keep it, return false, or a promise
+   * of false (a promise that fails keeps it too), and it comes back.
+   */
+  onAway: (() => void) | (() => Kept | Promise<Kept>);
   children: ReactNode;
   className?: string;
 };
 
 /**
+ * Whether a press is on the thing itself. A menu or dialog opened from inside it sends its presses here too: through
+ * React when it is mounted elsewhere in the page, and through the page when it is drawn above it from right here.
+ */
+function isOn(element: Element, target: EventTarget) {
+  if (!element.contains(target as Node)) return false;
+  const above = (target as Element).closest("[popover], dialog");
+  return !above || above.contains(element);
+}
+
+/**
  * Something you can throw away. It follows the finger, keeps the finger's speed when let go, and leaves past Iris's
  * own swipe distance or speed; short of that it springs back. Inside a MoveList it calls onAway as it leaves, so the
- * gap closes at once; anywhere else it calls onAway once it is out of sight. If onAway leaves it in place, it returns.
+ * gap closes at once, and if the row is put back later it comes in from the side it left by; anywhere else it calls
+ * onAway once it is out of sight, and catching it before then keeps it. By keyboard it goes, or returns, at once.
  */
 export function DragAway({
   axis = "x",
@@ -47,26 +65,49 @@ export function DragAway({
   className,
 }: DragAwayProps) {
   const { roles, reduced } = useMove();
-  const staying = useContext(StayingContext);
-  const present = staying ?? true;
+  const row = useContext(RowLifeContext);
+  const present = row?.staying ?? true;
   const element = useRef<HTMLDivElement>(null);
   const [at] = useState(() => createGlide(0));
   const [fade] = useState(() => createGlide(1));
   const press = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
   const leaving = useRef(false);
-  const kept = useRef<number | undefined>(undefined);
+  /** onAway has been called and has not said to keep it: too late to catch. */
+  const told = useRef(false);
+  const mounted = useRef(false);
+  const [side] = useState(() =>
+    axis === "x" && !reduced && !byKey() ? (row?.thrown() ?? 0) : 0,
+  );
+  const placed = useRef(false);
   const latest = useRef({ present, onAway });
   useLayoutEffect(() => {
     latest.current = { present, onAway };
   });
 
   const comeBack = () => {
-    if (!latest.current.present) return;
+    if (!mounted.current || !leaving.current || !latest.current.present) return;
     leaving.current = false;
+    told.current = false;
+    row?.setThrown(0);
+    if (byKey()) {
+      at.put(0);
+      fade.put(1);
+      return;
+    }
     at.go(0, roles.release);
     fade.go(1, reduced ? "fade" : roles.enter);
   };
+
+  // Back in the list after it was gone: in from the side it was thrown off.
+  useLayoutEffect(() => {
+    row?.setThrown(0);
+    if (!side) return;
+    if (!placed.current) at.put(side * element.current!.offsetWidth);
+    placed.current = true;
+    at.go(0, roles.enter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it arrives once
+  }, []);
 
   // Put back while it was still on its way out: return from wherever it is, at the speed it has.
   useLayoutEffect(() => {
@@ -77,37 +118,52 @@ export function DragAway({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the row's own coming and going
   }, [present]);
 
-  useEffect(
-    () => () => {
-      clearTimeout(kept.current);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       press.current?.();
       at.stop();
       fade.stop();
-    },
-    [at, fade],
-  );
+    };
+  }, [at, fade]);
 
   /** direction 0 is the button: it leaves by fading where it is. */
   const goAway = (direction: number, velocity: number) => {
+    if (leaving.current) return;
     leaving.current = true;
     const el = element.current!;
     const size = axis === "x" ? el.offsetWidth : el.offsetHeight;
     if (direction && !reduced)
       at.go(direction * size, roles.release, { velocity });
-    const tell = () => {
-      latest.current.onAway();
-      // Still here once React has caught up: the product kept it.
-      kept.current = window.setTimeout(comeBack);
+    const tell = async () => {
+      told.current = leaving.current;
+      try {
+        if ((await latest.current.onAway()) === false) comeBack();
+      } catch (error) {
+        comeBack();
+        throw error;
+      }
     };
-    // In a MoveList the row fades itself, and is told at once so its neighbors can start to move.
-    if (staying !== null) tell();
-    else fade.go(0, reduced ? "fade" : roles.exit, { onRest: tell });
+    if (row) {
+      // The row fades itself, and is told at once so its neighbors can start to move.
+      row.setThrown(axis === "x" && !reduced ? direction : 0);
+      // Pressed, not thrown: nothing has moved, so there is nothing to come back from and it can be pressed again.
+      if (!direction) leaving.current = false;
+      void tell();
+    } else if (byKey()) {
+      fade.put(0);
+      void tell();
+    } else
+      fade.go(0, reduced ? "fade" : roles.exit, { onRest: () => void tell() });
   };
 
   const onPointerDown = (down: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isOn(element.current!, down.target)) return;
     dragged.current = false;
     if (down.button !== 0 || !down.isPrimary || press.current || !present)
       return;
+    if (told.current) return;
     const from = down.target as Element;
     if (from.closest("input, textarea, select, [contenteditable]")) return;
     const el = element.current!;
@@ -128,6 +184,11 @@ export function DragAway({
         },
         onStart(event) {
           dragged.current = true;
+          // Caught before it was gone: it stays, unless it is thrown again.
+          if (leaving.current) {
+            leaving.current = false;
+            fade.go(1, reduced ? "fade" : roles.enter);
+          }
           at.put(at.value.get());
           grip =
             (axis === "x" ? event.clientX : event.clientY) - at.value.get();
@@ -162,7 +223,10 @@ export function DragAway({
           else at.go(0, roles.release, { velocity });
         },
         onCancel() {
-          if (reduced) fade.go(1, "fade");
+          if (byKey()) {
+            at.put(0);
+            fade.put(1);
+          } else if (reduced) fade.go(1, "fade");
           else at.go(0, roles.release);
         },
       },
@@ -180,7 +244,12 @@ export function DragAway({
       onDragStart={(event) => event.preventDefault()}
       onClickCapture={(event) => {
         // A drag that ends over a link or button inside is not a press on it.
-        if (!dragged.current || event.detail === 0) return;
+        if (
+          !dragged.current ||
+          event.detail === 0 ||
+          !isOn(element.current!, event.target)
+        )
+          return;
         event.preventDefault();
         event.stopPropagation();
       }}

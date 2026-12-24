@@ -12,15 +12,32 @@
   outline: var(--ring-width) solid var(--accent);
   outline-offset: var(--ring-width);
 }
-.orr-move-list > li[data-lifted] {
+/* Under a finger, or just moved with the keyboard and still in hand. */
+.orr-move-list > li[data-lifted],
+.orr-move-list > li:has([data-carried]:focus-visible) {
   position: relative;
   z-index: 1;
 }
-.orr-move-list > li[data-lifted] > div {
+.orr-move-list > li[data-lifted] > div,
+.orr-move-list > li:has([data-carried]:focus-visible) > div {
   border-radius: var(--radius-control);
   background-color: var(--floating);
   box-shadow: var(--shadow-lift);
   outline: var(--line-width) solid var(--line);
+}
+
+/* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. */
+.orr-move-list > li[data-landed] {
+  position: relative;
+}
+.orr-move-list > li[data-landed]::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--ring-width);
+  background-color: var(--accent);
+  pointer-events: none;
 }
 
 /* A drag on the handle moves the row, never the page. */

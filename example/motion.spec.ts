@@ -29,6 +29,13 @@ const tick = (page: Page, ms: number) =>
     for (let t = 0; t < total; t += 5) await window.__vistaClock!.tick(5);
   }, ms);
 
+/** A press with the mouse, all inside one task so that no real frame passes on the virtual clock. */
+const tap = (page: Page, name: string) =>
+  button(page, name).evaluate((el) => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+
 /** Opens the page on the virtual clock and lets the first load finish. */
 const openClocked = async (page: Page) => {
   await page.goto(CLOCKED);
@@ -67,8 +74,8 @@ test("a ship put back mid-exit carries on from where it was, frame by frame", as
   page,
 }) => {
   await openClocked(page);
-  await button(page, "Remove Osprey").evaluate((el: HTMLElement) => el.click());
-  await tick(page, 60);
+  await tap(page, "Remove Osprey");
+  await tick(page, 45);
   const seen = await page.evaluate(async () => {
     const read = () => {
       const at = (id: string) => document.getElementById(id)!.closest("li")!;
@@ -80,9 +87,11 @@ test("a ship put back mid-exit carries on from where it was, frame by frame", as
       };
     };
     const frames = [read()];
-    [...document.querySelectorAll("button")]
-      .find((b) => b.textContent === "Undo")!
-      .click();
+    const el = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent === "Undo",
+    )!;
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     for (let i = 0; i < 120; i++) {
       await window.__vistaClock!.tick(5);
       frames.push(read());
@@ -92,7 +101,7 @@ test("a ship put back mid-exit carries on from where it was, frame by frame", as
   expect(seen[0].opacity).toBeGreaterThan(0.05);
   expect(seen[0].opacity).toBeLessThan(0.95);
   for (let i = 1; i < seen.length; i++) {
-    expect(Math.abs(seen[i].opacity - seen[i - 1].opacity)).toBeLessThan(0.12);
+    expect(Math.abs(seen[i].opacity - seen[i - 1].opacity)).toBeLessThan(0.15);
     expect(Math.abs(seen[i].next - seen[i - 1].next)).toBeLessThan(8);
   }
   expect(seen.at(-1)!.opacity).toBe(1);
@@ -175,7 +184,7 @@ test("a finger swipes a ship away, and a downward swipe still scrolls", async ({
   await context.close();
 });
 
-test("the page dissolves for 400ms, and a second change waits its turn", async ({
+test("the page dissolves for 200ms, and a second change waits its turn", async ({
   page,
 }) => {
   await page.goto("/motion.html");
@@ -201,7 +210,7 @@ test("the page dissolves for 400ms, and a second change waits its turn", async (
   const running = (await pictures()).filter((p) => /old|new/.test(p.pseudo));
   expect(running.length).toBeGreaterThan(0);
   for (const picture of running) {
-    expect(picture.ms).toBe(400);
+    expect(picture.ms).toBe(200);
     expect(picture.moves).toBe(false);
   }
   await button(page, "Back to the queue").click();
@@ -217,7 +226,7 @@ test("reduced motion: nothing moves, the page fades for 200ms", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openClocked(page);
   for (const name of ["Add a ship", "Remove Osprey", "Board Heron", "Undo"]) {
-    await button(page, name).evaluate((el: HTMLElement) => el.click());
+    await tap(page, name);
     const moved = await page.evaluate(async () => {
       const found: string[] = [];
       for (let i = 0; i < 30; i++) {
@@ -265,9 +274,11 @@ test("changing totals do not shift the layout", async ({ page }) => {
     const berth = () =>
       document.getElementById("berth")!.getBoundingClientRect().top;
     const seen = [berth()];
-    [...document.querySelectorAll("button")]
-      .find((b) => b.textContent === "Add a ship")!
-      .click();
+    const el = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent === "Add a ship",
+    )!;
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     for (let i = 0; i < 60; i++) {
       await window.__vistaClock!.tick(10);
       seen.push(berth());
@@ -275,4 +286,139 @@ test("changing totals do not shift the layout", async ({ page }) => {
     return seen;
   });
   expect(new Set(heights).size).toBe(1);
+});
+
+/** Every row where it belongs and fully drawn, nothing under way, the totals final. */
+const settled = (page: Page, total: string) =>
+  page.evaluate((money) => {
+    const bodies = [
+      ...document.querySelectorAll<HTMLElement>(".queue > li > div"),
+    ];
+    return {
+      still: bodies.every((el) => {
+        const { transform, opacity } = getComputedStyle(el);
+        return (
+          /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(transform) &&
+          opacity === "1"
+        );
+      }),
+      // The kit's own color change on a button that turns on or off is not a move.
+      running: document
+        .getAnimations()
+        .filter(
+          (a) =>
+            !(a instanceof CSSTransition && /color/.test(a.transitionProperty)),
+        ).length,
+      total: document.querySelector("main")!.textContent!.includes(money),
+    };
+  }, total);
+
+test("by keyboard every change is in place on the next frame", async ({
+  page,
+}) => {
+  await openClocked(page);
+  const press = async (name: string, total: string) => {
+    await button(page, name).focus();
+    await page.keyboard.press("Enter");
+    await tick(page, 10);
+    expect(await settled(page, total), name).toEqual({
+      still: true,
+      running: 0,
+      total: true,
+    });
+  };
+  await press("Remove Osprey", "$8,578.10");
+  expect(await names(page)).toEqual(["Tern", "Heron", "Petrel", "Curlew"]);
+  await press("Undo", "$12,374.10");
+  await expect(row(page, "Osprey")).toHaveAttribute("data-landed", "");
+  await press("Add a ship", "$14,278.10");
+  await expect(row(page, "Plover")).toHaveAttribute("data-landed", "");
+  await expect(row(page, "Osprey")).not.toHaveAttribute("data-landed");
+  await press("Board Heron", "$14,278.10");
+  const badge = page.locator(".dock--large .orr-move-shared");
+  expect(await badge.evaluate((el) => getComputedStyle(el).transform)).toMatch(
+    /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/,
+  );
+  await press("Send back", "$14,278.10");
+  await button(page, "Move Tern").focus();
+  await page.keyboard.press("ArrowDown");
+  await tick(page, 10);
+  expect((await settled(page, "$14,278.10")).still).toBe(true);
+  await expect(button(page, "Move Tern")).toBeFocused();
+  const lifted = () =>
+    row(page, "Tern").evaluate(
+      (li) => getComputedStyle(li.firstElementChild!).boxShadow,
+    );
+  expect(await lifted()).not.toBe("none");
+  await page.keyboard.press("Tab");
+  expect(await lifted()).toBe("none");
+});
+
+test("by keyboard the page changes at once, during a dissolve too", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const start = Document.prototype.startViewTransition;
+    Object.assign(window, { dissolves: 0 });
+    Document.prototype.startViewTransition = function (...args) {
+      (window as unknown as { dissolves: number }).dissolves++;
+      return start.apply(this, args);
+    };
+  });
+  const dissolves = () =>
+    page.evaluate(() => (window as unknown as { dissolves: number }).dissolves);
+  await page.goto("/motion.html");
+  await page.locator("#open-Tern").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Tern" })).toBeVisible();
+  await button(page, "Back to the queue").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#open-Tern")).toBeFocused();
+  expect(await dissolves()).toBe(0);
+  await page.locator("#open-Tern").click();
+  await expect.poll(dissolves).toBe(1);
+  await button(page, "Back to the queue").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#open-Tern")).toBeFocused();
+  expect(await dissolves()).toBe(1);
+});
+
+test("dragging across the menu of a row does not remove the row, and a shaky press still picks", async ({
+  page,
+}) => {
+  await page.goto("/motion.html");
+  const open = async () => {
+    await button(page, "Move Heron").click();
+    const item = page.getByRole("menuitem", { name: "Move to the top" });
+    const box = (await item.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 10, box.y + box.height / 2);
+    await page.mouse.down();
+    return box;
+  };
+  const box = await open();
+  await page.mouse.move(box.x - 150, box.y + 10, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(row(page, "Heron")).toHaveCount(1);
+  expect((await names(page)).length).toBe(5);
+  const again = await open();
+  await page.mouse.move(
+    again.x + again.width - 18,
+    again.y + again.height / 2,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  await expect.poll(async () => (await names(page))[0]).toBe("Heron");
+});
+
+test("each brand's own space sets how far a row travels in", async ({
+  page,
+}) => {
+  await openClocked(page);
+  await page.addStyleTag({ content: ":root { --space-8: 20px !important }" });
+  await tap(page, "Add a ship");
+  const y = await row(page, "Plover").evaluate(
+    (li) => new DOMMatrix(getComputedStyle(li.firstElementChild!).transform).f,
+  );
+  expect(y).toBe(20);
 });

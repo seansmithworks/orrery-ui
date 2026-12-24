@@ -4,9 +4,20 @@ import { stage } from "../test/stage.ts";
 
 let at: Awaited<ReturnType<typeof stage>>;
 let Count: typeof import("./Count.tsx").Count;
+let useCount: typeof import("./useCount.ts").useCount;
+/** The number alone, as a Figure draws it, with room for any length. */
+function Total({ value, format }: import("./Count.tsx").CountProps) {
+  const now = useCount(value, format);
+  return (
+    <span className="orr-count__shown">
+      {new Intl.NumberFormat("en-US", now.format).format(now.value)}
+    </span>
+  );
+}
 beforeAll(async () => {
   at = await stage();
   ({ Count } = await import("./Count.tsx"));
+  ({ useCount } = await import("./useCount.ts"));
 });
 beforeEach(() => at.setReduced(false));
 afterEach(() => at.clear());
@@ -40,15 +51,12 @@ it.each([
   "%s to %s (%o) ends on exactly %s",
   async (from, to, format, end) => {
     const { host, render, unmount } = await at.mount(
-      <Count value={from} format={format} />,
+      <Total value={from} format={format} />,
     );
-    await render(<Count value={to} format={format} />);
-    // The whole time, the words a screen reader gets are the final ones.
-    expect(read(host)).toBe(end);
+    await render(<Total value={to} format={format} />);
     const seen: string[] = [];
     await at.run(700, () => {
       seen.push(drawn(host));
-      expect(read(host)).toBe(end);
     });
     expect(new Set(seen).size).toBeGreaterThan(2);
     expect(seen.at(-1)).toBe(end);
@@ -62,6 +70,59 @@ it.each([
   },
 );
 
+it("the words a screen reader gets are the final ones the whole time", async () => {
+  const { host, render } = await at.mount(<Count value={0} />);
+  await render(<Count value={1284} />);
+  await at.run(500, () => expect(read(host)).toBe("1,284"));
+});
+
+it("money counts in whole units and shows its cents only at the end", async () => {
+  const { host, render } = await at.mount(
+    <Total value={1280.4} format={usd} />,
+  );
+  await render(<Total value={1931.05} format={usd} />);
+  const seen: string[] = [];
+  await at.run(500, () => seen.push(drawn(host)));
+  const end = seen.indexOf("$1,931.05");
+  expect(end).toBeGreaterThan(5);
+  for (const text of seen.slice(0, end)) expect(text).toMatch(/^\$1,\d{3}$/);
+  for (const text of seen.slice(end)) expect(text).toBe("$1,931.05");
+});
+
+it("money that changes only in cents has nothing to count", async () => {
+  const { host, render } = await at.mount(<Total value={1.6} format={usd} />);
+  await render(<Total value={1.9} format={usd} />);
+  expect(drawn(host)).toBe("$1.90");
+});
+
+it("in a sentence, no number on the way is longer than the final one", async () => {
+  const { host, render } = await at.mount(<Count value={142} />);
+  await render(<Count value={96} />);
+  await at.run(500, () => expect(drawn(host)).toBe("96"));
+  // Turned around at speed, it would run on past 99.
+  await render(<Count value={10} />);
+  await at.run(32);
+  await render(<Count value={99} />);
+  await at.run(112);
+  await render(<Count value={50} />);
+  await at.run(500, () => expect(drawn(host).length).toBeLessThan(3));
+  expect(drawn(host)).toBe("50");
+});
+
+it("changed with the keyboard, the total is final at once", async () => {
+  const { host, render } = await at.mount(<Count value={3} />);
+  await at.key(window, "Enter");
+  await render(<Count value={900} />);
+  expect(drawn(host)).toBe("900");
+  // Mid-count too: the count that was running ends.
+  await at.pointer("pointerdown", window, {});
+  await render(<Count value={5000} />);
+  await at.run(48);
+  await at.key(window, "Enter");
+  await render(<Count value={6000} />);
+  await at.run(300, () => expect(drawn(host)).toBe("6,000"));
+});
+
 it("whole numbers stay whole on the way", async () => {
   const { host, render, unmount } = await at.mount(<Count value={0} />);
   await render(<Count value={97} />);
@@ -70,19 +131,19 @@ it("whole numbers stay whole on the way", async () => {
 });
 
 it("a new total mid-count carries on from the number shown, at the speed it had", async () => {
-  const { host, render, unmount } = await at.mount(<Count value={0} />);
-  await render(<Count value={10000} />);
+  const { host, render, unmount } = await at.mount(<Total value={0} />);
+  await render(<Total value={10000} />);
   const seen: number[] = [];
   const note = () => seen.push(number(drawn(host)));
   await at.run(64, note);
   const speed = seen.at(-1)! - seen.at(-2)!;
-  await render(<Count value={20000} />);
+  await render(<Total value={20000} />);
   expect(number(drawn(host))).toBe(seen.at(-1));
   await at.run(16, note);
   expect(seen.at(-1)! - seen.at(-2)!).toBeGreaterThan(speed * 0.8);
   // Turned around at full speed, it runs on a little before it comes back. It does not stop dead.
   const top = seen.at(-1)!;
-  await render(<Count value={0} />);
+  await render(<Total value={0} />);
   await at.run(16, note);
   expect(seen.at(-1)).toBeGreaterThan(top);
   await at.run(800, note);

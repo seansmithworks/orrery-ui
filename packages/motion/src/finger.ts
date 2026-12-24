@@ -1,5 +1,6 @@
 import { createVelocityTracker } from "@ui-sdk/react/gesture";
 import { DRAG_THRESHOLD_PX } from "../../../src/motion.ts";
+import { usedPointer } from "./press.ts";
 
 export type FingerHandlers = {
   /** The press became a drag, or caught something already moving. */
@@ -60,6 +61,7 @@ export function followFinger(
         if (axis === "x" ? y > x : x > y) return stop();
         start(event);
       }
+      usedPointer();
       speed.add(event.timeStamp, onMove(point));
     },
     options,
@@ -69,7 +71,9 @@ export function followFinger(
     (event) => {
       if (event.pointerId !== down.pointerId) return;
       stop();
-      if (dragging) onEnd(speed.velocity(event.timeStamp) * 1000);
+      if (!dragging) return;
+      usedPointer();
+      onEnd(speed.velocity(event.timeStamp) * 1000);
     },
     options,
   );

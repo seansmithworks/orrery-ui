@@ -12,6 +12,7 @@ import {
 } from "react";
 import { MoveContext } from "./MoveRoot.tsx";
 import { createPlaces } from "./places.ts";
+import { byKey, usePresses } from "./press.ts";
 
 export type PageChangeProps = {
   /** Which page this is, such as the route. A new id is a new page. */
@@ -20,8 +21,9 @@ export type PageChangeProps = {
   className?: string;
 };
 
-/** Changes the page with the dissolve. Without it, or without view transitions, the page changes at once. */
+/** Changes the page with the dissolve. From the keyboard, or without view transitions, the page changes at once. */
 export function changePage(update: () => void) {
+  if (byKey()) return update();
   startTransition(() => {
     addTransitionType("orr-page");
     update();
@@ -38,6 +40,7 @@ export function changePage(update: () => void) {
 export function PageChange({ id, children, className }: PageChangeProps) {
   const name = `orr-page${useId()}`;
   const move = useContext(MoveContext);
+  usePresses();
   // A shared object does not fly from one page to the next: each page has its own places.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new page, new places
   const own = useMemo(() => ({ ...move, places: createPlaces() }), [move, id]);

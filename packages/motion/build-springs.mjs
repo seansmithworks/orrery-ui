@@ -81,6 +81,10 @@ export function render() {
    --orr-spring-*: the dialed springs. --orr-move-*: the jobs, which is what to read:
      transition: opacity var(--orr-move-enter-dur) var(--orr-move-enter-ease);
    Under reduced motion a fade shortens, travel is zero and everything else is instant, with nothing to add.
+   While the keyboard was the last thing used, the React pieces put data-orr-still on <html> and every job takes no
+   time: nothing animates on a key press. Without the React pieces, set it yourself.
+   These are for things that arrive, leave, change places or are let go. A press, a menu and a tooltip use the kit's own
+   short ease-out instead (--orr-dur and --orr-ease in kit/kit.css): they are seen too often for a spring.
    A CSS transition turned around mid-way starts from where it is but not at the speed it had. Where that shows,
    use the React pieces. */
 :root {
@@ -96,6 +100,13 @@ ${reduced.join("\n")}
     --orr-move-enter-travel: 0px;
     --orr-move-page-dur: ${REDUCED_FADE_MS}ms;
   }
+}
+:root[data-orr-still] {
+${Object.keys(ROLES)
+  .map((role) => `  --orr-move-${kebab(role)}-dur: 0ms;`)
+  .join("\n")}
+  --orr-move-enter-travel: 0px;
+  --orr-move-page-dur: 0ms;
 }
 `;
 }

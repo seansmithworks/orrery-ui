@@ -65,6 +65,15 @@ it("sent back mid-way, it turns around from where it is, without stopping first"
   expect(top()).toBe(ROW * 3);
 });
 
+it("sent with the keyboard, it is in its new place at once", async () => {
+  const v = await at.mount(<Harbor berth="bottom" />);
+  await at.key(window, "Enter");
+  await v.render(<Harbor berth="top" />);
+  expect(top()).toBe(0);
+  expect(ship().style.opacity).toBe("1");
+  await at.run(100, () => expect(top()).toBe(0));
+});
+
 it("reduced motion: it fades in at the new place and never moves", async () => {
   await at.setReduced(true);
   const v = await at.mount(<Harbor berth="bottom" />);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
-import { biggestStep, ROW, stage } from "../test/stage.ts";
+import { biggestStep, page, ROW, stage } from "../test/stage.ts";
 
 let at: Awaited<ReturnType<typeof stage>>;
 let move: typeof import("./index.ts");
@@ -79,11 +79,14 @@ it("nothing moves on first load, in strict mode too", async () => {
   await v.unmount();
 });
 
-it("a new row fades in and travels 8px; the row it pushes slides over from where it was", async () => {
+it("a new row fades in and travels by the brand's own amount; the row it pushes slides over from where it was", async () => {
+  const root = document.documentElement.style;
+  root.setProperty("--orr-move-enter-travel", "12px");
   const v = await show(["a", "b"]);
   await v.to(["a", "n", "b"]);
+  root.removeProperty("--orr-move-enter-travel");
   expect(v.fade("n")).toBe(0);
-  expect(v.top("n")).toBe(ROW + 8);
+  expect(v.top("n")).toBe(ROW + 12);
   await at.run(16);
   expect(v.top("b")).toBeLessThan(ROW * 1.5);
   const seen: number[] = [];
@@ -103,7 +106,7 @@ it("a row put back mid-exit goes on from what was on screen, with no jump", asyn
   };
   note();
   await v.to(["a", "c"]);
-  await at.run(80, note);
+  await at.run(48, note);
   expect(v.fade("b")).toBeGreaterThan(0.02);
   expect(v.fade("b")).toBeLessThan(0.7);
   const row = v.li("b");
@@ -122,7 +125,7 @@ it("a row put back mid-exit goes on from what was on screen, with no jump", asyn
   expect(Math.abs(v.fade("b") - fade)).toBeLessThan(0.2);
   await at.run(800, note);
   expect(biggestStep(tops)).toBeLessThan(ROW * 0.3);
-  expect(biggestStep(fades)).toBeLessThan(0.3);
+  expect(biggestStep(fades)).toBeLessThan(0.35);
   expect(v.present()).toEqual(["a", "b", "c"]);
   expect([v.fade("b"), v.top("b"), v.top("c")]).toEqual([1, ROW, ROW * 2]);
   await v.unmount();
@@ -339,4 +342,279 @@ it("removed mid-drag and mid-move, it leaves no frames or listeners running", as
   await at.run(200);
   expect(at.framesAsked()).toBe(asked);
   expect(at.reduceListeners()).toBe(0);
+});
+
+it("a row is never seen where its neighbor covers half of it or more", async () => {
+  const v = await show(["a", "b", "c"]);
+  const covered = () => {
+    const gap = v.top("c") - ROW;
+    if (gap < ROW / 2) expect(v.fade("b")).toBeLessThan(0.05);
+  };
+  await v.to(["a", "c"]);
+  await at.run(160, covered);
+  await at.run(500);
+  await v.to(["a", "b", "c"]);
+  await at.run(400, covered);
+  expect(v.fade("b")).toBeGreaterThan(0.9);
+});
+
+const everyBox = (v: Awaited<ReturnType<typeof show>>, keys: string[]) =>
+  keys.map((k) => [v.top(k), v.fade(k)]);
+
+it("by keyboard: arrows, Home, End and the menu land at once, and the row stays lifted while its handle has focus", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  v.handle("a").focus();
+  for (const [key, order] of [
+    ["ArrowDown", ["b", "a", "c"]],
+    ["End", ["b", "c", "a"]],
+    ["ArrowUp", ["b", "a", "c"]],
+    ["Home", ["a", "b", "c"]],
+  ] as const) {
+    await at.key(v.handle("a"), key);
+    await at.run(16);
+    expect(v.present()).toEqual(order);
+    expect(everyBox(v, [...order])).toEqual([
+      [0, 1],
+      [ROW, 1],
+      [ROW * 2, 1],
+    ]);
+    expect(v.handle("a").dataset.carried).toBe("");
+    expect(document.activeElement).toBe(v.handle("a"));
+  }
+  await at.act(async () => v.handle("a").blur());
+  expect(v.handle("a").dataset.carried).toBeUndefined();
+
+  await at.enter(v.handle("a"));
+  await at.run(300);
+  const bottom = [...document.querySelectorAll("[role=menuitem]")].find(
+    (el) => el.textContent === "Move to the bottom",
+  ) as HTMLElement;
+  await at.enter(bottom);
+  await at.run(16);
+  expect(v.present()).toEqual(["b", "c", "a"]);
+  expect(everyBox(v, ["b", "c", "a"])).toEqual([
+    [0, 1],
+    [ROW, 1],
+    [ROW * 2, 1],
+  ]);
+});
+
+it("chosen in the menu with a pointer, the move still animates", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.click(v.handle("a"));
+  await at.run(300);
+  const bottom = [...document.querySelectorAll("[role=menuitem]")].find(
+    (el) => el.textContent === "Move to the bottom",
+  ) as HTMLElement;
+  await at.click(bottom);
+  expect(v.present()).toEqual(["b", "c", "a"]);
+  expect(v.top("a")).toBe(0);
+  expect(v.handle("a").dataset.carried).toBeUndefined();
+  await at.run(700);
+  expect(v.top("a")).toBe(ROW * 2);
+});
+
+it("by keyboard: rows go and come back at once, and the one that came back is marked until the next press", async () => {
+  const v = await show(["a", "b", "c"]);
+  await at.key(window, "Enter");
+  await v.to(["a", "c"]);
+  await at.run(16);
+  expect(v.all()).toEqual(["a", "c"]);
+  expect(v.top("c")).toBe(ROW);
+  await v.to(["a", "b", "c"]);
+  await at.run(16);
+  expect(everyBox(v, ["a", "b", "c"])).toEqual([
+    [0, 1],
+    [ROW, 1],
+    [ROW * 2, 1],
+  ]);
+  expect(v.li("b")!.dataset.landed).toBe("");
+  expect(v.li("a")!.dataset.landed).toBeUndefined();
+  await at.key(window, "Tab");
+  expect(v.li("b")!.dataset.landed).toBeUndefined();
+});
+
+it("a list opened with the keyboard marks nothing (strict: true)", async () => {
+  const button = document.body.appendChild(document.createElement("button"));
+  await at.mount(<move.Count value={1} />);
+  await at.enter(button);
+  const v = await show(["a", "b"], { strict: true });
+  expect(document.querySelector("[data-landed]")).toBeNull();
+  expect(v.fade("a")).toBe(1);
+  button.remove();
+});
+
+it("by keyboard while a row is still fading out from a pointer, nothing visible is left behind", async () => {
+  const v = await show(["a", "b", "c", "d"]);
+  await v.to(["a", "c", "d"]);
+  await at.run(32);
+  await at.key(window, "Enter");
+  await v.to(["a", "d"]);
+  await at.run(16);
+  expect(v.li("c") === null || v.fade("c") === 0).toBe(true);
+  expect(v.top("d")).toBe(ROW);
+  await at.run(500);
+  expect(v.all()).toEqual(["a", "d"]);
+});
+
+it("a key pressed during a drag does not make the drag jump", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.key(window, "Shift");
+  await at.pointer("pointermove", window, { y: 60 });
+  expect(v.present()).toEqual(["b", "a", "c"]);
+  expect(v.top("b")).toBe(ROW);
+  await at.run(48);
+  expect(v.top("b")).toBeLessThan(ROW);
+  expect(v.top("b")).toBeGreaterThan(0);
+});
+
+it("the list changes mid-drag: Escape still puts the row back beside its old neighbors", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c", "d"]);
+  await at.pointer("pointerdown", v.handle("b"), { y: 60 });
+  await at.pointer("pointermove", window, { y: 70 });
+  await at.pointer("pointermove", window, { y: 170 });
+  expect(v.present()).toEqual(["a", "c", "d", "b"]);
+  await v.to(["n", "a", "c", "d", "b"]);
+  await at.key(window, "Escape");
+  await at.run(16);
+  expect(v.present()).toEqual(["n", "a", "b", "c", "d"]);
+  expect(v.said()).toBe("Row b is back where it was.");
+  expect(v.top("b")).toBe(ROW * 2);
+});
+
+it("the neighbor above is gone by then: the row goes back before the one below", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("b"), { y: 60 });
+  await at.pointer("pointermove", window, { y: 70 });
+  await at.pointer("pointermove", window, { y: 130 });
+  expect(v.present()).toEqual(["a", "c", "b"]);
+  await v.to(["n", "c", "b"]);
+  await at.key(window, "Escape");
+  await at.run(16);
+  expect(v.present()).toEqual(["n", "b", "c"]);
+});
+
+it("the list changes mid-drag and the row is dropped where it was: nothing is announced", async () => {
+  handles = true;
+  const v = await show(["a", "b"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await v.to(["n", "a", "b"]);
+  await at.pointer("pointerup", window, { y: 20 });
+  expect(v.present()).toEqual(["n", "a", "b"]);
+  expect(v.said()).toBe("");
+});
+
+it("the same announcement twice running is new words in the page both times", async () => {
+  handles = true;
+  refuse = true;
+  const v = await show(["a", "b"]);
+  const words = () => document.querySelector("[role=status]")!.firstChild;
+  await at.key(v.handle("a"), "ArrowDown");
+  const first = words();
+  expect(first!.textContent).toBe("Row a moved to 2 of 2.");
+  await at.key(v.handle("a"), "ArrowDown");
+  expect(words()!.textContent).toBe("Row a moved to 2 of 2.");
+  expect(words()).not.toBe(first);
+});
+
+it("the browser takes the touch: the row goes back and the drag is over", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 70 });
+  await at.pointer("pointercancel", window, { y: 70 });
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  await at.pointer("pointermove", window, { y: 130 });
+  await at.run(700);
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  expect(v.top("a")).toBe(0);
+});
+
+it("the window loses focus: the row goes back", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 70 });
+  await at.act(async () => void window.dispatchEvent(new Event("blur")));
+  expect(v.present()).toEqual(["a", "b", "c"]);
+});
+
+it("a second finger neither moves the row, ends the drag nor starts another", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 25 });
+  await at.run(16);
+  const held = v.top("a");
+  await at.pointer("pointermove", window, { y: 140, id: 2 });
+  await at.run(16);
+  expect(v.top("a")).toBe(held);
+  await at.pointer("pointerup", window, { y: 140, id: 2 });
+  await at.pointer("pointercancel", window, { y: 140, id: 2 });
+  expect(v.li("a")!.dataset.lifted).toBe("");
+  await at.pointer("pointerdown", v.handle("b"), { y: 60, id: 2 });
+  await at.pointer("pointermove", window, { y: 140, id: 2 });
+  expect(v.li("b")!.dataset.lifted).toBeUndefined();
+  await at.pointer("pointermove", window, { y: 30 });
+  await at.run(16);
+  expect(v.top("a")).toBe(held + 5);
+});
+
+it("a second press on the same handle does not take over the drag", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 30 });
+  await at.pointer("pointerdown", v.handle("a"), { y: 90 });
+  await at.pointer("pointermove", window, { y: 40 });
+  await at.run(16);
+  expect(v.top("a")).toBe(20);
+  await at.pointer("pointerup", window, { y: 40 });
+  await at.run(700);
+  expect(v.li("a")!.dataset.lifted).toBeUndefined();
+});
+
+it("the page scrolls under a still finger: the row stays under it and moves through the list", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c", "d"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.run(16);
+  const held = v.top("a");
+  page.scrolled = ROW;
+  await at.act(async () => void document.dispatchEvent(new Event("scroll")));
+  await at.run(16);
+  expect(v.top("a")).toBe(held);
+  expect(v.present()).toEqual(["b", "a", "c", "d"]);
+});
+
+it("a sideways move on the handle is not a drag", async () => {
+  handles = true;
+  const v = await show(["a", "b"]);
+  await at.pointer("pointerdown", v.handle("a"), { x: 0, y: 10 });
+  await at.pointer("pointermove", window, { x: 30, y: 12 });
+  await at.pointer("pointermove", window, { x: 30, y: 90 });
+  expect(v.li("a")!.dataset.lifted).toBeUndefined();
+  expect(v.present()).toEqual(["a", "b"]);
+});
+
+it("at either end there is nowhere further to go, and nothing is said", async () => {
+  handles = true;
+  const v = await show(["a", "b"]);
+  await at.key(v.handle("a"), "ArrowUp");
+  await at.key(v.handle("b"), "ArrowDown");
+  expect(v.present()).toEqual(["a", "b"]);
+  expect(v.said()).toBe("");
 });

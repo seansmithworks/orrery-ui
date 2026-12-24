@@ -7,7 +7,7 @@ import * as tokens from "../../../tokens/generated/js/orrery.motion.mjs";
 import * as dialed from "../../../src/motion.ts";
 import { check, OUT, render, TOLERANCE } from "../build-springs.mjs";
 import {
-  ENTER_TRAVEL_PX,
+  PAGE_DISSOLVE_EASE,
   REDUCED_FADE_MS,
   ROLES,
   SPRINGS,
@@ -44,14 +44,26 @@ describe("roles", () => {
       });
   });
 
-  it("the two borrowed numbers still match where they came from", () => {
-    expect(read("tokens/generated/css/orrery.css")).toContain(
-      `--space-8: ${ENTER_TRAVEL_PX}px;`,
+  it("the borrowed numbers still match where they came from", () => {
+    expect(read("kit/kit.css")).toContain(
+      `--orr-ease: cubic-bezier(${PAGE_DISSOLVE_EASE.join(", ")});`,
     );
     expect(read("src/Sheet.tsx")).toContain(
       `duration: ${REDUCED_FADE_MS / 1000}`,
     );
   });
+});
+
+it("nothing bounces on a close, and neighbors keep up with the row that leaves", () => {
+  const { shareClose, shift, exit } = ROLES;
+  expect(shift.spring).toBe(exit.spring);
+  const { stiffness, damping, mass } = SPRINGS[shareClose.spring] as {
+    stiffness: number;
+    damping: number;
+    mass: number;
+  };
+  // At or past critical damping it cannot overshoot by more than a hair.
+  expect(damping / (2 * Math.sqrt(stiffness * mass))).toBeGreaterThan(0.98);
 });
 
 describe("springs.css", () => {

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createGlide } from "./glide.ts";
 import { useMove } from "./MoveRoot.tsx";
+import { byKey } from "./press.ts";
 
 const decimals = (n: number) => {
   const [digits, power = "0"] = String(n).split("e");
@@ -25,15 +26,32 @@ export function shownDigits(
   );
 }
 
+/** What to draw this frame. Spread it on a Figure. */
+export type Counting = { value: number; format?: Intl.NumberFormatOptions };
+
+export type UseCountOptions = {
+  /** Whether a number on the way may be drawn. The first that may not ends the count: the total is drawn from then on. */
+  fits?: (now: Counting) => boolean;
+};
+
+const WHOLE = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+
 /**
- * The number to draw this frame, on its way to `total`. It starts at `total` (nothing counts on first load), rounds to
- * the decimals `format` shows, never goes past `total`, and ends on it exactly. Pass the same `format` to the Figure.
+ * The number to draw this frame, on its way to `total`: `<Figure {...useCount(total, format)} label="Fares taken" />`.
+ * It starts at `total` (nothing counts on first load), never goes past it, and ends on it exactly. On the way it is
+ * rounded to the decimals `format` shows; money counts in whole units, and its cents appear with the final number.
  *
- * Never put it in a live region: it changes every frame. In a sentence use Count, which reads as the final number.
+ * It renders its component every frame, so give each counting number a small component of its own. Never put it in a
+ * live region. In a sentence use Count, which reads as the final number.
  */
-export function useCount(total: number, format?: Intl.NumberFormatOptions) {
+export function useCount(
+  total: number,
+  format?: Intl.NumberFormatOptions,
+  { fits }: UseCountOptions = {},
+): Counting {
   const { roles, reduced } = useMove();
-  const [shown, setShown] = useState(total);
+  // null: the total itself, in its full format.
+  const [passing, setPassing] = useState<number | null>(null);
   const [glide] = useState(() => createGlide(total));
   const heading = useRef(total);
   const unwatch = useRef<(() => void) | null>(null);
@@ -42,21 +60,37 @@ export function useCount(total: number, format?: Intl.NumberFormatOptions) {
   useLayoutEffect(() => {
     if (Object.is(heading.current, total)) return;
     const from = glide.value.get();
-    const digits = shownDigits(format, heading.current, total);
+    const money = format?.style === "currency";
+    const digits = money ? 0 : shownDigits(format, heading.current, total);
     heading.current = total;
     unwatch.current?.();
-    if (reduced || !Number.isFinite(total) || !Number.isFinite(from)) {
+    const land = () => {
+      unwatch.current?.();
       glide.put(total);
-      setShown(total);
-      return;
-    }
+      setPassing(null);
+    };
+    // + 0 turns -0 into 0, which a format would draw with a minus sign.
+    const round = (n: number) => Number(n.toFixed(digits)) + 0;
+    const drawn = (n: number) => draw(round(n), format);
+    if (
+      reduced ||
+      byKey() ||
+      !Number.isFinite(total) ||
+      !Number.isFinite(from) ||
+      // Only the cents change: there is nothing to count through.
+      round(from) === round(total) ||
+      fits?.(drawn(from)) === false
+    )
+      return land();
     // A number that turns around mid-count carries on past `from` first, as anything with speed does.
     const rising = total > from;
-    glide.go(total, roles.count, { onRest: () => setShown(total) });
+    setPassing(round(from));
+    glide.go(total, roles.count, { onRest: land });
     unwatch.current = glide.value.on("change", (latest) => {
-      const past = rising ? latest >= total : latest <= total;
-      // + 0 turns -0 into 0, which a format would draw with a minus sign.
-      setShown(past ? total : Number(latest.toFixed(digits)) + 0);
+      if (fits?.(drawn(latest)) === false) return land();
+      // Rounded, it may reach the total before it is there: -19.6 on the way to -19.99 would draw as -20.
+      const next = round(latest);
+      setPassing((rising ? next >= total : next <= total) ? null : next);
     });
   });
 
@@ -67,5 +101,13 @@ export function useCount(total: number, format?: Intl.NumberFormatOptions) {
     },
     [glide],
   );
-  return shown;
+  return passing === null ? { value: total, format } : draw(passing, format);
 }
+
+const draw = (
+  value: number,
+  format: Intl.NumberFormatOptions | undefined,
+): Counting =>
+  format?.style === "currency"
+    ? { value, format: { ...format, ...WHOLE } }
+    : { value, format };

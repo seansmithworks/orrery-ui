@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPlaces, type Places } from "./places.ts";
+import { usePresses } from "./press.ts";
 import { ROLES, type Roles } from "./roles.ts";
 
 export type ReducedMotion = "user" | "always" | "never";
@@ -62,6 +63,7 @@ const subscribe = (changed: () => void) => {
  */
 export function useMove() {
   const { roles, reducedMotion, places } = useContext(MoveContext);
+  usePresses();
   const asked = useSyncExternalStore(
     subscribe,
     () => media()?.matches ?? false,

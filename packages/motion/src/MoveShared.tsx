@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createGlide } from "./glide.ts";
 import { useMove } from "./MoveRoot.tsx";
+import { byKey } from "./press.ts";
 
 export type MoveSharedProps = {
   /** The same id in both places, one mounted at a time. */
@@ -22,7 +23,7 @@ export type MoveSharedProps = {
 /**
  * One object with two places on a page. When one copy is replaced by the other, the new one starts exactly where the
  * old one was drawn, at the speed it had, and goes to its own place. Draw both copies in the same proportions: a
- * different size is scaled by height, never squashed.
+ * different size is scaled by height, never squashed. Moved with the keyboard, it is simply in its new place.
  */
 export function MoveShared({
   id,
@@ -33,7 +34,7 @@ export function MoveShared({
   const { roles, places, reduced } = useMove();
   const element = useRef<HTMLDivElement>(null);
   // Read while rendering, the last moment the other copy is certain to be on the page and in its place.
-  const [from] = useState(() => places.read(id));
+  const [from] = useState(() => (byKey() ? null : places.read(id)));
   const [glides] = useState(() => ({
     x: createGlide(0),
     y: createGlide(0),

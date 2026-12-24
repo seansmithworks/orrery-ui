@@ -15,6 +15,7 @@ import { Menu } from "../../../kit/menu/Menu";
 import { followFinger } from "./finger.ts";
 import { RowContext, type RowSeat } from "./MoveList.tsx";
 import { useMove } from "./MoveRoot.tsx";
+import { byKey } from "./press.ts";
 
 function GripGlyph() {
   return (
@@ -29,8 +30,27 @@ function GripGlyph() {
 }
 
 /**
+ * Where to put a row back: next to a neighbor it had when `before` was read, among the rows that are here now. The
+ * list may have gained and lost rows since, so a remembered index would be some other place.
+ */
+function home(id: string, before: readonly string[], now: readonly string[]) {
+  const others = now.filter((key) => key !== id);
+  const was = before.indexOf(id);
+  for (let i = was - 1; i >= 0; i--) {
+    const at = others.indexOf(before[i]);
+    if (at >= 0) return at + 1;
+  }
+  for (const key of before.slice(was + 1)) {
+    const at = others.indexOf(key);
+    if (at >= 0) return at;
+  }
+  return now.indexOf(id);
+}
+
+/**
  * The handle that reorders a row of a MoveList. Drag it, press the arrow keys on it, or press it for a menu, so
- * dragging is never the only way. Each way announces where the row went.
+ * dragging is never the only way. Each way announces where the row went. Moved with the keyboard, the row is there at
+ * once and keeps the lifted look while its handle has focus.
  */
 export function MoveHandle() {
   const seat = use(RowContext);
@@ -44,6 +64,7 @@ function Handle({ seat }: { seat: RowSeat }) {
   const present = useIsPresent();
   const [open, setOpen] = useState(false);
   const [held, setHeld] = useState(false);
+  const [carried, setCarried] = useState(false);
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const letGo = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
@@ -58,22 +79,24 @@ function Handle({ seat }: { seat: RowSeat }) {
   useEffect(() => () => letGo.current?.(), []);
 
   const step = (to: number, options?: { follow: boolean }) => {
-    const { name, index, count, move, announce } = now.current;
-    const at = Math.max(0, Math.min(count - 1, to));
+    const { name, index, order, move, announce } = now.current;
+    const at = Math.max(0, Math.min(order.length - 1, to));
     if (at === index) return;
+    setCarried(byKey());
     move(at, options);
-    announce(`${name} moved to ${at + 1} of ${count}.`);
+    announce(`${name} moved to ${at + 1} of ${order.length}.`);
   };
 
   const press = (down: ReactPointerEvent) => {
     // The row may also be a DragAway; this press is not for it.
     down.stopPropagation();
     dragged.current = false;
+    setCarried(false);
     if (down.button !== 0 || !down.isPrimary || letGo.current) return;
     const row = now.current.row();
     if (!row) return;
-    const origin = now.current.index;
-    let asked = origin;
+    const before = now.current.order;
+    let asked = "";
     let grip = 0;
 
     letGo.current = followFinger(down.nativeEvent, "y", {
@@ -107,8 +130,11 @@ function Handle({ seat }: { seat: RowSeat }) {
           const edge = at < now.current.index ? top : top + seatBox.height;
           return box.top + box.height / 2 < edge;
         }).length;
-        if (to !== now.current.index && to !== asked) now.current.move(to);
-        asked = to;
+        // Asked once per place, so a list that refuses is not asked again on every move of the finger.
+        const { index, order, move } = now.current;
+        const ask = to === index ? "" : JSON.stringify([to, order]);
+        if (ask && ask !== asked) move(to);
+        asked = ask;
         return top;
       },
       onDone() {
@@ -119,16 +145,17 @@ function Handle({ seat }: { seat: RowSeat }) {
       onEnd(velocity) {
         if (reduced) row.land();
         else row.y.go(0, roles.release, { velocity, onRest: row.land });
-        const { name, index, count, announce } = now.current;
-        if (index !== origin)
-          announce(`${name} moved to ${index + 1} of ${count}.`);
+        const { id, name, index, order, announce } = now.current;
+        if (index !== home(id, before, order))
+          announce(`${name} moved to ${index + 1} of ${order.length}.`);
       },
       onCancel() {
-        if (reduced) row.land();
+        if (reduced || byKey()) row.settle();
         else row.y.go(0, roles.shift, { onRest: row.land });
-        const { name, index, move, announce } = now.current;
-        if (index === origin) return;
-        move(origin);
+        const { id, name, index, order, move, announce } = now.current;
+        const to = home(id, before, order);
+        if (index === to) return;
+        move(to);
         announce(`${name} is back where it was.`);
       },
     });
@@ -139,7 +166,7 @@ function Handle({ seat }: { seat: RowSeat }) {
       ArrowUp: seat.index - 1,
       ArrowDown: seat.index + 1,
       Home: 0,
-      End: seat.count - 1,
+      End: seat.order.length - 1,
     }[event.key];
     if (to === undefined || event.altKey || event.ctrlKey || event.metaKey)
       return;
@@ -151,7 +178,7 @@ function Handle({ seat }: { seat: RowSeat }) {
     ["Move up", seat.index - 1],
     ["Move down", seat.index + 1],
     ["Move to the top", 0],
-    ["Move to the bottom", seat.count - 1],
+    ["Move to the bottom", seat.order.length - 1],
   ];
 
   return (
@@ -162,12 +189,14 @@ function Handle({ seat }: { seat: RowSeat }) {
         variant="quiet"
         className="orr-move-handle"
         data-held={held ? "" : undefined}
+        data-carried={carried ? "" : undefined}
         aria-label={`Move ${seat.name}`}
         aria-describedby={seat.hintId}
         aria-haspopup="menu"
         aria-expanded={open}
         onPointerDown={press}
         onKeyDown={arrow}
+        onBlur={() => setCarried(false)}
         onClick={() => {
           if (!dragged.current) setOpen(true);
         }}
@@ -179,7 +208,7 @@ function Handle({ seat }: { seat: RowSeat }) {
           {choices.map(([label, to]) => (
             <Menu.Item
               key={label}
-              disabled={to < 0 || to >= seat.count || to === seat.index}
+              disabled={to < 0 || to >= seat.order.length || to === seat.index}
               onSelect={() => step(to, { follow: true })}
             >
               {label}

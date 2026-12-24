@@ -154,6 +154,19 @@ export function App({ tuning }: { tuning: boolean }) {
   );
 }
 
+/** Its own component, because it draws again on every frame of a count and the queue should not. */
+function Total({
+  value,
+  format,
+  label,
+}: {
+  value: number;
+  format?: Intl.NumberFormatOptions;
+  label: string;
+}) {
+  return <Figure {...useCount(value, format)} label={label} />;
+}
+
 function Badge() {
   return (
     <svg className="badge" viewBox="0 0 40 40" aria-hidden="true">
@@ -187,8 +200,6 @@ function Queue({
   onCastOff: () => void;
   onOpen: (id: string) => void;
 }) {
-  const waiting = useCount(passengers(queue));
-  const taken = useCount(fares(queue), USD);
   useLayoutEffect(() => {
     if (!back) return;
     window.scrollTo(0, back.scroll);
@@ -208,8 +219,8 @@ function Queue({
         }
       />
       <Grid columns={2}>
-        <Figure value={waiting} label="Passengers waiting" />
-        <Figure value={taken} format={USD} label="Fares taken" />
+        <Total value={passengers(queue)} label="Passengers waiting" />
+        <Total value={fares(queue)} format={USD} label="Fares taken" />
       </Grid>
       <Section title="At the berth">
         <Panel className="berth">
@@ -320,8 +331,6 @@ function Sailing({
   onBook: (by: number) => void;
   onBack: () => void;
 }) {
-  const booked = useCount(ship.booked);
-  const taken = useCount(fares([ship]), USD);
   const heading = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -337,8 +346,8 @@ function Sailing({
         />
       </div>
       <Grid columns={2}>
-        <Figure value={booked} label="Passengers booked" />
-        <Figure value={taken} format={USD} label="Fares taken" />
+        <Total value={ship.booked} label="Passengers booked" />
+        <Total value={fares([ship])} format={USD} label="Fares taken" />
       </Grid>
       <Stack direction="row" gap={12}>
         <Button onClick={() => onBook(25)}>Add 25 passengers</Button>

@@ -34,19 +34,16 @@ export const ROLES: Roles = {
   enter: { spring: "iris-shared-open", reduced: "fade" },
   /** Something leaves. Faster than enter (Motion Principles, 6). */
   exit: { spring: "iris-snap", reduced: "fade" },
-  /** Neighbors move over. */
-  shift: { spring: "iris-shared-open", reduced: "instant" },
+  /** Neighbors move over, as fast as the row they make way for or close over. */
+  shift: { spring: "iris-snap", reduced: "instant" },
   /** A finger lets go. */
   release: { spring: "iris-snap", reduced: "instant" },
   /** A number changes. */
   count: { spring: "iris-snap", reduced: "instant" },
-  /** One object goes to its other place, and comes back. */
+  /** One object goes to its other place, and comes back without a bounce. */
   shareOpen: { spring: "iris-shared-open", reduced: "fade" },
-  shareClose: { spring: "iris-shared-close", reduced: "fade" },
+  shareClose: { spring: "iris-snap", reduced: "fade" },
 };
-
-/** UN-DIALED: how far an arriving row travels. The --space-8 token's value; roles.test.ts holds them together. */
-export const ENTER_TRAVEL_PX = 8;
 
 /** The reduced form of every fade: the crossfade of Motion Principles, 7, a literal in src/Sheet.tsx. */
 export const REDUCED_FADE_MS = 200;
@@ -54,6 +51,10 @@ export const REDUCED_FADE_MS = 200;
 /** UN-DIALED: how faint a row gets when a swipe would take it, under reduced motion, where it cannot follow. */
 export const REDUCED_DRAG_OPACITY = 0.5;
 
-/** The page dissolve as the portfolio ships it (seansmithdesign.com, --page-crossfade and its curve). */
-export const PAGE_DISSOLVE_MS = 400;
-export const PAGE_DISSOLVE_EASE = [0.4, 0, 0.2, 1] as const;
+/**
+ * UN-DIALED: the page dissolve, inside the 300ms limit for interface motion, on the kit's own ease-out (--orr-ease in
+ * kit/kit.css; a test holds them together). To put back what the portfolio ships (seansmithdesign.com,
+ * --page-crossfade): 400 and [0.4, 0, 0.2, 1], then run build-springs.mjs.
+ */
+export const PAGE_DISSOLVE_MS = 200;
+export const PAGE_DISSOLVE_EASE = [0.23, 1, 0.32, 1] as const;

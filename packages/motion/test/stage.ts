@@ -6,6 +6,9 @@ import type { ReactNode } from "react";
 /** jsdom has no layout. Rows are this tall, stacked in order, and drawn where their transforms put them. */
 export const ROW = 50;
 
+/** How far the page is scrolled down. Boxes move up by it, as they do in a browser. */
+export const page = { scrolled: 0 };
+
 const reduce = { on: false, listeners: new Set<() => void>() };
 
 export async function stage() {
@@ -29,6 +32,7 @@ export async function stage() {
     }),
   });
   Element.prototype.scrollIntoView = () => {};
+  Element.prototype.getAnimations = () => [];
   Element.prototype.getBoundingClientRect = function (this: Element) {
     return boxOf(this);
   };
@@ -80,19 +84,34 @@ export async function stage() {
   const pointer = (
     type: string,
     target: EventTarget,
-    at: { x?: number; y?: number },
+    at: { x?: number; y?: number; id?: number },
   ) => {
     const event = new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
-      isPrimary: true,
-      pointerId: 1,
+      isPrimary: (at.id ?? 1) === 1,
+      pointerId: at.id ?? 1,
       button: 0,
       clientX: at.x ?? 0,
       clientY: at.y ?? 0,
     });
     Object.defineProperty(event, "timeStamp", { value: clock.now() });
     return act(async () => void target.dispatchEvent(event));
+  };
+  /** A press with the mouse. target.click() is a press from the keyboard: it has no pointer and no click count. */
+  const click = async (target: EventTarget) => {
+    await pointer("pointerdown", target, {});
+    await pointer("pointerup", target, {});
+    await act(
+      async () =>
+        void target.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            detail: 1,
+          }),
+        ),
+    );
   };
   return {
     act,
@@ -111,7 +130,15 @@ export async function stage() {
             }),
           ),
       ),
-    click: (target: HTMLElement) => act(async () => target.click()),
+    click,
+    /** A press with Enter: the keydown, then the click the browser makes of it. */
+    enter: (target: HTMLElement) =>
+      act(async () => {
+        target.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+        target.click();
+      }),
     setReduced: (on: boolean) =>
       act(async () => {
         reduce.on = on;
@@ -123,6 +150,7 @@ export async function stage() {
     /** Takes everything down, whatever state a test left it in. */
     clear: async () => {
       for (const unmount of [...mounted]) await unmount();
+      page.scrolled = 0;
     },
   };
 }
@@ -152,7 +180,7 @@ function boxOf(el: Element): DOMRect {
     y += shiftOf(up, "Y");
   }
   const height = el.tagName === "UL" ? el.children.length * ROW : ROW;
-  return new DOMRect(x, y, 400, height);
+  return new DOMRect(x, y - page.scrolled, 400, height);
 }
 
 /** The largest change from one reading to the next. */
