@@ -469,8 +469,9 @@ export function createVoiceController(
   const listeners = new Set<() => void>();
   // The current opening. Its signal also marks events and results of an earlier one as stale.
   let opening: AbortController | null = null;
-  // The component is gone, so nobody could see or end a session. StrictMode brings it back.
+  // Every component it was attached to is gone, so nobody could see or end a session. StrictMode brings one back.
   let detached = false;
+  const attached = new Set<object>();
 
   /** Returns false when the action means nothing in this state, and then the engine is not asked either. */
   const set = (action: VoiceAction) => {
@@ -552,10 +553,13 @@ export function createVoiceController(
     },
     /** Listens to the engine. The returned function ends the session and lets go of the microphone. */
     attach() {
+      const self = {};
+      attached.add(self);
       detached = false;
       const off = engine.subscribe(receive);
       return () => {
-        detached = true;
+        attached.delete(self);
+        detached = attached.size === 0;
         end();
         off();
       };

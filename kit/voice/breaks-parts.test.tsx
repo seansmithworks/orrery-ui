@@ -388,6 +388,88 @@ describe("a hold", () => {
   });
 });
 
+describe("what the fixes above must not break", () => {
+  it("a canceled touch does not swallow the next click that comes with no press of its own", async () => {
+    await show(<Chat>{alone()}</Chat>);
+    await start();
+    talk().setPointerCapture = () => {};
+    await pointer("pointerdown");
+    await pointer("pointercancel");
+    expect(session.talking).toBe(false);
+    await act(async () => session.end());
+    await mouseClick();
+    expect(voice.count("open")).toBe(2);
+  });
+
+  it("a pointerup with no id and no press before it is no error", async () => {
+    const uncaught = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener("error", uncaught);
+    await show(<Chat />);
+    // jsdom before 22 and some automation send pointer events with no pointerId.
+    await act(
+      async () =>
+        void talk().dispatchEvent(
+          new MouseEvent("pointerup", { bubbles: true }),
+        ),
+    );
+    window.removeEventListener("error", uncaught);
+    expect(uncaught).not.toHaveBeenCalled();
+  });
+
+  it("Escape on an open disclosure, in a dialog that holds the part, leaves the dialog open", async () => {
+    Element.prototype.getAnimations ??= () => [];
+    const onOpenChange = vi.fn();
+    await show(
+      <Dialog.Root defaultOpen onOpenChange={onOpenChange}>
+        <Dialog.Popup>
+          <Dialog.Title>Talk to it</Dialog.Title>
+          <Chat>{() => <button aria-expanded="true">Steps</button>}</Chat>
+        </Dialog.Popup>
+      </Dialog.Root>,
+    );
+    await start();
+    await settle();
+    await act(async () => session.press());
+    await down("Escape", {}, button("Steps"));
+    expect([session.active, session.announcement]).toEqual([true, "Not sent."]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Space and Enter held in the text box still repeat after a press removed its button", async () => {
+    await show(<Chat />);
+    await start();
+    act(() => button("End").focus());
+    await down("Enter");
+    await up("Enter");
+    const box = host.querySelector("textarea")!;
+    act(() => box.focus());
+    await down(" ");
+    const held = new KeyboardEvent("keydown", {
+      key: " ",
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => void box.dispatchEvent(held));
+    expect(held.defaultPrevented).toBe(false);
+  });
+
+  it("two taps by touch start a turn and send it, with the clicks that follow", async () => {
+    await show(<Chat />);
+    await start();
+    talk().setPointerCapture = () => {};
+    const tap = async (pointerId: number) => {
+      await pointer("pointerdown", talk(), { pointerId, isPrimary: true });
+      await pointer("pointerup", talk(), { pointerId, isPrimary: true });
+      await mouseClick();
+    };
+    await tap(7);
+    expect([session.talking, voice.count("press")]).toEqual([true, 1]);
+    await tap(8);
+    expect([session.talking, voice.count("release")]).toEqual([false, 1]);
+  });
+});
+
 describe("the app's own props", () => {
   it("refs reach the elements", async () => {
     const box = createRef<HTMLDivElement>();

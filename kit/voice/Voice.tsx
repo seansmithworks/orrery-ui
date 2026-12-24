@@ -48,8 +48,9 @@ function useVoiceContext(part: string) {
   return context;
 }
 
-/** An open popup, or the control that opened it. */
-const FLOATS = '[aria-expanded="true"], [popover], dialog, [role="dialog"]';
+/** An open popup, or the control that opened it. An open disclosure floats nothing, so Escape is not for it. */
+const FLOATS =
+  '[aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"], [popover], dialog, [role="dialog"]';
 
 const isPressKey = (event: KeyboardEvent) =>
   event.key === " " || event.key === "Enter";
@@ -252,7 +253,7 @@ function Button({
   };
   const finish = (by: number | string) => {
     const press = down.current;
-    if (press?.by !== by) return;
+    if (!press || press.by !== by) return;
     down.current = null;
     if (press.sends || performance.now() - press.at >= HOLD_MS)
       session.release();
@@ -313,7 +314,10 @@ function Button({
       }}
       onPointerCancel={(event: PointerEvent<HTMLButtonElement>) => {
         onPointerCancel?.(event);
-        if (down.current?.by === event.pointerId) lose();
+        if (down.current?.by !== event.pointerId) return;
+        // No click follows it.
+        pointed.current = false;
+        lose();
       }}
       onContextMenu={(event) => {
         onContextMenu?.(event);

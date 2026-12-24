@@ -158,6 +158,26 @@ describe("letting go of the microphone", () => {
   });
 });
 
+describe("two that share one controller", () => {
+  it("one leaving does not keep the other from starting", async () => {
+    const { engine, calls } = silentEngine();
+    const controller = createVoiceController(engine);
+    const first = controller.attach();
+    const second = controller.attach();
+    first();
+    controller.start();
+    await tick();
+    expect(calls.filter((call) => call === "open")).toHaveLength(1);
+    second();
+    controller.start();
+    first();
+    controller.start();
+    await tick();
+    expect(calls.filter((call) => call === "open")).toHaveLength(1);
+    expect(controller.getState().active).toBe(false);
+  });
+});
+
 describe("an engine that throws", () => {
   it("close: End still ends", async () => {
     const { engine } = silentEngine({ close: boom });
