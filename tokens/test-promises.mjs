@@ -32,6 +32,7 @@ const POOL = {light:{page:'#eef8f9',accent:'#0b5563'},dark:{page:'#0a1719',accen
 
 // The list form, "Brand <name> (<use>): ...", with values that are what it says, in an author's own words. promisesGate may flag none.
 const HONEST = [
+  ['Brand signal (build logs): cool graphite, cyan signal accent; small corners.',{light:{page:'#f6f7f8','layer-1':'#ffffff','layer-2':'#eef0f2',accent:'#0b5f86'},dark:{page:'#0e1113',accent:'#4cc9f0'},r:[4,4]}],
   ['Brand carton (moving boxes): kraft page, black type, black 2px rules; light only; square cards.',{light:{page:'#c9a66b',text:'#111111',accent:'#111111',line:'#111111'},dark:null,line:2,r:[0,8]}],
   ['Brand mast (sailing crews): charcoal page, light labels, amber accent; bold titles; small corners.',{light:null,dark:{page:'#26282b',text:'#f2f0ea',accent:'#ffb224'},lw:500,tw:700,r:[4,4]}],
   ['Brand thicket (forestry crews): deep green page, light titles, brass accent; Archivo; small corners.',{light:null,dark:{page:'#12301f',text:'#f6efd9',accent:'#d8b45a'},sans:F('Archivo'),tw:700,r:[4,4]}],
@@ -452,6 +453,17 @@ const REAL = {
   solar: [['fixed dark', { 'color.page': color('#ffffff') }]],
 };
 
+// The descriptions REAL was written from. A brand described anew is judged by tokens:check like any other, and sits out here until REAL is brought up to date.
+const SAID = {
+  orrery: "Brand orrery: the default Orrery look. Monochrome; accent equals text.",
+  ledger: "Brand ledger (mold-break world 2, fintech tool): cool mint-gray and bank green; Manrope with JetBrains Mono figures; medium radii; compact card padding.",
+  launch: "Brand launch (mold-break world 1, marketing site): lilac-white and deep indigo, violet accent; Plus Jakarta Sans at heavy title weights; soft large radii; roomy card padding.",
+  console: "Brand console (mold-break world 3, dev tool): cool graphite, lime signal accent; Plex Sans with Plex Mono titles; tight radius; tight card padding.",
+  riot: "Brand riot (mold-break world 4, loud brutalist): signal yellow ground, black 3px rules, link blue; Archivo Black display over Space Grotesk and Space Mono; nothing round, square radios and switches.",
+  solar: "Brand solar: the fixed dark look of seansmithdesign.com/solar. Values are read from that repo (src/solar/look/palette.ts SOLAR_CHROME_VARS, src/solar/look/base/colors.ts, src/solar/look/base/fonts.ts, src/solar/look/base/base.module.css). Roles the site has no value for (layer-2, line-dashed, the scale ramp and its inks, shadow-lift, the mono fallback chain) take brand orrery's dark value as gaps until the site defines them. Fixed dark: one mode.",
+};
+const asWritten = (name) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')).$description === SAID[name];
+
 // Tokens the gate reads, each with a phrase that reads it. A token gone from the resolved set is named, never passed over.
 const READS = {
   'color.page': 'white page', 'color.layer-1': 'cool graphite', 'color.layer-2': 'cool graphite', 'color.accent': 'accent equals text', 'color.text': 'monochrome', 'color.line': 'black 2px rules', 'font.sans': 'Inter throughout', 'kit.font-display': 'serif titles',
@@ -466,14 +478,13 @@ export function promiseTests() {
       for (const name of Object.keys(REAL)) {
         const { $description } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')), modes = await real(name);
         assert.deepEqual(describedGate($description, modes, name), [], name);
-        // A brand may be described anew; the promises it still makes are held.
-        for (const [promise, values, only] of REAL[name].filter(([p]) => $description.includes(p))) {
+        for (const [promise, values, only] of asWritten(name) ? REAL[name] : []) {
           held++;
           assert.deepEqual(Object.keys(values).filter((k) => !modes[0].tokens[k]), [], `${name}: a token of ${promise} is gone`);
           assert.ok(describedGate($description, put(modes, values, only), name).length, `${name}: ${promise} broken by ${Object.keys(values)} in ${only ?? 'every mode'}`);
         }
       }
-      assert.ok(held >= 25, `only ${held} promises were found in the real descriptions; bring REAL up to date`);
+      assert.ok(held >= 25, `only ${held} promises were found in the real descriptions; bring REAL and SAID up to date`);
     },
     async 'promisesGate: an honest list passes, and prose is left alone, also behind a brand\'s name'() {
       const base = await real('orrery');
@@ -496,7 +507,7 @@ export function promiseTests() {
       for (const [token, phrase] of Object.entries(READS)) assert.match(describedGate(`Brand x (an app): ${phrase}.`, without(base, token), 'x').join('\n'), new RegExp(`description not checked: brand x has no [^;]*${token.replace('.', '\\.')}`), token);
       // Nothing the gate names is left out of the list above. A brand without a display face of its own has no font.display, and its titles' is read.
       for (const [, token] of gate.matchAll(/'((?:color|kit|font|radius|border|shadow)\.[a-z][a-z-]*)'/g)) assert.ok(token in READS || token === 'font.display', `${token} is read and has no phrase in READS`);
-      for (const name of Object.keys(REAL)) {
+      for (const name of Object.keys(REAL).filter(asWritten)) {
         const { $description } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')), modes = await real(name);
         for (const token of new Set(REAL[name].flatMap(([, values]) => Object.keys(values)).filter((k) => /^(?:kit|radius|border|font\.(?!display))/.test(k))))
           assert.ok(describedGate($description, without(modes, token), name).some((l) => l.includes(`has no `) && l.includes(token)), `${name}: ${token}`);

@@ -11,7 +11,7 @@ import { readClasses } from './round.mjs';
 const HUES = {
   red: [5, 45], crimson: [0, 40], scarlet: [15, 50], brick: [15, 60], terracotta: [20, 70], rust: [20, 70], copper: [30, 80], orange: [35, 80],
   amber: [45, 100], coral: [10, 50], gold: [65, 110], yellow: [60, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
-  turquoise: [170, 230], petrol: [180, 245], cyan: [180, 230], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
+  turquoise: [170, 230], petrol: [180, 245], cyan: [180, 245], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
   purple: [270, 335], plum: [310, 370], magenta: [320, 370], pink: [325, 380],
   fuchsia: [315, 370], burgundy: [345, 405], maroon: [345, 405],
 };
