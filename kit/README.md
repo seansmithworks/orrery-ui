@@ -1,6 +1,6 @@
 # The Orrery kit
 
-47 parts for a React app: buttons, fields, dialogs, menus, tables, charts, chat, voice, layout. Plain CSS over design tokens, behavior on [UI SDK](https://www.npmjs.com/package/@ui-sdk/react).
+Parts for a React app: buttons, fields, dialogs, menus, tables, charts, chat, voice, layout. Plain CSS over design tokens, behavior on [UI SDK](https://www.npmjs.com/package/@ui-sdk/react).
 
 The kit is not on npm yet: `npm install orrery-ui` brings Iris only. You copy the kit into your app, and the copy is yours to change.
 
@@ -79,7 +79,7 @@ The look works with no React. Copy the kit the same way, link the one stylesheet
 
 ## The parts
 
-Each folder in `kit/` holds a part, its CSS and a `.example.tsx` to copy from. Props are typed and described in the source.
+Each folder in `kit/` holds a part, its CSS and a `.example.tsx` to copy from. Props are typed and described in the source, and `kit/index.ts` is the full list.
 
 | For | Parts |
 | --- | --- |

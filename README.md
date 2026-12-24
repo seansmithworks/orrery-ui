@@ -34,7 +34,7 @@ npm install react react-dom motion@14
 
 You need one of the first two, not both. Both bring Iris and nothing else today, so import from whichever you installed.
 
-The rest of Orrery, the 47 parts such as buttons, dialogs, tables and chat, is not on npm yet. You copy it into your app: [kit/README.md](kit/README.md).
+The rest of Orrery, its buttons, dialogs, tables, chat and other parts, is not on npm yet. You copy it into your app: [kit/README.md](kit/README.md).
 
 The last line installs the [peer dependencies](#peer-dependencies); skip
 any your app already has.
@@ -1023,6 +1023,6 @@ MIT. See `LICENSE` for the full text.
 
 ## Also in this repo
 
-[`kit/`](kit/README.md) is the rest of the system: 47 React parts over design tokens, with how to set them up in Vite, Next or plain HTML.
+[`kit/`](kit/README.md) is the rest of the system: React parts over design tokens, with how to set them up in Vite, Next or plain HTML.
 
 [`artifact/`](artifact/) is a design system for Claude Artifact pages, packaged as a Claude Code skill.
