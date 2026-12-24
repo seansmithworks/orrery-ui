@@ -38,6 +38,7 @@
   }
 
   .orr-steps__rail {
+    grid-area: 1 / 1;
     display: grid;
     align-content: start;
   }
@@ -80,6 +81,7 @@
   }
 
   .orr-steps__words {
+    grid-area: 1 / 2;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -126,27 +128,32 @@
     border-color: var(--selected);
   }
 
-  /* a row the reader ticks: a native checkbox over the row, drawn by the marker */
+  /* a row the reader ticks: a native checkbox the size of the marker that draws it, which answers over the whole row */
   label.orr-steps__row {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
   .orr-steps__input {
+    grid-area: 1 / 1;
+    appearance: none;
+    width: var(--orr-steps-marker);
+    height: var(--orr-steps-marker);
+    margin: 0;
+    border-radius: var(--radius-round);
+    cursor: inherit;
+  }
+  .orr-steps__input::before {
+    content: "";
     position: absolute;
     z-index: 1;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
   }
   @media (hover: hover) {
     label.orr-steps__row:hover .orr-steps__marker:not([data-drawn]) {
       border-color: var(--text);
     }
   }
-  .orr-steps__input:focus-visible ~ .orr-steps__rail > .orr-steps__marker {
+  .orr-steps__input:focus-visible {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }

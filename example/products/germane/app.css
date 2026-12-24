@@ -55,6 +55,7 @@
 .gm-fields > * { flex: 1 1 var(--layout-label); }
 /* Gap: a field's error reads in the text color, not --negative. */
 .gm-form .orr-field__error { color: var(--negative); }
+.gm-form .orr-number__control[aria-invalid="true"]:focus-visible { outline-color: var(--negative); }
 .gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
 
 .gm-narrow { display: none; }

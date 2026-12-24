@@ -60,7 +60,6 @@ export function NumberInput({
           aria-label={label}
           placeholder={placeholder}
         />
-        <span className="orr-number__ring" aria-hidden="true" />
         <NumberInputIncrement
           className="orr-number__step"
           aria-label={increaseLabel}

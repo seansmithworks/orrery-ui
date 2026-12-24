@@ -11,7 +11,6 @@
   }
 
   .orr-number__group {
-    position: relative;
     box-sizing: border-box;
     display: grid;
     grid-template-columns:
@@ -24,13 +23,15 @@
   }
 
   .orr-number__control {
+    grid-area: 1 / 1 / auto / -1;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     height: calc(var(--space-48) + var(--space-8));
     margin: 0;
-    padding: 0;
+    padding: 0 var(--hit-target-min);
     border: 0;
+    border-radius: inherit;
     background: none;
     color: inherit;
     font-family: var(--kit-font-display);
@@ -44,12 +45,11 @@
     color: var(--text-muted);
     opacity: 1;
   }
-  .orr-number__control:focus-visible {
-    outline: none;
-  }
 
   .orr-number__step {
     --orr-mix: 0%;
+    z-index: 1;
+    grid-row: 1;
     display: grid;
     place-items: center;
     margin: 0;
@@ -65,6 +65,12 @@
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+  .orr-number__step:first-child {
+    grid-column: 1;
+  }
+  .orr-number__step:last-child {
+    grid-column: 3;
   }
   .orr-number__step:is([disabled], [data-disabled]) {
     color: var(--text-muted);
@@ -83,27 +89,16 @@
     --orr-mix: var(--orr-press-mix);
   }
 
-  /* focus: the one ring, round the box while the number is typed in. It is its own element after the number, because a
-     focus state inside :has() has no forced twin in the specimen. */
-  .orr-number__ring {
-    position: absolute;
-    inset: calc(var(--line-width) * -1);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-  .orr-number__control:focus-visible + .orr-number__ring {
+  /* focus: the one ring, drawn by the number. It lies under both buttons, so the ring is the whole box's. */
+  .orr-number__control:focus-visible {
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: var(--ring-width);
+    outline-offset: calc(var(--ring-width) + var(--line-width));
   }
 
   /* invalid: the negative role, drawn twice as thick with an inset stroke so the box does not move. The Field's words say why. */
   .orr-number__group:has([aria-invalid="true"], [data-invalid]) {
     border-color: var(--negative);
     box-shadow: inset 0 0 0 var(--line-width) var(--negative);
-  }
-  .orr-number__control:is([aria-invalid="true"], [data-invalid]):focus-visible
-    + .orr-number__ring {
-    outline-color: var(--negative);
   }
 
   /* read-only and disabled step back to a layer, as the Input does */

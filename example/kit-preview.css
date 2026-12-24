@@ -294,7 +294,7 @@
       border-color: var(--text);
     }
   }
-  .orr-steps__input[data-preview~="focus"] ~ .orr-steps__rail > .orr-steps__marker {
+  .orr-steps__input[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
@@ -302,9 +302,6 @@
 
 /* kit/numberinput/numberinput.css */
 @layer orrery.kit {
-  .orr-number__control[data-preview~="focus"] {
-    outline: none;
-  }
   @media (hover: hover) {
     .orr-number__step:not([disabled], [data-disabled])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
@@ -316,11 +313,8 @@
   .orr-number__step:not([disabled], [data-disabled])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
   }
-  .orr-number__control[data-preview~="focus"] + .orr-number__ring {
+  .orr-number__control[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: var(--ring-width);
-  }
-  .orr-number__control:is([aria-invalid="true"], [data-invalid])[data-preview~="focus"] + .orr-number__ring {
-    outline-color: var(--negative);
+    outline-offset: calc(var(--ring-width) + var(--line-width));
   }
 }

@@ -107,16 +107,25 @@ for (const id of PANELS) {
       const list = cell(page, id, "Steps", "checkable");
       const print = list.getByRole("checkbox", { name: "Print the label" });
       await expect(print).not.toBeChecked();
-      // The checkbox lies over the row, so a press on the words lands on it.
+      // The checkbox answers over the whole row, so a press on the words lands on it.
       await list.getByText("Print the label").click({ force: true });
       await expect(print).toBeChecked();
       await page.keyboard.press("Space");
       await expect(print).not.toBeChecked();
       const ring = await print.evaluate((el) => {
         const m = el.parentElement!.querySelector(".orr-steps__marker")!;
-        return getComputedStyle(m).outlineStyle;
+        const at = (n: Element) => {
+          const r = n.getBoundingClientRect();
+          return [r.x, r.y, r.width, r.height];
+        };
+        return {
+          style: getComputedStyle(el).outlineStyle,
+          input: at(el),
+          marker: at(m),
+        };
       });
-      expect(ring).toBe("solid");
+      expect(ring.style).toBe("solid");
+      expect(ring.input).toEqual(ring.marker);
       for (const h of await list
         .locator("label")
         .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)))
