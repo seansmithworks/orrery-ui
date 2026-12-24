@@ -6,7 +6,7 @@ Decides whether an HTML page is an Orrery page, whatever its layout. Judges what
 node check/check.mjs <file.html|url> [...] [--json] [--theme light|dark|both] [--widths 375,1280] [--tokens tokens.json] [--brand brand.tokens.json]
 node check/test.mjs        # kitchen-sink + mutations + non-Orrery page; exits 0 when all behave
 ```
-With no browser, `npm test` (in the repo) runs `core.test.ts`, each rule's edges in jsdom, `screen.test.ts`, the finished-screen checks, and `check.test.ts` and `load.test.ts`, what the runner makes of a page that does not load, draws nothing or fails in one window.
+With no browser, `npm test` (in the repo) runs `core.test.ts`, each rule's edges in jsdom, `screen.test.ts` and `crowding.test.ts`, the finished-screen checks, and `check.test.ts` and `load.test.ts`, what the runner makes of a page that does not load, draws nothing or fails in one window.
 
 Baseline: token VALUES from `snapshot/tokens.json` (or `--tokens`, e.g. a Tuner export, so a declared hued preset is legal), never the page's own `:root`. Defaults: both themes (emulated `colorScheme`), widths 375 and 1280. Playwright is resolved from `ORRERY_PLAYWRIGHT`, then `import('playwright')`.
 
@@ -41,6 +41,11 @@ Judged by `screen.js`, which eval lane 2 runs on every drawn build and `gen/loop
 - `squeezed-text`: at 375 no running text (8 words or more) stands in a column under 160px whose lines hold under 14 characters. Short labels, code and large headlines are left alone.
 - `number-align`: amounts in a table column line up at its end, and so does the column's title. Left alone: dates, phone numbers, digits that name a thing (order, room, seat, port), numbers of one width, a column that mixes words and numbers, tables with merged cells.
 
+Judged by `crowding.js`, which `gen/loop/screen.mjs` runs on every drawn tree. A page here is not held to it, and eval lane 2 does not count it yet, so its scores stay comparable. Both look at drawn boxes only; how much a screen says is still a person's call:
+
+- `crowding`: things packed too tight. Two drawn controls under 4px apart; a field's label as near to the field above as to its own, or nearer; at 600px and wider, a rounded card run into both sides of the window. Left alone: controls joined on purpose (square corners where they meet), a group, tab list, toolbar, menu, table or `nav`, three or more of one size (a pad, a month, a photo grid), a button inside its field, text buttons with no box, one thing over another (a popup, a dialog, a sticky bar), a hint between a label and its field, a label beside its field or in another column, a square band across the window.
+- `needless-layer`: a frame that holds nothing apart. A frame whose only content is another frame, or a table, within 32px on every side; a frame round one tick box or switch and its words; one edge drawn as a fill, a line and a shadow at once. Left alone: a frame with a title or anything else in it, two frames in one, a picture, chart or video, a box that scrolls, a fill that runs to its frame's edge, radios and a set of choices, any two of the three edges, dialogs, menus and whatever floats over the page.
+
 Exemption: `data-orrery-exempt="token-colors literal-values contrast"` plus `data-orrery-why` (15+ non-space chars, 3+ words) excludes that element and its descendants from the named rules (for user-supplied colors such as a swatch). Only those three rules are exemptable; inline styles only, never page-local `<style>`, never the `:root` token check. Max 5 hosts; html, body, main, article, `.os-doc/.os-front/.os-evidence` or any host over half the viewport is refused. A refused exemption is a failing item; accepted ones are listed as pass-true items with the reason.
 
-`core.js` and `screen.js` are browser-only (`globalThis.orreryCheck(document, opts)`, `globalThis.orreryScreen(document, { phone })`), so the Tuner can load them against an iframe document. `fixtures/build-*.py` regenerate the kitchen sink and mutations.
+`core.js` and `screen.js` are browser-only (`globalThis.orreryCheck(document, opts)`, `globalThis.orreryScreen(document, { phone })`), and so is `crowding.js` (`globalThis.orreryCrowding(document)`), so the Tuner can load them against an iframe document. `fixtures/build-*.py` regenerate the kitchen sink and mutations.
