@@ -32,6 +32,9 @@ beforeAll(() => {
       const [l, w] = (el.getAttribute("data-text") ?? `${b.left} ${Math.min(b.width, 7 * this.toString().trim().length)}`).split(" ").map(Number);
       return [rect(l, b.top, w, 20)] as unknown as DOMRectList;
     }
+    // Elsewhere the words fill their box, unless data-text says where they stand.
+    const text = el.getAttribute("data-text")?.split(" ").map(Number);
+    if (text) return [rect(text[0], b.top, text[1], 20)] as unknown as DOMRectList;
     return Array.from({ length: lines }, (_, i) => rect(b.left, b.top + i * 20, b.width, 20)) as unknown as DOMRectList;
   };
 });
@@ -1416,5 +1419,166 @@ describe("sums a page explains", () => {
     "<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody><tr><td>Mug</td><td>2</td><td>$14</td></tr><tr><td>Kettle</td><td>1</td><td>$62</td></tr><tr><td>Teapot</td><td>1</td><td>$48</td></tr><tr><td>Filters</td><td>2</td><td>$6</td></tr><tr><td>Shipping</td><td></td><td>$8</td></tr><tr><td>Total</td><td></td><td>$158</td></tr></tbody></table>",
   ])("silent: %s", (html) => {
     expect(checks(run(html)).filter((c) => /-off$/.test(c))).toEqual([]);
+  });
+});
+
+// The same mistakes in the kit's own parts and in other markup. Values are the kit's: a card pads 24, a panel 8 and 12, a compact one 4 and 8, all with a line.
+describe("layout in the kit's parts and in plain boxes", () => {
+  const KIT =
+    ".orr-card, .orr-panel, .orr-callout, .os-sheet, .os-inset, .b { border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 10px } .orr-card { padding: 24px } .orr-panel { padding: 8px 12px } .orr-panel[data-density=compact] { padding: 4px 8px } .orr-callout, .os-inset { padding: 12px 16px } .os-sheet { padding: 40px } .os-callout { border: 1px solid transparent; border-radius: 10px; padding: 20px 24px; background: rgb(239, 239, 241) } .b { padding: 16px } .w { background: rgb(240, 240, 240); border-radius: 8px; padding: 16px } .n { font-size: 28px } .orr-figure__value { font-size: 22px } .l, .orr-figure__label { font-size: 14px } .c { text-align: center } .e { text-align: end } .hd { font-weight: 600 }";
+  const on = (html: string, o = {}, css = "") => {
+    document.head.innerHTML = `<style>${TOKENS}${KIT}${css}</style>`;
+    document.body.innerHTML = html;
+    return orreryScreen(document, o).map((f) => f.check).filter((c) => /^(number-|tile-|nested|box-)/.test(c));
+  };
+  const PAGE = { artifact: true };
+  beforeEach(() => vi.stubGlobal("innerWidth", 1280));
+
+  const table = (head: string[], rows: string[][], cls = "") =>
+    `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? cls : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  // A table of boxes: columns 200 wide, letters 7. `side` is where the words of a cell stand.
+  type Side = "start" | "center" | "end";
+  const cell = (t: string, i: number, y: number, side: Side, more = "") => {
+    const w = 7 * t.length, x = i * 200;
+    return `<div ${more} data-box="${x} ${y} 200 20" data-text="${side === "start" || !i ? x : side === "end" ? x + 200 - w : x + 100 - w / 2} ${w}">${t}</div>`;
+  };
+  const boxes = (all: string[][], side: Side, flat = false, role = false) => {
+    const rows = all.map((r, y) => r.map((t, i) => cell(t, i, y * 24, side, `${y ? "" : 'class="hd"'} ${role ? `role="${y ? "cell" : "columnheader"}"` : ""}`)).join(""));
+    if (flat) return `<div style="display: grid; grid-template-columns: repeat(${all[0].length}, 1fr)">${rows.join("")}</div>`;
+    return `<div ${role ? 'role="table"' : ""}>${rows.map((r) => `<div ${role ? 'role="row"' : ""} style="display: grid">${r}</div>`).join("")}</div>`;
+  };
+  const RENT = [["Unit", "Tenant", "Rent"], ["4B", "Osei", "$1,450"], ["2A", "Lund", "$980"], ["7C", "Park", "$12,100"]];
+
+  it("number-center: amounts in the middle of a column on an Artifact page", () => {
+    const costs = [["Heat", "$4.1"], ["Lights", "$1.15"], ["Hall", "$36"]];
+    expect(on(table(["Bill", "Cost"], costs, "c"), PAGE)).toEqual(["number-center"]);
+    expect(on(table(["District", "Letters"], [["North", "7"], ["East", "48"], ["South", "1,302"]], "c"), PAGE)).toEqual(["number-center"]);
+    expect(on(boxes([["Bill", "Cost"], ...costs], "center"), PAGE)).toEqual(["number-center"]);
+    expect(on(table(["Bill", "Cost"], costs, "c"))).toEqual(["number-align"]);
+  });
+  it("number-center is silent: start and end, two amounts, counts a digit apart, codes, words, a plan's facts, weights in two units", () => {
+    for (const [head, rows, cls] of [
+      ["Cost", ["$4.10", "$131.20", "$36.80"], ""],
+      ["Cost", ["$4.10", "$131.20", "$36.80"], "e"],
+      ["Cost", ["$7", "$1,300"], "c"],
+      ["Votes", ["7", "10", "3"], "c"],
+      ["Room", ["12", "1104", "9"], "c"],
+      ["Night", ["$80", "On request", "$1,120"], "c"],
+      ["Basic", ["5", "10 GB", "3"], "c"],
+      ["Weight", ["174 g", "1.2 kg"], "c"],
+      ["When", ["May 3", "June 14", "2027"], "c"],
+      ["Year", ["1890", "2004", "1970"], "c"],
+      ["Cost", ["$10-20", "$100-120", "$5"], "c"],
+    ] as [string, string[], string][])
+      expect(on(table(["Name", head], rows.map((x, i) => ["abcd"[i], x]), cls), PAGE), `${head} ${rows}`).toEqual([]);
+  });
+
+  it("number-align: a table made of boxes, in rows, in one grid, with roles", () => {
+    for (const side of ["start", "center"] as Side[]) for (const [flat, role] of [[false, false], [true, false], [false, true]]) expect(on(boxes(RENT, side, flat, role)), `${side} ${flat} ${role}`).toEqual(["number-align"]);
+    expect(on(boxes(RENT, "end")), "at the end").toEqual([]);
+    expect(on(boxes(RENT, "start"), PAGE), "an Artifact page starts its numbers at the start").toEqual([]);
+  });
+  it("number-align: a total with a merged cell does not hide the column, titles in two tiers do", () => {
+    const rows = '<tr><td>Oil</td><td>Ana</td><td>$48.00</td></tr><tr><td>Pads</td><td>Rui</td><td>$1,240.00</td></tr>';
+    const total = '<tr><td colspan="2">All work</td><td>$1,288.00</td></tr>';
+    expect(on(`<table><thead><tr><th>Work</th><th>By</th><th>Charge</th></tr></thead><tbody>${rows}${total}</tbody></table>`)).toEqual(["number-align"]);
+    expect(on(`<table><thead><tr><th rowspan="2">Name</th><th colspan="2">Ticket</th></tr><tr><th>Seat</th><th>Row</th></tr></thead><tbody><tr><td>Ada</td><td>4</td><td>12</td></tr><tr><td>Bo</td><td>31</td><td>104</td></tr></tbody></table>`)).toEqual([]);
+  });
+  it.each([
+    ["a month", table(["Mon", "Tue", "Wed"], [["1", "2", "3"], ["8", "9", "10"], ["15", "16", "17"]], "c")],
+    ["a game card with no names", table(["B", "I", "N"], [["5", "16", "31"], ["12", "2", "44"], ["1", "29", "38"]], "c")],
+    ["seats", `<table><tbody>${["1", "2", "10"].map((r) => `<tr><td>${r}A</td><td>${r}B</td></tr>`).join("")}</tbody></table>`],
+    ["a size chart in even steps", table(["Size", "Chest"], [["S", "88"], ["M", "96"], ["L", "104"]], "c")],
+    ["how many of each, first", table(["Qty", "Item"], [["2", "Soap"], ["10", "Rope"]])],
+    ["a plan's facts", table(["Feature", "Basic"], [["Seats", "5"], ["Storage", "10 GB"], ["Projects", "100"]], "c")],
+    ["rows stacked on a phone", `<style>tr, td { display: block }</style>${table(["Bill", "Cost"], [["Heat", "$4.10"], ["Light", "$131.20"]])}`],
+    ["boxes: settings and their values", boxes([["Variable", "Value"], ["PORT", "8080"], ["TIMEOUT", "30"], ["RETRIES", "5"]], "start")],
+    ["boxes: a price list with no titles", boxes([["Starter", "Free"], ["Team", "$8"], ["Studio", "$14"], ["Company", "$120"]], "start")],
+    ["boxes: facts of one thing", boxes([["Seats", "25"], ["Storage", "120 GB"], ["Price", "$1,240"], ["Users", "7"]], "start")],
+    ["boxes: desks", boxes([["Name", "Seat"], ["Ada", "4"], ["Bo", "118"], ["Cy", "31"]], "start")],
+    ["boxes: two rows", boxes([["Lamp", "Price"], ["Desk", "$4"], ["Hall", "$600"]], "start")],
+    ["a role on something empty", '<span role="grid"></span><span role="img" aria-label="Map"></span><div style="display: grid"></div>'],
+  ])("number-align is silent: %s", (_, html) => {
+    expect(on(html)).toEqual([]);
+  });
+
+  const figure = (n: string, l: string, x: number, y: number) => `<div class="orr-figure" data-size="s" data-box="${x} ${y} 290 60"><div class="orr-figure__value"><span>${n}</span></div><div class="orr-figure__label">${l}</div></div>`;
+  const facts = [["11", "Days open"], ["21 of 22", "Shifts filled"], ["14", "Tools repaired"], ["$212", "Donations"]];
+  it("tile-grid: four of the kit's own figures, however they wrap", () => {
+    expect(on(`<div class="orr-grid">${facts.map(([n, l], i) => figure(n, l, (i % 2) * 310, Math.floor(i / 2) * 80)).join("")}</div>`)).toEqual(["tile-grid"]);
+    expect(on(`<div><div>${figure("11", "Days open", 0, 0)}${figure("9", "Rooms", 310, 0)}</div><div>${figure("3", "Keys lost", 0, 80)}${figure("7", "Check-ins", 310, 80)}</div></div>`)).toEqual(["tile-grid"]);
+    // One under another, and two under each of two titles, they are no strip.
+    expect(on(`<div>${facts.map(([n, l], i) => figure(n, l, 0, i * 80)).join("")}</div>`)).toEqual([]);
+    expect(on(`<div>${[0, 310].map((x) => `<section><h2>May</h2>${figure("11", "Days open", x, 40)}${figure("9", "Rooms", x, 120)}</section>`).join("")}</div>`)).toEqual([]);
+  });
+  const tile = (n: string, l: string, x: number, tag = "div") => `<${tag} data-box="${x} 0 180 80"><p class="n">${n}</p><p class="l">${l}</p></${tag}>`;
+  const strip = (all: string[][], tag = "div", between = "") => all.map(([n, l], i) => tile(n, l, i * 200, tag)).join(between);
+  const plain = [["41", "Hives"], ["6", "Swarms"], ["220", "Jars"], ["3", "Keepers"]];
+  it("tile-row: with a rule between the tiles, and as a table of one row", () => {
+    expect(on(`<div>${strip(plain, "div", '<hr data-box="190 0 1 80">')}</div>`)).toEqual(["tile-row"]);
+    expect(on(`<table><tbody><tr>${strip(plain, "td")}</tr></tbody></table>`)).toEqual(["tile-row"]);
+    expect(on(`<table><tbody><tr>${strip([["14", "Mon"], ["15", "Tue"], ["13", "Wed"], ["15", "Thu"]], "td")}</tr></tbody></table>`)).toEqual([]);
+    expect(on(`<div>${["Oak", "Elm", "Ash", "Fir"].map((n, i) => `<div data-box="${i * 200} 0 180 90"><h3>${n}</h3><p>Sleeps two, dogs are welcome here</p><p class="n">$${90 + i * 15}</p></div>`).join("")}</div>`)).toEqual([]);
+  });
+  it("tile-grid on an Artifact page: a title that says it, or three kinds of number side by side", () => {
+    const mixed = [["58", "Saturday loans"], ["21 min", "Saturday wait"], ["$304", "Extra cost"], ["16", "Extra shifts"]];
+    expect(on(`<div>${strip(mixed)}</div>`, PAGE)).toEqual(["tile-grid"]);
+    for (const title of ["At a glance", "The year in numbers", "Quick stats"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual(["tile-grid"]);
+    for (const all of [plain, [["$12", "Mug"], ["$45", "Bowl"], ["$120", "Vase"], ["$9", "Spoon"]], [["$12", "Adult"], ["$8", "Child"], ["$6", "Senior"], ["50%", "Members"]], [["12 km", "Out"], ["9 km", "Back"], ["4", "Bridges"], ["2", "Huts"]]]) expect(on(`<div>${strip(all)}</div>`, PAGE), String(all)).toEqual([]);
+  });
+
+  const part = (cls: string, inner: string, h: number, w = 600, x = 0, tag = "div", more = "") => `<${tag} class="${cls}" ${more} data-box="${x} 0 ${w} ${h}">${inner}</${tag}>`;
+  const line = (t: string, w = 500, x = 0) => part("orr-panel", t, 30, w, x, "div", 'data-density="compact"');
+  const inner = (t: string, w = 550, x = 0, tag = "div") => part("orr-card", `<h3>${t}</h3><div data-box="${x} 0 ${w - 50} 30">${line("Priya and Wendell, 4:00 to 7:00 PM", w - 50, x)}</div>`, 120, w, x, tag);
+  it("nested-cards: a card of cards that each hold a panel one line high", () => {
+    expect(on(part("orr-card", inner("Thursday") + inner("Friday"), 300))).toEqual(["nested-cards"]);
+    expect(on(part("orr-card", inner("Mon", 300, 0) + inner("Tue", 300, 320) + inner("Wed", 300, 640), 300, 1000)), "three across").toEqual(["nested-cards"]);
+    expect(on(part("orr-card", inner("Mon"), 300, 1184)), "as wide as the page's column").toEqual(["nested-cards"]);
+    expect(on(part("orr-card", `<ul>${inner("Order one", 550, 0, "li")}${inner("Order two", 550, 0, "li")}</ul>`, 300)), "in a list").toEqual(["nested-cards"]);
+  });
+  it("nested-cards: filled boxes with a title count when there are two of them, each with a box", () => {
+    const well = (t: string, y: number, box = part("b", "The board looks at it in June", 60, 540)) => `<div class="w" data-box="0 ${y} 570 140"><h3>${t}</h3>${box}</div>`;
+    expect(on(part("b", well("Heating", 0) + well("Roof", 160), 340))).toEqual(["nested-cards"]);
+    expect(on(part("b", well("Heating", 0), 340)), "one of them").toEqual([]);
+    expect(on(part("b", well("Heating", 0, "") + well("Roof", 160, ""), 340)), "no box inside").toEqual([]);
+    expect(on(part("b", (well("Heating", 0) + well("Roof", 160)).replaceAll("h3", "p"), 340)), "messages").toEqual([]);
+    expect(on(part("b", (well("Now", 0) + well("Next", 0)).replaceAll("570", "270"), 340)), "side by side").toEqual([]);
+  });
+  it.each([
+    ["one inset", part("orr-card", line("Card ending in 4242, expires in May"), 120)],
+    ["stacked cards with an inset each", ["A", "B", "C"].map((t) => inner(t)).join("")],
+    ["a chip", part("orr-card", part("orr-card", `<span class="b" style="display: flex; border-radius: 999px" data-box="0 0 500 32">Ready for pick up at noon</span>`, 100, 550), 200)],
+    ["a tag narrower than its card", part("orr-card", part("orr-card", line("The one most teams pick", 180), 100, 550), 200)],
+    ["a line with a button", part("orr-card", part("orr-card", line("example.com, a link to share <button>Copy</button>", 500), 100, 550), 200)],
+    ["a week with one thing a day", part("b", ["Mon", "Tue", "Wed"].map((d, i) => part("b", `<h3>${d}</h3>${part("b", "9:00 Standup with Ana and Bo", 60, 250)}`, 300, 290, i * 310)).join(""), 400, 1000)],
+    ["an app's own frame", part("b", part("orr-card", line("Renews on the first of May"), 120, 1100), 760, 1200)],
+    ["a list in a card in a card", part("orr-card", part("orr-card", `<ul>${part("b", "Turn the soil before the frost", 60, 500, 0, "li")}</ul>`, 100, 550), 200)],
+    ["an accordion", part("orr-card", part("b", part("b", "On weekdays from nine to five", 60, 500), 100, 550, 0, "details", "open"), 200)],
+  ])("nested-cards is silent: %s", (_, html) => {
+    vi.stubGlobal("innerHeight", 800);
+    expect(on(html)).toEqual([]);
+  });
+
+  it("box-in-box: an Artifact page's surfaces three deep", () => {
+    const inset = part("os-inset", "<p>We judge the trial on the whole eight weeks.</p>", 46, 470);
+    const sheet = (x: string) => part("os-sheet", x, 400);
+    expect(on(sheet(part("os-callout", `<h3>Nobody comes</h3>${inset}`, 130, 518)), PAGE)).toEqual(["box-in-box"]);
+    expect(on(part("b", part("b", part("b", "One more of the same", 60, 500), 100, 550), 200), PAGE)).toEqual(["box-in-box"]);
+    for (const html of [
+      sheet(inset),
+      sheet(part("os-callout", "<p>Rain</p>", 60, 518)),
+      part("os-callout", inset, 130, 518),
+      part("os-decisions b", `<ol><li class="os-dec">${part("os-sheet", inset, 100, 520)}</li></ol>`, 400),
+      `${part("orr-card", part("orr-card", "One", 60) + part("orr-card", "Two", 60), 200)}${part("orr-card", part("orr-card", "Three", 60), 200)}`,
+    ])
+      expect(on(html, PAGE), html).toEqual([]);
+  });
+
+  it("a long page costs no more than its length", () => {
+    const many = (f: (i: number) => string) => Array.from({ length: 1500 }, (_, i) => f(i)).join("");
+    const t = performance.now();
+    on(`<div>${many((i) => `<div style="display: grid"><div>${i ? `Tool ${i}` : "Tool"}</div><div>${i ? (i * 7) % 1311 : "Loans"}</div></div>`)}</div>`);
+    on(part("b", many((i) => part("b", `Card number ${i}`, 60)), 9000));
+    expect(performance.now() - t).toBeLessThan(20000);
   });
 });

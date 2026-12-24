@@ -1,7 +1,7 @@
 /* Finished-screen checks: what a machine can judge about a drawn page without taste. Pure in-page DOM code: no Node APIs.
  * Usage: globalThis.orreryScreen(document, { phone, artifact }) -> [{ check, selector, detail }], empty when nothing is wrong.
  * `phone` adds the two checks that are about a narrow window; `artifact` says that this is an Artifact page, whose tile rows are reported as
- * tile-grid (its own strip, .os-tally, is not one). Used by the page checker (check.mjs) and by eval lane 2
+ * tile-grid (its own strip, .os-tally, is not one), a column of centered amounts as number-center and boxes three deep as box-in-box. Used by the page checker (check.mjs) and by eval lane 2
  * (eval/lane2/browse.mjs). Every check stays silent when it cannot tell: README.md says what each one leaves alone. */
 (() => {
   const CHECKS = [
@@ -13,6 +13,7 @@
     "status-dot",
     "status-swap",
     "number-align",
+    "number-center",
     "number-clash",
     "total-off",
     "left-off",
@@ -21,6 +22,7 @@
     "tile-row",
     "tile-grid",
     "nested-cards",
+    "box-in-box",
     "current-mark",
     "reduced-motion",
   ];
@@ -372,27 +374,99 @@
     const NUMBER = /^[-+\u2212(]?\s*[$€£¥]?\s*(\d+([.,]\d+)?|\d{1,3}([,.\s'\u2019]\d{2,3})*[,.\s'\u2019]\d{3}([.,]\d+)?)\s*(%|[kmb]|[kmgt]i?b|pts?|px|ms|s|h|kg|g|km|mi|[$€£¥]|usd|eur|gbp)?\)?$/i;
     const BLANK = /^(|-|\u2013|\u2014|n\/a|none)$/i;
     // Digits that name a thing are not an amount, and need not line up.
-    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page)\b|#|\bnumber$/i;
+    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page|coach|carriage|locker|shelf|aisle|bin|tag|plate|court)\b|#|\bnumber$/i;
+    /** The unit of an amount: its money sign, %, or letters. Sizes are one unit, so are clock times, and "1.2k" is a plain number. */
+    const unitOf = (t) => {
+      const u = t.toLowerCase().replace(/[\d\s.,'\u2019()+\u2212-]/g, "");
+      return /^[kmb]?$/.test(u) ? "" : /^[kmgt]i?b$/.test(u) ? "size" : /^m?s$/.test(u) ? "time" : u;
+    };
+    const valueOf = (t) => Number(t.replace(/\u2212/, "-").replace(/,(?=\d{3})/g, ""));
+    /** Whether amounts one under another are to be compared: more than one width, and neither places in a list, a month of dates (1, 8, 15) or a scale of
+     * even steps, nor a plan's facts ("5", "10 GB", "3"; "174 g", "1.2 kg"), which are read across. */
+    const compared = (texts) => {
+      if (texts.length < 2 || !texts.every((t) => NUMBER.test(t)) || new Set(texts.map((t) => t.length)).size === 1) return false;
+      const values = texts.map(valueOf), step = values[1] - values[0];
+      if ((step === 1 || step === 7 || texts.length > 2) && step && values.every((v, k) => !k || v - values[k - 1] === step)) return false;
+      const all = texts.filter((t) => /[1-9]/.test(t)).map(unitOf), units = new Set(all);
+      return units.size < 2 || (!units.has("") && units.size < all.length);
+    };
+    // "Port 8080, retries 5" under Value: each row is about something else, and nothing is compared.
+    const facts = (name, texts) => /^(?:(?:your|current|new|default) )?(?:values?|settings?|defaults?|answers?|results?|details?|current|now|before|after|limits?)$/i.test(name) && texts.some((t) => !unitOf(t));
+    // An Artifact page sets its numbers from the start of the column, by design. In the middle nothing lines up there either: judged on three amounts
+    // or more that are money, have decimals, or are ten times one another.
+    const uneven = (texts) => texts.length > 2 && (texts.some((t) => /[$€£¥]|\d[.,]\d{1,2}(?!\d)/.test(t)) || Math.max(...texts.map((t) => t.length)) - Math.min(...texts.map((t) => t.length)) > 1);
+    const centered = (name, i, cell) => add("number-center", cell, `the amounts in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are centered, so no digit sits under its match: line them up on one side`);
+    const loosened = (name, i, cell) => add("number-align", cell, `the numbers in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are not aligned to the end, so units do not sit under units`);
     for (const table of doc.querySelectorAll("table")) {
       if (!seen(table) || table.matches('[role=presentation], [role=none]')) continue;
-      const rows = [...table.rows].filter((r) => r.closest("table") === table && r.parentElement.localName !== "thead" && r.querySelector("td") && seen(r));
-      if (rows.length < 2 || rows.some((r) => [...r.cells].some((c) => c.colSpan > 1 || c.rowSpan > 1))) continue;
+      const drawnRows = [...table.rows].filter((r) => r.closest("table") === table && r.parentElement.localName !== "thead" && r.querySelector("td") && seen(r));
+      // A row with a merged cell (a total, a group's name) is left out; under titles that do not say which column is which, so is the table.
+      const rows = drawnRows.filter((r) => ![...r.cells].some((c) => c.colSpan > 1));
       const head = headRow(table);
       const cols = Math.min(...rows.map((r) => r.cells.length));
-      for (let i = 0; i < cols; i++) {
+      if (rows.length < 2 || drawnRows.some((r) => [...r.cells].some((c) => c.rowSpan > 1)) || (rows.length < drawnRows.length && !(head && head.cells.length === cols && ![...head.cells].some((c) => c.colSpan > 1)))) continue;
+      // Stacked on a phone, each row is a block of its own and there are no columns. Rows of numbers and no name are a month, a board, a game.
+      if (cs(rows[0]).display === "block" || rows.some((r) => ![...r.cells].some((c) => /(?<![\p{L}\d])\p{L}/u.test(readable(c))))) continue;
+      // Titles in two tiers: which one names a column is not known.
+      if (head && head.cells.length !== cols && table.tHead?.rows.length > 1) continue;
+      // The first column names the row, in digits too: a rank, a key, "2" of something.
+      for (let i = 1; i < cols; i++) {
         const cells = rows.map((r) => r.cells[i]);
         const title = head && head.cells.length === cols ? head.cells[i] : null;
         const name = title ? readable(title) : "";
-        const nums = cells.filter((c) => !BLANK.test(readable(c)));
-        if (nums.length < 2 || !nums.every((c) => NUMBER.test(readable(c))) || NAMES.test(name)) continue;
-        // 1, 2, 3 down the rows: places in a list, not amounts.
-        if (nums.every((c, k) => !k || Number(readable(c)) === Number(readable(nums[k - 1])) + 1)) continue;
-        // One width of number lines up from either side.
-        if (new Set(nums.map((c) => readable(c).length)).size === 1) continue;
+        const nums = cells.filter((c) => !BLANK.test(readable(c))), texts = nums.map(readable);
+        if (NAMES.test(name) || !compared(texts) || facts(name, texts)) continue;
+        if (artifact) { if (uneven(texts) && nums.every(inMiddle)) centered(name, i, nums[0]); continue; }
         const loose = nums.filter((c) => !atEnd(c));
-        if (loose.length) add("number-align", loose[0], `the numbers in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are not aligned to the end, so units do not sit under units`);
+        if (loose.length) loosened(name, i, loose[0]);
         else if (title && name && !atEnd(title, title.querySelector("svg, img") ? 32 : 2)) add("number-align", title, `the header ${quote(name)} is not aligned with the numbers under it`);
       }
+    }
+    // The same in a table made of boxes: rows with a role, rows that each hold as many cells, or one grid whose cells follow each other. Only under a row
+    // of titles, in words and drawn unlike the rest, over three rows or more with a word in each. Alignment is read off where the words land.
+    const PRICELESS = /^(free|included|custom|varies|tbd|tba|pending|soon|unlimited|contact us|call us|none|unknown|total)$/i;
+    const ROLE_TABLE = "[role=table], [role=grid], [role=treegrid]";
+    for (const el of all) {
+      const rows = (el.children.length > 3 || (el.children.length && el.matches(ROLE_TABLE))) && !el.closest("table, svg, nav, pre, figure, ul, ol, dl") && boxRows(el);
+      if (!rows || !seen(el)) continue;
+      const [head, ...body] = rows, names = head.map(readable);
+      if (names.some((n) => !n || /\d/.test(n) || words(n).length > 4 || PRICELESS.test(n) || !/\p{L}{2}/u.test(n)) || body.some((r) => !r.some((c) => /\p{L}{2}/u.test(readable(c))))) continue;
+      const look = (c) => { const s = cs(c.children.length === 1 && !ownText(c) ? c.children[0] : c); return [s.fontWeight, s.fontSize, s.color, s.backgroundColor].join(); };
+      if (!head[0].matches("[role=columnheader]") && look(head[0]) === look(body[0][0])) continue;
+      for (let i = 1; i < head.length; i++) {
+        const nums = body.map((r) => r[i]).filter((c) => !BLANK.test(readable(c))), texts = nums.map(readable);
+        if (nums.length < 3 || NAMES.test(names[i]) || !compared(texts) || facts(names[i], texts) || new Set(texts.filter((t) => /[1-9]/.test(t)).map(unitOf)).size > 1) continue;
+        const at = nums.map(textBox);
+        if (at.includes(null) || level(at.map((r) => r.right))) continue;
+        const middle = level(at.map((r) => r.left + r.right));
+        if (artifact ? middle && uneven(texts) : middle || level(at.map((r) => r.left))) (artifact ? centered : loosened)(names[i], i, nums[0]);
+      }
+    }
+    function level(edges) { return Math.max(...edges) - Math.min(...edges) <= 2; }
+    /** The rows of a table made of boxes, each a list of its cells, all of one length; null for anything else. */
+    function boxRows(el) {
+      let rows = null;
+      if (el.matches(ROLE_TABLE)) rows = [...el.querySelectorAll("[role=row]")].map((r) => [...r.children]);
+      else if ([...el.children].every((c) => c.children.length === el.children[0].children.length && c.localName === el.children[0].localName)) {
+        if (el.children[0].children.length > 1 && /^(flex|grid|contents|table-row)$/.test(cs(el.children[0]).display)) rows = [...el.children].map((r) => [...r.children]);
+      }
+      if (!rows && /grid$/.test(cs(el).display)) {
+        // "repeat(3, 1fr)" is what a style sheet says, three lengths what a browser answers.
+        const tracks = cs(el).gridTemplateColumns || "", said = /^repeat\((\d+),[^()]*(\([^()]*\))?[^()]*\)$/.exec(tracks);
+        const n = said ? Number(said[1]) : /^[\w.% ]+$/.test(tracks) ? tracks.trim().split(/\s+/).length : 0;
+        const kids = [...el.children];
+        if (n < 2 || n > 12 || kids.length % n || kids.some((k) => /span|-1/.test(cs(k).gridColumnEnd + cs(k).gridColumnStart))) return null;
+        rows = Array.from({ length: kids.length / n }, (_, i) => kids.slice(i * n, i * n + n));
+      }
+      return rows && rows.length > 3 && rows[0].length > 1 && rows.every((r) => r.length === rows[0].length) ? rows : null;
+    }
+    /** Whether a cell's text stands in the middle of it: set so, or placed so by a box inside. */
+    function inMiddle(cell) {
+      if (/center$/.test(cs(cell).textAlign)) return true;
+      const r = textBox(cell), c = box(cell), s = cs(cell);
+      if (!r || !c.width) return false;
+      const before = r.left - c.left - parseFloat(s.paddingLeft || 0), after = c.right - parseFloat(s.paddingRight || 0) - r.right;
+      return before > 4 && Math.abs(before - after) <= 2;
     }
     /** `slack`: room at the end for the sort mark of a title. */
     function atEnd(cell, slack = 2) {
@@ -843,7 +917,7 @@
       }
 
     // ---------- a row of small number tiles
-    const COUNT = /^[-+\u2212~<>]?\s*[$€£¥]?\s*\d[\d,.]*\s*(%|[kmb]|ms|s|h|min|pts?|[$€£¥])?\+?(\s*(\/|of)\s*\d[\d,.]*|(\s*\d+\s*(h|m|min|s))+)?$/i;
+    const COUNT = /^[-+\u2212~<>]?\s*[$€£¥]?\s*\d[\d,.]*\s*(%|[kmb]|ms|s|h|min|pts?|km|mi|kg|[mgt]b|[$€£¥])?\+?(\s*(\/|of)\s*\d[\d,.]*|(\s*\d+\s*(h|m|min|s))+)?$/i;
     const TIME_LABEL = /^((mon|tue|wed|thu|fri|sat|sun)[a-z]*|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|years?|months?|weeks?|days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|now|today|tomorrow|noon|(week|day|month|year|hour|quarter|round|sprint|q|h|w)\s?\d{1,2}|\d{1,2}(:\d\d)?\s*(am|pm)|\d{1,2}:\d\d)$/i;
     /** The number a tile exists to show, in larger type than the words beside it. */
     const tile = (el) => {
@@ -852,6 +926,8 @@
       if (words(text).length > 14 || !/\p{L}{2,}/u.test(text)) return null;
       const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map((e) => ({ t: ownText(e), size: parseFloat(cs(e).fontSize) }));
       const big = leaves.filter((l) => COUNT.test(l.t)).sort((a, b) => b.size - a.size)[0], rest = leaves.filter((l) => l !== big && /\p{L}{2,}/u.test(l.t));
+      // A room or a dish by name, with a sentence about it and its price.
+      if (rest.some((l) => words(l.t).length > 5) && [...el.querySelectorAll(HEADS)].some((h) => /\p{L}{2,}/u.test(readable(h)) && words(readable(h)).length < 6)) return null;
       return big && rest.length && rest.every((l) => l.size * 1.2 < big.size) ? { n: big.t, timed: rest.some((l) => TIME_LABEL.test(l.t)), size: big.size, twice: leaves.some((l) => l !== big && COUNT.test(l.t) && l.size === big.size) } : null;
     };
     // Along a row of days, hours or years the numbers are a scale or a clock; 1, 2, 3 are steps.
@@ -859,65 +935,122 @@
     // What a tile of a dashboard counts: the usual names, a thing with its state ("Overdue tools"), a thing in a period ("Loans last week"). Shirt
     // numbers, routes, rooms, prices and albums have none of these.
     const METRIC = /^(?:(?:average|avg\.?|median|total|net|gross|monthly|daily|weekly) )?(?:(?:net |gross )?(?:revenue|sales|profit|income|expenses|spend)|orders|customers|users|members|subscribers|visitors|visits|sessions|page ?views|impressions|clicks|downloads|sign-?ups|leads|bookings|returns|refunds|cancell?ations|no-shows|complaints|errors|incidents|deployments|deliveries|shipments|conversion|conversions|churn|retention|uptime|latency|occupancy|attendance|rating|nps|mrr|arr|aov|order value|average order|(?:conversion|bounce|churn|retention|error|open|click|click-through|win|response|renewal|refund) rate|(?:response|wait|load|session|delivery|handling) (?:time|duration)|(?:new|active|open|late|overdue|pending|missed|failed|completed|repeat|returning|unpaid) \p{L}+s|\p{L}+(?: \p{L}+)? (?:today|(?:this|last) (?:week|month|quarter|year)))$/iu;
-    const METRICS = /^(?:key|main|top)? ?(?:metrics|kpis|numbers|figures)$/i;
-    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, or all names but one on the list. */
-    const figures = (grid, kids) => {
-      if (kids.every((k) => k.matches(".orr-figure") || k.querySelectorAll(".orr-figure").length === 1) || METRICS.test(titleOf(grid))) return true;
+    const METRICS = /^(?:(?:(?:key|main|top) ?)?(?:metrics|kpis|numbers|figures)|(?:key|quick) stats|(?:.{1,30} )?(?:at a glance|in numbers|by the numbers))$/i;
+    const kit = (k) => k.matches(".orr-figure") || k.querySelectorAll(".orr-figure").length === 1;
+    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, three
+     * kinds of number side by side (money, a percent, a count: prices, routes and scores are of one kind), or all names but one on the list. */
+    const figures = (grid, kids, nums) => {
+      if (kids.every(kit) || METRICS.test(titleOf(grid)) || new Set(nums.map((n) => unitOf(n.replace(/\b(of|h|min)\b.*|\/.*/, (m) => (/^(h|min)/.test(m) ? "s" : ""))))).size > 2) return true;
       const named = (k) => [k, ...k.querySelectorAll("*")].some((e) => METRIC.test(ownText(e)));
       return kids.filter(named).length >= kids.length - 1;
     };
     for (const row of all) {
-      if (row.children.length < 2 || !seen(row) || row.closest("table, svg")) continue;
+      // A table of one row is no table.
+      if (row.children.length < 2 || !seen(row) || row.closest("svg") || (row.closest("table") && !(row.localName === "tr" && row.closest("table").rows.length === 1))) continue;
       if (artifact && row.closest(".os-tally")) continue; // the strip an Artifact page has for this
       if (wrapped(row) || row.children.length < TILES) continue;
       const kids = [...row.children].filter(seen);
-      const line = kids.filter((k) => Math.abs(box(k).top - box(kids[0]).top) <= 4);
+      let line = kids.filter((k) => Math.abs(box(k).top - box(kids[0]).top) <= 4);
       if (line.length < TILES) continue;
+      if (line.length > TILES) line = line.filter((k) => /[\p{L}\p{N}]/u.test(k.textContent) || k.querySelector("img, svg")); // a rule or a dot between two tiles
       const found = line.map(tile);
       if (found.includes(null)) continue;
       const nums = found.map((f) => f.n);
-      if (scale(found, nums) || (artifact && !figures(row, line))) continue;
+      if (scale(found, nums) || (artifact && !figures(row, line, nums))) continue;
       add(artifact ? "tile-grid" : "tile-row", row, `${nums.length} small numbers of one size in a row (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
     }
 
-    /** The figures of a dashboard, all of one size, on more than one line: five or more, or three and one. Four in a square are left alone. */
+    /** The figures of a dashboard, all of one size, on more than one line: five or more, or three and one. Four in a square are
+     * left alone, unless each is the kit's own Figure: its notes send four small numbers to a list, however they wrap. */
     function wrapped(grid) {
       let kids = [...grid.children].filter(seen);
       // Two rows of three, each in a box of its own.
-      if (kids.length > 1 && kids.length < TILES && kids.every((k) => k.children.length > 2 && tile(k.children[0]))) kids = kids.flatMap((k) => [...k.children].filter(seen));
+      if (kids.length > 1 && kids.length < TILES && kids.every((k) => k.children.length > (kit(k.children[0] || k) ? 1 : 2) && tile(k.children[0]))) kids = kids.flatMap((k) => [...k.children].filter(seen));
       if (kids.length < TILES || !tile(kids[0])) return false;
       const lines = new Map();
       for (const k of kids) { const top = Math.round(box(k).top / 8); lines.set(top, (lines.get(top) || 0) + 1); }
       const across = Math.max(...lines.values());
-      if (lines.size < 2 || across < 2 || (kids.length === TILES && across < 3)) return false;
+      if (lines.size < 2 || across < 2 || (kids.length === TILES && across < 3 && !kids.every(kit))) return false;
       const found = kids.map(tile);
       if (found.includes(null) || found.some((f) => f.twice || f.size !== found[0].size) || kids.some((k) => k.querySelector("img, picture, video, canvas"))) return false;
       const nums = found.map((f) => f.n);
-      if (scale(found, nums) || !figures(grid, kids)) return false;
+      if (scale(found, nums) || !figures(grid, kids, nums)) return false;
       add("tile-grid", grid, `${nums.length} small numbers of one size in a grid (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
       return true;
     }
 
     // ---------- boxes inside boxes
-    const card = (el) => {
-      if (el.matches(`${CONTROLS}, main, table, pre, code, blockquote, aside, figure, img, svg, ul, ol, li, label, fieldset, dialog, [role=menu], [role=listbox], [role=note], [role=status], [role=alert], [role=dialog], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [contenteditable]`) || !seen(el) || !readable(el)) return false;
+    const NO_CARD = `${CONTROLS}, main, table, pre, code, blockquote, aside, details, figure, img, svg, ul, ol, label, fieldset, dialog, [role=menu], [role=listbox], [role=note], [role=status], [role=alert], [role=dialog], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [contenteditable]`;
+    /** A box around content: lines on four sides or a shadow. `least` is its least height. */
+    const boxed = (el, least) => {
+      if (el.matches(NO_CARD) || !seen(el)) return false;
       const s = cs(el), r = box(el);
-      if (r.width < 96 || r.height < 48 || /^inline/.test(s.display) || el.querySelector(":scope > input, :scope > pre") || (el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) || el.closest("table, pre, nav, dialog, [role=dialog]")) return false;
+      if (r.width < 96 || r.height < least || /^inline/.test(s.display)) return false;
       const sides = ["Top", "Right", "Bottom", "Left"].every((d) => parseFloat(s[`border${d}Width`]) > 0 && s[`border${d}Style`] !== "none" && !clear(s[`border${d}Color`]));
       // A framework's empty shadow is a list of transparent ones.
       const shadow = s.boxShadow && !/\bnone\b/.test(s.boxShadow) && s.boxShadow.split(/,(?![^(]*\))/).some((layer) => !clear((/rgba?\([^)]*\)|color\([^)]*\)|okl(ch|ab)\([^)]*\)/.exec(layer) || ["ink"])[0]));
-      return (sides || shadow) && (parseFloat(s.paddingLeft) >= 8 || [...el.children].some((c) => parseFloat(cs(c).paddingLeft) >= 8));
+      if (!(sides || shadow) || !(parseFloat(s.paddingLeft) >= 8 || [...el.children].some((c) => parseFloat(cs(c).paddingLeft) >= 8))) return false;
+      return !!readable(el) && !el.querySelector(":scope > input, :scope > pre") && !(el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) && !el.closest("table, pre, nav, dialog, [role=dialog]");
     };
-    const cards = new Set(all.filter(card));
-    const inside = new Map();
-    for (const c of cards) for (let a = c.parentElement; a; a = a.parentElement) if (cards.has(a)) { inside.set(c, a); break; }
-    // Lanes: three or more boxes of one width side by side (a board, a week). They hold cards by design. So does a band across the window.
-    const lane = (el) => box(el).width >= 0.9 * win.innerWidth || [...el.parentElement.children].filter((e) => cards.has(e) && Math.abs(box(e).top - box(el).top) <= 4 && Math.abs(box(e).width - box(el).width) <= 4).length >= 3;
-    for (const [c, outer] of [...inside]) if (lane(outer)) inside.delete(c);
-    // Three deep, or several cards that each hold cards. One panel with a few cards in it is an ordinary layout.
-    const deep = [...inside].find(([, outer]) => inside.has(outer)), outers = new Set(inside.values());
-    if (deep || (inside.size >= NESTED && outers.size > 1))
-      add("nested-cards", deep ? deep[0] : [...outers][0], deep ? "a box in a box in a box: let space and a line group things" : `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
+    // The surfaces an Artifact page is made of: a callout is a box by its fill. The decisions sheet holds insets by design, and the cells of a panel page
+    // are parted by a line and not boxed.
+    const PAGE_BOX = ".os-callout", PAGE_PLAIN = '.os-decisions, .os-cells, body[data-mode="panel"] .os-front > *, body[data-mode="panel"] .os-evidence > *';
+    const found = all.filter((el) => boxed(el, 24) || (artifact && el.matches(PAGE_BOX))).filter((el) => !(artifact && el.matches(PAGE_PLAIN)));
+    const cards = new Set(found.filter((el) => box(el).height >= 48 && el.localName !== "li" && !el.matches(PAGE_BOX)));
+    const inside = new Map(), innermost = (c, set) => { for (let a = c.parentElement; a; a = a.parentElement) if (set.has(a)) return a; return null; };
+    for (const c of cards) { const outer = innermost(c, cards); if (outer) inside.set(c, outer); }
+    // Lanes: three or more boxes of one width side by side (a board, a week). They hold cards by design. So does a band across the window; on a wide
+    // window a box a little short of that is one only when it is as tall as an app's own frame.
+    const order = new Map(); // each child's place, so that a box looks at the dozen on either side of it and not at a list of two thousand
+    const near = (el) => {
+      const kids = el.parentElement.children, out = [];
+      if (!order.has(el)) [...kids].forEach((k, i) => order.set(k, i));
+      for (let i = Math.max(0, order.get(el) - 12); i < Math.min(kids.length, order.get(el) + 13); i++) out.push(kids[i]);
+      return out;
+    };
+    const peers = (el) => near(el).filter((e) => cards.has(e) && Math.abs(box(e).top - box(el).top) <= 4 && Math.abs(box(e).width - box(el).width) <= 4);
+    const band = (el) => box(el).width >= (win.innerWidth < 1024 || box(el).height > 0.8 * win.innerHeight ? 0.9 : 0.97) * win.innerWidth;
+    const lane = (el) => box(el).width >= 0.9 * win.innerWidth || peers(el).length >= 3;
+    // Three deep. Here a box one line high counts too, when it holds a sentence across the whole of the box around it (a chip or a tag does not), and so does
+    // a list item between two others. Three boxes side by side that each hold one Panel or inset and nothing more are no lanes.
+    const deepSet = new Set(found.filter((el) => cards.has(el) || (el.localName === "li" ? box(el).height >= 48 : el.matches(PAGE_BOX) || strip(el))));
+    const held = new Map();
+    for (const c of deepSet) { const outer = innermost(c, deepSet); if (outer && !held.has(outer)) held.set(outer, []); if (outer) held.get(outer).push(c); }
+    const lanes = (el) => band(el) || (peers(el).length >= 3 && !peers(el).every((p) => held.get(p)?.length === 1 && held.get(p)[0].matches(".orr-panel, .orr-callout, .os-inset")));
+    const third = [...held].flatMap(([outer, kids]) => (lanes(outer) ? [] : kids)).find((mid) => held.has(mid) && !lanes(mid) && held.get(mid).some((c) => c.localName !== "li"));
+    const deep = third && held.get(third).find((c) => c.localName !== "li");
+    const fills = !deep && [...held].find(([outer, kids]) => cards.has(outer) && !band(outer) && titledFills(outer, kids))?.[0];
+    if (artifact) { if (deep) add("box-in-box", deep, "a box in a box in a box: let space and a line group things"); }
+    else if (deep) add("nested-cards", deep, "a box in a box in a box: let space and a line group things");
+    else if (fills) add("nested-cards", fills, "a box of filled boxes that each hold one more box: let space and a line group things");
+    else {
+      for (const [c, outer] of [...inside]) if (lane(outer)) inside.delete(c);
+      // Several cards that each hold cards. One panel with a few cards in it is an ordinary layout.
+      const outers = new Set(inside.values());
+      if (inside.size >= NESTED && outers.size > 1) add("nested-cards", [...outers][0], `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
+    }
+    /** A box one line high that is no pill and no tag: four words or more, as wide as the room it has, and nothing to press in it. */
+    function strip(el) {
+      const s = cs(el), r = box(el), room = el.parentElement, p = cs(room);
+      const wide = box(room).width - parseFloat(p.paddingLeft || 0) - parseFloat(p.paddingRight || 0) - 4;
+      return words(readable(el)).length > 3 && r.width >= 0.9 * wide && !(parseFloat(s.borderTopLeftRadius) >= r.height / 2) && !el.querySelector(`${CONTROLS}, code, kbd, progress, meter`);
+    }
+    /** Whether a box holds two or more filled boxes, one under another across its width, each with a title and a box of its own. */
+    function titledFills(outer, kids) {
+      const mids = new Map();
+      for (const c of kids) {
+        const mid = c.parentElement;
+        if (mid !== outer && !mid.matches(NO_CARD) && box(c).width >= 0.8 * box(mid).width && mid.querySelector(HEADS) && filled(mid) && box(mid).width >= 0.8 * box(outer).width) mids.set(Math.round(box(mid).top), mid);
+      }
+      return mids.size > 1;
+    }
+    /** A ground of its own, with corners and room inside. */
+    function filled(el) {
+      const s = cs(el);
+      let a = el.parentElement;
+      while (a && a !== root && clear(cs(a).backgroundColor)) a = a.parentElement;
+      return !clear(s.backgroundColor) && (!a || cs(a).backgroundColor !== s.backgroundColor) && parseFloat(s.borderTopLeftRadius) > 0 && parseFloat(s.paddingLeft) >= 8 && parseFloat(s.paddingTop) >= 8;
+    }
 
     // ---------- the current page, the chosen tab, the chosen option
     // Two items are alike when every computed style of theirs is the same, on each element in them and on what ::before and ::after draw: a mark
