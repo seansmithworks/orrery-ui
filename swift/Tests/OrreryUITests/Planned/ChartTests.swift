@@ -10,7 +10,7 @@ import Testing
 /// Expects:
 /// ```
 /// enum OrreryChartX: Hashable, Sendable { case number(Double), date(Date), label(String) }
-/// struct OrreryChartPoint: Equatable, Sendable { let x: Double; let y: Double }   // x: value, seconds or position
+/// struct OrreryChartPoint: Equatable, Sendable { let x: Double; let y: Double }   // x: value, seconds since 1970, or position
 /// struct OrreryChartRow: Equatable, Sendable { let x: String; let y: String }     // one item, in words
 /// struct OrreryChartModel: Sendable {
 ///     enum Kind: Sendable { case line, bar }
@@ -21,12 +21,14 @@ import Testing
 ///     let highlighted: OrreryChartPoint?
 ///     func rows(locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .gmt,
 ///               formatX: ((OrreryChartX) -> String)? = nil, formatY: ((Double) -> String)? = nil) -> [OrreryChartRow]
-///     @MainActor func descriptor(summary: String, axisTitles: (x: String, y: String)) -> AXChartDescriptor
+///     @MainActor func descriptor(summary: String, axisTitles: (x: String, y: String),
+///                                formatX: ((OrreryChartX) -> String)? = nil, formatY: ((Double) -> String)? = nil) -> AXChartDescriptor
 /// }
+/// // Both charts also take `axisTitles`, `formatX` and `formatY`, all defaulting to nil, and pass them to `descriptor`.
 /// struct OrreryLineChart: View { init(_ model: OrreryChartModel, summary: String, area: Bool = false,
-///                                     xLabels: (String, String)? = nil, yLabels: (String, String)? = nil) }
+///                                     xLabels: (String, String)? = nil, yLabels: (String, String)? = nil, ...) }
 /// struct OrreryBarChart: View { init(_ model: OrreryChartModel, summary: String,
-///                                    xLabels: (String, String)? = nil, yLabels: (String, String)? = nil) }
+///                                    xLabels: (String, String)? = nil, yLabels: (String, String)? = nil, ...) }
 /// struct OrrerySparkline: View { init(_ values: [Double], summary: String, highlight: Int? = nil) }
 /// ```
 @MainActor @Suite struct ChartTests {
@@ -34,7 +36,7 @@ import Testing
     /// Tue Dec 1 2026, 00:00 UTC.
     static let dec1 = Date(timeIntervalSince1970: 1_796_083_200)
 
-    /// geometry.ts:12: numbers sit by value, so a gap in the data is a gap in the line.
+    /// geometry.ts:12, 17: numbers sit by value, so a gap in the data is a gap in the line.
     @Test func lineSpacesNumbersByValue() {
         let points = OrreryChartModel(.line, x: [.number(1), .number(2), .number(10)], y: [5, 6, 7]).points
         #expect(points.map(\.x) == [1, 2, 10])
@@ -61,13 +63,13 @@ import Testing
         #expect(OrreryChartModel(.bar, y: [-8, -2]).yDomain == -8...0)
     }
 
-    /// geometry.ts:27: a given range is used as given, even where bars would add zero.
+    /// geometry.ts:26: a given range is used as given, even where bars would add zero.
     @Test(arguments: [OrreryChartModel.Kind.line, .bar])
     func givenRangeWins(_ kind: OrreryChartModel.Kind) {
         #expect(OrreryChartModel(kind, y: [1204, 1688], yDomain: 1000...1800).yDomain == 1000...1800)
     }
 
-    /// geometry.ts:28, 35: no data and flat data still have a range to draw in, so nothing divides by zero.
+    /// geometry.ts:27, 34: no data and flat data still have a range to draw in, so nothing divides by zero.
     @Test func emptyAndFlatDataKeepASpan() {
         let empty = OrreryChartModel(.line, y: [])
         #expect(empty.yDomain == 0...1)
@@ -106,11 +108,13 @@ import Testing
     /// Chart.tsx:165-184: every point can be reached without sight; the audio graph stands in for the hidden table.
     @Test func audioGraphCarriesEveryPoint() throws {
         let titles = (x: "Day", y: "Visitors")
-        let line = OrreryChartModel(.line, y: [3, 5, 8]).descriptor(summary: "Up from 3 to 8", axisTitles: titles)
+        let line = OrreryChartModel(.line, y: [3, 5, 8]).descriptor(summary: "Up from 3 to 8", axisTitles: titles,
+                                                                              formatY: { "\(Int($0)) visits" })
         let series = try #require(line.series.first)
         #expect(line.summary == "Up from 3 to 8")
         #expect(line.xAxis.title == "Day")
         #expect(line.yAxis?.title == "Visitors")
+        #expect(line.yAxis?.valueDescriptionProvider(5) == "5 visits")
         #expect(series.dataPoints.map { $0.yValue?.number } == [3, 5, 8])
         #expect(series.isContinuous)
 

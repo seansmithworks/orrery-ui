@@ -12,11 +12,11 @@ Free text over several lines (a note, feedback), with a visible label, an option
 | `rows` = 3 | `rows: Int = 3` | Lines visible before the text scrolls (`Textarea.tsx:12`, `:23`) |
 | `autoResize` (base) | `grows: Bool = false`, `maxLines: Int?` | Grows and shrinks with the text up to the cap, then scrolls. Proposed: `rows` is the smallest size |
 | `placeholder` | `placeholder: String?` | Shown while empty; never replaces the label |
-| `readOnly` | `isReadOnly: Bool` | Cannot be edited; still takes focus and can be selected and copied (`textarea.catalog.json`) |
+| `readOnly` | `isReadOnly: Bool` | Cannot be edited; still takes focus and can be selected and copied (`textarea.catalog.json`). `.disabled(_:)` is wrong here: it blocks focus. From memory SwiftUI has no read-only mode for a field; not checked |
 | `Field.Root disabled`, `disabled` | `.disabled(_:)` | No editing, no focus; the label is muted too (`field.css:97`) |
 | `Field.Description` | `description: String?` | A line under the box, also read as part of its description |
 | `Field.Root invalid`, `Field.Error match` | `error: String?` | nil: valid. Words: invalid, and shown. Empty: invalid with no words |
-| `submitShortcut`, `onSubmit` (base) | `submitShortcut: OrrerySubmitShortcut?`, `onSubmit` | None: Return adds a line. `.commandReturn`: Command-Return submits, Return adds a line |
+| `submitShortcut`, `onSubmit` (base) | `submitShortcut: OrrerySubmitShortcut?`, `onSubmit` | None: Return adds a line. `.commandReturn`: Command-Return submits, Return adds a line. `.returnKey` is the composer's |
 | `match` as a browser check name, `name`, `required` | not needed: no browser form. The app decides when `error` is set | |
 | `bare` | internal, for the composer only | No edge, fill or padding; keeps the focus ring (`textarea.css:76`) |
 | `className`, `render` | not needed | |
@@ -31,7 +31,7 @@ Free text over several lines (a note, feedback), with a visible label, an option
 | Disabled | caller | caller | Value kept, muted (`textarea.css:61`) |
 | Scrolling | text passes the visible lines | text gets shorter | Caret stays in view |
 
-Description and error together: main shows both. **128:** the error takes the description's place on screen while VoiceOver still gets both, and an error with no words leaves the description showing. Build the 128 rule; the tests follow it.
+Description and error together: main shows both. **128:** the error takes the description's place on screen while VoiceOver still gets both, and an error with no words leaves the description showing. An alert sign stands before the words (`Field.tsx:60`); hide it from VoiceOver. Build the 128 rule; the tests follow it.
 ## Keyboard and pointer
 | Web | Native | Free from the system? |
 |---|---|---|
@@ -41,21 +41,24 @@ Description and error together: main shows both. **128:** the error takes the de
 | Tab moves on | Tab | `TextField`: expected. `TextEditor`: no, it types a tab |
 | Drag the corner to make the box taller (`textarea.css:22`) | none | See "Different" |
 | On a blocked form submit, the first invalid control takes focus (base docs) | the form moves focus | No: the screen owns this |
+
+`OrrerySubmitShortcut`, `OrreryReturnAction` and `orreryReturnAction` are shared with the [composer](composer.md): define them once.
 ## VoiceOver
 | Item | Rule |
 |---|---|
 | Label, value | The field's label, then the text. The visible label is not a second stop |
 | Hint | Description, then error, both even when only the error shows |
 | Traits | System ones; disabled adds dimmed. Read-only must still be reachable and say its text; Proposed: value says "read-only" if the system does not |
-| Order | Proposed: one element, so the description and error lines are not extra stops |
-| Announcements | The base announces an error's words politely when they appear or change, not twice for the same words (base `field.js:155`). Here: a default-priority announcement on nil to words, and on new words. If a submit also moves focus to the box, skip it: the hint reads it |
+| Order | Proposed: label and box are one stop, then the visible line under it. Keep that line reachable: a person can turn hints off in VoiceOver, and the error must not be lost |
+| Invalid | The web sets `aria-invalid`. From memory iOS has no such trait, so an error with no words is silent: the app should give words |
+| Announcements | The base announces an error's words politely when they appear or change, not twice for the same words (base `field.js:155`). Here: a low-priority announcement (it waits its turn) on nil to words, and on new words. An error already there when the view appears is not announced (base `field.js:162`) |
 | Custom actions | None needed |
 ## Dynamic Type
 Label, description and error wrap and never truncate. `rows` counts lines of the current size, so the box gets taller with the text. Proposed: at accessibility sizes a fixed box may outgrow the space above the keyboard, so the screen must scroll.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Edge color fade on hover (`textarea.css:70`) | Instant |
+| Edge color fade on hover and other state changes (`textarea.css:70`) | Instant |
 | Growing with the text: no animation on the web | Proposed: instant if the native part animates it |
 ## Touch size
 At least `theme.hitTarget` high even at one row (`textarea.css:12`). Bare drops the padding, not that floor. The whole box takes the press, padding included.

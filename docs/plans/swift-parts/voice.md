@@ -20,9 +20,9 @@ The state shown is the first that applies: offline, error, muted (only while lis
 | idle | No session; or push to talk between turns; or the connection is back | start, press | "Ready". Nothing is heard. If the engine is closed, the caption says to press to start |
 | asking | start | opened, a problem, Cancel, offline | "Waiting". Microphone button off, Cancel shown |
 | listening | A press; or hands-free at rest | release, a pause, discard, mute | "Listening"; "Hearing you" once words come |
-| thinking | release, or the engine says so | reply ends, speaking, stop | "Thinking"; "Replying" once text shows. Stop shown |
-| speaking | Playback starts and speaking is on | playback and text both ended, stop, press | Stop shown. Mute works without ending it |
-| interrupted | Reply stopped or talked over | new words (hands-free), press | "Go ahead". Never while muted (`:203`) |
+| thinking | release; hands-free, the engine says so or a reply starts; playback ends before the text | reply ends, speaking, stop, press, nothing heard | "Thinking"; "Replying" once text shows. Stop shown |
+| speaking | Playback starts and speaking is on | playback ends, stop, press, speaking switched off | Stop shown. Mute works without ending it |
+| interrupted | Reply stopped or talked over | new words or a new answer (hands-free), press, mute, change of mode | "Go ahead". Never while muted (`:203`) |
 | muted | Mute, hands-free only | unmute, change of mode | Nothing is heard; a reply still shows |
 | error | denied, no-device, device-busy, engine | start (Try again), Type instead | Engine closed. Later engine events ignored (`:304`) |
 | offline | No connection and the engine needs one | connection returns | Engine closed. A local engine never shows this (`:142`) |
@@ -32,24 +32,25 @@ Rest = listening in hands-free, idle in push to talk (`:164`). An action that do
 |---|---|---|---|---|
 | start | engine closed and not asking | asking (offline if cut off) | Clears problem and note; new run number, so an engine may reuse ids | 226 |
 | opened, or engine `listening` | asking | rest | Microphone is open | 238, 340 |
-| end, or engine `closed` | session running | idle, session over | Cuts the reply, keeps the turns | 240, 447 |
+| engine `listening` | hands-free, thinking | rest | Ends the wait for an answer. At any other time after opening it changes nothing | 342 |
+| end, or engine `closed` | session running | idle, session over (still offline if cut off) | Cuts the reply, keeps the turns | 240, 447 |
 | press | push to talk, open, not already talking | listening | Cuts any answer under way; engine gets interrupt, then press | 242, 553 |
 | release / discard | talking | thinking / idle | The question is asked / "Not sent.", and its late words are ignored | 250-256 |
 | stop | thinking or speaking | interrupted, or muted if muted | State changes before the engine is asked. An answer not yet begun is refused until the next `thinking` or press; hands-free this needs an engine that sends `thinking` | 184-187, 257, 566 |
-| mute on / off | hands-free, no reply under way | muted / listening | Muting drops a half-said phrase, which is never answered | 264 |
-| mute on / off | thinking or speaking | unchanged | Takes effect at rest | 267 |
-| mode | open | rest in the new mode; unchanged while a reply is under way, which rests there after | Unmutes; drops a held or half-said phrase; a question already asked is still answered | 274 |
+| mute on / off | hands-free, open, not thinking or speaking | muted / listening | Muting drops a half-said phrase, which is never answered | 264 |
+| mute on / off | hands-free, thinking or speaking | unchanged; muted shows at rest | The microphone itself is muted at once (`:570`) | 267 |
+| mode | open | rest in the new mode; unchanged while a reply is under way, which rests there after | Unmutes; drops a held or half-said phrase; a question already asked is still answered. Not open: only the choice changes | 274 |
 | speak off | reply under way | thinking, or rest if its text is whole | Voice stops. Not marked as cut off. At other times on and off only store the choice, used from the next reply | 282-295, 399 |
-| goes offline | session running, engine needs it | offline | Closes the engine, cuts the reply, unmutes | 301 |
+| goes offline | engine needs it | offline, session or not | If a session runs: closes the engine, cuts the reply, unmutes | 146, 301 |
 | comes back online | offline | idle (or error, if there was one) | The microphone stays closed until a press | 300 |
-| `heard`, partial | hands-free, not muted, no answer begun | listening (thinking stays) | Caption only, never a turn. Push to talk: caption only, state unchanged | 349 |
+| `heard`, partial | hands-free, not muted, no answer begun | listening (thinking stays) | Caption only, never a turn. Push to talk: the same with the state unchanged, and nothing after a cut reply | 349 |
 | `heard`, final | words | unchanged; interrupted goes to listening in hands-free | One turn, above its answer even if late | 362-381 |
-| `heard`, final and empty | push to talk, thinking | idle | "Nothing was heard." | 366 |
+| `heard`, final and empty | push to talk, thinking, no answer begun | idle | "Nothing was heard." Otherwise it only clears the caption | 366 |
 | `heard`, nobody pressed | push to talk | unchanged | Ignored for good | 346 |
 | `thinking` | hands-free, no answer begun, phrase not dropped | thinking | In push to talk it changes nothing seen | 385 |
 | `reply` | the answer is wanted | thinking (speaking stays); its final one goes to rest if silent or already spoken | Text grows under one id. A final one still being spoken waits for `spoken` | 392-412 |
 | `reply` to a cut turn | | unchanged | Its text completes; the turn stays cut | 394 |
-| `reply` or `speaking`, not wanted | | unchanged | Refused by id. A stray voice is told to stop | 328, 503 |
+| `reply` or `speaking`, not wanted | | unchanged | Refused by id. A stray voice is told to stop if nothing else is under way | 328, 503 |
 | `speaking` | wanted, speaking is on | speaking | May come before any text. Repeats move the caption | 415 |
 | `spoken` | this answer | rest if its text is whole, else thinking | | 426 |
 | `interrupted` | this answer | interrupted, or muted | Marks what was heard. For a turn already cut, only that | 432 |
@@ -57,7 +58,7 @@ Rest = listening in hands-free, idle in push to talk (`:164`). An action that do
 
 **Session rules:** starting one ends any other (`:547`). Cancel while asking: a later yes must let the microphone go at once (`engine.ts:69`). An open that throws is the `engine` problem (`:524`). Mode or speaking changed while asking is passed on once open (`:520`).
 **Press rules:** hold and let go sends. Under 250 ms is a tap: talk until the next press, which sends (`Voice.tsx:38, 191-201`). A hold that is lost (cancelled touch, lost focus) is discarded, never sent (`Voice.tsx:203-207`).
-**Risky actions:** a spoken yes never approves one; it only becomes a turn. Deleting or paying needs a press on a dialog (`voice.catalog.json:131`).
+**Risky actions:** a spoken yes never approves one. The session has no approval: words only become a turn, whatever they say. That is all the web enforces; the rest is a rule for the app (`voice.catalog.json:131`). Deleting or paying waits for a press on a [dialog](dialog.md), and neither the app nor its assistant may take a turn's text as that press. Proposed: the voice code never presses a dialog button, and while a dialog is open neither Magic Tap nor a key held on Talk reaches it. A press made through VoiceOver or Voice Control is a press.
 ## Proposed for iPhone (not on the web)
 | Moment | Must do |
 |---|---|

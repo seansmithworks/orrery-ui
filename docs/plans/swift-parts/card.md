@@ -11,11 +11,11 @@ An in-flow surface that groups related content: header, body, footer. It has no 
 |---|---|---|
 | `Root` children | `OrreryCard(...) { body } header: { } footer: { }` | Only the surface is required (`card.catalog.json:45`); an absent slot leaves no gap |
 | `Root` `render` | not needed | It swaps the HTML element. A `List` or `Section` around the card does this natively |
-| `aria-labelledby` (`Card.example.tsx:10`) | `name: String? = nil` | Names the card as one group in VoiceOver |
+| `aria-labelledby` (`Card.example.tsx:10`) | `name: String? = nil` | Names the card as one group in VoiceOver. Proposed: a blank name counts as none |
 | `Header` | `header:` | A heading and an optional line under it; the heading takes the card title type (`card.css:31-37`) |
 | `Body` | content | Any content, stacked |
 | `Footer` | `footer:` | A row of actions that wraps when it runs out of room (`card.css:42-48`) |
-| `Media` (draft 128 only) | `media:` | A picture out to the card's edges and cut to its corners when it is the first thing in the card; in place, inside the padding, when it is not |
+| `Media` (draft 128 only) | `media:` | A picture. First in the card: out to the card's edges, cut to its top corners. Not first: in place, inside the padding, its top corners still rounded |
 | `className`, other div props | not needed | Ordinary view modifiers |
 
 ## Footer order
@@ -24,7 +24,7 @@ An in-flow surface that groups related content: header, body, footer. It has no 
 | Row starts at | The end (`card.css:45`) | The start, main action first |
 | Destructive action | Placed like any other | Goes to the far end of its line |
 
-Draft 128's rule: a destructive action that is not the primary one moves to the far end only if something visible comes before it and nothing visible but other destructive actions comes after it. Otherwise it keeps its place. The order never changes, only the free space, so reading order and focus order still match what is seen. A destructive action that wraps to a new line starts at the start. Natively, read the button's `.destructive` role.
+Draft 128's rule: a destructive action that is not the primary one moves to the far end only if something visible comes before it and nothing visible but other destructive actions comes after it. Otherwise it keeps its place. The order never changes, only the free space, so reading order and focus order still match what is seen. A destructive action that wraps to a new line starts at the start. Natively a container cannot read the role of a button inside it. Proposed: each action passes it up (a container value set beside `role: .destructive`), and the footer decides from those.
 
 ## States
 None. The card is not interactive (`card.css:2`). Content inside it keeps its own states.
@@ -59,7 +59,7 @@ The card is not a target. Buttons inside follow `theme.hitTarget`, including whe
 | Role | Web | Theme path |
 |---|---|---|
 | Fill | `--elevation-1-fill` = `--layer-1` | `colors.layer1` |
-| Edge | `--elevation-1-border` = `--line-width` `--line` | `border.lineWidth`, `colors.line` |
+| Edge | `--elevation-1-border` = `--line-width` `--line`; `--line-strong` in riot | `border.lineWidth`, `colors.line` or `colors.lineStrong` |
 | Shadow | `--elevation-1-shadow` = none in the brands read | none |
 | Behind a picture (draft 128) | `--layer-2` | `colors.layer2` |
 | Corner | `--radius-panel` | `radius.panel` |
@@ -67,7 +67,7 @@ The card is not a target. Buttons inside follow `theme.hitTarget`, including whe
 | Title | `--type-size-17` | `typography.subhead` |
 | Spaces between | `--space-16`, `--space-8` | `spacing.space16`, `.space8` |
 
-**No token yet:** `--kit-card-padding` (differs by brand: 16, 20, 24 or 32), `--kit-weight-title`, `--kit-font-display` (`typography.subhead` has its own weight and face, which may not match).
+**No token yet:** `--elevation-1-border` (which line role a brand uses), `--kit-card-padding` (differs by brand: 16, 20, 24 or 32), `--kit-weight-title`, `--kit-font-display` (`typography.subhead` has its own weight and face, which may not match).
 
 ## Different from the web
 - Do not clip the whole card to its corners: a focus ring on something inside would be cut (`card.css:2-3`). Clip only the picture.

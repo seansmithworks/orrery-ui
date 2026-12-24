@@ -56,6 +56,8 @@ import Testing
         state.isOn = true
         #expect(!state.isMissing)
         #expect(!OrreryCheckboxState(isRequired: false).isMissing)
+        // Proposed: a box nobody can tick must not block the form for good.
+        #expect(!OrreryCheckboxState(isEnabled: false, isRequired: true).isMissing)
     }
 
     /// Checkbox.tsx:63: a mixed box is not checked, so it does not satisfy a required tick.

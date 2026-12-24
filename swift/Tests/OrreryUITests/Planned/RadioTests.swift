@@ -89,6 +89,8 @@ import Testing
         state.choose("none")
         #expect(!state.isMissing)
         #expect(!State(options: Self.options).isMissing)
+        // Proposed: a group nobody can answer must not block the form for good.
+        #expect(!State(options: Self.options, isEnabled: false, isRequired: true).isMissing)
     }
 
     /// Renders a chosen, an empty and a disabled group in every brand at the largest text size. Catches crashes, not looks.

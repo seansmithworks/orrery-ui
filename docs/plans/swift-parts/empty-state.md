@@ -37,7 +37,7 @@ It has no states of its own; its buttons have theirs (`emptystate.css:1`). Loadi
 - **Title:** `.isHeader` plus `.accessibilityHeading(level)`; one under the heading it sits beneath, so none is skipped (`emptystate.catalog.json:53`).
 - **Order:** title, description, actions. Do not combine them into one element: the title must stay a heading and the buttons must stay buttons.
 - **Sign:** hidden (`emptystate.test.tsx:31-38`); the title carries the meaning.
-- **Announcements:** none by itself. The caller announces: a count as results change ("0 people"), politely, from something always on screen (`emptystate.catalog.json:54`); an error that replaces content after the page has loaded, at once (`:55`). Proposed: `AccessibilityNotification.Announcement`, `.default` for the count and `.high` for the error. Not checked on a device.
+- **Announcements:** none by itself. The caller announces: a count as results change ("0 people"), politely, from something always on screen (`emptystate.catalog.json:54`); an error that replaces content after the page has loaded, at once (`:55`). Proposed: `AccessibilityNotification.Announcement`, `.low` for the count (`.default` interrupts, by Apple's docs) and `.high` for the error. Not checked on a device.
 - No swipes, so no custom actions.
 
 ## Dynamic Type

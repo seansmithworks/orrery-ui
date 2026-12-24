@@ -1,5 +1,5 @@
 # Chip
-**Web source:** `kit/chip/Chip.tsx`, `chip.css`, `chip.catalog.json`, `kit/control/control.css` (selected colors), `example/kit/chip.kit.spec.ts` (its browser tests).
+**Web source:** `kit/chip/Chip.tsx`, `chip.css`, `chip.catalog.json`, `kit/control.css` (selected colors), `example/kit/chip.kit.spec.ts` (its browser tests).
 **Native base:** three kinds, three bases. Filter: `Toggle` with `.toggleStyle(.button)`. Tag: `Text`, as `Badge.swift`. Removable: `Text` plus a `Button`. SwiftUI has no chip control, so only the shape around them is ours.
 **iPhone / Mac:** same three kinds. Mac adds hover, Tab and the delete keys (iPad too, with a keyboard); iPhone removes by touch.
 ## What it does
@@ -38,11 +38,11 @@ A compact token: a tag that is plain text, a filter that stays on or off, or an 
 ## VoiceOver
 | Item | Rule |
 |---|---|
-| Filter | Label is its text, `.isToggle`, value on or off |
+| Filter | Label is its text, `.isToggle`, state spoken as on or off. What `.toggleStyle(.button)` says by itself is not checked |
 | Tag | Static text. Pair a number with a noun: "3 of 6 glimmers" (`chip.catalog.json`, a11y) |
-| Removable | Web: the text, then a button "Remove Mars". Proposed: one element labelled "Mars" with a custom action "Remove Mars", so a row is one swipe per chip |
+| Removable | Web: the text, then a button "Remove Mars". Proposed: one element labelled "Mars" with a custom action "Remove Mars", so a row is one swipe per chip. Disabled: no action. Voice Control and Switch Control must still reach the removal (not checked) |
 | Row | The caller names the set, as the web does with a labelled group: `.accessibilityElement(children: .contain)` and a label |
-| Announcements | Web: none on removal; focus lands on the next chip. Proposed: move VoiceOver focus the same way; if nothing in the row is left, announce the removal at default priority |
+| Announcements | Web: none on removal; focus lands on the next chip. Proposed: move VoiceOver focus the same way; if nothing in the row is left, announce the removal at low priority, which waits its turn |
 | Order | Row order; text before its remove button |
 ## Dynamic Type
 Web text stays on one line and the chip has a fixed height (`chip.css:25`, `:41`); no truncation is written, so a long chip overflows its row. Proposed: height grows with the text, the row wraps to more lines, and at accessibility sizes a chip wider than the row wraps its text rather than cutting it.
@@ -60,6 +60,7 @@ Web: chip drawn at 32, remove button at 24, both reach 44 (`chip.css:53`); chips
 | Fill, edge | `--layer-1`, `--line` | `colors.layer1`, `colors.line` |
 | Text; remove mark, disabled | `--text`; `--text-muted` | `colors.text`; `colors.textMuted` |
 | On: fill and edge, text | `--selected`, `--on-selected` | `colors.selected`, `colors.onSelected` |
+| Disabled and on: fill and edge, text | `--text-muted`, `--on-selected` | `colors.textMuted`, `colors.onSelected` |
 | Ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 | Edge width | `--line-width` | `border.lineWidth` |
 | Chip height, remove button, mark | `--space-32`, `--space-24`, `--space-16` | `spacing.space32`, `spacing.space24`, `spacing.space16` |

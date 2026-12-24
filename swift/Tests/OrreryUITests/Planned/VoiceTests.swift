@@ -46,7 +46,6 @@ import Testing
 //     mutating func up(at: TimeInterval) -> OrreryVoiceAction?
 //     mutating func lost() -> OrreryVoiceAction?
 // }
-// enum OrreryVoiceInput { case press, speech; var canApproveRiskyAction: Bool { get } }
 // struct OrreryVoiceBar: View { init(state: OrreryVoiceState, send: @escaping (OrreryVoiceAction) -> Void) }
 
 /// Waits for voice; spec in docs/plans/swift-parts/voice.md. Not run until the flag is removed.
@@ -112,20 +111,30 @@ import Testing
     /// Voice.tsx:38 and 191-207; Voice.test.tsx:144 and 186.
     @Test func aHoldSendsATapStaysOpenAndALostHoldIsDropped() {
         var hold = OrreryVoicePress()
-        #expect(hold.down(at: 0, talking: false) == .press)
-        #expect(hold.down(at: 0.1, talking: true) == nil, "key repeat is not a second press")
-        #expect(hold.up(at: 0.25) == .release)
+        let step1 = hold.down(at: 0, talking: false)
+        #expect(step1 == .press)
+        let step2 = hold.down(at: 0.1, talking: true)
+        #expect(step2 == nil, "key repeat is not a second press")
+        let step3 = hold.up(at: 0.25)
+        #expect(step3 == .release)
 
         var tap = OrreryVoicePress()
-        #expect(tap.down(at: 0, talking: false) == .press)
-        #expect(tap.up(at: 0.249) == nil)
-        #expect(tap.down(at: 3, talking: true) == nil)
-        #expect(tap.up(at: 3.01) == .release, "the second press sends, however short")
+        let step4 = tap.down(at: 0, talking: false)
+        #expect(step4 == .press)
+        let step5 = tap.up(at: 0.249)
+        #expect(step5 == nil)
+        let step6 = tap.down(at: 3, talking: true)
+        #expect(step6 == nil)
+        let step7 = tap.up(at: 3.01)
+        #expect(step7 == .release, "the second press sends, however short")
 
         var lost = OrreryVoicePress()
-        #expect(lost.down(at: 0, talking: false) == .press)
-        #expect(lost.lost() == .discard)
-        #expect(lost.up(at: 5) == nil, "letting go afterwards sends nothing")
+        let step8 = lost.down(at: 0, talking: false)
+        #expect(step8 == .press)
+        let step9 = lost.lost()
+        #expect(step9 == .discard)
+        let step10 = lost.up(at: 5)
+        #expect(step10 == nil, "letting go afterwards sends nothing")
     }
 
     /// session.ts:349-374 and words.ts:147; session.test.ts:141 and 151.
@@ -321,13 +330,35 @@ import Testing
         #expect(run(speaking, .suspend).turns.last?.status == .interrupted)
     }
 
-    /// voice.catalog.json:131. A press approves, and so does a press sent by VoiceOver or Voice Control.
+    /// voice.catalog.json:131. Words are never commands: "yes" does exactly what any other words do, in every state.
+    /// An app that reads a turn's text as approval is outside what this can catch; the spec forbids it.
     @Test func aSpokenYesNeverApprovesARiskyAction() {
-        #expect(!OrreryVoiceInput.speech.canApproveRiskyAction)
-        #expect(OrreryVoiceInput.press.canApproveRiskyAction)
-        let state = run(opened(.handsFree), heard("Yes, delete it", true))
-        #expect(state.turns.map(\.role) == [.person], "it is a turn like any other")
-        #expect(state.status == .listening)
+        let talking = run(opened(.pushToTalk), .press)
+        let starts = [
+            opened(.handsFree), asked, speaking, run(speaking, .stop), run(asked, .mute(true)),
+            opened(.pushToTalk), talking, run(talking, .release),
+        ]
+        for start in starts {
+            for isFinal in [false, true] {
+                let yes = run(start, heard("Yes, delete it", isFinal, id: "2"))
+                let other = run(start, heard("Two blue bikes", isFinal, id: "2"))
+                #expect(yes.status == other.status)
+                #expect(yes.announcement == other.announcement)
+                #expect(yes.turns.map(\.id) == other.turns.map(\.id))
+                #expect(yes.canStop == other.canStop && yes.canPress == other.canPress)
+            }
+        }
+        let said = run(opened(.handsFree), heard("Yes, delete it", true))
+        #expect(said.turns.map(\.role) == [.person], "it is a turn like any other")
+        #expect(said.status == .listening)
+    }
+
+    /// session.ts:342. Hands-free, an engine that listens again has no answer to give.
+    @Test func listeningAgainEndsTheWaitOnlyInHandsFree() {
+        #expect(run(asked, .engine(.listening)).status == .listening)
+        let sent = run(opened(.pushToTalk), .press, heard("Any room?", true), .release)
+        #expect(run(sent, .engine(.listening)).status == .thinking)
+        #expect(run(speaking, .stop, .engine(.listening)).status == .interrupted)
     }
 
     /// The bar renders in each kind of state, every brand, at the largest text size. Catches crashes, not looks.

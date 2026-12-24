@@ -39,9 +39,9 @@ Shows one person or team as a picture, or as initials while it loads, when it fa
 None: it is not interactive and not a tab stop (`avatar.test.tsx:54`). To make one a link or button, put a decorative one inside a control that has a name (`avatar.catalog.json:87`).
 
 ## VoiceOver
-- One element: label is the full name, trait `.isImage`, the same in every state (`avatar.test.tsx:27-43`). Never read initials.
+- One element (`.accessibilityElement(children: .ignore)`): label is the full name, trait `.isImage`, the same in every state (`avatar.test.tsx:27-43`). Never read initials.
 - Hidden when decorative, or when the name is empty (`Avatar.tsx:55-57`).
-- Stack: a container labeled `label` (`.accessibilityElement(children: .contain)`), then each person in order, then the count in words, not "+3".
+- Stack: a container labeled `label` (`.accessibilityElement(children: .contain)`), then each person in order, then the count in words, not "+3". It does not say who is left out: link to the full list when that matters (`avatar.catalog.json:88`).
 - No announcements when a picture loads or fails. No custom actions.
 
 ## Dynamic Type

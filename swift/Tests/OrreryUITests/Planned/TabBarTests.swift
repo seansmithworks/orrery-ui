@@ -58,7 +58,8 @@ import Testing
     func threeToFivePages(_ count: Int, _ fits: Bool) {
         let items = (0..<count).map { OrreryTabItem(id: "p\($0)", title: "Page", systemImage: "circle") }
         let state = OrreryTabBarState(items: items, current: "p0")
-        #expect(state.problems == (fits ? [] : [.count(count)]))
+        let expected: [OrreryTabBarState.Problem] = fits ? [] : [.count(count)]
+        #expect(state.problems == expected)
     }
 
     /// Catalog, a11y: exactly one current. A mark on no page leaves VoiceOver with nothing selected.

@@ -117,6 +117,9 @@ import Testing
         var state = OrreryTabsState(items: Self.items, selection: "history")
         state.update(items: Self.lastDisabled)
         #expect(state.selection == "history")
+        state.enter()
+        #expect(state.focused == "overview")    // the one stop is an enabled tab
+        state.leave()
         state.update(items: [Item(id: "overview", title: "Overview", isDisabled: true), Self.items[1]])
         #expect(state.selection == "moons")
     }

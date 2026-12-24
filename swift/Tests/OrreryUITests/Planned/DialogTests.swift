@@ -84,8 +84,8 @@ import Testing
     }
 
     /// dialog.catalog.json, a11y: offer a visible way out. A lone confirm button is not one.
-    /// This is for the sheet form: the system adds a cancel button to a confirmation itself.
-    @Test func aDialogWithNoCancelNeedsACloseControl() {
+    /// For the sheet and alert forms: a confirmation has the system's own way out, an alert adds no cancel.
+    @Test func noCancelMeansACloseControlIsNeeded() {
         #expect(OrreryDialogAction.needsCloseControl([]))
         #expect(OrreryDialogAction.needsCloseControl([OrreryDialogAction("Delete orbit", role: .destructive)]))
         #expect(!OrreryDialogAction.needsCloseControl([OrreryDialogAction("Delete orbit", role: .destructive),

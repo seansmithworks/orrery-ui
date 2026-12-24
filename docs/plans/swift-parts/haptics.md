@@ -6,8 +6,8 @@ Adds a short tap to a few moments the parts already have, using Apple's patterns
 | Web | Swift (proposed) | Must do |
 |---|---|---|
 | none | `OrreryHaptics(isOn:)` in the environment | off means none anywhere; the app connects it to its own setting |
-| none | `.orreryHaptic(_ event:, trigger:)` | parts name the event, never a pattern |
-| none | `microphoneOpen:` | no haptic while the microphone listens |
+| none | `.orreryHaptic(_ event:, trigger:, byPointer:)` | parts name the event, never a pattern; `byPointer` is false for a key or the menu |
+| none | `orreryMicrophoneOpen` in the environment, set by the voice part | no haptic while the microphone listens. iOS also mutes haptics while an audio session records, unless the app allows them (own knowledge) |
 
 ## The haptics (all proposed)
 Meanings are Apple's own words (`SensoryFeedback` reference and the guidelines page "Playing haptics", read 24 December 2026).
@@ -15,10 +15,10 @@ Meanings are Apple's own words (`SensoryFeedback` reference and the guidelines p
 | Event | Exists in the web at | Pattern | Apple's meaning | Plays on |
 |---|---|---|---|---|
 | Text was copied | `kit/copy.tsx:94`, after the clipboard took it | `success` | "a task or action has completed" | iPhone |
-| Dragged row passes into a new place | `MoveHandle.tsx:136`, once per place | `alignment` | "the alignment of a dragged item" | iPhone, Mac |
+| Dragged row passes into a new place | `MoveHandle.tsx:136`, where the owner is asked, once per place. A system `List` reports only the drop (see `moving-list.md`), so this needs a drag we build ourselves | `alignment` | "the alignment of a dragged item" | iPhone, Mac |
 | A removal was refused | `DragAway.tsx:184`, answer is false | `warning` | "has produced a warning of some kind" | iPhone |
 | A removal failed | `DragAway.tsx:185-186`, it threw | `error` | "an error has occurred" | iPhone |
-| A field turns invalid | `invalid` on `Field.Root` (`kit/field/Field.tsx:56`) | `error` | same | iPhone |
+| A field turns invalid | `invalid` on `Field.Root` (documented at `kit/field/Field.tsx:56`) | `error` | same | iPhone |
 | Voice hits a problem | `kit/voice/session.ts:440`; the engine is shut (`:502`) | `error` | same | iPhone |
 
 ## No haptic, on purpose
@@ -42,7 +42,7 @@ A field plays when it turns invalid, not on each key while it stays so. Two fiel
 ## Keyboard and pointer
 A row moved by keys or the menu plays nothing: there is no dragged item to align. The other events play however they were caused.
 ## VoiceOver
-No haptic replaces an announcement or a visible change: every event above already has one, except a refused removal, where the row returning is the sign. No labels, traits or actions.
+No haptic replaces an announcement or a visible change: every event above already has one, except a refused or failed removal, where the row returning is the only sign and nothing is announced: see Kept in `moving-list.md`. No labels, traits or actions.
 ## Dynamic Type
 Nothing to do.
 ## Reduced motion

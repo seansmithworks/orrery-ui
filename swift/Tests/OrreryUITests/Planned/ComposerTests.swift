@@ -22,14 +22,15 @@ import Testing
 ///         mutating func pressTrailing() -> Press  // a press on the button shown
 ///     }
 ///
-///     // Shared with the text area; the same signature is listed in TextAreaTests.swift.
+///     // Shared with the text area: define these three once. TextAreaTests.swift lists the same lines.
 ///     enum OrrerySubmitShortcut: Sendable { case returnKey, commandReturn }
-///     enum OrreryReturnAction: Equatable { case submit, system }  // system: leave the key to the text control
+///     enum OrreryReturnAction: Equatable { case submit, system }  // system: do not submit; leave the key to the text or its input method
 ///     func orreryReturnAction(_ shortcut: OrrerySubmitShortcut?, modifiers: EventModifiers, isComposing: Bool) -> OrreryReturnAction
 ///
 ///     struct OrreryComposer<Tools: View>: View {
 ///         init(_ label: String = "Message", text: Binding<String>, placeholder: String = "Write a message",
-///              hint: String? = nil, isStreaming: Bool = false, onSend: @escaping (String) -> Void,
+///              hint: String? = nil, isStreaming: Bool = false, isDisabled: Bool = false,
+///              onSend: @escaping (String) -> Void,
 ///              onStop: (() -> Void)? = nil, @ViewBuilder tools: () -> Tools)
 ///     }
 @MainActor @Suite struct ComposerTests {
@@ -90,6 +91,14 @@ import Testing
     /// Composer.tsx:106 and chat.kit.spec.ts:131: a press on Stop must not also send the draft.
     @Test func stopNeverSendsTheDraft() {
         var state = OrreryComposerState(draft: "Another", isStreaming: true, canStop: true)
+        #expect(state.pressTrailing() == .stop)
+        #expect(state.draft == "Another")
+    }
+
+    /// Composer.tsx:105 to 115: `disabled` does not reach Stop, so a running reply can still be stopped.
+    @Test func stopStillWorksWhileDisabled() {
+        var state = OrreryComposerState(draft: "Another", isStreaming: true, canStop: true, isDisabled: true)
+        #expect(state.trailing == .stop)
         #expect(state.pressTrailing() == .stop)
         #expect(state.draft == "Another")
     }

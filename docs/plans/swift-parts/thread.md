@@ -24,7 +24,7 @@ The caller gives the height (`thread.css:4`).
 | reading back | The person scrolls more than 32 from the end | Any "following" cause | Growth and new replies never move the view |
 | focused | Keyboard focus lands on the log (`:73`) | Focus moves on | One focus ring, drawn inside the edge (`thread.css:45`) |
 
-**The trap:** growth itself puts the end more than 32 away. The web only re-checks on a scroll, not on growth (`:44`, `:80`). `onScrollGeometryChange` reports both, so re-check only when the offset moved, or one long paragraph stops the following.
+**The trap:** growth itself puts the end more than 32 away. The web only re-checks on a scroll, not on growth (`:44`, `:80`). `onScrollGeometryChange` reports both, so re-check only when the offset moved, or one long paragraph stops the following. Count the content insets when finding the end, or a bar or keyboard inset alone reads as "scrolled up".
 
 **A send often adds two turns at once:** the person's message and an empty reply after it (`Thread.example.tsx:21`). Look at every added turn, not only the last (`Thread.tsx:50`).
 
@@ -72,7 +72,8 @@ The log has no controls of its own, so `theme.hitTarget` applies only to what is
 **Draft 128 changes:** when a focused button disappears with its own press (Retry, Try again), keyboard focus goes to the log without scrolling, unless the caller already moved it. Do the same for keyboard and VoiceOver focus. The caller also gets a handle to scroll the log (Proposed: they use `ScrollPosition`).
 
 ## Different from the web
-- **Loading older turns above.** On the web any added user message jumps to the end, even one put at the top (`:50`). Copying that would throw a person off their place. Proposed: only turns added after the last known one count.
+- **Loading older turns above.** On the web any added user message jumps to the end, even one put at the top (`:50`). Copying that would throw a person off their place. Proposed: only turns added after the last known one count, for the jump and for announcements, or a page of history is read aloud.
+- **Days added later.** The web log also announces a Day when one is added (`thread.catalog.json`). `turns` holds only messages, so this shape leaves it out: see Open 3.
 - **The keyboard opens.** The web watches the list's size, not the log's (`:47`). Proposed: if following, a shorter viewport keeps the end in view; if reading back, nothing moves.
 - **Lazy stacks.** Estimated heights can make "the end" wrong. Start with a plain stack; go lazy only if long threads need it. Not measured.
 - **System anchors.** `defaultScrollAnchor(.bottom)` covers opening at the end. Whether it leaves a reader who scrolled up alone on growth is not checked on a device.
@@ -80,3 +81,4 @@ The log has no controls of its own, so `theme.hitTarget` applies only to what is
 ## Open for the design owner
 1. A person reading back gets no sign that a reply arrived; the web has none either. Add one on iPhone?
 2. Announce the person's own sent message? The web log announces every added turn. The tests assume the same.
+3. Announce a Day added after opening, as the web does, or let the next message stand alone?

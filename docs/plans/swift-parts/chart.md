@@ -7,28 +7,28 @@ Draws one series as a line, as bars from zero, or as a word-sized trend. It is a
 ## Inputs
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
-| `data`, `x`, `y` | `data`, `x: (T) -> OrreryChartX`, `y: (T) -> Double` | Data comes in x order; the web does not sort it. Line: numbers and dates sit by value, strings by position, no `x` means even spacing (`geometry.ts:8-19`, `Chart.tsx:207`). Bars: always one even band per item, `x` never moves them (`Chart.tsx:248`, `264`). |
+| `data`, `x`, `y` | `data`, `x: (T) -> OrreryChartX`, `y: (T) -> Double` | Data comes in x order; the web does not sort it. Line: numbers and dates sit by value, strings by position, no `x` means even spacing (`geometry.ts:8-18`, `Chart.tsx:207`). Bars: always one even band per item, `x` never moves them (`Chart.tsx:248`, `264`). |
 | `summary` | `summary: String`, required | The accessible name: the finding with its numbers. |
-| `highlight` | `highlight: Int?` | Marks one item by index. Out of range marks nothing and must not crash (`Chart.tsx:211`). |
-| `area` (line only) | `area: Bool` | Fills from the line to the bottom of the plot, not to zero (`geometry.ts:92`): give `AreaMark` the range's lower end as its start. A brand at opacity 0 draws none. |
-| `yDomain` | `yDomain: ClosedRange<Double>?` | Used as given, even for bars (`geometry.ts:27`). Else the data's extent, plus zero for bars (`Chart.tsx:209`, `246`). |
+| `highlight` | `highlight: Int?` | Marks one item by index. Out of range marks nothing and must not crash (`Chart.tsx:211`, `263`). |
+| `area` (line only) | `area: Bool` | Fills from the line to the bottom of the plot, not to zero (`geometry.ts:92-95`): give `AreaMark` the range's lower end as its start. A brand at opacity 0 draws none. |
+| `yDomain` | `yDomain: ClosedRange<Double>?` | Used as given, even for bars (`geometry.ts:26`); a value outside it draws past the plot, not cut off (`chart.css:45`). Else the data's extent, plus zero for bars (`Chart.tsx:209`, `246`). |
 | `xLabels`, `yLabels` | `(String, String)?` each | Two ends only: x under the plot, y at its trailing edge, top is max (`Chart.tsx:152-163`). |
 | `table` | `axisTitles: (x: String, y: String)?` | Column names for the data; feeds the audio graph (see VoiceOver). |
 | `formatX`, `formatY` | closures, optional | Text for each value as read aloud. No `x`: the item's 1-based position (`Chart.tsx:177`). |
 | `className`, `div` props | not needed: view modifiers | |
-| Sparkline `data`, `summary`, `highlight` | same | Even spacing, data's extent, no gridlines, no labels (`Chart.tsx:287-309`). |
+| Sparkline `data`, `summary`, `highlight` | same | Even spacing, data's extent, no gridlines, no labels (`Chart.tsx:286-308`). |
 
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Normal | data has items | data is empty | Every item is drawn in order. |
-| Empty | no items | items arrive | Y range is 0 to 1; gridlines and labels stay, no marks (`geometry.ts:28`). No built-in "no data" words. |
-| Flat | every value is equal | values differ | Range is widened by 1 each way, so the line sits mid-height (`geometry.ts:35`). |
-| One x | one item, or all x equal | x values differ | Placed mid-width (`geometry.ts:17`). A one-point line draws no stroke; only `highlight` shows it. |
+| Empty | no items | items arrive | Y range is `yDomain`, else 0 to 1; gridlines and labels stay, no marks (`geometry.ts:26-27`). No built-in "no data" words. |
+| Flat | every value is equal (for bars: all zero), no `yDomain` | values differ | Range is widened by 1 each way, so the line sits mid-height (`geometry.ts:34`). |
+| One x (line) | one item, or all x equal | x values differ | Placed mid-width (`geometry.ts:16`). A one-point line draws no stroke; only `highlight` shows it. |
 | Losses | bar value under 0 | | The bar hangs below zero (`Chart.tsx:266-267`). |
 | Zero out of range | `yDomain` leaves 0 out | | Bars start at the end of the range nearest zero (`Chart.tsx:247`). |
 
-**Draft 128 changes:** bars that are all zero use 0 to 1, not -1 to 1. Up to 12 bars are each named and carry their value where it fits; the highlighted value always goes first, then highest, then lowest. With `yDomain` the axis is always drawn and only the highlighted value is written. Line adds `mark` + `markLabel` (a limit; the default range must include it), `xDomain`, `xMark` (such as today), `xTicks` (replaces `xLabels`) and `values`. Charts run left to right in every script.
+**Draft 128 changes:** bars that are all zero use 0 to 1, not -1 to 1. Up to 12 bars are each named and carry their value where it fits; the highlighted value always goes first, then highest, then lowest. With `yDomain` the axis is always drawn and only the highlighted value is written. Line adds `mark` + `markLabel` (a limit; the default range must include it), `xDomain`, `xMark` (such as today), `xTicks` (replaces `xLabels`) and `values`. Charts run left to right in every script. When bars are named and `table` is not given, a hidden list reads each as `name: value` in `formatX` / `formatY` (so those are now drawn text too).
 
 ## Keyboard and pointer
 None on the web: the chart takes no focus and has no keys. Keep it out of the Tab order.
@@ -36,6 +36,8 @@ None on the web: the chart takes no focus and has no keys. Keep it out of the Ta
 ## VoiceOver
 - **One element.** Label is `summary`, image trait, no value or hint. Range labels are not read: the web hides them inside the picture (`Chart.tsx:150`).
 - **Audio graph.** Proposed: always provide `accessibilityChartDescriptor`, with every point, `summary`, axis titles from `axisTitles`, and values worded by `formatX` / `formatY`. It replaces the web's hidden table (`Chart.tsx:165-184`), which appears only with `table`. Line is a continuous series, bars are not. Also implement `updateChartDescriptor`: the system builds the descriptor once per view, so without it new data is read as the old (Apple's docs).
+- **Repeated names in the audio graph.** A category axis lists each name once, so two bars named T would share a place. Use a numeric axis of positions whose value description gives the name. From knowledge, not checked.
+- `highlight` shows by color alone and is not announced on the web, so `summary` must say what it marks.
 - Swift Charts also makes its own element per mark. Collapsing the chart into one element may drop its automatic audio graph, so set the descriptor on that same element. From knowledge, not checked on a device.
 - Sparkline: label only on the web. No announcements, no custom actions: nothing swipes or drags.
 
@@ -56,9 +58,10 @@ No target: not a control. A tappable row around it follows `theme.hitTarget`.
 | Gridlines at bottom, middle, top | `--line` | `theme.colors.line` |
 | Dot ring | `--page`, `--ring-width` | `theme.colors.page`, `theme.border.ringWidth` |
 | Range labels | `--text-muted`, 12.5 step, tabular digits | `theme.colors.textMuted`, `theme.typography.data` + `.monospacedDigit()` |
-| Gaps, plot height, dot, sparkline size | `--space-8`, `--space-40` x 5, `--space-8`, `--space-24` | `theme.spacing.space8`, `.space40`, `.space8`, `.space24` |
+| Gaps, plot height, dot | `--space-8`, `--space-40` x 5, `--space-8` | `theme.spacing.space8`, `.space40`, `.space8` |
+| Sparkline width, height, side margin | `--space-24` x 4, `--space-24`, `--space-8` | `theme.spacing.space24`, `.space24`, `.space8` |
 
-**No token yet** (all set per brand in `tokens/generated/css/<brand>.system.css:89-93`): `--kit-chart-stroke`, `--kit-chart-curve` (0 linear, 1 step at the midpoint, 2 monotone), `--kit-chart-area-opacity`, `--kit-chart-grid` (0 draws none), `--kit-chart-grid-dash`. Without them every brand draws the same chart. Generate them; do not hard-code. Curves map to `.linear`, `.stepCenter`, `.monotone`. The 0.3 bar gap is a constant (`Chart.tsx:228`; 128 replaces it).
+**No token yet** (set per brand in `tokens/generated/css/<brand>.system.css:89-93`; northwind-kiln has no such file): `--kit-chart-stroke`, `--kit-chart-curve` (0 linear, 1 step at the midpoint, 2 monotone), `--kit-chart-area-opacity`, `--kit-chart-grid` (0 draws none), `--kit-chart-grid-dash`. Without them every brand draws the same chart. Generate them; do not hard-code. Curves map to `.linear`, `.stepCenter`, `.monotone`. The 0.3 bar gap is a constant (`Chart.tsx:228`; 128 replaces it).
 
 ## Different from the web
 - **Repeated names.** Swift Charts merges equal category strings into one place (from knowledge). M T W T F S S must stay seven bars, so plot by index and use the name only as text.

@@ -25,7 +25,10 @@ import Testing
 ///       var counts: Bool { get }                     // false: draw the total at once
 ///       func drawn(_ latest: Double) -> Double?      // nil: draw the total itself, in its full format
 ///   }
-///   struct OrreryCount: View { init(_ value: Double, format: FloatingPointFormatStyle<Double> = .number) }
+///   struct OrreryCount: View {
+///       init(_ value: Double, format: FloatingPointFormatStyle<Double> = .number)
+///       init(_ value: Double, format: FloatingPointFormatStyle<Double>.Currency)     // its own type, so its own init
+///   }
 @MainActor @Suite struct MotionTests {
     static let repo = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../..").standardized
     static let moving = OrreryMotion(systemReduces: false)
@@ -40,7 +43,8 @@ import Testing
             let job = try #require(OrreryMotionJob(rawValue: String(pair.1)))
             let name = try #require(OrrerySpringName(rawValue: String(pair.2)))
             #expect(Self.moving.plan(job) == .spring(name), "\(job)")
-            #expect(Self.reduced.plan(job) == (pair.3 == "fade" ? .fade(seconds: 0.2) : .instant), "\(job) reduced")
+            let still: OrreryMotionPlan = pair.3 == "fade" ? .fade(seconds: 0.2) : .instant
+            #expect(Self.reduced.plan(job) == still, "\(job) reduced")
         }
     }
 
@@ -83,7 +87,10 @@ import Testing
     @Test func thePageDissolvesUnlessAKeyChangedIt() {
         #expect(Self.moving.pagePlan() == .fade(seconds: 0.2))
         #expect(Self.reduced.pagePlan() == .fade(seconds: 0.2))
-        #expect(Self.moving.pagePlan(cause: .key) == .instant)
+        for motion in [Self.moving, Self.reduced] {
+            #expect(motion.pagePlan(cause: .key) == .instant)
+            #expect(motion.pagePlan(cause: .assistive) == .instant)
+        }
     }
 
     /// Web speed is points per second; SwiftUI's is a share of the distance left. No distance gives 0, not infinity.
@@ -93,7 +100,7 @@ import Testing
         #expect(OrreryMotion.startSpeed(400, from: 100, to: 100) == 0)
     }
 
-    /// useCount.ts:85-95: nothing past the total, up or down, whatever the spring does.
+    /// useCount.ts:85-94: nothing past the total, up or down, whatever the spring does.
     @Test func aCountStopsAtItsTotal() {
         let up = OrreryCountPath(from: 10, to: 20, fractionDigits: 0)
         #expect(up.drawn(14.4) == 14)
@@ -126,7 +133,7 @@ import Testing
     @Test(arguments: OrreryTheme.all.map(\.id))
     func aCountInASentenceRenders(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })
-        let view = HStack { OrreryCount(1280); Text("trips") }
+        let view = HStack { OrreryCount(1280); Text("trips"); OrreryCount(48.5, format: .currency(code: "USD")) }
         let renderer = ImageRenderer(content: view.padding().orreryTheme(theme).environment(\.dynamicTypeSize, .accessibility5))
         #expect(renderer.cgImage != nil, "\(id)")
     }

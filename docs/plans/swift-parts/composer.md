@@ -15,18 +15,18 @@ Where a person writes a message: a text box that grows with its text, tools at t
 | `placeholder` = "Write a message" | `placeholder` | Shown while empty; never replaces the label |
 | `hint` | `hint: String?` | Also read as the box's description; none removes the line (`:99`, `:130`) |
 | `tools` | `@ViewBuilder tools` | Buttons at the start; each needs its own accessibility label |
-| `disabled` | `.disabled(_:)` | Blocks typing and sending (`:72`, `:101`) |
-| `compact` (**128**) | `isCompact: Bool` | Text and Send share one line; the box still grows, the button stays level with the last line |
+| `disabled` | `isDisabled: Bool` | Blocks typing and sending (`:72`, `:101`), not Stop or the tools (`:104`, `:107`). SwiftUI's `.disabled(_:)` on the whole part would switch those off too |
+| `compact` (**128**) | `isCompact: Bool` | Text and Send share one line; the box still grows, the tools and button sit after the text, level with its last line |
 | other `<form>` props, `className` | not needed: no form element on Apple | |
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Empty | draft is empty or only spaces and new lines (`:65`) | a visible character is typed | Send disabled |
 | Filled | draft has a visible character | sent or cleared | Send enabled |
-| Sent | Send or Return while Filled | at once | `onSend` once, then the draft is empty (`:71`) |
+| Sent | Send or Return while Filled | at once | `onSend` once, then the draft is empty (`:74`) |
 | Streaming | caller sets it | caller clears it | Typing still works; the draft is kept; Return neither sends nor adds a line (`chat.kit.spec.ts:126`) |
 | Stopped | press Stop | caller clears streaming | `onStop` only: the draft is not sent and not cleared (`Composer.tsx:106`) |
-| Disabled | caller | caller | No typing, no sending |
+| Disabled | caller | caller | No typing, no sending; Stop still works |
 | Full | text passes eight lines (`composer.css:34`) | text gets shorter | The box stops growing and the text scrolls, caret in view |
 ## Keyboard and pointer
 | Web | Native | Free from the system? |
@@ -37,13 +37,15 @@ Where a person writes a message: a text box that grows with its text, tools at t
 | Enter that confirms an input method's word is ignored (base `part.js:463`) | Must not send while text is marked | Test with a Japanese keyboard; `onKeyPress` may not filter it. Not checked |
 | Return on a blank draft: nothing, no new line | same | No |
 | **128:** Send or Stop pressed from the keyboard puts focus back in the box; a pointer press does not | Same. On touch, never raise the keyboard because of a press | No |
+
+`OrrerySubmitShortcut`, `OrreryReturnAction` and `orreryReturnAction` are shared with the [text area](text-area.md): define them once.
 ## VoiceOver
 | Item | Rule |
 |---|---|
 | Label, value | Box: `label`, then the draft. Buttons: "Send" and "Stop" (`:111`, `:122`), each its own element |
 | Traits | System ones. Send is dimmed while it cannot send |
-| Hint | The hint line, once: as the box's hint, with the visible line hidden from VoiceOver. The web joins it by `aria-describedby` |
-| Order | Box, tools, Send or Stop, as in the web's markup |
+| Hint | The hint line is the box's hint, as the web's `aria-describedby`. Keep the visible line reachable too: a person can turn hints off in VoiceOver |
+| Order | Box, tools, Send or Stop, hint line, as in the web's markup |
 | Announcements | None on the web composer; the thread announces replies. Proposed: none here either |
 | Focus | Proposed: if VoiceOver is on Send when it becomes Stop, it stays on that button |
 | Custom actions | None needed: no swipe or drag |
@@ -62,7 +64,8 @@ Every button has a `theme.hitTarget` hit area on iPhone and iPad. The web draws 
 | Between tools; bar gap | `--space-16`; `--space-12` | `spacing.space16`; `spacing.space12` |
 | Widest | `--layout-read` | `spacing.layoutRead` |
 | Text; hint | size 16, `--text`; size 13, `--text-muted` | `typography.body`, `colors.text`; `typography.caption`, `colors.textMuted` |
-| Disabled box | `--layer-1`, `--line` | `colors.layer1`, `colors.line` |
+| Placeholder | `--text-muted` | `colors.textMuted` |
+| Disabled box; its text | `--layer-1`, `--line`; `--text-muted` | `colors.layer1`, `colors.line`; `colors.textMuted` |
 | Focus ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 
 **No token yet:** none. The eight-line cap is a plain number on the web too.

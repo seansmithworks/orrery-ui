@@ -52,6 +52,8 @@ import Testing
     @Test func removeAloneStays() {
         #expect(OrreryCardFooter.farEnd([remove]) == nil)
         #expect(OrreryCardFooter.farEnd([]) == nil)
+        // Proposed: the web sends two or more with nothing else to the far end, see the spec.
+        #expect(OrreryCardFooter.farEnd([remove, remove]) == nil)
     }
 
     /// Draft 128, card.css: hidden actions count neither before nor after.
@@ -76,7 +78,7 @@ import Testing
         #expect(OrreryCardFooter.farEnd([save, remove], stacked: true) == nil)
     }
 
-    /// Card.tsx:37 and card.catalog.json:62: no role of its own, so only a named card is a group.
+    /// Card.tsx:37 and card.catalog.json:62: no role of its own, so only a named card is a group. Blank as none is proposed.
     @Test func onlyANamedCardIsAGroup() {
         #expect(OrreryCardName.group("Ada Okafor") == "Ada Okafor")
         #expect(OrreryCardName.group(nil) == nil)

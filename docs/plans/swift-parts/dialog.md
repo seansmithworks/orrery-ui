@@ -9,8 +9,8 @@ Stops the person for one decision or one short task, and goes away when they ans
 ## Which one to use (Proposed)
 | Case | Use | Why |
 |---|---|---|
-| A question: a title, a sentence, buttons (`Dialog.example.tsx:58-77`) | `.confirmationDialog`, attached to the control that opened it | the system adds a cancel button; on iPad an outside tap cancels (Apple), on iPhone too (system) |
-| The same, but an outside press must not close it (`disablePointerDismissal`, `Dialog.tsx:41`) | `.alert` | an alert waits for a button (system) |
+| A question: a title, a sentence, buttons (`Dialog.example.tsx:58-77`) | `.confirmationDialog`, attached to the control that opened it | on iPhone and iPad it opens over that control with no cancel button; an outside tap closes it (Apple, iOS 26). The Mac adds a cancel button (Apple) |
+| The same, but an outside press must not close it (`disablePointerDismissal`, `Dialog.tsx:41`) | `.alert` | an alert waits for a button (system). It adds no cancel by itself: always pass a button with `role: .cancel` (Apple) |
 | It appears with no press, such as a failure that needs an answer | `.alert` | there is no control to attach to |
 | Fields, a list, custom views, or the button must show it is working | `.orrerySheet` | a confirmation takes only text-labelled buttons, and every button closes it (Apple) |
 ### What `Sheet.swift` lacks for this job
@@ -29,7 +29,8 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 |---|---|---|
 | Root `open`, `onOpenChange` | `isPresented: Binding<Bool>` | set to false on every way out, once |
 | Root `disablePointerDismissal` | `allowsOutsideDismissal: Bool = true` | false blocks the outside press only; Escape still closes (`dialog.catalog.json`, that prop) |
-| Popup `initialFocus` | a `FocusState` in the content | default: first control (`Dialog.tsx:86`) |
+| Popup `initialFocus` | a `FocusState` in the content | default: first control (`Dialog.tsx:86`); opened by touch, the dialog itself, so no on-screen keyboard appears (base docs) |
+| Root `dismissible`, `onDismissAttempt` (base props the kit passes on, `Dialog.tsx:37-46`) | Proposed: leave out until a form needs it | false refuses Escape and an outside press, for unsaved work; close buttons still work (base docs) |
 | Popup `finalFocus` | `onDismiss: () -> Void` | only for a close that removes the opener (`Dialog.example.tsx:52-56`) |
 | Title | `title` (required) | names the dialog |
 | Description | `message` (optional) | read after the title |
@@ -38,14 +39,14 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 | `defaultOpen`; Trigger `variant`, `size`, `render`; Popup `container`, `scrim`; Header; Actions | not needed: system does it | any button may set the binding; no public hook for the `light` scrim (system) |
 | CloseIcon `label` | `closeLabel: String = "Close"` | the spoken name |
 
-**Changed in draft 128:** the button that confirms a delete has a `negative` tone (here: `role: .destructive`), and `narrow="sheet"` sits the dialog on the bottom edge of a small screen with the main button lowest.
+**Changed in draft 128:** a `tone` on Trigger and Close, `negative` for a delete (here: `role: .destructive`); button size `l`; and `narrow="sheet"` sits the dialog on the bottom edge of a small screen with the main button lowest.
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Closed | start | the opener is pressed | |
 | Open | binding is true | a close button, Escape, or an outside press if allowed | the rest of the app takes no input |
 | Working (sheet) | a close button is loading | the work ends | that button ignores presses |
-| Nested | a dialog opens over another | it closes | Escape closes the top one only |
+| Nested | a dialog opens over another | it closes | Escape closes the top one only; closing the parent closes both (base docs) |
 | Closed after delete | the opener is gone | | focus goes to a stable element, such as the list heading |
 ## Keyboard and pointer
 | Web | Native |
@@ -54,26 +55,26 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 | Tab stays inside | free from the system |
 | Enter presses the focused button; no default button | Proposed: Return runs the confirming button (`.defaultAction`), never a destructive one |
 | Outside press | iPhone and iPad: free. Mac: none (system) |
-| none | iPhone: swipe down on a sheet. `.interactiveDismissDisabled` when outside dismissal is off; it never blocks a close button (Apple) |
+| none | iPhone: swipe down on a sheet. `.interactiveDismissDisabled` when outside dismissal is off; it never blocks a close button (Apple). It may block a keyboard Escape too (system), so the close button needs `.cancelAction` |
 ## VoiceOver
 | Topic | Rule |
 |---|---|
 | Name | the title; required (`dialog.catalog.json`, `a11y`). In a sheet: header trait |
-| Order | title, message, content, buttons |
+| Order | title, corner close if there is one, message, content, buttons (`Dialog.example.tsx:58-77`) |
 | Buttons | the label says what happens ("Delete orbit", "Keep orbit"), not "OK" (`Dialog.example.tsx:67-76`) |
 | Opening | focus moves in (system). No extra announcement |
 | Escape gesture | the two-finger scrub closes it, even when outside dismissal is off. In a sheet, add `.accessibilityAction(.escape)` if the system does not |
-| Closing | focus returns to the opener. If it was removed, set `AccessibilityFocusState` from `onDismiss` |
+| Closing | focus returns to the opener (system). If it was removed, set `AccessibilityFocusState` from `onDismiss` |
 | Working | say the button is busy; it stays reachable |
 ## Dynamic Type
-Nothing truncates on the web: text wraps, the buttons wrap to a new row (`dialog.css:90`) and the whole box scrolls (`dialog.css:50-51`), title and buttons included. In a sheet, put the content in a `ScrollView` and stack the buttons at accessibility sizes. System alerts scroll themselves (system).
+Nothing truncates on the web: text wraps, a button's label stays on one line (`button.css:37`), the buttons wrap to a new row (`dialog.css:90`), and the whole box scrolls (`dialog.css:50-51`), title and buttons included. In a sheet, put the content in a `ScrollView` and stack the buttons at accessibility sizes, with labels that wrap. System alerts scroll themselves (system).
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
 | Fade plus growth from 0.96 (`dialog.css:98-114`) | fade only |
 | Native present and dismiss | the system handles it; add no custom animation |
 ## Touch size
-Every button and the close control is at least `theme.hitTarget`. On the web the close glyph button is drawn at size s (`Dialog.tsx:193`) but keeps a 44 px hit area (`button.css:6-8`).
+On iPhone and iPad every button and the close control is at least `theme.hitTarget`; `.orrery(...)` does not set that itself (`Button.swift:58-63`). On the web the close glyph button is drawn at size s (`Dialog.tsx:193`) but keeps a 44 px hit area (`button.css:6-8`).
 ## Tokens (sheet content only)
 | Role | Path |
 |---|---|
@@ -81,13 +82,13 @@ Every button and the close control is at least `theme.hitTarget`. On the web the
 | Description: 14 | `theme.typography.bodySm`, `theme.colors.textMuted` |
 | Focus ring | system ring; web: `theme.colors.accent`, `theme.border.ringWidth` |
 | Padding, gaps | `theme.spacing.space24`, `space16`, `space8` |
-| Surface | `OrreryFloatingSurface` (Decision 2), not a new choice here |
+| Surface | `OrreryFloatingSurface` (Decision 2), not a new choice here; web: `theme.colors.floating`, `lineStrong`, `theme.radius.panel` (`floating.css:17-19`) |
 **No token yet:** scrim strengths (72%, 30%), 150 ms and its curve, scale 0.96, width 440 (`kit.css:61-72`).
 ## Different from the web
 - No centered custom box: the system places an alert, confirmation or sheet, and people know them.
 - No portals, z-index or hand-made focus trap: the system does all three.
 - No "Delete" as the default button: on the web it is `variant="primary"` on main (`Dialog.example.tsx:69`).
-- No corner close in an alert or confirmation: the cancel button is the way out.
+- No corner close in an alert or confirmation: the way out is the cancel button or, for a confirmation on iPhone and iPad, a tap outside.
 ## Open for the design owner
 1. A question on a Mac: a system alert, or an Orrery sheet so the brand shows?
 2. In a sheet, the close control: corner button, or a labelled button only?

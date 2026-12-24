@@ -11,7 +11,7 @@ Holds three to about seven related buttons in a row or column, and costs the key
 | Root `orientation` | `axis: Axis = .horizontal` | Sets layout and which arrow keys work |
 | Root `loop` | `loops: Bool = true` | Arrows wrap at both ends unless false |
 | Root `disabled` | the system's `.disabled(_:)` | Disables every item |
-| Item `variant`, `size`, `loading` | the button's own | Unset: secondary, m. Draft 128 adds size `l`; the Swift button has `m` and `s` |
+| Item `variant`, `size`, `loading` | the button's own | Unset: secondary, m, but Swift's `.orrery()` defaults to primary, so set it. Draft 128 adds size `l`; the Swift button has `m` and `s` |
 | Item `focusableWhenDisabled` | per item, default false | False: the arrows skip a disabled item (`Toolbar.tsx:46`) |
 | Item `render` | not needed: any button in the content | |
 | `Separator` | `Divider()` | Runs across the bar's direction (`toolbar.css:17`) |
@@ -19,7 +19,7 @@ Holds three to about seven related buttons in a row or column, and costs the key
 ## States
 | State | Enters when | Leaves when | What must be true |
 |---|---|---|---|
-| Holds the stop | first reachable item at start; then whichever item last had focus | another item gets focus, or it becomes unreachable: then the first enabled item (base library) | Exactly one item; focus returns to it (`toolbar.kit.spec.ts:56`) |
+| Holds the stop | first enabled item at start, else the first reachable one (base library); then whichever item last had focus | another item gets focus, or it becomes unreachable: then chosen as at the start | Exactly one item; focus returns to it (`toolbar.kit.spec.ts:56`) |
 | Item disabled | app says so | app says so | No press; skipped by arrows, Home, End and Tab (`toolbar.kit.spec.ts:128`) |
 | Item loading | work starts | work ends | No press, but keeps focus and its name (`Toolbar.tsx:57`, `Button.tsx:51`) |
 | All disabled | root disabled | root enabled | No item can be pressed |
@@ -28,9 +28,9 @@ Holds three to about seven related buttons in a row or column, and costs the key
 |---|---|---|
 | Tab enters once, Tab leaves from any item | same | No. Proposed: one focus section, `@FocusState` for the item |
 | Left, Right in a row; Up, Down in a column | same | No |
-| The other pair of arrows | do nothing (`toolbar.kit.spec.ts:79`) | Let the event pass on |
+| The other pair of arrows | do nothing (`toolbar.kit.spec.ts:80`) | Let the event pass on |
 | Home, End | first, last reachable item | No |
-| Arrow with Command, Control or Option | ignored | No |
+| Arrow, Home or End with Command, Control, Option or Shift | ignored (base library) | No |
 | Return, Space | press the item | Yes for `Button`, once focused (Mac needs keyboard navigation on; not checked) |
 
 Right to left: Left moves forward and Right moves back in a row (base library reads the direction).
@@ -48,7 +48,7 @@ Items that do not fit wrap onto a new line (`toolbar.css:8`); nothing truncates.
 ## Reduced motion
 The toolbar itself moves nothing. Buttons follow the button's own rule.
 ## Touch size
-Every item's hit area is at least `theme.hitTarget` both ways, size s included; areas must not overlap.
+Every item's hit area is at least `theme.hitTarget` both ways, size s included; areas must not overlap. Do not copy the web here: on main two size s items reach 6 past their 32 on each side with a gap of 8, so their areas overlap by 4.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|

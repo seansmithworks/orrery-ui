@@ -6,7 +6,7 @@ import Testing
 // Expects:
 //   struct OrreryCallout<Content: View>: View {
 //       init(_ title: String? = nil, tone: OrreryCalloutTone = .neutral,
-//            announcesOnAppear: Bool = false, @ViewBuilder content: () -> Content)
+//            announcesOnAppear: Bool = false, spokenBody: String? = nil, @ViewBuilder content: () -> Content)
 //   }
 //   enum OrreryCalloutTone: CaseIterable, Sendable {
 //       case neutral, positive, caution, negative
@@ -16,7 +16,7 @@ import Testing
 //       func ink(in colors: OrreryTheme.Colors) -> Color
 //   }
 //   struct OrreryCalloutWords {
-//       init(title: String? = nil, body: String? = nil, announcesOnAppear: Bool = false)
+//       init(title: String? = nil, body: String? = nil, announcesOnAppear: Bool = false)   // body: the callout's spokenBody
 //       var titleLine: String?      // nil: draw no title line
 //       var announcement: String?   // nil: say nothing on appear
 //   }

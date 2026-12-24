@@ -70,7 +70,7 @@ The section has no target. Its actions keep their own `theme.hitTarget` area, sm
 | Title to actions | `theme.spacing.space16` beside, `theme.spacing.space12` when under |
 | Between actions | `theme.spacing.space12` |
 
-**No token yet:** `--kit-layout-gap` (title to body, between body items, rule to title; varies by brand), `--kit-layout-rule` (off in orrery and launch, on in ledger and riot), `--kit-font-display` and `--kit-weight-title` (the title's brand face and weight; `subhead` may not match them).
+**No token yet:** `--kit-layout-gap` (title to body, between body items, rule to title; varies by brand), `--kit-layout-rule` (on in ledger and riot; off in orrery, console, launch and solar), `--kit-font-display` and `--kit-weight-title` (the title's brand face and weight; `subhead` may not match them).
 
 ## Different from the web
 - **The name:** a second `Section` would clash with SwiftUI's in every file that imports both. Keep `OrrerySection`.

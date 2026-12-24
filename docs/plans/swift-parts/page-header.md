@@ -31,7 +31,7 @@ Says what page this is, in a word or two with an optional line under it, and hol
 Trail links firm from muted to `text` on hover (`pageheader.css:68-72`). System claims are general knowledge, not checked on a device.
 ## VoiceOver
 - Title: header trait (web h1), from the system title; add `.isHeader` if drawn in content. Subtitle is read after it.
-- Trail, if drawn: a container named by the label; the slash is not spoken; the last item is the current page and not a button (proposed).
+- Trail, if drawn: a container named by the label; the slash is not spoken; the last item is the current page and not a button (proposed; web's example keeps it a link with `aria-current="page"`).
 - Every action keeps a text label, even when the bar shows only its icon.
 - Order: back or trail, title, subtitle, actions, views (`PageHeader.tsx:46-69`). In a system bar the actions may come before a large title; accept that.
 - No announcements, swipes or drags in the web code, so no custom actions.
@@ -49,13 +49,13 @@ Trail links are 13px text with a `theme.hitTarget` tall press area (`pageheader.
 | Trail, its current item, slash | `--type-size-13`, `--text-muted`, `--text`, `--line-strong` | `theme.typography.caption`, `theme.colors.textMuted`, `.text`, `.lineStrong` |
 | Rule | `--line-strong` | `theme.colors.lineStrong`, `theme.border.lineWidth` |
 | Trail focus ring | `--accent`, `--ring-width`, `--radius-tick` | `theme.colors.accent`, `theme.border.ringWidth`, `theme.radius.tick` |
-| Gaps: title to description, actions, row | 4, 12, 16 | `theme.spacing.space4`, `.space12`, `.space16` |
-| Size `l` title, narrow, description (128) | 44, 30, 16 | `theme.typography.title`, `.stat`, `.body` (`stat` has a tighter line height than web's 30 step) |
+| Gaps: title to description, trail items, actions, row | 4, 8, 12, 16 | `theme.spacing.space4`, `.space8`, `.space12`, `.space16` |
+| Size `l` title, narrow, description (128) | 44, 30, 16 | `theme.typography.title`, `.stat`, `.body` (`stat` is always bold; web uses the brand's title weight) |
 
 **No token yet:** `--kit-font-display`, `--kit-weight-title`, `--kit-layout-gap`, `--kit-layout-rule` (whether a brand is ruled).
 ## Different from the web
-- No drawn trail on iPhone: the back button and its long-press menu do that job.
-- Actions go in the toolbar, not a wrapping row. The system may move the quiet ones into an overflow menu; never the primary.
+- No drawn trail on iPhone: the back button and its long-press menu do that job. Back follows the stack, not the trail, so a page opened from a link must fill the stack with its ancestors first.
+- Actions go in the toolbar, not a wrapping row. The system may move the quiet ones into an overflow menu; never the primary: give it the `.primaryAction` placement and check it on a narrow iPhone and Mac window.
 - No `ref` and no landmark: neither exists natively.
 ## Open for the design owner
 1. System title, or a title drawn in the content in the brand's face? The system bar gives little control over the font.

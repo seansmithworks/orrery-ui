@@ -25,12 +25,12 @@ Horizontal only: the web leaves the vertical option out on purpose (`Tabs.tsx:24
 | Selected | pressed, or Return/Space on it | another is selected | Exactly one panel shows, named by its tab (`tabs.kit.spec.ts:167`) |
 | Focused, not selected | arrows reach it | focus moves on | The old panel stays until selected (`tabs.kit.spec.ts:194`) |
 | Hover | pointer over an enabled tab | leaves | Real pointer only (`tabs.css:93`) |
-| Disabled | app says so | app says so | Press, Return, Space do nothing (`tabs.kit.spec.ts:216`). If the selected tab becomes disabled it stays selected (base library) |
-| Selected tab removed | tab list changes | at once | The first enabled tab is selected and the app is told (base library, when Tabs owns the value) |
+| Disabled | app says so | app says so | Press, Return, Space do nothing (`tabs.kit.spec.ts:216`). If the selected tab becomes disabled it stays selected, and the row's one stop moves to the first enabled tab (base library) |
+| Selected tab removed | tab list changes | at once | The first enabled tab is selected and the app is told (base library, only when Tabs owns the value; with `value` set, nothing changes). Proposed: do it here too, through the binding |
 ## Keyboard and pointer
 | Web key | Native | Free? |
 |---|---|---|
-| Tab enters once, on the selected tab; next Tab goes to the panel (`tabs.kit.spec.ts:276`) | same on Mac and iPad. A SwiftUI panel is not a stop unless made focusable; Proposed: go to its first control | Partly |
+| Tab enters once, on the selected tab; next Tab goes to the panel or into it (`tabs.kit.spec.ts:276`) | same on Mac and iPad. On the web the panel is a stop only when it holds nothing focusable; otherwise Tab goes to its first control (base library). Do the second; a text-only SwiftUI panel is no stop | Partly |
 | Left, Right: move focus, wrap at the ends; swapped right to left | same | Segmented picker: likely selects as it moves |
 | Home, End | first and last tab, disabled ones included | No |
 | Return, Space | select | No, if focus and selection are separate |
@@ -44,7 +44,7 @@ Horizontal only: the web leaves the vertical option out on purpose (`Tabs.tsx:24
 | Order | Row, then the shown panel. Hidden panels, kept or not, are not reachable |
 | Announcements, custom actions | None: the selected trait speaks |
 ## Dynamic Type
-Labels never wrap and never truncate; a row that does not fit scrolls sideways (`tabs.css:31`, `:63`) and a selected or focused tab scrolls fully into view (`tabs.kit.spec.ts:381`). A segmented picker truncates instead (own knowledge). At accessibility sizes, Proposed: scroll, never shrink. Panel text wraps.
+Labels never wrap and never truncate; a row that does not fit scrolls sideways (`tabs.css:31`, `:63`) and a selected tab scrolls fully into view (`tabs.kit.spec.ts:381`). A focused one may stay cut off on main; draft 128 scrolls it fully into view too: do that. A segmented picker truncates instead (own knowledge). At accessibility sizes, Proposed: scroll, never shrink. Panel text wraps.
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
@@ -63,11 +63,11 @@ Each tab is `theme.hitTarget` high (`tabs.css:52`). A system segmented control i
 | Type, tab and panel | `--type-size-14` | `typography.bodySm` |
 | Corner; focus ring | `--radius-control`; `--accent`, `--ring-width` | `radius.control`; `colors.accent`, `border.ringWidth` |
 
-**No token yet:** `--kit-weight-label` at size 14, `--orr-tabs-disabled-share` (50%), `--orr-dur`, `--orr-ease`. Draft 128's count uses `--type-size-12-5`, the size of `typography.data`.
+**No token yet:** `--kit-weight-label` at size 14, `--orr-tabs-disabled-share` (50%), `--orr-tabs-bar-weight` (twice `--line-width`), `--orr-dur`, `--orr-ease`. Draft 128's count uses `--type-size-12-5`, the size of `typography.data`.
 ## Different from the web
 | Web | Here | Why |
 |---|---|---|
-| The panel takes focus and a ring | Not copied by default | SwiftUI panels hold their own focusable controls |
+| A panel with nothing focusable in it takes focus and a ring | Not copied by default | VoiceOver reads the text without it; scrolling by keyboard is not checked |
 | Panel leaves the page when hidden | A `switch` drops its state too; `keepsPanels` must keep it | Same promise, different means |
 ## Open for the design owner
 - Segmented picker everywhere, a custom underlined row everywhere, or a picker until something does not fit? The last means two looks.

@@ -13,6 +13,7 @@ Frames an app: a list of pages in titled sections, the page that is open, and an
 | `tabBar` | tabs builder, `TabView` | Narrow only; replaces the sidebar control, never both (`AppShell.tsx:71`) |
 | `menuLabel` ("Menu") | not needed: system does it | The system names its back and sidebar buttons |
 | Sidebar `header`, `footer` | builders | Footer stays put while the list scrolls (`sidebar.css:47-55`); proposed `.safeAreaInset(edge: .bottom)` |
+| NavList `aria-label` or `aria-labelledby` | accessibility label on the `List` | Required on web: names the navigation (`Sidebar.tsx:57-64`) |
 | Section `title` | `Section("Workspace")` | Sentence case, never capitals (`sidebar.css:76`); names its rows |
 | Item `href`, `current` | item `id`, one `selection` | Exactly one current page (`sidebar.catalog.json`, a11y) |
 | Item `icon` | `Label` image | Decoration, not spoken (`Sidebar.tsx:141`) |
@@ -40,7 +41,7 @@ Frames an app: a list of pages in titled sections, the page that is open, and an
 Hover firms a row that is not current; touch never sticks in hover (`sidebar.css:187-193`). All system claims here are general knowledge, not checked on a device.
 ## VoiceOver
 - Row: label is the page name; the count follows ("Signals 3", `shell.kit.spec.ts:330`). Proposed: count as the value, so the caller can word it ("3 unread").
-- Current row: selected trait, the native form of `aria-current="page"` (`Sidebar.tsx:137`). Section titles: header trait. Group: expanded or collapsed, from `DisclosureGroup`.
+- Current row: selected trait, the native form of `aria-current="page"` (`Sidebar.tsx:137`). Section titles: header trait, from the system section header; on web a plain span that names its list (`Sidebar.tsx:95-101`). Group: expanded or collapsed, from `DisclosureGroup`.
 - Order: sidebar header, list, footer; then toolbar, page, aside.
 - When the list closes after a choice, web focus returns to the menu button (`shell.kit.spec.ts:226`). Proposed: let the system move focus to the new page; no announcement of ours. No swipe or drag, so no custom actions.
 ## Dynamic Type
@@ -58,6 +59,7 @@ Web labels never wrap (`sidebar.css:128`) and have no ellipsis. Proposed: one li
 | Page ground / stepped ground | `--page`, `--layer-1` | `theme.colors.page`, `.layer1` |
 | Row text, hovered, section title | `--text-muted`, `--text`, `--text-muted` | `theme.colors.textMuted`, `.text`, `.textMuted` |
 | Current fill and its text | `--selected`, `--on-selected` | `theme.colors.selected`, `.onSelected` |
+| Current text in a brand with no fill | `--text` (`sidebar.css:171-175`) | `theme.colors.text` |
 | Focus ring | `--accent`, `--ring-width` | `theme.colors.accent`, `theme.border.ringWidth` |
 | Region rule, footer hairline | `--line-strong`, `--line`, `--line-width` | `theme.colors.lineStrong`, `.line`, `theme.border.lineWidth` |
 | Row corner | `--radius-control` | `theme.radius.control` |
@@ -74,6 +76,6 @@ Web labels never wrap (`sidebar.css:128`) and have no ellipsis. Proposed: one li
 ## Open for the design owner
 1. Current row: system highlight tinted by the brand, or the brand's fill, weight and underline (needs the tokens above)?
 2. Sidebar ground: system glass, or `page` / `layer1`?
-3. iPhone aside: below the page as on web, or the sheet the system inspector turns into?
+3. iPhone aside: below the page as on web, or the sheet the system inspector turns into? A sheet needs a button to open it and must start closed, or it covers the page.
 4. If a link opens a page inside a closed group, should the group open? The web leaves it closed and the current row hidden.
 5. Is a count of 0 worth showing?

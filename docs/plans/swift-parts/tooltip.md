@@ -20,7 +20,7 @@ A long press shows no tip: people expect a menu there, and nothing on screen tel
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
 | Popup `children` (`string`, `Tooltip.tsx:58-59`) | the text: `String` or `LocalizedStringResource`, never a view | blank text sets nothing |
-| Root `type` | `kind: .label`, `.description` or unset | label names the control. description adds a hint. Unset: names a control that has no name, describes any other |
+| Root `type` | `kind: .label` or `.description`, required on the modifier | label names the control. description adds a hint. Web, unset: names a control that has no name, describes any other. A SwiftUI modifier cannot read the name of its control (system), so it cannot guess: the guess lives only in `OrreryHelp`, where the name is passed in |
 | Root `disabled` | `isEnabled: Bool = true` | hides the visible tag; the control keeps working. Proposed: a name given by `.label` stays |
 | Trigger, its `variant`, `size`, `render` | not needed: a modifier on any control | |
 | `delay` (600 ms), `closeDelay` (0) | not needed: the system's timing, no public setting (system) | |
@@ -47,7 +47,7 @@ A long press shows no tip: people expect a menu there, and nothing on screen tel
 |---|---|
 | `.label` | the text is the label. Visible text on the control must be part of the spoken name |
 | `.description` | the text is the hint, read after label, value and trait, and only if hints are on (system) |
-| Same words twice | `.help` sets a hint, so a label tip would be heard as both name and hint. Proposed: when both match, clear the hint. Check the order: which wins, `.help` or a later `.accessibilityHint` |
+| Same words twice | `.help` sets a hint, so a label tip would be heard as both name and hint. Proposed: when both match, clear the hint; for `.description` the caller passes `controlName`, as the modifier cannot see it. Check the order: which wins, `.help` or a later `.accessibilityHint` |
 | Announcements | none on hover or focus |
 | Icon | hidden; the name is on the control (`Tooltip.example.tsx:16`) |
 ## Dynamic Type
@@ -57,9 +57,9 @@ On the web the text wraps at its widest size and never truncates (`tooltip.css:2
 |---|---|
 | Fade plus growth from 0.96 (`tooltip.css:44-59`) | fade only. Nothing to do natively: the system draws the tag |
 ## Touch size
-The tooltip has none. The control it sits on keeps `theme.hitTarget`.
+The tooltip has none. On iPhone and iPad the control it sits on keeps `theme.hitTarget`.
 ## Tokens
-None apply: the help tag takes no theme (system). For reference, the web uses `theme.typography.caption`, `theme.colors.text` on `theme.colors.floating`, `theme.radius.control`, `theme.spacing.space4` and `space8`.
+None apply: the help tag takes no theme (system). For reference, the web uses `theme.typography.caption`, `theme.colors.text` on `theme.colors.floating`, `theme.colors.lineStrong`, `theme.radius.control`, `theme.spacing.space4` and `space8`.
 
 **No token yet:** 600 ms delay (base default), 150 ms fade, scale 0.96 (`kit.css:61-68`), widest size of three 72 px steps (`tooltip.css:13`). None is needed here.
 ## Different from the web

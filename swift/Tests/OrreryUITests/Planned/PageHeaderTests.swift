@@ -23,7 +23,8 @@ import Testing
         OrreryCrumb(id: "luna", title: "Luna"),
     ]
 
-    /// PageHeader.tsx:12: the trail's last item is the current page, so it is not a way back.
+    /// PageHeader.tsx:12: the trail's last item is the current page, so it is not a way back. Native choice: web's
+    /// example keeps it a link to itself.
     @Test func theLastCrumbIsTheCurrentPageNotALink() {
         let header = OrreryPageHeaderContent(title: "Luna", trail: Self.trail)
         #expect(header.ancestors.map(\.id) == ["home", "orbits"])
@@ -82,6 +83,7 @@ import Testing
 
     /// pageheader.css:91-103 sets no `nowrap`: a long title and subtitle wrap at the largest text size, so narrowing
     /// the header makes it taller. Fails if both are held to one line. Not a check of looks.
+    /// 120 is narrow enough to wrap at the default size too: `swift test` runs on macOS, where text may not scale.
     @Test(arguments: OrreryTheme.all.map(\.id))
     func titlesWrapAtTheLargestTextSize(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })
@@ -94,7 +96,9 @@ import Testing
                 .environment(\.dynamicTypeSize, .accessibility5)
             return try #require(ImageRenderer(content: view).cgImage, "\(id) \(width)").height
         }
-        #expect(try height(320) > height(2400), "\(id)")
+        let narrow = try height(120)
+        let wide = try height(2400)
+        #expect(narrow > wide, "\(id)")
     }
 }
 #endif

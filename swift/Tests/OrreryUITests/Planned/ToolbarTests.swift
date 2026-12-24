@@ -33,7 +33,7 @@ import Testing
         return state
     }
 
-    static let moves: [(String, OrreryToolbarState.Key, String)] = [
+    nonisolated static let moves: [(String, OrreryToolbarState.Key, String)] = [
         ("pause", .right, "zoomIn"), ("zoomOut", .left, "zoomIn"),
         ("share", .right, "pause"), ("pause", .left, "share"),
         ("zoomIn", .end, "share"), ("zoomOut", .home, "pause"),
@@ -48,7 +48,7 @@ import Testing
         #expect(state.stop == to)
     }
 
-    /// toolbar.kit.spec.ts:79 and :85: the other pair of arrows is not the toolbar's.
+    /// toolbar.kit.spec.ts:80 and :85: the other pair of arrows is not the toolbar's.
     @Test func eachAxisLeavesTheOtherArrowsAlone() {
         var row = Self.state(at: "zoomIn")
         let rowTookDown = row.move(.down)
@@ -68,6 +68,9 @@ import Testing
         var state = Self.state(at: "share", loops: false)
         _ = state.move(.right)
         #expect(state.stop == "share")
+        state.focus("pause")
+        _ = state.move(.left)
+        #expect(state.stop == "pause")
     }
 
     /// The base library reads the direction: in a right-to-left row, Left is forward. A column is unchanged.
@@ -110,6 +113,13 @@ import Testing
         _ = state.move(.right)
         #expect(state.stop == "reset")
         #expect(!state.canPress("reset"))
+    }
+
+    /// Base library: at the start the stop prefers an enabled item over a disabled one that can be reached.
+    @Test func theFirstStopPrefersAnEnabledItem() {
+        let reset = Item(id: "reset", isDisabled: true, focusableWhenDisabled: true)
+        #expect(OrreryToolbarState(items: [reset, Item(id: "pause")]).stop == "pause")
+        #expect(OrreryToolbarState(items: [reset]).stop == "reset")
     }
 
     /// Button.tsx:51: loading blocks the press but keeps focus, so the stop must not jump when work starts.

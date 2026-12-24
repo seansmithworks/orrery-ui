@@ -11,7 +11,8 @@ import Testing
 ///       func label(existing: String?) -> String?      // the spoken name the control ends up with
 ///       func hint(existingLabel: String?) -> String?  // the spoken hint, nil when there is none
 ///       func visibleTag(on platform: Platform) -> String? }   // the text handed to the system help tag
-///   extension View { func orreryHelp(_ text: String, kind: OrreryHelp.Kind? = nil, isEnabled: Bool = true) -> some View }
+///   extension View { func orreryHelp(_ text: String, kind: OrreryHelp.Kind,
+///       controlName: String? = nil, isEnabled: Bool = true) -> some View }   // kind is required: a modifier cannot read the control's name
 @MainActor @Suite struct TooltipTests {
     /// Tooltip.tsx:102-103: with no type set, it names a control that has no name.
     @Test func unsetNamesAControlWithNoName() {

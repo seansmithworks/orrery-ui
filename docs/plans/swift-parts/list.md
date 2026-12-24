@@ -12,10 +12,10 @@ DataList shows facts about one thing as label and value pairs. RowList shows rec
 | `Item.label`, `Item.value` | `OrreryDataItem(label:value:)` | Both required; the label is the value's only name (catalog) |
 | `Item.total` **[128]** | `isTotal: Bool = false` | Last pair; marked off from those above; the only ruled pair (128 `datalist.css:25,53-60`) |
 | `Root` children | `OrreryDataList { }`, `OrreryRowList { }` | Pairs only, rows only; the caller names the list |
-| `Root.size` m, l **[128]** | `size: .m / .l` | Type step only; no change in behavior |
+| `Root.size` m, l **[128]** | `size: .m / .l` | Larger type, gap and row padding; no change in behavior (128 `datalist.css:68-70,181-193`) |
 | `Row.title` | `title:` | Required; wraps, never truncates (catalog; `datalist.css:97-100`) |
 | `Row.secondary`, `Row.meta` | optional | Left out means no empty line (`DataList.tsx:101-112`) |
-| `Row.leading` | optional view | Decorative unless the caller labels it |
+| `Row.leading` | optional view | Proposed: hidden from VoiceOver unless the caller labels it. Web is the reverse: read unless the caller hides it (`DataList.tsx:67`) |
 | `Row.trailing` | optional | Tabular digits (`datalist.css:109`) |
 | `Row.tone` **[128]** | `tone:` | Tints leading and trailing only; the words must still say the state |
 | `Row.href` | a navigation value or URL | Whole row is one link. Wins over an action (`DataList.tsx:118`) |
@@ -30,7 +30,7 @@ Swift cannot tell "not passed" from "passed as undefined", which 128 relies on. 
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Text row | No link, no action | n/a | No press, hover, focus stop or minimum height |
-| Rest | Link or button row | n/a | At least `theme.hitTarget` high |
+| Rest | Link or button row | n/a | At least `theme.hitTarget` high on iPhone and iPad |
 | Hover | Pointer over it, not current | Pointer leaves | Never on touch (`datalist.css:133-137`) |
 | Pressed | Press down, not current | Release or cancel | Wins over hover (`datalist.css:140-143`) |
 | Focused | Keyboard focus | Focus moves | One visible ring (`datalist.css:146-149`) |
@@ -46,7 +46,7 @@ The whole row is the target, gaps included. Put no other control inside a link o
 | Item | Label | Value | Traits |
 |---|---|---|---|
 | Pair | label | value | none; one stop (proposed; `LabeledContent` should do this, not checked) |
-| Link or button row | title, secondary, trailing, meta, in that order (`DataList.tsx:92-113`) | none | link or button; `.isSelected` when current |
+| Link or button row | title, secondary, trailing, meta, in that order (`DataList.tsx:92-113`) | none | link or button; `.isSelected` when current. A `NavigationLink` is expected to read as a button, not a link (not checked) |
 | Text row | same text, one stop (proposed) | none | none |
 
 Leading comes first only when the caller labels it. The chevron is hidden. No hint, no announcement: nothing changes by itself. No swipe or drag, so no custom actions. The list's name comes from the heading before it. `.isSelected` is the closest trait to `aria-current`, not the same thing.
@@ -63,7 +63,7 @@ Leading comes first only when the caller labels it. The chevron is hidden. No hi
 The row fill's fade is the only movement (`datalist.css:151-155`). Reduced: change at once.
 
 ## Touch size
-Link and button rows are at least `theme.hitTarget` high (`datalist.css:73`). Text rows and pairs are not. Web reaches 8 past the list each side so hover has room and text stays aligned with text rows (`:72-75`).
+Link and button rows are at least `theme.hitTarget` high (`datalist.css:73`); proposed: on Mac, the system row height. Text rows and pairs are not. Web reaches 8 past the list each side so hover has room and text stays aligned with text rows (`:72-75`).
 
 ## Tokens
 | Role | Path |

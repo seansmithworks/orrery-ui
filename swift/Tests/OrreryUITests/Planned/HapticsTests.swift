@@ -14,8 +14,10 @@ import Testing
 ///       func feedback(for event: OrreryHapticEvent, byPointer: Bool = true, microphoneOpen: Bool = false) -> SensoryFeedback?
 ///       static func fieldsRejected(before: Set<String>, after: Set<String>) -> Bool   // ids of the invalid fields
 ///   }
-///   extension EnvironmentValues { var orreryHaptics: OrreryHaptics }
-///   extension View { func orreryHaptic<T: Equatable>(_ event: OrreryHapticEvent, trigger: T) -> some View }
+///   extension EnvironmentValues { var orreryHaptics: OrreryHaptics; var orreryMicrophoneOpen: Bool }
+///   extension View {
+///       func orreryHaptic<T: Equatable>(_ event: OrreryHapticEvent, trigger: T, byPointer: Bool = true) -> some View
+///   }
 @MainActor @Suite struct HapticsTests {
     static let on = OrreryHaptics(isOn: true)
 

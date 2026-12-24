@@ -12,7 +12,7 @@ import Testing
 ///       var isPresented: Bool { get }; mutating func pressOpener()   // toggles
 ///       @discardableResult mutating func close(_ exit: OrreryPopoverExit) -> Bool }   // true only when it closed
 ///   enum OrreryPopoverSide: Equatable { case top, bottom, left, right, start, end
-///       func arrowEdge(in direction: LayoutDirection) -> Edge }
+///       func arrowEdge(in direction: LayoutDirection) -> Edge }   // no side set: no arrowEdge, the system picks
 ///   enum OrreryPopoverFocus: Equatable { case firstControl, panel, opener, unchanged
 ///       static func onOpen(byTouch: Bool) -> OrreryPopoverFocus
 ///       static func afterClose(_ exit: OrreryPopoverExit) -> OrreryPopoverFocus }
@@ -35,7 +35,7 @@ import Testing
         #expect(!state.isPresented)
     }
 
-    /// Popover.tsx:133-135: not modal, so every way out closes it, focus leaving included.
+    /// Popover.tsx:133-135: Escape, an outside press. Base docs, Modal: not modal, so focus leaving closes it too.
     @Test func everyExitClosesByDefault() {
         for exit in OrreryPopoverExit.allCases {
             var state = Self.opened()
@@ -86,6 +86,7 @@ import Testing
         #expect(OrreryPopoverSide.top.arrowEdge(in: .rightToLeft) == .top)
         #expect(OrreryPopoverSide.left.arrowEdge(in: .leftToRight) == .leading)
         #expect(OrreryPopoverSide.left.arrowEdge(in: .rightToLeft) == .trailing)
+        #expect(OrreryPopoverSide.right.arrowEdge(in: .leftToRight) == .trailing)
         #expect(OrreryPopoverSide.right.arrowEdge(in: .rightToLeft) == .leading)
         #expect(OrreryPopoverSide.start.arrowEdge(in: .rightToLeft) == .leading)
         #expect(OrreryPopoverSide.end.arrowEdge(in: .rightToLeft) == .trailing)
@@ -101,6 +102,7 @@ import Testing
     @Test func focusReturnsUnlessItLeftByItself() {
         #expect(OrreryPopoverFocus.afterClose(.escape) == .opener)
         #expect(OrreryPopoverFocus.afterClose(.closeButton) == .opener)
+        #expect(OrreryPopoverFocus.afterClose(.opener) == .opener)
         #expect(OrreryPopoverFocus.afterClose(.focusLeft) == .unchanged)
     }
 

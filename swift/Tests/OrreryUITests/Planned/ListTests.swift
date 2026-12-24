@@ -20,7 +20,7 @@ import Testing
 ///   enum OrreryDataLayout {
 ///       static func stacks(label: CGFloat, value: CGFloat, gap: CGFloat, available: CGFloat) -> Bool
 ///   }
-///   OrreryDataList(@ViewBuilder content:), OrreryDataItem(label: String, value: String)
+///   OrreryDataList(@ViewBuilder content:), OrreryDataItem(label: String, value: String, isTotal: Bool = false)
 ///   OrreryRowList(@ViewBuilder content:)
 ///   OrreryRow(title: String, secondary: String? = nil, trailing: String? = nil, meta: String? = nil,
 ///             current: Bool? = nil, action: (() -> Void)? = nil)
@@ -117,6 +117,7 @@ import Testing
             OrreryDataList {
                 OrreryDataItem(label: "Plan", value: "Team, billed yearly")
                 OrreryDataItem(label: "Seats", value: "12 of 20")
+                OrreryDataItem(label: "Total", value: "$240.00", isTotal: true)
             }
             OrreryRowList {
                 OrreryRow(title: "Northwind Traders", secondary: "Invoice 1042", trailing: "$1,280.00", meta: "Today", action: {})

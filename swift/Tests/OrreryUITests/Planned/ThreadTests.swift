@@ -42,7 +42,8 @@ import Testing
     @Test func followingEndsPast32AndResumesNearTheEnd() {
         var follow = OrreryThreadFollow()
         #expect(follow.isFollowing)
-        _ = follow.changed(from: Self.geometry(gap: 0), to: Self.geometry(gap: 32))
+        let pulled = follow.changed(from: Self.geometry(gap: 0), to: Self.geometry(gap: 32))
+        #expect(!pulled, "a small scroll must not snap back to the end")
         #expect(follow.isFollowing)
         _ = follow.changed(from: Self.geometry(gap: 32), to: Self.geometry(gap: 33))
         #expect(!follow.isFollowing)
@@ -123,6 +124,23 @@ import Testing
         #expect(spoken4 == ["Assistant, Create the new key first."])
         let spoken5 = log.update([Self.question, Self.answer])
         #expect(spoken5.isEmpty)
+    }
+
+    /// Thread.tsx:77: the log says every added turn, the person's own too; the empty reply added with it waits.
+    @Test func aSentMessageIsAnnouncedWithoutTheEmptyReply() {
+        var log = OrreryThreadLog([Self.question, Self.answer])
+        let sent = OrreryThreadTurn(id: 3, role: .user, spoken: "You, Thanks")
+        let reply = OrreryThreadTurn(id: 4, role: .assistant, status: .streaming, spoken: "")
+        let spoken = log.update([Self.question, Self.answer, sent, reply])
+        #expect(spoken == ["You, Thanks"])
+    }
+
+    /// Proposed, unlike the web's log: a page of history loaded above is not read aloud.
+    @Test func olderTurnsAboveAreSilent() {
+        var log = OrreryThreadLog([Self.question, Self.answer])
+        let older = OrreryThreadTurn(id: 0, role: .user, spoken: "You, Hello")
+        let spoken = log.update([older, Self.question, Self.answer])
+        #expect(spoken.isEmpty)
     }
 
     /// Message.tsx:140, :154: an error also ends the reply, and a retried reply is read again.

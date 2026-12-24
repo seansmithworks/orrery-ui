@@ -29,7 +29,7 @@ import Testing
 ///   struct OrreryMessage: View {
 ///       init(_ text: String, role: OrreryMessageRole = .assistant, author: String? = nil, time: Date? = nil,
 ///            status: OrreryMessageStatus = .done, error: String = "This reply stopped before it finished.",
-///            onRetry: (() -> Void)? = nil, onFeedback: ((OrreryMessageFeedback?) -> Void)? = nil)
+///            onRetry: (() -> Void)? = nil, onFeedback: ((OrreryMessageFeedback?) -> Void)? = nil, copyText: String? = nil)
 ///   }
 @MainActor @Suite struct MessageTests {
     /// Message.tsx:94-131 and :183: the kit's own actions in order, then the caller's.

@@ -50,7 +50,8 @@ import Testing
                 var system = rows
                 system.move(fromOffsets: IndexSet(integer: from), toOffset: offset)
                 var ours = rows
-                ours.insert(ours.remove(at: from), at: OrreryMoveOrder.finalIndex(from: from, toOffset: offset))
+                let row = ours.remove(at: from)
+                ours.insert(row, at: OrreryMoveOrder.finalIndex(from: from, toOffset: offset))
                 #expect(ours == system, "\(from) to \(offset)")
             }
         }
@@ -109,23 +110,29 @@ import Testing
     /// DragAway.tsx:164 and 172-188: asked once; false brings it back; a yes leaves it away.
     @Test func itIsAskedOnceAndANoBringsItBack() throws {
         var state = OrreryAwayState()
-        let call = try #require(state.leave())
+        // leave() mutates, so it is called outside the macros.
+        let first = state.leave()
+        let call = try #require(first)
         #expect(state.isAway)
-        #expect(state.leave() == nil)
+        let repeated = state.leave()
+        #expect(repeated == nil)
         state.answer(call, keep: true)
         #expect(!state.isAway)
-        let again = try #require(state.leave())
+        let second = state.leave()
+        let again = try #require(second)
         state.answer(again, keep: false)
         #expect(state.isAway)
     }
 
-    /// DragAway.tsx:81-82 and 174-177: the answer to an older call says nothing about the newer one.
+    /// DragAway.tsx:81-82 and 173-177: the answer to an older call says nothing about the newer one.
     @Test func aLateAnswerIsIgnored() throws {
         var state = OrreryAwayState()
-        let old = try #require(state.leave())
+        let first = state.leave()
+        let old = try #require(first)
         state.putBack()
         #expect(!state.isAway)
-        let new = try #require(state.leave())
+        let second = state.leave()
+        let new = try #require(second)
         #expect(old != new)
         state.answer(old, keep: true)
         #expect(state.isAway)

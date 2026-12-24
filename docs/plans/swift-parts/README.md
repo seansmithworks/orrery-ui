@@ -32,3 +32,5 @@ Until then the cases do not run, so a green build says nothing about these parts
 - **Not tried on a device:** what a system control does by itself is marked where it was not checked.
 - **"Proposed"** means the web has no such rule.
 - **"No token yet"** lists web values that Swift has no name for. Several brands look alike in Swift until those exist.
+- **Shared names:** a few test files expect the same helper, such as the copy state in message and code block, or the Return rule in composer and text area. Define it once.
+- **Announcements:** a polite one uses low priority. Default and high both cut off what VoiceOver is saying.

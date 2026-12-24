@@ -43,7 +43,9 @@ import Testing
     @Test func labelReplacesTheLanguageName() {
         let names = OrreryCodeBlockNames(language: "tsx", label: "App.tsx")
         #expect(names.title == "App.tsx")
+        #expect(names.codeLabel == "App.tsx code")
         #expect(names.copyLabel == "Copy App.tsx code")
+        #expect(OrreryCodeBlockNames(language: "tsx").copyLabel == "Copy TSX code")
     }
 
     /// CodeBlock.tsx:47, and draft 128: with neither input it says "Copy code", not "Copy Code code".

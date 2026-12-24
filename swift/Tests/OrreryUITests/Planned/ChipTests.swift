@@ -19,7 +19,7 @@ import Testing
 /// - `struct OrreryChip: View`
 ///   - `init(_ title: String)`, `init(_ title: String, isOn: Binding<Bool>)`
 ///   - `init(_ title: String, removeLabel: @escaping (String) -> String = OrreryChip.defaultRemoveLabel, onRemove: @escaping () -> Void)`
-///   - `static func defaultRemoveLabel(_ title: String) -> String`
+///   - `nonisolated static func defaultRemoveLabel(_ title: String) -> String` (nonisolated, or it cannot be the default above)
 @MainActor @Suite struct ChipTests {
     /// Chip.tsx:67: the next chip takes focus, not the previous and not the first.
     @Test func focusGoesToTheNextChip() {

@@ -157,6 +157,19 @@ import Testing
         #expect(messages(queue) == ["Two saved"])
     }
 
+    /// Toast.tsx:117-119. Shown by hand under a run's id, it is what the toast says now, whatever the run does.
+    @Test func aToastShownUnderARunsIdTakesItOver() {
+        var queue = OrreryToastQueue()
+        let first = queue.begin("Saving", id: "save")
+        queue.show("Paused", id: "save")
+        queue.succeed(first, "Saved")
+        #expect(messages(queue) == ["Paused"])
+        let second = queue.begin("Saving", id: "save")
+        queue.show("Paused", id: "save")
+        queue.fail(second, "Not saved")
+        #expect(Set(messages(queue)) == ["Not saved", "Paused"])
+    }
+
     /// toast.test.tsx:263. The person may still want that button.
     @Test func anEarlierFailureWithAnActionOutlivesALaterSuccess() {
         var queue = OrreryToastQueue()

@@ -20,9 +20,9 @@ import Testing
 ///         static func lines(rows: Int, grows: Bool, maxLines: Int?) -> ClosedRange<Int>  // no cap: Int.max
 ///     }
 ///
-///     // Shared with the composer; the same signature is listed in ComposerTests.swift.
+///     // Shared with the composer: define these three once. ComposerTests.swift lists the same lines.
 ///     enum OrrerySubmitShortcut: Sendable { case returnKey, commandReturn }
-///     enum OrreryReturnAction: Equatable { case submit, system }  // system: leave the key to the text control
+///     enum OrreryReturnAction: Equatable { case submit, system }  // system: do not submit; leave the key to the text or its input method
 ///     func orreryReturnAction(_ shortcut: OrrerySubmitShortcut?, modifiers: EventModifiers, isComposing: Bool) -> OrreryReturnAction
 ///
 ///     struct OrreryTextArea: View {

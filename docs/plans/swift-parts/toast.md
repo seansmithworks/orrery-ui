@@ -25,29 +25,30 @@ Says that something happened, then goes. It never takes focus and is read out on
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Showing | shown | 5 s; 10 s with an action | `Toast.tsx:58-59,94` |
-| Failed (negative) | shown, or a promise or action fails | dismissed only | Even with an action (`Toast.tsx:94`) |
+| Failed (negative) | shown, or a promise or action fails | dismissed, replaced by its id, its action works, or a later run under its id succeeds (below) | No time limit, even with an action (`Toast.tsx:94`) |
 | Waiting | promise starts | promise settles | Spinner for the sign, no time limit (`Toast.tsx:144-150`) |
 | Action busy | action pressed and not finished | it settles | Runs once however often pressed; toast held open (`toast.test.tsx:351`) |
 | Action failed | action throws | dismissed | Same message, failed line, same button; if the toast was dismissed meanwhile, a new one says so (`Toast.tsx:336-347`) |
 | In line | more than three open | a place frees | Newest three show; time starts when shown; a failure pushed out comes back (`toast.test.tsx:338`) |
 | Paused | pointer over the stack, focus inside, or window or app away | every reason is gone | Reasons hold separately: coming back to the window does not restart time while focus is inside (base docs) |
 
-Promises: a success after the person dismissed the waiting toast stays closed; a failure always shows (`toast.test.tsx:301`). Two under one id: the toast is the last one's; an earlier failure gets its own toast, which goes when a later one succeeds, unless it has an action (`Toast.tsx:131-134,177-213`). Two failures in the same words under one id are one toast. If the words cannot be made, a failed run still says the waiting message plus the failed line (`Toast.tsx:186-193`).
+Promises: a success after the person dismissed the waiting toast stays closed; a failure still shows (`toast.test.tsx:301`). Two under one id: the toast is the last one's; an earlier failure gets its own toast, which goes when a later one succeeds, or never shows if that one already has, unless it has an action (`Toast.tsx:131-134,177-213`). A plain `show` under a promise's id takes the toast over: that promise's success then says nothing, and its failure gets its own toast (`Toast.tsx:117-119`). Two failures in the same words under one id are one toast. If the words cannot be made, a failed run still says the waiting message plus the failed line (`Toast.tsx:186-193`).
 
 ## Keyboard and pointer
 | Web key | Native | From the system? |
 |---|---|---|
 | F6: to the newest and back (`Toast.tsx:603`) | Proposed: a named command in the Mac menu bar. Key is open (below) | No. Needs `@FocusState` and remembering where focus was |
-| Escape: dismiss the focused toast, not the dialog under it | `.onKeyPress(.escape)` or `.onExitCommand` on the focused toast | No. Focus goes to the next toast, then back |
+| Escape: dismiss the focused toast, not the dialog under it | `.onKeyPress(.escape)`, or on Mac only `.onExitCommand`, on the focused toast | No. Focus goes to the next toast, then back |
 | Tab: through toasts and buttons | Tab with keyboard navigation on | Yes, once the toast is focusable |
 | Space, Return: press | native `Button` | Yes |
 
-Swipe down, or toward the trailing edge, dismisses; past 40 pt, or a short flick (over 8 pt and faster than 0.11 pt a ms) (`Toast.tsx:238-245,268-278`). At the top, swipe up in place of down. In a stack that scrolls, up and down scrolls and only sideways dismisses (`toast.css:210-221`). A key's result shows at once, with no motion (`Toast.tsx:291-302`).
+Swipe down, or toward the trailing edge, dismisses (the close button is the other way); past 40 pt, or a short flick (over 8 pt and faster than 0.11 pt a ms) (`Toast.tsx:238-245,268-278`). At the top, swipe up in place of down. In a stack that scrolls, up and down scrolls and only sideways dismisses (`toast.css:210-221`). A key's result shows at once, with no motion (`Toast.tsx:291-302`).
 
 ## VoiceOver
-- **Announce once:** "message. description". Positive, caution and neutral wait their turn; negative interrupts (`toast.test.tsx:132-140`). Proposed: `AccessibilityNotification.Announcement` with an attributed string, `.high` for negative, `.default` otherwise. Not checked on a device.
+- **Announce once:** "message. description". Positive, caution and neutral wait their turn; negative interrupts (`toast.test.tsx:132-140`). Proposed: `AccessibilityNotification.Announcement` with an attributed string, `.high` for negative, `.low` otherwise: `.default` interrupts what is being read (Apple's docs). Not checked on a device.
 - **Order:** stack is one container named `label`, newest first; in a toast: words, action, close. The sign is hidden (`Toast.tsx:372`), so the words must carry the outcome.
 - **Custom actions:** Dismiss, and the action by its label, on the words, since swipe is a gesture VoiceOver takes over. The escape gesture (`accessibilityAction(.escape)`) dismisses.
+- Never the only place for an action: it leaves after 10 s, so Undo also needs a home on the screen (`toast.catalog.json:71`).
 - Proposed: VoiceOver focus inside the stack pauses time, as keyboard focus does on web.
 
 ## Dynamic Type
@@ -57,8 +58,8 @@ Swipe down, or toward the trailing edge, dismisses; past 40 pt, or a short flick
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| Arrives by its own height from the edge, leaves the same way (`toast.css:223-268`) | Fades in place |
-| Others move up to close the gap | Placed at once (`toast.css:301-304`) |
+| Rises by its own height from behind those already there, leaves the same way; at the top it comes over the edge (`toast.css:223-268`) | Fades in place |
+| Newest on top, so an arrival moves none of the others; when a lower one goes, those over it come down (`toast.css:5-8,223-226`) | Placed at once (`toast.css:227-230`); the one leaving fades where it stood (`:301-304`) |
 | Follows the finger, then flies on past its size (`toast.css:276-290`) | Still follows; fades where let go (`toast.css:296-300`) |
 | Spinner turns | Web stops it (`toast.css:272`). Proposed: system `ProgressView`, which decides for itself |
 
