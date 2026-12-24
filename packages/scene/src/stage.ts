@@ -94,6 +94,7 @@ function build(options: StageOptions, undo: Steps): StageHandle {
   undo.push(() => {
     gone = true;
     cancelAnimationFrame(request);
+    request = 0;
     canvas.removeEventListener("webglcontextlost", lose);
     canvas.removeEventListener("webglcontextrestored", onRestored);
   });

@@ -226,6 +226,16 @@ test.describe("with motion allowed", () => {
     await expectStill(page);
     await page.evaluate(() => scrollTo(0, 0));
     await running();
+
+    // Taken down as it plays, it stops there.
+    const left = await page.evaluate(async () => {
+      const { __scene, __showScene } = window as unknown as Hooks;
+      __showScene(false);
+      const { frames, running } = __scene!.stats();
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      return { running, drew: __scene!.stats().frames - frames };
+    });
+    expect(left).toEqual({ running: false, drew: 0 });
   });
 
   test("the camera travels for a pointer and is simply there for a key", async ({
@@ -503,28 +513,39 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
     const until = async (done: () => boolean) => {
       while (!done()) await new Promise((ok) => setTimeout(ok, 10));
     };
+    const stages: StageHandle[] = [];
+    const holds = (stage: StageHandle) => {
+      const { geometries, textures, running } = stage.stats();
+      return { geometries, textures, running };
+    };
     const held: unknown[] = [];
     const listening: Record<string, number>[] = [];
     for (let i = 0; i < mounts; i++) {
       await until(() => !!hooks.__scene && hooks.__scene.stats().frames > 0);
       const stage = hooks.__scene!;
+      stages.push(stage);
       hooks.__showScene(false);
-      await until(() => !hooks.__scene);
-      const { geometries, textures, running } = stage.stats();
-      held.push({ geometries, textures, running });
+      held.push(holds(stage));
       listening.push(hooks.__held());
       if (i < mounts - 1) hooks.__showScene(true);
     }
+    // Two frames on, for anything that was still on its way when a scene went.
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
     return {
       held,
+      later: stages.map(holds),
       listening,
       made: hooks.__contexts.length,
       live: hooks.__contexts.filter((gl) => !gl.isContextLost()).length,
     };
   }, MOUNTS);
-  expect(left.held).toEqual(
-    Array(MOUNTS).fill({ geometries: 0, textures: 0, running: false }),
-  );
+  const nothing = Array(MOUNTS).fill({
+    geometries: 0,
+    textures: 0,
+    running: false,
+  });
+  expect(left.held).toEqual(nothing);
+  expect(left.later).toEqual(nothing);
   expect(left.made).toBeGreaterThanOrEqual(MOUNTS);
   expect(left.live).toBe(0);
   // No listener or observer more after the last than after the first.

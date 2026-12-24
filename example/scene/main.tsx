@@ -1,5 +1,6 @@
 // The 3D page: one orrery, three poses, any brand. The scene file and three.js load on demand.
 import { StrictMode, useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import "../../tokens/generated/css/orrery.css";
 import "../../tokens/generated/css/orrery.system.css";
@@ -106,9 +107,15 @@ function App() {
   const [mode, setMode] = useState(asked("mode", MODES, "light"));
   const [pose, setPose] = useState<string>("front");
   const [shown, setShown] = useState(true);
-  hooks.__showScene = setShown;
   // Without a running scene there is no camera to move, so the names below are only names.
   const [live, setLive] = useState(false);
+  // At once, effects and all. React would otherwise clean up a little after the element is gone, and a check that looked
+  // in between would find the scene still whole. The names below settle in the same step.
+  hooks.__showScene = (next) =>
+    flushSync(() => {
+      setShown(next);
+      if (!next) setLive(false);
+    });
   useLayoutEffect(() => wear(brand, mode), [brand, mode]);
 
   return (
