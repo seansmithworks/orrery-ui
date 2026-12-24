@@ -1,0 +1,49 @@
+# Building with Orrery
+
+Orrery is copied into this folder: React parts, one brand ({{brand}}) and an example of each part. It sits next to whatever else this app uses and changes none of it.
+
+## Before you write a screen
+
+1. Find each part in [PARTS.md](PARTS.md): what it is, when to use it, when not to.
+2. Open that part's folder in `kit/`. Read `<Part>.example.tsx` and copy its shape. `<part>.catalog.json` has every prop and value. Don't guess a prop.
+3. Import from this folder: `import { Button, Field } from "…/{{dir}}"`. The stylesheet comes with it.
+
+## Which part
+
+| The screen needs | Use |
+| --- | --- |
+| A whole new page in the app's own frame | `Page`, with `PageHeader` first, then a `Section` for each group |
+| A new app with its own navigation | `AppShell` with `Sidebar` and `NavList`, then `Page` |
+| Settings, sign in, anything saved together | `Form`, with a `Field` around each control |
+| One of a few, all visible | `Radio`. From a list: `Select` |
+| On or off | `Switch` when it's a setting, `Checkbox` when it's a choice in a form |
+| Label and value pairs | `DataList`. Rows you open: `RowList`. Columns to compare: `Table` |
+| An answer before going on | `Dialog`. Actions on one thing: `Menu` |
+| "Saved", with a way back | `Toast`. A message that stays: `Callout` |
+| Nothing to show yet | `EmptyState` |
+
+A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/form/Form.example.tsx` for what is saved together.
+
+## The rules that matter
+
+- One `variant="primary"` button per view. An action that destroys something takes `tone="negative"`.
+- Every control sits in `Field.Root` with a `Field.Label`. An `IconButton` needs an `aria-label`.
+- Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
+- Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.
+- Keep to one set of parts in a view. If the page is built from the app's own buttons and cards, add to it with those.
+- Names with a dot, such as `Dialog.Root`, need `"use client"` at the top of the file in Next. `Card`, `DataList`, `RowList` and `Table` don't.
+- Put `<Toast.Region />` in the app once, at its root.
+- What you put inside an Orrery part takes that part's text color and font, as in any container.
+
+## The brand
+
+The look is in `brand/`. To change to another brand, or bring the copy up to date, run the command that made it: `node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand <name>`. It leaves alone every file you changed, and `--status` lists them. To make the brand your own, edit the values in `brand/{{brand}}.css`: the names stay, and light and dark are set apart.
+
+Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
+
+## Check it before you say it's done
+
+1. The app builds and type-checks.
+2. Open the page in light, in dark, and 390px wide. Nothing scrolls sideways, nothing is cut off.
+3. Go through it with Tab: everything you can press shows a ring, and every field says its name.
+4. Look at a page that was there before. It hasn't changed.
