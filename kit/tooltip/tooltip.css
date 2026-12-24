@@ -22,6 +22,9 @@
     /* Clear, not gone: it keeps the label's size, and forced colors paint it. */
     --orr-floating-border: var(--line-width) solid transparent;
     --orr-floating-radius: var(--radius-control);
+    /* A ring in the page color: unseen on the page, it parts the label from a primary button it lies over, whose
+       fill can be the same ink. */
+    --orr-floating-shadow: 0 0 0 var(--line-width) var(--page);
     box-sizing: border-box;
     max-width: min(
       var(--orr-tooltip-max-width),

@@ -576,6 +576,60 @@ test.describe("glyphs line up with the words' capitals", () => {
   }
 });
 
+/** How far each glyph's center is from its box's center: the trigger's chevron, the item's check. */
+const offBoxCenter = (trigger: Locator) =>
+  trigger.evaluate((t) => {
+    const item = t
+      .closest("[data-cell]")!
+      .querySelector(".orr-select__item[data-selected]");
+    const off = (box: Element) => {
+      const [b, g] = [box, box.querySelector("svg")!].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      return Math.abs((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2);
+    };
+    return { chevron: off(t), check: item ? off(item) : 0 };
+  });
+
+test("without the cap unit, the chevron and the check fall back to the middle of their box", async ({
+  page,
+}) => {
+  const { trigger, list } = live(page, "orrery-light");
+  await trigger.click();
+  await settledOpen(list);
+  // An unknown unit in place of cap is what a browser without cap sees: @supports is false, and a
+  // declaration that also holds a var() is dropped only when it is computed.
+  const swapped = await page.evaluate(() => {
+    let n = 0;
+    for (const s of document.querySelectorAll("style"))
+      if (s.textContent!.includes("1cap")) {
+        s.textContent = s.textContent!.replaceAll("1cap", "1nocap");
+        n++;
+      }
+    return n;
+  });
+  expect(swapped).toBeGreaterThan(0);
+  const m = await offBoxCenter(trigger);
+  console.log(
+    `no cap unit: chevron ${m.chevron.toFixed(2)}px, check ${m.check.toFixed(2)}px off center`,
+  );
+  expect(m.chevron).toBeLessThanOrEqual(0.5);
+  expect(m.check).toBeLessThanOrEqual(0.5);
+});
+
+test("an empty trigger (no value, an empty placeholder) keeps its chevron in the middle", async ({
+  page,
+}) => {
+  const trigger = triggerIn(cell(page, "orrery-light", "placeholder"));
+  await trigger.evaluate((t) => {
+    t.querySelector(".orr-select__value")!.textContent = "";
+  });
+  const m = await offBoxCenter(trigger);
+  console.log(`empty: chevron ${m.chevron.toFixed(2)}px off center`);
+  // The capitals' center and the box's are up to 0.75px apart, by font.
+  expect(m.chevron).toBeLessThanOrEqual(0.75);
+});
+
 test.describe("reduced motion", () => {
   for (const [pref, transform] of [
     ["reduce", false],

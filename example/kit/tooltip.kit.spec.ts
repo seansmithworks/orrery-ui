@@ -196,7 +196,7 @@ for (const id of PANELS) {
         ].find((b) => b.textContent === "Export")!;
         const probe = document.createElement("span");
         probe.style.cssText =
-          "background: var(--text); color: var(--page); border: var(--line-width) solid transparent; border-radius: var(--radius-control); font-size: var(--type-size-13)";
+          "background: var(--text); color: var(--page); border: var(--line-width) solid transparent; border-radius: var(--radius-control); box-shadow: 0 0 0 var(--line-width) var(--page); font-size: var(--type-size-13)";
         p.append(probe);
         const want = getComputedStyle(probe);
         // Any computed color as sRGB bytes.
@@ -227,7 +227,7 @@ for (const id of PANELS) {
             width: cs.borderTopWidth === want.borderTopWidth,
             radius: cs.borderTopLeftRadius === want.borderTopLeftRadius,
             size: cs.fontSize === want.fontSize,
-            shadow: cs.boxShadow,
+            ring: cs.boxShadow === want.boxShadow,
           },
         };
         probe.remove();
@@ -241,7 +241,7 @@ for (const id of PANELS) {
         width: true,
         radius: true,
         size: true,
-        shadow: "none",
+        ring: true,
       });
       expect(got.contrast).toBeGreaterThanOrEqual(4.5);
     });
@@ -304,6 +304,93 @@ for (const id of PANELS) {
     });
   });
 }
+
+/**
+ * What is painted from 6px outside the label's left edge to 2px inside it, read off a screenshot
+ * with a primary button laid under the label (which is in the top layer): the primary's fill, the
+ * label's, and the strongest contrast any pixel between them reaches against the label's.
+ */
+async function edgeOverPrimary(page: Page, tip: Locator) {
+  await tip.evaluate((t) => {
+    const r = t.getBoundingClientRect();
+    const under = document.createElement("button");
+    under.className = "orr-button";
+    under.dataset.variant = "primary";
+    under.style.cssText = `position: fixed; pointer-events: none; left: ${r.left - 20}px; top: ${r.top - 20}px; width: ${r.width + 40}px; height: ${r.height + 40}px`;
+    t.closest("[data-cell]")!.append(under);
+  });
+  const r = await rectOf(tip);
+  const shot = await page.screenshot({
+    clip: {
+      x: Math.round(r.left) - 6,
+      y: Math.round((r.top + r.bottom) / 2),
+      width: 8,
+      height: 1,
+    },
+  });
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, 1).data;
+    const luminance = Array.from({ length: img.width }, (_, i) => {
+      const [red, green, blue] = [0, 1, 2].map((k) => {
+        const c = px[i * 4 + k] / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    });
+    const ratio = (x: number, y: number) =>
+      (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    const label = luminance[img.width - 1];
+    return {
+      fills: ratio(luminance[0], label),
+      ring: Math.max(...luminance.map((l) => ratio(l, label))),
+    };
+  }, `data:image/png;base64,${shot.toString("base64")}`);
+}
+
+for (const id of ["orrery-light", "orrery-dark"]) {
+  test(`${id}: over a primary button, the same ink, a ring in --page parts the label from it`, async ({
+    page,
+  }) => {
+    const { text, textTip } = live(page, id);
+    await hover(page, text);
+    await settledOpen(textTip);
+    const edge = await edgeOverPrimary(page, textTip);
+    console.log(
+      `${id}: primary vs label ${edge.fills.toFixed(2)}:1, ring vs label ${edge.ring.toFixed(2)}:1`,
+    );
+    expect(edge.fills).toBeLessThan(1.5);
+    expect(edge.ring).toBeGreaterThanOrEqual(3);
+  });
+}
+
+test("forced colors: the clear border is painted, so the label keeps an edge", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const { text, textTip } = live(page, "orrery-light");
+  await hover(page, text);
+  await settledOpen(textTip);
+  const edge = await textTip.evaluate((p) => {
+    const cs = getComputedStyle(p);
+    return {
+      width: parseFloat(cs.borderTopWidth),
+      style: cs.borderTopStyle,
+      clear: /^rgba\(.*, 0\)$/.test(cs.borderTopColor),
+      sameAsFill: cs.borderTopColor === cs.backgroundColor,
+    };
+  });
+  expect(edge.width).toBeGreaterThanOrEqual(1);
+  expect(edge).toMatchObject({
+    style: "solid",
+    clear: false,
+    sameAsFill: false,
+  });
+});
 
 test.describe("golden example (fixtures/kit-examples.html)", () => {
   test("Tooltip example: the icon button is named by its tooltip and Export is described by its", async ({
