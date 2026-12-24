@@ -73,6 +73,30 @@ it("a total of minus zero has no minus sign", async () => {
   expect(drawn(total.host)).toBe("0");
 });
 
+it.each([
+  [{ maximumFractionDigits: 0 }, -0.2, "0"],
+  [{ style: "percent" }, -0.002, "0%"],
+  [
+    { style: "currency", currency: "USD", currencySign: "accounting" },
+    -0.002,
+    "$0.00",
+  ],
+  // Still a negative number: it keeps its sign.
+  [{ maximumSignificantDigits: 1 }, -0.2, "-0.2"],
+] as [Intl.NumberFormatOptions, number, string][])(
+  "a total that rounds to zero has no minus sign (%o, %d)",
+  async (format, value, words) => {
+    const { host, render } = await at.mount(
+      <move.Count value={5} format={format} />,
+    );
+    await render(<move.Count value={value} format={format} />);
+    await at.run(800);
+    expect([read(host), drawn(host)]).toEqual([words, words]);
+    const total = await at.mount(<Total value={value} format={format} />);
+    expect(drawn(total.host)).toBe(words);
+  },
+);
+
 it("on a spring that bounces, a total that has been reached stays", async () => {
   const page = (value: number) => (
     <move.MoveRoot

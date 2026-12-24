@@ -26,6 +26,11 @@ export function shownDigits(
   );
 }
 
+/** No minus sign on zero, or on a number that its format rounds to zero. */
+export const unsigned = (
+  format: Intl.NumberFormatOptions | undefined,
+): Intl.NumberFormatOptions => ({ signDisplay: "negative", ...format });
+
 /** What to draw this frame. Spread it on a Figure. */
 export type Counting = { value: number; format?: Intl.NumberFormatOptions };
 
@@ -69,8 +74,7 @@ export function useCount(
       glide.put(total);
       setPassing(null);
     };
-    // + 0 turns -0 into 0, which a format would draw with a minus sign.
-    const round = (n: number) => Number(n.toFixed(digits)) + 0;
+    const round = (n: number) => Number(n.toFixed(digits));
     const drawn = (n: number) => draw(round(n), format);
     if (
       reduced ||
@@ -108,7 +112,7 @@ export function useCount(
     [glide],
   );
   return passing === null
-    ? { value: total === 0 ? 0 : total, format } // no "-0"
+    ? { value: total, format: unsigned(format) }
     : draw(passing, format);
 }
 
@@ -117,5 +121,5 @@ const draw = (
   format: Intl.NumberFormatOptions | undefined,
 ): Counting =>
   format?.style === "currency"
-    ? { value, format: { ...format, ...WHOLE } }
-    : { value, format };
+    ? { value, format: { ...unsigned(format), ...WHOLE } }
+    : { value, format: unsigned(format) };
