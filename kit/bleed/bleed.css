@@ -13,10 +13,10 @@
   }
   /* The page's own padding closes where the picture is what the page starts or ends with. */
   .orr-page > .orr-bleed:first-child {
-    margin-block-start: calc(-1 * var(--kit-layout-gutter));
+    margin-block-start: calc(-1 * var(--orr-page-top));
   }
   .orr-page > .orr-bleed:last-child {
-    margin-block-end: calc(-1 * var(--kit-layout-section-gap));
+    margin-block-end: calc(-1 * var(--orr-page-gap));
   }
 
   .orr-bleed {
@@ -226,7 +226,8 @@
     .orr-bleed__panel {
       grid-row: 2;
       width: 100%;
-      margin-block: var(--kit-layout-gap) var(--kit-layout-section-gap);
+      margin-block: var(--kit-layout-gap)
+        var(--orr-page-gap, var(--kit-layout-section-gap));
       padding: 0;
       border: 0;
       background-color: transparent;

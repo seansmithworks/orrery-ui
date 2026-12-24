@@ -414,3 +414,247 @@ test.describe("PageHeader: the actions line up with the title block", () => {
     await check(page, false);
   });
 });
+
+/**
+ * Layout: a page's rhythm and Split's seam, on the screen of every kind of row (fixtures/kit-grid.html), measured from
+ * the drawn boxes. The header's own title and a section's title sit closer to their content than one section does to the
+ * next, and a phone (under 480 wide) keeps less of all three.
+ */
+test.describe("Layout: rhythm and seam", () => {
+  const ALL = [
+    "orrery",
+    "riot",
+    "launch",
+    "solar",
+    "ledger",
+    "console",
+    "skerrow",
+    "germane",
+    "cotterpin",
+  ];
+
+  async function rows(page: Page, brand: string, width: number, extra = "") {
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+      route.fulfill({ contentType: "text/css", body: "" }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(
+      `/fixtures/kit-grid.html?brand=${brand}&theme=${brand === "solar" ? "dark" : "light"}${extra}`,
+    );
+    await expect(page.locator(".orr-pageheader")).toBeVisible();
+  }
+
+  /** In-page: the space above the first block, between each pair, under the last, and from section title to content. */
+  function rhythm() {
+    const page = document.querySelector(".orr-page")!;
+    const all = page.getBoundingClientRect();
+    const kids = [...page.children];
+    const box = kids.map((k) => k.getBoundingClientRect());
+    const hook = (name: string) => {
+      const probe = document.createElement("div");
+      probe.style.cssText = `position: absolute; width: var(${name})`;
+      page.append(probe);
+      const w = probe.getBoundingClientRect().width;
+      probe.remove();
+      return w;
+    };
+    const after = kids.slice(1).map((k, i) => ({
+      header: kids[i].matches(".orr-pageheader"),
+      gap: box[i + 1].top - box[i].bottom,
+    }));
+    return {
+      top: box[0].top - all.top,
+      foot: all.bottom - box[box.length - 1].bottom,
+      header: after.filter((g) => g.header).map((g) => g.gap),
+      sections: after.filter((g) => !g.header).map((g) => g.gap),
+      title: [...page.querySelectorAll(".orr-section")].map(
+        (s) =>
+          s.querySelector(".orr-section__body")!.getBoundingClientRect().top -
+          s.querySelector(".orr-section__header")!.getBoundingClientRect()
+            .bottom,
+      ),
+      hooks: {
+        gutter: hook("--kit-layout-gutter"),
+        header: hook("--kit-layout-header-gap"),
+        section: hook("--kit-layout-section-gap"),
+        seam: hook("--kit-layout-seam"),
+      },
+    };
+  }
+
+  /** In-page: the drawn space between what the main pane holds and the side pane, and what else a Split must keep. */
+  function split() {
+    const el = document.querySelector(".orr-split")!;
+    const main = el.querySelector(".orr-split__main")!;
+    const m = main.getBoundingClientRect();
+    const held = main.firstElementChild!.getBoundingClientRect();
+    const s = el.querySelector(".orr-split__side")!.getBoundingClientRect();
+    const all = el.getBoundingClientRect();
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const beside = Math.abs(s.top - m.top) < 1;
+    const ratio = parseFloat(
+      getComputedStyle(el).getPropertyValue("--kit-layout-split"),
+    );
+    const gutter = parseFloat(getComputedStyle(el).columnGap);
+    return {
+      beside,
+      seam: beside
+        ? rtl
+          ? held.left - s.right
+          : s.left - held.right
+        : m.width - held.width,
+      // How far the panes are from their columns: the main one holds `ratio` shares and the gutters between them.
+      off: beside
+        ? Math.max(
+            Math.abs(m.width - ratio * s.width - (ratio - 1) * gutter),
+            Math.abs(m.width + gutter + s.width - all.width),
+          )
+        : Math.max(all.width - m.width, all.width - s.width),
+      scrolls:
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    };
+  }
+
+  for (const brand of ALL) {
+    test(`${brand}: title to content < header gap < section gap, at 1280 and on a phone`, async ({
+      page,
+    }) => {
+      for (const width of [1280, 390]) {
+        await rows(page, brand, width);
+        const r = await page.evaluate(rhythm);
+        const at = `${brand} at ${width}: ${JSON.stringify(r)}`;
+        const phone = (gap: number, most: number) =>
+          width < 480 ? Math.min(gap, most) : gap;
+        expect(r.header.length, at).toBe(1);
+        expect(r.sections.length, at).toBe(3);
+        expect(r.title.length, at).toBe(2);
+        expect(Math.max(...r.title), at).toBeLessThan(r.header[0]);
+        expect(r.header[0], at).toBeLessThan(Math.min(...r.sections));
+        close(r.header[0], phone(r.hooks.header, 24), 0.1);
+        for (const gap of r.sections)
+          close(gap, phone(r.hooks.section, 40), 0.1);
+        close(r.top, phone(r.hooks.gutter, 24), 0.1);
+        close(r.foot, phone(r.hooks.section, 40), 0.1);
+      }
+    });
+
+    test(`${brand}: a size l header, and a Bleed after the header, keep the section gap`, async ({
+      page,
+    }) => {
+      for (const width of [1280, 390])
+        for (const opens of ["large", "header-bleed"]) {
+          await rows(page, brand, width, `&opens=${opens}`);
+          const r = await page.evaluate(rhythm);
+          close(r.header[0], r.sections[0], 0.1);
+        }
+    });
+
+    test(`${brand}: a page that opens or ends with a Bleed has nothing above or under it`, async ({
+      page,
+    }) => {
+      for (const width of [1280, 390]) {
+        await rows(page, brand, width, "&opens=bleed&ends=bleed");
+        const r = await page.evaluate(rhythm);
+        close(r.top, 0, 0.1);
+        close(r.foot, 0, 0.1);
+        // The header is not first here, and still sits closer to its content than the sections do to each other.
+        expect(r.header[0]).toBeLessThan(r.sections[1]);
+      }
+    });
+
+    test(`${brand}: the seam is its hook beside and 0 stacked, to a sixteenth of a pixel around the turn`, async ({
+      page,
+    }) => {
+      await rows(page, brand, 1280);
+      const want = (await page.evaluate(rhythm)).hooks.seam;
+      expect(want).toBeGreaterThanOrEqual(32);
+      const wide = await page.evaluate(split);
+      expect(wide.beside).toBe(true);
+      close(wide.seam, want, 0.5);
+      expect(wide.off).toBeLessThanOrEqual(0.1);
+
+      // The Split's own width, stepped over the point where its panes stop fitting.
+      const seen = await page.evaluate((measure) => {
+        const at = new Function(`return (${measure})()`) as () => {
+          beside: boolean;
+          seam: number;
+          off: number;
+        };
+        const el = document.querySelector<HTMLElement>(".orr-split")!;
+        const size = (w: number) => {
+          el.style.width = `${w}px`;
+          return { w, ...at() };
+        };
+        let turn = 300;
+        while (!size(turn).beside) turn++;
+        const out = [];
+        for (let w = turn - 2; w <= turn + 1; w += 1 / 16) out.push(size(w));
+        return out;
+      }, split.toString());
+      expect(seen.some((s) => s.beside)).toBe(true);
+      expect(seen.some((s) => !s.beside)).toBe(true);
+      expect(
+        seen.filter(
+          (s) =>
+            Math.abs(s.seam - (s.beside ? want : 0)) > 0.5 || s.off > 0.1,
+        ),
+      ).toEqual([]);
+    });
+  }
+
+  for (const brand of ["orrery", "ledger", "launch"])
+    test(`${brand}: the seam holds at every window width from 480 to 900`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await rows(page, brand, 900);
+      const want = (await page.evaluate(rhythm)).hooks.seam;
+      const bad: string[] = [];
+      let beside = 0;
+      for (let width = 480; width <= 900; width++) {
+        await page.setViewportSize({ width, height: 900 });
+        const s = await page.evaluate(split);
+        if (s.beside) beside++;
+        if (Math.abs(s.seam - (s.beside ? want : 0)) > 0.5)
+          bad.push(`${width}: ${s.beside ? "beside" : "stacked"}, ${s.seam}`);
+        if (s.off > 0.1) bad.push(`${width}: ${s.off} off the columns`);
+        if (s.scrolls) bad.push(`${width}: scrolls sideways`);
+      }
+      expect(bad).toEqual([]);
+      expect(beside).toBeGreaterThan(0);
+      expect(beside).toBeLessThan(421);
+    });
+
+  test("right to left, and at 200% text", async ({ page }) => {
+    for (const brand of ["orrery", "riot", "launch"])
+      for (const width of [1280, 390]) {
+        await rows(page, brand, width);
+        const plain = await page.evaluate(rhythm);
+        const hold = async (what: string) => {
+          const r = await page.evaluate(rhythm);
+          const s = await page.evaluate(split);
+          close(r.header[0], plain.header[0], 0.1);
+          expect(r.header[0], what).toBeLessThan(Math.min(...r.sections));
+          expect(Math.max(...r.title), what).toBeLessThan(r.header[0]);
+          expect(s.beside, what).toBe(width === 1280);
+          close(s.seam, s.beside ? plain.hooks.seam : 0, 0.5);
+          expect(s.off, what).toBeLessThanOrEqual(0.1);
+        };
+        await page.evaluate(() => (document.documentElement.dir = "rtl"));
+        await hold(`${brand} rtl at ${width}`);
+        // Every type step at twice its size, which is what a reader who asks for 200% text gets.
+        await page.evaluate(() => {
+          const root = document.documentElement;
+          const own = getComputedStyle(root);
+          for (const step of [13, 14, 16, 17, 22, 25, 30, 44]) {
+            const size = parseFloat(own.getPropertyValue(`--type-size-${step}`));
+            if (size) root.style.setProperty(`--type-size-${step}`, `${2 * size}px`);
+          }
+        });
+        await hold(`${brand} rtl, 200% text at ${width}`);
+        await page.evaluate(() => (document.documentElement.dir = "ltr"));
+        await hold(`${brand} 200% text at ${width}`);
+      }
+  });
+});

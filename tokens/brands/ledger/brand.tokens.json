@@ -100,7 +100,13 @@
     "layout-gap": {
       "$value": "{spacing.space-12}"
     },
+    "layout-header-gap": {
+      "$value": "{spacing.space-20}"
+    },
     "layout-section-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-seam": {
       "$value": "{spacing.space-32}"
     },
     "layout-rule": {
