@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { TAGS, FOCUS_SENTINEL } from "./kit-test";
+import { LINEUP_BRANDS, doubleText } from "./page-brand";
 
 /**
  * shell.kit.spec.ts: AppShell, Sidebar, NavList, PageHeader, Section, Page, Split and Stack on one app screen
@@ -14,6 +15,7 @@ import { TAGS, FOCUS_SENTINEL } from "./kit-test";
  *  - the current NavList item takes the brand's fill and weight and never a bar on its edge;
  *  - the six brands lay out six different screens with zero props.
  * Then behavior: the phone drawer (a modal Dialog), the TabBar swap, the aside, a Group's toggle, hit areas and axe.
+ * PageHeader's actions center on its title block, with and without a description.
  * Each desktop and phone screen is attached as a screenshot (no pixel baseline: the look awaits Sean's review).
  */
 
@@ -355,3 +357,60 @@ for (const [brand, theme, width] of [
     ).toEqual([]);
   });
 }
+
+test.describe("PageHeader: the actions line up with the title block", () => {
+  /** In-page: the header at one size, with or without its description: the title block's box and the buttons'. */
+  function header(args: { size: "m" | "l"; described: boolean }) {
+    const el = document.querySelector<HTMLElement>(".orr-pageheader")!;
+    el.dataset.size = args.size;
+    const words = el.querySelector<HTMLElement>(
+      ".orr-pageheader__description",
+    )!;
+    words.style.display = args.described ? "" : "none";
+    const titles = el
+      .querySelector(".orr-pageheader__titles")!
+      .getBoundingClientRect();
+    const buttons = [
+      ...el.querySelectorAll(".orr-pageheader__actions > *"),
+    ].map((b) => b.getBoundingClientRect());
+    const top = Math.min(...buttons.map((b) => b.top));
+    const bottom = Math.max(...buttons.map((b) => b.bottom));
+    return {
+      wrapped: top >= titles.bottom,
+      gap: top - titles.bottom,
+      center: (top + bottom) / 2 - (titles.top + titles.bottom) / 2,
+      bottom: bottom - titles.bottom,
+    };
+  }
+
+  const check = async (page: Page, wrapped: boolean) => {
+    for (const described of [true, false]) {
+      const m = await page.evaluate(header, { size: "m", described });
+      const l = await page.evaluate(header, { size: "l", described });
+      const what = described ? "with a description" : "without one";
+      expect(m.wrapped, what).toBe(wrapped);
+      if (wrapped) close(m.gap, 16, 0.5);
+      else close(m.center, 0, 0.5);
+      if (l.wrapped) close(l.gap, 16, 0.5);
+      else close(l.bottom, 0, 0.5);
+    }
+  };
+
+  for (const [brand, theme] of LINEUP_BRANDS)
+    test(`${brand} ${theme}: centered on a desktop, --space-16 below on a phone, size l on the title's foot`, async ({
+      page,
+    }) => {
+      await open(page, brand, theme, 1280);
+      await check(page, false);
+      await page.setViewportSize({ width: 320, height: 900 });
+      await check(page, true);
+    });
+
+  test("right to left, and at 200% text", async ({ page }) => {
+    await open(page, "orrery", "light", 1280);
+    await page.evaluate(() => (document.documentElement.dir = "rtl"));
+    await check(page, false);
+    await doubleText(page);
+    await check(page, false);
+  });
+});

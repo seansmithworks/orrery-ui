@@ -65,9 +65,17 @@
     cursor: pointer;
   }
   .orr-field__label > .orr-control {
-    contain: layout;
-    top: calc((var(--orr-control-height) - 1cap) / 2);
-    margin-top: calc(-1 * var(--orr-control-height));
+    align-self: flex-start;
+    margin-top: calc((1lh - var(--orr-control-height)) / 2);
+  }
+  /* Without the cap unit it stays centered on the first line's box, as set above. */
+  @supports (top: 1cap) {
+    .orr-field__label > .orr-control {
+      contain: layout;
+      align-self: auto;
+      top: calc((var(--orr-control-height) - 1cap) / 2);
+      margin-top: calc(-1 * var(--orr-control-height));
+    }
   }
   .orr-field[data-disabled] > .orr-field__label:has(> .orr-control) {
     cursor: not-allowed;

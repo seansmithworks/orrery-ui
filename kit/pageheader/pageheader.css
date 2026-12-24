@@ -75,10 +75,11 @@
     outline-offset: var(--ring-width);
   }
 
+  /* The actions center on the title block: the title, and the line under it when there is one. */
   .orr-pageheader__row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-16);
   }
