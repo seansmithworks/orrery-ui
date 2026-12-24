@@ -16,14 +16,15 @@
 .sk-cloth--4 { fill: var(--scale-4); }
 .sk-cloth--5 { fill: var(--scale-5); }
 
-.sk-hoist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--line-width) solid var(--line-strong); }
-.sk-hoist__flag { box-sizing: border-box; display: grid; grid-template-columns: calc(var(--space-40) * 3) auto minmax(0, 1fr); align-items: center; gap: var(--space-16); height: calc(var(--space-40) * 3); }
-.sk-hoist__flag + .sk-hoist__flag { border-block-start: var(--line-width) solid var(--line-strong); }
-.sk-hoist__letter { font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); min-width: var(--space-48); }
+/* The hoist hangs from the top of the picture, under the title. */
+.sk-hoist { --sk-hoist-flag: calc(var(--space-40) * 3); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); width: 100%; margin: 0; padding: calc(var(--space-72) * 1.6) var(--grid-margin) var(--space-24); list-style: none; }
+.sk-hoist__flag { display: grid; grid-template-columns: var(--sk-hoist-flag) auto minmax(0, 1fr); align-items: center; gap: var(--space-24); height: var(--sk-hoist-flag); }
+.sk-hoist__letter { font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); min-width: var(--space-40); }
 .sk-hoist__meaning { font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
 
 /* Chart */
-.sk-chart { display: block; width: 100%; height: auto; border: var(--line-width) solid var(--line-strong); box-sizing: border-box; background: var(--page); font-family: var(--font-sans); }
+/* The frame of the chart keeps clear of the panel; the sea runs on past it. */
+.sk-chart { box-sizing: border-box; height: auto; padding-block-start: var(--space-48); overflow: visible; font-family: var(--font-sans); }
 .sk-shoal { fill: var(--layer-1); stroke: var(--layer-1); stroke-width: 30; stroke-linejoin: round; }
 .sk-shoal--far { fill: color-mix(in srgb, var(--layer-1) 55%, var(--page)); stroke: color-mix(in srgb, var(--layer-1) 55%, var(--page)); stroke-width: 64; }
 .sk-land { fill: color-mix(in srgb, var(--line-strong) 38%, var(--layer-2)); stroke: var(--line-strong); stroke-width: 1; }
@@ -36,32 +37,25 @@
 .sk-ship { offset-path: var(--sk-track); offset-rotate: 0deg; offset-distance: 52%; }
 .sk-ship__edge { fill: var(--page); }
 
-/* On a phone the chart opens the screen, edge to edge. */
-@media (max-width: 767px) {
-  .sk-chart { width: calc(100% + var(--grid-margin) * 2); margin: calc(var(--kit-layout-gutter) * -1) calc(var(--grid-margin) * -1) 0; border-width: 0 0 var(--line-width); }
-}
-
 /* Deck */
-.sk-deck { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-8) var(--space-4); margin: 0; border: 0; padding: var(--space-72) var(--space-20) var(--space-20); min-width: 0; }
+/* The hull runs on aft, off the end of the picture. */
+.sk-deck { position: relative; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: start; gap: var(--space-8) var(--space-12); margin: 0; border: 0; padding: calc(var(--space-72) * 2.4) var(--space-32) var(--space-24); min-width: 0; }
 .sk-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.sk-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sk-hull { position: absolute; inset: calc(var(--space-72) * 1.4) var(--space-16) calc(var(--space-4) * -1); width: calc(100% - var(--space-32)); height: calc(100% - var(--space-72) * 1.4 + var(--space-4)); overflow: visible; }
 .sk-hull path { fill: var(--layer-1); stroke: var(--line-strong); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.sk-berth { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-8); min-height: var(--space-48); border: var(--line-width) solid transparent; cursor: pointer; font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
-.sk-berth:nth-of-type(4n + 1) { margin-inline-end: var(--space-8); }
-.sk-berth:nth-of-type(4n) { margin-inline-start: var(--space-8); }
+.sk-berth { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-4); border: var(--line-width) solid transparent; cursor: pointer; font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
 .sk-berth input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.sk-berth .sk-flag { width: var(--space-40); height: var(--space-40); }
-.sk-berth > span:last-child { width: var(--space-16); text-align: center; }
-.sk-berth__empty { box-sizing: border-box; width: var(--space-40); height: var(--space-40); border: var(--line-width) dashed var(--line-strong); }
+.sk-berth .sk-flag,
+.sk-berth__empty { box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1; }
+.sk-berth__empty { border: var(--line-width) dashed var(--line-strong); }
 .sk-berth[data-taken] { color: var(--text-muted); cursor: not-allowed; }
 .sk-berth:has(input:checked) { background: var(--selected); color: var(--on-selected); }
 .sk-berth:has(input:focus-visible) { outline: var(--ring-width) solid var(--accent); outline-offset: var(--ring-width); }
 /* A window onto the sea beside each outside cabin, on the hull's own line. */
-.sk-berth[data-outside]::after { content: ""; position: absolute; inset-block: var(--space-12); inset-inline-start: calc(var(--space-20) * -1 - var(--line-width) * 2); width: var(--space-4); background: var(--accent); }
-.sk-berth[data-outside]:nth-of-type(4n)::after { inset-inline: auto calc(var(--space-20) * -1 - var(--line-width) * 2); }
+.sk-berth[data-outside]::after { content: ""; position: absolute; inset-block: var(--space-16) var(--space-40); inset-inline-start: calc(var(--space-16) * -1 - var(--line-width) * 3); width: var(--space-4); background: var(--accent); }
+.sk-berth[data-outside]:nth-of-type(4n)::after { inset-inline: auto calc(var(--space-16) * -1 - var(--line-width) * 3); }
 .sk-cabin { display: flex; align-items: center; gap: var(--space-12); }
 .sk-cabin .orr-figure { margin-inline-start: auto; }
-.sk-book { margin-block-start: var(--space-8); }
 .sk-spelled { display: flex; gap: var(--space-4); }
 .sk-time { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 500; }
 
@@ -75,8 +69,10 @@
 }
 @keyframes sk-sail { from { offset-distance: 0%; } }
 @keyframes sk-hoist { from { transform: translateY(100%); } }
-@media (max-width: 374px) {
-  .sk-berth { gap: var(--space-4); }
-  .sk-berth .sk-flag,
-  .sk-berth__empty { width: var(--space-32); height: var(--space-32); }
+
+/* Beside the panel: the drawings keep to the part of the picture it leaves clear. */
+@media (min-width: 1024px) {
+  .sk-chart { width: 58%; padding-block: var(--space-72) 0; }
+  .sk-deck { width: calc(var(--space-72) * 6); margin-inline: calc((58% - var(--space-72) * 6) / 2) auto; }
+  .sk-hoist { --sk-hoist-flag: calc(var(--space-40) * 4.5); }
 }

@@ -1,0 +1,82 @@
+{
+  "example": "Steps.example.tsx",
+  "components": {
+    "Steps": {
+      "description": "An ordered list of steps, each to do, current or done, joined by a line; markers and line can be your own drawing.",
+      "parts": {
+        "Root": {
+          "description": "The ordered list, whose marker and connector drawings apply to every step.",
+          "passthrough": "react#ComponentPropsWithRef<\"ol\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "marker": {
+                "x-type": "node",
+                "description": "Your drawing for every marker, in place of the numbered circle; read the item's data-status in CSS."
+              },
+              "connector": {
+                "x-type": "node",
+                "description": "Your drawing from one marker to the next, in place of the line, stretched to the distance."
+              },
+              "doneLabel": {
+                "type": "string",
+                "default": "Done",
+                "description": "The word a screen reader hears after a finished step that cannot be unticked."
+              }
+            },
+            "required": []
+          }
+        },
+        "Step": {
+          "description": "One step, whose children say what to do in a few words that start with a verb.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"li\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["todo", "current", "done"],
+                "default": "todo",
+                "description": "Where the step stands. It is on the item as data-status, for your own drawings to read."
+              },
+              "onDoneChange": {
+                "x-type": "function",
+                "description": "Makes the whole row a checkbox; called with the state it should take."
+              },
+              "detail": {
+                "x-type": "node",
+                "description": "A second line under the step, muted."
+              },
+              "marker": {
+                "x-type": "node",
+                "description": "This step's own marker, over the list's."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": ["Root", "Step"],
+      "useWhen": [
+        "Instructions followed in order, where the reader ticks each step: a repair, a recipe, a setup.",
+        "Where something has got to: ordered, packed, on its way."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Options with no order, any number of which can be on.",
+          "instead": "Checkbox"
+        },
+        {
+          "text": "Rows that open something.",
+          "instead": "RowList"
+        }
+      ],
+      "a11y": [
+        "Give Root an aria-label, or a heading above it, that says what the steps lead to.",
+        "Mark one step current at a time.",
+        "A drawn marker needs a change of shape between states, not of color alone."
+      ]
+    }
+  }
+}

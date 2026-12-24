@@ -83,6 +83,12 @@
     "layout-rule": {
       "$value": "{border.line-width}"
     },
+    "sidebar-width": {
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      }
+    },
     "layout-step": {
       "$value": 0
     },

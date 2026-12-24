@@ -1,0 +1,77 @@
+{
+  "example": "Gauge.example.tsx",
+  "components": {
+    "Gauge": {
+      "description": "How far an amount has come along a scale, with a mark to reach or stay under; the bar can be your own drawing.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "The amount now, between min and max."
+          },
+          "min": {
+            "type": "number",
+            "default": 0,
+            "description": "The low end of the scale."
+          },
+          "max": {
+            "type": "number",
+            "default": 100,
+            "description": "The high end of the scale."
+          },
+          "label": {
+            "type": "string",
+            "description": "What is measured, drawn under the start of the scale and read as its name."
+          },
+          "valueText": {
+            "type": "string",
+            "description": "The amount in words, drawn under the end of the scale: 68% up."
+          },
+          "mark": {
+            "type": "number",
+            "description": "An amount to reach or stay under, drawn as a line across the scale."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, drawn above it: Pass mark 85%."
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["neutral", "positive", "caution", "negative"],
+            "default": "neutral",
+            "description": "The role the filled part reads. The words still say what it means."
+          },
+          "track": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, empty, in place of the bar."
+          },
+          "fill": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, full. It shows from the start up to the value."
+          }
+        },
+        "required": ["value"]
+      },
+      "useWhen": [
+        "An amount against a limit or a goal: wear, storage, a pass mark.",
+        "A live answer to what the reader is typing, beside the field."
+      ],
+      "avoidWhen": [
+        {
+          "text": "An amount over time.",
+          "instead": "LineChart"
+        },
+        {
+          "text": "Several amounts to compare.",
+          "instead": "BarChart"
+        }
+      ],
+      "a11y": [
+        "Give it a label, or an aria-label when the words are already beside it.",
+        "Write valueText with its unit; a screen reader hears it in place of the bare number."
+      ]
+    }
+  }
+}

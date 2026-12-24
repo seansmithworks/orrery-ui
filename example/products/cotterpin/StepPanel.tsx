@@ -1,5 +1,5 @@
-// The step at hand, drawn as one frame of the strip: the rear cogs, the chain over them and the derailleur's two small wheels,
-// with the part to touch in the accent color. One drawing, posed by step.
+// The rear wheel, close up: its cogs, the chain over them and the derailleur's two small wheels, with the part to touch in the accent
+// color. One drawing, posed by step. The wheel and the chain run on past the frame.
 type Pose = { cog?: number; chain: "on" | "open" | "off" | "pair"; mark?: "cog" | "link" | "lockring" | "barrel" | "cassette"; turning?: boolean };
 const POSES: Record<string, Pose> = {
   "Shift to the smallest cog": { cog: 2, chain: "on", mark: "cog" },
@@ -15,7 +15,13 @@ const POSES: Record<string, Pose> = {
   "Pedal and shift up and down": { cog: 0, chain: "on", turning: true },
   "Repeat until it shifts without a click": { cog: 1, chain: "on", mark: "barrel" },
 };
+const AT_REST: Pose = { chain: "on", cog: 1 };
 const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27];
+
+const SPOKES = Array.from({ length: 18 }, (_, i) => {
+  const a = ((i + 0.5) / 18) * Math.PI * 2, b = a + (i % 2 ? 0.7 : -0.7);
+  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 240 * Math.cos(a)).toFixed(1)} ${(HUB.y + 240 * Math.sin(a)).toFixed(1)}`;
+}).join("");
 
 /** A toothed wheel: a circle whose edge steps out at every tooth. */
 const cog = (r: number) => {
@@ -32,21 +38,24 @@ function Chain({ d }: { d: string }) {
   return <><path className="ct-chain" d={d} /><path className="ct-chain ct-chain--fill" d={d} /><path className="ct-chain ct-chain--pins" d={d} /></>;
 }
 
-export function StepPanel({ step }: { step: string }) {
-  const { cog: on, chain, mark, turning } = POSES[step] ?? { chain: "on", cog: 1 };
+export function StepPanel({ step }: { step?: string }) {
+  const { cog: on, chain, mark, turning } = (step && POSES[step]) || AT_REST;
   const r = COGS[on ?? 2]!, top = HUB.y - r - 1;
   const wheels = <>{[[160, 146], [128, 172]].map(([x, y]) => <g key={x}><circle className="ct-wheel" cx={x} cy={y} r="10" /><circle className="ct-hub" cx={x} cy={y} r="3" /></g>)}</>;
   return (
-    <svg className="ct-step" viewBox="0 0 360 196" aria-hidden="true">
+    <svg className="ct-scene" viewBox="0 12 330 178" aria-hidden="true">
       {chain === "pair" ? (
         <>
-          <Chain d="M28 70H300" />
-          <Chain d="M28 126H300" />
+          <Chain d="M-900 70H300" />
+          <Chain d="M-900 126H300" />
           <path className="ct-chain ct-chain--mark" d="M300 126h34" />
           <path className="ct-cut" d="M308 40V152" />
         </>
       ) : (
         <>
+          <path className="ct-spoke" d={SPOKES} />
+          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="262" />
+          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="246" />
           {turning && <path className="ct-turn" d="M44 40A80 80 0 0 1 84 4M34 58A86 86 0 0 1 38 50M192 108A80 80 0 0 1 168 140" />}
           {chain !== "off" && <path className="ct-arm" d="M150 84L176 120 160 146 128 172" />}
           {COGS.map((c, i) => <path key={c} className="ct-cog" data-mark={(mark === "cog" && i === on) || mark === "cassette" || undefined} d={cog(c)} />)}
@@ -54,8 +63,8 @@ export function StepPanel({ step }: { step: string }) {
           <circle className="ct-hub" cx={HUB.x} cy={HUB.y} r="5" />
           {mark === "barrel" && <><rect className="ct-cog" data-mark x="178" y="92" width="30" height="16" rx="4" /><path className="ct-cut" d="M208 100C240 100 244 72 276 66" /></>}
           {chain !== "off" && wheels}
-          {chain === "on" && <Chain d={`M372 ${top + 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L372 150`} />}
-          {chain === "open" && <><Chain d={`M372 ${top + 22}L286 ${top + 16}`} /><Chain d={`M206 ${top - 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L372 150`} /></>}
+          {chain === "on" && <Chain d={`M1600 ${top + 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L1600 90`} />}
+          {chain === "open" && <><Chain d={`M1600 ${top + 22}L286 ${top + 16}`} /><Chain d={`M206 ${top - 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L1600 90`} /></>}
           {mark === "link" && (
             <g transform={chain === "open" ? `translate(246 ${top - 2}) rotate(14)` : `translate(246 ${top + 3})`}>
               <path className="ct-chain ct-chain--edge" d="M-17 0H17" /><path className="ct-chain ct-chain--mark" d="M-17 0H17" />

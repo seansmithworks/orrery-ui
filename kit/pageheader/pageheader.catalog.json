@@ -12,6 +12,12 @@
             "x-type": "node",
             "description": "The page title, the screen's one h1: a word or two, such as Overview."
           },
+          "size": {
+            "type": "string",
+            "enum": ["m", "l"],
+            "default": "m",
+            "description": "The title's type step: m for a working screen, l for a screen that opens with its subject."
+          },
           "description": {
             "x-type": "node",
             "description": "One line under the title, in the muted text color."

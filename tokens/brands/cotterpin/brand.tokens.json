@@ -48,10 +48,7 @@
   "kit": {
     "$description": "The base grid, inset-column and regular (signature.json, composition). Change it here and there together.",
     "layout-max-width": {
-      "$value": {
-        "value": 1024,
-        "unit": "px"
-      }
+      "$value": "{spacing.layout-report}"
     },
     "layout-lead": {
       "$value": 0.5

@@ -1,0 +1,161 @@
+/* Steps. Every value is a role, a token, a kit hook or a property declared below.
+   States: todo, current, done; and, when a row is a checkbox, hover and focus-visible.
+
+   A step's row is a rail and its words. The rail holds the marker on the first line of the words and, behind it, the
+   connector that runs to the next marker; the space between two steps is padding inside the row, so the connector can measure it
+   and a ticking row is one target from marker to marker. */
+
+@layer orrery.kit {
+  .orr-steps {
+    /* The marker's box and so the rail's width. A brand's drawing may set it larger on its own class. */
+    --orr-steps-marker: var(--space-24);
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: orr-step;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-steps__step {
+    counter-increment: orr-step;
+    min-width: 0;
+  }
+  .orr-steps__row {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: var(--orr-steps-marker) minmax(0, 1fr);
+    column-gap: var(--space-12);
+    min-height: var(--hit-target-min);
+    padding-block-end: var(--space-20);
+  }
+  .orr-steps__step:last-child > .orr-steps__row {
+    padding-block-end: 0;
+  }
+
+  .orr-steps__rail {
+    display: grid;
+    align-content: start;
+  }
+  .orr-steps__marker {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: var(--orr-steps-marker);
+    height: var(--orr-steps-marker);
+    border-radius: var(--radius-round);
+  }
+  .orr-steps__marker:not([data-drawn]) {
+    border: var(--line-width) solid var(--line-strong);
+    background-color: var(--page);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-steps__marker:not([data-drawn]):empty::before {
+    content: counter(orr-step);
+  }
+
+  .orr-steps__connector {
+    position: absolute;
+    inset-block-start: calc(var(--orr-steps-marker) / 2);
+    inset-inline-start: 0;
+    display: grid;
+    width: var(--orr-steps-marker);
+    height: 100%;
+  }
+  .orr-steps__step:last-child .orr-steps__connector {
+    display: none;
+  }
+  .orr-steps__connector:not([data-drawn])::before {
+    content: "";
+    justify-self: center;
+    border-inline-start: var(--line-width) solid var(--line-strong);
+  }
+
+  .orr-steps__words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-block-start: calc(
+      (var(--orr-steps-marker) - var(--type-size-14) * var(--type-line-height-14)) /
+        2
+    );
+  }
+  .orr-steps__detail {
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+  .orr-steps__said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* current: the marker's line doubles in the selected color and the words the title weight */
+  .orr-steps__step[data-status="current"] .orr-steps__title {
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-steps__step[data-status="current"]
+    .orr-steps__marker:not([data-drawn]) {
+    border-color: var(--selected);
+    box-shadow: inset 0 0 0 var(--line-width) var(--selected);
+  }
+
+  /* done: the selected pair, and the connector after it */
+  .orr-steps__step[data-status="done"] .orr-steps__title {
+    color: var(--text-muted);
+  }
+  .orr-steps__step[data-status="done"] .orr-steps__marker:not([data-drawn]) {
+    border-color: var(--selected);
+    background-color: var(--selected);
+    color: var(--on-selected);
+  }
+  .orr-steps__step[data-status="done"]
+    .orr-steps__connector:not([data-drawn])::before {
+    border-color: var(--selected);
+  }
+
+  /* a row the reader ticks: a native checkbox over the row, drawn by the marker */
+  label.orr-steps__row {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orr-steps__input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+  @media (hover: hover) {
+    label.orr-steps__row:hover .orr-steps__marker:not([data-drawn]) {
+      border-color: var(--text);
+    }
+  }
+  .orr-steps__input:focus-visible ~ .orr-steps__rail > .orr-steps__marker {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-steps__marker:not([data-drawn]) {
+      transition:
+        background-color var(--orr-dur) var(--orr-ease),
+        border-color var(--orr-dur) var(--orr-ease);
+    }
+  }
+}

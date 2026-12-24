@@ -10,6 +10,67 @@
     "brands": "Brands differ through token values only. There is no brand, theme or style variant prop."
   },
   "components": {
+    "Bleed": {
+      "description": "A picture that runs edge to edge in a Page, with a title on it and a panel over its end, or under it when narrow.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default",
+        "picture",
+        "panel"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "x-type": "node",
+            "description": "The picture: an svg, an img or a canvas. It reaches every edge, so let it crop."
+          },
+          "panel": {
+            "x-type": "node",
+            "description": "What to do with the picture: a surface over its end on a wide screen, under it on a narrow one."
+          },
+          "height": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "fill"
+            ],
+            "default": "auto",
+            "description": "auto follows the picture's own shape; fill takes the rest of AppShell's main on a wide screen."
+          },
+          "panelHeight": {
+            "type": "string",
+            "enum": [
+              "content",
+              "fill"
+            ],
+            "default": "content",
+            "description": "content is as tall as what the panel holds; fill is the window's height, scrolling inside, for a chat."
+          }
+        },
+        "required": [
+          "picture"
+        ]
+      },
+      "useWhen": [
+        "A screen whose picture is its subject: a map, a plan, a scene. Make it the first child of Page.",
+        "A cover photo that should reach the edges, with the page title on it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A picture that is one item among others in the page.",
+          "instead": "Image"
+        }
+      ],
+      "a11y": [
+        "Name the picture (alt, or role=\"img\" with aria-label), or hide it with aria-hidden when the words say it all.",
+        "Keep the part of the picture under the children calm enough for 4.5:1 text."
+      ],
+      "example": {
+        "file": "kit/bleed/Bleed.example.tsx",
+        "code": "// Golden example: a trail page. The relief map reaches every edge, the title sits on it, and the panel holds what to do.\nimport {\n  Bleed,\n  Button,\n  DataList,\n  Heading,\n  Page,\n  PageHeader,\n  Section,\n  Text,\n} from \"../index\";\n\nfunction Relief() {\n  return (\n    <svg\n      viewBox=\"0 0 600 260\"\n      preserveAspectRatio=\"xMidYMid slice\"\n      role=\"img\"\n      aria-label=\"The loop climbs the north ridge and comes back along the lake\"\n    >\n      <rect width=\"600\" height=\"260\" fill=\"var(--layer-2)\" />\n      <path\n        d=\"M40 260C90 120 180 150 240 90S420 60 600 130V260z\"\n        fill=\"var(--layer-1)\"\n        stroke=\"var(--line-strong)\"\n      />\n      <path\n        d=\"M70 230C120 150 200 170 250 120S330 200 220 220 110 250 70 230z\"\n        fill=\"none\"\n        stroke=\"var(--accent)\"\n        strokeWidth=\"3\"\n      />\n    </svg>\n  );\n}\n\nexport default function TrailPage() {\n  return (\n    <Page>\n      <Bleed\n        picture={<Relief />}\n        panel={\n          <>\n            <Heading level={2}>Today</Heading>\n            <DataList.Root>\n              <DataList.Item label=\"Length\" value=\"14 km\" />\n              <DataList.Item label=\"Climb\" value=\"620 m\" />\n            </DataList.Root>\n            <Button variant=\"primary\">Start the loop</Button>\n          </>\n        }\n      >\n        <PageHeader\n          size=\"l\"\n          title=\"North ridge loop\"\n          description=\"Dry, with wind on top\"\n        />\n      </Bleed>\n      <Section title=\"On the way\">\n        <Text>Water at the hut, open until 17:00.</Text>\n      </Section>\n    </Page>\n  );\n}\n"
+      }
+    },
     "Button": {
       "description": "A button on UI SDK with a text label; while loading it ignores presses, stays focusable, is announced busy and keeps its width.",
       "passthrough": "@ui-sdk/react/button#Button",
@@ -1507,6 +1568,89 @@
         "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
       }
     },
+    "Gauge": {
+      "description": "How far an amount has come along a scale, with a mark to reach or stay under; the bar can be your own drawing.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "The amount now, between min and max."
+          },
+          "min": {
+            "type": "number",
+            "default": 0,
+            "description": "The low end of the scale."
+          },
+          "max": {
+            "type": "number",
+            "default": 100,
+            "description": "The high end of the scale."
+          },
+          "label": {
+            "type": "string",
+            "description": "What is measured, drawn under the start of the scale and read as its name."
+          },
+          "valueText": {
+            "type": "string",
+            "description": "The amount in words, drawn under the end of the scale: 68% up."
+          },
+          "mark": {
+            "type": "number",
+            "description": "An amount to reach or stay under, drawn as a line across the scale."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, drawn above it: Pass mark 85%."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "positive",
+              "caution",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "The role the filled part reads. The words still say what it means."
+          },
+          "track": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, empty, in place of the bar."
+          },
+          "fill": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, full. It shows from the start up to the value."
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "useWhen": [
+        "An amount against a limit or a goal: wear, storage, a pass mark.",
+        "A live answer to what the reader is typing, beside the field."
+      ],
+      "avoidWhen": [
+        {
+          "text": "An amount over time.",
+          "instead": "LineChart"
+        },
+        {
+          "text": "Several amounts to compare.",
+          "instead": "BarChart"
+        }
+      ],
+      "a11y": [
+        "Give it a label, or an aria-label when the words are already beside it.",
+        "Write valueText with its unit; a screen reader hears it in place of the bare number."
+      ],
+      "example": {
+        "file": "kit/gauge/Gauge.example.tsx",
+        "code": "// Golden example: storage on a team plan. The bar turns to caution near the limit, and the mark says where backups stop.\nimport { Button, Card, Gauge, Heading } from \"../index\";\n\nexport default function Storage() {\n  return (\n    <Card.Root>\n      <Card.Header>\n        <Heading level={2}>Storage is nearly full</Heading>\n      </Card.Header>\n      <Card.Body>\n        <Gauge\n          label=\"Used\"\n          value={412}\n          max={500}\n          valueText=\"412 of 500 GB\"\n          mark={450}\n          markLabel=\"Backups stop at 450 GB\"\n          tone=\"caution\"\n        />\n      </Card.Body>\n      <Card.Footer>\n        <Button>Review large files</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
+      }
+    },
     "Grid": {
       "description": "Children in equal columns that drop to fewer, down to one, as the screen narrows; a fixed count or as many as fit.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
@@ -2473,6 +2617,15 @@
           "title": {
             "x-type": "node",
             "description": "The page title, the screen's one h1: a word or two, such as Overview."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "The title's type step: m for a working screen, l for a screen that opens with its subject."
           },
           "description": {
             "x-type": "node",
@@ -3567,6 +3720,94 @@
       "example": {
         "file": "kit/sidebar/Sidebar.example.tsx",
         "code": "// Golden example: an app's side navigation. Sections with sentence-case headings, links with an icon and a count,\n// a nested group that opens because it holds the current page, and the account pinned in the footer. Overview's\n// weekly report is the page showing, so it alone is current.\nimport { useState } from \"react\";\nimport { NavList, Sidebar } from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst HOME = \"M2.5 7 8 2.5 13.5 7v6.5h-11z\";\nconst PULSE = \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\";\nconst CHART = \"M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V6\";\nconst GEAR = \"M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2\";\n\nexport default function AppSidebar() {\n  const [page, setPage] = useState(\"#weekly\");\n  const go = (href: string) => ({\n    href,\n    current: page === href,\n    onClick: (event: { preventDefault: () => void }) => {\n      event.preventDefault();\n      setPage(href);\n    },\n  });\n  return (\n    <div style={{ height: \"calc(var(--space-72) * 8)\" }}>\n      <Sidebar\n        header=\"Orbit desk\"\n        footer={<span>Ada Lovelace</span>}\n      >\n        <NavList.Root aria-label=\"Main\">\n          <NavList.Section title=\"Workspace\">\n            <NavList.Item {...go(\"#home\")} icon={<Glyph d={HOME} />}>\n              Home\n            </NavList.Item>\n            <NavList.Item {...go(\"#signals\")} icon={<Glyph d={PULSE} />} count={3}>\n              Signals\n            </NavList.Item>\n            <NavList.Group label=\"Reports\" icon={<Glyph d={CHART} />}>\n              <NavList.Item {...go(\"#weekly\")}>Weekly report</NavList.Item>\n              <NavList.Item {...go(\"#monthly\")}>Monthly report</NavList.Item>\n            </NavList.Group>\n          </NavList.Section>\n          <NavList.Section title=\"Account\">\n            <NavList.Item {...go(\"#settings\")} icon={<Glyph d={GEAR} />}>\n              Settings\n            </NavList.Item>\n          </NavList.Section>\n        </NavList.Root>\n      </Sidebar>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Steps": {
+      "description": "An ordered list of steps, each to do, current or done, joined by a line; markers and line can be your own drawing.",
+      "parts": {
+        "Root": {
+          "description": "The ordered list, whose marker and connector drawings apply to every step.",
+          "passthrough": "react#ComponentPropsWithRef<\"ol\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "marker": {
+                "x-type": "node",
+                "description": "Your drawing for every marker, in place of the numbered circle; read the item's data-status in CSS."
+              },
+              "connector": {
+                "x-type": "node",
+                "description": "Your drawing from one marker to the next, in place of the line, stretched to the distance."
+              },
+              "doneLabel": {
+                "type": "string",
+                "default": "Done",
+                "description": "The word a screen reader hears after a finished step that cannot be unticked."
+              }
+            },
+            "required": []
+          }
+        },
+        "Step": {
+          "description": "One step, whose children say what to do in a few words that start with a verb.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"li\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "todo",
+                  "current",
+                  "done"
+                ],
+                "default": "todo",
+                "description": "Where the step stands. It is on the item as data-status, for your own drawings to read."
+              },
+              "onDoneChange": {
+                "x-type": "function",
+                "description": "Makes the whole row a checkbox; called with the state it should take."
+              },
+              "detail": {
+                "x-type": "node",
+                "description": "A second line under the step, muted."
+              },
+              "marker": {
+                "x-type": "node",
+                "description": "This step's own marker, over the list's."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Step"
+      ],
+      "useWhen": [
+        "Instructions followed in order, where the reader ticks each step: a repair, a recipe, a setup.",
+        "Where something has got to: ordered, packed, on its way."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Options with no order, any number of which can be on.",
+          "instead": "Checkbox"
+        },
+        {
+          "text": "Rows that open something.",
+          "instead": "RowList"
+        }
+      ],
+      "a11y": [
+        "Give Root an aria-label, or a heading above it, that says what the steps lead to.",
+        "Mark one step current at a time.",
+        "A drawn marker needs a change of shape between states, not of color alone."
+      ],
+      "example": {
+        "file": "kit/steps/Steps.example.tsx",
+        "code": "// Golden example: repotting a plant. The reader ticks each step, and the next one becomes the current step.\nimport { useState } from \"react\";\nimport { Heading, Stack, Steps } from \"../index\";\n\nconst STEPS = [\n  { do: \"Water the plant an hour before\", detail: \"A wet root ball holds together\" },\n  { do: \"Fill a third of the new pot\" },\n  { do: \"Lift the plant out by its base\" },\n  { do: \"Fill around the roots and press down\" },\n];\n\nexport default function Repotting() {\n  const [done, setDone] = useState(1);\n  return (\n    <Stack>\n      <Heading level={2}>Repot your fern</Heading>\n      <Steps.Root aria-label=\"Repotting steps\">\n        {STEPS.map((s, i) => (\n          <Steps.Step\n            key={s.do}\n            detail={s.detail}\n            status={i < done ? \"done\" : i === done ? \"current\" : \"todo\"}\n            onDoneChange={(on) => setDone(on ? i + 1 : i)}\n          >\n            {s.do}\n          </Steps.Step>\n        ))}\n      </Steps.Root>\n    </Stack>\n  );\n}\n"
       }
     },
     "Switch": {

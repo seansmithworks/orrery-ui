@@ -14,7 +14,7 @@ const orderOf = (id: string) => {
   return Array.from({ length: SEEDS }, (_, i) => i).sort((a, b) => ((a * 7919 + seed) % 101) - ((b * 7919 + seed) % 101));
 };
 
-export function Dishes({ lot }: { lot: Lot }) {
+export function Dishes({ lot, words = true }: { lot: Lot; words?: boolean }) {
   const up = normal(lot), bad = abnormal(lot);
   const state = new Array<"up" | "bad" | "seed">(SEEDS).fill("seed");
   orderOf(lot.id).forEach((seed, rank) => {
@@ -36,14 +36,14 @@ export function Dishes({ lot }: { lot: Lot }) {
           </svg>
         ))}
       </div>
-      <figcaption className="gm-key">
+      {words && <figcaption className="gm-key">
         {([["up", `${up} up`], ["bad", `${bad} abnormal`], ["seed", `${SEEDS - up - bad} not up yet`]] as const).map(([s, words]) => (
           <span key={s} className="gm-key__item">
             <svg viewBox="-6 -6 12 12" className="gm-key__mark" aria-hidden="true"><Mark state={s} /></svg>
             {words}
           </span>
         ))}
-      </figcaption>
+      </figcaption>}
     </figure>
   );
 }

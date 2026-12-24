@@ -100,7 +100,11 @@ export {
   type PageProps,
 } from "./layout/Layout";
 export { Section, type SectionProps } from "./section/Section";
-export { PageHeader, type PageHeaderProps } from "./pageheader/PageHeader";
+export {
+  PageHeader,
+  type PageHeaderProps,
+  type PageHeaderSize,
+} from "./pageheader/PageHeader";
 export {
   Sidebar,
   NavList,
@@ -124,3 +128,16 @@ export { Prose, type ProseProps } from "./prose/Prose";
 export { Separator, type SeparatorProps } from "./separator/Separator";
 export { Image, type ImageProps, type ImageRatio } from "./image/Image";
 export { Callout, type CalloutProps, type CalloutTone } from "./callout/Callout";
+export {
+  Bleed,
+  type BleedHeight,
+  type BleedPanelHeight,
+  type BleedProps,
+} from "./bleed/Bleed";
+export { Gauge, type GaugeProps, type GaugeTone } from "./gauge/Gauge";
+export {
+  Steps,
+  type StepStatus,
+  type StepsRootProps,
+  type StepsStepProps,
+} from "./steps/Steps";

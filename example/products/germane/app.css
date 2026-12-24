@@ -1,5 +1,5 @@
 /* orrery-brand: germane
-   Germane's own drawings and where they sit: the dishes, the label block, the sheet's columns. Rules marked "Gap" stand in
+   Germane's own drawings and where they sit: the dishes and the rows of the list. Rules marked "Gap" stand in
    for something the kit does not do yet. */
 
 .gm-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
@@ -44,12 +44,8 @@
 /* Sheet */
 .gm-sheet { scroll-margin-top: var(--space-16); }
 .gm-sheet__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
-.gm-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-24); }
-/* Gap: LineChart cannot draw a mark to reach. This one lies over its plot, which is five --space-40 tall. */
-.gm-chart { position: relative; }
-.gm-chart__pass { position: absolute; inset-inline: 0; inset-block-start: calc(var(--space-40) * 5 * 0.15); border-block-start: var(--line-width) dashed var(--text); color: var(--text); font-size: var(--type-size-12-5); line-height: var(--type-line-height-12-5); font-weight: 600; text-align: end; pointer-events: none; }
-.gm-label { padding: var(--space-12) var(--space-16); border: var(--line-width) solid var(--line-strong); box-sizing: border-box; }
-.gm-label__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
+.gm-fields { display: flex; flex-wrap: wrap; gap: var(--space-16); }
+.gm-fields > * { flex: 1 1 var(--layout-label); }
 /* Gap: a field's error reads in the text color, not --negative. */
 .gm-form .orr-field__error { color: var(--negative); }
 .gm-form .orr-input[data-invalid] { border-color: var(--negative); box-shadow: inset 0 0 0 var(--line-width) var(--negative); outline-color: var(--negative); }
@@ -61,6 +57,5 @@
   .gm-narrow { display: inline; }
   .gm-wide { display: none; }
   .gm-tab { padding-inline: var(--space-8); }
-  .gm-result { grid-template-columns: minmax(0, 1fr); }
   .gm-dishes__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
