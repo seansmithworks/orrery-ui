@@ -82,7 +82,7 @@
     line-height: var(--type-line-height-13);
   }
   .orr-navlist__list,
-  .orr-navlist > :is(ul, ol) {
+  .orr-navlist > :is(ul, ol):not([hidden]) {
     display: flex;
     flex-direction: column;
     /* The current row's fill and a hovered neighbor's never touch. */
