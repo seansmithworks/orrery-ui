@@ -109,3 +109,28 @@ it("names its buttons after the field, wherever the name comes from, and a calle
   );
   expect(labels()).toEqual(["Take a tray away", "One more, Trays"]);
 });
+
+it("follows a label outside it when its words change without a render of its own", async () => {
+  draw(
+    <>
+      <h3 id="beds">Beds</h3>
+      <NumberInput aria-labelledby="beds" defaultValue={2} />
+      <label htmlFor="cots">Cots</label>
+      <NumberInput id="cots" defaultValue={1} />
+    </>,
+  );
+  await act(async () => {
+    host.querySelector("h3")!.firstChild!.nodeValue = "Rooms";
+    host.querySelector("label")!.textContent = "Cribs";
+  });
+  expect(
+    [...host.querySelectorAll("button")].map((b) =>
+      b.getAttribute("aria-label"),
+    ),
+  ).toEqual([
+    "One less, Rooms",
+    "One more, Rooms",
+    "One less, Cribs",
+    "One more, Cribs",
+  ]);
+});

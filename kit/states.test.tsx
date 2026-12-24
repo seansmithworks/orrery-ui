@@ -7,6 +7,7 @@ import {
   Button,
   Callout,
   Checkbox,
+  Chip,
   Field,
   IconButton,
   Input,
@@ -219,6 +220,31 @@ describe("Callout", () => {
   });
 });
 
+describe("Chip", () => {
+  it("gives the words beside an icon a box of their own, and words alone none", () => {
+    draw(
+      <Chip>
+        <svg /> Moons of {"Mars"}
+      </Chip>,
+    );
+    const label = host.querySelector(".orr-chip__label")!;
+    expect([...label.children].map((el) => el.tagName.toLowerCase())).toEqual([
+      "svg",
+      "span",
+    ]);
+    expect(label.lastElementChild!.className).toBe("orr-chip__word");
+    expect(label.textContent!.trim()).toBe("Moons of Mars");
+    draw(
+      <Chip>
+        <b>New</b> <i>moon</i>
+      </Chip>,
+    );
+    expect(host.querySelector(".orr-chip__label")!.textContent).toBe("New moon");
+    draw(<Chip>Mars</Chip>);
+    expect(host.querySelector(".orr-chip__label")!.innerHTML).toBe("Mars");
+  });
+});
+
 describe("BarChart names", () => {
   const chart = (n: number) =>
     draw(
@@ -233,12 +259,13 @@ describe("BarChart names", () => {
       />,
     );
 
-  it("name every bar up to twelve, and show the highlighted value", () => {
+  it("name every bar up to twelve, and write the highlighted value first", () => {
     chart(12);
     expect(texts(".orr-chart__names > span")).toHaveLength(12);
     expect(texts(".orr-chart__x")).toEqual([]);
-    expect(texts(".orr-chart__bar-value")).toEqual(["12"]);
-    // Said once: the bar that reaches the top says it, and no lone 0 stays behind.
+    expect(texts(".orr-chart__bar-value")).toHaveLength(12);
+    expect(texts(".orr-chart__bar-value")[0]).toBe("12");
+    // Said once: the bars say the range.
     expect(texts(".orr-chart__y > span")).toEqual([]);
   });
 

@@ -62,12 +62,18 @@ export default function StatesSpecimen(_: SpecimenProps) {
       </Cell>
       <Cell name="rows">
         <RowList.Root aria-label="Checks">
-          <RowList.Row title="Fuel line" trailing="Done" href="#fuel" />
+          <RowList.Row
+            title="Fuel line"
+            trailing="Done"
+            href="#fuel"
+            current={false}
+          />
           <RowList.Row
             title="Radio"
             trailing="Failed"
             tone="negative"
             href="#radio"
+            current={false}
           />
           <RowList.Row
             title="Seals"

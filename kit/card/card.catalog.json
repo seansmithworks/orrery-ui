@@ -54,7 +54,7 @@
           }
         },
         "Footer": {
-          "description": "The bottom slot: a row of actions, aligned to the end, wrapping when it runs out of room.",
+          "description": "The bottom slot: actions from the start, main one first, wrapping; a Button with tone negative goes last, at the far end.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": ["default"],

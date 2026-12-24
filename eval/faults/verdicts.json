@@ -134,7 +134,7 @@
   },
   "component-figure-change-color-only": {
     "verdict": "valid",
-    "reason": "Arrow and sign are both removed, so direction is carried by color alone.",
+    "reason": "The sign is removed, so direction is carried by color alone.",
     "claimed": null,
     "harm": "blocks"
   },
