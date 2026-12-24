@@ -133,10 +133,10 @@ export function describedGate(description, modes, brand) {
 }
 
 // PROMISES. What a description says of the page, the corners, the type, the shadows, the room and the rules is read from one form only, the one the
-// brands here are written in: "Brand <name> (<what it is for>):" and then a list of short phrases, parted by semicolons or full stops into items and
+// brands here are written in: "Brand <name> (<what it is for>), from a <reference>:", the reference left out or not, and then a list of short phrases, parted by semicolons or full stops into items and
 // by commas, "and", "with" or "over" into parts. A part is judged when the whole of it is one of the phrases below, every other part of its item is
 // a phrase of the same kind in known words, and no other part speaks of the same thing. All else, and all free prose, is left alone.
-const HEAD = /^\s*Brand [\w-]+(?: [\w-]+)?(?:\s*\([^()]*\))?:\s+/;
+const HEAD = /^\s*Brand [\w-]+(?: [\w-]+)?(?:\s*\([^()]*\)(?:, from an? [^:;.]+)?)?:\s+/;
 const DARK = 'black near-black off-black charcoal graphite midnight dark inky'.split(' '), LIGHT = 'white off-white light pale cream ivory linen parchment ecru eggshell'.split(' ');
 const NEUTRAL = '(?:gr[ae]ys?|graphite|charcoal|slate|stone|neutrals?)', GROUNDS = '(?:pages?|ground|background|canvas|paper)';
 const WEIGHTS = { thin: [0, 300], light: [0, 400], regular: [400, 500], medium: [400, 600], semibold: [500, 700], bold: [600, 900], heavy: [600, 1000], 'extra-bold': [700, 1000] };

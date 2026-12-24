@@ -452,14 +452,29 @@ const REAL = {
     ['link blue', { 'color.accent': color('#0a6b4d') }, 'light'], ['Archivo Black display over Space Grotesk and Space Mono', { 'kit.font-display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.sans': inter }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.mono': ['ui-monospace', 'monospace'] }],
     ['nothing round', { 'radius.radius-panel': px(8) }], ['nothing round', { 'kit.radius-chip': px(9999) }], ['square radios and switches', { 'radius.radius-round': px(9999) }],
   ],
+  cotterpin: [
+    ['a race-pink ground', { 'color.page': color('#cdeccd') }, 'light'], ['2px ink outlines', { 'border.line-width': px(1) }], ['soft corners', { 'radius.radius-panel': px(0), 'radius.radius-control': px(0) }], ['Grandstander lettering over Nunito Sans', { 'font.sans': inter }],
+  ],
+  germane: [
+    ['white sheets ruled in green ink on a mid-tone sage ground', { 'color.page': color('#ffffff') }, 'light'], ['Source Serif 4 for names', { 'kit.font-display': inter }], ['Red Hat Text for the work', { 'font.sans': inter }], ['square and dense', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }],
+  ],
+  skerrow: [
+    ['square', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }], ['ruled', { 'border.line-width': px(0) }], ['flag blue on pale water or night water', { 'color.page': color('#ffe0ea') }, 'light'], ['Jost over Source Sans 3', { 'kit.font-display': inter }], ['Jost over Source Sans 3', { 'font.sans': inter }],
+  ],
   solar: [['the fixed dark look of seansmithdesign.com/solar', { 'color.page': color('#ffffff') }]],
 };
 
 // Promises that do not run, each with why: 'console: lime signal accent': 'the accent is no longer named'. One is skipped when its phrase
 // is gone from the description, or is still there and the gate no longer reads it. Without a line here, either one fails.
-const SKIPPED = {};
+const SKIPPED = {
+  'cotterpin: a race-pink ground': 'the gate does not know this name for a color', 'cotterpin: 2px ink outlines': 'the gate reads rules, lines and borders, not outlines',
+  'cotterpin: Grandstander lettering over Nunito Sans': 'the gate does not read lettering as a face', 'germane: white sheets ruled in green ink on a mid-tone sage ground': 'a sentence, not one of the phrases the gate reads',
+  'germane: Source Serif 4 for names': 'the gate does not read what a face is for', 'germane: Red Hat Text for the work': 'the gate does not read what a face is for',
+  'germane: square and dense': 'the gate needs the thing that is square', 'skerrow: square': 'the gate needs the thing that is square', 'skerrow: ruled': 'the gate needs the thing that is ruled',
+  'skerrow: flag blue on pale water or night water': 'the gate does not know these names for a color',
+};
 /** The phrases of a description: what follows the brand's name, parted at semicolons, commas and full stops. */
-const phrases = (description) => description.replace(/^Brand [^:]*:/, '').split(/[;,]|\.(?=\s|$)/).map((x) => x.trim()).filter(Boolean);
+const phrases = (description) => description.replace(/^Brand [^:(]*(?:\([^()]*\)[^:]*)?:/, '').split(/[;,]|\.(?=\s|$)/).map((x) => x.trim()).filter(Boolean);
 const gone = (claims, description) => [...new Set(claims)].filter((claim) => !phrases(description).includes(claim));
 const describes = (name) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')).$description;
 /** The promises of `name` that run: said word for word, and not skipped. */
