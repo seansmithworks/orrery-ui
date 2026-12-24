@@ -62,8 +62,39 @@ export default function CardSpecimen({ panel }: SpecimenProps) {
             <p>The new name appears everywhere the orbit is listed.</p>
           </Card.Body>
           <Card.Footer>
-            <Button variant="quiet">Cancel</Button>
             <Button variant="primary">Save</Button>
+            <Button variant="quiet">Cancel</Button>
+          </Card.Footer>
+        </Card.Root>
+      </div>
+
+      <div className="spec-cell" data-cell="remove">
+        <span className="spec-label" aria-hidden="true">
+          footer with remove
+        </span>
+        <Card.Root>
+          <p style={{ margin: 0 }}>Ada Okafor, flight engineer.</p>
+          <Card.Footer>
+            <Button variant="primary">Save changes</Button>
+            <Button variant="quiet">Cancel</Button>
+            <Button variant="quiet" tone="negative">
+              Remove from crew
+            </Button>
+          </Card.Footer>
+        </Card.Root>
+      </div>
+
+      <div className="spec-cell" data-cell="note and remove">
+        <span className="spec-label" aria-hidden="true">
+          footer with a note
+        </span>
+        <Card.Root>
+          <p style={{ margin: 0 }}>Lin Chen, navigator.</p>
+          <Card.Footer>
+            Last saved today
+            <Button variant="quiet" tone="negative">
+              Remove from crew
+            </Button>
           </Card.Footer>
         </Card.Root>
       </div>

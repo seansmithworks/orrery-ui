@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   PANELS,
   openSpecimen,
@@ -121,6 +121,15 @@ for (const id of PANELS) {
       }
     });
 
+    test("the footer's first button starts where the heading does", async ({
+      page,
+    }) => {
+      const card = cell(page, id, "parts").locator(".orr-card");
+      const heading = (await card.locator("h4").boundingBox())!;
+      const first = (await card.locator("button").first().boundingBox())!;
+      expect(Math.abs(first.x - heading.x)).toBeLessThanOrEqual(0.5);
+    });
+
     test("long content wraps inside the card", async ({ page }) => {
       const fits = await cell(page, id, "overflow").evaluate((c) => {
         const card = c.querySelector(".orr-card") as HTMLElement;
@@ -142,7 +151,7 @@ for (const id of PANELS) {
     test("adds no role and no tab stop of its own", async ({ page }) => {
       const cards = panel(page, id).locator('[data-block="Card"] .orr-card');
       const n = await cards.count();
-      expect(n).toBe(6);
+      expect(n).toBe(8);
       for (let i = 0; i < n; i++) {
         const card = cards.nth(i);
         await expect(card).not.toHaveAttribute("role", /.*/);
@@ -156,7 +165,16 @@ for (const id of PANELS) {
             'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
           return [...block.querySelectorAll(sel)].map((e) => e.tagName);
         });
-      expect(stops).toEqual(["BUTTON", "INPUT", "BUTTON", "BUTTON"]);
+      expect(stops).toEqual([
+        "BUTTON",
+        "INPUT",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+      ]);
     });
 
     test("contrast: text on the fill is at least 4.5:1; the edge is measured", async ({
@@ -179,6 +197,257 @@ for (const id of PANELS) {
         expect(parseFloat(c.borderWidth)).toBeGreaterThan(0);
         expect(edge).toBeGreaterThan(1);
       }
+    });
+  });
+}
+
+/** Where a footer's buttons sit: Remove's row and ends, against Save's and the footer's. */
+async function footerBoxes(card: Locator) {
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const footer = await box(card.locator(".orr-card__footer"));
+  const save = await box(card.getByRole("button", { name: "Save" }));
+  const remove = await box(card.getByRole("button", { name: "Remove" }));
+  return {
+    oneLine: remove.y === save.y,
+    // How far Save starts from the text edge, and Remove ends from the far one.
+    saveStart: Math.abs(save.x - footer.x),
+    removeStart: Math.abs(remove.x - save.x),
+    removeEnd: Math.abs(remove.x + remove.width - (footer.x + footer.width)),
+  };
+}
+
+test.describe("golden example (fixtures/kit-examples.html)", () => {
+  for (const width of [1280, 320]) {
+    test(`Remove sits at the far end from Save on one line, under it when they wrap, ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/fixtures/kit-examples.html");
+      const card = page.locator(
+        '[data-example="kit/card/Card.example.tsx"] .orr-card',
+      );
+      const at = await footerBoxes(card);
+      expect(at.saveStart).toBeLessThanOrEqual(0.5);
+      expect(at.oneLine).toBe(width === 1280);
+      expect(at.oneLine ? at.removeEnd : at.removeStart).toBeLessThanOrEqual(
+        0.5,
+      );
+    });
+  }
+});
+
+for (const id of PANELS) {
+  for (const width of [480, 288]) {
+    test(`Card, panel ${id}: Save, Cancel and Remove in a ${width}px card`, async ({
+      page,
+    }) => {
+      const card = cell(page, id, "remove").locator(".orr-card");
+      await card.evaluate((el, w) => (el.style.width = `${w}px`), width);
+      const at = await footerBoxes(card);
+      expect(at.saveStart).toBeLessThanOrEqual(0.5);
+      expect(at.oneLine).toBe(width === 480);
+      expect(at.oneLine ? at.removeEnd : at.removeStart).toBeLessThanOrEqual(
+        0.5,
+      );
+      // Cancel stays beside Save either way.
+      const save = (await card
+        .getByRole("button", { name: "Save" })
+        .boundingBox())!;
+      const cancel = (await card
+        .getByRole("button", { name: "Cancel" })
+        .boundingBox())!;
+      expect(cancel.y).toBe(save.y);
+      expect(cancel.x - (save.x + save.width)).toBeLessThanOrEqual(8.5);
+    });
+  }
+}
+
+/** Lays a footer out at a width, and measures from its start: each thing in it that has a box, in reading order. */
+const laidOut = (card: Locator, width: number) =>
+  card.evaluate((el, w) => {
+    (el as HTMLElement).style.width = `${w}px`;
+    const footer = el.querySelector(".orr-card__footer")!;
+    const f = footer.getBoundingClientRect();
+    return [...footer.childNodes].flatMap((n) => {
+      const r = document.createRange();
+      if (n instanceof Element) r.selectNode(n);
+      else r.selectNodeContents(n);
+      const b = r.getBoundingClientRect();
+      if (!b.width) return [];
+      return [{ start: b.left - f.left, end: f.right - b.right, top: b.top }];
+    });
+  }, width);
+
+test("Card footer: a Remove drawn by Dialog.Trigger takes the far end, and starts where Save does when it wraps", async ({
+  page,
+}) => {
+  await page.goto("/fixtures/kit-rows.html");
+  const card = page.locator('[data-extra="footer"]');
+  await expect(card.getByRole("button", { name: "Remove" })).toBeVisible();
+  const [save, remove] = await laidOut(card, 440);
+  expect(save.start).toBeLessThanOrEqual(0.5);
+  expect(remove.end).toBeLessThanOrEqual(0.5);
+  expect(remove.start).toBeGreaterThan(200);
+  const wrapped = (await laidOut(card, 160))[1];
+  expect(wrapped.top).toBeGreaterThan(save.top);
+  expect(wrapped.start).toBeLessThanOrEqual(0.5);
+});
+
+for (const id of PANELS) {
+  test.describe(`Card footer, panel ${id}: what comes before Remove`, () => {
+    const noteCard = (page: Page) =>
+      cell(page, id, "note and remove").locator(".orr-card");
+    const threeCard = (page: Page) =>
+      cell(page, id, "remove").locator(".orr-card");
+
+    test("words before Remove: it takes the far end, and their start when it wraps", async ({
+      page,
+    }) => {
+      const wide = (await laidOut(noteCard(page), 480)).at(-1)!;
+      expect(wide.end).toBeLessThanOrEqual(0.5);
+      expect(wide.start).toBeGreaterThan(200);
+      const [words, remove] = await laidOut(noteCard(page), 240);
+      expect(remove.top).toBeGreaterThan(words.top);
+      expect(remove.start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("words longer than the line: Remove still starts where they do", async ({
+      page,
+    }) => {
+      await noteCard(page)
+        .locator(".orr-card__footer")
+        .evaluate((el) => {
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          walk.nextNode()!.nodeValue =
+            "Last saved today by Ada Okafor from the harbor office";
+        });
+      const remove = (await laidOut(noteCard(page), 288)).at(-1)!;
+      expect(remove.start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("a link before Remove, or a closed popup's empty mount, gives it the far end too", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      await footer.evaluate((el) => {
+        const mount = document.createElement("div");
+        mount.style.display = "contents";
+        el.lastElementChild!.before(mount);
+      });
+      let at = await laidOut(threeCard(page), 480);
+      expect(at.at(-1)!.end).toBeLessThanOrEqual(0.5);
+      expect(at[1].end).toBeGreaterThan(at.at(-1)!.end + 100);
+
+      await footer.evaluate((el) => {
+        const link = document.createElement("a");
+        link.href = "#history";
+        link.textContent = "See history";
+        while (el.children.length > 1) el.firstElementChild!.remove();
+        el.prepend(link);
+      });
+      at = await laidOut(threeCard(page), 480);
+      expect(at).toHaveLength(2);
+      expect(at[0].start).toBeLessThanOrEqual(0.5);
+      expect(at[1].end).toBeLessThanOrEqual(0.5);
+      at = await laidOut(threeCard(page), 200);
+      expect(at[1].top).toBeGreaterThan(at[0].top);
+      expect(at[1].start).toBeLessThanOrEqual(0.5);
+    });
+
+    test("words sit level with the button beside them", async ({ page }) => {
+      const card = noteCard(page);
+      await laidOut(card, 480);
+      // The words' own line, not their box, which a stretched item fills top to bottom.
+      const middle = (l: Locator) =>
+        l.evaluate((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const b = r.getBoundingClientRect();
+          return b.top + b.height / 2;
+        });
+      const words = await middle(card.getByText("Last saved today"));
+      const remove = await middle(card.getByRole("button"));
+      expect(Math.abs(words - remove)).toBeLessThanOrEqual(1);
+    });
+
+    for (const [name, html] of [
+      ["a plain button", "<button>Undo</button>"],
+      ["a wrapped button", "<div><button>Undo</button></div>"],
+      ["a checkbox label", '<label><input type="checkbox"> Tell them</label>'],
+    ])
+      test(`${name} after Remove is drawn after it, as Tab visits it`, async ({
+        page,
+      }) => {
+        const footer = threeCard(page).locator(".orr-card__footer");
+        await footer.evaluate(
+          (el, h) => el.insertAdjacentHTML("beforeend", h),
+          html,
+        );
+        const at = (await laidOut(threeCard(page), 640)).map((b) => b.start);
+        expect(at).toHaveLength(4);
+        expect(at).toEqual([...at].sort((a, b) => a - b));
+      });
+
+    test("another destructive button, a popup's mount and hidden things after Remove leave it at the far end", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      await footer.evaluate((el) =>
+        el.insertAdjacentHTML(
+          "beforeend",
+          '<div class="orr-popover__positioner"></div><input type="hidden"><span hidden>x</span>',
+        ),
+      );
+      let at = await laidOut(threeCard(page), 640);
+      expect(at).toHaveLength(3);
+      expect(at[2].end).toBeLessThanOrEqual(0.5);
+      await footer.evaluate((el) => {
+        const remove = el.querySelector('[data-tone="negative"]')!;
+        remove.after(remove.cloneNode(true));
+      });
+      at = await laidOut(threeCard(page), 640);
+      expect(at).toHaveLength(4);
+      expect(at[3].end).toBeLessThanOrEqual(0.5);
+      // The free room is before the pair, not inside it (the two are equally wide).
+      const pair = at[2].end - at[3].end;
+      expect(pair).toBeGreaterThan(0);
+      expect(at[1].end - at[2].end).toBeGreaterThan(pair + 20);
+    });
+
+    test("a hidden thing before a lone Remove leaves it at the start", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      for (const html of ['<input type="hidden">', "<span hidden>x</span>"]) {
+        await footer.evaluate((el, h) => {
+          while (el.children.length > 1) el.firstElementChild!.remove();
+          el.insertAdjacentHTML("afterbegin", h);
+        }, html);
+        const at = await laidOut(threeCard(page), 480);
+        expect(at).toHaveLength(1);
+        expect(at[0].start, html).toBeLessThanOrEqual(0.5);
+      }
+    });
+
+    test("a lone destructive button, and one that confirms, stay at the start", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      // Cancel beside a filled Remove: it is the main action, so nothing parts them.
+      await footer.evaluate((el) => {
+        el.firstElementChild!.remove();
+        el.lastElementChild!.setAttribute("data-variant", "primary");
+      });
+      const [cancel, confirm] = await laidOut(threeCard(page), 480);
+      expect(cancel.start).toBeLessThanOrEqual(0.5);
+      expect(confirm.start).toBeLessThan(120);
+      // Alone, and quiet again.
+      await footer.evaluate((el) => {
+        el.firstElementChild!.remove();
+        el.lastElementChild!.setAttribute("data-variant", "quiet");
+      });
+      const [alone] = await laidOut(threeCard(page), 480);
+      expect(alone.start).toBeLessThanOrEqual(0.5);
     });
   });
 }
