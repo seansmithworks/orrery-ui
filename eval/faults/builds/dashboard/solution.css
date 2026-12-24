@@ -1,0 +1,125 @@
+/* Fernhill desk overview: page layout only. The kit draws every component; this file places them.
+   Two columns share the twelve-column grid from 1024 up: what is due today beside the longer record.
+   Below that, one column in reading order. Media queries cannot read a token, so each width names its own. */
+
+.desk {
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.desk__frame {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-40);
+  max-width: var(--grid-max-width);
+  margin-inline: auto;
+  padding: var(--space-32) var(--grid-margin-mobile);
+}
+
+.desk__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-48) var(--grid-gutter-roomy);
+  align-items: start;
+}
+
+.desk__today,
+.desk__record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-48);
+  min-width: 0;
+}
+
+/* The one hero on the page, with the paragraph that explains it. */
+.desk__hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-20);
+}
+
+/* A little air between the section's line of text and the top range label. */
+.desk__chart {
+  padding-block-start: var(--space-8);
+}
+
+/* The table keeps readable columns on a phone and scrolls sideways inside its own box. */
+.desk__scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.desk__table {
+  min-width: calc(var(--layout-rail) + var(--layout-label) + var(--space-48));
+}
+
+.desk__tool {
+  font-weight: var(--kit-weight-label);
+}
+
+.desk__due,
+.desk__status {
+  white-space: nowrap;
+}
+
+/* Status: always a word, backed by its role. A settled row stays in the muted ink. */
+.desk__status [data-tone] {
+  color: var(--text-muted);
+}
+
+.desk__status [data-tone="positive"] {
+  color: var(--positive);
+}
+
+.desk__status [data-tone="caution"] {
+  color: var(--caution);
+}
+
+.desk__status [data-tone="negative"] {
+  color: var(--negative);
+}
+
+.desk__footer {
+  padding-block-start: var(--space-16);
+  border-block-start: var(--line-width) solid var(--line);
+}
+
+.desk__note {
+  max-width: var(--layout-measure);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  letter-spacing: var(--tracking-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --breakpoint-768 */
+@media (min-width: 768px) {
+  .desk__frame {
+    padding: var(--space-40) var(--grid-margin-tablet);
+  }
+}
+
+/* --breakpoint-1024 */
+@media (min-width: 1024px) {
+  .desk__frame {
+    gap: var(--space-48);
+    padding: var(--space-48) var(--grid-margin-laptop);
+  }
+
+  .desk__body {
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  }
+
+  .desk__today {
+    grid-column: span 4;
+  }
+
+  .desk__record {
+    grid-column: span 8;
+  }
+}
