@@ -86,23 +86,30 @@ export function useCount(
     const goal = round(total);
     // A number that turns around mid-count carries on past `from` first, as anything with speed does.
     const rising = total > from;
+    // A spring that bounces comes back past the total. Once the total is drawn it stays.
+    let there = false;
     setPassing(round(from));
     glide.go(total, roles.count, { onRest: land });
     unwatch.current = glide.value.on("change", (latest) => {
       if (fits?.(drawn(latest)) === false) return land();
       const next = round(latest);
-      setPassing((rising ? next >= goal : next <= goal) ? null : next);
+      there ||= rising ? next >= goal : next <= goal;
+      setPassing(there ? null : next);
     });
   });
 
   useEffect(
     () => () => {
+      // Hidden is not always gone: shown again (an Activity), it is at its total, not where it was stopped.
       unwatch.current?.();
-      glide.stop();
+      glide.put(heading.current);
+      setPassing(null);
     },
     [glide],
   );
-  return passing === null ? { value: total, format } : draw(passing, format);
+  return passing === null
+    ? { value: total + 0, format }
+    : draw(passing, format);
 }
 
 const draw = (
