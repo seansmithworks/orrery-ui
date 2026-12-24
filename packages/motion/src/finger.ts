@@ -31,6 +31,7 @@ export function followFinger(
   const speed = createVelocityTracker();
   let point = { x: down.clientX, y: down.clientY };
   let dragging = false;
+  let lost = false;
 
   const start = (event: PointerEvent) => {
     dragging = true;
@@ -54,7 +55,10 @@ export function followFinger(
     (event) => {
       if (event.pointerId !== down.pointerId) return;
       // The button came up where the page is not told, such as under the browser's own menu after a Control-click.
-      if (down.buttons && !event.buttons) return cancel();
+      // Once is not enough: a browser that reads the buttons late can say none on the last move of a quick flick.
+      const up = down.buttons > 0 && !event.buttons;
+      if (up && (lost || !dragging)) return cancel();
+      lost = up;
       point = { x: event.clientX, y: event.clientY };
       if (!dragging) {
         const x = Math.abs(point.x - down.clientX);

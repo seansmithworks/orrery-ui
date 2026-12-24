@@ -542,3 +542,115 @@ it("focus in something thrown away on its own, by an app that takes it out at on
   await at.enter(button);
   expect(document.activeElement?.className).toBe("next");
 });
+
+// What the fixes above could have broken.
+
+it("a flick whose last move already says no button still throws it", async () => {
+  const onAway = vi.fn();
+  const { host } = await at.mount(
+    <move.DragAway actionLabel="Remove" onAway={onAway}>
+      <span className="words">Words</span>
+    </move.DragAway>,
+  );
+  const words = host.querySelector(".words")!;
+  await send("pointerdown", words, { buttons: 1 });
+  for (const clientX of [20, 60, 120])
+    await send("pointermove", window, { buttons: 1, clientX });
+  await send("pointermove", window, { buttons: 0, clientX: 160 });
+  await send("pointerup", window, { buttons: 0, clientX: 160 });
+  await at.run(900);
+  expect(onAway).toHaveBeenCalledTimes(1);
+});
+
+it("the button is lost in the middle of a swipe: it springs back and stops following", async () => {
+  const onAway = vi.fn();
+  const { host } = await at.mount(
+    <move.DragAway actionLabel="Remove" onAway={onAway}>
+      <span className="words">Words</span>
+    </move.DragAway>,
+  );
+  const words = host.querySelector(".words")!;
+  await send("pointerdown", words, { buttons: 1 });
+  await send("pointermove", window, { buttons: 1, clientX: 60 });
+  for (const clientX of [80, 100, 120])
+    await send("pointermove", window, { buttons: 0, clientX });
+  await at.run(900);
+  expect(onAway).not.toHaveBeenCalled();
+  expect(words.getBoundingClientRect().left).toBeCloseTo(0);
+});
+
+it("the last row is thrown away and the whole list goes with it: nothing fails", async () => {
+  const failed = vi.fn();
+  process.on("unhandledRejection", failed);
+  function App() {
+    const [keys, setKeys] = useState(["a"]);
+    if (!keys.length) return <p>Nothing here</p>;
+    return (
+      <move.MoveList items={keys} getKey={(k) => k} label="Rows">
+        {(key) => (
+          <move.DragAway
+            actionLabel="Remove"
+            onAway={() => flushSync(() => setKeys([]))}
+          >
+            {key}
+          </move.DragAway>
+        )}
+      </move.MoveList>
+    );
+  }
+  const { host } = await at.mount(<App />);
+  const button = host.querySelector<HTMLElement>("button")!;
+  button.focus();
+  await at.enter(button);
+  await new Promise((done) => setImmediate(done));
+  process.off("unhandledRejection", failed);
+  expect(host.textContent).toBe("Nothing here");
+  expect(failed).not.toHaveBeenCalled();
+});
+
+it("an Undo the app draws as the thing goes is the next control", async () => {
+  function App() {
+    const [gone, setGone] = useState(false);
+    return (
+      <>
+        <move.DragAway
+          actionLabel="Dismiss"
+          onAway={() => flushSync(() => setGone(true))}
+        >
+          Words
+        </move.DragAway>
+        {gone && <button className="undo">Undo</button>}
+        <button>Next</button>
+      </>
+    );
+  }
+  const { host } = await at.mount(<App />);
+  const button = host.querySelector<HTMLElement>("button")!;
+  button.focus();
+  await at.enter(button);
+  expect(document.activeElement?.className).toBe("undo");
+});
+
+it("a second finger on the handle during a swipe does not make the end of the swipe a press", async () => {
+  const pressed = vi.fn();
+  const v = await show(["a", "b"], {
+    row: (key) => (
+      <move.DragAway actionLabel="Remove" onAway={() => {}}>
+        <button className="inside" onClick={pressed}>
+          {key}
+        </button>
+        <move.MoveHandle />
+      </move.DragAway>
+    ),
+  });
+  const inside = v.li("a").querySelector(".inside")!;
+  await at.pointer("pointerdown", inside, { x: 0 });
+  await at.pointer("pointermove", window, { x: 12 });
+  const handle = v.li("a").querySelector(".orr-drag-away .orr-move-handle")!;
+  await at.pointer("pointerdown", handle, { id: 2 });
+  await at.pointer("pointerup", window, { id: 2 });
+  await at.run(300);
+  await at.pointer("pointerup", window, { x: 12 });
+  await send("click", inside, { detail: 1 });
+  expect(pressed).not.toHaveBeenCalled();
+});
