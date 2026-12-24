@@ -86,7 +86,10 @@ function focusAfterRemoval(chip: HTMLElement): HTMLElement | null {
   return (before.at(-1) as HTMLElement | undefined) ?? null;
 }
 
-/** Words beside an icon, in a box of their own: a box with an icon in it cannot center on its letters (chip.css). */
+/**
+ * Words beside an icon, in a box of their own: a box with an icon in it cannot center on its letters (chip.css). A lone
+ * space stays as it is: between two words it is read, and beside an icon the row drops it.
+ */
 function boxed(children: ReactNode): ReactNode {
   const parts = Children.toArray(children);
   const isWords = (part: ReactNode) =>
@@ -95,11 +98,15 @@ function boxed(children: ReactNode): ReactNode {
   const runs: ReactNode[] = [];
   let words = "";
   const end = () => {
-    if (words.trim())
+    if (words)
       runs.push(
-        <span key={`words-${runs.length}`} className="orr-chip__word">
-          {words}
-        </span>,
+        words.trim() ? (
+          <span key={`words-${runs.length}`} className="orr-chip__word">
+            {words}
+          </span>
+        ) : (
+          words
+        ),
       );
     words = "";
   };

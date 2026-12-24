@@ -21,17 +21,23 @@ export type Case = {
   parent: "block" | "flex" | "column" | "inline-block" | "grid";
   width: number;
   names: boolean;
-  range: boolean;
+  yLabels?: [string, string];
+  yDomain?: [number, number];
   highlight?: number;
 };
+type Box = { left: number; right: number; top: number; bottom: number };
 export type Reading = {
-  /** The chart's own width, and its plot's two sides. */
-  chart: number;
-  plot: [number, number];
-  /** Every bar's two sides and its value's own width. */
-  bars: { left: number; right: number; words: number }[];
-  /** The values a person can see: the bar's index and where the words are. */
-  seen: { i: number; left: number; right: number; top: number }[];
+  chart: Box;
+  plot: Box;
+  bars: Box[];
+  /** The values the chart may write: the bar's index, where the words are drawn, and whether a person can see them. */
+  values: (Box & { i: number; seen: boolean })[];
+  /** The words of the y axis a person can see, top first. */
+  axis: string[];
+  /** Words a person can see outside the chart's own box. */
+  outside: string[];
+  /** How far the parent and the page scroll sideways. */
+  scroll: number;
 };
 
 const usd = (v: number) =>
@@ -42,64 +48,67 @@ const usd = (v: number) =>
   });
 const count = (v: number) => v.toLocaleString("en-US");
 
-const ruler = document.createElement("span");
-ruler.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+const boxOf = (el: Element): Box => {
+  const { left, right, top, bottom } = el.getBoundingClientRect();
+  return { left, right, top, bottom };
+};
 
-const FONT = [
-  "font-family",
-  "font-size",
-  "font-weight",
-  "font-variant-numeric",
-  "letter-spacing",
-];
-
-/** Where an element is on screen once every box that cuts it off has: none when nothing of it is left. */
-function visible(el: Element) {
-  let { left, right, top, bottom } = el.getBoundingClientRect();
+/** What of an element, or of its words, is on screen once every box that cuts it off has: null when nothing is. */
+function onScreen(el: Element, at = boxOf(el)): Box | null {
   if (!el.checkVisibility({ visibilityProperty: true })) return null;
   for (let up: Element | null = el; up; up = up.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(up);
-    const r = up.getBoundingClientRect();
+    const r = boxOf(up);
     if (overflowX !== "visible") {
-      left = Math.max(left, r.left);
-      right = Math.min(right, r.right);
+      at.left = Math.max(at.left, r.left);
+      at.right = Math.min(at.right, r.right);
     }
     if (overflowY !== "visible") {
-      top = Math.max(top, r.top);
-      bottom = Math.min(bottom, r.bottom);
+      at.top = Math.max(at.top, r.top);
+      at.bottom = Math.min(at.bottom, r.bottom);
     }
   }
-  return right - left > 1 && bottom - top > 1 ? { left, right, top } : null;
+  return at.right - at.left > 1 && at.bottom - at.top > 1 ? at : null;
 }
 
 function read(host: Element, c: Case): Reading {
   const write = c.money ? usd : count;
-  const box = (s: string) => host.querySelector(s)!.getBoundingClientRect();
-  const plot = box(".orr-chart__plot");
-  const values = [...host.querySelectorAll(".orr-chart__bar-value")];
-  const bars = [...host.querySelectorAll(".orr-chart__bar")].map((bar, i) => {
-    const r = bar.getBoundingClientRect();
-    const own = values.find((v) => v.textContent === write(c.data[i]));
-    const s = getComputedStyle(own ?? values[0] ?? host);
-    // One by one: the font shorthand reads as nothing once figures are tabular.
-    for (const p of FONT) ruler.style.setProperty(p, s.getPropertyValue(p));
-    ruler.textContent = write(c.data[i]);
-    return {
-      left: r.left,
-      right: r.right,
-      words: ruler.getBoundingClientRect().width,
-    };
-  });
-  const seen = values.flatMap((el) => {
-    const at = visible(el);
-    const i = c.data.findIndex((v) => write(v) === el.textContent);
-    return at ? [{ i, ...at }] : [];
-  });
+  const all = (s: string) => [...host.querySelectorAll(s)];
+  const chart = boxOf(host.querySelector(".orr-chart")!);
+  const parent = host.parentElement!;
+  const page = document.scrollingElement!;
   return {
-    chart: box(".orr-chart").width,
-    plot: [plot.left, plot.right],
-    bars,
-    seen: seen.sort((a, b) => a.i - b.i),
+    chart,
+    plot: boxOf(host.querySelector(".orr-chart__plot")!),
+    bars: all(".orr-chart__bar").map(boxOf),
+    values: all(".orr-chart__bar-value").map((el) => ({
+      i: c.data.findIndex((v) => write(v) === el.textContent),
+      seen: !!onScreen(el),
+      ...boxOf(el),
+    })),
+    axis: all(".orr-chart__y > span")
+      .filter((el) => onScreen(el))
+      .map((el) => el.textContent!),
+    outside: all(".orr-chart *").flatMap((el) => {
+      // The words themselves, which can be wider than the element that holds them.
+      const words = [...el.childNodes].filter((n) => n.nodeType === 3);
+      if (!words.length) return [];
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      const r = onScreen(el, { left, right, top, bottom });
+      if (!r) return [];
+      return r.left < chart.left - 0.5 ||
+        r.right > chart.right + 0.5 ||
+        r.top < chart.top - 0.5 ||
+        r.bottom > chart.bottom + 0.5
+        ? [el.textContent!]
+        : [];
+    }),
+    scroll: Math.max(
+      parent.scrollWidth - parent.clientWidth,
+      page.scrollWidth - page.clientWidth,
+    ),
   };
 }
 
@@ -111,7 +120,8 @@ function check(c: Case) {
       x={c.names ? (_, i) => `W${i + 1}` : undefined}
       formatY={c.money ? usd : count}
       highlight={c.highlight}
-      yLabels={c.range ? ["low", "high"] : undefined}
+      yLabels={c.yLabels}
+      yDomain={c.yDomain}
       summary="Sales by week"
     />
   );
@@ -128,7 +138,7 @@ function check(c: Case) {
   // The chart itself is the flex or grid item, so its own host is out of the way.
   host.style.display = c.parent === "inline-block" ? "inline-block" : "contents";
   parent.append(host);
-  document.body.replaceChildren(ruler, parent);
+  document.body.replaceChildren(parent);
   host.innerHTML = renderToString(chart);
   const server = read(host, c);
   const errors: string[] = [];

@@ -149,6 +149,21 @@ describe("BarChart", () => {
     expect(chart(13, { highlight: 4 })).toEqual(["5", "1", "13"]);
   });
 
+  it("with yDomain, the axis is drawn as passed at any count, and only the highlighted value is written", () => {
+    for (const n of [3, 12, 13]) {
+      const more = {
+        yDomain: [0, 100],
+        yLabels: ["0%", "100% of target"],
+      };
+      expect(chart(n, { ...more, highlight: 1 })).toEqual(["2"]);
+      expect(range()).toEqual(["100% of target", "0%"]);
+      expect(host.querySelectorAll(".orr-chart__gridline")).toHaveLength(3);
+      expect(chart(n, more)).toEqual([]);
+      chart(n, { yDomain: [0, 1000] });
+      expect(range()).toEqual(["1,000", "0"]);
+    }
+  });
+
   it("draws bars with no known value, and none at all", () => {
     expect(chart(3, { y: () => NaN })).toHaveLength(0);
     expect(chart(0)).toEqual([]);
@@ -156,25 +171,34 @@ describe("BarChart", () => {
 });
 
 describe("valuesThatFit", () => {
-  // Three bars of 20px in 100px of plot.
+  // Bars of 20px from -10 to 10, standing mid-plot in 100px by 200px; words are 10px tall.
   const fit = (
     values: number[],
-    words: (number | undefined)[],
+    widths: (number | undefined)[],
     first: number[],
   ) =>
     valuesThatFit(
-      values.map((value, i) => ({ value, x: 10 + i * 40 })),
-      20,
-      words,
-      100,
+      values.map((value, i) => ({
+        value,
+        x: 10 + i * 40,
+        y: 50 - value * 5,
+      })),
+      { barWidth: 20, zero: 50 },
+      widths.map((width) =>
+        width === undefined ? undefined : { width, height: 10 },
+      ),
+      { width: 100, height: 200 },
       first,
     );
   it("writes all of them where each stands clear", () => {
-    expect(fit([3, 2, 1], [36, 36, 36], [0])).toEqual([0, 1, 2]);
+    expect(fit([3, 3, 3], [30, 30, 30], [0])).toEqual([0, 1, 2]);
   });
   it("writes the first ones, then whatever still stands clear", () => {
-    expect(fit([1, 1, 1], [50, 50, 50], [1])).toEqual([1]);
-    expect(fit([1, 1, 1], [50, 50, 50], [2])).toEqual([0, 2]);
+    expect(fit([1, 1, 1], [48, 50, 48], [1])).toEqual([1]);
+    expect(fit([1, 1, 1], [48, 50, 48], [2])).toEqual([0, 2]);
+  });
+  it("lets values at different heights pass each other", () => {
+    expect(fit([9, 1, 9], [60, 30, 30], [0])).toEqual([0, 1, 2]);
   });
   it("keeps a value off a longer bar beside it, unless it is the first", () => {
     expect(fit([1, 9, 1], [60, undefined, 20], [2])).toEqual([2]);

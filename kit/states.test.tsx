@@ -234,6 +234,12 @@ describe("Chip", () => {
     ]);
     expect(label.lastElementChild!.className).toBe("orr-chip__word");
     expect(label.textContent!.trim()).toBe("Moons of Mars");
+    draw(
+      <Chip>
+        <b>New</b> <i>moon</i>
+      </Chip>,
+    );
+    expect(host.querySelector(".orr-chip__label")!.textContent).toBe("New moon");
     draw(<Chip>Mars</Chip>);
     expect(host.querySelector(".orr-chip__label")!.innerHTML).toBe("Mars");
   });

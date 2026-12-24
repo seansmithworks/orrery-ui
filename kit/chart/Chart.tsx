@@ -29,9 +29,15 @@ type ChartProps<T> = Omit<
   highlight?: number;
   /** The start and end of the x range, drawn under the chart: [first, last]. */
   xLabels?: readonly [ReactNode, ReactNode];
-  /** The bottom and top of the y range, drawn at the end of the chart: [min, max]. Pair with yDomain. */
+  /**
+   * The bottom and top of the y range, drawn at the end of the chart: [min, max]. Pair with yDomain. A BarChart of up to
+   * twelve bars draws them only with yDomain: without it the bars carry their values.
+   */
   yLabels?: readonly [ReactNode, ReactNode];
-  /** The y range drawn, [min, max]. Defaults to the data's extent, with zero for bars and the mark for a line. */
+  /**
+   * The y range drawn, [min, max]. Defaults to the data's extent, with zero for bars and the mark for a line.
+   * A BarChart given one draws its axis at any count, and writes only the highlighted value on its bar.
+   */
   yDomain?: readonly [number, number];
   /** Adds a visually hidden table of the data, with these column headers. */
   table?: { x: string; y: string };
@@ -299,9 +305,12 @@ const READ = 12;
 /**
  * BarChart: one value per x, as bars from zero, hand-drawn SVG. Styles: kit.css (.orr-chart).
  * Bars read the scale-2 role; the highlighted bar reads selected. Up to twelve bars are each named by x and carry their
- * value wherever it stands clear of its neighbors, in place of gridlines and yLabels, which would say it again. Where
- * they do not all fit, the highlighted, the highest and the lowest go first. Past twelve, xLabels names the two ends and
- * yLabels the range; without yLabels the highest and the lowest bar say it. Gridlines are the brand's (--kit-chart-*).
+ * value wherever it stands clear of its neighbors, and yLabels is left out, as it would say them again. Where they do
+ * not all fit, the highlighted one goes first, then the highest and the lowest. Past twelve, xLabels names the two ends
+ * and yLabels the range, with the highlighted value on its bar. With no yLabels one value is written, the highlighted
+ * or else the highest, and any other of the highlighted, the highest and the lowest that stands clear.
+ * With yDomain the chart reads against that range: at any count its axis is drawn, labeled by yLabels or by the range's
+ * own two ends, and only the highlighted value is written. Gridlines are the brand's (--kit-chart-*).
  *
  * ```tsx
  * <BarChart data={weeks} x={(w) => w.label} y={(w) => w.orders} highlight={weeks.length - 1}
@@ -324,7 +333,11 @@ export function BarChart<T>({
     n > 1 ? (i * (100 - width)) / (n - 1) : (100 - width) / 2;
   const marked = highlight !== undefined ? values[highlight] : undefined;
   const read = n <= READ;
-  const { yLabels } = props;
+  // The caller's own range is an axis to read against, so it is drawn as passed.
+  const axis = yDomain !== undefined;
+  const yLabels =
+    props.yLabels ??
+    (yDomain && ([formatY(yDomain[0]), formatY(yDomain[1])] as const));
   // Past twelve, the highlighted bar says the top of the range when it reaches it. What is left would be a lone 0 beside
   // the line the bars stand on, so the axis goes too.
   const said = marked !== undefined && yLabels?.[1] === formatY(marked);
@@ -337,18 +350,20 @@ export function BarChart<T>({
   const first = [
     ...new Set([
       ...(marked === undefined ? [] : [highlight!]),
-      ...(!read && yLabels ? [] : ends),
+      ...(axis || (!read && yLabels) ? [] : ends),
     ]),
   ];
   return (
     <Frame
       {...props}
       yLabels={
-        read || (said && fromZero)
-          ? undefined
-          : said
-            ? [yLabels[0], null]
-            : yLabels
+        axis
+          ? yLabels
+          : read || (said && fromZero)
+            ? undefined
+            : said
+              ? [yLabels[0], null]
+              : yLabels
       }
       kind="bar"
       axis={
@@ -368,7 +383,7 @@ export function BarChart<T>({
       }
       plot={
         <>
-          <Gridlines at={read ? [zero] : undefined} />
+          <Gridlines at={read && !axis ? [zero] : undefined} />
           <svg
             className="orr-chart__bars"
             data-foot={zero === 100 ? "" : undefined}
@@ -400,10 +415,14 @@ export function BarChart<T>({
                 value,
                 x: left(i) + width / 2,
                 y: yPosition(value, extent),
-                text: read || first.includes(i) ? formatY(value) : undefined,
+                text:
+                  (read && !axis) || first.includes(i)
+                    ? formatY(value)
+                    : undefined,
                 highlight: i === highlight,
               }))}
               barWidth={width}
+              zero={zero}
               first={first}
             />
           )}
