@@ -8,6 +8,13 @@
    border-collapse is separate (spacing 0): a collapsed border does not travel with a sticky header cell.
    A sticky header fills with --orr-table-fill, the page, or the card's fill inside a Card. */
 
+/* Registered so a brand's unitless 0 is a length, and the calc() below holds. */
+@property --kit-row-rule {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer orrery.kit {
   .orr-table {
     --orr-table-fill: var(--page);
@@ -83,18 +90,23 @@
     position: absolute;
     inset-block: 0;
     width: var(--space-8);
-    background-color: var(--orr-row-fill);
     pointer-events: none;
   }
   .orr-table__body .orr-table__cell:first-child::before {
     inset-inline-end: 100%;
+    background-color: var(--orr-row-fill);
     border-start-start-radius: var(--radius-control);
     border-end-start-radius: var(--radius-control);
   }
+  /* The end's reach is a shadow, one width over: a box there would make every table's scroller scroll by it. */
   .orr-table__body .orr-table__cell:last-child::after {
-    inset-inline-start: 100%;
+    inset-inline-end: 0;
+    box-shadow: var(--space-8) 0 0 var(--orr-row-fill);
     border-start-end-radius: var(--radius-control);
     border-end-end-radius: var(--radius-control);
+  }
+  [dir="rtl"] .orr-table__body .orr-table__cell:last-child::after {
+    box-shadow: calc(-1 * var(--space-8)) 0 0 var(--orr-row-fill);
   }
   @media (hover: hover) {
     .orr-table__body .orr-table__row:hover {

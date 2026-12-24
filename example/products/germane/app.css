@@ -2,6 +2,8 @@
    Germane's own drawings and where they sit: the dishes and the rows of the list. Rules marked "Gap" stand in
    for something the kit does not do yet. */
 
+.gm-page:focus { outline: none; }
+.gm-page:focus-visible { outline: var(--ring-width) solid var(--accent); outline-offset: calc(var(--ring-width) * -1); }
 .gm-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
 
 /* Rows */
@@ -53,8 +55,6 @@
 .gm-sheet__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
 .gm-fields { display: flex; flex-wrap: wrap; gap: var(--space-16); }
 .gm-fields > * { flex: 1 1 var(--layout-label); }
-/* Gap: a field's error reads in the text color, not --negative. */
-.gm-form .orr-field__error { color: var(--negative); }
 .gm-form .orr-number__control[aria-invalid="true"]:focus-visible { outline-color: var(--negative); }
 .gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
 

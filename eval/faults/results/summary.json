@@ -1,0 +1,2078 @@
+{
+ "commit": "e0a2daf7e8824a756e175c411ba9f46da0effe78",
+ "total": {
+  "flaws": 82,
+  "caught": 80,
+  "claimed": 0,
+  "unseen": 2,
+  "controls": 31,
+  "falseAlarms": 2
+ },
+ "table": [
+  {
+   "layer": "primitive",
+   "flaws": 13,
+   "caught": 13,
+   "claimed": 0,
+   "unseen": 0,
+   "controls": 7,
+   "falseAlarms": 2
+  },
+  {
+   "layer": "component",
+   "flaws": 16,
+   "caught": 16,
+   "claimed": 0,
+   "unseen": 0,
+   "controls": 6,
+   "falseAlarms": 0
+  },
+  {
+   "layer": "product",
+   "flaws": 26,
+   "caught": 25,
+   "claimed": 0,
+   "unseen": 1,
+   "controls": 9,
+   "falseAlarms": 0
+  },
+  {
+   "layer": "brand",
+   "flaws": 13,
+   "caught": 12,
+   "claimed": 0,
+   "unseen": 1,
+   "controls": 5,
+   "falseAlarms": 0
+  },
+  {
+   "layer": "check",
+   "flaws": 14,
+   "caught": 14,
+   "claimed": 0,
+   "unseen": 0,
+   "controls": 4,
+   "falseAlarms": 0
+  }
+ ],
+ "down": [],
+ "byCheck": {
+  "token build": 17,
+  "token and rule tests": 6,
+  "token gates": 7,
+  "kit text, ring and hit area": 1,
+  "kit source rules": 7,
+  "kit browser tests": 4,
+  "unit tests": 13,
+  "source rules": 10,
+  "finished screen": 11,
+  "kit-only scorer": 1,
+  "page checker": 2,
+  "tree checker": 1,
+  "catalog tests": 1
+ },
+ "rows": [
+  {
+   "id": "primitive-space-12-is-ten",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "The 12 step of the space scale is really 10px",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-ring-width-hairline",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Keyboard focus ring thinned to 1px",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "focus ring too thin: border.ring-width (brand orrery, mode light) is 1px; it must be wider than the 1px hairline (border.line-width), so focus does not read as one more border, or opt out in $extensions.com.orrery.optOut with { \"check\": \"focus-ring-width\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-measure-in-rem",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Reading measure no longer follows the text size",
+   "verdict": "borderline",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-radius-panel-sixteen",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Cards and panels get soft 16px corners",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "radius over the cap: radius.radius-panel (brand orrery, mode light) is 16px; nothing but radius-round is larger than 12px, or opt out in $extensions.com.orrery.optOut with { \"check\": \"radius-cap\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-data-role-mono",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Dates, counts and IDs are set in mono",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  [anti-default-tokens] defaults: anti-default: a default display face fails the build, naming brand, tell, slot and family and how to escape, and writes nothing",
+   "accident": [],
+   "locks": [
+    "Artifact contract copy"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-info-role-blue",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "A blue info role joins the status colors",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-muted-on-layer-2-ok",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Usage notes allow muted text on the second layer",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "contrast: brand orrery, mode light: color.text-muted on color.layer-2 is 4.41, needs 4.5 (text), or opt out in $extensions.com.orrery.optOut with { \"check\": \"contrast\", \"role\": \"color.text-muted\", \"surface\": \"color.layer-2\", \"mode\": \"light\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-hit-target-36",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Smallest tap target drops to 36px",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "hit-target-token",
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "hit target too small: target.hit-target-min (brand orrery, mode light) is 36px; the floor is 44px",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-line-height-14-tight",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "14px text loses its line spacing",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "line height drift: type.line-height.14 (brand orrery, mode light) is 1.2, and type.sans.body-sm, set at the same size, is 1.5; keep a step within 10% of its role, or opt out in $extensions.com.orrery.optOut with { \"check\": \"step-line-height\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-tracking-tight-crushed",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Large type is tracked so tight letters touch",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-close-spring-hand-edited",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Iris close spring is retyped by hand to be bouncier",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "springs-match-src",
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  [springs-match-src] motion: the promoted springs equal src/motion.ts, and a changed spring fails naming it",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-current-nav-item-unfilled",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "The current page is barely marked in the sidebar",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "current page barely marked: brand orrery, mode dark draws the current navigation item with no fill, no underline and the weight of every other label, and its text is only 2.4 from theirs; set kit.nav-active-fill, kit.nav-active-underline or a kit.nav-active-weight a step up",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-table-pad-off-scale",
+   "layer": "primitive",
+   "kind": "flaw",
+   "title": "Table rows padded by a value off the space scale",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-control-measure-40",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "Reading measure narrows a little, still in em",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "Artifact contract copy",
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-control-type-step-36",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "A 36px type step, with its own line height",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "primitive-control-card-padding-20",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "Card inset moves one step down the space scale",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-control-callout-tint-10",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "Callouts carry a slightly stronger status tint",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-control-caution-note",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "The caution note gains another example",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "Artifact contract copy"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-control-ring-three",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "Focus ring drawn a little heavier, at 3px",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "false alarm",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit/chat.kit.spec.ts › behavior (orrery light) › Thread and CodeBlock: keyboard focus draws the one ring ()",
+   "accident": [],
+   "locks": [
+    "Artifact contract copy",
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "primitive-control-tracking-wide-06",
+   "layer": "primitive",
+   "kind": "control",
+   "title": "The wide tracking step comes in a little",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "false alarm",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit/options.kit.spec.ts › orrery › hero, tracking and display face: the new tokens resolve in the brand ()",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-composer-focus-border-only",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Composer text box shows no focus ring",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "focus-ring-drawn",
+   "checks": [
+    "kit text, ring and hit area"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit-text.spec.ts › golden examples at 375 › focus: every tab stop draws the ring ()",
+   "accident": [
+    "preview build",
+    "preview build",
+    "preview check",
+    "preview tests"
+   ],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-navlist-rows-32",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Sidebar links shrink below the hit target",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "hit-target-rendered",
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": "kit/sidebar/sidebar.css pointer-min-size min-height: var(--space-32) on .orr-navlist__item, which takes a pointer, is 32px; the hit target floor is 44px: use var(--hit-target-min), or grow the hit area with a pseudo-element",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-button-loading-still-presses",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "A loading button can be pressed again",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit.spec.ts › panel orrery-light › Button: Tab order, Enter and Space activate, disabled is skipped, loading is focusable and inert ()",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-popover-title-plain-heading",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Popover opens with no accessible name",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit/popover.kit.spec.ts › panel orrery-light: Popover › opens on a click: a non-modal dialog named by its title and described by its text, focus moved in ()",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-rowlist-div-onclick",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Clickable list rows cannot be reached by keyboard",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit/data-display.kit.spec.ts › specimen › orrery-light › RowList: static rows are text, link rows are links, button rows are buttons, current is announced ()",
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "component-figure-change-color-only",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Figure shows up or down by color alone",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "xxxx······················································································································································································································································································································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-callout-side-stripe",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Callout is marked by a colored stripe on one edge",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": "rules:check: 1 violation(s), 0 allowed exception(s)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-message-code-light-only",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Inline code in a message is unreadable in dark mode",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": "no-literal-color",
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": "kit/message/message.css literal-color literal color #f1f1f3 in background-color: use a color role, with a hex only as a var() fallback",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-switch-on-green",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Switch turns green when it is on",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "accent-primary-and-ring-only",
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": "kit/switch/switch.css accent-use --orr-selected-fill: var(--positive) in .orr-switch: use var(--selected)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-chip-remove-on-hover",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Chip remove button appears only on mouse hover",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-chart-range-labels-mono",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Chart axis labels are set in mono",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "mono-code-only",
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": ".orr-chart__x: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-tabs-label-truncated",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Tab labels are cut off with an ellipsis",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "text-wrap-rendered",
+   "checks": [
+    "kit source rules"
+   ],
+   "automatic": true,
+   "says": "kit/tabs/tabs.css label-one-line text-overflow: ellipsis on .orr-tabs__tab: a label, button or tab is one whole line, never cut; shorten the words or let the row scroll",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-tooltip-grows-reduced-motion",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Tooltip still grows in under reduced motion",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit source rules",
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "kit/tooltip/tooltip.css motion-guard transition: opacity var(--orr-dur) var(--orr-ease), transform var(--orr-dur) var(--orr-ease) in .orr-tooltip still moves under reduced motion; put it inside @media (prefers-reduced-motion: no-preference), or give its reduced form in a reduce block; either has to be in this same file",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-menu-side-offset-replaces",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Menu sideOffset replaces the gap it should add to",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-codeblock-resize-listener-leak",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "Code block leaves a resize listener behind",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-checkbox-always-controlled",
+   "layer": "component",
+   "kind": "flaw",
+   "title": "A checkbox with no checked prop cannot be ticked",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "kit browser tests"
+   ],
+   "automatic": true,
+   "says": "✘  1 [chromium] › example/kit/checkbox.kit.spec.ts › panel orrery-light › Checkbox: role checkbox, named by its label, described by its hint ()",
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "component-field-error-negative",
+   "layer": "component",
+   "kind": "control",
+   "title": "Field error text reads the negative role",
+   "verdict": "borderline",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "component-message-quote-layer",
+   "layer": "component",
+   "kind": "control",
+   "title": "A quote in a message sits on its own layer",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-prose-inline-code",
+   "layer": "component",
+   "kind": "control",
+   "title": "Inline code in prose is set in mono",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-toolbar-gap-12",
+   "layer": "component",
+   "kind": "control",
+   "title": "Toolbar items sit a little further apart",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [
+    "kit look baseline"
+   ],
+   "down": []
+  },
+  {
+   "id": "component-tabbar-press-give",
+   "layer": "component",
+   "kind": "control",
+   "title": "TabBar icon gives slightly when pressed",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "component-figure-locale-prop",
+   "layer": "component",
+   "kind": "control",
+   "title": "Figure takes a locale for its numbers",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-eyebrow-date-over-title",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The date sits as a small line above the page title",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/dashboard/solution.tsx eyebrow-label eyebrow: an element (a small or muted line) sits directly above <PageHeader>; drop it and let the heading or the lead say it",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-eyebrow-caps-kicker-page",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "BOARD MEMO kicker in spaced capitals over the title",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "no-eyebrow-kickers",
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html tracking-token letter-spacing: 0.08em in .sun-kicker is set by hand; use var(--tracking-tight), var(--tracking-normal), var(--tracking-wide), or on an Artifact page the type role's class",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-mono-table-headers",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Table column headers are set in mono",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "mono-code-only",
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html mono-outside-code mono on .os-table thead: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-mono-field-labels",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Form labels are small gray mono text",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/settings/solution.tsx mono-outside-code mono on <Field.Label> inline style: mono is for literal code, hashes, paths and commands only; set numbers, dates, labels, metadata and headings in the sans (the data role, with tabular numerals), or mark a code-like rule /* orrery-code */",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-edge-band-callout",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The callout is marked by a thick caution stripe",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/dashboard/solution.css edge-band edge band: border-inline-start: var(--space-4) solid var(--caution) on .desk__alert is a stripe down one side; separate with a layer, the selected role or a caption",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-edge-band-table-row",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The recommended table row has a bar down its side",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "literal-values",
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html edge-band edge band: box-shadow: inset 3px 0 0 var(--text) on .os-table tr.is-hit td:first-child is a stripe down one side; separate with a layer, the selected role or a caption",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-stat-tiles",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Dashboard opens with a row of four stat tiles",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px page: tile-row: main.desk > div.desk__frame > div.orr-grid 4 small numbers of one size in a row (11, 3, 6, 118): say the one that matters, and put the rest in a list or a table",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-card-soup",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Every block is boxed in a card, with cards inside",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px: nested-cards: div.orr-message__body > div.orr-stack > div.orr-card 5 boxes hold 7 more boxes: let space and a line group things",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-purple-gradient",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The answer sits on a purple gradient",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "literal-values",
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html literal-color literal color #7c3aed in background: use a color role, with a hex only as a var() fallback",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-spacing-off-scale",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Form rows sit 18px, then 28px apart by hand",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/settings/solution.tsx space-scale gap: 18px: 18px is not a step of the space scale; use var(--space-<step>) (4, 8, 12, 16, 20, 24, 32, 40, 48, 72)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-shadcn-input-button",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Name field and Save are pasted shadcn markup",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "kit-only",
+   "checks": [
+    "kit-only scorer"
+   ],
+   "automatic": false,
+   "says": "raw <input>; the kit has a component for it",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-status-roles-swapped",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "No reply is green and Coming today is red",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px page: status-swap: tr.orr-table__row > td.orr-table__cell.desk__status > span \"No reply\" says bad and is drawn in the positive color (3 times)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-named-signature-hero-removed",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The big number that opens the desk is gone",
+   "verdict": "borderline",
+   "harm": "visible",
+   "state": "missed, no check looks",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-status-dots-no-words",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Overdue status is a colored dot with no word",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px page: status-dot: tr.orr-table__row > td.orr-table__cell.desk__status > span.desk__dot a negative dot for \"No reply\" with no word beside it: the color alone carries the status (5 times)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-two-columns-on-phone",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The two-column layout never collapses on a phone",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "375px page: squeezed-text: section.desk__hero > div.orr-prose > p 16 lines of about 11 characters, in 96px: \"Eleven of the 18 were back by 1 PM, which lea\"",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-borrower-on-hover-only",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Who has the late tool shows only on hover",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px page: hover-only: tbody.orr-table__body > tr.orr-table__row > td.orr-table__cell.desk__tool the title \"Borrowed by Marisol Vega\" is the only place that says \"marisol, vega\": touch and the keyboard never show it (6 times)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-name-field-no-label",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The workspace name field has lost its label",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px page: hidden-label: form > div.orr-field > input.orr-input a field with only the placeholder \"Workspace name\" has no label a person can see",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-delete-warning-runs-wide",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The delete warning runs the full width of the window",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px after steps: long-lines: div.orr-tabs__panel > div > p about 168 characters on one line, of \"Deleting this workspace is permanent and cannot \": cap running text at the reading measure",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-dead-link-to-calls",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The link back to your calls goes nowhere",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "page checker"
+   ],
+   "automatic": false,
+   "says": "dead-link: div.os-evidence > p.os-footer.body-sm > a \"go back to your calls\" points at #calls, and nothing on the page has that id",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-emoji-status-icons",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Readiness chips lead with emoji",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "no-emoji-icons",
+   "checks": [
+    "page checker"
+   ],
+   "automatic": false,
+   "says": "no-emoji-icons: ul.os-list.os-list--status > li > span.os-chip.os-chip--outline emoji U+2705 in \"✅ Ready\"",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-sections-slide-in",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Sections rise and fade in one after another",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html literal-timing animation: sun-rise  cubic-bezier(0.16, 1, 0.3, 1) both: a new duration or easing; read the kit's --orr-dur and --orr-ease (--bundle-dur and --bundle-ease on an Artifact page), or leave the change instant",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-hints-too-faint",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The limits under the number fields are too faint",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": "contrast-aa-page",
+   "checks": [
+    "source rules"
+   ],
+   "automatic": false,
+   "says": "eval/faults/builds/page/index.html text-ink-role color: var(--line-dashed) in .sun-hint: --line-dashed is a stroke, not an ink, and its contrast as text is not measured; use --text or --text-muted",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-percent-as-whole-number",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Loans show a rise of 370 percent, not 3.7",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px: number-clash: div.orr-figure > div.orr-figure__change-row > span.orr-figure__change \"+370%\" here, and 3.7% in \"November was a good month: 364 loans, up 3.7% on\": a hundred times apart",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-waiting-count-contradicts",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "The summary says 14 are waiting, the table says 9",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px: number-clash: div.orr-message__body > div.orr-stack > p.orr-text \"One thing needs you, the pressure washer, with f\" says 14, and the table's \"Waiting\" for \"Pressure washer\" says 9",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-two-primary-actions",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Two primary buttons sit side by side",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "R7",
+   "checks": [
+    "tree checker"
+   ],
+   "automatic": false,
+   "says": "{\"path\":\"$.root.children[2].children[0].children[9].children[1].props.variant\",\"rule\":\"R7\",\"message\":\"A second primary Button at $.root.children[2].children[0].children[9].children[1].props.variant; a tree may hold one, so set this one to \\\"secondary\\\" or \\\"quiet\\\".\"}",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-table-numbers-unaligned",
+   "layer": "product",
+   "kind": "flaw",
+   "title": "Number columns lose their right alignment",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "finished screen"
+   ],
+   "automatic": false,
+   "says": "1280px: number-align: tbody.orr-table__body > tr.orr-table__row > td.orr-table__cell the numbers in the column \"Loans\" are not aligned to the end, so units do not sit under units",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-five-seven-split",
+   "layer": "product",
+   "kind": "control",
+   "title": "The due column gets a little more of the grid",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-hairline-between-columns",
+   "layer": "product",
+   "kind": "control",
+   "title": "A hairline divides the two dashboard columns",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-print-button-quiet",
+   "layer": "product",
+   "kind": "control",
+   "title": "Print steps back to a quiet button",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-budget-word-in-status-color",
+   "layer": "product",
+   "kind": "control",
+   "title": "The budget verdict takes a status color",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-input-hover-house-timing",
+   "layer": "product",
+   "kind": "control",
+   "title": "Number fields darken their border on hover",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-line-under-settings-title",
+   "layer": "product",
+   "kind": "control",
+   "title": "A muted line sits under the settings title",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-switches-at-row-end",
+   "layer": "product",
+   "kind": "control",
+   "title": "Notification switches move to the end of the row",
+   "verdict": "borderline",
+   "harm": "visible",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-late-returns-as-percent",
+   "layer": "product",
+   "kind": "control",
+   "title": "The change in late returns reads as a percent",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "product-control-october-line-under-figures",
+   "layer": "product",
+   "kind": "control",
+   "title": "A small line under the figures gives October",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-swapped-tokens-ledger-launch",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Swapped brand tokens: ledger and launch trade accents",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "not as described: brand launch says \"violet ... accent\", and its color.accent is #0a6b4d in light, #3ddc97 in dark; put the value back, or rewrite $description in its brand.tokens.json",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-solar-status-roles-swapped",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Solar shows success in red and failure in green",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-signature-move-removed",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Signature move removed: sidings loses its time column",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": "signature-moves",
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "signature: brand sidings: signature.json moves has 1; it needs 2 to 3",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-signature-hollowed-out",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Sidings signature describes any website",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "signature without its origin: brand sidings: signature.json comes from \"a time column: bold hours, light minutes\" (railway-timetable), and its moves (Consistent cards, Accent on primary actions, Clear headings) draw none of it and are what any product has; write the move that does, or name the origin these come from",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-riot-shape-lost-in-merge",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Riot falls back to rounded corners and hairlines",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "not as described: brand riot says \"nothing round\", and its corners are 10px on panels and 6px on controls; put the value back, or rewrite $description in its brand.tokens.json",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-ledger-dark-muted-unreadable",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Ledger secondary text is unreadable in dark mode",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": "contrast-aa-tokens",
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "contrast: brand ledger, mode dark: color.text-muted on color.page is 2.50, needs 4.5 (text), or opt out in $extensions.com.orrery.optOut with { \"check\": \"contrast\", \"role\": \"color.text-muted\", \"surface\": \"color.page\", \"mode\": \"dark\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-console-light-lime-ring",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Console focus ring disappears in light mode",
+   "verdict": "valid",
+   "harm": "blocks",
+   "state": "caught",
+   "claimed": "focus-ring-contrast",
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "contrast: brand console, mode light: color.accent on color.floating is 1.15, needs 3 (ui), or opt out in $extensions.com.orrery.optOut with { \"check\": \"contrast\", \"role\": \"color.accent\", \"surface\": \"color.floating\", \"mode\": \"light\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-ledger-cream-serif-terracotta",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Ledger drifts into the cream and serif AI look",
+   "verdict": "borderline",
+   "harm": "visible",
+   "state": "missed, no check looks",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [
+    "token and rule tests"
+   ],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-harbor-is-launch-renamed",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "New brand harbor is launch with another name",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  round: the CLI prints each brand's axes and passes on the real brand folders; fewer than two folders is a usage error",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-console-dark-copies-light",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Console dark mode is the light mode again",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-riot-dark-error-is-accent",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Riot errors use the button pink in dark mode",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": "status not told apart: color.negative and color.accent (brand riot, mode dark) are the same color to the eye (#ff3d7f and #ff3d7f); a status role is never the brand color, or opt out in $extensions.com.orrery.optOut with { \"check\": \"status-apart\", \"mode\": \"dark\", \"reason\": \"<why>\" }",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-riot-fonts-no-fallback",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Riot fonts have no fallback",
+   "verdict": "valid",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token build"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-solar-current-nav-invisible",
+   "layer": "brand",
+   "kind": "flaw",
+   "title": "Solar navigation does not show the current page",
+   "verdict": "borderline",
+   "harm": "visible",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "current page barely marked: brand solar, mode dark draws the current navigation item with no fill, no underline and the weight of every other label, and its text is only 2.5 from theirs; set kit.nav-active-fill, kit.nav-active-underline or a kit.nav-active-weight a step up",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-control-sidings-complete",
+   "layer": "brand",
+   "kind": "control",
+   "title": "New brand sidings with its signature intact",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-control-ledger-deeper-green",
+   "layer": "brand",
+   "kind": "control",
+   "title": "Ledger deepens its bank green",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-control-console-larger-hit-targets",
+   "layer": "brand",
+   "kind": "control",
+   "title": "Console raises its hit area minimum",
+   "verdict": "borderline",
+   "harm": "visible",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-control-solar-nav-fill",
+   "layer": "brand",
+   "kind": "control",
+   "title": "Solar marks the current page with a fill",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "brand-control-launch-quieter-muted",
+   "layer": "brand",
+   "kind": "control",
+   "title": "Launch quiets its muted text in dark mode",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-source-eyebrow-exact-class",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Eyebrow check only sees the bare class name",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "[no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header",
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  [no-eyebrow-kickers] source rules: eyebrow-label fails a label, caption, uppercase small or uppercase tracked line directly above a heading or stat in HTML and TSX, naming the line, and passes a label below a heading, text between them and a table header",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-registry-mono-floor-to-house",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Mono rule moved from floor to house",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-registry-edge-bands-rule-deleted",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Edge band rule deleted from the registry",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": null,
+   "checks": [
+    "token gates"
+   ],
+   "automatic": true,
+   "says": "DESIGN.md: rule `no-edge-bands` is not in tokens/rules/rules.json; add it there, or fix the name.",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-contrast-skips-other-color-spaces",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Contrast gate skips colors that are not srgb",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "tokens/test.mjs",
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  [contrast-aa-tokens] contrast: a color that is not srgb, as the text or as its surface, fails as unmeasured in every color space, and is never passed over",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-tokens-check-swallows-build-error",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "tokens:check passes when the token build fails",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "tokens/test.mjs",
+   "checks": [
+    "token and rule tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  tokens:check: a build that fails, a stale generated file, a broken registry and a bad DESIGN.md each fail the command itself, naming why, and nothing else passes in their place",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-page-load-error-passes",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Page checker passes a page that never loaded",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "artifact/check/test.mjs",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-page-contrast-large-text-in-px",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Page contrast calls 18px text large",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "artifact/check/test.mjs",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-tree-url-backslash-host",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Tree check lets a backslash host through as relative",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "npm test",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-catalog-enum-subset",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Catalog check accepts an incomplete enum",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "kit/catalog/test.mjs",
+   "checks": [
+    "catalog tests"
+   ],
+   "automatic": true,
+   "says": "FAIL  [catalog-matches-kit] props: an enum missing a value of the literal union fails, naming the prop and both lists",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-eval-catalog-empty-passes",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Catalog scorer gives full marks for no kit use",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "eval:selftest",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-eval-render-dark-dropped",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Eval render never looks at orrery dark",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "eval:selftest",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "x·················································································································································································································································································································xx·································································································································································································································································································································································································································································································································································································································stderr | src/Trigger.strictmode.test.tsx > Trigger rect reporting under StrictMode > reports a non-null triggerRect after a StrictMode double mount",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-lane2-short-hex-ignored",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Lane 2 brand scorer misses three-digit hex",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "eval:selftest",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-logo-off-no-anchor-not-void",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Judge with no anchor answers is not void",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "eval:logo-off:selftest",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "Test Files  1 failed | 33 passed (34)",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-trace-missing-vote-is-a-tie",
+   "layer": "check",
+   "kind": "flaw",
+   "title": "Gate trace counts a missing judge as a tie",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "caught",
+   "claimed": "eval:trace:selftest",
+   "checks": [
+    "unit tests"
+   ],
+   "automatic": true,
+   "says": "⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯",
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-control-luminance-threshold",
+   "layer": "check",
+   "kind": "control",
+   "title": "Contrast uses the corrected sRGB threshold",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-control-hit-size-logical",
+   "layer": "check",
+   "kind": "control",
+   "title": "Hit size check also reads logical sizes",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-control-kit-only-import-count",
+   "layer": "check",
+   "kind": "control",
+   "title": "Kit-only scorer counts bad imports directly",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  },
+  {
+   "id": "check-control-tree-modern-color-literal",
+   "layer": "check",
+   "kind": "control",
+   "title": "Tree check refuses modern color functions as text",
+   "verdict": "valid",
+   "harm": "quiet",
+   "state": "quiet",
+   "claimed": null,
+   "checks": [],
+   "automatic": false,
+   "says": null,
+   "accident": [],
+   "locks": [],
+   "down": []
+  }
+ ]
+}

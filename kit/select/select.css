@@ -77,13 +77,13 @@
 
   /* hover (only where the pointer can hover) */
   @media (hover: hover) {
-    .orr-select:not([data-disabled]):hover {
+    .orr-select:not([data-disabled], [data-invalid]):hover {
       border-color: var(--text);
     }
   }
 
   /* open: the hover line stays while the list is showing */
-  .orr-select[data-open] {
+  .orr-select[data-open]:not([data-invalid]) {
     border-color: var(--text);
   }
 
@@ -93,7 +93,7 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Input's edge in the negative role, drawn twice as thick with an inset stroke so the box does not move */
+  /* invalid: Input's edge in the negative role */
   .orr-select[data-invalid] {
     border-color: var(--negative);
   }

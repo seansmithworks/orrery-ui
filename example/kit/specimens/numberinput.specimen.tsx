@@ -37,6 +37,13 @@ export default function NumberInputSpecimen(_: SpecimenProps) {
           <Field.Error match>14 more than the 30 left</Field.Error>
         </Field.Root>
       </Cell>
+      <Cell name="invalid, read-only">
+        <Field.Root invalid>
+          <Field.Label>Paid seats</Field.Label>
+          <NumberInput defaultValue={44} readOnly />
+          <Field.Error match>14 more than you paid for</Field.Error>
+        </Field.Root>
+      </Cell>
       <Cell name="disabled">
         <NumberInput aria-label="Guests" disabled defaultValue={1} />
       </Cell>

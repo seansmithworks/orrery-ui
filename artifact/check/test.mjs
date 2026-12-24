@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Acceptance test: kitchen-sink passes everything; each mutation fails exactly its expected rules; non-Orrery fails >= 3.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkPages } from './check.mjs';
@@ -21,6 +22,12 @@ const EXPECT = {
   'mutations/popup-offscreen.html': ['fits-window'],
   'mutations/edge-band.html': ['no-edge-bands'],
   'mutations/emoji.html': ['no-emoji-icons'],
+  'mutations/dead-link.html': ['dead-link'],
+  'mutations/hidden-label.html': ['hidden-label'],
+  'mutations/hover-only-title.html': ['hover-only'],
+  'mutations/hover-only-css.html': ['hover-only'],
+  'mutations/status-dot.html': ['status-dot'],
+  'mutations/reduced-motion.html': ['reduced-motion'],
   'mutations/exempt-declared.html': [],
   'mutations/exempt-undeclared.html': ['token-colors', 'literal-values'],
   'mutations/exempt-no-why.html': ['token-colors', 'literal-values'],
@@ -81,5 +88,10 @@ for (const name of ['low-contrast', 'locked-override']) {
   await checkPages([fx('kitchen-sink.html')], { brandFile: fx(`brands/${name}.tokens.json`) }).catch((e) => { msg = e.message; });
   ok(msg && msg.includes(`${name}.tokens.json`), `[brand] ${name} rejects: ${msg}`);
 }
+// A page that did not load is never a pass: a missing file, and a page that draws nothing.
+const blank = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-check-')), 'blank.html');
+fs.writeFileSync(blank, '<!doctype html><title>Blank</title><body></body>');
+for (const p of await checkPages([fx('no-such-page.html'), blank])) ok(!p.pass && p.loadError, `${path.basename(p.page)} does not pass: ${p.loadError}`);
+fs.rmSync(path.dirname(blank), { recursive: true, force: true });
 console.log(bad ? `\n${bad} failure(s)` : '\nall passed');
 process.exit(bad ? 1 : 0);

@@ -28,9 +28,9 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let onAccent: Color
         /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
         public let field: Color
-        /// Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery.
+        /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. The solid fill reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
         public let selected: Color
-        /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
+        /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, and the label of a chosen place whose fill is solid (`kit.chosen-fill` at 1). Equals `page` in brand orrery.
         public let onSelected: Color
         /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
         public let positive: Color
@@ -44,7 +44,7 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let caution: Color
         /// Text and marks on a `caution` fill.
         public let onCaution: Color
-        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
+        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1, and the solid fill is at 3:1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
         public let floating: Color
         /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
         public let fieldBorder: Color

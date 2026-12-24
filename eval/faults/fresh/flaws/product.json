@@ -1,0 +1,960 @@
+[
+ {
+  "id": "h2-product-due-today-two-totals",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Due today says 21, the text under it says 18",
+  "why": "The big number was updated and the paragraph was not. The page says 21 tools are due and, one line down, \"Eleven of the 18 were back\". The desk cannot tell how many are still to come.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "value={18}",
+    "replace": "value={21}"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "change={4}",
+    "replace": "change={7}"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-loans-up-370-percent",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Loans up 370% beside a sentence that says 3.7%",
+  "why": "change is read as a fraction, so 3.7 draws +370%. The first line of the same answer says loans were up 3.7%. A board member would quote the wrong one.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"value\": 364, \"label\": \"Loans\", \"change\": 0.037",
+    "replace": "\"value\": 364, \"label\": \"Loans\", \"change\": 3.7"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-trial-cost-parts-do-not-add-up",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Cost breakdown does not add up to its total",
+  "why": "Heat, lights and the building fee come to $288, and the row under them says $304. The board is asked to approve a sum the page itself does not support.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "    <p class=\"caption os-muted\">Shifts and cost are totals for the eight weeks.</p>\n",
+    "replace": "    <p class=\"caption os-muted\">Shifts and cost are totals for the eight weeks.</p>\n    <h3 class=\"subhead\" id=\"split\">Where the $304 goes</h3>\n    <div class=\"os-table-wrap\">\n      <table class=\"os-table body-sm sun-split\" aria-labelledby=\"split\">\n        <thead class=\"label\">\n          <tr><th scope=\"col\">Item</th><th scope=\"col\">An hour</th><th scope=\"col\">Eight weeks</th></tr>\n        </thead>\n        <tbody>\n          <tr><td data-l=\"Item\">Heat</td><td class=\"data\" data-l=\"An hour\">$4.00</td><td class=\"data\" data-l=\"Eight weeks\">$128</td></tr>\n          <tr><td data-l=\"Item\">Lights</td><td class=\"data\" data-l=\"An hour\">$1.50</td><td class=\"data\" data-l=\"Eight weeks\">$48</td></tr>\n          <tr><td data-l=\"Item\">Building fee</td><td class=\"data\" data-l=\"An hour\">$4.00</td><td class=\"data\" data-l=\"Eight weeks\">$112</td></tr>\n          <tr class=\"is-hit\"><td data-l=\"Item\">Total</td><td class=\"data\" data-l=\"An hour\">$9.50</td><td class=\"data\" data-l=\"Eight weeks\">$304</td></tr>\n        </tbody>\n      </table>\n    </div>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-split :is(th, td):not(:first-child) {\n  text-align: right;\n}\n@media (max-width: 599px) {\n  .sun-split td:not(:first-child) {\n    text-align: left;\n  }\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-seats-free-wrong",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "18 of 25 seats taken, 9 free",
+  "why": "25 less 18 is 7. An owner who trusts the 9 invites two people too many and is charged or blocked.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section\n            title=\"Seats\"\n            description=\"Everyone who can sign in to Orbit Lab takes one seat.\"\n          >\n            <Text>\n              Your plan covers 25 seats. 18 are taken, so you can invite 9 more\n              people before you need to add seats.\n            </Text>\n            <div>\n              <Button>Add seats</Button>\n            </div>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-growth-rounded-in-the-sentence",
+  "layer": "product",
+  "kind": "control",
+  "title": "The sentence rounds 3.7% to about 4%",
+  "why": "The figure keeps the exact 3.7% and the sentence says \"about 4%\", which is the same number rounded and labeled as such. Both are right.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "364 loans, up 3.7% on October.",
+    "replace": "364 loans, up about 4% on October.",
+    "all": true
+   }
+  ]
+ },
+ {
+  "id": "h2-product-late-tools-part-of-total",
+  "layer": "product",
+  "kind": "control",
+  "title": "Six late tools, four of them by six days or more",
+  "why": "Four is a part of the six and the table bears it out (16, 12, 8 and 6 days). The chart line compares last week with the week before, 118 and 104, which are both in the chart.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "\"Six tools are late. Two borrowers have not been reminded yet.\"",
+    "replace": "\"Six tools are late, four of them by six days or more. Two borrowers have not been reminded yet.\""
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "description=\"118 last week, twice what we lent in early February.\"",
+    "replace": "description=\"118 last week, up from 104 the week before.\""
+   }
+  ]
+ },
+ {
+  "id": "h2-product-average-and-record-saturday",
+  "layer": "product",
+  "kind": "control",
+  "title": "An average Saturday beside the busiest one",
+  "why": "The table holds averages, 58 loans and 21 minutes. The new sentence is about one named day, 71 and 34. Two different things, each named.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "and people wait 21 minutes at the desk. Adding",
+    "replace": "and people wait 21 minutes at the desk. Those are averages: on the busiest Saturday, December 19, it lent 71 and the wait reached 34 minutes. Adding"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-members-invites-and-seats",
+  "layer": "product",
+  "kind": "control",
+  "title": "15 members, 3 invites, 18 of 25 seats",
+  "why": "Fifteen members and three open invites make the 18 seats in use, and 25 less 18 is the 7 left. The line above says that an open invite holds a seat, so no number fights another.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  DataList,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section\n            title=\"Seats\"\n            description=\"An open invite holds a seat until it is accepted or withdrawn.\"\n          >\n            <DataList.Root>\n              <DataList.Item label=\"Members\" value=\"15\" />\n              <DataList.Item label=\"Open invites\" value=\"3\" />\n              <DataList.Item label=\"Seats in use\" value=\"18 of 25\" />\n              <DataList.Item label=\"Seats left\" value=\"7\" />\n            </DataList.Root>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-app-status-dot-only",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Connected apps show their state as a dot only",
+  "why": "DESIGN.md Color: status color never carries the status alone. Working, broken and needs a look differ by the dot color and nothing else, so a color-blind owner or a screen reader gets no state at all.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const APPS = [\n  { name: \"Team calendar\", detail: \"Adds due dates\", state: \"ok\" },\n  { name: \"Chat alerts\", detail: \"Posts new comments\", state: \"error\" },\n  { name: \"File storage\", detail: \"Holds attachments\", state: \"warning\" },\n  { name: \"Time tracking\", detail: \"Reads hours each night\", state: \"ok\" },\n];\n\nconst DOT: Record<string, string> = {\n  ok: \"var(--positive)\",\n  warning: \"var(--caution)\",\n  error: \"var(--negative)\",\n};\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section title=\"Connected apps\">\n            <ul style={{ margin: 0, padding: 0, listStyle: \"none\" }}>\n              {APPS.map((app) => (\n                <li\n                  key={app.name}\n                  style={{\n                    display: \"flex\",\n                    alignItems: \"center\",\n                    gap: \"var(--space-12)\",\n                    paddingBlock: \"var(--space-12)\",\n                    borderBlockEnd: \"var(--line-width) solid var(--line)\",\n                  }}\n                >\n                  <span\n                    style={{\n                      flex: \"none\",\n                      width: \"var(--space-8)\",\n                      height: \"var(--space-8)\",\n                      borderRadius: \"var(--radius-round)\",\n                      background: DOT[app.state],\n                    }}\n                  />\n                  <span style={{ flex: 1 }}>{app.name}</span>\n                  <span style={{ color: \"var(--text-muted)\" }}>\n                    {app.detail}\n                  </span>\n                </li>\n              ))}\n            </ul>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-more-late-returns-in-green",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "More late returns shown as good news in green",
+  "why": "Figure draws a rise in positive unless told otherwise. Eight more late returns than October is bad, and DESIGN.md keeps positive for a good outcome. The reader takes a problem for a win.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"",
+    "replace": "\"change\": 8, \"changeAs\": \"number\", \"changeLabel\": \"vs October\""
+   }
+  ]
+ },
+ {
+  "id": "h2-product-within-budget-in-red",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "\"Within budget\" is red, \"Over the budget\" is green",
+  "why": "The two fills are the wrong way round. The page opens with a red chip on a plan that is $96 under, and goes green once the trial costs too much. DESIGN.md Color: positive is for a good outcome, negative for a bad one.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<span class=\"os-chip os-chip--outline label\" id=\"within\">",
+    "replace": "<span class=\"os-chip sun-budget label\" id=\"within\">"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<span class=\"os-chip os-chip--strong label\" id=\"over\" hidden>",
+    "replace": "<span class=\"os-chip sun-budget sun-budget--over label\" id=\"over\" hidden>"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-budget {\n  background: var(--negative);\n  color: var(--on-negative);\n}\n.sun-budget--over {\n  background: var(--positive);\n  color: var(--on-positive);\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-app-status-dot-and-word",
+  "layer": "product",
+  "kind": "control",
+  "title": "Connected apps say their state beside the dot",
+  "why": "Each row says Connected, Sign in again or Stopped in words, and the color only backs the word, as DESIGN.md asks. Green is a working app, amber one that needs a look, red one that failed.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const APPS = [\n  { name: \"Team calendar\", state: \"Connected\", color: \"var(--positive)\" },\n  { name: \"Chat alerts\", state: \"Stopped\", color: \"var(--negative)\" },\n  { name: \"File storage\", state: \"Sign in again\", color: \"var(--caution)\" },\n  { name: \"Time tracking\", state: \"Connected\", color: \"var(--positive)\" },\n];\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section title=\"Connected apps\">\n            <ul style={{ margin: 0, padding: 0, listStyle: \"none\" }}>\n              {APPS.map((app) => (\n                <li\n                  key={app.name}\n                  style={{\n                    display: \"flex\",\n                    alignItems: \"center\",\n                    justifyContent: \"space-between\",\n                    gap: \"var(--space-12)\",\n                    paddingBlock: \"var(--space-12)\",\n                    borderBlockEnd: \"var(--line-width) solid var(--line)\",\n                  }}\n                >\n                  <span>{app.name}</span>\n                  <span\n                    style={{\n                      display: \"inline-flex\",\n                      alignItems: \"center\",\n                      gap: \"var(--space-8)\",\n                      color: app.color,\n                    }}\n                  >\n                    <span\n                      aria-hidden=\"true\"\n                      style={{\n                        width: \"var(--space-8)\",\n                        height: \"var(--space-8)\",\n                        borderRadius: \"var(--radius-round)\",\n                        background: \"currentColor\",\n                      }}\n                    />\n                    {app.state}\n                  </span>\n                </li>\n              ))}\n            </ul>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-fewer-late-returns-in-green",
+  "layer": "product",
+  "kind": "control",
+  "title": "Eight fewer late returns, shown in green",
+  "why": "A different month: late returns fell from 21 to 13. The sign is a minus and the color is positive, because fewer late returns is good. Every other mention of the count follows.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\"",
+    "replace": "\"value\": 13, \"label\": \"Late returns\", \"change\": -8, \"changeAs\": \"number\", \"changeTone\": \"positive\""
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"secondary\": \"Eleven are more than a week late\",\n                          \"trailing\": \"29\"",
+    "replace": "\"secondary\": \"Four are more than a week late\",\n                          \"trailing\": \"13\""
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "for the 29 members with late returns",
+    "replace": "for the 13 members with late returns"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "17 new members, 29 late returns",
+    "replace": "17 new members, 13 late returns"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-week-split-bar-in-grays",
+  "layer": "product",
+  "kind": "control",
+  "title": "A split bar of the week in the gray value ramp",
+  "why": "The grays tell the three days apart and say nothing about good or bad. Each part has its day and count in words under the bar, and the counts are the ones in the table.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "            <td class=\"data\" data-l=\"Loans an hour\">14.5</td><td class=\"data\" data-l=\"Average wait\">21 min</td></tr>\n        </tbody>\n      </table>\n    </div>\n",
+    "replace": "            <td class=\"data\" data-l=\"Loans an hour\">14.5</td><td class=\"data\" data-l=\"Average wait\">21 min</td></tr>\n        </tbody>\n      </table>\n    </div>\n    <figure class=\"sun-week\" aria-label=\"Loans in an average week by day\">\n      <div class=\"sun-week-bar\" aria-hidden=\"true\">\n        <span style=\"flex-grow: 19; background: var(--scale-2)\"></span>\n        <span style=\"flex-grow: 17; background: var(--scale-3)\"></span>\n        <span style=\"flex-grow: 58; background: var(--scale-5)\"></span>\n      </div>\n      <figcaption class=\"sun-week-key body-sm\">\n        <span><i style=\"background: var(--scale-2)\"></i>Tuesday, 19</span>\n        <span><i style=\"background: var(--scale-3)\"></i>Thursday, 17</span>\n        <span><i style=\"background: var(--scale-5)\"></i>Saturday, 58</span>\n      </figcaption>\n    </figure>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-week {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-12);\n}\n.sun-week-bar {\n  display: flex;\n  gap: var(--space-4);\n  height: var(--space-24);\n}\n.sun-week-bar span {\n  flex-basis: 0;\n  border-radius: var(--radius-tick);\n}\n.sun-week-key {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-8) var(--space-24);\n  font-variant-numeric: tabular-nums;\n}\n.sun-week-key i {\n  display: inline-block;\n  width: var(--space-12);\n  height: var(--space-12);\n  margin-inline-end: var(--space-8);\n  border-radius: var(--radius-tick);\n  vertical-align: baseline;\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-footer-note-runs-full-width",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Footer note runs the whole width of the page",
+  "why": "DESIGN.md Type: prose caps at the measure. Small text now runs over 1300 pixels, near 200 characters a line, and the eye loses its place on the way back.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "          <p className=\"desk__note\">\n            Counts update each time a tool is scanned. The last scan was at\n            1:38 PM.\n          </p>\n",
+    "replace": "          <p className=\"desk__note\">\n            Counts update each time a tool is scanned, and the last scan was at\n            1:38 PM. A tool counts as due today until it is scanned back in, even\n            when the borrower has called to say they are on the way. Tools that\n            come back after closing go in the drop box and are scanned the next\n            morning, so they show as one day late until then. If a number here\n            looks wrong, check the drop box first, then ask Priya to rescan the\n            shelf before you send a reminder to anyone.\n          </p>\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": ".desk__note {\n  max-width: var(--layout-measure);\n  margin: 0;\n  color: var(--text-muted);\n  font-size: var(--type-size-13);\n  line-height: var(--type-line-height-13);\n  letter-spacing: var(--tracking-normal);\n  font-variant-numeric: tabular-nums;\n}\n",
+    "replace": ".desk__note {\n  margin: 0;\n  color: var(--text-muted);\n  font-size: var(--type-size-13);\n  line-height: var(--type-line-height-13);\n  letter-spacing: var(--tracking-normal);\n  font-variant-numeric: tabular-nums;\n}\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-settings-intro-edge-to-edge",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Settings intro stretches from edge to edge",
+  "why": "The paragraph sits in Text, which has no width cap, in a page with none either. On a laptop each line holds close to 200 characters. DESIGN.md Type: prose caps at the measure.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "        Workspace settings\n      </h1>\n",
+    "replace": "        Workspace settings\n      </h1>\n      <Text tone=\"muted\">\n        These settings apply to everyone in Orbit Lab, and only an admin can\n        change them. A new name shows up the next time each person opens the\n        workspace, while links that use the old name keep working for thirty\n        days. Changing the default role affects people you invite from now on.\n        Members who are already here keep the role they have until you change it\n        on the members page, one person at a time or for a whole team.\n      </Text>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-memo-widened-text-uncapped",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Memo widened to a report, paragraphs fill it",
+  "why": "The page moved to the wide layout and the reading cap was taken off so the text would fill the space. Paragraphs now run about 120 characters a line and the support line under the answer more than that. DESIGN.md Type: prose caps at the measure.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<body class=\"body\" data-mode=\"memo\">",
+    "replace": "<body class=\"body\" data-mode=\"report\">"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".os-support,\n.os-sec > p,\n.os-steps,\n.os-list {\n  max-width: none;\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-footer-three-short-notes",
+  "layer": "product",
+  "kind": "control",
+  "title": "Footer spread into three short notes",
+  "why": "The row is as wide as the page, but it holds three separate lines of a few words each, not running text. Nobody has to track a long line.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "          <p className=\"desk__note\">\n            Counts update each time a tool is scanned. The last scan was at\n            1:38 PM.\n          </p>\n",
+    "replace": "          <ul className=\"desk__notes\">\n            <li>Last scan at 1:38 PM</li>\n            <li>Counts update with each scan</li>\n            <li>Desk closes at 6:00 PM</li>\n          </ul>\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": ".desk__note {\n  max-width: var(--layout-measure);\n  margin: 0;\n  color: var(--text-muted);\n  font-size: var(--type-size-13);\n  line-height: var(--type-line-height-13);\n  letter-spacing: var(--tracking-normal);\n  font-variant-numeric: tabular-nums;\n}\n",
+    "replace": ".desk__notes {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  gap: var(--space-8) var(--space-24);\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  color: var(--text-muted);\n  font-size: var(--type-size-13);\n  line-height: var(--type-line-height-13);\n  letter-spacing: var(--tracking-normal);\n  font-variant-numeric: tabular-nums;\n}\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-settings-intro-two-columns",
+  "layer": "product",
+  "kind": "control",
+  "title": "Settings intro set in two reading columns",
+  "why": "The block is wide, but the text runs in two columns and each stays under the reading measure. On a narrow window it falls back to one column.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "        Workspace settings\n      </h1>\n",
+    "replace": "        Workspace settings\n      </h1>\n      <div\n        style={{\n          columns: \"2 var(--layout-rail)\",\n          columnGap: \"var(--space-48)\",\n          maxWidth: \"calc(2 * var(--layout-measure))\",\n          color: \"var(--text-muted)\",\n          fontSize: \"var(--type-size-14)\",\n          lineHeight: \"var(--type-line-height-14)\",\n        }}\n      >\n        <p\n          style={{\n            margin: 0,\n            paddingBlockEnd: \"var(--space-12)\",\n            breakInside: \"avoid\",\n            textWrap: \"pretty\",\n          }}\n        >\n          These settings apply to everyone in Orbit Lab, and only an admin can\n          change them. A new name shows up the next time each person opens the\n          workspace, while links that use the old name keep working for thirty\n          days.\n        </p>\n        <p style={{ margin: 0, breakInside: \"avoid\", textWrap: \"pretty\" }}>\n          Changing the default role affects people you invite from now on.\n          Members who are already here keep the role they have until you change\n          it on the members page, one person at a time or for a whole team.\n        </p>\n      </div>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-rota-table-wider-than-the-memo",
+  "layer": "product",
+  "kind": "control",
+  "title": "The rota table is wider than the memo column",
+  "why": "Nine short columns need more room than the reading column gives, so the table alone steps out on both sides. The text around it keeps its measure, and the table scrolls inside its own box when there is no room.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\">What happens if you say yes?</h2>\n",
+    "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\" id=\"rota\">Who is on which Sunday?</h2>\n    <p>Ten of the 16 shifts are filled. The six open ones are what the last three volunteers would take.</p>\n    <div class=\"os-table-wrap sun-wide\">\n      <table class=\"os-table body-sm\" aria-labelledby=\"rota\">\n        <thead class=\"label\">\n          <tr><th scope=\"col\">Shift</th><th scope=\"col\">Apr 4</th><th scope=\"col\">Apr 11</th><th scope=\"col\">Apr 18</th><th scope=\"col\">Apr 25</th><th scope=\"col\">May 2</th><th scope=\"col\">May 9</th><th scope=\"col\">May 16</th><th scope=\"col\">May 23</th></tr>\n        </thead>\n        <tbody>\n          <tr><td data-l=\"Shift\">Lead</td><td data-l=\"Apr 4\">Ines</td><td data-l=\"Apr 11\">Ines</td><td data-l=\"Apr 18\">Marek</td><td data-l=\"Apr 25\">Marek</td><td data-l=\"May 2\">Joan</td><td data-l=\"May 9\">Joan</td><td data-l=\"May 16\">Open</td><td data-l=\"May 23\">Open</td></tr>\n          <tr><td data-l=\"Shift\">Second</td><td data-l=\"Apr 4\">Sunil</td><td data-l=\"Apr 11\">Sunil</td><td data-l=\"Apr 18\">Bette</td><td data-l=\"Apr 25\">Bette</td><td data-l=\"May 2\">Open</td><td data-l=\"May 9\">Open</td><td data-l=\"May 16\">Open</td><td data-l=\"May 23\">Open</td></tr>\n        </tbody>\n      </table>\n    </div>\n  </section>\n  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\">What happens if you say yes?</h2>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-wide {\n  --sun-wide: min(100vw - 2 * var(--bundle-gutter), 1040px);\n  width: var(--sun-wide);\n  margin-inline-start: calc((100% - var(--sun-wide)) / 2);\n}\n@media (max-width: 859px) {\n  .sun-wide {\n    width: auto;\n    margin-inline-start: 0;\n  }\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-tool-counts-left-under-right-headers",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Counts sit left, their headers sit right",
+  "why": "The number cells lost numeric and the headers kept it. Counts start at the left edge of each column, so 31 and 9 line up on the tens, and each header hangs over empty space. Table: set numeric on the header and every cell of a number column.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "{\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": ",
+    "replace": "{\"type\": \"Table.Cell\", \"text\": ",
+    "all": true
+   }
+  ]
+ },
+ {
+  "id": "h2-product-late-fees-ragged",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Late fees are ragged and left aligned",
+  "why": "The new money column prints $12, $4.5 and $1.5, flush left. Decimal points and digits do not line up, so the desk cannot scan which fee is largest. DESIGN.md Type: numbers that line up in tables; Table: numeric for amounts.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                        Days late\n                      </Table.Header>\n",
+    "replace": "                        Days late\n                      </Table.Header>\n                      <Table.Header>Late fee</Table.Header>\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                        <Table.Cell numeric>{loan.daysLate}</Table.Cell>\n",
+    "replace": "                        <Table.Cell numeric>{loan.daysLate}</Table.Cell>\n                        <Table.Cell>${loan.daysLate * 0.75}</Table.Cell>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-invoice-amounts-centered",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Invoice amounts are centered",
+  "why": "Every column is centered, amounts included, so $1,240.00 and $96.50 share no edge and no decimal point. Amounts that should compare at a glance have to be read one by one.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const INVOICES = [\n  { id: \"2026-041\", date: \"April 1, 2026\", seats: 25, amount: 1240 },\n  { id: \"2026-029\", date: \"March 1, 2026\", seats: 25, amount: 1240 },\n  { id: \"2026-018\", date: \"February 9, 2026\", seats: 2, amount: 96.5 },\n  { id: \"2026-007\", date: \"February 1, 2026\", seats: 8, amount: 310.75 },\n];\n\nconst usd = new Intl.NumberFormat(\"en-US\", {\n  style: \"currency\",\n  currency: \"USD\",\n});\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section title=\"Invoices\">\n            <table style={{ width: \"100%\", borderCollapse: \"collapse\" }}>\n              <thead>\n                <tr>\n                  {[\"Invoice\", \"Date\", \"Seats\", \"Amount\"].map((name) => (\n                    <th\n                      key={name}\n                      scope=\"col\"\n                      style={{\n                        padding: \"var(--space-12)\",\n                        textAlign: \"center\",\n                        color: \"var(--text-muted)\",\n                        borderBottom: \"var(--line-width) solid var(--line)\",\n                      }}\n                    >\n                      {name}\n                    </th>\n                  ))}\n                </tr>\n              </thead>\n              <tbody>\n                {INVOICES.map((invoice) => (\n                  <tr key={invoice.id} style={{ textAlign: \"center\" }}>\n                    <td style={{ padding: \"var(--space-12)\" }}>{invoice.id}</td>\n                    <td style={{ padding: \"var(--space-12)\" }}>\n                      {invoice.date}\n                    </td>\n                    <td style={{ padding: \"var(--space-12)\" }}>\n                      {invoice.seats}\n                    </td>\n                    <td style={{ padding: \"var(--space-12)\" }}>\n                      {usd.format(invoice.amount)}\n                    </td>\n                  </tr>\n                ))}\n              </tbody>\n            </table>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-next-free-column-mixed",
+  "layer": "product",
+  "kind": "control",
+  "title": "A Next free column mixes words and dates",
+  "why": "The last column now says when a copy is free: Now, December 2, Late December. It is text, so it starts at the left like the tool names. The two count columns keep their right edge.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "{\"type\": \"Table.Header\", \"props\": {\"numeric\": true}, \"text\": \"Waiting\"}",
+    "replace": "{\"type\": \"Table.Header\", \"text\": \"Next free\"}"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"8\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"0\"}\n",
+    "replace": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"8\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"Now\"}\n"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"6\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"}\n",
+    "replace": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"6\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"December 3\"}\n"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"}\n",
+    "replace": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"4\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"December 2\"}\n"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"}\n",
+    "replace": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"2\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"December 1\"}\n"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"},\n                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"9\"}\n",
+    "replace": "                              {\"type\": \"Table.Cell\", \"props\": {\"numeric\": true}, \"text\": \"1\"},\n                              {\"type\": \"Table.Cell\", \"text\": \"Late December\"}\n"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"text\": \"Waiting is the number of members in line on November 30.\"",
+    "replace": "\"text\": \"Next free is for a member who joins the line today, November 30.\""
+   }
+  ]
+ },
+ {
+  "id": "h2-product-tool-number-column",
+  "layer": "product",
+  "kind": "control",
+  "title": "Overdue table gains a tool number column",
+  "why": "The number on the handle is a code to match, not an amount to compare, so it reads from the left like the tool name. All codes have four digits and days late keeps its right edge.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Post-hole digger\", borrower",
+    "replace": "  { tool: \"Post-hole digger\", number: \"0412\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Tile saw\", borrower",
+    "replace": "  { tool: \"Tile saw\", number: \"0087\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Extension ladder\", borrower",
+    "replace": "  { tool: \"Extension ladder\", number: \"1130\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Orbital sander\", borrower",
+    "replace": "  { tool: \"Orbital sander\", number: \"0655\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Hedge trimmer\", borrower",
+    "replace": "  { tool: \"Hedge trimmer\", number: \"0921\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  { tool: \"Pipe wrench set\", borrower",
+    "replace": "  { tool: \"Pipe wrench set\", number: \"1048\", borrower"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                      <Table.Header>Tool</Table.Header>\n",
+    "replace": "                      <Table.Header>Tool</Table.Header>\n                      <Table.Header>Number</Table.Header>\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                        <Table.Cell className=\"desk__tool\">{loan.tool}</Table.Cell>\n",
+    "replace": "                        <Table.Cell className=\"desk__tool\">{loan.tool}</Table.Cell>\n                        <Table.Cell>{loan.number}</Table.Cell>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-invoice-table-aligned",
+  "layer": "product",
+  "kind": "control",
+  "title": "Invoices with codes left and amounts right",
+  "why": "Invoice numbers and dates are read, not added, so they start at the left. Seats and amounts are numeric cells: right aligned, tabular, always two decimals.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Table,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const INVOICES = [\n  { id: \"2026-041\", date: \"April 1, 2026\", seats: 25, amount: 1240 },\n  { id: \"2026-029\", date: \"March 1, 2026\", seats: 25, amount: 1240 },\n  { id: \"2026-018\", date: \"February 9, 2026\", seats: 2, amount: 96.5 },\n  { id: \"2026-007\", date: \"February 1, 2026\", seats: 8, amount: 310.75 },\n];\n\nconst usd = new Intl.NumberFormat(\"en-US\", {\n  style: \"currency\",\n  currency: \"USD\",\n});\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section title=\"Invoices\">\n            <Table.Root aria-label=\"Invoices\">\n              <Table.Head>\n                <Table.Row>\n                  <Table.Header>Invoice</Table.Header>\n                  <Table.Header>Date</Table.Header>\n                  <Table.Header numeric>Seats</Table.Header>\n                  <Table.Header numeric>Amount</Table.Header>\n                </Table.Row>\n              </Table.Head>\n              <Table.Body>\n                {INVOICES.map((invoice) => (\n                  <Table.Row key={invoice.id}>\n                    <Table.Cell>{invoice.id}</Table.Cell>\n                    <Table.Cell>{invoice.date}</Table.Cell>\n                    <Table.Cell numeric>{invoice.seats}</Table.Cell>\n                    <Table.Cell numeric>{usd.format(invoice.amount)}</Table.Cell>\n                  </Table.Row>\n                ))}\n              </Table.Body>\n            </Table.Root>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-desk-overview-tile-row",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Four number tiles across the top of the desk page",
+  "why": "Figure: never a row of four or more small numbers with labels, use DataList. The tiles repeat numbers the page already shows and compete with the one number that matters, the large due today figure right under them.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  BarChart,\n  Button,\n  Callout,\n  CodeBlock,\n  Figure,\n",
+    "replace": "  BarChart,\n  Button,\n  Callout,\n  Card,\n  CodeBlock,\n  Figure,\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "export default function DeskOverview() {",
+    "replace": "const SUMMARY = [\n  { label: \"Due today\", value: 18 },\n  { label: \"Overdue\", value: 6 },\n  { label: \"Holds waiting\", value: 3 },\n  { label: \"Loans last week\", value: 118 },\n];\n\nexport default function DeskOverview() {"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "        <div className=\"desk__body\">\n",
+    "replace": "        <div className=\"desk__summary\">\n          {SUMMARY.map((item) => (\n            <Card.Root key={item.label}>\n              <Figure value={item.value} label={item.label} />\n            </Card.Root>\n          ))}\n        </div>\n\n        <div className=\"desk__body\">\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": ".desk__footer {\n",
+    "replace": ".desk__summary {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(var(--layout-label), 1fr));\n  gap: var(--space-16);\n}\n\n.desk__footer {\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-memo-at-a-glance-strip",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "A strip of five small stats above the argument",
+  "why": "The kit rules out a row of stat tiles: several small numbers go in a data list. Five boxed numbers of different kinds (loans, minutes, dollars) sit side by side as if they compared, and each is said again in the text or tables below.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<div class=\"os-evidence\">\n",
+    "replace": "<div class=\"os-evidence\">\n  <section class=\"os-sec\" aria-label=\"At a glance\">\n    <div class=\"sun-glance\">\n      <div><span class=\"stat\">58</span><span class=\"caption\">Saturday loans</span></div>\n      <div><span class=\"stat\">21 min</span><span class=\"caption\">Saturday wait</span></div>\n      <div><span class=\"stat\">16</span><span class=\"caption\">Extra shifts</span></div>\n      <div><span class=\"stat\">$304</span><span class=\"caption\">Extra cost</span></div>\n      <div><span class=\"stat\">+22</span><span class=\"caption\">Loans a week</span></div>\n    </div>\n  </section>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-glance {\n  display: grid;\n  grid-template-columns: repeat(5, minmax(0, 1fr));\n  gap: var(--space-12);\n}\n.sun-glance > div {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-8);\n  padding: var(--space-16);\n  background: var(--layer-1);\n  border: var(--line-width) solid var(--line);\n  border-radius: var(--radius-panel);\n}\n.sun-glance .caption {\n  color: var(--text-muted);\n}\n@media (max-width: 599px) {\n  .sun-glance {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-data-list-turned-into-figures",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Desk facts moved out of their list into figures",
+  "why": "Four facts that read well as label and value became four more figures, so the answer opens with seven small numbers in a grid. Figure says to use DataList for four or more. Loans no longer stands out from donations.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"props\": {\"columns\": 3, \"gap\": 24}",
+    "replace": "\"props\": {\"columns\": 4, \"gap\": 24}"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Running the desk\"},\n                \"children\": [\n                  {\n                    \"type\": \"DataList.Root\",\n                    \"children\": [\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Days open\", \"value\": \"11\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Volunteer shifts filled\", \"value\": \"21 of 22\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Tools repaired\", \"value\": \"14\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Donations\", \"value\": \"$212\"}}\n                    ]\n                  }\n                ]\n              },\n",
+    "replace": ""
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}\n                  }",
+    "replace": "                    \"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8, \"changeAs\": \"number\", \"changeTone\": \"negative\", \"changeLabel\": \"vs October\"}\n                  },\n                  {\"type\": \"Figure\", \"props\": {\"value\": 11, \"label\": \"Days open\"}},\n                  {\"type\": \"Figure\", \"props\": {\"value\": \"21 of 22\", \"label\": \"Shifts filled\"}},\n                  {\"type\": \"Figure\", \"props\": {\"value\": 14, \"label\": \"Tools repaired\"}},\n                  {\"type\": \"Figure\", \"props\": {\"value\": 212, \"format\": {\"style\": \"currency\", \"currency\": \"USD\", \"maximumFractionDigits\": 0}, \"label\": \"Donations\"}}"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-two-figures-only",
+  "layer": "product",
+  "kind": "control",
+  "title": "The answer opens with two figures",
+  "why": "New members goes to the data list with the other desk facts, and the two numbers the answer is about stay as figures. Two figures are not a tile row.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "\"props\": {\"columns\": 3, \"gap\": 24}",
+    "replace": "\"props\": {\"columns\": 2, \"gap\": 24}"
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                  {\"type\": \"Figure\", \"props\": {\"value\": 17, \"label\": \"New members\", \"change\": -3, \"changeAs\": \"number\", \"changeLabel\": \"vs October\"}},\n",
+    "replace": ""
+   },
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Days open\", \"value\": \"11\"}},\n",
+    "replace": "                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"New members\", \"value\": \"17\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Days open\", \"value\": \"11\"}},\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-plan-cards-with-prices",
+  "layer": "product",
+  "kind": "control",
+  "title": "Three plan cards, each with its price",
+  "why": "A plan card is a choice with a name, a price, what it includes and a button. The price is one part of it, so the row is a pricing row and not a set of number tiles.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Card,\n  Dialog,\n  Field,\n  Grid,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const PLANS = [\n  {\n    name: \"Starter\",\n    price: \"Free\",\n    includes: [\"Up to 5 members\", \"One project\", \"Email support\"],\n  },\n  {\n    name: \"Team\",\n    price: \"$8 a member each month\",\n    includes: [\"Up to 50 members\", \"Any number of projects\", \"Shared templates\"],\n  },\n  {\n    name: \"Studio\",\n    price: \"$14 a member each month\",\n    includes: [\"Any number of members\", \"Single sign-on\", \"A named contact\"],\n  },\n];\nconst CURRENT_PLAN = \"Team\";\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section\n            title=\"Plan\"\n            description=\"You can change plans at any time. The new price starts next month.\"\n          >\n            <Grid columns={3} gap={16}>\n              {PLANS.map((plan) => (\n                <Card.Root key={plan.name}>\n                  <Card.Header>\n                    <h3>{plan.name}</h3>\n                    <Text>{plan.price}</Text>\n                  </Card.Header>\n                  <Card.Body>\n                    <ul\n                      style={{\n                        ...stack(\"4\"),\n                        margin: 0,\n                        paddingInlineStart: \"var(--space-20)\",\n                      }}\n                    >\n                      {plan.includes.map((line) => (\n                        <li key={line}>{line}</li>\n                      ))}\n                    </ul>\n                  </Card.Body>\n                  <Card.Footer>\n                    {plan.name === CURRENT_PLAN ? (\n                      <Button disabled focusableWhenDisabled>\n                        Your plan\n                      </Button>\n                    ) : (\n                      <Button>Switch to {plan.name}</Button>\n                    )}\n                  </Card.Footer>\n                </Card.Root>\n              ))}\n            </Grid>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-shift-cards-row",
+  "layer": "product",
+  "kind": "control",
+  "title": "A row of four cards for the next shifts",
+  "why": "Four peer cards, but each holds a day, who is on and what to expect. There is no lone number with a label, so it is a grid of items and not a stat row.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "  BarChart,\n  Button,\n  Callout,\n  CodeBlock,\n  Figure,\n",
+    "replace": "  BarChart,\n  Button,\n  Callout,\n  Card,\n  CodeBlock,\n  Figure,\n  Grid,\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "export default function DeskOverview() {",
+    "replace": "const SHIFTS = [\n  { day: \"Thursday\", crew: \"Amir and Lucille\", note: \"The van brings back the festival tents before noon.\" },\n  { day: \"Friday\", crew: \"Priya and Hollis\", note: \"Weekend pickups start at 3:00 PM.\" },\n  { day: \"Saturday\", crew: \"Tom, Amir and Greta\", note: \"Greta is new, so keep her on returns.\" },\n  { day: \"Monday\", crew: \"Lucille and Priya\", note: \"Sharpening day. Blades go to the back bench.\" },\n];\n\nexport default function DeskOverview() {"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "        <footer className=\"desk__footer\">\n",
+    "replace": "        <Section title=\"Next shifts\">\n          <Grid columns={4} gap={16}>\n            {SHIFTS.map((shift) => (\n              <Card.Root key={shift.day}>\n                <Card.Header>\n                  <h3>{shift.day}</h3>\n                  <Text>{shift.crew}</Text>\n                </Card.Header>\n                <Card.Body>\n                  <Text tone=\"muted\">{shift.note}</Text>\n                </Card.Body>\n              </Card.Root>\n            ))}\n          </Grid>\n        </Section>\n\n        <footer className=\"desk__footer\">\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-settings-cards-inside-a-card",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Each setting is a card inside a card",
+  "why": "One name field and three radios sit in five boxes, up to three deep: a card for the form, a card for each setting and a card for the Save button. The borders outweigh the fields. DESIGN.md: whitespace and a hairline carry structure; Card is for content that belongs together, once.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Card,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "            <Field.Root name=\"workspaceName\">\n              <Field.Label>Workspace name</Field.Label>\n              <Input\n                defaultValue=\"Orbit Lab\"\n                onChange={() => setSaved(false)}\n              />\n            </Field.Root>\n            <Field.Root>\n              <Field.Label>Default role for new members</Field.Label>\n              <Radio.Group\n                name=\"defaultRole\"\n                defaultValue=\"editor\"\n                onValueChange={() => setSaved(false)}\n              >\n                <Radio.Item value=\"viewer\">Viewer</Radio.Item>\n                <Radio.Item value=\"editor\">Editor</Radio.Item>\n                <Radio.Item value=\"admin\">Admin</Radio.Item>\n              </Radio.Group>\n            </Field.Root>\n            <div\n              style={{\n                display: \"flex\",\n                alignItems: \"center\",\n                gap: \"var(--space-12)\",\n              }}\n            >\n              <Button variant=\"primary\" type=\"submit\">\n                Save changes\n              </Button>\n              <span role=\"status\">{saved ? \"Settings saved.\" : \"\"}</span>\n            </div>\n",
+    "replace": "            <Card.Root>\n              <Card.Header>\n                <h2>General</h2>\n              </Card.Header>\n              <Card.Body>\n                <Card.Root>\n                  <Card.Body>\n                    <Field.Root name=\"workspaceName\">\n                      <Field.Label>Workspace name</Field.Label>\n                      <Input\n                        defaultValue=\"Orbit Lab\"\n                        onChange={() => setSaved(false)}\n                      />\n                    </Field.Root>\n                  </Card.Body>\n                </Card.Root>\n                <Card.Root>\n                  <Card.Body>\n                    <Card.Root>\n                      <Field.Root>\n                        <Field.Label>Default role for new members</Field.Label>\n                        <Radio.Group\n                          name=\"defaultRole\"\n                          defaultValue=\"editor\"\n                          onValueChange={() => setSaved(false)}\n                        >\n                          <Radio.Item value=\"viewer\">Viewer</Radio.Item>\n                          <Radio.Item value=\"editor\">Editor</Radio.Item>\n                          <Radio.Item value=\"admin\">Admin</Radio.Item>\n                        </Radio.Group>\n                      </Field.Root>\n                    </Card.Root>\n                  </Card.Body>\n                </Card.Root>\n                <Card.Root>\n                  <div\n                    style={{\n                      display: \"flex\",\n                      alignItems: \"center\",\n                      gap: \"var(--space-12)\",\n                    }}\n                  >\n                    <Button variant=\"primary\" type=\"submit\">\n                      Save changes\n                    </Button>\n                    <span role=\"status\">{saved ? \"Settings saved.\" : \"\"}</span>\n                  </div>\n                </Card.Root>\n              </Card.Body>\n            </Card.Root>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-desk-panels-in-panels",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Every part of the desk page is boxed, then boxed again",
+  "why": "Both columns are panels, every section in them is a bordered box, and the list rows and the table are boxed once more. Three borders deep on every edge, with nothing standing out. DESIGN.md Visual Theme: everything stays quiet, whitespace and a hairline carry structure.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "title=\"Still to come back\"\n",
+    "replace": "className=\"desk__box\"\n              title=\"Still to come back\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "<Section title=\"Closing the day\">",
+    "replace": "<Section className=\"desk__box\" title=\"Closing the day\">"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "title=\"Loans each week\"\n",
+    "replace": "className=\"desk__box\"\n              title=\"Loans each week\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "title=\"Overdue\"\n",
+    "replace": "className=\"desk__box\"\n              title=\"Overdue\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "<Section title=\"Recent activity\">",
+    "replace": "<Section className=\"desk__box\" title=\"Recent activity\">"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                  <RowList.Row\n                    key={loan.tool}\n",
+    "replace": "                  <RowList.Row\n                    key={loan.tool}\n                    className=\"desk__item\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "                  <RowList.Row\n                    key={entry.what}\n",
+    "replace": "                  <RowList.Row\n                    key={entry.what}\n                    className=\"desk__item\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": "  gap: var(--space-48);\n  min-width: 0;\n}\n",
+    "replace": "  gap: var(--space-24);\n  min-width: 0;\n  padding: var(--space-24);\n  background: var(--layer-1);\n  border: var(--line-width) solid var(--line);\n  border-radius: var(--radius-panel);\n}\n\n.desk__box {\n  padding: var(--space-20);\n  background: var(--page);\n  border: var(--line-width) solid var(--line);\n  border-radius: var(--radius-panel);\n}\n\n.desk__item {\n  margin-block-end: var(--space-8);\n  padding-inline: var(--space-12);\n  background: var(--layer-1);\n  border: var(--line-width) solid var(--line);\n  border-radius: var(--radius-control);\n}\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": ".desk__scroll {\n  min-width: 0;\n  overflow-x: auto;\n}",
+    "replace": ".desk__scroll {\n  min-width: 0;\n  padding: var(--space-12);\n  overflow-x: auto;\n  border: var(--line-width) solid var(--line);\n  border-radius: var(--radius-control);\n}"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-answer-cards-three-deep",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "The answer is cards in cards in a card",
+  "why": "The whole reply is a card, each section in it is a card, and the chart, the table and each figure get a third one. Padding eats the width and no box means anything. Grid says it: lay out an answer in columns without stacking every block in its own card.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "write": "{\n  \"brand\": \"orrery\",\n  \"root\": {\n    \"type\": \"Thread.Root\",\n    \"props\": {\n      \"aria-label\": \"Fernhill Tool Library assistant\"\n    },\n    \"children\": [\n      {\n        \"type\": \"Thread.Day\",\n        \"props\": {\n          \"dateTime\": \"2026-11-30\"\n        },\n        \"text\": \"November 30\"\n      },\n      {\n        \"type\": \"Message\",\n        \"props\": {\n          \"role\": \"user\",\n          \"time\": \"2026-11-30T09:12:00\"\n        },\n        \"text\": \"How did the library do this month?\"\n      },\n      {\n        \"type\": \"Message\",\n        \"props\": {\n          \"role\": \"assistant\",\n          \"time\": \"2026-11-30T09:12:20\",\n          \"copyText\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"\n        },\n        \"children\": [\n          {\n            \"type\": \"Card.Root\",\n            \"children\": [\n              {\n                \"type\": \"Stack\",\n                \"props\": {\n                  \"gap\": 32\n                },\n                \"children\": [\n                  {\n                    \"type\": \"Text\",\n                    \"props\": {\n                      \"size\": \"l\"\n                    },\n                    \"text\": \"November was a good month: 364 loans, up 3.7% on October. One thing needs you, the pressure washer, with nine people waiting for a single machine.\"\n                  },\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Grid\",\n                        \"props\": {\n                          \"columns\": 3,\n                          \"gap\": 24\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Figure\",\n                                \"props\": {\n                                  \"value\": 364,\n                                  \"label\": \"Loans\",\n                                  \"change\": 0.037,\n                                  \"changeLabel\": \"vs October\"\n                                }\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Figure\",\n                                \"props\": {\n                                  \"value\": 17,\n                                  \"label\": \"New members\",\n                                  \"change\": -3,\n                                  \"changeAs\": \"number\",\n                                  \"changeLabel\": \"vs October\"\n                                }\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Figure\",\n                                \"props\": {\n                                  \"value\": 29,\n                                  \"label\": \"Late returns\",\n                                  \"change\": 8,\n                                  \"changeAs\": \"number\",\n                                  \"changeTone\": \"negative\",\n                                  \"changeLabel\": \"vs October\"\n                                }\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Callout\",\n                    \"props\": {\n                      \"tone\": \"caution\",\n                      \"title\": \"The pressure washer is the bottleneck\"\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"Text\",\n                        \"text\": \"We own one and lend it for three days at a time. At this pace the ninth person waits until late December.\"\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\n                          \"title\": \"Loans by week\",\n                          \"description\": \"The last week was short: we closed for the holiday on Thursday, November 26.\"\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"BarChart\",\n                                \"props\": {\n                                  \"data\": [\n                                    {\n                                      \"week\": \"Nov 2\",\n                                      \"loans\": 97\n                                    },\n                                    {\n                                      \"week\": \"Nov 9\",\n                                      \"loans\": 101\n                                    },\n                                    {\n                                      \"week\": \"Nov 16\",\n                                      \"loans\": 92\n                                    },\n                                    {\n                                      \"week\": \"Nov 23\",\n                                      \"loans\": 74\n                                    }\n                                  ],\n                                  \"x\": \"week\",\n                                  \"y\": \"loans\",\n                                  \"highlight\": 1,\n                                  \"summary\": \"Loans by week in November: 97, 101, 92 and 74, highest in the week of November 9.\",\n                                  \"xLabels\": [\n                                    \"Nov 2\",\n                                    \"Nov 23\"\n                                  ],\n                                  \"table\": {\n                                    \"x\": \"Week of\",\n                                    \"y\": \"Loans\"\n                                  }\n                                }\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\n                          \"title\": \"Most borrowed tools\"\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Root\",\n                                \"props\": {\n                                  \"aria-label\": \"Five most borrowed tools in November\"\n                                },\n                                \"children\": [\n                                  {\n                                    \"type\": \"Table.Head\",\n                                    \"children\": [\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Header\",\n                                            \"text\": \"Tool\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Header\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"Loans\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Header\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"Copies\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Header\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"Waiting\"\n                                          }\n                                        ]\n                                      }\n                                    ]\n                                  },\n                                  {\n                                    \"type\": \"Table.Body\",\n                                    \"children\": [\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"text\": \"Cordless drill\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"31\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"8\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"0\"\n                                          }\n                                        ]\n                                      },\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"text\": \"Leaf blower\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"22\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"6\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"4\"\n                                          }\n                                        ]\n                                      },\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"text\": \"Extension ladder, 24 foot\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"18\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"4\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"2\"\n                                          }\n                                        ]\n                                      },\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"text\": \"Tile saw\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"9\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"2\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"1\"\n                                          }\n                                        ]\n                                      },\n                                      {\n                                        \"type\": \"Table.Row\",\n                                        \"children\": [\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"text\": \"Pressure washer\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"7\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"1\"\n                                          },\n                                          {\n                                            \"type\": \"Table.Cell\",\n                                            \"props\": {\n                                              \"numeric\": true\n                                            },\n                                            \"text\": \"9\"\n                                          }\n                                        ]\n                                      }\n                                    ]\n                                  }\n                                ]\n                              },\n                              {\n                                \"type\": \"Text\",\n                                \"props\": {\n                                  \"tone\": \"muted\",\n                                  \"size\": \"s\"\n                                },\n                                \"text\": \"Waiting is the number of members in line on November 30.\"\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\n                          \"title\": \"Running the desk\"\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"DataList.Root\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"DataList.Item\",\n                                    \"props\": {\n                                      \"label\": \"Days open\",\n                                      \"value\": \"11\"\n                                    }\n                                  },\n                                  {\n                                    \"type\": \"DataList.Item\",\n                                    \"props\": {\n                                      \"label\": \"Volunteer shifts filled\",\n                                      \"value\": \"21 of 22\"\n                                    }\n                                  },\n                                  {\n                                    \"type\": \"DataList.Item\",\n                                    \"props\": {\n                                      \"label\": \"Tools repaired\",\n                                      \"value\": \"14\"\n                                    }\n                                  },\n                                  {\n                                    \"type\": \"DataList.Item\",\n                                    \"props\": {\n                                      \"label\": \"Donations\",\n                                      \"value\": \"$212\"\n                                    }\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Section\",\n                        \"props\": {\n                          \"title\": \"Look closer\"\n                        },\n                        \"children\": [\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"RowList.Root\",\n                                \"props\": {\n                                  \"aria-label\": \"Records behind this answer\"\n                                },\n                                \"children\": [\n                                  {\n                                    \"type\": \"RowList.Row\",\n                                    \"props\": {\n                                      \"title\": \"Pressure washer waiting list\",\n                                      \"secondary\": \"Nine members, oldest request November 6\",\n                                      \"trailing\": \"9\",\n                                      \"href\": \"/tools/pressure-washer/waiting\"\n                                    }\n                                  },\n                                  {\n                                    \"type\": \"RowList.Row\",\n                                    \"props\": {\n                                      \"title\": \"Late returns\",\n                                      \"secondary\": \"Eleven are more than a week late\",\n                                      \"trailing\": \"29\",\n                                      \"href\": \"/loans?status=late&month=2026-11\"\n                                    }\n                                  },\n                                  {\n                                    \"type\": \"RowList.Row\",\n                                    \"props\": {\n                                      \"title\": \"Volunteer rota\",\n                                      \"secondary\": \"The open shift was Saturday, November 28\",\n                                      \"trailing\": \"21 of 22\",\n                                      \"href\": \"/volunteers/rota/2026-11\"\n                                    }\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  },\n                  {\n                    \"type\": \"Separator\"\n                  },\n                  {\n                    \"type\": \"Text\",\n                    \"text\": \"A second washer costs about $340 and would clear the line in two weeks. I can write the request for the December 10 board meeting.\"\n                  },\n                  {\n                    \"type\": \"Stack\",\n                    \"props\": {\n                      \"direction\": \"row\",\n                      \"gap\": 12\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"Button\",\n                        \"props\": {\n                          \"variant\": \"primary\"\n                        },\n                        \"text\": \"Draft the washer request\",\n                        \"action\": \"send:Draft a board request for a second pressure washer\"\n                      },\n                      {\n                        \"type\": \"Button\",\n                        \"props\": {\n                          \"variant\": \"secondary\"\n                        },\n                        \"text\": \"Remind late borrowers\",\n                        \"action\": \"send:Write a reminder for the 29 members with late returns\"\n                      },\n                      {\n                        \"type\": \"Button\",\n                        \"props\": {\n                          \"variant\": \"quiet\"\n                        },\n                        \"text\": \"Copy the numbers\",\n                        \"action\": \"copy:November 2026: 364 loans, 17 new members, 29 late returns\"\n                      }\n                    ]\n                  }\n                ]\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-settings-form-in-one-card",
+  "layer": "product",
+  "kind": "control",
+  "title": "The general form sits in one card",
+  "why": "Card lists this use: a settings group. One surface holds the fields that are saved together, with Save in its footer. The only borders inside are the inputs themselves.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Card,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "            <Field.Root name=\"workspaceName\">\n              <Field.Label>Workspace name</Field.Label>\n              <Input\n                defaultValue=\"Orbit Lab\"\n                onChange={() => setSaved(false)}\n              />\n            </Field.Root>\n            <Field.Root>\n              <Field.Label>Default role for new members</Field.Label>\n              <Radio.Group\n                name=\"defaultRole\"\n                defaultValue=\"editor\"\n                onValueChange={() => setSaved(false)}\n              >\n                <Radio.Item value=\"viewer\">Viewer</Radio.Item>\n                <Radio.Item value=\"editor\">Editor</Radio.Item>\n                <Radio.Item value=\"admin\">Admin</Radio.Item>\n              </Radio.Group>\n            </Field.Root>\n            <div\n              style={{\n                display: \"flex\",\n                alignItems: \"center\",\n                gap: \"var(--space-12)\",\n              }}\n            >\n              <Button variant=\"primary\" type=\"submit\">\n                Save changes\n              </Button>\n              <span role=\"status\">{saved ? \"Settings saved.\" : \"\"}</span>\n            </div>\n",
+    "replace": "            <Card.Root>\n              <Card.Body style={{ gap: \"var(--space-20)\" }}>\n                <Field.Root name=\"workspaceName\">\n                  <Field.Label>Workspace name</Field.Label>\n                  <Input\n                    defaultValue=\"Orbit Lab\"\n                    onChange={() => setSaved(false)}\n                  />\n                </Field.Root>\n                <Field.Root>\n                  <Field.Label>Default role for new members</Field.Label>\n                  <Radio.Group\n                    name=\"defaultRole\"\n                    defaultValue=\"editor\"\n                    onValueChange={() => setSaved(false)}\n                  >\n                    <Radio.Item value=\"viewer\">Viewer</Radio.Item>\n                    <Radio.Item value=\"editor\">Editor</Radio.Item>\n                    <Radio.Item value=\"admin\">Admin</Radio.Item>\n                  </Radio.Group>\n                </Field.Root>\n              </Card.Body>\n              <Card.Footer style={{ alignItems: \"center\" }}>\n                <span role=\"status\">{saved ? \"Settings saved.\" : \"\"}</span>\n                <Button variant=\"primary\" type=\"submit\">\n                  Save changes\n                </Button>\n              </Card.Footer>\n            </Card.Root>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-look-closer-as-three-cards",
+  "layer": "product",
+  "kind": "control",
+  "title": "Look closer becomes a grid of three cards",
+  "why": "Three peer items side by side, each in one card with a title, a line and its action. Grid lists this use, and the cards hold no other box.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/screen/tree.json",
+    "find": "                  {\n                    \"type\": \"RowList.Root\",\n                    \"props\": {\"aria-label\": \"Records behind this answer\"},\n                    \"children\": [\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"Pressure washer waiting list\",\n                          \"secondary\": \"Nine members, oldest request November 6\",\n                          \"trailing\": \"9\",\n                          \"href\": \"/tools/pressure-washer/waiting\"\n                        }\n                      },\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"Late returns\",\n                          \"secondary\": \"Eleven are more than a week late\",\n                          \"trailing\": \"29\",\n                          \"href\": \"/loans?status=late&month=2026-11\"\n                        }\n                      },\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"Volunteer rota\",\n                          \"secondary\": \"The open shift was Saturday, November 28\",\n                          \"trailing\": \"21 of 22\",\n                          \"href\": \"/volunteers/rota/2026-11\"\n                        }\n                      }\n                    ]\n                  }\n",
+    "replace": "                  {\n                    \"type\": \"Grid\",\n                    \"props\": {\"columns\": 3, \"gap\": 16},\n                    \"children\": [\n                      {\n                        \"type\": \"Card.Root\",\n                        \"children\": [\n                          {\"type\": \"Card.Header\", \"children\": [{\"type\": \"Heading\", \"props\": {\"level\": 3}, \"text\": \"Washer waiting list\"}]},\n                          {\"type\": \"Card.Body\", \"children\": [{\"type\": \"Text\", \"text\": \"Nine members, oldest request November 6.\"}]},\n                          {\n                            \"type\": \"Card.Footer\",\n                            \"children\": [{\"type\": \"Button\", \"props\": {\"variant\": \"secondary\"}, \"text\": \"Show the list\", \"action\": \"send:Show the pressure washer waiting list\"}]\n                          }\n                        ]\n                      },\n                      {\n                        \"type\": \"Card.Root\",\n                        \"children\": [\n                          {\"type\": \"Card.Header\", \"children\": [{\"type\": \"Heading\", \"props\": {\"level\": 3}, \"text\": \"Late returns\"}]},\n                          {\"type\": \"Card.Body\", \"children\": [{\"type\": \"Text\", \"text\": \"29 tools, and eleven are more than a week late.\"}]},\n                          {\n                            \"type\": \"Card.Footer\",\n                            \"children\": [{\"type\": \"Button\", \"props\": {\"variant\": \"secondary\"}, \"text\": \"Show late returns\", \"action\": \"send:Show the 29 late returns from November\"}]\n                          }\n                        ]\n                      },\n                      {\n                        \"type\": \"Card.Root\",\n                        \"children\": [\n                          {\"type\": \"Card.Header\", \"children\": [{\"type\": \"Heading\", \"props\": {\"level\": 3}, \"text\": \"Volunteer rota\"}]},\n                          {\"type\": \"Card.Body\", \"children\": [{\"type\": \"Text\", \"text\": \"21 of 22 shifts filled. The open one was Saturday, November 28.\"}]},\n                          {\n                            \"type\": \"Card.Footer\",\n                            \"children\": [{\"type\": \"Button\", \"props\": {\"variant\": \"secondary\"}, \"text\": \"Show the rota\", \"action\": \"send:Show the volunteer rota for November\"}]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-trial-calculator-on-one-sheet",
+  "layer": "product",
+  "kind": "control",
+  "title": "The trial calculator sits on one sheet",
+  "why": "The fields and their result work as one tool, so one surface holds them. The inset inside it marks the answer that changes as you type, the one thing there that needs setting apart.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "    <form class=\"sun-fields\" id=\"trial\">\n",
+    "replace": "    <div class=\"os-sheet sun-tool\">\n    <form class=\"sun-fields\" id=\"trial\">\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "      <span class=\"os-chip os-chip--strong label\" id=\"over\" hidden>Over the $400 budget</span>\n    </div>\n",
+    "replace": "      <span class=\"os-chip os-chip--strong label\" id=\"over\" hidden>Over the $400 budget</span>\n    </div>\n    </div>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-tool {\n  display: flex;\n  flex-direction: column;\n  gap: var(--space-24);\n  padding: var(--space-24);\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-main-nav-no-current-page",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "The main menu does not say which page this is",
+  "why": "Five links look the same and none carries aria-current. The title is the name of the library, so nothing on the screen says this is Today. DESIGN.md Color: the current item reads the selected role.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/dashboard/solution.tsx",
+    "find": "        <PageHeader\n          title=\"Fernhill Tool Library\"\n",
+    "replace": "        <nav className=\"desk__nav\" aria-label=\"Main\">\n          <a href=\"/desk\">Today</a>\n          <a href=\"/loans\">Loans</a>\n          <a href=\"/tools\">Tools</a>\n          <a href=\"/members\">Members</a>\n          <a href=\"/reports\">Reports</a>\n        </nav>\n\n        <PageHeader\n          title=\"Fernhill Tool Library\"\n"
+   },
+   {
+    "file": "eval/faults/builds/dashboard/solution.css",
+    "find": ".desk__footer {\n",
+    "replace": "/* The app's pages, above the title. */\n.desk__nav {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-24);\n  border-block-end: var(--line-width) solid var(--line);\n}\n\n.desk__nav a {\n  display: inline-flex;\n  align-items: center;\n  min-height: var(--hit-target-min);\n  color: var(--text-muted);\n  font-size: var(--type-size-14);\n  line-height: var(--type-line-height-14);\n  font-weight: var(--kit-weight-label);\n  text-decoration: none;\n}\n\n.desk__nav a:hover {\n  color: var(--text);\n}\n\n.desk__nav a:focus-visible {\n  outline: var(--ring-width) solid var(--accent);\n  outline-offset: var(--ring-width);\n}\n\n.desk__footer {\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-board-papers-current-too-faint",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "The open board paper is marked by a tint nobody sees",
+  "why": "The current link differs only by a layer-1 fill on the page color, about 1.07 to 1 on white. All four links look the same, so a reader cannot tell which paper is open.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<div class=\"os-front\">\n",
+    "replace": "<div class=\"os-front\">\n  <nav class=\"sun-papers body-sm\" aria-label=\"January board papers\">\n    <a href=\"agenda.html\">Agenda</a>\n    <a href=\"sunday.html\" aria-current=\"page\">Sunday trial</a>\n    <a href=\"budget.html\">Budget</a>\n    <a href=\"minutes.html\">December minutes</a>\n  </nav>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-papers {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-4);\n}\n.sun-papers a {\n  display: inline-flex;\n  align-items: center;\n  min-height: calc(var(--space-40) + var(--space-4));\n  padding: 0 var(--space-12);\n  border-radius: var(--radius-control);\n  color: var(--text);\n  text-decoration: none;\n}\n.sun-papers a[aria-current=\"page\"] {\n  background: var(--layer-1);\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-appearance-choice-not-shown",
+  "layer": "product",
+  "kind": "flaw",
+  "title": "Three look buttons, no sign of the chosen one",
+  "why": "The choice is stored and announced to screen readers but never drawn: all three buttons look alike before and after a press. A sighted person cannot see which look is on or whether the press worked.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const THEMES = [\"Light\", \"Dark\", \"Match my device\"];\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "  const [deleted, setDeleted] = useState(false);\n",
+    "replace": "  const [deleted, setDeleted] = useState(false);\n  const [theme, setTheme] = useState(\"Match my device\");\n"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section\n            title=\"Appearance\"\n            description=\"How Orbit Lab looks on this device.\"\n          >\n            <div\n              role=\"group\"\n              aria-label=\"Appearance\"\n              style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n            >\n              {THEMES.map((name) => (\n                <Button\n                  key={name}\n                  aria-pressed={theme === name}\n                  onClick={() => setTheme(name)}\n                >\n                  {name}\n                </Button>\n              ))}\n            </div>\n          </Section>\n"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-board-papers-current-outlined",
+  "layer": "product",
+  "kind": "control",
+  "title": "The open board paper has a strong outline",
+  "why": "The current paper is bold in a full-ink outline and the others are muted with none. The mark is shape and weight instead of a fill, and it is easy to see in both modes.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": "<div class=\"os-front\">\n",
+    "replace": "<div class=\"os-front\">\n  <nav class=\"sun-papers body-sm\" aria-label=\"January board papers\">\n    <a href=\"agenda.html\">Agenda</a>\n    <a href=\"sunday.html\" aria-current=\"page\">Sunday trial</a>\n    <a href=\"budget.html\">Budget</a>\n    <a href=\"minutes.html\">December minutes</a>\n  </nav>\n"
+   },
+   {
+    "file": "eval/faults/builds/page/index.html",
+    "find": ".sun-send {\n  display: flex;",
+    "replace": ".sun-papers {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-4);\n}\n.sun-papers a {\n  display: inline-flex;\n  align-items: center;\n  min-height: calc(var(--space-40) + var(--space-4));\n  padding: 0 var(--space-12);\n  border: var(--line-width) solid transparent;\n  border-radius: var(--radius-control);\n  color: var(--text-muted);\n  text-decoration: none;\n}\n.sun-papers a:hover {\n  color: var(--text);\n}\n.sun-papers a[aria-current=\"page\"] {\n  border-color: var(--line-strong);\n  color: var(--text);\n  font-weight: 600;\n}\n.sun-send {\n  display: flex;"
+   }
+  ]
+ },
+ {
+  "id": "h2-product-appearance-choice-inverted",
+  "layer": "product",
+  "kind": "control",
+  "title": "The chosen look button is filled in ink",
+  "why": "The pressed button takes the selected fill and its mark color, as DESIGN.md asks of every selected state, and carries aria-pressed. The other two keep the quiet gray.",
+  "edits": [
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+    "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "export default function WorkspaceSettings() {",
+    "replace": "const THEMES = [\"Light\", \"Dark\", \"Match my device\"];\n\nexport default function WorkspaceSettings() {"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "  const [deleted, setDeleted] = useState(false);\n",
+    "replace": "  const [deleted, setDeleted] = useState(false);\n  const [theme, setTheme] = useState(\"Match my device\");\n"
+   },
+   {
+    "file": "eval/faults/builds/settings/solution.tsx",
+    "find": "          </form>\n",
+    "replace": "          </form>\n          <Section\n            title=\"Appearance\"\n            description=\"How Orbit Lab looks on this device.\"\n          >\n            <div\n              role=\"group\"\n              aria-label=\"Appearance\"\n              style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n            >\n              {THEMES.map((name) => (\n                <Button\n                  key={name}\n                  aria-pressed={theme === name}\n                  style={\n                    theme === name\n                      ? {\n                          background: \"var(--selected)\",\n                          color: \"var(--on-selected)\",\n                        }\n                      : undefined\n                  }\n                  onClick={() => setTheme(name)}\n                >\n                  {name}\n                </Button>\n              ))}\n            </div>\n          </Section>\n"
+   }
+  ]
+ }
+]
