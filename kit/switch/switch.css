@@ -64,6 +64,9 @@
     background-color: var(--orr-selected-mark);
     translate: var(--orr-switch-travel) 0;
   }
+  [dir="rtl"] .orr-switch__thumb[data-checked] {
+    translate: calc(-1 * var(--orr-switch-travel)) 0;
+  }
 
   /* hover (only where the pointer can hover, so touch never sticks): off firms to the text color, on tints the
      track toward the thumb by the kit's hover share */

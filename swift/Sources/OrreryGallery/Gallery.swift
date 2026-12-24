@@ -125,6 +125,7 @@ struct GalleryControls: View {
             Text(title)
                 .font(theme.typography.subhead.font(relativeTo: .headline))
                 .foregroundStyle(theme.colors.text)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -139,6 +140,7 @@ private struct SheetContent: View {
             Text("Sheet")
                 .font(theme.typography.heading.font(relativeTo: .title2))
                 .foregroundStyle(theme.colors.text)
+                .accessibilityAddTraits(.isHeader)
             Text("Presented content keeps the presenter's brand.")
                 .font(theme.typography.body.font(relativeTo: .body))
                 .foregroundStyle(theme.colors.textMuted)

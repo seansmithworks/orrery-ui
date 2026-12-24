@@ -26,7 +26,8 @@
     min-width: 0;
     height: var(--hit-target-min);
     margin: 0;
-    padding: 0 var(--space-8) 0 var(--space-12);
+    padding-block: 0;
+    padding-inline: var(--space-12) var(--space-8);
     border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-control);
     background-color: var(--field);
@@ -103,7 +104,7 @@
   .orr-select[data-size="s"] {
     position: relative;
     height: var(--space-32);
-    padding: 0 var(--space-4) 0 var(--space-12);
+    padding-inline: var(--space-12) var(--space-4);
     gap: var(--space-4);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
@@ -176,7 +177,7 @@
     gap: var(--space-8);
     min-height: var(--hit-target-min);
     /* UN-DIALED: with the list padding, puts the item text in line with the trigger's value. */
-    padding: 0 var(--space-4) 0 var(--space-8);
+    padding-inline: var(--space-8) var(--space-4);
     border-radius: var(--radius-control);
     cursor: default;
     outline: 0;

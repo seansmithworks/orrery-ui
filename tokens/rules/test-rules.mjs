@@ -321,6 +321,11 @@ export function ruleTests({ tmp, run }) {
       const quiet = [...names, 'rebeccapurple', ...system].filter((c) => !hits('k.css', `.a { color: ${c}; }`, 'literal-color').length);
       assert.deepEqual(quiet, []);
       for (const c of ['transparent', 'currentColor', 'inherit', 'none', 'auto']) assert.deepEqual(hits('k.css', `.a { color: ${c}; }`, 'literal-color'), [], c);
+      // In forced colors they are the person's own palette; a color of ours is still a literal there, and so is one of theirs elsewhere.
+      const within = (media, c) => hits('k.css', `@media ${media} { @media (hover: hover) { .a { color: ${c}; } } }`, 'literal-color').length;
+      for (const c of system) assert.equal(within('(forced-colors: active)', c), 0, c);
+      assert.equal(within('(forced-colors: active)', 'red'), 1);
+      for (const media of ['(forced-colors: none)', 'not (forced-colors: active)', '(forced-colors: active), print']) assert.equal(within(media, 'Highlight'), 1, media);
     },
 
     '[no-literal-color] [no-literal-spacing] every side and corner a property can name is read'() {

@@ -142,7 +142,9 @@ export function Message({
   return (
     <article
       {...rest}
-      aria-labelledby={rest["aria-labelledby"] ?? authorId}
+      aria-labelledby={
+        rest["aria-labelledby"] ?? (rest["aria-label"] ? undefined : authorId)
+      }
       aria-busy={status === "streaming" || undefined}
       data-role={role}
       data-status={status}

@@ -2,10 +2,12 @@
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { Toggle as SdkToggle } from "@ui-sdk/react/toggle";
@@ -110,6 +112,11 @@ export function Chip({
   const labelId = useId();
   const removeId = useId();
   const root = useRef<HTMLSpanElement>(null);
+  // The other two kinds take the caller's ref with the rest of the props; this one's element has a ref of its own.
+  useImperativeHandle(
+    onRemove ? (rest.ref as Ref<HTMLSpanElement>) : undefined,
+    () => root.current!,
+  );
   // Set when this chip is removed while its remove button holds focus; read when the chip unmounts.
   const refocus = useRef<HTMLElement | null>(null);
 

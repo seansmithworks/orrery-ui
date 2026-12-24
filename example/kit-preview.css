@@ -385,3 +385,17 @@
     outline-offset: calc(var(--ring-width) + var(--line-width));
   }
 }
+
+/* kit/forced-colors.css */
+@layer orrery.kit {
+  @media (forced-colors: active) {
+    @media (hover: hover) {
+      .orr-switch[data-checked]:not([data-disabled], [data-readonly])[data-preview~="hover"] {
+        --orr-switch-on-fill: Highlight;
+      }
+    }
+    .orr-input[data-size="s"]:not([data-disabled])[data-preview~="focus"] {
+      outline-offset: var(--ring-width);
+    }
+  }
+}

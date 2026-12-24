@@ -2,11 +2,12 @@ import SwiftUI
 
 /// A small label on a shape: the one Orrery control drawn by hand, because SwiftUI has no standalone badge.
 /// For list rows, tab items and toolbars use the native `.badge()` instead.
-/// Behind the web: the web Badge is a fill with the control corner and no border, and takes the status tones.
+/// Not the web's look: a tag there is a static Chip, a `layer-2` fill with the control corner, no edge and no tone.
 public struct OrreryBadge: View {
     public enum Tone: Sendable { case neutral, strong }
 
     @Environment(\.orreryTheme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
     let text: String
     let tone: Tone
 
@@ -25,7 +26,7 @@ public struct OrreryBadge: View {
             .background(shape.fill(tone == .strong ? theme.colors.selected : theme.colors.layer2))
             .overlay {
                 if tone == .neutral {
-                    shape.strokeBorder(theme.colors.line, lineWidth: theme.border.lineWidth)
+                    shape.strokeBorder(theme.colors.edge(theme.colors.line, contrast), lineWidth: theme.border.lineWidth)
                 }
             }
     }
