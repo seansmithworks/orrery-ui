@@ -295,6 +295,22 @@ it("a list that refuses the move gets the row back", async () => {
   await v.unmount();
 });
 
+it("a list that refused a place is asked again once its rows have changed", async () => {
+  handles = true;
+  refuse = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 60 });
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  refuse = false;
+  await at.pointer("pointermove", window, { y: 61 });
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  await v.to(["a", "c", "b"]);
+  await at.pointer("pointermove", window, { y: 62 });
+  expect(v.present()).toEqual(["c", "a", "b"]);
+});
+
 it("arrow keys, Home and End move the row, keep focus on the handle and announce the place", async () => {
   handles = true;
   const v = await show(["a", "b", "c"]);

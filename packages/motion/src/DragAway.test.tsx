@@ -378,6 +378,12 @@ it("in a list: thrown off to the left and put back later, it comes in from the l
     await at.run(700, () => seen.push(x()));
     expect(Math.max(...seen)).toBeLessThan(5);
     expect(x()).toBe(0);
+    // It came back, so the throw is over: taken out by something else, it does not come in from the side again.
+    await at.act(async () => set(["b"]));
+    await at.run(800);
+    await at.act(async () => set(["a", "b"]));
+    expect(x()).toBe(0);
+    await at.run(700);
     // Removed with the button, it went nowhere, so it does not come in from the side.
     await at.click(document.querySelector("li button")!);
     await at.run(800);

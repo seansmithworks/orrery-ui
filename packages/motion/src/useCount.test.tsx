@@ -98,15 +98,15 @@ it("money that changes only in cents has nothing to count", async () => {
 it("in a sentence, no number on the way is longer than the final one", async () => {
   const { host, render } = await at.mount(<Count value={142} />);
   await render(<Count value={96} />);
+  expect(drawn(host)).toBe("96");
   await at.run(500, () => expect(drawn(host)).toBe("96"));
-  // Turned around at speed, it would run on past 99.
-  await render(<Count value={10} />);
-  await at.run(32);
-  await render(<Count value={99} />);
-  await at.run(112);
-  await render(<Count value={50} />);
-  await at.run(500, () => expect(drawn(host).length).toBeLessThan(3));
-  expect(drawn(host)).toBe("50");
+  // Turned around at full speed below 1,000, it would run on past it.
+  await render(<Count value={4000} />);
+  while (number(drawn(host)) < 500) await at.run(8);
+  expect(number(drawn(host))).toBeLessThan(1000);
+  await render(<Count value={600} />);
+  await at.run(500, () => expect(drawn(host).length).toBeLessThan(4));
+  expect(drawn(host)).toBe("600");
 });
 
 it("changed with the keyboard, the total is final at once", async () => {
