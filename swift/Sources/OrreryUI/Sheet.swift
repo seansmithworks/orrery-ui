@@ -11,6 +11,8 @@ enum OrreryFloatingSurface {
 public extension View {
     /// A native sheet that keeps the brand: the presented content gets the presenter's theme again,
     /// with a visible drag indicator. The background follows Decision 2 (`OrreryFloatingSurface`).
+    /// The web Dialog's title and close button are the content's to give: a heading with `.isHeader`, and a button
+    /// that closes it, since a sheet on macOS cannot be dragged away.
     func orrerySheet<Content: View>(
         isPresented: Binding<Bool>,
         detents: Set<PresentationDetent> = [.medium, .large],
