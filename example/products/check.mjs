@@ -1,0 +1,192 @@
+// Draws the example products in Chromium and checks them, both builds the same way:
+//   npm run build:example && node example/products/check.mjs --product skerrow --out <dir> [--clip] [--print]
+// Pictures of each step at 390 (and 1440 for Germane, 1280 for Cotterpin) in both themes; on every step axe (WCAG 2.2 AA),
+// a 44px hit area per control, a visible focus ring per tab stop, and no sideways scroll at 320. The Orrery build fails the
+// run; the plain build, the control, is only reported. --print writes the pictures to the log as base64, to read a run by.
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { AxeBuilder } from "@axe-core/playwright";
+import { chromium } from "@playwright/test";
+import { preview } from "vite";
+
+const arg = (name, fallback) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at < 0 ? fallback : (process.argv[at + 1] ?? true);
+};
+const product = arg("product"), out = arg("out", "products-out");
+const press = (page, name, exact = false) => page.getByRole("button", { name, exact }).first().click();
+
+// Each step runs on the page the last one left. The copy is the same in both builds, so the steps find things by their words.
+const FLOWS = {
+  skerrow: {
+    theme: "dark",
+    wide: 1280,
+    steps: [
+      ["crossings", async () => {}],
+      ["cabin", (p) => p.getByText("21:30 to 08:45").first().click()],
+      ["confirm", (p) => press(p, "Book cabin H")],
+      ["pass", (p) => press(p, "Book for €92")],
+    ],
+  },
+  germane: {
+    theme: "light",
+    wide: 1440,
+    steps: [
+      ["desk", async () => {}],
+      ["count", (p) => press(p, /^Count (next )?tray$/)],
+      ["error", (p) => p.getByLabel("Normal seedlings today").fill("44")],
+      ["counted", async (p) => {
+        await p.getByLabel("Normal seedlings today").fill("19");
+        await press(p, /^Save/);
+      }],
+    ],
+  },
+  cotterpin: {
+    theme: "light",
+    wide: 1280,
+    steps: [
+      ["ruler", async () => {}],
+      ["gears", async (p) => {
+        await press(p, "About 1/16 inch");
+        await p.getByRole("button", { name: "11 or more" }).waitFor();
+      }],
+      ["verdict", async (p) => {
+        await press(p, "11 or more");
+        await p.getByRole("button", { name: "Start the repair" }).waitFor();
+      }],
+      ["repair", async (p) => {
+        await press(p, "Start the repair");
+        await p.getByText("0 of 5").first().waitFor();
+        await p.getByRole("checkbox", { name: /Shift to the smallest cog/ }).click();
+      }],
+    ],
+  },
+};
+const flow = FLOWS[product];
+if (!flow) throw new Error(`--product is one of ${Object.keys(FLOWS).join(", ")}`);
+
+mkdirSync(join(out, "shots"), { recursive: true });
+const server = await preview({ root: "example", preview: { port: 4199, strictPort: true } });
+const browser = await chromium.launch();
+const at = (build, theme) => `http://localhost:4199/products.html?product=${product}&build=${build}&theme=${theme}`;
+const findings = [];
+
+/** Every control a press can reach: 22px from its middle, each way, still hits it or its label. */
+const smallTargets = (page) =>
+  page.evaluate(() => {
+    const seen = [];
+    const modal = [...document.querySelectorAll('[role="dialog"], dialog[open]')].at(-1);
+    for (const el of (modal ?? document).querySelectorAll('button, a[href], input, textarea, [role="tab"], [role="checkbox"], summary')) {
+      if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[inert]")) continue;
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.getClientRects().length === 0) continue;
+      el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+      const r = el.getBoundingClientRect();
+      if (r.width < 2) continue;
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const own = (px, py) => {
+        const hit = document.elementFromPoint(px, py);
+        return hit === null || el.contains(hit) || hit.contains(el) && hit.closest("label") !== null || hit.closest("label")?.control === el || hit.closest("label")?.contains(el);
+      };
+      const reach = (dx, dy) => { let n = 0; while (n < 22 && own(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
+      const w = Math.max(r.width, reach(-1, 0) + reach(1, 0)), h = reach(0, -1) + reach(0, 1);
+      if (w < 43 || h < 43) seen.push(`${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40) || el.tagName} ${Math.round(w)}x${h}`);
+    }
+    return seen;
+  });
+
+/** Tab stops with no ring drawn. */
+async function ringless(page) {
+  const bare = new Set(), stops = new Set();
+  await page.evaluate(() => document.activeElement?.blur?.());
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      el.dataset.stop ??= String(Math.random());
+      const ring = (n) => { const s = n && getComputedStyle(n); return s && ((s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 1) || s.boxShadow !== "none"); };
+      const wrap = el.parentElement;
+      return { id: el.dataset.stop, name: (el.getAttribute("aria-label") ?? el.textContent ?? el.tagName).trim().slice(0, 40), ring: Boolean(ring(el) || ring(wrap) || ring(el.nextElementSibling)) };
+    });
+    if (!stop) break;
+    if (stops.has(stop.id)) break;
+    stops.add(stop.id);
+    if (!stop.ring) bare.add(stop.name);
+  }
+  return { stops: stops.size, bare: [...bare] };
+}
+
+for (const build of ["orrery", "plain"]) {
+  for (const [width, height, theme] of [[390, 844, flow.theme], [flow.wide, 900, flow.theme], [390, 844, flow.theme === "dark" ? "light" : "dark"], [320, 700, flow.theme]]) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: width < 500 ? 2 : 1, hasTouch: width < 500, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => findings.push({ build, width, theme, step: "page", kind: "error", what: String(e) }));
+    page.setDefaultTimeout(8000);
+    await page.goto(at(build, theme));
+    await page.evaluate(() => document.fonts.ready);
+    for (const [step, run] of flow.steps) {
+      const note = (kind, list) => list.forEach((what) => findings.push({ build, width, theme, step, kind, what }));
+      try {
+        await run(page);
+      } catch (e) {
+        note("flow", [String(e).split("\n")[0]]);
+        await page.screenshot({ path: join(out, "shots", `${build}-${width}-${theme}-${step}-stuck.jpg`), type: "jpeg", quality: 60 });
+        break;
+      }
+      await page.waitForTimeout(350);
+      if (width !== 320) {
+        const file = (more) => join(out, "shots", `${build}-${width}-${theme}-${step}${more}.jpg`);
+        await page.screenshot({ path: file(""), type: "jpeg", quality: 82 });
+        const tall = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 40 && !document.querySelector('[role="dialog"], dialog[open]'));
+        if (tall && theme === flow.theme) await page.screenshot({ path: file("-full"), type: "jpeg", quality: 75, fullPage: true });
+      }
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (wide > 0) note("sideways", [`${wide}px past the window`]);
+      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      note("axe", axe.violations.flatMap((v) => v.nodes.slice(0, 4).map((n) => `${v.id} ${n.target.join(" ")}`)));
+      note("target", await smallTargets(page));
+      if (width === 390 && theme === flow.theme) {
+        const keys = await ringless(page);
+        note("focus", keys.bare);
+        console.log(`KEYS ${build} ${step}: ${keys.stops} tab stops`);
+      }
+      await page.evaluate(() => scrollTo(0, 0));
+    }
+    await context.close();
+  }
+}
+
+if (process.argv.includes("--clip")) {
+  // One take of the Orrery build at reading speed, with motion on.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, recordVideo: { dir: join(out, "clip"), size: { width: 780, height: 1688 } } });
+  const page = await context.newPage();
+  await page.goto(at("orrery", flow.theme));
+  await page.waitForTimeout(1500);
+  for (const [step, run] of flow.steps) {
+    if (step === "error") continue;
+    await run(page);
+    await page.waitForTimeout(1600);
+  }
+  await context.close();
+  for (const f of readdirSync(join(out, "clip"))) renameSync(join(out, "clip", f), join(out, "clip", `${product}.webm`));
+}
+await browser.close();
+await server.close();
+
+writeFileSync(join(out, "findings.json"), JSON.stringify(findings, null, 1));
+const uniq = new Map();
+for (const f of findings) {
+  const key = `${f.build} ${f.step} ${f.kind}: ${f.what}`;
+  uniq.set(key, [...(uniq.get(key) ?? []), `${f.width} ${f.theme}`]);
+}
+for (const [key, where] of uniq) console.log(`FOUND ${key} (${where.join(", ")})`);
+const count = (build) => findings.filter((f) => f.build === build).length;
+console.log(`RESULT ${product}: Orrery ${count("orrery")} findings, plain ${count("plain")} findings`);
+if (process.argv.includes("--print")) {
+  for (const f of readdirSync(join(out, "shots"))) console.log(`FILE ${product}/${f} ${readFileSync(join(out, "shots", f)).toString("base64")}`);
+  if (process.argv.includes("--clip")) {
+    const clip = readFileSync(join(out, "clip", `${product}.webm`)).toString("base64");
+    for (let i = 0; i < clip.length; i += 400_000) console.log(`PART ${product}/clip.webm ${i / 400_000} ${clip.slice(i, i + 400_000)}`);
+  }
+}
+if (count("orrery") > 0) process.exitCode = 1;

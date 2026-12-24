@@ -1,0 +1,27 @@
+{
+  "origin": {
+    "reference": "signal-flags",
+    "signature": "a hoist: a vertical stack of tiles that reads as one message"
+  },
+  "moves": [
+    {
+      "name": "Cabin hoist",
+      "what": "A booked cabin is spelled as a vertical stack of square signal flags, one each for the ship, the deck and the cabin.",
+      "where": "product",
+      "see": "Three square flags stacked one over another on the boarding pass, and the same stack small beside the chosen cabin."
+    },
+    {
+      "name": "Meaning beside each flag",
+      "what": "Every flag carries its letter and what it stands for in sentence-case words at its side.",
+      "where": "product",
+      "see": "Words such as K, Kittiwake beside a yellow and blue flag, never a flag alone."
+    }
+  ],
+  "composition": {
+    "density": "regular",
+    "hierarchy": "grid-led",
+    "grid": "even-grid",
+    "surface": "ruled",
+    "numbers": "stack"
+  }
+}

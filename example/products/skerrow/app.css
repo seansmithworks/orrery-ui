@@ -1,0 +1,37 @@
+/* orrery-brand: skerrow
+   Skerrow's own drawings: signal flags, the sea chart, the deck plan, and where they sit. No kit part is styled here except
+   .sk-berth, which stretches a Chip to its berth on the deck (a gap: Chip cannot fill a cell). */
+
+.sk-page:focus { outline: none; }
+.sk-page:focus-visible { outline: var(--ring-width) solid var(--accent); outline-offset: calc(var(--ring-width) * -1); }
+.sk-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
+
+/* Flags */
+.sk-flag { display: block; flex: none; width: var(--space-40); height: var(--space-40); }
+.sk-flag[data-size="l"] { width: 100%; height: 100%; }
+.sk-cloth--1 { fill: var(--scale-1); }
+.sk-cloth--2 { fill: var(--scale-2); }
+.sk-cloth--3 { fill: var(--scale-3); }
+.sk-cloth--4 { fill: var(--scale-4); }
+.sk-cloth--5 { fill: var(--scale-5); }
+
+.sk-hoist { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--line-width) solid var(--line-strong); }
+.sk-hoist__flag { display: grid; grid-template-columns: calc(var(--space-40) * 3) auto minmax(0, 1fr); align-items: center; gap: var(--space-16); height: calc(var(--space-40) * 3); }
+.sk-hoist__flag + .sk-hoist__flag { border-block-start: var(--line-width) solid var(--line-strong); }
+.sk-hoist__letter { font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); min-width: var(--space-48); }
+.sk-hoist__meaning { font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
+
+/* Chart */
+.sk-chart { display: block; width: 100%; height: auto; border: var(--line-width) solid var(--line); background: var(--layer-1); font-family: var(--font-sans); }
+.sk-land { fill: var(--layer-2); stroke: var(--line-strong); stroke-width: 1; }
+.sk-sounding { fill: var(--text-muted); font-size: var(--type-size-11); line-height: var(--type-line-height-11); text-anchor: middle; }
+.sk-track { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.sk-port { fill: var(--accent); }
+.sk-place { fill: var(--text); font-size: var(--type-size-13); line-height: var(--type-line-height-13); font-weight: 600; }
+
+/* Deck */
+.sk-deck { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12); padding: var(--space-72) var(--space-20) var(--space-20); }
+.sk-hull { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--layer-1); stroke: var(--line-strong); }
+.sk-berth { width: 100%; justify-content: center; }
+.sk-cabin { display: flex; align-items: center; gap: var(--space-12); }
+.sk-facts { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-16); }

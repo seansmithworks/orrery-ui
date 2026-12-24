@@ -1,0 +1,35 @@
+/* orrery-brand: cotterpin
+   Cotterpin's own drawings and where they sit: the chain on its ruler, the balloon's tail, the column's height. The tail
+   stands in for something the kit does not have: a brand's shape on a message bubble. */
+
+.ct-page { height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: var(--space-16); padding-block-end: var(--space-16); }
+.ct-page > .orr-composer { width: 100%; max-width: var(--layout-read); margin-inline: auto; }
+.ct-page .orr-card { max-width: calc(var(--layout-rail) * 1.6); }
+
+/* The balloon's tail, inked like the balloon, down toward the rider. */
+.ct-balloon[data-role="user"] .orr-message__body { position: relative; border: var(--line-width) solid var(--line); margin-block-end: var(--space-12); }
+.ct-balloon[data-role="user"] .orr-message__body::after {
+  content: ""; position: absolute; inset-block-start: 100%; inset-inline-end: var(--space-24); width: var(--space-20); height: var(--space-16);
+  background: linear-gradient(var(--line), var(--line)); clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.ct-balloon[data-role="user"] .orr-message__body::before {
+  content: ""; position: absolute; z-index: 1; inset-block-start: calc(100% - var(--line-width)); inset-inline-end: calc(var(--space-24) + var(--line-width)); width: calc(var(--space-20) - var(--line-width) * 3); height: calc(var(--space-16) - var(--line-width) * 2);
+  background: var(--layer-2); clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+/* The drawing */
+.ct-ruler { display: block; width: 100%; height: auto; font-family: var(--font-display); }
+.ct-ruler__wood { fill: var(--scale-2); stroke: var(--line); stroke-width: 2; }
+.ct-ruler__tick { stroke: var(--scale-2-ink); stroke-width: 1.5; }
+.ct-ruler__number { fill: var(--scale-2-ink); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 700; }
+.ct-ruler__plate { fill: var(--layer-1); stroke: var(--line); stroke-width: 2; }
+.ct-ruler__plate--inner { fill: var(--layer-2); }
+.ct-ruler__pin { fill: var(--line); }
+.ct-ruler__mark { stroke: var(--accent); stroke-width: 3; }
+.ct-ruler__chain { transform: translateX(var(--ct-past)); }
+@media (prefers-reduced-motion: no-preference) {
+  .ct-ruler__chain { transition: transform var(--orr-dur) var(--orr-ease); }
+}
+
+.ct-steps { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.ct-done { color: var(--text-muted); }

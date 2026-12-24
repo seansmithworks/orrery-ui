@@ -1,0 +1,157 @@
+{
+  "$description": "Brand cotterpin (example product: a chat helper for bicycle repairs), from a newspaper comic strip: a race-pink ground, 2px ink outlines, soft corners, speech balloons; Grandstander lettering over Nunito Sans.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "cotterpin",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Grandstander:wght@500;600;700;800&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;1,6..12,400&family=Azeret+Mono&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Nunito Sans",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Azeret Mono",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Grandstander",
+        "ui-sans-serif",
+        "sans-serif"
+      ]
+    }
+  },
+  "kit": {
+    "$description": "The base grid, inset-column and regular (signature.json, composition). Change it here and there together.",
+    "layout-max-width": {
+      "$value": {
+        "value": 1024,
+        "unit": "px"
+      }
+    },
+    "layout-lead": {
+      "$value": 0.5
+    },
+    "layout-split": {
+      "$value": 2
+    },
+    "layout-gap": {
+      "$value": "{grid.grid-gutter-tight}"
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-40}"
+    },
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 700
+    },
+    "weight-label": {
+      "$value": 700
+    },
+    "card-padding": {
+      "$value": "{spacing.space-20}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-control}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-rule": {
+      "$value": "{border.line-width}"
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "figure-weight": {
+      "$value": 800
+    },
+    "row-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "message-label-width": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble": {
+      "$value": 1
+    },
+    "message-radius": {
+      "$value": "{radius.radius-panel}"
+    },
+    "callout-tint": {
+      "$value": 0.14
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    }
+  }
+}

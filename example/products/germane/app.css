@@ -1,0 +1,48 @@
+/* orrery-brand: germane
+   Germane's own drawings and where they sit: the dishes, the label block, the sheet's result row. Two rules stand in for
+   something the kit does not have yet: .gm-open marks the open row of a Table, and .gm-lot turns a quiet Button into the
+   name in a row. */
+
+.gm-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
+
+/* Rows */
+.gm-open { background-color: var(--layer-2); }
+.gm-lot { justify-content: flex-start; width: 100%; height: auto; min-height: var(--hit-target-min); padding-inline: var(--space-8); text-align: start; white-space: normal; }
+.gm-lot__name i { font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
+.gm-lot__more { color: var(--text-muted); font-weight: 400; }
+.gm-up { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-12); }
+.gm-up svg { width: var(--space-72); }
+.gm-status { display: inline-flex; align-items: center; gap: var(--space-4); }
+.gm-was { color: var(--text-muted); margin-inline-end: var(--space-4); }
+
+/* Dishes */
+.gm-dishes { display: flex; flex-direction: column; gap: var(--space-12); margin: 0; }
+.gm-dishes__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-8); }
+.gm-dish { display: block; width: 100%; height: auto; }
+.gm-dish__glass { fill: var(--layer-2); stroke: var(--line-strong); stroke-width: 1; }
+.gm-dish__paper { fill: var(--field); }
+.gm-mark > * { transform: scale(0); }
+.gm-mark[data-state="seed"] .gm-mark__seed,
+.gm-mark[data-state="up"] .gm-mark__up,
+.gm-mark[data-state="bad"] .gm-mark__bad { transform: scale(1); }
+.gm-mark__seed { fill: var(--text-muted); }
+.gm-mark__up { fill: var(--scale-3); stroke: var(--scale-3); stroke-width: 1.2; stroke-linejoin: round; }
+.gm-mark__bad { fill: none; stroke: var(--negative); stroke-width: 1.8; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .gm-mark > * { transition: transform calc(var(--orr-dur) * 2) var(--orr-ease); }
+}
+.gm-key { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); color: var(--text-muted); font-size: var(--type-size-13); line-height: var(--type-line-height-13); }
+.gm-key__item { display: inline-flex; align-items: center; gap: var(--space-4); }
+.gm-key__mark { width: var(--space-16); height: var(--space-16); }
+
+/* Sheet */
+.gm-result { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: end; gap: var(--space-24); }
+.gm-label { align-self: flex-end; width: min(100%, var(--layout-rail)); margin-inline-start: auto; padding: var(--space-12) var(--space-16); border: var(--line-width) solid var(--line-strong); box-sizing: border-box; }
+.gm-label__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
+.gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
+
+@media (max-width: 767px) {
+  .gm-wide { display: none; }
+  .gm-lot__more { display: block; }
+  .gm-dishes__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

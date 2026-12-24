@@ -1,0 +1,246 @@
+// orrery-brand: germane
+// Germane: a seed vault's counting desk, built from the Orrery kit. app.css holds the dishes, the label block and the sheet's
+// layout; the list, the charts, the numbers, the form and the frame are kit parts with no style of their own.
+import { useState, type FormEvent } from "react";
+import {
+  AppShell, Button, Card, DataList, Dialog, Field, Figure, Heading, Icon, Input, LineChart, NavList, Page, PageHeader,
+  Sidebar, Sparkline, Split, Stack, Table, Tabs, Text, type TableSort,
+} from "../../../kit";
+import "../../../kit/kit.css";
+import "./app.css";
+import { LOTS, PASS_MARK, SEEDS, STATUS_WORD, TODAY, curve, nextCount, normal, record, remaining, status, type Lot, type Status } from "./data";
+import { Dishes } from "./Dishes";
+
+const VIEWS: { id: string; label: string; has: (s: Status) => boolean }[] = [
+  { id: "all", label: "All", has: () => true },
+  { id: "due", label: "Count today", has: (s) => s === "due" },
+  { id: "growing", label: "Growing", has: (s) => s === "running" },
+  { id: "finished", label: "Finished", has: (s) => s === "passed" || s === "failed" },
+];
+const MARK: Partial<Record<Status, "check" | "close">> = { passed: "check", failed: "close" };
+
+export default function Germane() {
+  const [lots, setLots] = useState(LOTS);
+  const [openId, setOpenId] = useState(LOTS[0]!.id);
+  const [counting, setCounting] = useState(false);
+  const open = lots.find((l) => l.id === openId)!;
+  const due = lots.filter((l) => status(l) === "due");
+
+  return (
+    <AppShell
+      sidebar={
+        <Sidebar header={<span className="gm-wordmark">Germane</span>} footer={<Text size="s">Mara Quill, Room 2</Text>}>
+          <NavList.Root aria-label="Main">
+            <NavList.Item href="#germination" current count={due.length || undefined}>Germination</NavList.Item>
+            <NavList.Item href="#vault">Vault</NavList.Item>
+            <NavList.Item href="#collections">Collections</NavList.Item>
+            <NavList.Item href="#reports">Reports</NavList.Item>
+          </NavList.Root>
+        </Sidebar>
+      }
+    >
+      <Page>
+        <PageHeader
+          title={due.length === 0 ? "Every tray is counted" : `${due.length} ${due.length === 1 ? "tray" : "trays"} to count today`}
+          description={`${TODAY}, Room 2 at 20 °C`}
+          actions={
+            due.length > 0 && (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (status(open) !== "due") setOpenId(due[0]!.id);
+                  setCounting(true);
+                }}
+              >
+                Count next tray
+              </Button>
+            )
+          }
+        />
+        <Split side={<Sheet lot={open} onCount={() => setCounting(true)} />}>
+          <Lots lots={lots} openId={openId} onOpen={setOpenId} />
+        </Split>
+        <Dialog.Root open={counting} onOpenChange={setCounting}>
+          <Dialog.Popup>
+            <CountForm
+              key={`${open.id}-${open.counts.length}`}
+              lot={open}
+              onSave={(n, a) => {
+                setLots((all) => all.map((l) => (l.id === open.id ? record(l, n, a) : l)));
+                setCounting(false);
+              }}
+            />
+          </Dialog.Popup>
+        </Dialog.Root>
+      </Page>
+    </AppShell>
+  );
+}
+
+function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (id: string) => void }) {
+  const [sort, setSort] = useState<TableSort>("none");
+  const sorted = sort === "none" ? lots : [...lots].sort((a, b) => (normal(a) - normal(b)) * (sort === "ascending" ? 1 : -1));
+  return (
+    <Card.Root>
+      <Card.Body>
+        <Tabs.Root defaultValue="all">
+          <Tabs.List aria-label="Trays">
+            {VIEWS.map((v) => (
+              <Tabs.Tab key={v.id} value={v.id}>{`${v.label} ${lots.filter((l) => v.has(status(l))).length}`}</Tabs.Tab>
+            ))}
+          </Tabs.List>
+          {VIEWS.map((v) => {
+            const rows = sorted.filter((l) => v.has(status(l)));
+            return (
+              <Tabs.Panel key={v.id} value={v.id}>
+                {rows.length === 0 ? (
+                  <Text tone="muted">No trays here.</Text>
+                ) : (
+                  <Table.Root aria-label={v.label}>
+                    <Table.Head>
+                      <Table.Row>
+                        <Table.Header>Lot</Table.Header>
+                        <Table.Header numeric className="gm-wide">Test</Table.Header>
+                        <Table.Header numeric sort={sort} onSort={() => setSort(sort === "descending" ? "ascending" : "descending")}>Up</Table.Header>
+                        <Table.Header>Status</Table.Header>
+                      </Table.Row>
+                    </Table.Head>
+                    <Table.Body>
+                      {rows.map((l) => (
+                        <Table.Row key={l.id} className={l.id === openId ? "gm-open" : undefined}>
+                          <Table.Cell>
+                            <Button variant="quiet" className="gm-lot" aria-current={l.id === openId || undefined} onClick={() => onOpen(l.id)}>
+                              <span className="gm-lot__name"><i>{l.latin}</i> <span className="gm-lot__more">{`${l.common}, ${l.id}`}</span></span>
+                            </Button>
+                          </Table.Cell>
+                          <Table.Cell numeric className="gm-wide">{`Day ${l.day}`}</Table.Cell>
+                          <Table.Cell numeric>
+                            <span className="gm-up">
+                              <span className="gm-wide"><Sparkline data={curve(l).map((p) => p.total)} summary={`${l.latin}, percent up by day`} /></span>
+                              {`${normal(l)}%`}
+                            </span>
+                          </Table.Cell>
+                          <Table.Cell><StatusWord status={status(l)} /></Table.Cell>
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Root>
+                )}
+              </Tabs.Panel>
+            );
+          })}
+        </Tabs.Root>
+      </Card.Body>
+    </Card.Root>
+  );
+}
+
+function StatusWord({ status: s }: { status: Status }) {
+  const mark = MARK[s];
+  return (
+    <Text tone={s === "running" ? "muted" : "default"}>
+      <span className="gm-status">{mark && <Icon name={mark} size={16} />}{STATUS_WORD[s]}</span>
+    </Text>
+  );
+}
+
+function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
+  const s = status(lot), points = curve(lot), today = lot.counts.at(-1)?.day === lot.day, next = nextCount(lot);
+  return (
+    <Card.Root render={<section />} aria-labelledby="open-lot">
+      <Card.Header>
+        <Stack gap={4}>
+          <Heading level={2} id="open-lot"><i>{lot.latin}</i></Heading>
+          <Text tone="muted">{`${lot.common}, ${lot.id}, day ${lot.day}`}</Text>
+        </Stack>
+        {(s === "due" || today) && <Button variant={today ? "secondary" : "primary"} onClick={onCount}>{today ? "Correct count" : "Count tray"}</Button>}
+      </Card.Header>
+      <Card.Body>
+        <Dishes lot={lot} />
+        <div className="gm-result">
+          <Figure value={normal(lot) / SEEDS} format={{ style: "percent" }} size="l" label={`Up. Pass mark ${PASS_MARK}%`} />
+          <LineChart
+            data={points}
+            x={(p) => p.day}
+            y={(p) => p.total}
+            yDomain={[0, 100]}
+            area
+            xLabels={["Sown", `Day ${points.at(-1)!.day}`]}
+            yLabels={["100%", "0%"]}
+            summary={`${lot.latin}, seedlings up by day, ${normal(lot)} by day ${points.at(-1)!.day}`}
+            table={{ x: "Day", y: "Up" }}
+          />
+        </div>
+        <Table.Root aria-label="Counts so far">
+          <Table.Head>
+            <Table.Row>
+              <Table.Header>Counted</Table.Header>
+              <Table.Header numeric>Normal</Table.Header>
+              <Table.Header numeric>Abnormal</Table.Header>
+            </Table.Row>
+          </Table.Head>
+          <Table.Body>
+            {lot.counts.map((c) => (
+              <Table.Row key={c.day}>
+                <Table.Cell>{`Day ${c.day}`}</Table.Cell>
+                <Table.Cell numeric>{c.was !== undefined && <><s className="gm-was">{c.was}</s> </>}{c.normal}</Table.Cell>
+                <Table.Cell numeric>{c.abnormal}</Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+        {s === "running" && next && <Text tone="muted">{`Next count on day ${next}`}</Text>}
+        <div className="gm-label">
+          <i className="gm-label__name">{lot.latin}</i>
+          <DataList.Root>
+            <DataList.Item label="Collector" value={lot.collector} />
+            <DataList.Item label="Place" value={lot.place} />
+            <DataList.Item label="Collected" value={lot.collected} />
+          </DataList.Root>
+        </div>
+      </Card.Body>
+    </Card.Root>
+  );
+}
+
+function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnormal: number) => void }) {
+  const last = lot.counts.at(-1), fix = last?.day === lot.day ? last : undefined;
+  const [up, setUp] = useState(fix ? String(fix.normal) : "");
+  const [bad, setBad] = useState(fix ? String(fix.abnormal) : "0");
+  const [tried, setTried] = useState(false);
+  const free = remaining(lot) + (fix ? fix.normal + fix.abnormal : 0);
+  const number = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : null);
+  const n = number(up), a = number(bad), left = free - (n ?? 0) - (a ?? 0);
+  const over = left < 0;
+  const upError = over ? `Only ${free} seeds are left in this tray` : tried && n === null ? "Type a whole number, 0 or more" : null;
+  const badError = tried && a === null ? "Type a whole number, 0 or more" : null;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setTried(true);
+    if (n !== null && a !== null && !over) onSave(n, a);
+  };
+  return (
+    <form noValidate onSubmit={submit} className="gm-form">
+      <Dialog.Header>
+        <Dialog.Title>{`Count ${lot.latin}, day ${lot.day}`}</Dialog.Title>
+        <Dialog.CloseIcon />
+      </Dialog.Header>
+      <Field.Root invalid={upError !== null}>
+        <Field.Label>Normal seedlings today</Field.Label>
+        <Input inputMode="numeric" autoComplete="off" value={up} onChange={(e) => setUp(e.target.value)} />
+        <Field.Error match={upError !== null}>{upError}</Field.Error>
+      </Field.Root>
+      <Field.Root invalid={badError !== null}>
+        <Field.Label>Abnormal today</Field.Label>
+        <Input inputMode="numeric" autoComplete="off" value={bad} onChange={(e) => setBad(e.target.value)} />
+        <Field.Error match={badError !== null}>{badError}</Field.Error>
+      </Field.Root>
+      <Text tone="muted" role="status">{over ? "" : `${left} seeds left after this`}</Text>
+      <Dialog.Actions>
+        <Dialog.Close>Cancel</Dialog.Close>
+        <Button variant="primary" type="submit">Save count</Button>
+      </Dialog.Actions>
+    </form>
+  );
+}
