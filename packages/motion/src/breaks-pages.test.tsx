@@ -83,6 +83,11 @@ it.each([
   ],
   // Still a negative number: it keeps its sign.
   [{ maximumSignificantDigits: 1 }, -0.2, "-0.2"],
+  // The app's own choice of signs stands.
+  [{ maximumFractionDigits: 0, signDisplay: "always" }, -0.2, "+0"],
+  [{ maximumFractionDigits: 0, signDisplay: "always" }, -3, "-3"],
+  [{ maximumFractionDigits: 0, signDisplay: "exceptZero" }, -0.2, "0"],
+  [{ maximumFractionDigits: 0, signDisplay: "never" }, -3, "3"],
 ] as [Intl.NumberFormatOptions, number, string][])(
   "a total that rounds to zero has no minus sign (%o, %d)",
   async (format, value, words) => {
@@ -96,6 +101,25 @@ it.each([
     expect(drawn(total.host)).toBe(words);
   },
 );
+
+it("a browser at the kit's floor, which does not know every way to show a sign, still draws the number", async () => {
+  const { NumberFormat } = Intl;
+  vi.spyOn(Intl, "NumberFormat").mockImplementation(function (locale, options) {
+    if ((options?.signDisplay as string) === "negative")
+      throw new RangeError("signDisplay");
+    return new NumberFormat(locale, options);
+  });
+  const whole = { maximumFractionDigits: 0 };
+  const { host, render } = await at.mount(
+    <move.Count value={12} format={whole} />,
+  );
+  expect([read(host), drawn(host)]).toEqual(["12", "12"]);
+  await render(<move.Count value={-0.2} format={whole} />);
+  await at.run(800);
+  expect([read(host), drawn(host)]).toEqual(["0", "0"]);
+  const total = await at.mount(<Total value={-0.2} format={whole} />);
+  expect(drawn(total.host)).toBe("0");
+});
 
 it("on a spring that bounces, a total that has been reached stays", async () => {
   const page = (value: number) => (

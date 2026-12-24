@@ -7,7 +7,7 @@ export type CountProps = {
 };
 
 const write = ({ value, format }: Counting) =>
-  new Intl.NumberFormat("en-US", unsigned(format)).format(value);
+  new Intl.NumberFormat("en-US", format).format(unsigned(value, format));
 
 /**
  * A changing number inside a sentence. The final number is in the page at once, so a screen reader always reads that

@@ -26,13 +26,18 @@ export function shownDigits(
   );
 }
 
-/** ES2023, and newer than the types this repo compiles against. */
-const NEGATIVE = { signDisplay: "negative" } as object;
-
-/** No minus sign on zero, or on a number that its format rounds to zero. */
-export const unsigned = (
+/**
+ * The number to hand to the format: a true zero for one that the format rounds to zero, which it would write as "-0".
+ * signDisplay: "negative" says the same, but throws in browsers the kit supports.
+ */
+export function unsigned(
+  value: number,
   format: Intl.NumberFormatOptions | undefined,
-): Intl.NumberFormatOptions => ({ ...NEGATIVE, ...format });
+) {
+  if (value > 0) return value;
+  const text = new Intl.NumberFormat("en-US", format);
+  return text.format(-value) === text.format(0) ? 0 : value;
+}
 
 /** What to draw this frame. Spread it on a Figure. */
 export type Counting = { value: number; format?: Intl.NumberFormatOptions };
@@ -115,14 +120,14 @@ export function useCount(
     [glide],
   );
   return passing === null
-    ? { value: total, format: unsigned(format) }
+    ? { value: unsigned(total, format), format }
     : draw(passing, format);
 }
 
 const draw = (
   value: number,
   format: Intl.NumberFormatOptions | undefined,
-): Counting =>
-  format?.style === "currency"
-    ? { value, format: { ...unsigned(format), ...WHOLE } }
-    : { value, format: unsigned(format) };
+): Counting => {
+  const drawn = format?.style === "currency" ? { ...format, ...WHOLE } : format;
+  return { value: unsigned(value, drawn), format: drawn };
+};
