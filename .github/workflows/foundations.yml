@@ -12,7 +12,7 @@ on:
       - "example/playwright.config.ts"
       - "packages/motion/**"
       - "packages/scene/**"
-      - "kit/voice/**"
+      - "kit/**"
       - "example/voice*"
       - "example/voice*/**"
       - "example/motion*"
