@@ -32,10 +32,16 @@ export function withMicrophone(
     async open(options) {
       if (wanted()) {
         try {
-          mic = await openMic({
+          const opened = await openMic({
             signal: options.signal,
             onLost: () => problem(new DOMException("", "NotFoundError")),
           });
+          // Canceled since it opened: close() has already run, and nothing else would let go of it.
+          if (options.signal.aborted) {
+            opened.close();
+            throw new DOMException("Canceled", "AbortError");
+          }
+          mic = opened;
         } catch (error) {
           if (options.signal.aborted) throw error;
           return problem(error);

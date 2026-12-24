@@ -67,9 +67,12 @@ export async function openMic({
 
   let context: AudioContext | undefined;
   let analyser: AnalyserNode;
+  let closed = false;
   const close = () => {
+    closed = true;
     letGo();
-    if (context && context.state !== "closed") void context.close();
+    // It rejects when it is closing already, which is no news.
+    if (context && context.state !== "closed") context.close().catch(() => {});
   };
   // The person said yes, so from here every failure has to let go of the microphone.
   try {
@@ -85,7 +88,7 @@ export async function openMic({
   }
   const samples = new Float32Array(analyser.fftSize);
   tracks.forEach((track) =>
-    track.addEventListener("ended", () => onLost?.(), { once: true }),
+    track.addEventListener("ended", () => closed || onLost?.(), { once: true }),
   );
 
   return {

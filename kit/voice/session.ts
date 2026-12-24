@@ -475,13 +475,23 @@ export function createVoiceController(
   const listeners = new Set<() => void>();
   // The current opening. Its signal also marks events and results of an earlier one as stale.
   let opening: AbortController | null = null;
+  // The component is gone, so nobody could see or end a session. StrictMode brings it back.
+  let detached = false;
 
   /** Returns false when the action means nothing in this state, and then the engine is not asked either. */
   const set = (action: VoiceAction) => {
     const next = reduceVoice(state, action);
     if (next === state) return false;
     state = next;
-    for (const listener of [...listeners]) listener();
+    for (const listener of [...listeners])
+      try {
+        listener();
+      } catch (error) {
+        // Reported as uncaught, but it must not stop the microphone from being let go.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
     return true;
   };
   const shutEngine = () => {
@@ -490,7 +500,11 @@ export function createVoiceController(
     opening = null;
     if (endRunning === end) endRunning = null;
     current.abort();
-    engine.close();
+    try {
+      engine.close();
+    } catch {
+      // The session is over all the same: End always ends, and another can start.
+    }
   };
   const end = () => {
     shutEngine();
@@ -498,17 +512,27 @@ export function createVoiceController(
   };
   const receive = (event: VoiceEvent) => {
     if (!opening) return;
-    set({ type: "engine", event });
+    // Closed before anyone hears of it, so a listener can start again at once.
     if (event.type === "problem" || event.type === "closed") shutEngine();
+    set({ type: "engine", event });
     // A refused reply is being spoken all the same. With nothing else under way there is no Stop to press.
-    else if (
+    if (
       event.type === "speaking" &&
       state.dropped.includes(keyOf(state, event)) &&
       !canStop(state) &&
       !state.talking &&
       state.partial === null
     )
-      engine.interrupt();
+      ask(() => engine.interrupt());
+  };
+  /** Asks the open engine for something. One that throws has stopped working, like one that rejects in open(). */
+  const ask = (command: () => void) => {
+    if (!opening) return;
+    try {
+      command();
+    } catch {
+      receive({ type: "problem", problem: "engine" });
+    }
   };
 
   async function openEngine(current: AbortController) {
@@ -534,14 +558,17 @@ export function createVoiceController(
     },
     /** Listens to the engine. The returned function ends the session and lets go of the microphone. */
     attach() {
+      detached = false;
       const off = engine.subscribe(receive);
       return () => {
+        detached = true;
         end();
         off();
       };
     },
     /** Opens the microphone, and ends any other session on the page. Call it only from a press. */
     start() {
+      if (detached) return;
       set({ type: "start" });
       if (state.phase !== "asking" || opening) return;
       endRunning?.();
@@ -553,31 +580,31 @@ export function createVoiceController(
     press() {
       const replying = canStop(state);
       if (!set({ type: "press" })) return;
-      if (replying) engine.interrupt();
-      engine.press();
+      if (replying) ask(() => engine.interrupt());
+      ask(() => engine.press());
     },
     release() {
-      if (set({ type: "release" })) engine.release();
+      if (set({ type: "release" })) ask(() => engine.release());
     },
     discard() {
-      if (set({ type: "discard" })) engine.discard();
+      if (set({ type: "discard" })) ask(() => engine.discard());
     },
     /** Stops the reply. The state leaves speaking before the engine is asked, so the interface never waits for it. */
     stop() {
-      if (set({ type: "stop" })) engine.interrupt();
+      if (set({ type: "stop" })) ask(() => engine.interrupt());
     },
     setMuted(on: boolean) {
-      if (set({ type: "mute", on })) engine.setMuted(on);
+      if (set({ type: "mute", on })) ask(() => engine.setMuted(on));
     },
     setMode(mode: VoiceMode) {
       const { muted, open, talking } = state;
       if (!set({ type: "mode", mode }) || !open) return;
-      if (talking) engine.discard();
-      if (muted) engine.setMuted(false);
-      engine.setMode(mode);
+      if (talking) ask(() => engine.discard());
+      if (muted) ask(() => engine.setMuted(false));
+      ask(() => engine.setMode(mode));
     },
     setSpeakReplies(on: boolean) {
-      if (set({ type: "speak", on }) && state.open) engine.setSpeakReplies(on);
+      if (set({ type: "speak", on }) && state.open) ask(() => engine.setSpeakReplies(on));
     },
     setOnline(online: boolean) {
       set({ type: "online", online });
