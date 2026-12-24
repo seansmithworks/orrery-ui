@@ -13,6 +13,10 @@
     "status-swap",
     "number-align",
     "number-clash",
+    "total-off",
+    "left-off",
+    "share-off",
+    "figure-off",
     "long-lines",
     "tile-row",
     "nested-cards",
@@ -431,6 +435,440 @@
         }
       }
 
+    // ---------- arithmetic on the page that does not add up
+    // The words that say how a number may be read are English, so another language is left alone.
+    const english = /^(en\b|$)/i.test(squash(root.getAttribute("lang")));
+    /** What a cell or a value says as an amount: the cents a design sets smaller belong to the number before them. */
+    const figureText = (el) => readable(el).replace(/(\d) ([.,]\d)/g, "$1$2").replace(/([$€£¥(+-]) (?=[\d$€£¥(])/g, "$1").replace(/(\d) \)/g, "$1)");
+    const show = (n, unit) => unit === "h:m" ? `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}` : `${n < 0 ? "-" : ""}${/^[^\p{L}%]+$/u.test(unit) ? unit : ""}${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: /^[^\p{L}%]+$/u.test(unit) && !Number.isInteger(Math.round(n * 100) / 100) ? 2 : 0 })}${unit === "%" ? "%" : ""}`;
+    // A list that shows a part of what its total counts says so in its name, or nearby. "Five more loans a week" in the text does not.
+    const PART_LIST = /\b(top|latest|recent|newest|largest|biggest|highest|selected|sample|examples?|popular|leading|(first|last|most) (\d+|two|three|four|five|six|eight|ten|few))\b/i;
+    const PART_NOTE = /\b(showing|(top|latest|largest|biggest|highest|most recent) (\d+|two|three|four|five|six|eight|ten|few)|(first|last) \S+ (rows|items|entries|results|orders|invoices|payments|transactions|lines|records)|\d+\s*[-\u2013]\s*\d+ of [\d,]+|(rows|items|results|\d+) per page|and [\d,]+ (more|others?)|not (shown|listed)|among others)\b|\+ ?[\d,]+ (more|others?)\b/i;
+    const PART_BUTTON = /^((show|view|see|load|browse) (\S+ )*(all|more|full|rest|\d+)\b.*|\d+ more)$/i;
+    const TWICE_NOTE = /\b(do|does|may|might|will)( not|n't) (always )?(add up|sum|total)\b(?![^.]*round)|\boverlap\w*|\b(in|to|under|choose|pick|have|use) more than one\b|\bcounted (once|twice|in each)\b|\bmultiple (answers|choices)\b|\bselect all\b/i;
+    const ROUND_NOTE = /\brounding\b|\brounded\b/i;
+    /** The part of the page a list stands in: up to the nearest box with a heading in it. */
+    const placeOf = (el) => { let a = el.parentElement || el; while (a.parentElement && a !== doc.body && !a.matches("main, dialog, [role=dialog]") && !a.querySelector("h1, h2, h3, h4, h5, h6")) a = a.parentElement; return a; };
+    const namesOf = (el) => [el.getAttribute("aria-label"), ...byIds(el.getAttribute("aria-labelledby")).map(readable), el.caption && readable(el.caption), el.closest("figure") && [...el.closest("figure").querySelectorAll("figcaption")].map(readable).join(" "), [...placeOf(el).querySelectorAll("h1, h2, h3, h4, h5, h6")].filter((h) => h.compareDocumentPosition(el) & 4).map(readable).pop()].filter(Boolean).join(" | ");
+    const partial = (el, shown) => {
+      const at = placeOf(el), names = namesOf(el);
+      // "48 orders" over a table of three.
+      const said = [...names.replace(/[$€£¥]\s?[\d.,]+/g, "").matchAll(/\b([\d,]+) (?!(?:weeks?|days?|months?|hours?|years?|quarters?|minutes?)\b)\p{L}|\(([\d,]+)\)/gu)].some((m) => Number((m[1] || m[2]).replace(/,/g, "")) > shown);
+      return said || PART_LIST.test(names) || PART_NOTE.test(readable(at)) || !!at.querySelector("[aria-label*=pagination i], [class*=pagination i], [class*=pager i]") || [...at.querySelectorAll("button, a, summary")].some((b) => PART_BUTTON.test(readable(b) || squash(b.getAttribute("aria-label"))));
+    };
+    const inexact = (el) => TWICE_NOTE.test(readable(placeOf(el)));
+    const rounded = (el) => ROUND_NOTE.test(readable(placeOf(el)));
+
+    // "Total", "Grand total", "Total due", "March total", "Total for March". Not "Total Wireless", a thing to buy, nor "% of total" or "Total budget".
+    const NOT_TOTAL = /%|\b(of (the )?total|shares?|percent(age)?|running|cumulative|average|avg|mean|median|unique|distinct|previous|prior|last|to date|ytd|lifetime|all[- ]time|per|budget(ed)?|target|goal|limit|capacity|remaining|left|available|possible|max(imum)?|min(imum)?|score|rate|change|difference|estimated?|expected|projected|selected|profit|net|savings?|saved|surplus|deficit|margin|gain)\b/;
+    const TOTAL_TAIL = /^(due|balance|costs?|spend|spent|amount|price|charges?|charged|payable|payment|to pay|owed|value|bill|fees?|expenses?|income|sales|revenue|usage|hours|time|(due |to pay )?(today|now)|(for|in|this|these|before|after|with|without|incl\w*|excl\w*|ex|inc|across|of|all)\b.*)$/;
+    const totalLabel = (s, nouns = []) => {
+      const t = squash(s).toLowerCase().replace(/[:.]$/, "");
+      if (!t || t.length > 48 || NOT_TOTAL.test(t)) return false;
+      if (/^(sum|altogether|in all|all together|together|combined|all combined|everything)$/.test(t)) return true;
+      const m = /^(?:[\p{L}\d'\u2019&.-]+ ){0,3}(?:sub|grand)?[- ]?totals?(?:[ ,(]+(.*?)\)?)?$/u.exec(t);
+      return !!m && (!m[1] || TOTAL_TAIL.test(m[1]) || /^\d/.test(m[1]) || words(m[1]).every((w) => nouns.includes(stem(w))));
+    };
+    // Rows that may be taken off instead of added, and rows that may not be in the total at all: a cancelled order, a part named again.
+    const TAKEN_OFF = /\b(discounts?|credits?|credited|refund\w*|returns?|returned|coupons?|promo\w*|vouchers?|gift|deposits?|paid|payments?|prepaid|save|saved|savings?|less|minus|deduct\w*|withheld|withholding|withdrawals?|write[- ]?offs?|rebates?|allowances?|adjust\w*|fees?|commissions?|expens\w+|costs?|spen[dt]\w*|outgoing|charge ?backs?|reversals?|reversed|advance|off|loss(es)?|debits?|reimburs\w*|loyalty|points|rewards?|insurance|covered|contribution|subsidy|grant)\b/i;
+    const LEFT_OUT = /^[-\u2013\u2014\u2022\u21b3\u2514]|\b(cancel\w*|void(ed)?|refund\w*|drafts?|exclud\w*|optional|waived|declined|rejected|failed|pending|unpaid|disputed|skipped|removed|returned|written off|trial|deferred|includ\w*|incl|inc|of which|thereof|average|avg|median|goal|target|budget|limit|capacity|last|previous|prior|max|min|opening|closing|starting|balance|forecast|planned|estimate\w*|vat|gst|hst|was|original|regular|list price|before|after|monthly|yearly|annual\w*|later|next|from|deposits?|paid|payments?|all|both|overall|whole|total|expired|inactive|unlisted|hidden|on hold|not (counted|billed|charged))\b/i;
+    // A count of the open, the closed and the late ones counts the late ones twice.
+    const SEEN_TWICE = /\b(late|overdue|at risk|flagged|urgent|new|returning|unassigned|archived|escalated|blocked|snoozed|starred|priority|high|critical|unread|reopened|repeat)\b/i;
+    // A line that sums up the lines above it under another name.
+    const RESULT = /^(gross|net|operating) (profit|income|margin|sales|revenue|earnings|pay|loss)$|^(ebitda|contribution|profit|taxable income)$/i;
+    // Taxes come off what somebody earns, and are added to what somebody buys.
+    const PAY = /\b(gross|salary|wages?|pay|payslip|paycheck|payout|earnings|income|revenue|sales)\b/i, OFF_PAY = /\b(tax(es)?|pension|social security|medicare|national insurance|super|union|benefits|health|dental)\b/i;
+    // "Today, This week, This month, Total": each holds the one before it.
+    const WINDOW = /\b(today|yesterday|this (week|month|quarter|year)|(last|past|previous) (\d+ )?(24 hours|days?|weeks?|months?|quarter|year)|so far|\d+ ?(d|h|days|hours)$)/i;
+    // The open ones and the late ones are only some of the total.
+    const ONGOING = /^(open|in progress|in review|active|waiting|pending|blocked|to do|late|overdue|online|failed|errors?|ready|queued|running|scheduled)$/i, ENDED = /\b(done|completed?|closed|resolved|passed|finished|merged|shipped|paid|delivered|offline|inactive|accepted)\b/i;
+    // Time under a total may be an average that its column does not say.
+    const TIME_UNIT = /^(h:m|h|hr|hour|m|min|minute|s|sec|second|day)$/, TIME_SPENT = /\b(hours?|hrs|time|worked|logged|tracked|spent|billed|billable|overtime|minutes|mins|days)\b/i, LEVEL_UNIT = /^(bpm|rpm|mph|kph|fps|dpi|db|ppm|ms|px|pt|k?hz|kwp?|v|w)$/;
+    // Columns whose parts do not make their whole: a rate, an average, a price for one, a level, a count of people who are in two rows.
+    const NOT_SUMMED = /\/|\b(averages?|avg|mean|median|typical|rates?|ratio|per|each|unit|score|rating|rank|growth|change|delta|diff(erence)?|variance|vs|yoy|mom|trend|margin|max(imum)?|min(imum)?|peak|high(est)?|low(est)?|best|worst|fastest|slowest|longest|shortest|latest|balance|cumulative|running|unique|distinct|active|concurrent|to date|ytd|lifetime|uptime|latency|p\d\d|temp(erature)?|speed|pace|age|conversion|ctr|cpc|cpm|cpa|roas|roi|arpu|aov|yield|frequency|percentile|index|target|goal|odds|level|density|share|weighting|an? (hour|day|night|week|month|quarter|year|person|seat|head|piece|visit|unit)|duration|elapsed|response|wait(ing)? time|time to|hourly|grade|gpa|height|width|depth|size)\b/i;
+    const SHARED_OUT = /^(share|%|percent(age)?|portion|split|allocation|weight(ing)?|mix)$|\b(%|percent(age)?|share|portion|part) of (the |all )?(total|whole|budget|spend(ing)?|revenue|sales|cost|time|week|day|traffic|pie|bill|income|portfolio)\b/i;
+    const PEOPLE = /\b(users?|visitors?|people|persons?|members?|customers?|accounts?|subscribers?|readers?|clients?|patients?|viewers?|devices?|attendees?|guests?|volunteers?|staff|employees|students?|contacts?|leads?|companies|households?|borrowers?|buyers?|sellers?|players?|teams?|speakers?|respondents?|reach)\b/i;
+    const MANY_KINDS = /\b(tags?|labels?|topics?|categor(y|ies)|products?|items?|reasons?|skills?|channels?|sources?|keywords?|features?|genres?|interests?|themes?|types?|allerg\w+)\b/i;
+    // Things that are counted one by one, so that their sum is exact. A measured or a money column may be rounded in every row.
+    const COUNTED = /\b(qty|quantity|count|sold|staff|people|children|(?!hours|hrs|minutes|mins|seconds|days|costs|expenses|savings|earnings|fees|charges|taxes|calories|carbs|grams|kilos|lit(re|er)s|miles|meters|metres|minutes|tons|tonnes|thousands|millions|points|sales|wages|funds|assets|hectares|acres|kilometers|kilometres|totals|proceeds|receipts|goods|bytes|sis|its)\p{L}{2,}s)$/iu;
+    const HOW_MANY = /^(#|no\.?|qty|quantity|units?|nights?|hours?|hrs|days?|seats?|copies|count|pieces|pcs|licen[sc]es|sessions?|tickets?|people|guests?)$/i;
+    const TIMES = /\b\d+\s?[x\u00d7](?=\s|$|\d|[$€£¥])|(^|\s)[x\u00d7]\s?\d+\b|\bqty\b|@|\beach\b|\bea\b/i;
+    const PERIOD = /^((mon|tue|wed|thu|fri|sat|sun)[a-z]*|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?( \d{1,4})?|q[1-4]( \d{4})?|(19|20)\d\d|(week|day|month|year|quarter|sprint|w|h) ?\d{1,2})$/i;
+    // The ways a row can stand in the sum above a total: added, taken off, not in it.
+    const waysOf = ({ text, v, many }, money, pay) => [1, ...(many > 1 ? [many] : []), ...((TAKEN_OFF.test(text) || (pay && OFF_PAY.test(text))) && v > 0 ? [-1] : []), ...(LEFT_OUT.test(text) || (!money && SEEN_TWICE.test(text)) ? [0] : [])];
+
+    /**
+     * One total against the rows above it, each { text, value, total }, where `value` is the text of an amount. Returns what the rows come to
+     * when no reading of them makes the total, and null when one does or nobody can tell: a value that is not an amount, two units, a
+     * rounded number near enough. A total with a gap in its rows can only be too small.
+     */
+    const offTotal = (rows, total, { exact = false, share = false, lists = false, title = "" } = {}) => {
+      if (rows.some((r) => WINDOW.test(r.name))) return null;
+      const pay = rows.some((r) => PAY.test(r.text));
+      const offs = [];
+      for (const mark of ["point", "comma"]) {
+        const got = [...rows, total].map((r) => ({ ...r, ...amount(r.value, mark) }));
+        if (got.some((r) => r.v === undefined && !r.blank)) continue;
+        const all = oneUnit(got);
+        if (!all) return null;
+        const { rows: vals, unit } = all, sum = vals.pop(), money = /^[^\p{L}%]+$|^(usd|eur|gbp|cad|aud|chf|sek|nok|dkk|inr|jpy|kr)$/iu.test(unit);
+        if (sum.blank || (unit === "%") !== share || LEVEL_UNIT.test(unit) || (TIME_UNIT.test(unit) && !lists && !TIME_SPENT.test(title)) || (lists && !money && vals.some((r) => r.v < 0))) return null;
+        const whole = !unit && vals.every((r) => r.blank || Number.isInteger(r.v));
+        const found = makes(vals.map((r) => ({ ...r, ways: r.total || r.blank ? [1] : waysOf(r, money, pay) })), sum, whole && exact);
+        if (!found) return null;
+        if (!money && sum.v > found.sum && rows.every((r) => ONGOING.test(r.name) && !ENDED.test(r.name))) return null;
+        offs.push({ ...found, unit, v: sum.v, money });
+      }
+      return offs[0] || null;
+    };
+    const tellTotal = (el, label, value, off) => add("total-off", el, `${quote(label || "the last row")} says ${quote(value)}, and the rows above it come to ${show(off.sum, off.unit)}`);
+
+    for (const table of doc.querySelectorAll("table")) {
+      if (!english || !seen(table) || table.matches("[role=presentation], [role=none]") || table.rows.length > 200 || table.querySelector("td input, td select, td textarea, td table") || Number(table.getAttribute("aria-rowcount") || 0) > table.rows.length || inexact(table)) continue;
+      const { lines, heads } = grid(table);
+      // A row put away (a filter, a closed group) may be in the total.
+      if (lines.some(({ tr }) => !seen(tr))) continue;
+      const cols = Math.max(0, ...lines.map((l) => l.at.length));
+      const titleOf = (c) => squash([...new Set(heads.map((h) => h.at[c]?.cell).filter(Boolean))].map((e) => e.textContent).join(" ") || lines.map((l) => l.at[c]?.cell).map((e) => e?.getAttribute("data-label") || e?.getAttribute("data-l") || e?.getAttribute("data-title") || e?.getAttribute("data-th") || "").find(Boolean));
+      const titles = Array.from({ length: cols }, (_, c) => titleOf(c));
+      const nouns = words([...titles, namesOf(table)].join(" ")).map(stem);
+      const rows = lines.map(({ tr, at }) => {
+        const cells = [...new Set(at.filter(Boolean).map((x) => x.cell))], text = cells.map(readable);
+        const isAmount = (t) => ["point", "comma"].some((m) => { const a = amount(t, m); return a && !a.blank && !a.free; });
+        const first = cells.findIndex((c) => readable(c)), label = first === -1 ? "" : text[first];
+        return { tr, at, label, first, text: text.filter((t) => !isAmount(t)).join(" "), heading: text.filter(Boolean).length < 2 && (cells.length < 2 || !!cells[first]?.matches("th, [colspan]")), foot: tr.parentElement.localName === "tfoot", struck: !!tr.querySelector("del, s"),
+          total: !isAmount(label) && (totalLabel(label, nouns) || (tr === lines[lines.length - 1].tr && /^all( [\p{L}]+){0,2}$/iu.test(label))) };
+      });
+      const indent = (r) => parseFloat(cs(r.tr.cells[0]).paddingLeft) || 0;
+      // "Total: $304" in one cell across the row belongs under the last amounts.
+      const across = /^(.*\btotal\b[^$€£¥\d]*?):?\s*([-+]?[$€£¥]\s?\d.*)$/i;
+      const valueAt = (r, c) => { if (r.heading && c === lastMoney && across.test(r.label)) return across.exec(r.label)[2]; const x = r.at[c]; return !x || x.above || x.end !== c ? null : figureText(x.cell); };
+      const isMoney = (c) => rows.some((r) => !r.heading && /[$€£¥]|\b(usd|eur|gbp)\b/i.test(valueAt(r, c) || ""));
+      let lastMoney = -1;
+      const many = titles.findIndex((t) => HOW_MANY.test(t) || /\b(qty|quantity)\b/i.test(t));
+      lastMoney = titles.reduce((k, _, c) => (isMoney(c) ? c : k), -1);
+      for (const r of rows) if (r.heading && across.test(r.label) && totalLabel(across.exec(r.label)[1], nouns)) r.total = true;
+
+      for (let c = 1; c < cols; c++) {
+        const title = titles[c], money = isMoney(c), share = SHARED_OUT.test(title) && rows.some((r) => /%$/.test(valueAt(r, c) || ""));
+        if ((NOT_SUMMED.test(title) && !share) || (NAMES.test(title) && !PERIOD.test(title)) || (!title && !money)) continue;
+        // With a quantity beside it, a price is the price of one. The last amount is the line's, or that price: either may make the total.
+        if (money && many !== -1 && c !== lastMoney) continue;
+        if (money && rows.some((r) => !r.total && TIMES.test(r.text))) continue;
+        rows.forEach((r, i) => {
+          const value = valueAt(r, c), bare = r.foot && !r.label;
+          if (!value || !(r.total || (bare && money)) || (r.total && !r.heading && r.at[c].cell === r.tr.cells[r.first])) return;
+          const above = rows.slice(0, i).filter((x) => !x.heading || valueAt(x, c));
+          if (above.some((x) => valueAt(x, c) === null && !x.at[c]?.above) || above.some((x) => x.struck)) return;
+          const parts = above.filter((x) => valueAt(x, c) !== null).map((x) => ({ name: x.label, text: `${x.label} ${x.text}`, value: valueAt(x, c), total: x.total || RESULT.test(x.label), deep: indent(x), many: money && many !== -1 ? amount(valueAt(x, many) ?? "x")?.v : undefined }));
+          const least = Math.min(...parts.map((p) => p.deep));
+          for (const p of parts) if (p.deep > least + 4) p.text += " included";
+          const off = offTotal(parts, { value }, { title, exact: COUNTED.test(title.replace(/ *\(.*\)$/, "")) && !rounded(table) && !/\b(thousands?|millions?|000s?|k|m)\b/i.test(`${title} ${namesOf(table)}`), share });
+          if (!off) return;
+          // "Total due" may leave out what is paid, where a column says which is.
+          if (/\b(due|owed|paid|unpaid|outstanding|payable|to pay)\b/i.test(r.label) && above.some((x) => /\b(paid|unpaid|due|overdue|open|sent)\b/i.test(x.text))) return;
+          const said = /(\d+)(?! ?(weeks?|days?|months?|hours?|years?|quarters?)\b)/i.exec(r.label.replace(/\b(19|20)\d\d\b|\b[qwh]\d+\b/gi, ""));
+          if (off.v > off.sum ? partial(table, parts.length) || (said && Number(said[1]) > parts.length) : !money && (PEOPLE.test(`${title} ${titles[0]}`) || MANY_KINDS.test(titles[0]) || SEEN_TWICE.test(parts.map((p) => p.text).join(" ")))) return;
+          tellTotal(r.at[c].cell, r.heading ? "Total" : r.label, value, off);
+        });
+        // Shares with no total under them: together over the whole. Under it, a part may only be missing.
+        if (share && !rows.some((r) => r.total) && !PEOPLE.test(`${title} ${titles[0]}`)) tellShares(table, rows.filter((r) => !r.heading).map((r) => ({ text: r.text, value: valueAt(r, c) || "" })));
+      }
+
+      // Across a row: "Q1, Q2, Total", "Seats, Used, Left". The other rows show what the columns make; one that breaks it is the mistake.
+      const read = titles.map((_, c) => rows.map((r) => (r.heading ? null : amount(valueAt(r, c) ?? "x"))));
+      const numeric = titles.map((t, c) => c > 0 && !NAMES.test(t) && read[c].filter((a) => a && !a.blank).length > 1);
+      titles.forEach((title, z) => {
+        const ends = /^(row |line |grand )?total( \p{L}+)?$|^(sum|altogether|combined)$/iu.test(title) ? "sum" : new RegExp(`^(${LEFT_NAME})$|^[a-z]+ (${LEFT_NAME})$|^(${LEFT_NAME}) [a-z]+$`, "i").test(title) ? "left" : "";
+        if (!ends || !numeric[z]) return;
+        const before = titles.map((_, c) => c).filter((c) => c < z && numeric[c]);
+        const models = [];
+        const sums = before.filter((c) => !NOT_SUMMED.test(titles[c]) && !totalLabel(titles[c]));
+        if (ends === "sum" && sums.length > 1 && sums.length === before.length) for (const k of [1, -1]) models.push({ cols: sums, of: (v) => v.reduce((n, x, i) => n + (TAKEN_OFF.test(titles[sums[i]]) ? k : 1) * x, 0), say: "the columns before it come to" });
+        if (ends === "left" && before.length > 1) models.push({ cols: before, of: (v) => v.slice(1).reduce((n, x) => n - x, v[0]), say: `${quote(titles[before[0]])} less the rest is` });
+        for (const { cols: from, of, say } of models) {
+          const tried = rows.map((r, i) => {
+            const got = [...from, z].map((c) => read[c][i]);
+            if (r.struck || got.some((x) => !x || x.blank || x.free) || !oneUnit(got) || got.slice(0, -1).filter((x) => x.v).length < 2) return null;
+            const v = of(got.slice(0, -1).map((x) => x.v)), slack = got.reduce((n, x) => n + x.half, 0);
+            return { r, v, got: got[from.length], close: Math.abs(v - got[from.length].v) < 1e-6 ? 2 : Math.abs(v - got[from.length].v) <= slack + 0.0051 ? 1 : 0 };
+          }).filter(Boolean);
+          const good = tried.filter((x) => x.close), strict = good.length > 1 && good.filter((x) => x.close === 2).length > 1 && good.filter((x) => x.close === 1).length === 1 && good.length === tried.length;
+          const bad = strict ? tried.filter((x) => x.close === 1 && !x.got.unit && Number.isInteger(x.v)) : tried.filter((x) => !x.close);
+          const sure = from.every((c) => PERIOD.test(titles[c])) ? 1 : 2;
+          if (bad.length !== 1 || tried.length - 1 < sure) continue;
+          add("total-off", bad[0].r.at[z].cell, `${quote(title)} for ${quote(bad[0].r.label)} says ${quote(valueAt(bad[0].r, z))}, and ${say} ${show(bad[0].v, bad[0].got.unit)}, as in every other row`);
+          return;
+        }
+      });
+    }
+
+    // The same outside a table: a data list, a list of rows, an order summary. Each row is words and one amount.
+    const pair = (el) => {
+      const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e) && !e.closest("svg"));
+      if (el.querySelector("input, select, textarea, table, del, s")) return { el, bad: true, label: "", text: readable(el) };
+      const nums = leaves.filter((e) => { const a = amount(figureText(e)); return a && !a.blank && !a.free; }).filter((e, _, k) => !k.some((o) => o !== e && o.contains(e)));
+      const free = leaves.length > 1 && leaves.find((e) => amount(figureText(e))?.free), at = nums[0] || free || null;
+      const label = leaves.filter((e) => e !== at && !at?.contains(e)).map(ownText).find((t) => /\p{L}/u.test(t)) || "";
+      if (!at) {
+        const m = /^(.*\p{L}[^:]*?)(?::\s*|\s+)([-+(\u2212]?\s?[$€£¥].*)$/u.exec(readable(el)) || /^(.*\p{L}[^:]*?):\s*(\d[\d,.]*)$/u.exec(readable(el));
+        return m && amount(m[2]) ? { el, label: squash(m[1]), text: readable(el), value: m[2], at: el } : { el, label, text: readable(el), none: true };
+      }
+      return nums.length > 1 ? { el, bad: true, label, text: readable(el) } : { el, label, text: readable(el), value: figureText(at), at };
+    };
+    /** The rows a box holds, with a list inside it opened up: a <dt> and its <dd>, a list item, a line of an order summary. */
+    const pairs = (box, deep = true) => {
+      const got = [];
+      for (const kid of box.children) {
+        if (!seen(kid) || kid.matches("hr, [role=separator], script, style, template")) continue;
+        if (kid.localName === "dt") { got.push({ el: kid, label: readable(kid), text: readable(kid), none: true }); continue; }
+        if (kid.localName === "dd" && got.length) {
+          const last = got[got.length - 1], a = amount(figureText(kid));
+          if (last.value !== undefined) { last.bad = true; continue; }
+          Object.assign(last, a && !a.blank ? { value: figureText(kid), at: kid, none: false, bad: !!kid.querySelector("del, s, input, select") } : { text: `${last.text} ${readable(kid)}`, none: true });
+          continue;
+        }
+        if (kid.matches("h1, h2, h3, h4, h5, h6, header, legend") || (kid.localName === "p" && words(readable(kid)).length > 7)) { got.push({ el: kid, wall: true }); continue; }
+        const one = pair(kid), open = one.bad && deep && kid.children.length > 1 && !kid.querySelector("input, select, textarea, table, del, s") ? pairs(kid, false) : null;
+        got.push(...(open && open.length > 1 && !open.some((r) => r.bad) ? open : [one]));
+      }
+      return got;
+    };
+    const plain = "table, pre, code, blockquote, q, svg, select, nav, [contenteditable]";
+    for (const el of english ? all : []) {
+      if (!totalLabel(ownText(el).replace(/^(.*?):?\s*[-+(]?[$€£¥]?[\d,.]+\)?$/, "$1")) || el.closest(plain) || !seen(el)) continue;
+      let row = el;
+      for (let i = 0; i < 4 && row.parentElement !== doc.body && pair(row).none && row.localName !== "dt"; i++) row = row.parentElement;
+      if (row === doc.body) continue;
+      const own = row.localName === "dt" ? pairs(row.parentElement).find((r) => r.el === row) : pair(row);
+      if (!own || own.bad || own.value === undefined || TIMES.test(own.text)) continue;
+      let above = [], stop = false;
+      for (let at = row, i = 0; i < 3 && !stop && above.length < 2 && at !== doc.body; at = at.parentElement, i++) {
+        const box = at.parentElement, here = pairs(box), k = here.findIndex((r) => at === r.el || at.contains(r.el));
+        const before = here.slice(0, k === -1 ? 0 : k), wall = before.findLastIndex((r) => r.wall);
+        above = [...before.slice(wall + 1), ...above];
+        stop = wall !== -1 || box.matches("section, article, main, form, aside, dialog, li, body");
+      }
+      // Leading lines with no figure in them ("Plan: Team") are about the order. After the first amount every line has to be one.
+      while (above.length && above[0].none && !/\d/.test(above[0].text)) above.shift();
+      if (above.length < 2 || above.some((r) => r.value === undefined || r.bad || TIMES.test(r.text) || NOT_SUMMED.test(r.label)) || inexact(row)) continue;
+      const off = offTotal(above.map((r) => ({ name: r.label, text: r.text, value: r.value, total: totalLabel(r.label) })), own, { exact: !rounded(row), lists: true });
+      if (!off || (off.v > off.sum && partial(row, above.length)) || (!off.money && off.v < off.sum && above.some((r) => PEOPLE.test(r.label)))) continue;
+      // Only one unit all the way: "Seats 12, Price $10, Total $120" is not a sum.
+      if (off.money && above.some((r) => /^\d+$/.test(r.value) && r.value !== "0")) continue;
+      tellTotal(own.at, own.label, own.value, off);
+    }
+    /** Shares of one whole, three or more, that come to over 100% by more than their rounding. */
+    function tellShares(at, rows) {
+      const got = rows.map((r) => amount(r.value));
+      if (got.length < 3 || got.some((a) => !a || a.unit !== "%" || a.v < 0) || rows.some((r) => LEFT_OUT.test(r.text) || TAKEN_OFF.test(r.text)) || inexact(at) || PEOPLE.test(namesOf(at)) || MANY_KINDS.test(namesOf(at))) return;
+      const sum = got.reduce((n, a) => n + a.v, 0);
+      if (sum - 100 > got.reduce((n, a) => n + a.half, 0) + 1e-6 && sum <= 125) add("share-off", at, `the shares ${got.map((a) => show(a.v, "%")).join(", ")} come to ${show(sum, "%")}`);
+    }
+    for (const list of english ? doc.querySelectorAll("dl, ul, ol") : []) {
+      if (!seen(list) || list.closest(plain) || !/\b(breakdown|split|mix|make-?up|allocation|distribution|shares? of|where (the|your|our|each) .* (goes|went|comes from))\b/i.test(namesOf(list))) continue;
+      const rows = pairs(list);
+      if (!rows.some((r) => r.value === undefined || r.bad || totalLabel(r.label))) tellShares(list, rows);
+    }
+
+    // What is taken, of how many, and what is left, in one text or one small group of texts: "18 of 25 seats used, 7 left".
+    const USED = "(?:in use|used(?: up)?|taken|filled|booked|sold|spent|claimed|assigned|gone|full|occupied|redeemed|done|completed?|finished|back|returned|delivered|shipped|signed|reviewed|checked in|packed|scanned|answered|on loan|checked out)";
+    const LEFT = "(?:left|remaining|remain|to go|to come|free|available|open|unused|empty|still to [a-z]+|still open)";
+    const BE = "(?: (?:are|is|were|was|have|has|been|now|already|currently))*";
+    const HALT = `(?:are|is|was|were|have|has|been|now|already|currently|and|or|but|so|with|which|that|on|in|for|at|to|of|from|by|more|not|still|${USED.slice(3, -1)}|${LEFT.slice(3, -1)})\\b`;
+    const NOUN = `((?: (?!${HALT})[a-z][a-z'\u2019-]*){0,3})`;
+    const N = "#(\\d+)", END = "(?= *(?:$|[.,;:!?()|\u2014\u2013\u00b7]|and\\b|before\\b|so\\b|today\\b|now\\b|until\\b|by\\b|this (?:month|week|year|cycle|term)\\b|to [a-z]+|(?:on|in) (?:this|your|the) (?:[a-z]+ )?(?:plan|workspace|cycle|term|pack|budget|month)\\b))";
+    const OF = `${N} (?:of them )?(?:of|out of) (?:the |your |its |our |their |all |a total of )?${N}(?: free)?${NOUN}`;
+    // Said of another time, or only supposed.
+    const UNSURE = /\b(last|yesterday|previous\w*|average|usually|typically|if|would|could|once|when|next|tomorrow|goal|target|about|around|almost|nearly|over|under|roughly|at least|at most|up to|more than|less than|fewer than|approximately|some|between|minimum|maximum)\b|[~\u2248<>\u2264\u2265]/;
+    // Between the two facts, only words that carry on: "so you can still invite", never "and on the waitlist".
+    const LINK = /^(?:[\s.,;:|()\u00b7\u2013\u2014-]|\b(?:and|so|with|which|that|means|you|you've|your|can|still|have|has|got|there|there's|are|is|it|only|just|now|room|but|the|team|we|they|then|already|today|also)\b)*$/;
+    const PLACE = /\b(day|step|page|question|lesson|week|round|level|chapter|stage|part|slide|night|leg|lap|game|match|season|episode|item|photo|image|no|number|rank(ed)?|place|position|sprint|phase|month|year|quarter|version)\.? $/;
+    const SPOTS = /^(seat|spot|place|slot|space)$/;
+    const COUNT_WORDS = Object.entries({ ...UNITS, ...TENS }).filter(([w, n]) => n > 1 && w !== "zero").sort((a, b) => b[0].length - a[0].length).map(([w]) => w).join("|");
+    /** A text with every plain amount in it put as #0, #1, and what each was. "18/25" reads "18 of 25"; a time, a date, a range, "1.2k" and "18th" stay words. */
+    const facts = (text) => {
+      const nums = [];
+      const t = ` ${text.toLowerCase().replace(/#/g, " ")} `
+        .replace(/(\d) ([.,]\d)/g, "$1$2").replace(/([$€£¥(]) (?=\d)/g, "$1").replace(/ ([),.;:%])/g, "$1")
+        .replace(new RegExp(`(?<![\\p{L}\\d-])(${COUNT_WORDS})(?:-(one|two|three|four|five|six|seven|eight|nine))?(?![\\p{L}\\d-]| (?:hundred|thousand|million|dozen|and a half|point|percent))`, "gu"), (_, a, b) => String((TENS[a] ?? UNITS[a]) + (b ? UNITS[b] : 0)))
+        .replace(/\bone(?= (more|left|to go|to come|remaining|free)\b)/g, "1")
+        .replace(/(?<![\d/.,]|\b(?:on|by|since|from|until|till|due|before|after) )(\d+) ?\/ ?(\d+)(?![\d/]|[.,]\d)/g, "$1 of $2")
+        .replace(/(?<![\p{L}\d_.,:#$€£¥%/+\u2212\u2013-])([$€£¥])?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?: ?(%|percent|[kmgt]i?b|hours?|hrs?|h|minutes?|mins?|days?|weeks?|months?|miles?|km|kg|lbs?|credits?|points?)(?![\p{L}\d]))?(?![\p{L}\d_:/%+\u2013-]|[.,]\d|\.\p{L})/gu, (all, sign, whole, rest = "", unit) => {
+          if (!sign && !unit && !rest && /^(19|20)\d\d$/.test(whole)) return all;
+          nums.push({ v: Number(whole.replace(/,/g, "") + rest), half: 0.5 * 10 ** -Math.max(0, rest.length - 1), unit: sign || (unit ? stem(unit.replace("percent", "%")) : ""), said: squash(all) });
+          return `#${nums.length - 1}`;
+        });
+      return { t: squash(t), nums };
+    };
+    const last = (noun) => stem(words(noun).pop() || "");
+    /** The "T of C" pairs, the amounts said to be used and the ones said to be left, in the order they come. */
+    const statements = (t, nums) => {
+      const got = [];
+      const find = (re, make) => { for (const m of t.matchAll(new RegExp(re, "g"))) { const x = make(m); if (x) got.push({ start: m.index, end: m.index + m[0].length, ...x }); } };
+      const n = (i) => ({ i: Number(i), ...nums[i] });
+      find(`(?<![#\\w])${OF}(?:${BE} (${USED}|${LEFT})(?![a-z]))?`, (m) => { const lead = t.slice(0, m.index); return { kind: "of", part: n(m[1]), whole: n(m[2]), noun: m[3], said: m[4] || (/\b(used|spent|filled) $/.test(lead) ? "used" : ""), state: m[4] ? (new RegExp(`^${USED}$`).test(m[4]) ? "used" : "left") : new RegExp(`\\b${USED} $`).test(lead) ? "used" : "", place: PLACE.test(lead) }; });
+      find(`(?<![#\\w])${N}${NOUN} (?:${USED}|raised|pledged) (?:of|out of) (?:the |your |our |a )?${N}${NOUN}`, (m) => ({ kind: "of", part: n(m[1]), whole: n(m[3]), noun: m[2] || m[4], said: "", state: "used", place: false }));
+      find(`(?<![#\\w])${N}(?: of them)?${NOUN}${BE} (${USED})(?![a-z])`, (m) => ({ kind: "used", part: n(m[1]), noun: m[2], said: m[3] }));
+      find(`\\b(?:used|spent|sold|booked|filled|finished|completed|packed|assigned) (?:up )?${N}(?: of them)?${NOUN}(?= *[.,;:|(\u2014]| and\\b| so\\b)`, (m) => ({ kind: "used", part: n(m[1]), noun: m[2], said: "used" }));
+      find(`(?<![#\\w])${N}(?: more)?${NOUN}(?: (?:are|is))?(?: still)? ${LEFT}${END}`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2] }));
+      find(`(?<![#\\w])${N} (?:free|open|remaining|unused|available|empty|spare) ([a-z]+)${END}`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2] }));
+      find(`\\b(?:leaves|leaving|leaves you|leaving you|leaves you with|leaving you with) (?:only |just )?${N}(?: more)?${NOUN}(?: ${LEFT})?(?:${END}|(?= (?:on|in|at|for|with|waiting|still)\\b))`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2], leaves: true }));
+      find(`\\b(?:add|invite|book|sell|use|seat|fit|take|order|borrow|assign|spend|upload|send|room for|space for) (?:another )?${N} more${NOUN}${END}`, (m) => ({ kind: "left", part: n(m[1]), noun: m[2] }));
+      find(`(?:^|[.,;:|(] |(?:^|[.,;:|(] )of (?:the |your )?|\\b(?:covers?|allows?|offers?|has|have|had|includes?|with|for|holds?|gives you|comes with|got|are|a total of|all) )${N}${NOUN}(?: (?:in total|in all|altogether|included|on (?:this|your|the) plan))?(?= *[.,;:|(\u2014])`, (m) => (last(m[2]) || nums[m[1]].unit ? { kind: "whole", part: n(m[1]), noun: m[2] } : null));
+      find(`\\b(?:room for|space for|holds|seats|fits|sleeps|capacity(?: of|:| is)?) (?:up to )?${N}(?= *(?:[.,;:|(\u2014]|and\\b))`, (m) => ({ kind: "whole", part: n(m[1]), noun: "" }));
+      find(`(?<![#\\w])${N}${NOUN} (?:in all|in total|altogether)(?![a-z])`, (m) => ({ kind: "whole", part: n(m[1]), noun: m[2] }));
+      return got;
+    };
+    const sameThing = (a, b, t) => !last(a) || (!last(b) && SPOTS.test(last(a))) || (last(b) ? last(a) === last(b) || (SPOTS.test(last(a)) && SPOTS.test(last(b))) : words(t).filter((w) => stem(w) === last(a)).length > 1);
+    /** What does not add up in one text, or null. */
+    const wrongIn = (text, bar) => {
+      const { t, nums } = facts(text);
+      if (nums.length < 2 || nums.length > 8) return null;
+      const all = statements(t, nums), are = (kind) => all.filter((x) => x.kind === kind);
+      const between = (a, b) => (a.end <= b.start ? t.slice(a.end, b.start) : t.slice(b.end, a.start));
+      const near = (...k) => k.flatMap((x) => (x.kind === "of" ? [x.part.i, x.whole.i] : [x.part.i])).sort((x, y) => x - y).every((v, i, s) => !i || v === s[i - 1] + 1);
+      const sure = (...k) => { const from = Math.min(...k.map((x) => x.start)); return !UNSURE.test(/(?:[a-z']+ ){0,2}$/.exec(t.slice(0, from))[0] + t.slice(from, Math.max(...k.map((x) => x.end)))); };
+      const joined = (a, b) => (b.leaves && a.end <= b.start) || LINK.test(between(a, b));
+      const apart = (a, b) => a.end <= b.start || b.end <= a.start;
+      // Used and left of a whole. A third amount that makes it right is a part of it that has another name.
+      const check = (whole, used, left, noun, state, own, rest) => {
+        const units = new Set([whole, used, left].map((x) => x.unit).filter(Boolean));
+        if (units.size > 1 || (left.unit && !whole.unit && !used.unit) || used.v > whole.v) return null;
+        const gap = used.v + left.v - whole.v, slack = whole.unit || !Number.isInteger(gap) ? used.half + left.half : 0;
+        if (Math.abs(gap) < 1e-6 || Math.abs(gap) < slack - 1e-6 || (!Number.isInteger(used.v + left.v + whole.v) && Math.abs(gap) <= slack + 1e-6)) return null;
+        if (nums.some((x, i) => ![whole.i, used.i, left.i].includes(i) && (Math.abs(gap + x.v) < 1e-6 || Math.abs(gap - x.v) < 1e-6))) return null;
+        // "3 of 12 sold, 4 available" and "3 of 5 done, 1 left today" may leave some out. More than there is to have cannot be right.
+        if (gap < 0 && ((/\b(free|available|open|empty|unused|spare)\b/.test(own) && !/^(used|used up|in use|taken|filled|full|spent)$/.test(state)) || /^ *(today|now|this|to|in|on|at|for|with|until|by|waiting|still)\b/.test(rest))) return null;
+        return { check: "left-off", detail: `${used.said} of ${whole.said}${noun || ""} leaves ${show(whole.v - used.v, /[$€£¥]/.test(whole.unit) ? whole.unit : "")}, not ${left.said}` };
+      };
+      const around = (x) => [t.slice(x.start, x.end), t.slice(x.end)];
+      for (const of of are("of")) {
+        if (of.place) continue;
+        const loose = !(bar ? /^ *($|[#.,;:)|(\u2014\u2013\u00b7])/ : /^ *($|[.,;:)|(\u2014\u2013\u00b7])/).test(t.slice(of.end)) && !of.state;
+        for (const one of [...are("left"), ...are("used")]) {
+          if (loose || !apart(of, one) || !near(of, one) || !joined(of, one) || !sure(of, one) || !sameThing(one.noun, of.noun, t)) continue;
+          if (one.kind === (of.state || "used")) continue;
+          const said = of.state === "left" ? check(of.whole, one.part, of.part, of.noun, "used", ...around(of)) : check(of.whole, of.part, one.part, of.noun, of.said, ...around(one));
+          if (said) return said;
+        }
+        // "12 of 40 (30%)", "30% done, 12 of 40 lessons". The percent may also be of the rest.
+        for (const m of t.matchAll(new RegExp(`${N}(?: ${USED}| (?:used|left|remaining|of (?:them|the total)))?(?= *(?:$|[.,;)|(\u00b7\u2013\u2014]${bar ? "|#" : ""}))`, "g"))) {
+          const pct = { ...nums[m[1]], i: Number(m[1]) }, it = { kind: "pct", part: pct, start: m.index, end: m.index + m[0].length };
+          if (loose || pct.unit !== "%" || of.part.unit === "%" || !apart(of, it) || !near(of, it) || !sure(of, it) || !of.whole.v || of.part.v > of.whole.v) continue;
+          const gap = between(of, it), first = it.start < of.start;
+          if (!(/^ *(\(|,|\||\u00b7|:|\u2013|\u2014|,? or) *$/.test(gap) || (bar && !gap.trim())) || (first && !/(^|[.,;:|(]|\b(is|at|are|was)) *$/.test(t.slice(0, it.start)))) continue;
+          const known = bar || /\b(progress|complete|completed|done)\b/.test(t);
+          // Two marks side by side may be about two things, unless nothing but the count and the percent is there.
+          if (/[|,]/.test(gap) && last(of.noun) && !of.state && m[0] === `#${m[1]}` && !known) continue;
+          if (/\|/.test(gap) && nums.length === 3 && !of.state && !known && words(t.replace(/#\d+/g, "")).some((w) => w !== "of")) continue;
+          if (of.part.unit !== of.whole.unit && of.part.unit) continue;
+          const is = (100 * of.part.v) / of.whole.v, slack = 2 * pct.half + (of.whole.unit || !Number.isInteger(of.part.v + of.whole.v) ? (100 * (of.part.half + of.whole.half * (of.part.v / of.whole.v))) / of.whole.v : 0);
+          if (Math.abs(is - pct.v) < slack - 1e-6 || Math.abs(100 - is - pct.v) < slack - 1e-6) continue;
+          return { check: "share-off", detail: `${of.part.said} of ${of.whole.said} is ${show(Math.round(is * 10) / 10, "%")}, not ${pct.said}` };
+        }
+      }
+      // "25 seats. 18 are taken, so you can invite 7 more", or "9 done, 6 to go, 15 in all".
+      for (const whole of are("whole")) for (const used of are("used")) for (const left of are("left"))
+        if (used.end <= left.start && (whole.end <= used.start ? joined(whole, used) : left.end <= whole.start && joined(left, whole)) && near(whole, used, left) && joined(used, left) && sure(whole, used, left) && sameThing(used.noun, whole.noun, t) && sameThing(left.noun, whole.noun, t)) {
+          const said = check(whole.part, used.part, left.part, whole.noun, used.said, ...around(left));
+          if (said) return said;
+        }
+      // "72% used, 28% left"
+      for (const used of are("used")) for (const left of are("left"))
+        if (used.part.unit === "%" && left.part.unit === "%" && nums.filter((x) => x.unit === "%").length === 2 && !last(used.noun) && !last(left.noun) && apart(used, left) && near(used, left) && joined(used, left) && sure(used, left) && Math.abs(used.part.v + left.part.v - 100) >= 2 * (used.part.half + left.part.half) - 1e-6)
+          if (Math.abs(used.part.v + left.part.v - 100) > used.part.half + left.part.half + 1e-6) return { check: "share-off", detail: `${used.part.said} used and ${left.part.said} left come to ${show(used.part.v + left.part.v, "%")}` };
+      return null;
+    };
+    /** "Paid 40, unpaid 12, all 52": a word, its opposite and all of them, three counts and no more. */
+    const OPPOSITE = { open: "closed", online: "offline", on: "off", enabled: "disabled", connected: "disconnected", "in stock": "out of stock" };
+    const opposites = (a, b) => [`un${a}`, `in${a}`, `not ${a}`, `not yet ${a}`, `non-${a}`].includes(b) || OPPOSITE[a] === b;
+    const wrongWhole = (text) => {
+      const { t, nums } = facts(text), bare = squash(t.replace(/[.,;:|()\u00b7\u2013\u2014]|\band\b/g, " ")), L = "([a-z][a-z' -]{1,24}?)";
+      if (nums.length !== 3 || nums.some((x) => x.unit || !Number.isInteger(x.v)) || UNSURE.test(t)) return null;
+      const m = new RegExp(`^${L} #0 ${L} #1 ${L} #2$`).exec(bare) || new RegExp(`^#0 ${L} #1 ${L} #2 ${L}$`).exec(bare);
+      if (!m) return null;
+      // The thing counted may be said each time: "paid invoices, unpaid invoices".
+      const names = m.slice(1).map((s) => s.trim()), tail = names.map((s) => s.split(" ").pop()), bareName = names.map((s) => (tail.filter((x) => x === s.split(" ").pop()).length > 1 && s.includes(" ") ? s.split(" ").slice(0, -1).join(" ") : s));
+      const whole = names.findIndex((s) => /^(all|total|in all|altogether|in total)( (?!time|day|year|week)[a-z]+)?$/.test(s)), [a, b] = [0, 1, 2].filter((i) => i !== whole);
+      if (whole === -1 || !(opposites(bareName[a], bareName[b]) || opposites(bareName[b], bareName[a])) || nums[a].v + nums[b].v === nums[whole].v) return null;
+      return { check: "total-off", detail: `${names[a]} ${nums[a].said} and ${names[b]} ${nums[b].said} make ${show(nums[a].v + nums[b].v, "")}, and ${names[whole]} says ${nums[whole].said}` };
+    };
+    /** The text of `el` with a bar between the boxes in it, so that two labels side by side do not run into one sentence. */
+    const spoken = (el) => {
+      const boxed = /flex|grid/.test(cs(el).display);
+      let t = "";
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) t += seen(el) ? n.nodeValue : "";
+        else if (n.nodeType === 1 && !/^(script|style|template|noscript|svg)$/i.test(n.localName) && seen(n)) t += n.localName === "br" ? " | " : boxed || !/^(inline|contents)$/.test(cs(n).display) ? ` | ${spoken(n)} | ` : ` ${spoken(n)} `;
+      }
+      return squash(t).replace(/(\| ?)+/g, "| ").replace(/^\| |\| ?$/g, "").trim();
+    };
+    const told = [];
+    const small = new Set();
+    for (const el of english ? all : []) {
+      if (!/\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|\w+teen|\w+ty|eleven|twelve)\b/i.test(ownText(el)) || el.closest("table, pre, code, blockquote, q, svg, select, [contenteditable]")) continue;
+      for (let a = el, i = 0; i < 5 && a && a !== doc.body && words(readable(a)).length <= 60; a = a.parentElement, i++) small.add(a);
+    }
+    // The smallest box that says it, once.
+    for (const el of [...small].map((e) => [e, e.querySelectorAll("*").length]).sort((a, b) => a[1] - b[1]).map(([e]) => e)) {
+      if (!seen(el) || told.some((o) => el.contains(o)) || /^(inline|contents)/.test(cs(el).display) && el.parentElement && ownText(el.parentElement)) continue;
+      const text = spoken(el);
+      const wrong = (!el.closest("nav, button") && wrongIn(text, !!el.querySelector("progress, meter, [role=progressbar], [role=meter]"))) || wrongWhole(text);
+      if (!wrong) continue;
+      told.push(el);
+      add(wrong.check, el, `${quote(text)}: ${wrong.detail}`);
+    }
+    // The same in a list of facts, a label to each: "Seats 25, Used 18, Left 7", or "In use 18 of 25, Left 7".
+    const labelled = (s, names) => { const m = new RegExp(`^(?:([a-z]+(?: [a-z]+)?) )?(?:${names})(?: ([a-z]+))?$`, "i").exec(squash(s).replace(/:$/, "")); return m && { noun: m[1] || m[2] || "" }; };
+    const lists = new Set(english ? doc.querySelectorAll("dl, ul, ol, table") : []);
+    for (const el of english ? all : []) {
+      if (!labelled(ownText(el), LEFT_NAME) || el.closest(`${plain}, dl, ul, ol, button`)) continue;
+      let row = el;
+      while (row.parentElement && row.parentElement !== doc.body && pair(row).none && words(readable(row.parentElement)).length <= 40) row = row.parentElement;
+      if (row.parentElement) lists.add(row.parentElement);
+    }
+    for (const list of lists) {
+      const facing = list.localName === "table";
+      if (!seen(list) || told.some((o) => o.contains(list) || list.contains(o)) || (facing ? list.parentElement : list).closest(plain) || (facing && [...list.rows].some((r) => r.cells.length !== 2))) continue;
+      const rows = facing ? [...list.rows].filter((r) => r.querySelector("td")).map((r) => { const [a, b] = [...r.cells], v = amount(figureText(b)); return { el: r, label: readable(a), text: readable(r), ...(v && !v.blank ? { value: figureText(b), at: b } : { none: true }) }; }) : pairs(list), left = rows.filter((r) => r.value !== undefined && labelled(r.label, LEFT_NAME));
+      if (left.length !== 1 || rows.some((r) => r.bad)) continue;
+      const noun = last(labelled(left[0].label, LEFT_NAME).noun), l = amount(left[0].value);
+      const of = rows.filter((r) => r.none).map((r) => ({ r, m: /(?:^|[ :])(\S+) (?:of|\/) (\S+)$/.exec(r.text) })).filter(({ r, m }) => m && labelled(r.label, USED_NAME) && (!noun || !labelled(r.label, USED_NAME).noun || last(labelled(r.label, USED_NAME).noun) === noun));
+      const used = rows.filter((r) => r.value !== undefined && labelled(r.label, USED_NAME)), whole = rows.filter((r) => r.value !== undefined && r !== left[0] && !used.includes(r) && (labelled(r.label, "total|capacity|limit|budget|included|allowance|quota|on hand|in stock|purchased") || (noun && last(r.label) === noun && words(r.label).length === 1)));
+      // Three facts and no more: the one that is neither taken nor left is the whole.
+      if (!whole.length && rows.length === 3 && used.length === 1 && rows[0].value !== undefined && rows[0] !== used[0] && rows[0] !== left[0] && !UNSURE.test(rows[0].label.toLowerCase())) whole.push(rows[0]);
+      const cap = of.length === 1 && !used.length ? amount(of[0].m[2]) : whole.length === 1 && used.length && !of.length ? amount(whole[0].value) : null;
+      const gone = of.length === 1 && !used.length ? [amount(of[0].m[1])] : used.map((r) => amount(r.value));
+      if (!cap || !l || gone.some((x) => !x) || [cap, l, ...gone].some((x) => x.blank || x.free) || !oneUnit([cap, l, ...gone]) || inexact(list)) continue;
+      const gap = gone.reduce((n, x) => n + x.v, l.v) - cap.v, rest = rows.filter((r) => ![left[0], ...used, ...whole, ...of.map((o) => o.r)].includes(r)).map((r) => amount(r.value || "x")).filter((x) => x && !x.blank);
+      if (Math.abs(gap) < 1e-6 || (!Number.isInteger(gap) && Math.abs(gap) <= gone.reduce((n, x) => n + x.half, l.half) + 1e-6) || rest.some((x) => Math.abs(Math.abs(gap) - x.v) < 1e-6) || rows.some((r) => /\b(held|hold|pending|reserved|committed|scheduled|blocked)\b/i.test(r.label) && !used.includes(r)) || UNSURE.test(rows.map((r) => r.label).join(" ").toLowerCase())) continue;
+      add("left-off", left[0].at, `${quote(left[0].label)} says ${quote(left[0].value)}, and ${show(cap.v, "")} less ${gone.map((x) => show(x.v, "")).join(" and ")} is ${show(cap.v - gone.reduce((n, x) => n + x.v, 0), "")}`);
+    }
+
+    // One large figure and the first sentence under it, which speaks of "the 18" where the figure says 21. "The" points at a number the reader has
+    // seen, and that number is nowhere else on the page.
+    for (const el of english ? all : []) {
+      if (!/^\d[\d,]*$/.test(ownText(el)) || el.children.length || el.closest(`${plain}, ${CONTROLS}`) || !seen(el)) continue;
+      const big = Number(ownText(el).replace(/,/g, "")), size = parseFloat(cs(el).fontSize);
+      let card = el, said = null;
+      for (let i = 0; i < 6 && !said && card.parentElement && card !== doc.body && !card.matches("section, article, [role=region]") && card.parentElement.localName !== "main"; i++) {
+        card = card.parentElement;
+        said = [...card.querySelectorAll("*")].find((p) => el.compareDocumentPosition(p) & 4 && ownText(p) && !/^(inline|contents)/.test(cs(p).display) && words(readable(p)).length >= 6 && /[.!]$/.test(readable(p)) && seen(p));
+      }
+      if (!said || said.closest(plain) || size < 1.5 * parseFloat(cs(said).fontSize) || [...card.querySelectorAll("*")].filter((e) => /\d/.test(ownText(e)) && seen(e) && parseFloat(cs(e).fontSize) >= 0.75 * size).length !== 1) continue;
+      const { t, nums } = facts(readable(said).split(/(?<=[.!?])\s/)[0]);
+      const m = new RegExp(`^(?:so far,? |today,? )?(?:${N} (?:of|out of) the ${N} (?:are|were|have|had|came|is|was)\\b|of the ${N},? ${N} (?:are|were|have|had|came|is|was)\\b)`).exec(t);
+      if (!m || UNSURE.test(m[0])) continue;
+      const [part, whole] = m[1] ? [nums[m[1]], nums[m[2]]] : [nums[m[4]], nums[m[3]]];
+      if (whole.unit || part.unit || [whole.v, part.v, whole.v - part.v].includes(big) || part.v > whole.v) continue;
+      // Every other number between the figure and the sentence may be how it moved: 21, up 3 from the 18 this morning.
+      const page = readable(doc.body), count = (n, s) => facts(s).nums.filter((x) => x.v === n).length;
+      if (count(whole.v, page) > count(whole.v, readable(said)) || facts(readable(card).replace(readable(said), "")).nums.some((x) => Math.abs(big - x.v) === whole.v || big + x.v === whole.v)
+        || (readable(card).replace(readable(said), "").match(/\d+/g) || []).some((x) => Math.abs(big - x) === whole.v || big + Number(x) === whole.v)) continue;
+      add("figure-off", said, `${quote(readable(said))} speaks of the ${whole.said}, and the figure over it says ${ownText(el)}`);
+    }
+
     // ---------- lines too long to read
     if (!phone && win.innerWidth >= 1024)
       for (const el of all) {
@@ -556,6 +994,101 @@
       else merged.set(key, { ...f, count: 1 });
     }
     return [...merged.values()].map(({ count, ...f }) => (count > 1 ? { ...f, detail: `${f.detail} (${count} times)` } : f));
+  }
+
+  // ---------- amounts and sums
+  // What a list or a column calls the part that is taken and the part that is not.
+  const USED_NAME = "used|in use|taken|filled|booked|sold|spent|claimed|assigned|allocated|reserved|occupied|redeemed|on loan|checked out";
+  const LEFT_NAME = "left|remaining|available|free|unused|left over";
+  const SIGN = "[A-Z]{1,3}\\$|[$€£¥₹₩₪]|(?:USD|EUR|GBP|CAD|AUD|CHF|SEK|NOK|DKK|INR|JPY)(?![A-Za-z])|kr(?![a-z])";
+  // Thousands in groups, and the mark before the decimals: 1,280.50 or 1.280,50. "1.280" is a number either way, so a column is read both ways.
+  const DIGITS = { point: ["\\d{1,3}(?:,\\d{2,3})*,\\d{3}|\\d{1,3}(?:[ \u00a0\u202f'\u2019]\\d{3})+|\\d+", "\\."], comma: ["\\d{1,3}(?:[. \u00a0\u202f'\u2019]\\d{3})+|\\d+", ","] };
+  const AMOUNT = Object.fromEntries(Object.entries(DIGITS).map(([mark, [whole, point]]) => [mark, new RegExp(`^(\\()?([-+]?) ?(${SIGN})? ?([-+]?)(${whole})?(?:${point}(\\d+))?(?:(k|K|mn|m|M|bn|b|B)(?!\\p{L}))? ?(${SIGN}|%|\\p{L}+)?(\\))?$`, "u")]));
+  /**
+   * An amount as { v, half, unit }, `half` being half a unit of the precision it is shown in. An empty cell or a dash is { blank }, "Free" is 0,
+   * and anything else is null: a date, a range, "~20", "12 of 20", "$5/mo", "3rd".
+   */
+  function amount(text, mark = "point") {
+    const t = squash(text).replace(/[\u2212\u2013](?= ?[$€£¥\d.])/g, "-");
+    if (/^[-\u2013\u2014]?$/.test(t)) return { blank: true };
+    if (/^(free|included|waived|no charge)$/i.test(t)) return { v: 0, half: 0, unit: "", free: true };
+    const clock = /^(\d+) ?h(?:(?:ou)?rs?)? ?(\d{1,2}) ?m(?:in(?:ute)?s?)?$|^(\d+):([0-5]\d)$/i.exec(t);
+    if (clock) return { v: 60 * Number(clock[1] ?? clock[3]) + Number(clock[2] ?? clock[4]), half: 0.5, unit: "h:m" };
+    const m = AMOUNT[mark].exec(t);
+    if (!m || (m[5] === undefined && m[6] === undefined) || !m[1] !== !m[9] || (m[2] && m[4])) return null;
+    const money = m[3] || (m[8] && new RegExp(`^(?:${SIGN})$`).test(m[8]) ? m[8] : ""), word = m[8] && m[8] !== money ? m[8].toLowerCase() : "";
+    if (/^(am|pm|st|nd|rd|th|x|of|to|hundred|thousand|million|billion|dozen|each)$/.test(word) || (word && word !== "%" && (m[1] || m[3])) || (word === "%" && m[3])) return null;
+    const lower = /^[mb]$/.test(m[7] || "") && !money, times = m[7] && !lower ? { k: 1e3, m: 1e6, b: 1e9 }[m[7][0].toLowerCase()] : 1;
+    const v = Number(`${(m[5] || "0").replace(/\D/g, "")}.${m[6] || 0}`) * times;
+    return { v: m[1] || m[2] === "-" || m[4] === "-" ? -v : v, half: 0.5 * 10 ** -(m[6] || "").length * times, unit: money || (lower ? m[7] : word.replace(/s$/, "")) };
+  }
+  /** Amounts that can be added: one unit, or some with none beside it. Hours and minutes are made minutes. Null for two units. */
+  function oneUnit(rows) {
+    const say = (r) => (r.blank || r.free ? "" : r.unit);
+    let units = new Set(rows.map(say).filter(Boolean));
+    if (units.has("h:m")) {
+      if (rows.some((r) => !r.blank && !r.free && r.v && !/^(h:m|h|hr|hour|m|min|minute)$/.test(r.unit))) return null;
+      rows = rows.map((r) => (/^h(r|our)?$/.test(r.unit || "") ? { ...r, v: 60 * r.v, half: 0.5 } : r));
+      units = new Set(["h:m"]);
+    }
+    const unit = [...units][0] || "";
+    return units.size > 1 || (unit === "%" && rows.some((r) => !r.blank && r.unit !== "%")) ? null : { rows, unit };
+  }
+  /**
+   * What `rows` come to when that is not `sum`: { sum }, the nearest way to add them up. Null when some way makes it. A total may be of
+   * every row, of the rows since the last total, of that total and the rows after it, or of the totals, or be the first total less the others; a row that is itself the sum of its
+   * neighbors may stand for them.
+   */
+  function makes(rows, sum, exact) {
+    const live = rows.map((r) => ({ ...r, ways: [...r.ways] }));
+    for (let i = 0; i < live.length; i++)
+      for (const step of [1, -1])
+        for (let k = i + step, n = 0, h = live[i].half, count = 0; live[k] && !live[k].total && !live[i].total; k += step) {
+          if (live[k].blank || live[i].blank) continue;
+          n += live[k].v; h += live[k].half;
+          if (++count > 1 && Math.abs(n - live[i].v) <= (exact ? 0 : h) + 1e-6 && !live[i].ways.includes(0)) live[i].ways.push(0);
+        }
+    const totals = live.flatMap((r, i) => (r.total && !r.blank ? [i] : [])), at = totals[totals.length - 1];
+    const starts = [{ from: 0, base: [] }, ...totals.flatMap((i, k) => [{ from: i + 1, base: [] }, { from: i + 1, base: [live[i]] }, { from: at + 1, base: totals.slice(k).map((j) => live[j]) }, { from: at + 1, base: totals.slice(k).map((j) => live[j]), less: true }])];
+    const gap = live.some((r) => r.blank);
+    // The last rows alone, under a heading of their own, or one row that is the whole with its parts under it.
+    const near = (n, h) => Math.abs(n - sum.v) <= (exact ? 0 : h + sum.half) + 1e-6;
+    for (let i = live.length - 1, n = 0, h = 0; i >= 0; i--) {
+      if (live[i].blank) continue;
+      n += live[i].v; h += live[i].half;
+      if ((i < live.length - 1 && near(n, h)) || (live.length > 2 && near(live[i].v, live[i].half))) return null;
+    }
+    let best = null;
+    for (const { from, base, less } of starts) {
+      const parts = live.slice(from).filter((r) => !r.total && !r.blank);
+      if (!parts.length && !base.length) continue;
+      if (parts.reduce((n, r) => n * r.ways.length, 1) > 4096) return null;
+      const slack = exact ? 0 : [...parts, ...base, sum].reduce((n, r) => n + r.half, 0);
+      let sums = [base.reduce((n, r, i) => n + (less && i ? -r.v : r.v), 0)];
+      for (const r of parts) sums = sums.flatMap((n) => r.ways.map((w) => n + w * r.v));
+      for (const n of sums) {
+        if (Math.abs(n - sum.v) <= slack + 1e-6 || (gap && n < sum.v)) return null;
+        if (parts.length + base.length > 1 && (best === null || Math.abs(n - sum.v) < Math.abs(best - sum.v))) best = n;
+      }
+    }
+    return best === null ? null : { sum: best };
+  }
+  /** A table by row and column with its merged cells laid out: `at[c]` is { cell, end, above }, `above` where the cell began in an earlier row. */
+  function grid(table) {
+    const held = [], lines = [], heads = [];
+    for (const tr of table.rows) {
+      const at = [];
+      held.forEach((h, c) => { if (h && h.left > 0) { at[c] = { cell: h.cell, end: h.end, above: true }; h.left--; } });
+      let c = 0;
+      for (const cell of tr.cells) {
+        while (at[c]) c++;
+        const end = c + cell.colSpan - 1;
+        for (let k = c; k <= end; k++) { at[k] = { cell, end }; if (cell.rowSpan > 1) held[k] = { cell, end, left: cell.rowSpan - 1 }; }
+        c = end + 1;
+      }
+      (tr.parentElement.localName === "thead" || (!tr.querySelector("td") && !lines.length) ? heads : lines).push({ tr, at });
+    }
+    return { lines, heads };
   }
 
   /** How many lines the text in `el` is drawn on. */
