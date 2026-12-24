@@ -1,4 +1,11 @@
-import { Children, type ComponentPropsWithRef, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  cloneElement,
+  isValidElement,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from "react";
 import { renderElement, type PartProps } from "@ui-sdk/react/primitive";
 import { cx } from "../cx";
 
@@ -34,10 +41,21 @@ function Body({ className, ...props }: SlotProps) {
   return <div {...props} className={cx("orr-card__body", className)} />;
 }
 
+/** Children as one flat list: fragments opened, each element's key prefixed by its fragment's. */
+function flat(children: ReactNode, path = ""): ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [child];
+    const key = path + child.key;
+    return child.type === Fragment
+      ? flat(child.props.children, key)
+      : [cloneElement(child, { key })];
+  });
+}
+
 /** Bare words in a span, joined where React splits them, so the footer's CSS can place them like any other item. */
 function spanWords(children: ReactNode) {
   const items: ReactNode[] = [];
-  for (const child of Children.toArray(children)) {
+  for (const child of flat(children)) {
     const last = items.at(-1);
     if (typeof child !== "string" && typeof child !== "number")
       items.push(child);

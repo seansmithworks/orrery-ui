@@ -235,6 +235,114 @@ test.describe("specimen", () => {
         }
       });
 
+      test("RowList: in 240px a value breaks only at its spaces; the title gives way first", async ({
+        page,
+      }) => {
+        for (const c of ["link rows", "rows that open"]) {
+          const at = await cell(page, id, "DataList", c)
+            .locator(".orr-rows")
+            .evaluate((list, bare) => {
+              (list as HTMLElement).style.width = "240px";
+              const row = list.querySelector(".orr-row")!;
+              row.querySelector(".orr-row__title")!.textContent =
+                "Northwind Traders of Aberdeen";
+              const main = row.querySelector(".orr-row__main")!;
+              if (bare) {
+                // A picture and a chevron take their room too.
+                main.insertAdjacentHTML(
+                  "afterbegin",
+                  '<span class="orr-row__leading"><i style="width:32px;height:32px"></i></span>',
+                );
+                main.insertAdjacentHTML(
+                  "beforeend",
+                  '<span class="orr-row__opens"><i style="width:16px;height:16px"></i></span>',
+                );
+              }
+              const words = row.querySelector(".orr-row__trailing")!.lastChild!;
+              const edge = list.getBoundingClientRect().right;
+              return ["$1,280.00", "-$1,280.00", "$1,280,000.00"].map((v) => {
+                words.nodeValue = v;
+                const r = document.createRange();
+                r.selectNodeContents(words);
+                const opens = row.querySelector(".orr-row__opens")!;
+                return {
+                  v,
+                  lines: new Set(
+                    [...r.getClientRects()].map((b) => Math.round(b.top)),
+                  ).size,
+                  title: row
+                    .querySelector(".orr-row__text")!
+                    .getBoundingClientRect().width,
+                  past: opens.getBoundingClientRect().right - edge,
+                };
+              });
+            }, c === "link rows");
+          for (const a of at) {
+            expect(a.lines, `${c} ${a.v}`).toBe(1);
+            expect(a.title, `${c} ${a.v}`).toBeGreaterThan(40);
+            expect(a.past, `${c} ${a.v}`).toBeLessThanOrEqual(4.5);
+          }
+        }
+      });
+
+      test("RowList: a button or a chip at the end keeps its own width", async ({
+        page,
+      }) => {
+        const at = await cell(page, id, "DataList", "static rows")
+          .locator(".orr-rows")
+          .evaluate((list) => {
+            (list as HTMLElement).style.width = "240px";
+            const row = list.querySelector(".orr-row")!;
+            const trailing = row.querySelector(".orr-row__trailing")!;
+            return ["orr-button", "orr-chip"].map((name) => {
+              trailing.innerHTML = `<span class="${name}" style="white-space:nowrap">Assign to the crew</span>`;
+              const end = row.querySelector(".orr-row__end")!;
+              return (
+                end.getBoundingClientRect().width -
+                trailing.firstElementChild!.getBoundingClientRect().width
+              );
+            });
+          });
+        for (const spare of at) expect(spare).toBeGreaterThanOrEqual(-0.5);
+      });
+
+      test("RowList: the line under a value with a sign starts under the value's words", async ({
+        page,
+      }) => {
+        for (const value of [
+          "Done",
+          "Waiting on customs in Aberdeen until Monday",
+        ]) {
+          const [words, meta] = await cell(
+            page,
+            id,
+            "DataList",
+            "rows that open",
+          )
+            .locator(".orr-rows")
+            .evaluate((list, v) => {
+              (list as HTMLElement).style.width = "240px";
+              const end = list.querySelector(".orr-row__end")!;
+              end.querySelector(".orr-row__meta")?.remove();
+              end.insertAdjacentHTML(
+                "beforeend",
+                '<span class="orr-row__meta">46 min</span>',
+              );
+              const text = end.querySelector(".orr-row__trailing")!.lastChild!;
+              text.nodeValue = v;
+              return [
+                text,
+                end.querySelector(".orr-row__meta")!.firstChild!,
+              ].map((n) => {
+                const r = document.createRange();
+                r.selectNodeContents(n);
+                return r.getBoundingClientRect().left;
+              });
+            }, value);
+          expect(Math.abs(words - meta), value).toBeLessThanOrEqual(0.5);
+        }
+      });
+
       test("RowList: a value that fits keeps to one line beside a long title", async ({
         page,
       }) => {

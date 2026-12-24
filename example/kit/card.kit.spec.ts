@@ -339,6 +339,77 @@ for (const id of PANELS) {
       expect(at[1].start).toBeLessThanOrEqual(0.5);
     });
 
+    test("words sit level with the button beside them", async ({ page }) => {
+      const card = noteCard(page);
+      await laidOut(card, 480);
+      const middle = async (l: Locator) => {
+        const b = (await l.boundingBox())!;
+        return b.y + b.height / 2;
+      };
+      const words = await middle(card.getByText("Last saved today"));
+      const remove = await middle(card.getByRole("button"));
+      expect(Math.abs(words - remove)).toBeLessThanOrEqual(1);
+    });
+
+    for (const [name, html] of [
+      ["a plain button", "<button>Undo</button>"],
+      ["a wrapped button", "<div><button>Undo</button></div>"],
+      ["a checkbox label", '<label><input type="checkbox"> Tell them</label>'],
+    ])
+      test(`${name} after Remove is drawn after it, as Tab visits it`, async ({
+        page,
+      }) => {
+        const footer = threeCard(page).locator(".orr-card__footer");
+        await footer.evaluate(
+          (el, h) => el.insertAdjacentHTML("beforeend", h),
+          html,
+        );
+        const at = (await laidOut(threeCard(page), 640)).map((b) => b.start);
+        expect(at).toHaveLength(4);
+        expect(at).toEqual([...at].sort((a, b) => a - b));
+      });
+
+    test("another destructive button, a popup's mount and hidden things after Remove leave it at the far end", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      await footer.evaluate((el) =>
+        el.insertAdjacentHTML(
+          "beforeend",
+          '<div class="orr-popover__positioner"></div><input type="hidden"><span hidden>x</span>',
+        ),
+      );
+      let at = await laidOut(threeCard(page), 640);
+      expect(at).toHaveLength(3);
+      expect(at[2].end).toBeLessThanOrEqual(0.5);
+      await footer.evaluate((el) => {
+        const remove = el.querySelector('[data-tone="negative"]')!;
+        remove.after(remove.cloneNode(true));
+      });
+      at = await laidOut(threeCard(page), 640);
+      expect(at).toHaveLength(4);
+      expect(at[3].end).toBeLessThanOrEqual(0.5);
+      // The free room is before the pair, not inside it (the two are equally wide).
+      const pair = at[2].end - at[3].end;
+      expect(pair).toBeGreaterThan(0);
+      expect(at[1].end - at[2].end).toBeGreaterThan(pair + 20);
+    });
+
+    test("a hidden thing before a lone Remove leaves it at the start", async ({
+      page,
+    }) => {
+      const footer = threeCard(page).locator(".orr-card__footer");
+      for (const html of ['<input type="hidden">', "<span hidden>x</span>"]) {
+        await footer.evaluate((el, h) => {
+          while (el.children.length > 1) el.firstElementChild!.remove();
+          el.insertAdjacentHTML("afterbegin", h);
+        }, html);
+        const at = await laidOut(threeCard(page), 480);
+        expect(at).toHaveLength(1);
+        expect(at[0].start, html).toBeLessThanOrEqual(0.5);
+      }
+    });
+
     test("a lone destructive button, and one that confirms, stay at the start", async ({
       page,
     }) => {
