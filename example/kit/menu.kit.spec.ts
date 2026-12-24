@@ -79,26 +79,32 @@ async function openByKey(
  * WCAG contrast ratio of a computed rgb()/rgba() foreground over an opaque background. A translucent
  * foreground (solar's --text-muted is rgba) is composited over the background first.
  */
-function contrastInPage([fg, bg]: [string, string]) {
-  const parse = (c: string) => {
-    const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
-    return { r, g, b, a };
-  };
-  const back = parse(bg);
-  const front = parse(fg);
+type Rgba = { r: number; g: number; b: number; a: number };
+/** A computed color: rgb(), rgba(), or the color(srgb ...) a color-mix computes to. */
+function parseColor(c: string): Rgba {
+  const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+  const k = c.startsWith("color(srgb") ? 255 : 1;
+  return { r: r * k, g: g * k, b: b * k, a };
+}
+/** What a color shows as over an opaque one. */
+function over(fg: string, bg: string): string {
+  const front = parseColor(fg);
+  const back = parseColor(bg);
   const mix = (k: "r" | "g" | "b") =>
     front[k] * front.a + back[k] * (1 - front.a);
-  const lum = (r: number, g: number, b: number) => {
+  return `rgb(${mix("r")}, ${mix("g")}, ${mix("b")})`;
+}
+function contrastInPage([fg, bg]: [string, string]) {
+  const back = parseColor(bg);
+  const front = parseColor(over(fg, bg));
+  const lum = ({ r, g, b }: Rgba) => {
     const lin = (v: number) => {
       const s = v / 255;
       return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   };
-  const [hi, lo] = [
-    lum(mix("r"), mix("g"), mix("b")),
-    lum(back.r, back.g, back.b),
-  ].sort((x, y) => y - x);
+  const [hi, lo] = [lum(front), lum(back)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -304,7 +310,7 @@ for (const id of PANELS) {
       await expect(c.locator(".orr-menu__popup")).toHaveCount(1);
     });
 
-    test("highlight: the highlighted item's fill is at least 3:1 against the popup fill", async ({
+    test("highlight: an item highlighted from the keyboard wears a ring at least 3:1 against the popup fill", async ({
       page,
     }) => {
       const { menu } = await openByKey(page, id);
@@ -324,6 +330,8 @@ for (const id of PANELS) {
         return {
           fill: cs.backgroundColor,
           text: cs.color,
+          ring: cs.outlineColor,
+          ringStyle: cs.outlineStyle,
           popup: getComputedStyle(m).backgroundColor,
           highlightFill: probe("--orr-highlight-fill"),
           highlightText: probe("--orr-highlight-text"),
@@ -332,12 +340,13 @@ for (const id of PANELS) {
       });
       expect(colors.fill).toBe(colors.highlightFill);
       expect(colors.text).toBe(colors.highlightText);
+      expect(colors.ringStyle).toBe("solid");
       expect(
-        contrastInPage([colors.fill, colors.popup]),
+        contrastInPage([colors.ring, colors.popup]),
       ).toBeGreaterThanOrEqual(3);
-      expect(contrastInPage([colors.text, colors.fill])).toBeGreaterThanOrEqual(
-        4.5,
-      );
+      expect(
+        contrastInPage([colors.text, over(colors.fill, colors.popup)]),
+      ).toBeGreaterThanOrEqual(4.5);
     });
 
     test("disabled item highlighted: popup fill, readable muted text, a visible inset ring", async ({

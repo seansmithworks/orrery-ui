@@ -112,7 +112,13 @@
               },
               "current": {
                 "type": "boolean",
-                "description": "Marks the row as the open one with aria-current and the selected fill."
+                "description": "Marks the row as the open one with aria-current and the chosen fill."
+              },
+              "tone": {
+                "type": "string",
+                "enum": ["neutral", "positive", "caution", "negative"],
+                "default": "neutral",
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. Set it only where someone should look."
               }
             },
             "required": ["title"]

@@ -137,13 +137,38 @@
     line-height: var(--type-line-height-14);
   }
 
-  /* current: the selected fill with its mark color */
+  /* tone: the leading mark and the trailing value read the status role */
+  .orr-row[data-tone="positive"] {
+    --orr-row-tone: var(--positive);
+  }
+  .orr-row[data-tone="caution"] {
+    --orr-row-tone: var(--caution);
+  }
+  .orr-row[data-tone="negative"] {
+    --orr-row-tone: var(--negative);
+  }
+  .orr-row[data-tone] :is(.orr-row__leading, .orr-row__trailing) {
+    color: var(--orr-row-tone);
+  }
+
+  /* current: the chosen fill (control.css) */
   .orr-row__main[data-current] {
-    background-color: var(--selected);
-    color: var(--on-selected);
+    background-color: var(--orr-chosen-fill);
+    color: var(--orr-chosen-text);
   }
   .orr-row__main[data-current] :is(.orr-row__secondary, .orr-row__meta) {
     color: inherit;
+  }
+
+  /* On a current row the tone firms toward the text role, so it still meets AA on the tint. */
+  .orr-row[data-tone]
+    > .orr-row__main[data-current]
+    :is(.orr-row__leading, .orr-row__trailing) {
+    color: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-chosen-solid),
+      color-mix(in srgb, var(--orr-row-tone) var(--orr-tone-share), var(--text))
+    );
   }
 
   /* hover (only where the pointer can hover, so touch never sticks) */

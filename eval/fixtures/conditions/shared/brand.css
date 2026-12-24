@@ -166,13 +166,14 @@
   --kit-layout-gutter: var(--space-40);
   --kit-layout-lead: 0.5;
   --kit-layout-split: 2;
-  --kit-layout-gap: var(--space-16);
+  --kit-layout-gap: var(--grid-gutter-tight);
   --kit-layout-section-gap: var(--space-48);
   --kit-layout-rule: 0;
   --kit-layout-step: 1;
   --kit-sidebar-width: 256px;
-  --kit-nav-active-fill: 1;
-  --kit-nav-active-weight: 500;
+  --kit-chosen-fill: 0.1;
+  --kit-nav-active-fill: 0.1;
+  --kit-nav-active-weight: 600;
   --kit-nav-active-underline: 0;
   --kit-icon-stroke: 1.5px;
   --kit-icon-linecap: round;
@@ -192,10 +193,16 @@
   --kit-message-label-width: var(--space-72);
   --kit-message-align-user: 0;
   --kit-message-bubble: 0;
+  --kit-message-bubble-selected: 0;
+  --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
+  --kit-floating-edge: 0.2;
+  --kit-floating-lift: 0.05;
   --kit-callout-tint: 0.08;
   --font-display: var(--kit-font-display);
+  --grid-gutter: var(--kit-layout-gap);
+  --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;
   --elevation-0-shadow: none;
@@ -205,6 +212,12 @@
   --elevation-2-fill: var(--layer-2);
   --elevation-2-border: var(--line-width) solid var(--line);
   --elevation-2-shadow: none;
+}
+@media (min-width: 480px) {
+  [data-brand="orrery"] { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-tablet)); }
+}
+@media (min-width: 1024px) {
+  [data-brand="orrery"] { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-laptop)); }
 }
 
 [data-brand="solar"] {
@@ -336,11 +349,12 @@
   --kit-layout-gutter: var(--space-48);
   --kit-layout-lead: 0;
   --kit-layout-split: 3;
-  --kit-layout-gap: var(--space-24);
+  --kit-layout-gap: var(--grid-gutter-standard);
   --kit-layout-section-gap: var(--space-72);
   --kit-layout-rule: 0;
   --kit-layout-step: 0;
   --kit-sidebar-width: var(--layout-rail);
+  --kit-chosen-fill: 0.1;
   --kit-nav-active-fill: 0;
   --kit-nav-active-weight: 600;
   --kit-nav-active-underline: var(--line-width);
@@ -362,10 +376,16 @@
   --kit-message-label-width: var(--space-72);
   --kit-message-align-user: 0;
   --kit-message-bubble: 0;
+  --kit-message-bubble-selected: 0;
+  --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
+  --kit-floating-edge: 1;
+  --kit-floating-lift: 0;
   --kit-callout-tint: 0.08;
   --font-display: var(--kit-font-display);
+  --grid-gutter: var(--kit-layout-gap);
+  --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));
   --elevation-0-fill: var(--page);
   --elevation-0-border: none;
   --elevation-0-shadow: none;
@@ -375,4 +395,10 @@
   --elevation-2-fill: var(--layer-2);
   --elevation-2-border: var(--line-width) solid var(--line);
   --elevation-2-shadow: none;
+}
+@media (min-width: 480px) {
+  [data-brand="solar"] { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-tablet)); }
+}
+@media (min-width: 1024px) {
+  [data-brand="solar"] { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-laptop)); }
 }

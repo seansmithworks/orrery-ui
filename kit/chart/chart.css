@@ -188,6 +188,44 @@
     gap: var(--space-8);
   }
 
+  /* Bar names: one under the middle of each bar. */
+  .orr-chart__names {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    color: var(--text-muted);
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .orr-chart__names > span {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+  }
+  .orr-chart__names > [data-highlight] {
+    color: var(--text);
+    font-weight: var(--kit-weight-label);
+  }
+
+  /* The highlighted bar's value, over its top. The figure steps down by the line it needs. */
+  .orr-chart__figure:has(.orr-chart__bar-value) {
+    padding-top: var(--space-24);
+  }
+  .orr-chart__bar-value {
+    position: absolute;
+    left: var(--orr-x);
+    top: var(--orr-y);
+    translate: -50% calc(-100% - var(--space-4));
+    color: var(--text);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   /* The data table, for screen readers only. */
   .orr-chart__table {
     position: absolute;

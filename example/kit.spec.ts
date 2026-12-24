@@ -594,7 +594,7 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     const light = await page
       .locator('.orr-dialog__backdrop[data-scrim="light"]')
       .evaluate(alpha);
-    expect(standard).toBeCloseTo(0.72, 2);
+    expect(standard).toBeCloseTo(0.28, 2);
     expect(light).toBeLessThan(standard);
   });
 
@@ -700,7 +700,9 @@ test.describe("golden examples (fixtures/kit-examples.html)", () => {
     const field = page.locator('[data-example="kit/field/Field.example.tsx"]');
     const email = field.getByRole("textbox", { name: "Email" });
     await expect(email).toHaveAttribute("aria-invalid", "true");
-    const error = field.getByText("Add the part after the @");
+    const error = field
+      .locator(".orr-field__error")
+      .filter({ hasText: "Add the part after the @" });
     await expect(error).toBeVisible();
     const errorId = await error.getAttribute("id");
     expect(errorId).toBeTruthy();

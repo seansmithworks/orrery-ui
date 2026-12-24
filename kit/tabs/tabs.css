@@ -96,10 +96,12 @@
     }
   }
 
-  /* focus: the one ring */
+  /* focus: the one ring, drawn inside the tab, so it never meets the selected bar */
   .orr-tabs__tab:focus-visible {
+    /* The offset eats into the corner, so the corner grows by as much and the ring keeps a control's. */
+    border-radius: calc(var(--radius-control) + var(--space-4));
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: var(--ring-width);
+    outline-offset: calc(-1 * var(--space-4));
   }
 
   /* disabled: the muted label at a share of its strength, so it reads apart from an unselected tab */

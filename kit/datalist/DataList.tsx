@@ -81,6 +81,8 @@ export type RowListRowProps = Omit<
   trailing?: ReactNode;
   /** A muted line under the trailing value, such as a time. */
   meta?: ReactNode;
+  /** The status role its leading mark and trailing value read. The words still carry the meaning. */
+  tone?: "neutral" | "positive" | "caution" | "negative";
   /** Makes the whole row one link. */
   href?: string;
   /** Makes the whole row one button. Ignored when href is set. */
@@ -98,6 +100,7 @@ function RowListRow({
   href,
   onClick,
   current,
+  tone = "neutral",
   className,
   ...props
 }: RowListRowProps) {
@@ -125,7 +128,11 @@ function RowListRow({
   );
   const aria = current ? ({ "aria-current": "true" } as const) : {};
   return (
-    <li {...props} className={cx("orr-row", className)}>
+    <li
+      {...props}
+      data-tone={tone === "neutral" ? undefined : tone}
+      className={cx("orr-row", className)}
+    >
       {href !== undefined ? (
         <a
           {...aria}

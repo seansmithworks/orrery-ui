@@ -118,6 +118,15 @@
             "default": "secondary",
             "description": "primary: accent fill, one per view for the main action. secondary: layer fill with a hairline. quiet: text only."
           },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "negative: the action destroys something. primary fills in the negative role, to confirm it; the others set only the label in it."
+          },
           "size": {
             "type": "string",
             "enum": [
@@ -173,7 +182,8 @@
       "a11y": [
         "Write a label that names the action (Save changes), not Click here or OK.",
         "Give size s buttons at least var(--space-12) between neighbors, so each keeps its whole 44px hit area.",
-        "Keep the label while loading: it stays the accessible name."
+        "Keep the label while loading: it stays the accessible name.",
+        "Give a tone negative button a label that names what goes (Delete project), so the color never says it alone."
       ],
       "example": {
         "file": "kit/button/Button.example.tsx",
@@ -240,6 +250,9 @@
               "pull-request",
               "merge",
               "issue",
+              "alert",
+              "warning",
+              "info",
               "star",
               "eye",
               "lock",
@@ -248,6 +261,10 @@
               "moon"
             ],
             "description": "An Icon from the kit's set: icon=\"close\". It or children is required; a bare IconButton draws an empty box."
+          },
+          "pressed": {
+            "type": "boolean",
+            "description": "Makes it a toggle and says whether it is on (aria-pressed): Bold, Mute. On takes the chosen fill; use variant quiet."
           },
           "children": {
             "x-type": "node",
@@ -306,7 +323,7 @@
       }
     },
     "Callout": {
-      "description": "A boxed note tinted by a status role, with a title line and a body; the whole box is tinted, never one edge.",
+      "description": "A boxed note tinted by a status role, with the role's sign, a title line and a body; the whole box is tinted, never one edge.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "slots": [
         "default"
@@ -571,7 +588,7 @@
       }
     },
     "BarChart": {
-      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "description": "One value per x as bars from zero, full width, each named by x; the highlighted bar reads selected and shows its value. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -586,7 +603,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar under its middle, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -594,11 +611,11 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color, such as this week."
+            "description": "The index of one bar to draw in the selected color with its value over it, such as this week."
           },
           "xLabels": {
             "x-type": "object",
-            "description": "[first, last]: the x range drawn under the bars."
+            "description": "[first, last]: the x range drawn under the bars when there are more than twelve, or no x."
           },
           "yLabels": {
             "x-type": "object",
@@ -614,11 +631,11 @@
           },
           "formatX": {
             "x-type": "function",
-            "description": "Formats an x value in the hidden table."
+            "description": "Formats an x value, under its bar and in the hidden table."
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value in the hidden table."
+            "description": "Formats a value, over the highlighted bar and in the hidden table."
           }
         },
         "required": [
@@ -751,7 +768,7 @@
       ],
       "example": {
         "file": "kit/checkbox/Checkbox.example.tsx",
-        "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+        "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" tone=\"negative\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
     "Chip": {
@@ -1087,7 +1104,18 @@
               },
               "current": {
                 "type": "boolean",
-                "description": "Marks the row as the open one with aria-current and the selected fill."
+                "description": "Marks the row as the open one with aria-current and the chosen fill."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "positive",
+                  "caution",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. Set it only where someone should look."
               }
             },
             "required": [
@@ -1178,6 +1206,14 @@
                   "quiet"
                 ],
                 "description": "The Button variant; unset, it is the Button default, secondary."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "description": "The Button tone; negative on the button that confirms a delete."
               },
               "size": {
                 "type": "string",
@@ -1316,6 +1352,14 @@
                 ],
                 "description": "The Button variant; unset, it is the Button default, secondary."
               },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "description": "The Button tone; negative on the button that confirms a delete."
+              },
               "size": {
                 "type": "string",
                 "enum": [
@@ -1380,7 +1424,7 @@
       ],
       "example": {
         "file": "kit/dialog/Dialog.example.tsx",
-        "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                variant=\"secondary\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
+        "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                tone=\"negative\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    tone=\"negative\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
       }
     },
     "Field": {
@@ -1398,7 +1442,7 @@
               "invalid": {
                 "type": "boolean",
                 "x-from": "ui-sdk",
-                "description": "Marks the control aria-invalid and data-invalid (the heavy outline), and shows a Field.Error that has no match at once."
+                "description": "Marks the control aria-invalid and data-invalid (an edge in the negative role), and shows a Field.Error that has no match at once."
               },
               "disabled": {
                 "type": "boolean",
@@ -1441,7 +1485,7 @@
           }
         },
         "Error": {
-          "description": "The error message, joined to aria-describedby; it renders on match, or while the field is invalid (its prop, or a failed submit).",
+          "description": "The error message, joined to aria-describedby; it renders on match or while the field is invalid, in the Description's place on screen.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/field#FieldError",
           "slots": [
@@ -1917,6 +1961,9 @@
               "pull-request",
               "merge",
               "issue",
+              "alert",
+              "warning",
+              "info",
               "star",
               "eye",
               "lock",
@@ -2351,6 +2398,15 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "The text typeahead matches, when it should differ from the item's visible text."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "negative sets the words of a destructive action in the negative role: Delete. Put it last, after a Separator."
               }
             },
             "required": []
@@ -4235,7 +4291,7 @@
             "properties": {
               "selected": {
                 "type": "boolean",
-                "description": "The row whose record is open beside the table: the selected fill. Put aria-current on the button that opened it."
+                "description": "Draws the chosen fill across a body row. It is not announced: put a Checkbox or a button with aria-current in the row."
               }
             },
             "required": []
@@ -4285,6 +4341,17 @@
               "numeric": {
                 "type": "boolean",
                 "description": "Aligns the cell to the end with tabular numerals: amounts, counts, percentages."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "positive",
+                  "caution",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "The status role the cell's words read, for a state such as Overdue. Set it only on the states someone should look at."
               }
             },
             "required": []

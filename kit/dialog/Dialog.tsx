@@ -20,7 +20,7 @@ import { Button, IconButton, type ButtonProps } from "../button/Button";
 import { cx } from "../cx";
 
 type WithClass<P> = Omit<P, "className"> & { className?: string };
-type ButtonLook = Pick<ButtonProps, "variant" | "size">;
+type ButtonLook = Pick<ButtonProps, "variant" | "size" | "tone">;
 type ContentProps = ComponentProps<typeof DialogContent>;
 type Mount = HTMLElement | ShadowRoot | null;
 /** Where focus goes: true for the default, false to leave it, an element or a ref to one, or a function returning one. */
@@ -53,13 +53,14 @@ function Root({
 function Trigger({
   variant,
   size,
+  tone,
   render,
   ...props
 }: WithClass<ComponentProps<typeof DialogTrigger>> & ButtonLook) {
   return (
     <DialogTrigger
       {...props}
-      render={render ?? <Button variant={variant} size={size} />}
+      render={render ?? <Button variant={variant} size={size} tone={tone} />}
     />
   );
 }
@@ -158,6 +159,7 @@ function Description({
 function Close({
   variant,
   size,
+  tone,
   loading,
   render,
   ...props
@@ -168,7 +170,9 @@ function Close({
     <DialogClose
       {...props}
       render={
-        render ?? <Button variant={variant} size={size} loading={loading} />
+        render ?? (
+          <Button variant={variant} size={size} tone={tone} loading={loading} />
+        )
       }
     />
   );

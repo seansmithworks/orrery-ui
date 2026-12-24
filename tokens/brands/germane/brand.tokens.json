@@ -47,6 +47,9 @@
   },
   "kit": {
     "$description": "The base grid, full-bleed and dense (signature.json, composition). Change it here and there together.",
+    "chosen-fill": {
+      "$value": 1
+    },
     "layout-max-width": {
       "$value": "{spacing.layout-wide}"
     },

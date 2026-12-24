@@ -230,7 +230,8 @@ function scanHits() {
       };
       const reach = (dx: number, dy: number) => {
         let d = 0;
-        while (d < 200 && hits(cx + dx * (d + 0.5), cy + dy * (d + 0.5)))
+        // Past the floor on one side the verdict is settled, so a wide row is not walked to its end.
+        while (d < min && hits(cx + dx * (d + 0.5), cy + dy * (d + 0.5)))
           d += 0.5;
         return d;
       };
@@ -385,7 +386,7 @@ test.describe("detectors", () => {
 for (const target of TARGETS) {
   for (const width of target.widths) {
     test.describe(`${target.name} at ${width}`, () => {
-      // The specimen's hit-area pass probes about 400 elements; it takes 13s on a Mac and passed 30s on CI's runner.
+      // The specimen's hit-area pass probes several hundred elements, which passed 30s on CI's runner.
       test.describe.configure({ timeout: 120_000 });
       test.use({ viewport: { width, height: 900 } });
       test.beforeEach(({ page }) => target.open(page));

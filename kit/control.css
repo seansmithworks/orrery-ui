@@ -15,6 +15,29 @@
    and error are the label's siblings and only inherit from the field. */
 
 @layer orrery.kit {
+  /* The chosen look: a current row, a pressed toggle, the current TabBar icon, the highlighted
+     item of a floating list. --kit-chosen-fill of the selected role over whatever is behind. A tint keeps the text
+     role; the solid fill (1) takes the on-selected mark, so the switch between the two sits far from both.
+     A control that is on (Checkbox, Radio, Switch, a filter Chip) keeps the solid fill below: it is a mark, not a place.
+     A selected table row takes a tint of its own (table.css). */
+  :is(.orr-button, .orr-row__main, .orr-tabbar, .orr-floating) {
+    --orr-chosen-solid: clamp(
+      0%,
+      calc((var(--kit-chosen-fill) - 0.5) * 100000%),
+      100%
+    );
+    --orr-chosen-fill: color-mix(
+      in srgb,
+      var(--selected) calc(var(--kit-chosen-fill) * 100%),
+      transparent
+    );
+    --orr-chosen-text: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-chosen-solid),
+      var(--text)
+    );
+  }
+
   .orr-control {
     /* The selected colors: the brand's selected fill with its on-selected mark (DESIGN.md, Foundations, Color).
        Declared on the control, not :root, so var(--selected) and var(--on-selected) resolve in the brand scope the

@@ -47,6 +47,15 @@
   },
   "kit": {
     "$description": "The base grid, inset-column and regular (signature.json, composition). Change it here and there together.",
+    "chosen-fill": {
+      "$value": 1
+    },
+    "nav-active-fill": {
+      "$value": 1
+    },
+    "nav-active-weight": {
+      "$value": 500
+    },
     "layout-max-width": {
       "$value": "{spacing.layout-report}"
     },

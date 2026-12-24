@@ -152,10 +152,12 @@ function Frame<T>({
   formatY = defaultY,
   className,
   plot,
+  axis,
   ...rest
 }: Omit<ChartProps<T>, "highlight" | "yDomain"> & {
   kind: string;
   plot: ReactNode;
+  axis?: ReactNode;
 }) {
   return (
     <div {...rest} data-kind={kind} className={cx("orr-chart", className)}>
@@ -167,7 +169,8 @@ function Frame<T>({
             <span>{yLabels[0]}</span>
           </div>
         )}
-        {xLabels && (
+        {axis}
+        {!axis && xLabels && (
           <div className="orr-chart__x">
             <span>{xLabels[0]}</span>
             <span>{xLabels[1]}</span>
@@ -289,10 +292,13 @@ export function LineChart<T>({
 
 /** The share of each band left empty between bars. */
 const BAR_GAP = 0.3;
+/** The most bars that are each named; past it the names would touch, so xLabels marks the two ends. */
+const NAMED = 12;
 
 /**
  * BarChart: one value per x, as bars from zero, hand-drawn SVG. Styles: kit.css (.orr-chart).
- * Bars read the scale-2 role; the highlighted bar reads selected. Gridlines are the brand's (--kit-chart-*).
+ * Bars read the scale-2 role; the highlighted bar reads selected and carries its value. Every bar is named under its
+ * middle by x, up to twelve; past that, xLabels names the two ends. Gridlines are the brand's (--kit-chart-*).
  *
  * ```tsx
  * <BarChart data={weeks} x={(w) => w.label} y={(w) => w.orders} highlight={weeks.length - 1}
@@ -304,15 +310,33 @@ export function BarChart<T>({
   yDomain,
   ...props
 }: BarChartProps<T>) {
-  const { data, y } = props;
+  const { data, x, y, formatX = defaultX, formatY = defaultY } = props;
   const values = data.map((d, i) => y(d, i));
   const extent = yExtent(values, yDomain, true);
   const zero = yPosition(Math.min(Math.max(0, extent[0]), extent[1]), extent);
   const band = data.length ? 100 / data.length : 0;
+  const marked = highlight !== undefined ? values[highlight] : undefined;
+  const { yLabels } = props;
+  // The highlighted bar says the top of the range when it reaches it. What is left would be a lone 0 beside the
+  // line the bars stand on, so the axis goes too.
+  const said = marked !== undefined && yLabels?.[1] === formatY(marked);
+  const fromZero = extent[0] === 0 && yLabels?.[0] === formatY(0);
   return (
     <Frame
       {...props}
+      yLabels={said ? (fromZero ? undefined : [yLabels[0], null]) : yLabels}
       kind="bar"
+      axis={
+        x && data.length <= NAMED ? (
+          <div className="orr-chart__names">
+            {data.map((d, i) => (
+              <span key={i} data-highlight={i === highlight ? "" : undefined}>
+                {formatX(x(d, i))}
+              </span>
+            ))}
+          </div>
+        ) : undefined
+      }
       plot={
         <>
           <Gridlines />
@@ -332,6 +356,17 @@ export function BarChart<T>({
               );
             })}
           </svg>
+          {marked !== undefined && (
+            <span
+              className="orr-chart__bar-value"
+              style={at([
+                (highlight! + 0.5) * band,
+                Math.min(yPosition(marked, extent), zero),
+              ])}
+            >
+              {formatY(marked)}
+            </span>
+          )}
         </>
       }
     />

@@ -130,6 +130,9 @@
         "unit": "px"
       }
     },
+    "chosen-fill": {
+      "$value": 1
+    },
     "nav-active-fill": {
       "$value": 0
     },

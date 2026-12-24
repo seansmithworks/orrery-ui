@@ -14,7 +14,7 @@
               "invalid": {
                 "type": "boolean",
                 "x-from": "ui-sdk",
-                "description": "Marks the control aria-invalid and data-invalid (the heavy outline), and shows a Field.Error that has no match at once."
+                "description": "Marks the control aria-invalid and data-invalid (an edge in the negative role), and shows a Field.Error that has no match at once."
               },
               "disabled": {
                 "type": "boolean",
@@ -45,7 +45,7 @@
           "props": { "type": "object", "properties": {}, "required": [] }
         },
         "Error": {
-          "description": "The error message, joined to aria-describedby; it renders on match, or while the field is invalid (its prop, or a failed submit).",
+          "description": "The error message, joined to aria-describedby; it renders on match or while the field is invalid, in the Description's place on screen.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/field#FieldError",
           "slots": ["default"],

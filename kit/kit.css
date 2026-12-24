@@ -68,9 +68,13 @@
     --orr-hover-mix: 7%; /* highlightColor: 7% of the text color */
     /* UN-DIALED */
     --orr-press-mix: 12%;
+    --orr-row-hover-mix: 4.5%; /* a wide row or an off toggle under the pointer: under a button's, clear of the chosen fill */
+    --orr-tone-share: 80%; /* how much of its status role a word keeps on a tint, the rest the text color */
     --orr-enter-scale: 0.96;
     --orr-spin-dur: 600ms;
-    --orr-scrim-mix: 72%;
+    --orr-scrim-mix: 72%; /* the page color, in dark mode */
+    --orr-scrim-dim: 28%; /* the text color, in light mode */
+    --orr-scrim-light-dim: 12%; /* Dialog scrim="light", in light mode */
     --orr-scrim-light-mix: 30%; /* Dialog scrim="light": a scene behind stays readable */
     --orr-dialog-width: 440px; /* no width token fits a dialog */
     /* No layer (z-index) scale in the tokens yet. */

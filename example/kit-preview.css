@@ -9,6 +9,17 @@
     .orr-button:not([data-disabled])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
     }
+    .orr-button[data-tone="negative"]:not( [data-variant="primary"], [data-disabled] )[data-preview~="hover"] {
+      color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-tone-share),
+      var(--text)
+      );
+    }
+    .orr-button[data-variant="quiet"][aria-pressed="false"]:not( [data-disabled] )[data-preview~="hover"] {
+      --orr-mix: var(--orr-row-hover-mix);
+      color: var(--text);
+    }
   }
   .orr-button:not([data-disabled])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
@@ -60,6 +71,18 @@
   .orr-select:not([data-disabled])[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
+  }
+  .orr-select__item[data-highlighted]:not([data-disabled])[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+}
+
+/* kit/menu/menu.css */
+@layer orrery.kit {
+  .orr-menu__item[data-highlighted]:not([data-disabled])[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
   }
 }
 
@@ -160,8 +183,9 @@
     }
   }
   .orr-tabs__tab[data-preview~="focus"] {
+    border-radius: calc(var(--radius-control) + var(--space-4));
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: var(--ring-width);
+    outline-offset: calc(-1 * var(--space-4));
   }
   .orr-tabs__panel[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
@@ -243,6 +267,24 @@
 /* kit/table/table.css */
 @layer orrery.kit {
   @media (hover: hover) {
+    .orr-table__body .orr-table__row[data-preview~="hover"] {
+      --orr-row-fill: color-mix(
+      in srgb,
+      var(--text) var(--orr-row-hover-mix),
+      transparent
+      );
+    }
+    .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell {
+      --text-muted: var(--orr-row-muted);
+    }
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell,
+    .orr-table__body .orr-table__row[data-preview~="hover"] + .orr-table__row > .orr-table__cell {
+      border-block-start-color: transparent;
+    }
+  }
+  @media (hover: hover) {
     .orr-table__sort[data-preview~="hover"] {
       color: var(--text);
     }
@@ -274,7 +316,7 @@
 @layer orrery.kit {
   @media (hover: hover) {
     .orr-navlist__item:not([aria-current="page"])[data-preview~="hover"] {
-      --orr-mix: var(--orr-hover-mix);
+      --orr-mix: var(--orr-row-hover-mix);
       color: var(--text);
     }
   }
