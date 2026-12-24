@@ -60,6 +60,7 @@
   .orr-card__footer {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-start;
     gap: var(--space-8);
     min-width: 0;
