@@ -5114,10 +5114,11 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "default": "s",
-                "description": "s for the Composer's tools, m where it stands alone."
+                "description": "s for the Composer's tools, m where it stands alone, l where talking is what the screen is for."
               },
               "variant": {
                 "type": "string",
