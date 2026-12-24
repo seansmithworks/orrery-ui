@@ -1630,7 +1630,7 @@
     const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)", DAY = "(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? )?";
     const A_DATE = new RegExp(`^${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?|\\d{4}-\\d\\d-\\d\\d|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?)(?:,? \\d{4})?$`, "i"), A_TIME = /^\d{1,2}[:.]\d\d(?: ?[ap]\.?m\.?)?$/i, A_NUMBER = /^[$€£¥]?\d[\d,]*(?:\.\d+)?$/;
     const DATED = new RegExp(`^(?:${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?)|\\d{1,2}:\\d\\d(?: ?[ap]m)?),? (?!\\d{4}$)\\S`, "i"); // a date or a time and more
-    const valueOf = (t) => (/^[^\d]{0,20}\d[\d,]*(?:\.\d+)? ?[a-z%°]{0,5}$/i.test(t) ? parseFloat(t.replace(/[^\d.]/g, "")) : null);
+    const plainNumber = (t) => (/^[^\d]{0,20}\d[\d,]*(?:\.\d+)? ?[a-z%°]{0,5}$/i.test(t) ? parseFloat(t.replace(/[^\d.]/g, "")) : null);
     const turns = (flags) => flags.filter((f, i) => i && f !== flags[i - 1]).length;
     /** Whether no limit, and no span between two limits, puts the marked values on one side. */
     const scattered = (values, flags) => turns(values.map((v, i) => [v, flags[i]]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) > 2;
@@ -1677,7 +1677,7 @@
         if (rows.some((r, i) => flags[i] && words(readable(r.row)).some((w) => means.includes(w)))) return null;
         // One column in one color: a weekend.
         if (rows[0].column !== undefined && [...new Set(rows.map((r) => r.column))].every((c) => new Set(flags.filter((_, i) => rows[i].column === c)).size === 1)) return null;
-        const values = mine.map(valueOf), numbers = (kinds[2] || (!kinds[0] && !kinds[1])) && !(named && !limit && mine.every((t) => /^\p{L}/u.test(t))) && values.every((v) => v !== null);
+        const values = mine.map(plainNumber), numbers = (kinds[2] || (!kinds[0] && !kinds[1])) && !(named && !limit && mine.every((t) => /^\p{L}/u.test(t))) && values.every((v) => v !== null);
         if (numbers && !scattered(values, flags)) return null;
         if (!named && (!kinds.some(Boolean) || rows.length < 4 || (!numbers && turns(flags) < 3))) return null;
         if (named && limit && !numbers && kinds.some(Boolean) && turns(flags) < 3) return null;
@@ -1689,7 +1689,7 @@
           if ((kinds.some(Boolean) || limit || other.some((t) => A_DATE.test(t) || A_TIME.test(t))) && other.some((t) => /\d/.test(t))) return null;
           if (kinds.some(Boolean) && !names++ && new Set(other).size === other.length && other.every((t) => words(t).length <= 3 && !STATE_WORD.test(t))) continue;
           if (other.some((t, i) => other.some((u, n) => t === u && flags[i] !== flags[n]))) continue;
-          const v = other.map(valueOf);
+          const v = other.map(plainNumber);
           if (!names++ && v.every((x) => x !== null) && scattered(v, flags)) continue;
           return null;
         }
