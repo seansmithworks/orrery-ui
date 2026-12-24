@@ -30,6 +30,7 @@ export function changePage(update: () => void) {
   // React holds the next page back until the dissolve that is running ends. A key press does not wait for it.
   if (still) document.activeViewTransition?.skipTransition();
   startTransition(() => {
+    // page.css draws nothing for the still one.
     addTransitionType(still ? "orr-page-still" : "orr-page");
     update();
   });
@@ -88,13 +89,7 @@ class Turn extends Component<PageChangeProps & { name: string }> {
   render() {
     const { id, name, className, children } = this.props;
     return (
-      <ViewTransition
-        key={id}
-        name={name}
-        default="none"
-        // "none" wins over any other type in the same change.
-        share={{ "orr-page-still": "none", default: "orr-page" }}
-      >
+      <ViewTransition key={id} name={name} default="none" share="orr-page">
         <div
           ref={this.page}
           tabIndex={-1}
