@@ -8,12 +8,22 @@
    Responsive without measuring: the line sits in a 0..100 viewBox stretched to the plot (preserveAspectRatio
    none) with a non-scaling stroke, and gridlines and bars are drawn in percentages in an unscaled SVG, so no
    stroke, dash or corner distorts. The highlighted point is an HTML dot placed by percentage.
+   Which values stand over the bars, and which names under them, is measured, as only the words know their width
+   (BarWords.tsx).
 
    Curve: all three curves are drawn; each path's opacity is 1 when its index equals --kit-chart-curve and 0
    otherwise, so the brand picks the curve with no script and the server-rendered chart is already right. */
 
+/* Registered so a brand's unitless 0 is a length: added to a percentage, a plain 0 makes the height invalid. */
+@property --radius-tick {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer orrery.kit {
   .orr-chart {
+    position: relative; /* holds its hidden table, which is placed */
     box-sizing: border-box;
     display: block;
     min-width: 0;
@@ -21,10 +31,11 @@
     font-family: var(--font-sans);
   }
 
+  /* A chart runs left to right in every script, and its axis and labels are placed with it. */
   .orr-chart__figure {
+    direction: ltr;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-8);
     row-gap: var(--space-8);
   }
 
@@ -43,6 +54,13 @@
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+
+  /* The first drawing is in the flow, so a chart in a parent that shrinks to fit has a picture's own width (an SVG's
+     300px) instead of none, and still narrows with its parent. */
+  .orr-chart__plot > svg:first-child {
+    position: relative;
+    display: block;
   }
 
   .orr-chart__gridline {
@@ -88,6 +106,13 @@
     fill: var(--scale-2);
     rx: var(--radius-tick);
   }
+  /* Bars that stand on the plot's foot are rounded at the top only: the round foot falls below it, and is cut. */
+  .orr-chart__bars[data-foot] {
+    overflow: hidden;
+  }
+  .orr-chart__bars[data-foot] > .orr-chart__bar {
+    height: calc(var(--orr-bar) + var(--radius-tick));
+  }
   .orr-chart__bar[data-highlight] {
     fill: var(--selected);
   }
@@ -106,6 +131,65 @@
     pointer-events: none;
   }
 
+  /* The mark: a dashed line across the plot in the text color, its words on it at the start. */
+  .orr-chart__limit {
+    position: absolute;
+    top: var(--orr-y);
+    inset-inline: 0;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--line-width) dashed var(--text);
+    translate: 0 calc(-1 * var(--line-width));
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-weight: var(--kit-weight-label);
+    pointer-events: none;
+  }
+
+  /* An x to mark, such as today: a line up the plot. */
+  .orr-chart__now {
+    position: absolute;
+    inset-block: 0;
+    left: var(--orr-x);
+    border-inline-start: var(--line-width) solid var(--line-strong);
+    pointer-events: none;
+  }
+
+  /* Ticks: each label under its own x, leaning with it so the first and the last stay inside the plot. */
+  .orr-chart__ticks {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin-block-start: var(--space-8);
+    color: var(--text-muted);
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .orr-chart__plot:has(> .orr-chart__ticks) {
+    margin-block-end: var(--space-24);
+  }
+  .orr-chart__ticks > span {
+    position: absolute;
+    left: var(--orr-x);
+    translate: calc(-1 * var(--orr-x));
+  }
+
+  /* A value over its point, end-aligned to it, so the line climbing away never crosses it. */
+  .orr-chart__value {
+    position: absolute;
+    left: var(--orr-x);
+    top: var(--orr-y);
+    translate: calc(-100% - var(--space-4)) calc(-100% - var(--space-4));
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .orr-chart__value[data-highlight] {
+    font-weight: var(--kit-weight-label);
+  }
+
   /* Range labels: the y range at the end of the plot, top and bottom; the x range under it, start and end. */
   .orr-chart__y,
   .orr-chart__x {
@@ -120,6 +204,7 @@
   .orr-chart__y {
     grid-column: 2;
     grid-row: 1;
+    margin-inline-start: var(--space-8);
     flex-direction: column;
     align-items: flex-end;
   }
@@ -129,7 +214,134 @@
     gap: var(--space-8);
   }
 
-  /* The data table, for screen readers only. */
+  /* A bar's words: its value past its end, and its name in a row under the plot. The highlighted bar's are stronger.
+     The figure steps down by the line a value needs. */
+  .orr-chart__figure:has(.orr-chart__bar-value) {
+    padding-top: var(--space-24);
+  }
+  .orr-chart__plot:has(.orr-chart__bar-label[data-below]) {
+    margin-block-end: var(--space-24);
+  }
+  .orr-chart__bar-values,
+  .orr-chart__bar-names {
+    /* How far past the layer the words stand, over it and under it. */
+    --orr-over: 0px;
+    --orr-under: 0px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .orr-chart__bar-values {
+    --orr-over: var(--space-24);
+    position: absolute;
+    inset: 0;
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    pointer-events: none;
+  }
+  .orr-chart__bar-values:has(.orr-chart__bar-label[data-below]) {
+    --orr-under: var(--space-24);
+  }
+  .orr-chart__bar-names {
+    position: relative;
+    grid-column: 1;
+    grid-row: 2;
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+  }
+  /* The names are placed, so an empty line holds their row open. */
+  .orr-chart__bar-names::before {
+    content: "\200b";
+  }
+  /* The widest box around the bar's middle that stays on the plot. Words center in it; wider ones start at the plot's
+     edge, so they are moved in just enough. */
+  .orr-chart__bar-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    width: calc(2 * var(--orr-x));
+  }
+  .orr-chart__bar-label[data-end] {
+    left: calc(2 * var(--orr-x) - 100%);
+    width: calc(200% - 2 * var(--orr-x));
+    justify-content: flex-end;
+  }
+  .orr-chart__bar-values .orr-chart__bar-label {
+    top: var(--orr-y);
+    translate: 0 calc(-100% - var(--space-4));
+  }
+  /* A loss hangs below zero, so its value goes under the bar. */
+  .orr-chart__bar-values .orr-chart__bar-label[data-below] {
+    translate: 0 var(--space-4);
+  }
+  .orr-chart__bar-label > span {
+    flex: none;
+    margin-inline: auto;
+  }
+  :is(.orr-chart__bar-value, .orr-chart__bar-name, .orr-chart__bar-need, .orr-chart__least)[data-highlight] {
+    color: var(--text);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-chart__bar-label > [data-hidden] {
+    visibility: hidden;
+  }
+
+  /* The chart's only number, where it is that (no axis): unseen and with no height, it keeps the plot, and so the chart,
+     from ever being narrower than it. */
+  .orr-chart__least {
+    display: block;
+    height: 0;
+    overflow: clip;
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .orr-chart:has(.orr-chart__least) {
+    min-width: min-content;
+  }
+  .orr-chart__figure:has(.orr-chart__least) {
+    grid-template-columns: minmax(min-content, 1fr) auto;
+  }
+
+  /* Before a script has measured the words (BarWords.tsx), they stand in two boxes: the first one's, and all the others'.
+     Each is as wide as the widest words in question and stands beside an empty one that leaves it the room there is.
+     Where it needs more it wraps to a second line, which is cut off: its words are all there, or none are. */
+  .orr-chart__bar-fit {
+    position: absolute;
+    inset: calc(-1 * var(--orr-over)) 0 calc(-1 * var(--orr-under));
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow: clip;
+  }
+  .orr-chart__bar-fit:not([data-measured])::before {
+    content: "";
+    flex: none;
+    width: calc(100% - var(--orr-room));
+    height: 100%;
+  }
+  .orr-chart__bar-try {
+    display: grid;
+    flex: none;
+    height: 100%;
+  }
+  .orr-chart__bar-need {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  /* The layer again, on whichever line its box is: top is left to follow it. */
+  .orr-chart__bar-plot {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: calc(100% - var(--orr-over) - var(--orr-under));
+    margin-block-start: var(--orr-over);
+  }
+
+  /* The data as a table, or the named bars as a list, for screen readers only. */
   .orr-chart__table {
     position: absolute;
     width: 1px;

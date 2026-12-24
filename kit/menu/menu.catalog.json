@@ -69,8 +69,12 @@
               },
               "size": {
                 "type": "string",
-                "enum": ["s", "m"],
+                "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "arrow": {
+                "type": "boolean",
+                "description": "An arrow after the label, which says that the button opens a menu. Unset, it shows when the label is only words."
               },
               "disabled": {
                 "type": "boolean",
@@ -108,6 +112,11 @@
               "sideOffset": {
                 "type": "number",
                 "description": "Extra px on top of the kit's CSS offset between the trigger and the popup."
+              },
+              "shadow": {
+                "type": "string",
+                "enum": ["none", "soft"],
+                "description": "soft adds a neutral shadow to the hairline, none removes it, submenus too. Leave unset for the brand's look (kit.menu-shadow)."
               },
               "collisionPadding": {
                 "type": "number",
@@ -155,6 +164,12 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "The text typeahead matches, when it should differ from the item's visible text."
+              },
+              "tone": {
+                "type": "string",
+                "enum": ["neutral", "negative"],
+                "default": "neutral",
+                "description": "negative sets the words of a destructive action in the negative role: Delete. Put it last, after a Separator."
               }
             },
             "required": []

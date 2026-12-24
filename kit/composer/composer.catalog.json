@@ -56,6 +56,11 @@
             "type": "boolean",
             "default": false,
             "description": "Blocks typing and sending."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "The text and Send on one line, for a chat in a narrow column or on a phone."
           }
         },
         "required": []

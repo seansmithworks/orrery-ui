@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/react/field";
 import { Input as SdkInput } from "@ui-sdk/react/input";
 import { cx } from "../cx";
+import { Icon } from "../icon/Icon";
 
 type WithClass<P> = Omit<P, "className"> & { className?: string };
 
@@ -41,10 +42,27 @@ function Description({
 
 function ErrorMessage({
   className,
+  children,
   ...props
 }: WithClass<ComponentProps<typeof SdkFieldError>>) {
   return (
-    <SdkFieldError {...props} className={cx("orr-field__error", className)} />
+    <SdkFieldError {...props} className={cx("orr-field__error", className)}>
+      {(state) => {
+        const words =
+          typeof children === "function"
+            ? children(state)
+            : (children ?? state.message);
+        // No words, no sign: the error stays empty, and field.css leaves the hint in its place.
+        if (words == null || words === "" || typeof words === "boolean")
+          return null;
+        return (
+          <>
+            <Icon name="alert" size={16} />
+            <span>{words}</span>
+          </>
+        );
+      }}
+    </SdkFieldError>
   );
 }
 

@@ -163,6 +163,21 @@ export const ICONS = {
     { circle: [12, 12, 8.5], fill: true },
     { circle: [12, 12, 1.6], solid: true },
   ],
+  alert: [
+    { circle: [12, 12, 8.5], fill: true },
+    { d: "M12 7.5v5.5" },
+    { circle: [12, 16.25, 1.1], solid: true },
+  ],
+  warning: [
+    { d: "M12 3.5L21.5 20h-19Z", fill: true },
+    { d: "M12 9.5v5" },
+    { circle: [12, 17.1, 1.1], solid: true },
+  ],
+  info: [
+    { circle: [12, 12, 8.5], fill: true },
+    { d: "M12 11v5.5" },
+    { circle: [12, 7.75, 1.1], solid: true },
+  ],
   star: [{ d: STAR, fill: true }],
   eye: [
     {

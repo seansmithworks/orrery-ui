@@ -19,7 +19,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-12);
-    padding: var(--space-4) var(--space-4) 0 var(--space-16);
+    padding-block: var(--space-4) 0;
+    padding-inline: var(--space-16) var(--space-4);
   }
   .orr-codeblock__label {
     color: var(--text-muted);
@@ -32,6 +33,7 @@
   /* The code takes focus when it scrolls, so it is never under the hit target, one line or many. */
   .orr-codeblock__pre {
     box-sizing: border-box;
+    direction: ltr; /* code reads left to right in every script */
     min-height: var(--hit-target-min);
     margin: 0;
     padding: var(--space-4) var(--space-16) var(--space-16);

@@ -73,6 +73,7 @@
   --kit-layout-rule: 0;
   --kit-layout-step: 0;
   --kit-sidebar-width: var(--layout-rail);
+  --kit-chosen-fill: 1;
   --kit-nav-active-fill: 1;
   --kit-nav-active-weight: 700;
   --kit-nav-active-underline: 0;
@@ -94,9 +95,16 @@
   --kit-message-label-width: 0;
   --kit-message-align-user: 1;
   --kit-message-bubble: 1;
+  --kit-message-bubble-selected: 0;
+  --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
+  --kit-floating-edge: 1;
+  --kit-floating-lift: 0;
+  --kit-menu-shadow: 0;
   --kit-callout-tint: 0.08;
+  --kit-secondary-fill: 1;
+  --kit-fill-edge: 0;
   --font-display: var(--kit-font-display);
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));

@@ -1,7 +1,9 @@
 "use client";
 import {
   Children,
+  createContext,
   isValidElement,
+  useContext,
   useId,
   useState,
   type ComponentProps,
@@ -63,11 +65,24 @@ export type NavListRootProps = WithClass<
 > &
   Named;
 
-/** The nav landmark. Holds NavList.Section blocks, or Items and Groups directly. */
+// Whether an Item or a Group sits in a list. Straight in the Root it does not, and an <li> outside a list is an error a
+// screen reader hears, so there it is a <div>. Typed as an li: the props and the ref are the same.
+const InList = createContext(false);
+const useEntry = () => (useContext(InList) ? "li" : ("div" as "li"));
+
+/** A list of the caller's own, straight in the Root: what it holds is in a list. */
+const inTheirList = (child: ReactNode) =>
+  isValidElement(child) && (child.type === "ul" || child.type === "ol") ? (
+    <InList value={true}>{child}</InList>
+  ) : (
+    child
+  );
+
+/** The nav landmark. Holds NavList.Section blocks, or Items and Groups directly or in a <ul> of your own. */
 function Root({ className, children, ...props }: NavListRootProps) {
   return (
     <nav {...props} className={cx("orr-navlist", className)}>
-      {children}
+      {Children.map(children, inTheirList)}
     </nav>
   );
 }
@@ -100,7 +115,7 @@ function Section({
         className="orr-navlist__list"
         aria-labelledby={title !== undefined ? id : undefined}
       >
-        {children}
+        <InList value={true}>{children}</InList>
       </ul>
     </div>
   );
@@ -130,8 +145,9 @@ function Item({
   className,
   ...props
 }: NavListItemProps) {
+  const Entry = useEntry();
   return (
-    <li className="orr-navlist__entry">
+    <Entry className="orr-navlist__entry">
       <a
         {...props}
         aria-current={current ? "page" : undefined}
@@ -147,7 +163,7 @@ function Item({
           <span className="orr-navlist__count">{count}</span>
         )}
       </a>
-    </li>
+    </Entry>
   );
 }
 
@@ -182,8 +198,9 @@ function Group({
 }: NavListGroupProps) {
   const [open, setOpen] = useState(defaultOpen ?? holdsCurrent(children));
   const listId = useId();
+  const Entry = useEntry();
   return (
-    <li {...props} className={cx("orr-navlist__group", className)}>
+    <Entry {...props} className={cx("orr-navlist__group", className)}>
       <button
         type="button"
         aria-expanded={open}
@@ -211,9 +228,9 @@ function Group({
         </svg>
       </button>
       <ul id={listId} className="orr-navlist__list" hidden={!open}>
-        {children}
+        <InList value={true}>{children}</InList>
       </ul>
-    </li>
+    </Entry>
   );
 }
 

@@ -4,6 +4,7 @@
 // The build runs every gate through checker.waive (checks.mjs), so a brand that means it opts out by the rule's id, with a reason.
 import { colorOklch, sameColor } from './checks.mjs';
 import { dim } from './emit.mjs';
+import { KIT_RANGE } from './system.mjs';
 
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
 // rem and em are read at the browser's 16px default.
@@ -64,8 +65,8 @@ const SPACE_NAME = /(?:^|-)(?:pad|padding|gap|gutter|margin|space|spacing|inset|
 const SPACE_STEP = /^(?:spacing\.(?!layout-(?!gutter$))|grid\.grid-gutter-)/;
 /**
  * A kit hook that is a space, by its name or by its note ("A step of the space scale"), points at a step; so does one whose note says "A step of
- * the radius scale" (0 draws none); and a number hook keeps the range its note states. `base` is the merged tokens/base document: a brand that
- * writes its own note does not change what the hook is.
+ * the radius scale" (0 draws none); and a number hook keeps the range its note states, unless KIT_RANGE (system.mjs) holds it. `base` is the
+ * merged tokens/base document: a brand that writes its own note does not change what the hook is.
  */
 export function kitScaleGate(tokens, base, where) {
   const bad = [];
@@ -75,7 +76,7 @@ export function kitScaleGate(tokens, base, where) {
       const [kind, step] = SPACE_NAME.test(name) || /\ba step of the space scale\b/i.test(note) ? ['space', SPACE_STEP] : /\ba step of the radius scale\b/i.test(note) ? ['radius', /^radius\./] : [];
       if (kind && !(a && step.test(a))) bad.push(`off the ${kind} scale: ${id} (${where}) is ${a ? `{${a}}` : dim(t.value)}; point it at a step, for example {${kind === 'space' ? 'spacing.space-12' : 'radius.radius-control'}}`);
     }
-    if (t.type === 'number') {
+    if (t.type === 'number' && !Object.hasOwn(KIT_RANGE, name)) {
       const either = /\bset 0 or 1\b/i.test(note);
       if (either ? t.value !== 0 && t.value !== 1 : /\b0 to 1\b/.test(note) && !(t.value >= 0 && t.value <= 1)) bad.push(`out of range: ${id} (${where}) is ${t.value}; its note says ${either ? '0 or 1' : '0 to 1'}`);
     }

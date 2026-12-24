@@ -78,26 +78,32 @@ const toTop = (trigger: Locator) =>
  * WCAG contrast ratio of a computed rgb()/rgba() foreground over an opaque background. A translucent
  * foreground (solar's --text-muted is rgba) is composited over the background first.
  */
-function contrastInPage([fg, bg]: [string, string]) {
-  const parse = (c: string) => {
-    const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
-    return { r, g, b, a };
-  };
-  const back = parse(bg);
-  const front = parse(fg);
+type Rgba = { r: number; g: number; b: number; a: number };
+/** A computed color: rgb(), rgba(), or the color(srgb ...) a color-mix computes to. */
+function parseColor(c: string): Rgba {
+  const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+  const k = c.startsWith("color(srgb") ? 255 : 1;
+  return { r: r * k, g: g * k, b: b * k, a };
+}
+/** What a color shows as over an opaque one. */
+function over(fg: string, bg: string): string {
+  const front = parseColor(fg);
+  const back = parseColor(bg);
   const mix = (k: "r" | "g" | "b") =>
     front[k] * front.a + back[k] * (1 - front.a);
-  const lum = (r: number, g: number, b: number) => {
+  return `rgb(${mix("r")}, ${mix("g")}, ${mix("b")})`;
+}
+function contrastInPage([fg, bg]: [string, string]) {
+  const back = parseColor(bg);
+  const front = parseColor(over(fg, bg));
+  const lum = ({ r, g, b }: Rgba) => {
     const lin = (v: number) => {
       const s = v / 255;
       return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   };
-  const [hi, lo] = [
-    lum(mix("r"), mix("g"), mix("b")),
-    lum(back.r, back.g, back.b),
-  ].sort((x, y) => y - x);
+  const [hi, lo] = [lum(front), lum(back)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -275,7 +281,7 @@ for (const id of PANELS) {
       expectRing(await focusRing(page, id));
     });
 
-    test("highlight: the highlighted item's fill is at least 3:1 against the popup fill; the selected check is --text on the popup fill", async ({
+    test("highlight: an item highlighted from the keyboard wears a ring at least 3:1 against the popup fill; the selected check is --text on the popup fill", async ({
       page,
     }) => {
       const { trigger, list } = live(page, id);
@@ -298,24 +304,27 @@ for (const id of PANELS) {
         return {
           popupFill: getComputedStyle(popup).backgroundColor,
           highlightFill: getComputedStyle(item).backgroundColor,
+          ring: getComputedStyle(item).outlineColor,
+          ringStyle: getComputedStyle(item).outlineStyle,
           highlightText: getComputedStyle(item).color,
           check: getComputedStyle(check).color,
           text,
         };
       });
-      const fill = contrastInPage([colors.highlightFill, colors.popupFill]);
+      expect(colors.ringStyle).toBe("solid");
+      const ring = contrastInPage([colors.ring, colors.popupFill]);
       const label = contrastInPage([
         colors.highlightText,
-        colors.highlightFill,
+        over(colors.highlightFill, colors.popupFill),
       ]);
       test.info().annotations.push({
         type: "contrast",
-        description: `${id}: highlight fill vs popup fill ${fill.toFixed(2)}:1, text on highlight ${label.toFixed(2)}:1`,
+        description: `${id}: highlight ring vs popup fill ${ring.toFixed(2)}:1, text on highlight ${label.toFixed(2)}:1`,
       });
       console.log(
-        `contrast ${id}: highlight fill vs popup fill ${fill.toFixed(2)}:1, text on highlight ${label.toFixed(2)}:1`,
+        `contrast ${id}: highlight ring vs popup fill ${ring.toFixed(2)}:1, text on highlight ${label.toFixed(2)}:1`,
       );
-      expect(fill).toBeGreaterThanOrEqual(3);
+      expect(ring).toBeGreaterThanOrEqual(3);
       expect(label).toBeGreaterThanOrEqual(4.5);
       // Selected but not highlighted: a --text check on the popup fill.
       expect(colors.check).toBe(colors.text);
@@ -364,7 +373,8 @@ for (const id of PANELS) {
         .poll(async () => {
           const n = await stillHighlighted.count();
           return (
-            n === 0 || (await stillHighlighted.textContent())?.trim() === "Pallas"
+            n === 0 ||
+            (await stillHighlighted.textContent())?.trim() === "Pallas"
           );
         })
         .toBe(true);
@@ -384,9 +394,10 @@ for (const id of PANELS) {
       await expect(trigger).toHaveText("Vesta");
       await trigger.press("ArrowDown");
       await settledOpen(list);
-      await expect(
-        list.getByRole("option", { name: "Vesta" }),
-      ).toHaveAttribute("aria-selected", "true");
+      await expect(list.getByRole("option", { name: "Vesta" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
     });
 
     test("closed trigger typeahead never chooses a disabled option", async ({
@@ -482,6 +493,142 @@ for (const id of PANELS) {
     });
   });
 }
+
+/**
+ * The brand faces are not loaded in a test, so two local faces take the vertical metrics of the
+ * faces that sat furthest off: IBM Plex Sans (brand console) and Source Sans 3 (brand skerrow).
+ */
+const FACES = {
+  "the brand's own stack": "",
+  "IBM Plex Sans metrics":
+    "ascent-override: 102.5%; descent-override: 27.5%; line-gap-override: 0%",
+  "Source Sans 3 metrics":
+    "ascent-override: 102.4%; descent-override: 40%; line-gap-override: 0%",
+};
+
+test.describe("glyphs line up with the words' capitals", () => {
+  for (const [face, metrics] of Object.entries(FACES)) {
+    test(`${face}: the chevron, at both sizes, and the check center on the capitals within 0.75px; boxes stay 44px and a long value ends in an ellipsis`, async ({
+      page,
+    }) => {
+      const id = "orrery-light";
+      if (metrics)
+        await page.addStyleTag({
+          content: `@font-face { font-family: "Metrics"; src: local("Arial"), local("Liberation Sans"); ${metrics} }
+            [data-panel="${id}"] { --font-sans: "Metrics"; }`,
+        });
+      const { trigger, list } = live(page, id);
+      await trigger.click();
+      await settledOpen(list);
+      if (metrics)
+        expect(
+          await page.evaluate(
+            async () => (await document.fonts.load('14px "Metrics"')).length,
+          ),
+        ).toBe(1);
+      const m = await trigger.evaluate((t) => {
+        // The words' capitals: a box 1cap tall standing on their baseline.
+        const offCenter = (words: Element, glyph: Element) => {
+          words.textContent = "UTC";
+          const cap = document.createElement("span");
+          cap.style.cssText = "display: inline-block; width: 0; height: 1cap";
+          words.append(cap);
+          const [c, g] = [cap, glyph].map((e) => e.getBoundingClientRect());
+          return Math.abs((g.top + g.bottom) / 2 - (c.top + c.bottom) / 2);
+        };
+        const value = t.querySelector(".orr-select__value")!;
+        const chevron = t.querySelector("svg")!;
+        const item = t
+          .closest("[data-cell]")!
+          .querySelector(".orr-select__item[data-selected]")!;
+        const out = {
+          chevron: offCenter(value, chevron),
+          check: offCenter(
+            item.querySelector(".orr-select__item-text")!,
+            item.querySelector("svg")!,
+          ),
+          chevronS: 0,
+          triggerHeight: t.getBoundingClientRect().height,
+          itemHeight: item.getBoundingClientRect().height,
+          ellipsis: false,
+        };
+        t.setAttribute("data-size", "s");
+        out.chevronS = offCenter(value, chevron);
+        t.removeAttribute("data-size");
+        value.textContent = "A long value ".repeat(20);
+        const box = t.getBoundingClientRect();
+        out.ellipsis =
+          value.scrollWidth > value.clientWidth &&
+          getComputedStyle(value).textOverflow === "ellipsis" &&
+          chevron.getBoundingClientRect().right < box.right;
+        return out;
+      });
+      console.log(
+        `${face}: chevron ${m.chevron.toFixed(2)}px, size s ${m.chevronS.toFixed(2)}px, check ${m.check.toFixed(2)}px off the capitals`,
+      );
+      expect(m.chevron).toBeLessThanOrEqual(0.75);
+      expect(m.chevronS).toBeLessThanOrEqual(0.75);
+      expect(m.check).toBeLessThanOrEqual(0.75);
+      expect(m.triggerHeight).toBe(44);
+      expect(m.itemHeight).toBe(44);
+      expect(m.ellipsis).toBe(true);
+    });
+  }
+});
+
+/** How far each glyph's center is from its box's center: the trigger's chevron, the item's check. */
+const offBoxCenter = (trigger: Locator) =>
+  trigger.evaluate((t) => {
+    const item = t
+      .closest("[data-cell]")!
+      .querySelector(".orr-select__item[data-selected]");
+    const off = (box: Element) => {
+      const [b, g] = [box, box.querySelector("svg")!].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      return Math.abs((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2);
+    };
+    return { chevron: off(t), check: item ? off(item) : 0 };
+  });
+
+test("without the cap unit, the chevron and the check fall back to the middle of their box", async ({
+  page,
+}) => {
+  const { trigger, list } = live(page, "orrery-light");
+  await trigger.click();
+  await settledOpen(list);
+  // An unknown unit in place of cap is what a browser without cap sees: @supports is false, and a
+  // declaration that also holds a var() is dropped only when it is computed.
+  const swapped = await page.evaluate(() => {
+    let n = 0;
+    for (const s of document.querySelectorAll("style"))
+      if (s.textContent!.includes("1cap")) {
+        s.textContent = s.textContent!.replaceAll("1cap", "1nocap");
+        n++;
+      }
+    return n;
+  });
+  expect(swapped).toBeGreaterThan(0);
+  const m = await offBoxCenter(trigger);
+  console.log(
+    `no cap unit: chevron ${m.chevron.toFixed(2)}px, check ${m.check.toFixed(2)}px off center`,
+  );
+  expect(m.chevron).toBeLessThanOrEqual(0.5);
+  expect(m.check).toBeLessThanOrEqual(0.5);
+});
+
+test("an empty trigger (no value, an empty placeholder) keeps its chevron in the middle", async ({
+  page,
+}) => {
+  const trigger = triggerIn(cell(page, "orrery-light", "placeholder"));
+  await trigger.evaluate((t) => {
+    t.querySelector(".orr-select__value")!.textContent = "";
+  });
+  const m = await offBoxCenter(trigger);
+  console.log(`empty: chevron ${m.chevron.toFixed(2)}px off center`);
+  // The capitals' center and the box's are up to 0.75px apart, by font.
+  expect(m.chevron).toBeLessThanOrEqual(0.75);
+});
 
 test.describe("reduced motion", () => {
   for (const [pref, transform] of [

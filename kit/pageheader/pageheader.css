@@ -78,7 +78,7 @@
   .orr-pageheader__row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-16);
   }
@@ -101,6 +101,31 @@
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
   }
+
+  /* size l: the title's step, and one step down where the header itself is narrow */
+  .orr-pageheader[data-size="l"] {
+    container: orr-pageheader / inline-size;
+  }
+  .orr-pageheader[data-size="l"] .orr-pageheader__row {
+    align-items: flex-end;
+  }
+  .orr-pageheader[data-size="l"] .orr-pageheader__title {
+    font-size: var(--type-size-44);
+    line-height: var(--type-line-height-44);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+  .orr-pageheader[data-size="l"] .orr-pageheader__description {
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+  }
+  @container orr-pageheader (width < 440px) {
+    .orr-pageheader[data-size="l"] .orr-pageheader__title {
+      font-size: var(--type-size-30);
+      line-height: var(--type-line-height-30);
+    }
+  }
+
   .orr-pageheader__actions {
     display: flex;
     flex-wrap: wrap;

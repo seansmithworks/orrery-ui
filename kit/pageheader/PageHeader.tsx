@@ -1,12 +1,17 @@
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cx } from "../cx";
 
+/** The type step of the title: m for a working screen, l for a screen that opens with its subject. */
+export type PageHeaderSize = "m" | "l";
+
 export type PageHeaderProps = Omit<
   ComponentPropsWithRef<"div">,
   "className" | "title" | "children"
 > & {
   /** The page title, the screen's one h1: a word or two, such as Overview. */
   title: ReactNode;
+  /** The type step of the title: m for a working screen, l for a screen that opens with its subject. */
+  size?: PageHeaderSize;
   /** One line under the title, in the muted text color. */
   description?: ReactNode;
   /** Where the page sits: an <ol> of links, the last one the current page. Wrapped in a nav named breadcrumbLabel. */
@@ -35,6 +40,7 @@ export type PageHeaderProps = Omit<
  */
 export function PageHeader({
   title,
+  size = "m",
   description,
   breadcrumb,
   breadcrumbLabel = "Breadcrumb",
@@ -44,7 +50,11 @@ export function PageHeader({
   ...props
 }: PageHeaderProps) {
   return (
-    <div {...props} className={cx("orr-pageheader", className)}>
+    <div
+      {...props}
+      data-size={size}
+      className={cx("orr-pageheader", className)}
+    >
       {breadcrumb !== undefined && (
         <nav
           aria-label={breadcrumbLabel}

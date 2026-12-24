@@ -15,6 +15,35 @@
    and error are the label's siblings and only inherit from the field. */
 
 @layer orrery.kit {
+  /* The chosen look: a current row, a pressed toggle, the current TabBar icon, the highlighted
+     item of a floating list. --kit-chosen-fill of the selected role over whatever is behind. A tint keeps the text
+     role; the solid fill (1) takes the on-selected mark, so the switch between the two sits far from both.
+     A control that is on (Checkbox, Radio, Switch, a filter Chip) keeps the solid fill below: it is a mark, not a place.
+     A selected table row takes a tint of its own (table.css). */
+  :is(.orr-button, .orr-row__main, .orr-tabbar, .orr-floating) {
+    --orr-chosen-solid: clamp(
+      0%,
+      calc((var(--kit-chosen-fill) - 0.5) * 100000%),
+      100%
+    );
+    --orr-chosen-fill: color-mix(
+      in srgb,
+      var(--selected) calc(var(--kit-chosen-fill) * 100%),
+      transparent
+    );
+    /* A small square needs more of it than a row: at a row's tint a pressed toggle and a hovered one look alike. */
+    --orr-toggle-fill: color-mix(
+      in srgb,
+      var(--selected) calc(min(1, var(--kit-chosen-fill) * 1.8) * 100%),
+      transparent
+    );
+    --orr-chosen-text: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-chosen-solid),
+      var(--text)
+    );
+  }
+
   .orr-control {
     /* The selected colors: the brand's selected fill with its on-selected mark (DESIGN.md, Foundations, Color).
        Declared on the control, not :root, so var(--selected) and var(--on-selected) resolve in the brand scope the
@@ -24,25 +53,29 @@
   }
 
   /* The row: a Field.Label holding a control reads as an option, not a field heading. The control sits centered
-     on the first line of the text, however many lines the text wraps to. */
+     on the capitals of the first line, however many lines the text wraps to: its foot is set on the baseline, then
+     dropped by half of what it is taller than a capital. */
   .orr-field__label:has(> .orr-control) {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-8);
+    align-items: baseline;
+    gap: var(--space-12);
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
     font-weight: 400;
     cursor: pointer;
   }
   .orr-field__label > .orr-control {
-    margin-top: calc((1lh - var(--orr-control-height)) / 2);
+    contain: layout;
+    top: calc((var(--orr-control-height) - 1cap) / 2);
+    margin-top: calc(-1 * var(--orr-control-height));
   }
   .orr-field[data-disabled] > .orr-field__label:has(> .orr-control) {
     cursor: not-allowed;
   }
-  /* Description and error line up with the label text, past the control. */
+  /* Description and error start where the label text does, past the control. The error's sign leads its sentence, as
+     under a text field: it belongs to the words, and never sits alone under the control. */
   .orr-field:has(> .orr-field__label > .orr-control)
     > :is(.orr-field__description, .orr-field__error) {
-    margin-inline-start: calc(var(--orr-control-width) + var(--space-8));
+    margin-inline-start: calc(var(--orr-control-width) + var(--space-12));
   }
 }

@@ -148,12 +148,16 @@ export async function focusRing(page: Page, panelId: string) {
   }, panelId);
 }
 
-export function expectRing(ring: Awaited<ReturnType<typeof focusRing>>) {
+/** offset: a part that draws its ring inside its own box says how far in, as Tabs does to clear the underline. */
+export function expectRing(
+  ring: Awaited<ReturnType<typeof focusRing>>,
+  offset = ring.ringWidth,
+) {
   expect(ring.inPanel).toBe(true);
   expect(ring.style).toBe("solid");
   expect(ring.ringWidth).toBe("2px");
   expect(ring.width).toBe(ring.ringWidth);
-  expect(ring.offset).toBe(ring.ringWidth);
+  expect(ring.offset).toBe(offset);
   expect(ring.color).toBe(ring.accent);
   expect(ring.clippedBy).toEqual([]);
 }

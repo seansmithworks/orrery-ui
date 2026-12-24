@@ -28,9 +28,9 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let onAccent: Color
         /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
         public let field: Color
-        /// Fill of a selected, on or highlighted state: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar, the highlighted item of a floating list. Reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on it are `on-selected`. Equals `text` in brand orrery.
+        /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. The solid fill reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
         public let selected: Color
-        /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, a highlighted item's label. Equals `page` in brand orrery.
+        /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, and the label of a chosen place whose fill is solid (`kit.chosen-fill` at 1). Equals `page` in brand orrery.
         public let onSelected: Color
         /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
         public let positive: Color
@@ -44,7 +44,7 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let caution: Color
         /// Text and marks on a `caution` fill.
         public let onCaution: Color
-        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it is `selected` at 3:1; its edge is a `line-width` `line-strong` border that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
+        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1, and the solid fill is at 3:1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
         public let floating: Color
         /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
         public let fieldBorder: Color
@@ -194,7 +194,7 @@ public extension OrreryTheme {
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             positive: Color(orreryLight: .init(0x0a7356), dark: .init(0x34d399)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
-            negative: Color(orreryLight: .init(0xc22727), dark: .init(0xff6b6b)),
+            negative: Color(orreryLight: .init(0xbd2424), dark: .init(0xff6b6b)),
             onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             caution: Color(orreryLight: .init(0x935800), dark: .init(0xfbbf24)),
             onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
@@ -225,6 +225,112 @@ public extension OrreryTheme {
             stat: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
             label: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
             data: OrreryTypeStyle(family: ["IBM Plex Sans","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+        ),
+        hitTarget: 44,
+        fixedScheme: nil
+    )
+    static let cotterpin = OrreryTheme(
+        id: "cotterpin",
+        colors: .init(
+            page: Color(orreryLight: .init(0xffcdd9), dark: .init(0x2e0913)),
+            layer1: Color(orreryLight: .init(0xfef8f9), dark: .init(0x40141f)),
+            layer2: Color(orreryLight: .init(0xfeeaee), dark: .init(0x551c2a)),
+            line: Color(orreryLight: .init(0x3b0b16), dark: .init(0xba5f76)),
+            lineStrong: Color(orreryLight: .init(0x924958), dark: .init(0xb26678)),
+            lineDashed: Color(orreryLight: .init(0x924958), dark: .init(0xb26678)),
+            text: Color(orreryLight: .init(0x3b0b16), dark: .init(0xffeaee)),
+            textMuted: Color(orreryLight: .init(0x854451), dark: .init(0xd89fad)),
+            accent: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
+            onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            field: Color(orreryLight: .init(0xffffff), dark: .init(0x2e0913)),
+            selected: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
+            onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            positive: Color(orreryLight: .init(0x136239), dark: .init(0x72d699)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            negative: Color(orreryLight: .init(0xa50e15), dark: .init(0xfa897b)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            caution: Color(orreryLight: .init(0x7d4a07), dark: .init(0xf0be67)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            floating: Color(orreryLight: .init(0xffffff), dark: .init(0x4d1926)),
+            fieldBorder: Color(orreryLight: .init(0x924958), dark: .init(0xb26678)),
+            scale1: Color(orreryLight: .init(0xfeeaee), dark: .init(0x551c2a)),
+            scale2: Color(orreryLight: .init(0xfebbd4), dark: .init(0x8e2e47)),
+            scale3: Color(orreryLight: .init(0xfc7b9d), dark: .init(0xdc4b69)),
+            scale4: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
+            scale5: Color(orreryLight: .init(0x3b0b16), dark: .init(0xffeaee)),
+            scale1Ink: Color(orreryLight: .init(0x2a0610), dark: .init(0xffffff)),
+            scale2Ink: Color(orreryLight: .init(0x2a0610), dark: .init(0xffffff)),
+            scale3Ink: Color(orreryLight: .init(0x2a0610), dark: .init(0x2a0610)),
+            scale4Ink: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            scale5Ink: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610))
+        ),
+        spacing: .init(space4: 4, space8: 8, space12: 12, space16: 16, space20: 20, space24: 24, space32: 32, space40: 40, space48: 48, space72: 72, layoutRead: 760, layoutReport: 1240, layoutWide: 1600, layoutGutter: 56, layoutRail: 300, layoutLabel: 140),
+        radius: .init(panel: 12, control: 8, round: 9999, tick: 4),
+        border: .init(lineWidth: 2, ringWidth: 3),
+        typography: .init(
+            title: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 44, lineHeight: 1.06, weight: .bold, letterSpacing: -0.03),
+            lead: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 25, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.02),
+            heading: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 22, lineHeight: 1.25, weight: .semibold, letterSpacing: -0.015),
+            subhead: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 17, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.01),
+            body: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 16, lineHeight: 1.6, weight: .regular, letterSpacing: 0),
+            bodySm: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
+            caption: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
+            stat: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
+            label: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Nunito Sans","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+        ),
+        hitTarget: 44,
+        fixedScheme: nil
+    )
+    static let germane = OrreryTheme(
+        id: "germane",
+        colors: .init(
+            page: Color(orreryLight: .init(0xcad5c7), dark: .init(0x101812)),
+            layer1: Color(orreryLight: .init(0xf5f8f3), dark: .init(0x1b241d)),
+            layer2: Color(orreryLight: .init(0xe2e9de), dark: .init(0x253127)),
+            line: Color(orreryLight: .init(0xb7c1b5), dark: .init(0x344136)),
+            lineStrong: Color(orreryLight: .init(0x657765), dark: .init(0x6d7c6d)),
+            lineDashed: Color(orreryLight: .init(0x657765), dark: .init(0x6d7c6d)),
+            text: Color(orreryLight: .init(0x102214), dark: .init(0xecf0e8)),
+            textMuted: Color(orreryLight: .init(0x4b5a4b), dark: .init(0x9da99a)),
+            accent: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
+            onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            field: Color(orreryLight: .init(0xffffff), dark: .init(0x101812)),
+            selected: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
+            onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            positive: Color(orreryLight: .init(0x235b28), dark: .init(0x85cd75)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            negative: Color(orreryLight: .init(0x9b1f1b), dark: .init(0xed7668)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            caution: Color(orreryLight: .init(0x774a03), dark: .init(0xe6b55d)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            floating: Color(orreryLight: .init(0xffffff), dark: .init(0x232f25)),
+            fieldBorder: Color(orreryLight: .init(0x657765), dark: .init(0x6d7c6d)),
+            scale1: Color(orreryLight: .init(0xdee9d4), dark: .init(0x28372b)),
+            scale2: Color(orreryLight: .init(0xadc98a), dark: .init(0x3a6036)),
+            scale3: Color(orreryLight: .init(0x5d913c), dark: .init(0x609743)),
+            scale4: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
+            scale5: Color(orreryLight: .init(0x102214), dark: .init(0xecf0e8)),
+            scale1Ink: Color(orreryLight: .init(0x101a12), dark: .init(0xffffff)),
+            scale2Ink: Color(orreryLight: .init(0x101a12), dark: .init(0xffffff)),
+            scale3Ink: Color(orreryLight: .init(0x101a12), dark: .init(0x101a12)),
+            scale4Ink: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            scale5Ink: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12))
+        ),
+        spacing: .init(space4: 4, space8: 8, space12: 12, space16: 16, space20: 20, space24: 24, space32: 32, space40: 40, space48: 48, space72: 72, layoutRead: 760, layoutReport: 1240, layoutWide: 1600, layoutGutter: 56, layoutRail: 300, layoutLabel: 140),
+        radius: .init(panel: 0, control: 2, round: 9999, tick: 2),
+        border: .init(lineWidth: 1, ringWidth: 2),
+        typography: .init(
+            title: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 44, lineHeight: 1.06, weight: .bold, letterSpacing: -0.03),
+            lead: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 25, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.02),
+            heading: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 22, lineHeight: 1.25, weight: .semibold, letterSpacing: -0.015),
+            subhead: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 17, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.01),
+            body: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 16, lineHeight: 1.6, weight: .regular, letterSpacing: 0),
+            bodySm: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
+            caption: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
+            stat: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
+            label: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Red Hat Text","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
         ),
         hitTarget: 44,
         fixedScheme: nil
@@ -388,6 +494,59 @@ public extension OrreryTheme {
         hitTarget: 44,
         fixedScheme: nil
     )
+    static let skerrow = OrreryTheme(
+        id: "skerrow",
+        colors: .init(
+            page: Color(orreryLight: .init(0xecf5fa), dark: .init(0x060f21)),
+            layer1: Color(orreryLight: .init(0xf9fcfe), dark: .init(0x0c1930)),
+            layer2: Color(orreryLight: .init(0xd6eaf5), dark: .init(0x132444)),
+            line: Color(orreryLight: .init(0xb9cedc), dark: .init(0x243554)),
+            lineStrong: Color(orreryLight: .init(0x6e8599), dark: .init(0x577191)),
+            lineDashed: Color(orreryLight: .init(0x6e8599), dark: .init(0x577191)),
+            text: Color(orreryLight: .init(0x0a152a), dark: .init(0xeaf3f9)),
+            textMuted: Color(orreryLight: .init(0x52657a), dark: .init(0x8da1b3)),
+            accent: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
+            onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            field: Color(orreryLight: .init(0xf9fcfe), dark: .init(0x0c1930)),
+            selected: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
+            onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            positive: Color(orreryLight: .init(0x0b764d), dark: .init(0x4bc98f)),
+            onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            negative: Color(orreryLight: .init(0xbe222a), dark: .init(0xef6661)),
+            onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            caution: Color(orreryLight: .init(0x875f02), dark: .init(0xddb049)),
+            onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            floating: Color(orreryLight: .init(0xffffff), dark: .init(0x101f3d)),
+            fieldBorder: Color(orreryLight: .init(0x6e8599), dark: .init(0x577191)),
+            scale1: Color(orreryLight: .init(0xf6f9fd), dark: .init(0xf6f9fd)),
+            scale2: Color(orreryLight: .init(0xffc914), dark: .init(0xffc914)),
+            scale3: Color(orreryLight: .init(0xd61f2c), dark: .init(0xd61f2c)),
+            scale4: Color(orreryLight: .init(0x1746c4), dark: .init(0x1746c4)),
+            scale5: Color(orreryLight: .init(0x0b1220), dark: .init(0x0b1220)),
+            scale1Ink: Color(orreryLight: .init(0x0b1220), dark: .init(0x0b1220)),
+            scale2Ink: Color(orreryLight: .init(0x0b1220), dark: .init(0x0b1220)),
+            scale3Ink: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff)),
+            scale4Ink: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff)),
+            scale5Ink: Color(orreryLight: .init(0xffffff), dark: .init(0xffffff))
+        ),
+        spacing: .init(space4: 4, space8: 8, space12: 12, space16: 16, space20: 20, space24: 24, space32: 32, space40: 40, space48: 48, space72: 72, layoutRead: 760, layoutReport: 1240, layoutWide: 1600, layoutGutter: 56, layoutRail: 300, layoutLabel: 140),
+        radius: .init(panel: 0, control: 0, round: 9999, tick: 0),
+        border: .init(lineWidth: 1, ringWidth: 3),
+        typography: .init(
+            title: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 44, lineHeight: 1.06, weight: .bold, letterSpacing: -0.03),
+            lead: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 25, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.02),
+            heading: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 22, lineHeight: 1.25, weight: .semibold, letterSpacing: -0.015),
+            subhead: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 17, lineHeight: 1.3, weight: .semibold, letterSpacing: -0.01),
+            body: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 16, lineHeight: 1.6, weight: .regular, letterSpacing: 0),
+            bodySm: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 14, lineHeight: 1.5, weight: .regular, letterSpacing: 0),
+            caption: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 13, lineHeight: 1.45, weight: .regular, letterSpacing: 0),
+            stat: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 30, lineHeight: 1, weight: .bold, letterSpacing: -0.02),
+            label: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 11, lineHeight: 1.4, weight: .medium, letterSpacing: 0),
+            data: OrreryTypeStyle(family: ["Source Sans 3","ui-sans-serif","system-ui","sans-serif"], size: 12.5, lineHeight: 1.5, weight: .regular, letterSpacing: 0)
+        ),
+        hitTarget: 44,
+        fixedScheme: nil
+    )
     static let solar = OrreryTheme(
         id: "solar",
         colors: .init(
@@ -496,5 +655,5 @@ public extension OrreryTheme {
     )
 
     /// Every brand, in build order.
-    static let all: [OrreryTheme] = [.orrery, .console, .launch, .ledger, .riot, .solar, .northwindKiln]
+    static let all: [OrreryTheme] = [.orrery, .console, .cotterpin, .germane, .launch, .ledger, .riot, .skerrow, .solar, .northwindKiln]
 }

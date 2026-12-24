@@ -1,5 +1,5 @@
-/* Table. Every value is a role, a token or a kit hook. States (sort button only): rest, hover, pressed,
-   focus-visible, sorted.
+/* Table. Every value is a role, a token or a kit hook. States: a body row: rest, hover, selected; the sort button:
+   rest, hover, pressed, focus-visible, sorted.
 
    Density is the brand's: every cell is padded by --kit-table-cell-pad on the block axis. The header row sits
    on a hairline; body rows are parted by --kit-row-rule, as DataList rows are. The first and last columns lose
@@ -7,6 +7,13 @@
 
    border-collapse is separate (spacing 0): a collapsed border does not travel with a sticky header cell.
    A sticky header fills with --orr-table-fill, the page, or the card's fill inside a Card. */
+
+/* Registered so a brand's unitless 0 is a length, and the calc() below holds. */
+@property --kit-row-rule {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 @layer orrery.kit {
   .orr-table {
@@ -63,6 +70,127 @@
     border-block-start: var(--kit-row-rule) solid var(--line);
   }
 
+  /* A body row's fill, for hover and selected. It runs --space-8 past the text on both ends, as RowList's does, so the
+     text keeps its line; the reach is drawn behind the end cells and moves nothing. */
+  .orr-table__body .orr-table__row {
+    --orr-row-fill: transparent;
+    --orr-row-muted: color-mix(
+      in srgb,
+      var(--text-muted) var(--orr-tone-share),
+      var(--text)
+    );
+  }
+  .orr-table__body .orr-table__cell {
+    position: relative;
+    background-color: var(--orr-row-fill);
+  }
+  .orr-table__body .orr-table__cell:first-child::before,
+  .orr-table__body .orr-table__cell:last-child::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: var(--space-8);
+    pointer-events: none;
+  }
+  .orr-table__body .orr-table__cell:first-child::before {
+    inset-inline-end: 100%;
+    background-color: var(--orr-row-fill);
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+  /* The end's reach is a shadow, one width over: a box there would make every table's scroller scroll by it. */
+  .orr-table__body .orr-table__cell:last-child::after {
+    inset-inline-end: 0;
+    box-shadow: var(--space-8) 0 0 var(--orr-row-fill);
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+  [dir="rtl"] .orr-table__body .orr-table__cell:last-child::after {
+    box-shadow: calc(-1 * var(--space-8)) 0 0 var(--orr-row-fill);
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover {
+      --orr-row-fill: color-mix(
+        in srgb,
+        var(--text) var(--orr-row-hover-mix),
+        transparent
+      );
+    }
+    .orr-table__body .orr-table__row:hover > .orr-table__cell {
+      --text-muted: var(--orr-row-muted);
+    }
+  }
+  /* On a filled row muted words firm toward the text role, so they still meet AA on the tint. */
+  .orr-table__row[data-selected] > .orr-table__cell {
+    --text-muted: var(--orr-row-muted);
+  }
+  .orr-table__body .orr-table__row[data-selected] {
+    /* A tint in every brand, never the solid fill: the row holds a Checkbox whose own mark is that fill. */
+    --orr-row-fill: color-mix(
+      in srgb,
+      var(--selected) calc(min(var(--kit-chosen-fill), 0.1) * 100%),
+      transparent
+    );
+  }
+
+  /* The hairlines on either side of a filled row give way to its fill, and the reach covers the one above it. */
+  .orr-table__body
+    .orr-table__row:is([data-selected], [data-selected] + .orr-table__row)
+    > .orr-table__cell {
+    border-block-start-color: transparent;
+  }
+  .orr-table__body
+    .orr-table__row
+    + .orr-table__row
+    > .orr-table__cell:first-child::before,
+  .orr-table__body
+    .orr-table__row
+    + .orr-table__row
+    > .orr-table__cell:last-child::after {
+    inset-block-start: calc(-1 * var(--kit-row-rule));
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover > .orr-table__cell,
+    .orr-table__body
+      .orr-table__row:hover
+      + .orr-table__row
+      > .orr-table__cell {
+      border-block-start-color: transparent;
+    }
+  }
+
+  /* tone: a state word reads its status role, at the label weight */
+  .orr-table__cell[data-tone] {
+    color: var(--orr-cell-tone);
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-table__cell[data-tone="positive"] {
+    --orr-cell-tone: var(--positive);
+  }
+  .orr-table__cell[data-tone="caution"] {
+    --orr-cell-tone: var(--caution);
+  }
+  .orr-table__cell[data-tone="negative"] {
+    --orr-cell-tone: var(--negative);
+  }
+  /* On a filled row the word firms toward the text role, so it still meets AA on the tint. */
+  .orr-table__row[data-selected] > .orr-table__cell[data-tone] {
+    color: color-mix(
+      in srgb,
+      var(--orr-cell-tone) var(--orr-tone-share),
+      var(--text)
+    );
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover > .orr-table__cell[data-tone] {
+      color: color-mix(
+        in srgb,
+        var(--orr-cell-tone) var(--orr-tone-share),
+        var(--text)
+      );
+    }
+  }
+
   .orr-table__header[data-numeric],
   .orr-table__cell[data-numeric] {
     text-align: end;
@@ -74,6 +202,7 @@
      --hit-target-min on each axis through a pseudo-element. */
   .orr-table__sort {
     position: relative;
+    z-index: 1; /* its hit area reaches over the first row's cells, which paint a fill of their own */
     display: inline-flex;
     align-items: center;
     gap: var(--space-4);

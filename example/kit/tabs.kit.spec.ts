@@ -137,14 +137,16 @@ const barAndTab = (page: Page, id: string, cellName: string) =>
         ? [NaN, NaN, NaN, NaN]
         : [px[0], px[1] ?? px[0], px[2] ?? px[0], px[3] ?? px[1] ?? px[0]];
       const r = (n: number) => Math.round(n * 10) / 10;
+      const reach = parseFloat(getComputedStyle(sel).paddingLeft);
       return {
         hidden: bar.hidden,
         clip,
         barLeft: r(b.left - l.left + left),
         barRight: r(b.right - l.left - right),
         barBottom: r(b.bottom - l.top),
-        tabLeft: r(t.left - l.left),
-        tabRight: r(t.right - l.left),
+        // The bar is as wide as the tab's word: the box less its side padding.
+        tabLeft: r(t.left - l.left + reach),
+        tabRight: r(t.right - l.left - reach),
         listBottom: r(l.height),
       };
     });
@@ -236,7 +238,7 @@ for (const id of PANELS) {
       ).toHaveAccessibleName("Overview");
     });
 
-    test("Tabs: the selected bar spans the selected tab, sits on the divider, and follows a new selection", async ({
+    test("Tabs: the selected bar spans the selected tab's word, sits on the divider, and follows a new selection", async ({
       page,
     }) => {
       for (const name of ["first selected", "second selected"]) {
@@ -272,7 +274,7 @@ for (const id of PANELS) {
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
       await expect(t).toBeFocused();
-      expectRing(await focusRing(page, id));
+      expectRing(await focusRing(page, id), "-4px");
       // Tab from the tab lands on its panel.
       await page.keyboard.press("Tab");
       await expect(
@@ -341,7 +343,7 @@ test.describe("overflow: more tabs than the list is wide", () => {
   test.use({ viewport: { width: 400, height: 900 } });
   const id = "orrery-light";
 
-  /** The bar's painted edges against the selected tab's box, and the list's scroll state. */
+  /** The bar's painted edges against the selected tab's word, and the list's scroll state. */
   const state = (page: Page, cellName: string) =>
     cell(page, id, cellName)
       .locator(".orr-tabs__list")
@@ -357,11 +359,12 @@ test.describe("overflow: more tabs than the list is wide", () => {
         const b = bar.getBoundingClientRect();
         const t = sel.getBoundingClientRect();
         const l = list.getBoundingClientRect();
+        const reach = parseFloat(getComputedStyle(sel).paddingLeft);
         return {
           overflows: list.scrollWidth > list.clientWidth,
           scrollLeft: list.scrollLeft,
-          left: b.left + left - t.left,
-          right: b.right - right - t.right,
+          left: b.left + left - (t.left + reach),
+          right: b.right - right - (t.right - reach),
           // The selected tab inside the list's visible box.
           tabVisible: t.left >= l.left - 1 && t.right <= l.right + 1,
         };

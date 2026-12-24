@@ -1,0 +1,66 @@
+/* orrery-brand: germane
+   Germane's own drawings and where they sit: the dishes and the rows of the list. Rules marked "Gap" stand in
+   for something the kit does not do yet. */
+
+.gm-page:focus { outline: none; }
+.gm-page:focus-visible { outline: var(--ring-width) solid var(--accent); outline-offset: calc(var(--ring-width) * -1); }
+.gm-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
+
+/* Rows */
+/* Gap: a Table has no part that makes a row open something. */
+.gm-lot { justify-content: flex-start; width: 100%; height: auto; min-height: var(--hit-target-min); padding-inline: 0; text-align: start; white-space: normal; }
+.gm-lot__name i { font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
+.gm-lot__name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-8); }
+.gm-lot__more { color: var(--text-muted); font-weight: 400; }
+.gm-up { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-12); }
+/* Gap: Sparkline fits each line to its own height, so 19% climbs as far as 94%, and it has no mark to compare with. */
+.gm-trend { display: block; width: var(--space-72); height: auto; fill: none; }
+.gm-trend__line { stroke: var(--accent); stroke-width: 2; }
+.gm-trend__pass { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 2; }
+.gm-status { white-space: nowrap; }
+.gm-status svg { display: inline; vertical-align: text-bottom; }
+.gm-was { color: var(--text-muted); margin-inline-end: var(--space-4); }
+
+/* Dishes */
+.gm-dishes { display: flex; flex-direction: column; gap: var(--space-12); margin: 0; }
+.gm-dishes__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
+.gm-dishes__cell { display: grid; justify-items: center; gap: var(--space-4); font-size: var(--type-size-13); line-height: var(--type-line-height-13); font-variant-numeric: tabular-nums; }
+.gm-dish { display: block; width: 100%; height: auto; }
+.gm-dish__glass { fill: var(--layer-2); stroke: var(--line-strong); stroke-width: 1; }
+.gm-dish__paper { fill: var(--field); }
+.gm-mark > * { transform: scale(0); }
+.gm-mark[data-state="seed"] .gm-mark__seed,
+.gm-mark[data-state="up"] .gm-mark__up,
+.gm-mark[data-state="bad"] .gm-mark__bad { transform: scale(1); }
+.gm-mark__seed { fill: var(--text-muted); }
+.gm-mark__up { fill: var(--scale-3); stroke: var(--scale-3); stroke-width: 1.2; stroke-linejoin: round; }
+.gm-mark__bad { fill: none; stroke: var(--negative); stroke-width: 1.8; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .gm-mark > * { transition: transform calc(var(--orr-dur) * 2) var(--orr-ease); }
+}
+.gm-key { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-16); color: var(--text-muted); font-size: var(--type-size-13); line-height: var(--type-line-height-13); }
+.gm-key__item { display: inline-flex; align-items: center; gap: var(--space-4); }
+.gm-key__mark { width: var(--space-16); height: var(--space-16); }
+
+/* The lot's paper tag: two cut corners and an eyelet at the end it hangs from. */
+.gm-tag { --gm-cut: var(--space-20); position: relative; align-self: start; display: grid; gap: var(--space-8); margin: 0; padding: var(--space-16) var(--space-16) var(--space-20) var(--space-48); background: var(--scale-1); clip-path: polygon(var(--gm-cut) 0, 100% 0, 100% 100%, var(--gm-cut) 100%, 0 calc(100% - var(--gm-cut)), 0 var(--gm-cut)); color: var(--scale-1-ink); font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
+.gm-tag::before { content: ""; position: absolute; inset-block-start: calc(50% - var(--space-8)); inset-inline-start: var(--space-16); width: var(--space-16); height: var(--space-16); box-sizing: border-box; border: calc(var(--line-width) * 3) solid var(--scale-3); border-radius: var(--radius-round); background: var(--layer-1); }
+.gm-tag dt { font-family: var(--font-sans); font-size: var(--type-size-13); line-height: var(--type-line-height-13); }
+.gm-tag dd { margin: 0; }
+.gm-tag .gm-tag__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); font-weight: 600; }
+.gm-total { font-weight: 600; }
+
+/* Sheet */
+.gm-sheet { scroll-margin-top: var(--space-16); }
+.gm-sheet__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
+.gm-fields { display: flex; flex-wrap: wrap; gap: var(--space-16); }
+.gm-fields > * { flex: 1 1 var(--layout-label); }
+.gm-form .orr-number__control[aria-invalid="true"]:focus-visible { outline-color: var(--negative); }
+.gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
+
+.gm-narrow { display: none; }
+@media (max-width: 767px) {
+  .gm-narrow { display: inline; }
+  .gm-wide { display: none; }
+  .gm-tab { padding-inline: var(--space-8); }
+}

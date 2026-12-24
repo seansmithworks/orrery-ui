@@ -50,6 +50,7 @@ function List({
   className,
   children,
   activateOnFocus = false,
+  onFocus,
   ...props
 }: Omit<WithClass<ComponentProps<typeof TabsList>>, "children"> &
   // children is a plain node: the kit appends the selected bar after it, so UI SDK's state-function children do
@@ -63,18 +64,47 @@ function List({
     setActivateOnFocus(activateOnFocus);
   }, [activateOnFocus, setActivateOnFocus]);
   return (
-    <TabsList {...props} className={cx("orr-tabs__list", className)}>
+    <TabsList
+      {...props}
+      onFocus={(event) => {
+        onFocus?.(event);
+        // The browser leaves a focused tab where it is when any sliver of it shows, so a row that scrolls would
+        // keep it cut off. (jsdom has no scrollIntoView.)
+        (event.target as HTMLElement).scrollIntoView?.({
+          block: "nearest",
+          inline: "nearest",
+        });
+      }}
+      className={cx("orr-tabs__list", className)}
+    >
       {children}
       <TabsIndicator className="orr-tabs__indicator" />
     </TabsList>
   );
 }
 
+/** One tab. Its label is a word or two; a count goes in count, which draws it a step smaller than the label.
+ *  A count needs plain children: a function that draws the tab itself draws its own. */
 function Tab({
   className,
+  children,
+  count,
   ...props
-}: WithClass<ComponentProps<typeof TabsTab>>) {
-  return <TabsTab {...props} className={cx("orr-tabs__tab", className)} />;
+}: WithClass<ComponentProps<typeof TabsTab>> & {
+  /** How many things the panel holds, after the label. It is part of the tab's name. */
+  count?: number;
+}) {
+  return (
+    <TabsTab {...props} className={cx("orr-tabs__tab", className)}>
+      {count === undefined || typeof children === "function" ? (
+        children
+      ) : (
+        <>
+          {children} <span className="orr-tabs__count">{count}</span>
+        </>
+      )}
+    </TabsTab>
+  );
 }
 
 function Panel({

@@ -232,7 +232,14 @@ for (const id of PANELS) {
         cell(page, id, name)
           .locator(".orr-radio")
           .evaluateAll((els) =>
-            els.map((el) => getComputedStyle(el).boxShadow !== "none"),
+            els.map((el) => {
+              const probe = document.createElement("span");
+              probe.style.color = "var(--negative)";
+              el.append(probe);
+              const negative = getComputedStyle(probe).color;
+              probe.remove();
+              return getComputedStyle(el).borderTopColor === negative;
+            }),
           );
       expect(await stroke("invalid")).toEqual([true, true, true]);
       expect(await stroke("unselected")).toEqual([false, false, false]);

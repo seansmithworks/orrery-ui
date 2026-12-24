@@ -1,0 +1,188 @@
+{
+  "$description": "Brand germane (example product: a desktop tool for a seed vault), from a herbarium sheet: white sheets ruled in green ink on a mid-tone sage ground; Source Serif 4 for names, Red Hat Text for the work; square and dense.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "germane",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true,
+      "optOut": [
+        {
+          "check": "status-apart",
+          "mode": "light",
+          "reason": "A seed lab has one green: it is the brand's ink and it means passed. Passed always stands beside a word, so the color never says it alone."
+        }
+      ]
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&family=Red+Hat+Text:wght@400;500;600&family=Anonymous+Pro&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Red Hat Text",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Anonymous Pro",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Source Serif 4",
+        "Georgia",
+        "serif"
+      ]
+    }
+  },
+  "kit": {
+    "$description": "The base grid, full-bleed and dense (signature.json, composition). Change it here and there together.",
+    "chosen-fill": {
+      "$value": 1
+    },
+    "layout-max-width": {
+      "$value": "{spacing.layout-wide}"
+    },
+    "layout-lead": {
+      "$value": 0.5
+    },
+    "layout-split": {
+      "$value": 1
+    },
+    "layout-gap": {
+      "$value": "{grid.grid-gutter-standard}"
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-24}"
+    },
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 600
+    },
+    "weight-label": {
+      "$value": 500
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-tick}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-24}"
+    },
+    "chart-grid": {
+      "$value": { "value": 0, "unit": "px" }
+    },
+    "layout-rule": {
+      "$value": { "value": 0, "unit": "px" }
+    },
+    "layout-step": {
+      "$value": 1
+    },
+    "sidebar-width": {
+      "$value": {
+        "value": 208,
+        "unit": "px"
+      }
+    },
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 600
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      }
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "figure-weight": {
+      "$value": 600
+    },
+    "row-pad": {
+      "$value": "{spacing.space-8}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-8}"
+    },
+    "chart-stroke": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "chart-curve": {
+      "$value": 0
+    },
+    "chart-area-opacity": {
+      "$value": 0.14
+    },
+    "secondary-fill": {
+      "$value": 1
+    },
+    "fill-edge": {
+      "$value": 1
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    }
+  }
+}

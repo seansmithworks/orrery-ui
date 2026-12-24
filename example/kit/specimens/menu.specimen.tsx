@@ -165,6 +165,36 @@ function LongCell() {
 }
 
 /**
+ * Two live menus that choose their own shadow, whatever the brand's kit.menu-shadow says. Each
+ * popup portals into a node in this cell.
+ */
+function ShadowCell() {
+  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+  return (
+    <div className="spec-cell" data-cell="shadow">
+      <span className="spec-label" aria-hidden="true">
+        shadow
+      </span>
+      {(["soft", "none"] as const).map((shadow) => (
+        <Menu.Root key={shadow}>
+          <Menu.Trigger>{shadow === "soft" ? "Soft" : "Flat"}</Menu.Trigger>
+          <Menu.Popup container={portal} shadow={shadow}>
+            <Menu.Item value="rename">Rename</Menu.Item>
+            <Menu.Sub>
+              <Menu.SubTrigger>Zoom</Menu.SubTrigger>
+              <Menu.SubPopup>
+                <Menu.Item value="zoom-in">Zoom in</Menu.Item>
+              </Menu.SubPopup>
+            </Menu.Sub>
+          </Menu.Popup>
+        </Menu.Root>
+      ))}
+      <div className="spec-menu-portal" ref={setPortal} />
+    </div>
+  );
+}
+
+/**
  * The open state, held open inside its own frame (../held-open-frame.tsx), never the panel's live
  * portal: the frame's document is the popup's viewport, whatever the library does with a popup. Not
  * modal, so the rest of the page stays usable. Not inert, unlike Select's: the kit's hit-area test
@@ -197,6 +227,7 @@ export default function MenuSpecimen(_: SpecimenProps) {
     <div className="spec-fields">
       <LiveCell />
       <LongCell />
+      <ShadowCell />
       <OpenCell name="open">
         <ActionItems highlight="duplicate" />
       </OpenCell>

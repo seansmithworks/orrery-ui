@@ -114,13 +114,13 @@
       "role": "color.selected",
       "surface": "color.floating",
       "kind": "ui",
-      "from": "floating: a highlighted item on it is `selected` at 3:1"
+      "from": "floating: a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`; the solid fill is at 3:1"
     },
     {
       "role": "color.line-strong",
       "surface": "color.floating",
       "kind": "ui",
-      "from": "floating: its edge is a `line-strong` border that reads at 3:1 against `page` and against `floating`"
+      "from": "floating: its edge is a line mixed from `line-strong` by `kit.floating-edge`; `line-strong` reads at 3:1 against `page` and against `floating`"
     },
     {
       "role": "color.accent",
@@ -247,6 +247,12 @@
       "surface": "color.layer-2",
       "kind": "text",
       "from": "negative: text in it reads on `page`, `layer-1` and `layer-2`"
+    },
+    {
+      "role": "color.negative",
+      "surface": "color.floating",
+      "kind": "text",
+      "from": "negative: the words of a destructive menu item read on `floating`"
     },
     {
       "role": "color.on-negative",

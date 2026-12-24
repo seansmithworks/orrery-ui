@@ -23,7 +23,14 @@ export type TableHeaderProps = Omit<Own<"th">, "onClick"> & {
   onSort?: MouseEventHandler<HTMLButtonElement>;
 };
 
+export type TableRowProps = Own<"tr"> & {
+  /** Fills the row as chosen. Say it in words or with a Checkbox in the row too: the fill alone is not announced. */
+  selected?: boolean;
+};
+
 export type TableCellProps = Own<"td"> & {
+  /** The status role its words read, for a state such as Overdue. The words still carry the meaning. */
+  tone?: "neutral" | "positive" | "caution" | "negative";
   /** Aligns the cell to the end with tabular numerals. */
   numeric?: boolean;
 };
@@ -46,8 +53,14 @@ function Body({ className, ...props }: Own<"tbody">) {
   return <tbody {...props} className={cx("orr-table__body", className)} />;
 }
 
-function Row({ className, ...props }: Own<"tr">) {
-  return <tr {...props} className={cx("orr-table__row", className)} />;
+function Row({ selected, className, ...props }: TableRowProps) {
+  return (
+    <tr
+      {...props}
+      data-selected={selected ? "" : undefined}
+      className={cx("orr-table__row", className)}
+    />
+  );
 }
 
 function SortGlyph({ sort }: { sort: TableSort }) {
@@ -105,10 +118,16 @@ function Header({
   );
 }
 
-function Cell({ numeric, className, ...props }: TableCellProps) {
+function Cell({
+  numeric,
+  tone = "neutral",
+  className,
+  ...props
+}: TableCellProps) {
   return (
     <td
       {...props}
+      data-tone={tone === "neutral" ? undefined : tone}
       data-numeric={numeric ? "" : undefined}
       className={cx("orr-table__cell", className)}
     />

@@ -91,17 +91,30 @@
     min-width: 0;
   }
 
+  /* With no header over the page, the sidebar's title stands on the page title's line. */
+  .orr-shell:not([data-header])
+    > .orr-shell__frame
+    > .orr-shell__sidebar
+    > .orr-sidebar {
+    padding-top: calc(var(--kit-layout-gutter) - var(--space-8));
+  }
+
   .orr-shell__aside {
     grid-area: aside;
     box-sizing: border-box;
     min-width: 0;
-    padding: var(--kit-layout-gutter) var(--kit-layout-gap);
+    /* A section title is smaller than the page's: the step puts the two on one line. */
+    padding: calc(var(--kit-layout-gutter) + var(--space-4)) var(--space-24)
+      var(--kit-layout-gutter);
+    /* The aside belongs to the page, so it keeps the page's ground. Where the brand parts regions by a step of the
+       ground and no rule, a hairline takes the step's place. */
     border-inline-start: var(--kit-layout-rule) solid var(--line-strong);
-    background-color: color-mix(
-      in srgb,
-      var(--page),
-      var(--layer-1) calc(var(--kit-layout-step) * 100%)
-    );
+    box-shadow: inset calc(var(--line-width) * var(--kit-layout-step)) 0 0
+      var(--line);
+  }
+  [dir="rtl"] .orr-shell__aside {
+    box-shadow: inset calc(-1 * var(--line-width) * var(--kit-layout-step)) 0 0
+      var(--line);
   }
 
   .orr-shell__tabbar {
@@ -110,7 +123,8 @@
 
   /* The drawer: the kit Dialog's popup, pinned to the start edge at full height, the sidebar's width. */
   .orr-dialog.orr-shell__drawer {
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline: 0 auto;
     translate: none;
     width: min(100% - var(--space-48), var(--kit-sidebar-width));
     height: 100%;
@@ -130,6 +144,13 @@
         [data-ending-style]
       ) {
       transform: translateX(-100%);
+    }
+    [dir="rtl"]
+      .orr-dialog.orr-shell__drawer:is(
+        [data-starting-style],
+        [data-ending-style]
+      ) {
+      transform: translateX(100%);
     }
   }
 
@@ -155,9 +176,13 @@
     .orr-shell[data-drawer] .orr-shell__menu {
       display: inline-flex;
     }
-    .orr-shell__aside {
+    /* Under the page, the aside's edge is its top one. */
+    .orr-shell__aside,
+    [dir="rtl"] .orr-shell__aside {
       border-inline-start: 0;
       border-top: var(--kit-layout-rule) solid var(--line-strong);
+      box-shadow: inset 0 calc(var(--line-width) * var(--kit-layout-step)) 0
+        var(--line);
     }
     .orr-shell__tabbar {
       display: block;

@@ -5,7 +5,6 @@ import { Figure } from "./Figure";
 const change = (html: string) =>
   /orr-figure__change"[^>]*>(.*?)<\/span>/s
     .exec(html)![1]
-    .replace(/<svg.*?<\/svg>/s, "")
     .replace(/<!-- -->/g, "");
 
 describe("Figure change", () => {
