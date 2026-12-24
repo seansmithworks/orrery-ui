@@ -19,7 +19,13 @@ import { cx } from "../cx";
 import { Field } from "../field/Field";
 import { Switch } from "../switch/Switch";
 import { CautionGlyph, MicGlyph, MicOffGlyph } from "./glyphs";
-import { BAR_REACH, moveBars, stepOf } from "./level";
+import {
+  BAR_REACH,
+  BAR_REST,
+  moveBars,
+  settleBars,
+  stepOf,
+} from "./level";
 import type { VoiceTurn } from "./session";
 import { useVoice, type VoiceSession } from "./useVoice";
 import { captionOf, splitHeard, statusWords } from "./words";
@@ -274,8 +280,9 @@ export type VoiceLevelProps = WithClass<Omit<ComponentProps<"span">, "children">
 
 /**
  * Five bars that follow the voice being heard or spoken, in the text color. Decoration for the state's words, so it
- * is hidden from screen readers. It reads the level once a frame and never re-renders. Under reduced motion the bars
- * hold still and change opacity in three steps.
+ * is hidden from screen readers. It reads the level once a frame and never re-renders. A change of state carries on
+ * from where the bars are, and the loop ends once they are at rest. Under reduced motion the bars hold still and fade
+ * between three opacities.
  */
 function Level({ className, ...props }: VoiceLevelProps) {
   const { session } = useVoiceContext("Level");
@@ -296,16 +303,15 @@ function Level({ className, ...props }: VoiceLevelProps) {
     let frame = 0;
     let timer = 0;
 
-    const draw = () =>
-      bars.current.forEach((bar, i) =>
-        (el.children[i] as HTMLElement).style.setProperty(
-          "--orr-voice-level",
-          (bar * BAR_REACH[i]).toFixed(3),
-        ),
-      );
+    // Written on each bar and not as a variable on their parent, which would restyle all five for every change.
+    const draw = (shape: (bar: number, i: number) => string) =>
+      bars.current.forEach((bar, i) => {
+        (el.children[i] as HTMLElement).style.transform = shape(bar, i);
+      });
     const still = () => {
       bars.current = bars.current.map(() => 0);
-      draw();
+      // Back to the one shape voice.css gives them.
+      draw(() => "");
       const step = () => {
         el.dataset.step = String(who ? stepOf(level(who)) : 0);
       };
@@ -316,17 +322,18 @@ function Level({ className, ...props }: VoiceLevelProps) {
       delete el.dataset.step;
       let then = performance.now();
       const tick = (now: number) => {
-        bars.current = moveBars(
-          bars.current,
-          who ? level(who) : 0,
-          Math.max(0, now - then),
-        );
+        const elapsed = Math.max(0, now - then);
         then = now;
+        bars.current = who
+          ? moveBars(bars.current, level(who), elapsed)
+          : settleBars(bars.current, elapsed);
+        draw((bar, i) => {
+          const tall = BAR_REST + (1 - BAR_REST) * bar * BAR_REACH[i];
+          return `scaleY(${tall.toFixed(3)})`;
+        });
         // At rest the loop ends; a new state starts it again.
-        const settled = !who && bars.current.every((bar) => bar < 0.005);
-        if (settled) bars.current = bars.current.map(() => 0);
-        draw();
-        if (!settled) frame = requestAnimationFrame(tick);
+        if (who || bars.current.some((bar) => bar > 0))
+          frame = requestAnimationFrame(tick);
       };
       frame = requestAnimationFrame(tick);
     };

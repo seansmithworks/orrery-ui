@@ -347,7 +347,7 @@ describe("Voice", () => {
       pageTime += 16;
       clock.advance(16);
       frames.shift()!(pageTime);
-      seen.add(host.querySelector<HTMLElement>(".orr-voice-level__bar")!.style.getPropertyValue("--orr-voice-level"));
+      seen.add(host.querySelector<HTMLElement>(".orr-voice-level__bar")!.style.transform);
     }
     expect(seen.size).toBeGreaterThan(50);
     expect(renders).toBe(before);

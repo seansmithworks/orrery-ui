@@ -5,6 +5,10 @@ export const BAR_REACH = [0.45, 0.75, 1, 0.75, 0.45];
 /** UN-DIALED: how fast a bar rises to a louder level, and falls back, as time constants in ms. */
 export const LEVEL_ATTACK_MS = 50;
 export const LEVEL_RELEASE_MS = 180;
+/** UN-DIALED: how fast the bars come to rest once nobody is talking. They are down in under 300ms. */
+export const LEVEL_SETTLE_MS = 45;
+/** A bar at rest, as a part of its full height: as tall as it is wide. voice.css draws the same before any script. */
+export const BAR_REST = 0.125;
 
 const follow = (from: number, to: number, elapsed: number) =>
   from +
@@ -23,6 +27,12 @@ export function moveBars(
     return follow(bar, inner, elapsed);
   });
 }
+
+/** The bars after `elapsed` ms with nobody talking: all together, since there is no sound to run outward. */
+export const settleBars = (bars: readonly number[], elapsed: number) => {
+  const next = bars.map((bar) => bar * Math.exp(-elapsed / LEVEL_SETTLE_MS));
+  return next.every((bar) => bar < 0.005) ? bars.map(() => 0) : next;
+};
 
 /** The level in three steps, for reduced motion. */
 export const stepOf = (level: number): 0 | 1 | 2 =>

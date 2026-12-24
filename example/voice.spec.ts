@@ -261,24 +261,25 @@ test("losing the connection says so, and its return opens nothing", async ({
 const watchBars = (page: Page, ms: number) =>
   page.evaluate(
     (duration) =>
-      new Promise<{ shapes: string[]; opacities: string[]; transforms: string[] }>(
+      new Promise<{ steps: string[]; opacities: string[]; shapes: string[] }>(
         (resolve) => {
           const el = document.querySelectorAll(".orr-voice-level__bar")[2];
           const shapes = new Set<string>();
-          const transforms = new Set<string>();
-          const opacities: string[] = [];
+          const steps: string[] = [];
+          const opacities = new Set<string>();
           const until = performance.now() + duration;
           const read = (now: number) => {
             const cs = getComputedStyle(el);
-            shapes.add(cs.clipPath);
-            transforms.add(cs.transform);
-            if (opacities.at(-1) !== cs.opacity) opacities.push(cs.opacity);
+            shapes.add(cs.transform);
+            opacities.add(cs.opacity);
+            const step = el.parentElement!.dataset.step ?? "";
+            if (steps.at(-1) !== step) steps.push(step);
             if (now < until) requestAnimationFrame(read);
             else
               resolve({
                 shapes: [...shapes],
-                opacities,
-                transforms: [...transforms],
+                opacities: [...opacities],
+                steps,
               });
           };
           requestAnimationFrame(read);
@@ -305,11 +306,56 @@ test("reduced motion: the bars hold still for ten seconds and step at most twice
   const live = page.locator(".orr-voice-level[data-live]");
   await expect(live).toBeVisible();
   const seen = await watchBars(page, 10_000);
-  expect(seen.transforms).toEqual(["none"]);
-  // One shape while a voice is live, one at rest (thinking).
-  expect(seen.shapes.length).toBeLessThanOrEqual(2);
-  expect(seen.opacities.length).toBeLessThanOrEqual(21);
-  expect(new Set(seen.opacities).size).toBeGreaterThan(1);
+  expect(seen.shapes).toHaveLength(1);
+  // Two a second, and one for each change of state on the way.
+  expect(seen.steps.length).toBeLessThanOrEqual(26);
+  // It fades between the steps rather than jumping.
+  expect(seen.opacities.length).toBeGreaterThan(3);
+});
+
+test("a pointer's press scales Talk at once and is heard at once; a key's does not animate", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await open(page);
+  await button(page, "Talk").click();
+  await inState(page, "idle");
+  const talk = button(page, "Talk");
+  const look = () =>
+    talk.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        scale: new DOMMatrix(cs.transform).a,
+        moves: cs.transitionDuration !== "0s",
+        pressed: el.getAttribute("aria-pressed"),
+      };
+    });
+  await talk.hover();
+  // What the press did by the first frame after it.
+  await talk.evaluate((el) =>
+    el.addEventListener("pointerdown", () =>
+      requestAnimationFrame(() =>
+        Object.assign(window, { heardBy: el.getAttribute("aria-pressed") }),
+      ),
+    ),
+  );
+  await page.mouse.down();
+  await expect.poll(async () => (await look()).scale).toBeCloseTo(0.97, 3);
+  expect(await look()).toMatchObject({ moves: true, pressed: "true" });
+  expect(
+    await page.evaluate(() => (window as unknown as { heardBy: string }).heardBy),
+  ).toBe("true");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await inState(page, "idle");
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(talk).toBeFocused();
+  await page.keyboard.down("Space");
+  expect(await look()).toEqual({ scale: 1, moves: false, pressed: "true" });
+  await page.keyboard.press("Escape");
+  await page.keyboard.up("Space");
 });
 
 test("every control in every state is a 44px target, at phone width with nothing cut", async ({

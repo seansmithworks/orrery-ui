@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MicError, openMic, problemOf } from "./mic";
-import { BAR_REACH, moveBars, stepOf } from "./level";
+import { BAR_REACH, moveBars, settleBars, stepOf } from "./level";
 
 const browser = (getUserMedia: unknown, secure = true) => {
   vi.stubGlobal("isSecureContext", secure);
@@ -82,6 +82,14 @@ describe("the level", () => {
     expect(1 - moveBars(bars, 0, 16)[2]).toBeLessThan(up[2]);
     for (let i = 0; i < 300; i++) bars = moveBars(bars, 0, 16);
     expect(Math.max(...bars)).toBeLessThan(0.005);
+  });
+
+  it("comes to rest within 300ms of the last sound, at any frame rate", () => {
+    for (const frame of [8, 16, 33]) {
+      let bars = BAR_REACH.map(() => 1);
+      for (let t = 0; t < 300 - frame; t += frame) bars = settleBars(bars, frame);
+      expect(bars, `${frame}ms frames`).toEqual(BAR_REACH.map(() => 0));
+    }
   });
 
   it("has three steps", () => {
