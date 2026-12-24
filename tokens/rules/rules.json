@@ -203,7 +203,8 @@
     "reason": {
       "kind": "not-built",
       "text": "Checkable in the Artifact checker's rendered pass (computed overflow of each ancestor); not built in this lane. artifact/check has no such rule today."
-    }
+    },
+    "unnamed": "Not written in DESIGN.md yet, so the registry is its only statement."
   },
   {
     "id": "no-eyebrow-kickers",
@@ -242,7 +243,8 @@
       "kind": "source-check",
       "ref": "em-dash",
       "test": "[no-em-dashes] source rules: em-dash fails an em dash, its entity and its escapes, naming file, line and rule, and passes a comment and clean text"
-    }
+    },
+    "unnamed": "A copy rule. DESIGN.md does not cover wording yet, so the registry is its only statement."
   },
   {
     "id": "status-is-a-word",
@@ -331,8 +333,9 @@
     "check": null,
     "reason": {
       "kind": "held-decision",
-      "text": "A held decision, not a technical limit: the source scanner could detect gradient functions, but DESIGN.md:85 conflicts with the trigger highlight DESIGN.md:110 describes, so the wording needs Sean's call before any check is added."
-    }
+      "text": "A held decision, not a technical limit: the source scanner could detect gradient functions, but section 1 of DESIGN.md conflicts with the trigger highlight its section 3 describes, so the wording needs Sean's call before any check is added."
+    },
+    "unnamed": "Section 1 of DESIGN.md states it in prose; it waits, unnamed, on the held decision in its reason."
   },
   {
     "id": "required-roles",
@@ -358,7 +361,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.overrides",
       "test": "[brand-override-value] overrides: a brand entry that lost its $value, holds a bare value, or names a role or kit hook nothing reads fails, naming the brand, the file and the path; a brand's own color that another token points at passes"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "roles-hold-no-color",
@@ -371,7 +375,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.overrides",
       "test": "[roles-hold-no-color] overrides: a color role given a value in the base roles file fails, naming the role"
-    }
+    },
+    "unnamed": "About which token file holds a color, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "brand-lock",
@@ -384,7 +389,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.locks",
       "test": "[brand-lock] locks: lock list: a brand that inherits the default list and sets a locked path fails, naming brand and path"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "opt-out-reasons",
@@ -397,7 +403,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#readOptOuts",
       "test": "[opt-out-reasons] readOptOuts: opt-out: one with no reason fails, naming the brand and the opt-out"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "anti-default-tokens",
@@ -423,7 +430,8 @@
       "kind": "test",
       "ref": "tokens/round.mjs",
       "test": "[brand-round-distinct] roundGate: round: two brands that match on display type class, ground band and accent sector fail, naming both; one differing axis passes"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "signature-moves",
@@ -436,7 +444,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/signature.mjs#signatureGate",
       "test": "[signature-moves] signatureGate: signature: a banned move (edge band, left stripe, eyebrow, mono caps, mono outside code, a mood) fails the build, naming the brand, the move, the field and the pattern; the worked example passes"
-    }
+    },
+    "unnamed": "About how a brand folder is made, not how a screen looks; tokens/README.md, Brand schema and checks, has it."
   },
   {
     "id": "generated-matches-source",
@@ -449,7 +458,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/gates.mjs#driftGate",
       "test": "[generated-matches-source] driftGate: drift: a generated file that differs, is missing or is stale fails, naming the file"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (the token source and tokens/generated/); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "hex-matches-components",
@@ -462,7 +472,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/gates.mjs#colorGate",
       "test": "[hex-matches-components] colorGate: color gate: hex and components that disagree fail, naming the token"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (a color's hex and its components); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "artifact-contract-matches",
@@ -475,7 +486,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/gates.mjs#snapshotGate",
       "test": "[artifact-contract-matches] snapshotGate: snapshot gate: a changed snapshot value fails, naming the key"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (tokens/generated/tokens.json and the Artifact snapshot); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "head-py-matches",
@@ -488,7 +500,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/gates.mjs#cssGate",
       "test": "[head-py-matches] cssGate: head.py gate alone: generated CSS that drifts from head.py fails while the snapshot gate passes"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (the generated CSS and artifact/head.py); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "springs-match-src",
@@ -501,7 +514,8 @@
     "check": {
       "kind": "test",
       "ref": "tokens/motion.test.mjs"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (the promoted springs and src/motion.ts); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "css-var-audit",
@@ -514,7 +528,8 @@
       "kind": "test",
       "ref": "scripts/audit-css-vars.mjs",
       "test": "[css-var-audit] audit: a variable the CSS reads that nothing writes or documents fails the audit"
-    }
+    },
+    "unnamed": "Keeps the package CSS and README.md in step; not a design decision."
   },
   {
     "id": "iris-bridge-matches-fallbacks",
@@ -528,7 +543,8 @@
       "kind": "token-gate",
       "ref": "tokens/lib/bridge.mjs#irisBridgeGate",
       "test": "[iris-bridge-matches-fallbacks] irisBridgeGate: a role whose light value no longer equals the Iris literal fails the build, naming both values, and writes nothing"
-    }
+    },
+    "unnamed": "Keeps two copies of a value equal (a mapped role and the Iris fallback); not a design decision, so tokens/README.md has it."
   },
   {
     "id": "design-md-names",
@@ -541,7 +557,22 @@
       "kind": "token-gate",
       "ref": "tokens/lib/designmd.mjs#designMdGate",
       "test": "[design-md-names] designMdGate: a variable, token path or export DESIGN.md names that the code does not define fails, naming the line and the name"
-    }
+    },
+    "unnamed": "It checks DESIGN.md itself; the opening paragraph there describes it."
+  },
+  {
+    "id": "design-md-rules",
+    "layer": "floor",
+    "statement": "Every rule id DESIGN.md writes after \"Rule:\" or \"Rules:\" is in tokens/rules/rules.json; every bullet in its Floors and House style parts names at least one, whose layer there is that part, and neither part's heading may be missing; and every rule in the registry is named that way or says why not in its unnamed field. It does not compare what the sentence and the statement say.",
+    "applies": [
+      "source"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/designmd.mjs#designRulesGate",
+      "test": "[design-md-rules] designRulesGate: a rule DESIGN.md names that the registry lacks, a registry rule DESIGN.md does not name, a rule filed under the other layer and a Foundations line with no rule each fail, naming the rule"
+    },
+    "unnamed": "It checks DESIGN.md itself; the Foundations introduction there describes it."
   },
   {
     "id": "catalog-matches-kit",
@@ -553,7 +584,8 @@
     "check": {
       "kind": "test",
       "ref": "kit/catalog/test.mjs"
-    }
+    },
+    "unnamed": "Keeps the catalog and the kit in step; not a design decision, so kit/catalog/README.md has it."
   },
   {
     "id": "golden-example-valid",
@@ -566,7 +598,8 @@
     "check": {
       "kind": "test",
       "ref": "kit/catalog/test.mjs"
-    }
+    },
+    "unnamed": "Keeps each golden example and the kit in step; not a design decision, so kit/catalog/README.md has it."
   },
   {
     "id": "space-scale-only",
@@ -935,7 +968,7 @@
   {
     "id": "motion-no-new-timing",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, agents never add a duration or easing: a transition or animation names no time over 1ms, no cubic-bezier() or linear() and no ease keyword outside a var() fallback, a custom property holds none outside kit/kit.css and artifact/snapshot/bundle.css, and Motion's transition prop or key holds no literal duration, delay, ease or spring number; the linear keyword and steps() pass. Timing in scripts (element.animate, timers), a timing object from another file and a new value inside those two CSS files are not checked.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages, and the <style> tags (CSS text the same file holds) and inline styles of JSX and TSX files given to the source checker, agents never add a duration or easing: a transition or animation names no time over 1ms, no cubic-bezier() or linear() and no ease keyword outside a var() fallback, a custom property holds no time or curve function outside kit/kit.css and artifact/snapshot/bundle.css, and Motion's transition prop or key holds no literal duration, delay, ease or spring number; the linear keyword and steps() pass. Timing in scripts (element.animate, timers), a timing object from another file, a Motion variants object, an ease keyword in a custom property and a new value inside those two CSS files are not checked.",
     "applies": [
       "source"
     ],

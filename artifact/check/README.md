@@ -6,6 +6,8 @@ Decides whether an HTML page is an Orrery page, whatever its layout. Judges what
 node check/check.mjs <file.html|url> [...] [--json] [--theme light|dark|both] [--widths 375,1280] [--tokens tokens.json] [--brand brand.tokens.json]
 node check/test.mjs        # kitchen-sink + mutations + non-Orrery page; exits 0 when all behave
 ```
+With no browser, `npm test` (in the repo) runs `core.test.ts`, each rule's edges in jsdom, and `check.test.ts`, what the runner makes of a page that does not load or fails in one window.
+
 Baseline: token VALUES from `snapshot/tokens.json` (or `--tokens`, e.g. a Tuner export, so a declared hued preset is legal), never the page's own `:root`. Defaults: both themes (emulated `colorScheme`), widths 375 and 1280. Playwright is resolved from `ORRERY_PLAYWRIGHT`, then `import('playwright')`.
 
 Brand: `--brand` takes a brand file, and the baseline becomes head.py's output for it, so the brand accent is legal on `.os-button` and the focus ring and nowhere else. An invalid brand (bad file, locked path, accent that fails contrast) exits 2 with head.py's error line.

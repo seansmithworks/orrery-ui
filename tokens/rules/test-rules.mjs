@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { Color } from 'three';
 import { REPO, TOKENS } from '../lib/source.mjs';
 import { driftGate } from '../lib/gates.mjs';
-import { brandOf, checkText, HOUSE } from './check-source.mjs';
-import { artifactRules, registryProblems, ruleProblems, RULES_FILE } from './registry.mjs';
-import { designMdGate } from '../lib/designmd.mjs';
+import { brandOf, checkPaths, checkText, CHECKS, HOUSE } from './check-source.mjs';
+import { artifactRules, registryProblems, ruleProblems, RULES_FILE, taggedRules, unclaimedProblems } from './registry.mjs';
+import { designMdFacts, designMdGate, designRulesGate } from '../lib/designmd.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const CLI = path.join(TOKENS, 'rules/check-source.mjs');
@@ -29,8 +30,38 @@ export function ruleTests({ tmp, run }) {
   };
   const springs = (d) => d.$extensions['com.orrery'].motion.spring;
   const rules = () => readJson(RULES_FILE);
-  const withRule = (change) => { const list = rules(); change(list); return list; };
-  const checkOf = (list, id) => list.find((r) => r.id === id).check;
+  // A registry of this file's own, one rule for each kind of check and one with none. Every registry fault is seeded here, so a rule of
+  // rules.json can be added, renamed, moved, reworded or dropped without a line below changing.
+  const PAGE = artifactRules()[0];
+  const SAMPLE = [
+    { id: 'a-gate', layer: 'floor', check: { kind: 'token-gate', ref: 'tokens/lib/system.mjs#systemGate', test: '[a-gate] systemGate: seeded' } },
+    { id: 'a-method', layer: 'floor', check: { kind: 'token-gate', ref: 'tokens/lib/checks.mjs#checker.contrast', test: '[a-method] contrast: seeded' } },
+    { id: 'a-source-check', layer: 'floor', check: { kind: 'source-check', ref: 'em-dash', test: '[a-source-check] em-dash: seeded' } },
+    { id: 'an-opt-in', layer: 'floor', scope: 'opt-in', check: { kind: 'source-check', ref: 'control-min-size', test: '[an-opt-in] control-min-size: seeded' } },
+    { id: 'a-page-rule', layer: 'house', check: { kind: 'artifact-checker', ref: PAGE } },
+    { id: 'a-test', layer: 'floor', check: { kind: 'test', ref: 'tokens/motion.test.mjs' } },
+    { id: 'a-script', layer: 'floor', check: { kind: 'test', ref: 'scripts/audit-css-vars.mjs', test: '[a-script] audit: seeded' } },
+    { id: 'a-judgment', layer: 'house', check: null, reason: { kind: 'judgment', text: 'Taste.' } },
+  ].map((r) => ({ statement: 'An opt-in sample.', applies: ['source'], ...r }));
+  const SAMPLE_TESTS = new Set(SAMPLE.map((r) => r.check?.test).filter(Boolean));
+  /** What the self-check says of SAMPLE once `change` has been made to its rule `id`, or to the whole list when `id` is null. */
+  const sampled = (id, change, context = {}) => {
+    const list = structuredClone(SAMPLE);
+    change(id ? list.find((r) => r.id === id) : list);
+    return registryProblems(list, { names: SAMPLE_TESTS, artifact: [PAGE], ...context });
+  };
+  /** A folder that stands in for the repo: the two entry points, and the module SAMPLE's a-gate is in. */
+  const gateRoot = (name, build = '', check = '') => {
+    const root = path.join(tmp, name);
+    fs.mkdirSync(path.join(root, 'tokens/lib'), { recursive: true });
+    fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(root, 'tokens/lib/system.mjs'));
+    fs.writeFileSync(path.join(root, 'tokens/build.mjs'), build);
+    fs.writeFileSync(path.join(root, 'tokens/check.mjs'), check);
+    return root;
+  };
+  const NOT_WIRED = 'rules registry: a-gate check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import';
+  /** What the self-check says of a-gate alone in such a folder. */
+  const inRoot = (root) => registryProblems(SAMPLE.filter((r) => r.id === 'a-gate'), { root, names: SAMPLE_TESTS, artifact: [] });
 
   const ORRERY_SRC = path.join(REPO, 'kit/seeded.css'); // Orrery's own code: brand orrery, so house checks run
   const LINEUP_SRC = path.join(tmp, 'lineup/ledger/page.css'); // outside the repo: no brand unless it says one
@@ -79,6 +110,37 @@ export function ruleTests({ tmp, run }) {
       }
       const html = '<body data-brand="ledger"><p class="eyebrow">New</p><h1>Ledger</h1></body>';
       assert.equal(hits(path.join(tmp, 'p.html'), html, 'eyebrow-label').length, 1);
+    },
+
+    'scope: every floor source check fires on a page of another brand, so none can be filed as house without a test failing'() {
+      // One line each check must flag. A floor rule on a new source check adds its own (tokens/README.md, Add a rule).
+      const BAD = {
+        'literal-color': ['p.css', '.a { color: #fff; }'],
+        'literal-spacing': ['p.css', '.a { padding: 8px; }'],
+        'control-min-size': ['p.css', '/* orrery-control */\n.a { height: 20px; }'],
+        'inline-style-literal': ['p.tsx', 'export const A = () => <p style={{ color: "#fff" }} />;'],
+        'space-scale': ['p.css', '.a { padding: 7px; }'],
+        'pointer-min-size': ['p.css', '.a { cursor: pointer; height: 20px; }'],
+        'tracking-token': ['p.css', '.a { letter-spacing: 0.1em; }'],
+        'label-one-line': ['p.css', '.tab { text-overflow: ellipsis; }'],
+        'text-ink-role': ['p.css', '.a { color: var(--line); }'],
+        'edge-band': ['p.css', '.a { border-left: 4px solid var(--line); }'],
+        'literal-timing': ['p.css', '.a { transition: opacity 200ms; }'],
+        'motion-guard': ['p.css', '.a { transition: transform var(--t); }'],
+        'em-dash': ['p.tsx', 'export const a = "x\u2014y";'],
+        'font-family-token': ['p.css', '.a { font-family: Georgia; }'],
+        'type-role-size': ['p.css', '.a { font-size: 15px; }'],
+        'type-line-height-pair': ['p.css', '.a { line-height: 1.2; }'],
+        'mono-outside-code': ['p.css', '.a { font-family: var(--font-mono); }'],
+        'eyebrow-label': ['p.html', '<p class="eyebrow">New</p><h1>Ledger</h1>'],
+      };
+      const floors = rules().filter((r) => r.layer === 'floor' && r.check?.kind === 'source-check');
+      for (const ref of Object.keys(BAD)) assert.ok(floors.some((r) => r.check.ref === ref), `no floor rule names the source check ${ref} any more, so other brands are free of it; if that is meant, drop its line in this test's BAD table`);
+      for (const { id, check } of floors) {
+        assert.ok(BAD[check.ref], `${id} is a floor on the source check ${check.ref}, which has no line in this test's BAD table; add one that it must flag`);
+        const [file, text] = BAD[check.ref];
+        assert.ok(checkText(path.join(tmp, file), text, [check.ref], [], { brand: 'ledger' }).length > 0, `${check.ref} says nothing about another brand's ${file}`);
+      }
     },
 
     'scope: the CLI takes --brand, and a house rule skips a lineup file given another brand while a floor rule still fails it'() {
@@ -156,6 +218,231 @@ export function ruleTests({ tmp, run }) {
       fs.writeFileSync(path.join(dir, 'x.css'), '.over { text-transform: uppercase; font-size: var(--type-size-12); }\n');
       const imported = 'import "./x.css";\nexport const B = () => (<div><span className="over">Beta</span><h2>Plan</h2></div>);\n';
       assert.deepEqual(hits(path.join(dir, 'B.tsx'), imported, 'eyebrow-label'), ['2 eyebrow-label eyebrow: an element (class over, uppercase small or tracked type) sits directly above <h2>; drop it and let the heading or the lead say it']);
+    },
+
+    'source rules: a folder is read whole: every kit folder and every file type a rule reads, and only build output is skipped'() {
+      const dir = path.join(tmp, 'walk');
+      const folders = fs.readdirSync(path.join(REPO, 'kit'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+      const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); return rel; };
+      const css = '.a { content: "\u2014"; }\n', js = 'export const a = "\u2014";\n', html = '<p>\u2014</p>\n';
+      const bad = [...folders.flatMap((f) => [put(`${f}/a.css`, css), put(`${f}/deep/er/a.tsx`, js)]), ...['js', 'jsx', 'ts', 'mjs', 'cjs'].map((x) => put(`one.${x}`, js)), put('one.html', html), put('one.htm', html)];
+      for (const f of ['node_modules', 'dist', '.git', 'generated']) put(`${f}/a.css`, css);
+      assert.deepEqual([...new Set(checkPaths([dir], ['em-dash']).map((v) => path.relative(dir, v.file)))].sort(), bad.sort());
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label reads every eyebrow name, every heading and stat, and every way to set small or tracked caps'() {
+      const n = (file, text) => hits(file, text, 'eyebrow-label').length;
+      const head = '<h2>Revenue</h2>';
+      for (const w of ['eyebrow', 'kicker', 'overline', 'label', 'caption', 'pretitle']) {
+        for (const cls of [w, `card-${w}`, `card__${w}`, w.toUpperCase()]) {
+          assert.equal(n('p.html', `<div><p class="${cls}">Q3</p>${head}</div>`), 1, cls);
+          assert.equal(n('p.tsx', `export const A = () => <div><p className="${cls}">Q3</p>${head}</div>;`), 1, cls);
+        }
+        const Name = w[0].toUpperCase() + w.slice(1);
+        assert.equal(n('p.tsx', `export const A = () => <div><${Name}>Q3</${Name}>${head}</div>;`), 1, Name);
+      }
+      for (const h of ['<h1>A</h1>', '<h2>A</h2>', '<h3>A</h3>', '<p role="heading">A</p>', '<b class="title">A</b>', '<b class="heading">A</b>', '<b class="stat">20</b>', '<b class="display">20</b>']) assert.equal(n('p.html', `<div><p class="label">Q3</p>${h}</div>`), 1, h);
+      const caps = (d) => n('p.html', `<div><p style="text-transform: uppercase; ${d}">Q3</p>${head}</div>`);
+      for (const d of ['font-size: 11px', 'font-size: 13px', 'font-size: 0.8em', 'font-size: 0.75rem', 'font-size: var(--type-size-12-5)', 'font-size: var(--type-size-13)', 'letter-spacing: 0.08em', 'letter-spacing: 1px', 'letter-spacing: var(--tracking-wide)']) assert.equal(caps(d), 1, d);
+      for (const d of ['font-size: 22px', 'font-size: var(--type-size-22)', 'letter-spacing: -0.02em', '']) assert.equal(caps(d), 0, d);
+    },
+
+    '[accent-primary-and-ring-only] accent-use reads the accent inside any value of any property, and each selected and highlight hook'() {
+      const n = (css) => hits(ORRERY_SRC, css, 'accent-use').length;
+      for (const d of ['color: var(--accent)', 'border-color: var(--accent)', 'border: 1px solid var(--accent)', 'background: color-mix(in srgb, var(--accent) 8%, transparent)', 'box-shadow: 0 0 0 1px var( --accent )', 'fill: var(--accent, var(--text))', '--orr-tint: var(--accent)']) assert.equal(n(`.a { ${d}; }`), 1, d);
+      for (const h of ['selected-fill', 'highlight-fill']) { assert.equal(n(`.a { --orr-${h}: var(--text); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--selected); }`), 0, h); }
+      for (const h of ['selected-mark', 'highlight-text']) { assert.equal(n(`.a { --orr-${h}: var(--page); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--on-selected); }`), 0, h); }
+      for (const d of ['outline: 2px solid var(--accent)', 'outline-color: var(--accent)', 'color: var(--accent-ink)']) assert.equal(n(`.a { ${d}; }`), 0, d);
+    },
+
+    '[hit-target-source] control-min-size holds height and width, plain and minimum, to 44px'() {
+      for (const p of ['height', 'min-height', 'width', 'min-width']) {
+        const n = (px) => hits('k.css', `/* orrery-control */\n.a { ${p}: ${px}px; }`, 'control-min-size').length;
+        assert.deepEqual([n(20), n(43), n(43.9), n(44), n(48)], [1, 1, 1, 0, 0], p);
+      }
+    },
+
+    '[no-literal-color] literal-color reads every form of color, on every property that paints one'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'literal-color').length;
+      for (const c of ['#fff', '#ffff', '#ffffff', '#ffffff80', 'rgb(0 0 0)', 'rgba(0, 0, 0, .1)', 'hsl(0 0% 0%)', 'hsla(0, 0%, 0%, 1)', 'hwb(0 0% 0%)', 'lab(50% 0 0)', 'lch(50% 0 0)', 'oklab(.5 0 0)', 'oklch(.5 0 0)', 'color(display-p3 1 0 0)', 'RED', 'rebeccapurple', 'Canvas', 'GrayText']) assert.equal(n(`color: ${c}`), 1, c);
+      for (const p of ['background', 'background-color', 'background-image', 'border', 'border-color', 'border-top', 'border-inline-start-color', 'outline', 'outline-color', 'fill', 'stroke', 'box-shadow', 'text-shadow', 'filter', 'backdrop-filter', 'caret-color', 'accent-color', 'column-rule-color', 'text-decoration-color', 'scrollbar-color', '--orr-x']) assert.equal(n(`${p}: red`), 1, p);
+    },
+
+    '[no-literal-spacing] literal-spacing reads every spacing and radius property, and each value of several'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'literal-spacing').length;
+      for (const p of ['padding', 'padding-top', 'padding-inline', 'padding-block-start', 'margin', 'margin-left', 'margin-inline-end', 'gap', 'row-gap', 'column-gap', 'inset', 'inset-block', 'top', 'right', 'bottom', 'left', 'outline-offset', 'scroll-padding', 'scroll-margin-top']) assert.equal(n(`${p}: 8px`), 1, p);
+      for (const p of ['border-radius', 'border-top-left-radius', 'border-end-end-radius', '--orr-radius', '--card-radii']) assert.equal(n(`${p}: 10px`), 1, p);
+      for (const s of ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent']) assert.equal(n(`--orr-${s}: 8px`), 1, s);
+      assert.equal(n('padding: 8px 16px 8px 24px'), 3);
+      assert.equal(n('margin: calc(100% - 8px)'), 1);
+    },
+
+    'source rules: the CSS reader keeps its place through comments, strings, brackets and line breaks, so a finding is neither lost nor put on the wrong line'() {
+      const at = (css, rule = 'literal-color') => hits('k.css', css, rule).map((h) => Number(h.split(' ')[0]));
+      const bad = '.z { color: #fff; }';
+      for (const [css, lines] of [
+        [`/* one\ntwo\nthree */\n${bad}`, [4]],
+        [`.a { color: var(--text) /* one\ntwo */; }\n${bad}`, [3]],
+        [`.a {\n  background: linear-gradient(\n      #000,\n      var(--page));\n}\n${bad}`, [3, 6]],
+        [`.a::after { content: "}"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: "{;"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: '/*'; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: "\\"}"; color: #000; }\n${bad}`, [1, 2]],
+        [`.a::after { content: '\\'}'; color: #000; }\n${bad}`, [1, 2]],
+        [`.a { background: url(data:image/svg+xml;utf8,<svg>{}</svg>) #000; }\n${bad}`, [1, 2]],
+        [`@media (min-width: 1px) {\n  .a { color: #000 }\n  .b { color: #000 }\n}\n${bad}`, [2, 3, 5]],
+        [`.a { &:hover { color: #000; } color: #000; }`, [1, 1]],
+        [`.a { COLOR : #000 ; }`, [1]],
+      ]) assert.deepEqual(at(css), lines, css);
+      assert.equal(at(`.a::after { content: "never closed\n; color: #000; }\n${bad}`).length, 2);
+      assert.deepEqual(at('.a { color: red; } /* never closed .b { color: red; }'), [1]);
+    },
+
+    'source rules: a value is read after a var() fallback, a string or a url() ends, and nothing inside one is'() {
+      const n = (v, prop = 'background') => hits('k.css', `.a { ${prop}: ${v}; }`, 'literal-color').length;
+      for (const v of ['var(--a, #fff) #000', 'linear-gradient(var(--a, red), red)', 'url(a.png) #000', 'url("a.png") #000', 'url(#fff) red', '"#fff" red', "'a\\' #fff' red", 'calc(1px, red)', 'color-mix(in srgb, red, var(--a))']) assert.equal(n(v), 1, v);
+      for (const v of ['url(#fff)', 'url(red.png)', '"#fff"', "'red'", '"a\\" #fff"', 'var(--a, var(--b, rgb(0 0 0)))', 'var(--red)', 'var(--a, color-mix(in srgb, red, #000))', 'dark-red', 'red-ish']) assert.equal(n(v), 0, v);
+      // Two literals are two findings, and a name is a color only where a color can go.
+      assert.equal(n('1px solid red', 'border') + n('0 0 1px red, 0 0 2px #000', 'box-shadow'), 3);
+      for (const prop of ['animation-name', 'grid-area', 'font-family', 'transition']) assert.equal(n('red', prop), 0, prop);
+      const px = (v) => hits('k.css', `.a { margin: ${v}; }`, 'literal-spacing').map((h) => /literal (\S+) in/.exec(h)[1]);
+      for (const [v, found] of [['var(--a, 8px) 16px', ['16px']], ['"8px" 16px', ['16px']], ['-8px', ['-8px']], ['0 -8px', ['-8px']], ['calc(1em - 8px)', ['8px']], ['8px 8px', ['8px']], ['8em 8% 8', []], ['x8px', []]]) assert.deepEqual(px(v), found, v);
+    },
+
+    '[no-literal-color] literal-color knows every named color CSS has, and every system color'() {
+      // three keeps its own table of the CSS names, so this list is not the checker's.
+      const names = Object.keys(Color.NAMES);
+      assert.ok(names.length >= 147);
+      const system = ['AccentColor', 'AccentColorText', 'ActiveText', 'ButtonBorder', 'ButtonFace', 'ButtonText', 'Canvas', 'CanvasText', 'Field', 'FieldText', 'GrayText', 'Highlight', 'HighlightText', 'LinkText', 'Mark', 'MarkText', 'SelectedItem', 'SelectedItemText', 'VisitedText'];
+      const quiet = [...names, 'rebeccapurple', ...system].filter((c) => !hits('k.css', `.a { color: ${c}; }`, 'literal-color').length);
+      assert.deepEqual(quiet, []);
+      for (const c of ['transparent', 'currentColor', 'inherit', 'none', 'auto']) assert.deepEqual(hits('k.css', `.a { color: ${c}; }`, 'literal-color'), [], c);
+    },
+
+    '[no-literal-color] [no-literal-spacing] every side and corner a property can name is read'() {
+      const ends = ['', '-start', '-end'], physical = ['top', 'right', 'bottom', 'left'], logical = ['block', 'inline'].flatMap((a) => ends.map((e) => a + e));
+      const n = (d, rule) => hits('k.css', `.a { ${d}; }`, rule).length;
+      for (const s of [...physical, ...logical]) {
+        for (const tail of ['', '-color']) assert.equal(n(`border-${s}${tail}: red`, 'literal-color'), 1, s + tail);
+        for (const p of ['padding', 'margin', 'scroll-padding', 'scroll-margin']) assert.equal(n(`${p}-${s}: 8px`, 'literal-spacing'), 1, `${p}-${s}`);
+      }
+      for (const s of logical) assert.equal(n(`inset-${s}: 8px`, 'literal-spacing'), 1, `inset-${s}`);
+      const corners = [['top', 'bottom'].flatMap((a) => ['left', 'right'].map((b) => `${a}-${b}`)), ['start', 'end'].flatMap((a) => ['start', 'end'].map((b) => `${a}-${b}`))].flat();
+      for (const c of corners) assert.equal(n(`border-${c}-radius: 10px`, 'literal-spacing'), 1, c);
+      for (const p of ['column-rule', 'text-decoration', 'text-emphasis-color', 'mask', 'mask-border-source']) assert.equal(n(`${p}: red`, 'literal-color'), 1, p);
+      // A px that no scale holds, and a property that is no spacing, are not findings.
+      for (const d of ['padding: 7px', 'width: 8px', 'border-width: 8px', 'line-gap: 8px', 'border-radius: 9px']) assert.equal(n(d, 'literal-spacing'), 0, d);
+    },
+
+    '[inline-style-literal] every way to write the value is read: a template head and tail, a negative, a string key, a parenthesis, a cast object'() {
+      const t = (style) => hits('k.tsx', `export const A = () => <div style={${style}} />;`, 'inline-style-literal').length;
+      for (const s of ['{ border: `1px solid #fff ${x}` }', '{ border: `${w}px solid #fff` }', '{ border: `${w}px solid #fff ${x}` }', '{ margin: -8 }', '{ margin: "-8px" }', '{ margin: (-8) }', '{ "color": "#fff" }', "{ 'padding': 8 }", '({ color: "red" })', '({ color: "red" }) satisfies X', '{ color: a || "red" }', '{ color: a && "red" }', '{ padding: `8px` }']) assert.equal(t(s), 1, s);
+      for (const s of ['{ padding: 0 }', '{ padding: -0 }', '{ margin: +8 }', '{ margin: a + 8 }', '{ padding: 0x8 }', '{ padding: true }', '{ padding: "8" }', '{ [k]: 8 }', '{ color }', '"color: #fff"']) assert.equal(t(s), 0, s);
+      for (const jsx of ['<div style />', '<div style="color: #fff" />', '<div xlink:style={{ color: "#fff" }} />', '<div>{x}</div>']) assert.equal(hits('k.tsx', `export const A = () => ${jsx};`, 'inline-style-literal').length, 0, jsx);
+      assert.equal(hits('k.jsx', 'export const A = () => <div style={{ color: "#fff" }} />;', 'inline-style-literal').length, 1);
+    },
+
+    '[type-role-size] [type-line-height-pair] [font-family-token] a CSS-wide keyword passes each type rule, a variable of another kind does not'() {
+      for (const w of ['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'INHERIT']) {
+        for (const [prop, rule] of [['font-family', 'font-family-token'], ['font', 'font-family-token'], ['font-size', 'type-role-size'], ['line-height', 'type-line-height-pair']]) assert.deepEqual(hits('k.css', `.a { ${prop}: ${w}; }`, rule), [], `${prop}: ${w}`);
+        assert.deepEqual(hits('k.css', `.a { font-size: ${w}; }`, 'type-line-height-pair'), [], w);
+      }
+      for (const v of ['14px', '0.875rem', '87.5%', 'small', 'smaller', 'clamp(1rem, 2vw, 2rem)', 'var(--space-16)', 'var(--type-line-height-14)', 'var(--type-size-14, 14px)']) assert.equal(hits('k.css', `.a { font-size: ${v}; }`, 'type-role-size').length, 1, v);
+      for (const v of ['1.5', '20px', '150%', 'normal', 'var(--type-size-14)', 'var(--type-line-height-14, 20px)']) assert.equal(hits('k.css', `.a { line-height: ${v}; font-size: var(--type-size-14); }`, 'type-line-height-pair').filter((h) => h.includes('is set by hand')).length, 1, v);
+      // The hero step is one use in a file, wherever it is, and one rule may use it at two widths.
+      const hero = (...sel) => hits('k.css', sel.map((s) => `${s} { font-size: var(--type-size-display); }`).join('\n'), 'type-role-size').length;
+      assert.deepEqual([hero('.a'), hero('.a', '.a'), hero('.a', '.b'), hero('.a', '.b', '.c')], [0, 0, 1, 2]);
+    },
+
+    '[no-em-dashes] em-dash reads every spelling in every file type, and a comment in none'() {
+      const dash = '\u2014', n = (file, text) => hits(file, text, 'em-dash').map((h) => Number(h.split(' ')[0]));
+      for (const s of [dash, '&mdash;', '&MDASH;', '&#8212;', '&#08212;', '&#x2014;', '&#X2014;', '&#x02014;']) assert.deepEqual(n('p.html', `<p>\n${s}</p>`), [2], s);
+      for (const s of [dash, '\\2014', '\\02014 ', '\\002014']) for (const q of ['"', "'"]) assert.deepEqual(n('k.css', `.a::after {\n content: ${q}a${s} b${q}; }`), [2], q + s);
+      assert.deepEqual(n('k.css', '.a::after { content: "\\20145"; }'), []);
+      for (const s of ['"a\\u2014"', "'a\\u{2014}'", '`a\\u2014`', '`\u2014${x}`', '`${x}\u2014${y}`', '`${x}\u2014`', '/\u2014/', '/a\\u2014b/']) assert.deepEqual(n('k.ts', `const a =\n${s};`), [2], s);
+      for (const s of ['<p>\u2014</p>', '<p>&mdash;</p>', '<p title="\u2014" />', '<p title="&#8212;" />', '<p>{"\u2014"}</p>']) for (const ext of ['tsx', 'jsx']) assert.deepEqual(n(`k.${ext}`, `const a = x &&\n${s};`), [2], ext + s);
+      // Comments, one and many lines long, and the line numbers after them.
+      assert.deepEqual(n('k.css', `/* ${dash}\n${dash} */\n.a::after { content: "/* ${dash} */"; }\n/* ${dash} */ .b {}\n.c::after { content: "x\\" /* ${dash}"; }`), [3, 5]);
+      assert.deepEqual(n('p.html', `<!-- ${dash}\n${dash} -->\n<p>${dash}</p>\n<style>/* ${dash} */</style><p>it's "${dash}</p> <!-- ${dash} -->`), [3, 4]);
+      assert.deepEqual(n('k.css', `.a { color: red; } /* never closed ${dash}`), []);
+      assert.deepEqual(n('p.html', `<p>a</p> <!-- never closed ${dash}`), []);
+      assert.deepEqual(n('k.ts', `/** ${dash} */\nexport function a() {} // ${dash}\n/* ${dash} */ export const b = "${dash}"; /* ${dash} */`), [3]);
+    },
+
+    '[mono-code-only] mono-outside-code reads every way to ask for mono, and only code, pre, kbd and samp, a class named code, or a rule marked for code, may'() {
+      const css = (sel, d = 'font-family: var(--font-mono)') => hits('k.css', `${sel} { ${d}; }`, 'mono-outside-code').length;
+      for (const v of ['var(--font-mono)', 'var( --font-mono )', 'var(--font-mono, monospace)', 'var(--kit-font-mono)', 'monospace', 'ui-monospace', 'MONOSPACE', 'Menlo, monospace', '"Berkeley Mono",monospace', 'ui-monospace, Menlo']) { assert.equal(css('.a', `font-family: ${v}`), 1, v); assert.equal(css('.a', `font: 500 14px ${v}`), 1, v); }
+      for (const v of ['var(--font-sans)', '"Monospaced Sans"', 'var(--font-monolith)']) assert.equal(css('.a', `font-family: ${v}`), 0, v);
+      assert.equal(css('.a', '--x: monospace'), 0);
+      for (const el of ['code', 'pre', 'kbd', 'samp']) {
+        for (const sel of [el, `.a ${el}`, `.a>${el}`, `${el}.b`, `${el}::before`, `${el}, .a ${el}`, `:is(${el}, [data-code])`, `.a:not(.b) ${el}`, `[title="x, y"] ${el}`]) assert.equal(css(sel), 0, sel);
+        for (const sel of [`${el} .a`, `${el}, .a`, `.a, ${el}`, `${el}-list`, `.${el}-list`, `.a:not(${el})`, `${el} > span`, `.a:hover`]) assert.equal(css(sel), 1, sel);
+        const html = (tag, attr) => hits('p.html', `<p>x</p>\n<${tag} ${attr}>x</${tag}>`, 'mono-outside-code').map((h) => Number(h.split(' ')[0]));
+        for (const attr of ['style="font-family: monospace"', "style='font-family: monospace'", 'STYLE="FONT-FAMILY: monospace"', 'class="a" style="color: red; font: 14px var(--font-mono); margin: 0"']) { assert.deepEqual(html(el, attr), [], el + attr); assert.deepEqual(html(el.toUpperCase(), attr), [], el + attr); assert.deepEqual(html('span', attr), [2], attr); }
+        assert.deepEqual(html('span', `style="color: red"`), []);
+      }
+      // A class named code says what it holds, as the element does; a class named for the other three does not (pre and samp shorten other words).
+      for (const sel of ['.code', '.card__code', '.a .code', '.code::before']) assert.equal(css(sel), 0, sel);
+      for (const sel of ['.pre', '.kbd', '.samp', '.promo-code', '.code-label', '.barcode', '.code .a']) assert.equal(css(sel), 1, sel);
+      assert.deepEqual(hits('p.html', '<script>\nconst a = "<b style=\'font-family: monospace\'>";\n</script>\n<!-- <b style="font-family: monospace"> -->\n<STYLE>\n.a { font-family: monospace; }</STYLE>', 'mono-outside-code').map((h) => Number(h.split(' ')[0])), [6]);
+      assert.deepEqual(hits('k.css', '@font-face { font-family: monospace; }', 'mono-outside-code'), []);
+      // The marker is for the next rule alone.
+      assert.equal(hits('k.css', '/* orrery-code */\n.a { font-family: monospace; }\n.b { font-family: monospace; }', 'mono-outside-code').length, 1);
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label: where an element ends, how its class is written and how large is small are each read'() {
+      const n = (file, text) => hits(file, text, 'eyebrow-label').length, html = (s) => n('p.html', `<div>${s}</div>`), jsx = (s, ext = 'tsx') => n(`p.${ext}`, `export const A = () => <div>${s}</div>;`);
+      // Only the element right before counts: a void or self-closed element between them is an element between them.
+      for (const v of ['br', 'hr', 'img', 'input', 'wbr']) { assert.equal(html(`<p class="label">a</p><${v}><h2>b</h2>`), 0, v); assert.equal(html(`<p class="label">a<${v}></p><h2>b</h2>`), 1, v); }
+      assert.equal(html('<p class="label">a</p><svg/><h2>b</h2>'), 0);
+      for (const s of ["<p class='label'>a</p><h2>b</h2>", '<p CLASS="big label">a</p><H2>b</H2>', "<p class='label'>a</p><b role='heading'>b</b>", '<p class="label"><b>a</b> c</p>\n<!-- x -->\n<h2>b</h2>', "<p style='text-transform: UPPERCASE; font-size: 11px'>a</p><h2>b</h2>"]) assert.equal(html(s), 1, s);
+      for (const s of ['<h2>b</h2><p class="label">a</p>', '<p class="label">a</p><h4>b</h4>', '<p class="label">a</p><p>b</p>', '<p class="labels">a</p><h2>b</h2>', '<p class="label-row">a</p><h2>b</h2>', '<div><p class="label">a</p></div><h2>b</h2>', '<p>a</p><h2>b</h2>', '<script>"<p class=\'label\'>a</p><h2>b</h2>"</script>']) assert.equal(html(s), 0, s);
+      // A line of text over the pair, so only the capitals are read here and not the quiet first line.
+      const caps = (d) => html(`<p>x</p><p style="${d}">a</p><h2>b</h2>`);
+      for (const d of ['font-size: 13px', 'font-size: 0.89em', 'font-size: 0.89rem', 'font-size: var(--type-size-13)', 'letter-spacing: 0.01em', 'letter-spacing: .1em', 'letter-spacing: 1.5px']) { assert.equal(caps(`text-transform: uppercase; ${d}`), 1, d); assert.equal(caps(d), 0, d); assert.equal(caps(`text-transform: lowercase; ${d}`), 0, d); }
+      for (const d of ['font-size: 13.5px', 'font-size: 14px', 'font-size: 0.9em', 'font-size: 1rem', 'font-size: large', 'font-size: var(--type-size-14)', 'letter-spacing: 0', 'letter-spacing: normal', 'letter-spacing: -1px', 'content: uppercase']) assert.equal(caps(`text-transform: uppercase; ${d}`), 0, d);
+      // First in its parent, a small or muted line is an eyebrow with no capitals at all: DESIGN.md says in any type.
+      const quiet = (d) => html(`<p style="${d}">a</p><h2>b</h2>`);
+      for (const d of ['font-size: 13px', 'font-size: 0.89em', 'font-size: var(--type-size-13)', 'color: var(--text-muted)']) assert.equal(quiet(d), 1, d);
+      for (const d of ['font-size: 14px', 'font-size: 0.9em', 'font-size: var(--type-size-14)', 'color: var(--text)', 'letter-spacing: 0.1em']) assert.equal(quiet(d), 0, d);
+      for (const c of ['className="label"', "className={'label'}", 'className={`label`}', 'className={`a ${b} label`}', 'className={`label ${b}`}', 'className={on ? "label" : "b"}', 'className={on ? "b" : "label"}', 'className={on && "label"}', 'className={"a " + "label"}', 'className={("label")}', 'className={cx("a", "label")}', 'class="label"', 'style={{ textTransform: "uppercase", fontSize: 11 }}', 'style={{ textTransform: "uppercase", letterSpacing: "0.08em" }}', 'style={{ "textTransform": "uppercase", "fontSize": "11px" }}']) for (const ext of ['tsx', 'jsx']) { assert.equal(jsx(`<p ${c}>a</p><h2>b</h2>`, ext), 1, c); assert.equal(jsx(`<p>a</p><h2 ${c}>b</h2>`, ext), 0, c); }
+      for (const c of ['data-class="label"', 'className={label}', 'className={}', 'className', 'title="label"', 'style={s}', 'style="x"', 'style={{ textTransform: "uppercase" }}', 'style={{ textTransform: "uppercase", fontSize: 22 }}', 'style={{ ...s, fontSize: 11 }}', '{...p}']) assert.equal(jsx(`<p>x</p><p ${c}>a</p><h2>b</h2>`), 0, c);
+      assert.equal(jsx('<p style={{ ...s, fontSize: 11 }}>a</p><h2>b</h2>'), 1);
+      for (const h of ['<b role="heading">b</b>', '<b className="title">b</b>', '<Title>b</Title>', '<Heading />', '<Card.Title>b</Card.Title>', '<Card.Heading>b</Card.Heading>', '<PageHeading>b</PageHeading>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 1, h);
+      for (const h of ['<b role={r}>b</b>', '<b role>b</b>', '<Titles>b</Titles>', '<Label>b</Label>']) assert.equal(jsx(`<p className="label">a</p>${h}`), 0, h);
+      for (const s of ['<Label>a</Label><h2>b</h2>', '<Card.Label>a</Card.Label><h2>b</h2>', '<Label /><h2>b</h2>', '<><Label>a</Label><h2>b</h2></>', '<p className="label">a</p>\n{/* x */}\n<h2>b</h2>']) assert.equal(jsx(s), 1, s);
+      for (const s of ['<label>a</label><h2>b</h2>', '<Label>a</Label>text<h2>b</h2>', '<Label>a</Label>{x}<h2>b</h2>', '<Label>a</Label><><b>x</b></><h2>b</h2>', '<Label>a</Label><p>x</p><h2>b</h2>']) assert.equal(jsx(s), 0, s);
+      // Only a stylesheet the file itself imports by path says how its classes look.
+      const dir = path.join(tmp, 'eyebrow-sheets');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'x.css'), '.up { text-transform: uppercase; font-size: 11px; }\n.plain { text-transform: uppercase; }\n');
+      const sheet = (imp, cls = 'up') => n(path.join(dir, 'A.tsx'), `${imp}\nexport const A = () => <div><p className="${cls}">a</p><h2>b</h2></div>;`);
+      assert.deepEqual([sheet('import "./x.css";'), sheet('import s from "./x.css";'), sheet('import "./x.css";', 'plain'), sheet('import "./gone.css";'), sheet('import "x.css";'), sheet('import "./x";'), sheet('')], [1, 1, 0, 0, 0, 0, 0]);
+    },
+
+    'scope: a file is brand orrery by where it is, unless it says another brand'() {
+      const of = (rel, text = '') => brandOf(path.join(REPO, rel), text);
+      for (const d of ['kit', 'src', 'artifact', 'example']) { assert.equal(of(`${d}/deep/a.css`), 'orrery', d); assert.equal(of(`${d}/a.html`, '<HTML lang="en" DATA-BRAND=\'riot\'>'), 'riot', d); }
+      for (const d of ['tokens/a.css', 'eval/a.tsx', 'docs/kit/a.css', 'tokens/brands/a.css', 'gen/brands/riot/a.css', 'a.css']) assert.equal(of(d), null, d);
+      assert.equal(of('tokens/brands/riot/a.css'), 'riot');
+      assert.equal(of('tokens/brands/riot/deep/a.css'), 'riot');
+      assert.equal(of('tokens/brands/riot/a.css', '/* orrery-brand: solar */'), 'solar');
+      assert.equal(of('kit/a.html', '<div data-brand="riot">'), 'orrery');
+    },
+
+    '[hit-target-source] control-min-size: a marker holds for the rule right after it and no other, and only a size is read'() {
+      const n = (css) => hits('k.css', css, 'control-min-size').length;
+      for (const css of ['/* orrery-control */\n.a { height: 20px; }', '/* note */ /* orrery-control */ .a { height: 20px; }', '/* orrery-control */\n@media (x) { .a { height: 44px; } }\n/* orrery-control */ .b { height: 20px; }']) assert.equal(n(css), 1, css);
+      for (const css of ['/* a control */ .a { height: 20px; }', '.a { /* orrery-control */ height: 20px; }', '.a /* orrery-control */ { height: 20px; }', '/* orrery-control */ .a { height: 44px; } .b { height: 20px; }', '.a { color: red; /* orrery-control */ } .b { height: 20px; }', '/* orrery-control */ .a { line-height: 20px; padding: 4px; max-height: 20px; }', '/* orrery-control */ .a { height: 2em; width: 20%; }']) assert.equal(n(css), 0, css);
+    },
+
+    '[no-literal-spacing] orrery-allow stands alone, on one line, right before its declaration'() {
+      const n = (css) => hits('k.css', css, 'literal-spacing').map((h) => h.split(' ')[1]).sort();
+      assert.deepEqual(n('.a { margin: 8px /* orrery-allow: literal-spacing optical nudge */; }'), ['literal-spacing']);
+      assert.deepEqual(n('.a {\n/* orrery-allow: literal-spacing\n optical nudge */\nmargin: 8px; }'), ['literal-spacing']);
+      assert.deepEqual(n('/* orrery-allow: literal-spacing optical nudge */\n.a { margin: 8px; }'), ['literal-spacing', 'orrery-allow']);
+      assert.deepEqual(n('.a { margin: 8px; }\n/* orrery-allow: literal-spacing optical nudge */'), ['literal-spacing', 'orrery-allow']);
+      assert.deepEqual(n('.a { /* orrery-allow: literal-spacing optical nudge */; margin: 8px; }'), ['literal-spacing', 'orrery-allow']);
     },
 
     'source rules: kit, the Artifact snapshot and template and the kit specimen pass mono-outside-code and eyebrow-label'() {
@@ -292,6 +579,8 @@ export function ruleTests({ tmp, run }) {
         '7 font-family-token font: 14px/1.5 Inter',
       ]);
       assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--font-display\) or var\(--kit-font-display\)$/);
+      // The shorthand sets a family and a size at once, so it fails whatever it is made of, tokens included.
+      for (const v of ['var(--type-body)', '400 var(--type-size-14)/var(--type-line-height-14) var(--font-sans)', 'var(--type-size-14) var(--font-mono)', 'italic 14px var(--font-sans)', '500 1rem/1 Inter', 'menu']) assert.equal(hits('k.css', `.a { font: ${v}; }`, 'font-family-token').length, 1, v);
       const ok = ['.a { font-family: var(--font-sans); }', '.b { font-family: var(--font-mono); }', '.c { font-family: inherit; font: inherit; }', '.d { font-family: var(--kit-font-display); }', '.e { font-family: var(--font-display); }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'font-family-token'), []);
     },
@@ -571,6 +860,132 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(hits(path.join(dir, 'screen.tsx'), 'export const B = () => <div><p className="when">Today</p><h1>Desk</h1></div>;', 'eyebrow-label'), ['1 eyebrow-label eyebrow: an element (a small or muted line) sits directly above <h1>; drop it and let the heading or the lead say it']);
     },
 
+    '[space-scale-only] [tracking-scale] space-scale reads every space property and custom property name, down to 2px, and a step the file defines is a step; a letter-spacing of 0 or normal is still set by hand'() {
+      const n = (d) => hits('k.css', `.a { ${d}; }`, 'space-scale').length;
+      for (const p of ['padding', 'padding-top', 'padding-inline-end', 'margin', 'margin-left', 'margin-block', 'gap', 'row-gap', 'column-gap', ...['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing'].map((s) => `--card-${s}`)]) assert.equal(n(`${p}: 7px`), 1, p);
+      assert.deepEqual([n('margin: 1px'), n('margin: 2px'), n('--space-7: 7px; gap: var(--space-7)')], [0, 1, 1]);
+      for (const v of ['0', 'normal', '0.1em']) assert.equal(hits('k.css', `.a { letter-spacing: ${v}; }`, 'tracking-token').length, 1, v);
+    },
+
+    '[labels-one-line-source] label-one-line reads every name and tag of a tab, a button or a label, one in a list too, and every way to cut the words'() {
+      const n = (sel, d = 'text-overflow: ellipsis') => hits('k.css', `${sel} { ${d}; }`, 'label-one-line').length;
+      for (const s of ['button', 'label', '[role="tab"]', '[role="button"]', ...['tab', 'button', 'btn', 'label'].flatMap((w) => [`.${w}`, `.nav-${w}`, `.nav${w[0].toUpperCase()}${w.slice(1)}`]), '.file-name, .tab']) assert.equal(n(s), 1, s);
+      for (const d of ['text-overflow: "."', 'line-clamp: 2', '-webkit-line-clamp: 1']) assert.equal(n('.tab', d), 1, d);
+      for (const d of ['line-clamp: none', 'overflow: hidden']) assert.equal(n('.tab', d), 0, d);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ textOverflow: "ellipsis" }}>x</${tag}>;`, 'label-one-line').length;
+      assert.deepEqual(['button', 'label', 'Button', 'IconButton', 'Tabs.Tab', 'Field.Label', 'span', 'Table'].map(inline), [1, 1, 1, 1, 1, 1, 0, 0]);
+    },
+
+    '[text-ink-roles] text-ink-role reads every stroke and fill role, with a fallback too, and passes only what is all drawing'() {
+      const n = (sel, d) => hits('k.css', `${sel} { ${d}; }`, 'text-ink-role').length;
+      for (const r of ['line', 'line-dashed', 'field-border', 'layer-1', 'layer-2', 'scale-1', 'scale-2', 'scale-3', 'scale-4', 'scale-5']) for (const d of [`color: var(--${r})`, `color: var(--${r}, var(--text))`, `-webkit-text-fill-color: var(--${r})`]) assert.equal(n('.a', d), 1, d);
+      assert.deepEqual([n('.a::before, .b::marker', 'color: var(--line)'), n('.a::before, .b', 'color: var(--line)')], [0, 1]);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ color: "var(--line)" }} />;`, 'text-ink-role').length;
+      assert.deepEqual(['svg', 'path', 'hr', 'Icon', 'b', 'IconLabel'].map(inline), [0, 0, 0, 0, 1, 1]);
+    },
+
+    '[edge-bands-source] edge-band reads each width, tone, side and place a stripe is drawn with, and stops at a frame, a shadow, a ring and a wide panel'() {
+      const n = (d, sel = '.a') => hits('k.css', `${sel} { ${d}; }`, 'edge-band').length;
+      const each = (want, list, sel) => { for (const d of list) assert.equal(n(d, sel), want, d); };
+      each(1, [
+        'border-left: medium solid var(--line)', 'border-left: thick solid var(--line)', 'border-left: solid var(--line)', 'border: 2px solid var(--line); border-left-width: 4px',
+        ...['accent', 'positive', 'negative', 'caution'].flatMap((r) => [`border-left: 1px solid var(--${r})`, `box-shadow: inset 1px 0 0 var(--${r})`]),
+        ...['to left', '270deg', '-90deg', '.25turn', '0.75turn'].map((to) => `background: linear-gradient(${to}, var(--text) 4px, transparent 4px)`), 'background: linear-gradient(var(--text), var(--text)) left / 4px 100% repeat-y',
+      ]);
+      each(0, [
+        'border-left: thin solid var(--line)', 'border: 3px solid var(--line); border-left-width: 4px', 'border: 1px solid var(--caution); border-left-color: var(--negative)', 'border-left: 3px solid var(--text); border-radius: 50%', 'border-left: 3px solid var(--text); border-radius: var(--radius-round)',
+        'box-shadow: inset 4px 4px 0 var(--text)', 'box-shadow: inset 4px 0 6px var(--text)', 'background: linear-gradient(var(--text), var(--text)) left / 4px 100% no-repeat, linear-gradient(var(--text), var(--text)) right / 4px 100% no-repeat',
+      ]);
+      const bar = (place, width = 'width: 3px', paint = 'background: var(--text)') => `content: ""; position: absolute; ${place}; ${width}; ${paint}`;
+      each(1, [
+        ...['left: 0', 'left: -1px', 'right: 0', 'inset-inline-start: 0', 'inset-inline-end: 0', 'inset-inline: auto 0', 'inset-inline: 0 auto'].map((side) => bar(`inset-block: 0; ${side}`)),
+        ...['top: 0; bottom: 0', 'inset-block-start: 0; inset-block-end: 0', 'height: 100%', 'block-size: 100%'].map((tall) => bar(`${tall}; left: 0`)),
+        ...['width: 2px', 'width: 8px', 'inline-size: 3px'].map((w) => bar('inset-block: 0; left: 0', w)), bar('inset-block: 0; left: 0', undefined, 'background-color: var(--text)'),
+      ], '.a::before');
+      each(0, [bar('inset-block: 0; left: 0', 'width: 1px'), bar('inset-block: 0; left: 0', 'width: 9px'), bar('inset-block: 0; left: 20px'), bar('top: 0; left: 0')], '.a::before');
+      const line = 'border-left: 2px solid var(--line)';
+      for (const s of [...['divider', 'separator', 'rail', 'timeline'].flatMap((w) => [`.nav-${w}`, `.nav${w[0].toUpperCase()}${w.slice(1)}`]), '.col ~ .col', '.col:not(:first-of-type)', '.col:not(:last-child)']) assert.equal(n(line, s), 0, s);
+      assert.equal(n(line, '.col + .col, .note'), 1);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ borderLeft: "2px solid var(--line)" }} />;`, 'edge-band').length;
+      assert.deepEqual(['hr', 'Divider', 'Nav.Rail', 'Timeline', 'ToolbarSeparator', 'li', 'TimelineItem'].map(inline), [0, 0, 0, 0, 0, 1, 1]);
+    },
+
+    '[motion-no-new-timing] literal-timing reads every timing property, curve and Motion key, and passes linear, a name in quotes and the two files that own a timing'() {
+      const n = (d, file = 'k.css') => hits(file, `.a { ${d}; }`, 'literal-timing').length;
+      for (const p of ['transition', 'animation'].flatMap((a) => ['', '-duration', '-delay'].map((b) => a + b))) assert.equal(n(`${p}: 50ms`), 1, p);
+      for (const p of ['transition', 'animation'].flatMap((a) => ['', '-timing-function'].map((b) => a + b))) for (const v of ['ease', 'ease-in', 'ease-out', 'ease-in-out', 'cubic-bezier(0, 0, 1, 1)', 'linear(0, 0.5, 1)']) assert.equal(n(`${p}: ${v}`), 1, p + v);
+      for (const v of ['50ms', '.5s', 'cubic-bezier(0, 0, 1, 1)', 'linear(0, 0.5, 1)']) for (const [file, want] of [['k.css', 1], ['kit/kit.css', 0], ['artifact/snapshot/bundle.css', 0]]) assert.equal(n(`--t: ${v}`, path.join(REPO, file)), want, file + v);
+      for (const d of ['animation-timing-function: linear', 'animation: "rise 200ms" var(--t)', '--t: linear']) assert.equal(n(d), 0, d);
+      const jsx = (key, v) => hits('k.tsx', `export const A = () => <m.div transition={{ ${key}: ${v} }} />;`, 'literal-timing').length;
+      for (const k of ['duration', 'visualDuration', 'delay', 'delayChildren', 'staggerChildren', 'repeatDelay', 'stiffness', 'damping', 'mass', 'bounce']) assert.deepEqual([jsx(k, '0.4'), jsx(k, '0'), jsx(k, 'DUR')], [1, 0, 0], k);
+      assert.deepEqual([jsx('ease', '"easeOut"'), jsx('ease', '[0.2, 0, 0, 1]'), jsx('ease', '"linear"'), jsx('ease', 'EASE'), jsx('repeat', '2')], [1, 1, 0, 0, 0]);
+    },
+
+    '[reduced-motion-source] motion-guard reads all four moving properties and both longhands, and takes every way to ask for reduced motion as an answer'() {
+      const n = (css) => hits('k.css', css, 'motion-guard').length, move = '.a { transition: transform var(--orr-dur); }', still = '.a { transition: none; }';
+      for (const p of ['transform', 'translate', 'scale', 'rotate']) {
+        assert.equal(n(`.a { transition: ${p} var(--orr-dur); }`), 1, p);
+        assert.equal(n(`.a { transition-property: opacity, ${p}; }`), 1, p);
+        for (const at of ['@keyframes', '@-webkit-keyframes']) for (const a of ['animation: go var(--orr-dur)', 'animation-name: go']) assert.equal(n(`.a { ${a}; }\n${at} go { to { ${p}: none; } }`), 1, at + a + p);
+      }
+      for (const css of [
+        `${move}\n@media not (prefers-reduced-motion: no-preference) { ${still} }`, `${move}\n@media (prefers-reduced-motion: reduce) { .a { transform: none; } }`, `@media (--motion-ok) { ${move} }`, `:root:not([data-reduced-motion]) ${move}`, `:root:not(.reduce-motion) ${move}`,
+        ...['reduced', 'reduce', 'none', 'off'].map((v) => `${move}\n[data-motion="${v}"] ${still}`), `${move}\n.reduce-motion ${still}`,
+      ]) assert.equal(n(css), 0, css);
+      for (const css of [`${move}\n[data-motion="full"] ${still}`, `@media (--wide) { ${move} }`, `:root:not([data-open]) ${move}`]) assert.equal(n(css), 1, css);
+      const jsx = (v) => hits('k.tsx', `export const A = () => <p style={{ transition: ${v} }} />;`, 'motion-guard').length;
+      assert.deepEqual([jsx('!reduced && "transform var(--orr-dur)"'), jsx('open && "transform var(--orr-dur)"')], [0, 1]);
+    },
+
+    '[hit-target-pointer] pointer-min-size reads each height, counts padding and a line of text, says nothing of a padding it cannot read, and judges every selector of a list'() {
+      const n = (css) => hits('k.css', css, 'pointer-min-size').length, a = (d) => n(`.a { cursor: pointer; ${d}; }`);
+      for (const p of ['height', 'min-height', 'block-size', 'min-block-size']) assert.deepEqual([20, 43, 44].map((px) => a(`${p}: ${px}px`)), [1, 1, 0], p);
+      // Inside the box a min-height grows with its padding and a 24px line of text, and a height holds.
+      assert.deepEqual([a('box-sizing: border-box; min-height: 20px; padding: 10px'), a('box-sizing: border-box; min-height: 20px; padding: 9px'), a('box-sizing: border-box; height: 20px; padding: 10px')], [0, 1, 1]);
+      assert.deepEqual([a('height: 20px; padding: var(--who) 0'), a('box-sizing: border-box; height: 20px; padding: var(--who) 0')], [0, 0]);
+      for (const t of ['checkbox', 'radio', 'range']) assert.deepEqual([n(`input[type="${t}"] { cursor: pointer; height: 20px; }`), n(`input[type="${t}"], .b { cursor: pointer; height: 20px; }`)], [0, 1], t);
+      assert.equal(n('.a, .b { cursor: pointer; height: 32px; } .a { height: 44px; }'), 1);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ cursor: "pointer", height: 20 }} />;`, 'pointer-min-size').length;
+      assert.deepEqual([inline('input'), inline('a')], [0, 1]);
+      assert.equal(hits('k.tsx', 'const s = { cursor: "pointer", height: 20 };\nexport const A = () => <><a style={s} /><a style={s} /></>;', 'pointer-min-size').length, 1, 'one object on two tags is one finding');
+    },
+
+    '[mono-code-only] mono-outside-code follows a name only when the file gives it one value, and passes each component named for code'() {
+      const n = (first, second) => hits('k.css', `.a { --f: var(--font-${first}); }\n.b { --f: var(--font-${second}); }\n.c { font: 500 14px var(--f); }`, 'mono-outside-code').length;
+      assert.deepEqual([n('mono', 'mono'), n('sans', 'mono'), n('mono', 'sans')], [1, 0, 0]);
+      const inline = (tag) => hits('k.tsx', `export const A = () => <${tag} style={{ fontFamily: "var(--font-mono)" }} />;`, 'mono-outside-code').length;
+      assert.deepEqual(['InlineCode', 'CodeBlock', 'ShortcutKbd', 'LogPre', 'Samp', 'Codes', 'CodeLabel'].map(inline), [0, 0, 0, 0, 0, 1, 1]);
+    },
+
+    '[no-eyebrow-kickers] eyebrow-label: what a quiet or shouted first line is, which head it stands over, and what lets it pass'() {
+      const html = (s, css = '') => hits('p.html', `<style>${css}</style><section>${s}</section>`, 'eyebrow-label').length, small = 'font-size: 12px', over = (words, attr = `style="${small}"`) => html(`<p ${attr}>${words}</p><h2>b</h2>`);
+      assert.deepEqual([over('a'.repeat(60)), over('a'.repeat(61)), over('NEWS', ''), over('NEW', ''), over('News', ''), over('Step 2 of 3'), over('2')], [1, 0, 1, 0, 0, 0, 0]);
+      for (const a of ['aria-live="polite"', 'role="status"', 'role="alert"', 'role="log"', 'role="timer"', 'hidden', 'class="sr-only"', 'class="visually-hidden"']) assert.equal(over('Saved', `style="${small}" ${a}`), 0, a);
+      for (const d of ['position: absolute', 'position: fixed', 'float: left']) assert.equal(over('Saved', `style="${small}; ${d}"`), 0, d);
+      for (const d of ['position: relative', 'float: none']) assert.equal(over('Saved', `style="${small}; ${d}"`), 1, d);
+      for (const [wrap, want] of [['div', 1], ['header', 1], ['hgroup', 1], ['article', 0]]) assert.equal(html(`<p style="${small}">a</p><${wrap}><h2>b</h2></${wrap}>`), want, wrap);
+      // A class rule is read on the elements it selects and no other, and a row is told by its own styles.
+      const css = `.card .sub { ${small}; }`, pair = '<p class="sub">a</p><h2>b</h2>';
+      assert.deepEqual([html(`<div class="card">${pair}</div>`, css), html(`<div>${pair}</div>`, css)], [1, 0]);
+      for (const [d, want] of [['display: flex', 0], ['display: flex; flex-direction: column', 1], ['display: flex; flex-flow: column wrap', 1], ['display: grid', 1], ['display: grid; grid-template-columns: 1fr auto', 0], ['display: grid; grid-auto-flow: column', 0]]) assert.equal(html(`<div style="${d}"><p style="${small}">a</p><h2>b</h2></div>`), want, d);
+      const jsx = (s, head = '') => hits('p.tsx', `${head}export const A = () => <div>${s}</div>;`, 'eyebrow-label').length;
+      for (const [h, want] of [['<Figure value={2} />', 1], ['<Figure src="a.png" />', 0], ['<Stat value="2" />', 1], ['<Stat />', 0], ['<PageHeader />', 1]]) assert.equal(jsx(`<p className="label">a</p>${h}`), want, h);
+      for (const [row, want] of [...['Toolbar', 'Row', 'Inline', 'HStack', 'Flex', 'Cluster', 'Grid', 'CardActions', 'Dialog.Header', 'Stack direction="row"'].map((r) => [r, 0]), ['Stack', 1], ['Stack direction="column"', 1]]) assert.equal(jsx(`<${row}><Text size="s">a</Text><h2>b</h2></${row.split(' ')[0]}>`), want, row);
+      for (const cls of ['s.kicker', "s['kicker']", '`${s.kicker} x`']) for (const imp of ['s', '* as s']) assert.equal(jsx(`<p className={${cls}}>a</p><h2>b</h2>`, `import ${imp} from "./k.module.css";\n`), 1, cls + imp);
+      assert.equal(jsx('<p className={s.kicker}>a</p><h2>b</h2>', 'import { s } from "./styles";\n'), 0);
+      // The stylesheet beside a file, with its name, is loaded without an import.
+      const dir = path.join(tmp, 'eyebrow-beside');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const f of ['A.css', 'B.module.css', 'other.css']) fs.writeFileSync(path.join(dir, f), `.sub { ${small}; }\n`);
+      assert.deepEqual(['A', 'B', 'C'].map((f) => hits(path.join(dir, `${f}.tsx`), 'export const A = () => <div><p className="sub">a</p><h2>b</h2></div>;', 'eyebrow-label').length), [1, 1, 0]);
+    },
+
+    '[hit-target-source] [mono-code-only] [no-literal-color] a marker before a rule holds in an at-rule nested in it, and either exempt word excuses a swatch'() {
+      const n = (css, rule) => hits('k.css', css, rule).length, wide = (d) => `.a { @media (min-width: 1px) { ${d}; } }`;
+      assert.deepEqual([n(`/* orrery-control */\n${wide('height: 20px')}`, 'control-min-size'), n(`/* orrery-control */ /* orrery-hit-area: pseudo */\n${wide('height: 20px')}`, 'control-min-size'), n(`/* orrery-code */\n${wide('font-family: monospace')}`, 'mono-outside-code'), n(wide('font-family: monospace'), 'mono-outside-code')], [1, 0, 0, 1]);
+      for (const [word, want] of [['literal-values', 0], ['token-colors', 0], ['other', 1]]) assert.equal(hits('p.html', `<div data-orrery-exempt="${word}"><b style="color: #fff">x</b></div>`, 'literal-color').length, want, word);
+    },
+
     'source rules: the CLI prints file:line rule-id message and exits 1, exits 0 when clean, and exits 2 on a missing path'() {
       const dir = path.join(tmp, 'cli');
       fs.mkdirSync(dir, { recursive: true });
@@ -598,37 +1013,221 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(ruleProblems(), []);
     },
 
-    'registry: a rule with neither a check nor a reason fails, naming the rule'() {
-      const bad = registryProblems(withRule((l) => { l.push({ id: 'floating', layer: 'floor', statement: 'A rule with nothing behind it.', applies: ['page'], check: null }); }));
-      assert.deepEqual(bad, ['rules registry: floating has no check and no reason; give it a check, or say why none is possible']);
+    'registry: a small list with one rule of each kind passes, and a rule with neither a check nor a reason fails, naming the rule'() {
+      assert.deepEqual(sampled(null, () => {}), []);
+      const none = { id: 'floating', layer: 'floor', statement: 'A rule with nothing behind it.', applies: ['page'], check: null };
+      assert.deepEqual(sampled(null, (l) => { l.push(none); }), ['rules registry: floating has no check and no reason; give it a check, or say why none is possible']);
     },
 
     'registry: a check ref that does not resolve fails for every kind, naming the rule and the reason'() {
-      const swap = (id, check) => registryProblems(withRule((l) => { l.find((r) => r.id === id).check = check; })).join('\n');
-      assert.match(swap('hit-target-token', { kind: 'token-gate', ref: 'tokens/lib/system.mjs#noSuchGate', test: 'x' }), /^rules registry: hit-target-token check ref does not resolve: tokens\/lib\/system\.mjs exports no function noSuchGate$/m);
-      assert.match(swap('hit-target-token', { kind: 'token-gate', ref: 'tokens/lib/nowhere.mjs#a', test: 'x' }), /check ref does not resolve: file tokens\/lib\/nowhere\.mjs does not exist$/m);
-      assert.match(swap('no-em-dashes', { kind: 'source-check', ref: 'no-such-check', test: 'x' }), /^rules registry: no-em-dashes check ref does not resolve: no source check no-such-check in tokens\/rules\/check-source\.mjs$/m);
-      assert.match(swap('accent-branded-pages', { kind: 'artifact-checker', ref: 'no-such-rule' }), /^rules registry: accent-branded-pages check ref does not resolve: artifact\/check\/check\.mjs has no rule no-such-rule \(it has: token-colors, /m);
-      assert.match(swap('springs-match-src', { kind: 'test', ref: 'tokens/missing.test.mjs' }), /^rules registry: springs-match-src check ref does not resolve: file tokens\/missing\.test\.mjs does not exist$/m);
+      for (const [id, ref, why] of [
+        ['a-gate', 'tokens/lib/system.mjs#noSuchGate', 'tokens/lib/system.mjs exports no function noSuchGate'],
+        ['a-gate', 'tokens/lib/nowhere.mjs#a', 'file tokens/lib/nowhere.mjs does not exist'],
+        ['a-source-check', 'no-such-check', 'no source check no-such-check in tokens/rules/check-source.mjs'],
+        ['a-page-rule', 'no-such-rule', `artifact/check/check.mjs has no rule no-such-rule (it has: ${PAGE})`],
+        ['a-test', 'tokens/missing.test.mjs', 'file tokens/missing.test.mjs does not exist'],
+      ]) assert.deepEqual(sampled(id, (r) => { r.check.ref = ref; }), [`rules registry: ${id} check ref does not resolve: ${why}`]);
+    },
+
+    'registry: a ref that names no export, no known module or no method, a scripted check with no seeded test, and an empty reason or name each fail'() {
+      for (const [ref, says] of [
+        ['tokens/lib/system.mjs', 'ref "tokens/lib/system.mjs" must be <file>#<export>'],
+        ['tokens/build.mjs#main', 'tokens/build.mjs is not a module the registry can load'],
+        ['tokens/lib/checks.mjs#checker.noSuch', 'checker() in tokens/lib/checks.mjs has no method noSuch'],
+      ]) {
+        const bad = sampled('a-gate', (r) => { r.check.ref = ref; });
+        assert.ok(bad.length === 1 && bad[0].startsWith(`rules registry: a-gate check ref does not resolve: ${says}`), `${ref}: ${bad.join('\n')}`);
+      }
+      const script = (key, value) => sampled('a-script', (r) => { r.check[key] = value; });
+      for (const ref of ['', 7]) assert.deepEqual(script('ref', ref), ['rules registry: a-script check has no ref'], String(ref));
+      for (const name of [undefined, '', 7]) assert.deepEqual(script('test', name), ['rules registry: a-script check has no seeded-failure test; name one in check.test'], String(name));
+      for (const text of ['', '  ', undefined, 7]) {
+        const bad = sampled('a-judgment', (r) => { r.reason.text = text; });
+        assert.deepEqual(bad, ['rules registry: a-judgment has no check and no reason; give it a check, or say why none is possible'], String(text));
+      }
+      assert.deepEqual(sampled('a-judgment', (r) => { delete r.check; }), []);
+    },
+
+    'registry: a gate counts as run only where code calls it: not in a comment, a string, another function or its own declaration'() {
+      const gate = 'systemGate(tokens);\n', root = gateRoot('wired-root');
+      const wired = (text) => { fs.writeFileSync(path.join(root, 'tokens/build.mjs'), text); return !inRoot(root).length; };
+      for (const text of [
+        gate,
+        `/* a */ ${gate}`,
+        `// a\n${gate}`,
+        `const s = 'it\\'s'; ${gate}`,
+        `const s = "a"; ${gate}`,
+        `const s = \`a\n\`; ${gate}`,
+      ]) assert.ok(wired(text), text);
+      for (const text of [
+        '',
+        'function systemGate(tokens) {}',
+        'mySystemGate(tokens);',
+        `/* ${gate}`,
+        `const s = '\\'${gate.trim()}';`,
+        `// ${gate}`,
+        `const s = \`${gate}\`;`,
+      ]) assert.ok(!wired(text), text);
+      // A module only reached through another import counts too.
+      fs.writeFileSync(path.join(root, 'tokens/lib/all.mjs'), `import './none.mjs';\nimport { a } from '../build.mjs';\n${gate}`);
+      assert.ok(wired("import { all } from './lib/all.mjs';\n"));
+    },
+
+    'registry: every test file that titles a test with a rule id is one whose titles are read'() {
+      const ids = new Set(rules().map((r) => r.id)), root = path.join(tmp, 'tag-root');
+      const files = ['tokens', 'kit', 'artifact', 'gen', 'eval', 'src', 'example', 'scripts'].flatMap((d) => fs.readdirSync(path.join(REPO, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /test[^/]*\.(?:mjs|tsx?)$/.test(f) && !/node_modules|results|faults/.test(f));
+      let read = 0;
+      for (const f of files) {
+        const tag = [...fs.readFileSync(path.join(REPO, f), 'utf8').matchAll(/^\s*(?:it\()?["'`]\[([a-z-]+)\] /gm)].map((m) => m[1]).find((id) => ids.has(id));
+        if (!tag) continue;
+        read++;
+        fs.rmSync(root, { recursive: true, force: true });
+        fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+        fs.copyFileSync(path.join(REPO, f), path.join(root, f));
+        assert.ok(taggedRules(root).has(tag), `${f} titles a test [${tag}], but its titles are not read`);
+      }
+      assert.ok(read > 0, 'no test file titles a test with a rule id');
     },
 
     'registry: a rule whose layer is neither floor nor house fails, naming the rule'() {
-      const bad = registryProblems(withRule((l) => { l.find((r) => r.id === 'no-em-dashes').layer = 'rule'; }));
-      assert.deepEqual(bad, ['rules registry: no-em-dashes has layer "rule"; use floor or house']);
+      assert.deepEqual(sampled('a-gate', (r) => { r.layer = 'rule'; }), ['rules registry: a-gate has layer "rule"; use floor or house']);
+    },
+
+    'registry: a rule missing any part of its shape fails, naming the rule and the part'() {
+      const says = (change, line) => assert.deepEqual(sampled('a-source-check', change), [`rules registry: ${line}`], line);
+      says((r) => { r.statement = ' '; }, 'a-source-check has no statement');
+      for (const applies of [undefined, [], 'source', ['source', 'css']]) says((r) => { r.applies = applies; }, 'a-source-check applies must list some of tokens, source, page');
+      says((r) => { r.reason = { kind: 'judgment', text: 'Both.' }; }, 'a-source-check has a check, so it should not carry a reason');
+      says((r) => { r.check.kind = 'eyeball'; }, 'a-source-check check.kind "eyeball" is not one of token-gate, source-check, artifact-checker, test');
+      says((r) => { delete r.check.ref; }, 'a-source-check check has no ref');
+      says((r) => { r.scope = 'sometimes'; }, 'a-source-check scope "sometimes" is not one of enforcing, opt-in');
+      const at = SAMPLE.findIndex((r) => r.id === 'a-source-check') + 1;
+      for (const id of [undefined, '', 7]) says((r) => { r.id = id; }, `rule ${at} has no id`);
+      for (const list of [{}, null, 'rules']) assert.deepEqual(registryProblems(list), ['rules registry: tokens/rules/rules.json must be a list of rules']);
+    },
+
+    'registry: a rule deleted, renamed or stripped of its check while its seeded test or source check stays behind fails, naming it'() {
+      const context = { tagged: new Set(['a-gate', 'a-source-check']), sourceChecks: ['em-dash', 'control-min-size'] };
+      const says = (list) => unclaimedProblems(list, context), without = (id) => SAMPLE.filter((r) => r.id !== id);
+      const gone = (id) => `rules registry: a seeded test is titled [${id}], but no rule has that id; restore the rule, or drop its check and its tests with it`;
+      const unnamed = (ref) => `rules registry: no rule names the source check ${ref} in tokens/rules/check-source.mjs`;
+      assert.deepEqual(says(SAMPLE), []);
+      assert.deepEqual(says(without('a-judgment')), []);
+      assert.deepEqual(says(without('a-gate')), [gone('a-gate')]);
+      assert.deepEqual(says(without('an-opt-in')), [unnamed('control-min-size')]);
+      assert.deepEqual(says(without('a-source-check')), [gone('a-source-check'), unnamed('em-dash')]);
+      assert.deepEqual(says(SAMPLE.map((r) => (r.id === 'a-gate' ? { ...r, id: 'renamed' } : r))), [gone('a-gate')]);
+      const stripped = SAMPLE.map((r) => (r.id === 'a-source-check' ? { ...r, check: null, reason: { kind: 'not-built', text: 'Seeded.' } } : r));
+      assert.deepEqual(says(stripped), ['rules registry: a-source-check has a seeded test titled [a-source-check] but names no check', unnamed('em-dash')]);
+      // On the real tree both lists are read from the code: the source checks, and the title of every seeded test.
+      assert.deepEqual(unclaimedProblems(rules()), []);
+      const tagged = taggedRules(), left = unclaimedProblems([]);
+      const opens = rules().filter((r) => r.check?.test?.startsWith(`[${r.id}] `));
+      assert.ok(opens.length > 0);
+      for (const { id } of opens) assert.ok(tagged.has(id) && left.includes(gone(id)), id);
+      for (const ref of Object.keys(CHECKS)) assert.ok(left.includes(unnamed(ref)), ref);
+    },
+
+    '[design-md-rules] designRulesGate: a rule DESIGN.md names that the registry lacks, a registry rule DESIGN.md does not name, a rule filed under the other layer and a Foundations line with no rule each fail, naming the rule'() {
+      const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }, { id: 'three', layer: 'floor' }, { id: 'taste', layer: 'house' }, { id: 'copy', layer: 'floor', unnamed: 'Keeps two files equal.' }];
+      const doc = (...l) => ['### Floors (every brand)', '', '**Space**', '- One. Rule: `one`.', '- Two, three. Rules: `two`, `three`.', '### House style (brand orrery)', '- Taste. (prose) Rule: `taste`.', ...l].join('\n');
+      const gate = (text, rs = list) => designRulesGate(text, rs, { file: 'D.md' });
+      assert.deepEqual(gate(doc('## 1. Theme', '- A plain line outside both parts.')), []);
+      assert.deepEqual(gate(doc(), list.filter((r) => r.id !== 'three')), ['D.md:5: rule `three` is not in tokens/rules/rules.json; add it there, or fix the name.']);
+      assert.deepEqual(gate(doc('## 1. Theme', '- Springs. Rule: `gone`.')), ['D.md:9: rule `gone` is not in tokens/rules/rules.json; add it there, or fix the name.']);
+      assert.deepEqual(gate(doc().replace(', `three`', '')), ['rules registry: three is not named in D.md; name it on the line it enforces, or say why not in its "unnamed".']);
+      for (const unnamed of ['', '  ', true]) assert.equal(gate(doc(), [...list, { id: 'extra', layer: 'floor', unnamed }]).length, 1, JSON.stringify(unnamed));
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'one' ? { ...r, layer: 'house' } : r))), ['D.md:4: rule `one` is listed as floor, but tokens/rules/rules.json has it as house.']);
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'taste' ? { ...r, layer: 'floor' } : r))), ['D.md:7: rule `taste` is listed as house, but tokens/rules/rules.json has it as floor.']);
+      assert.deepEqual(gate(doc('- Another line of taste.')), ['D.md:8: this house line names no rule; end it with Rule: `<id>` from tokens/rules/rules.json.']);
+      assert.deepEqual(gate(doc(), list.map((r) => (r.id === 'two' ? { ...r, unnamed: 'Stale.' } : r))), ['rules registry: two says why D.md does not name it, but D.md does; drop its "unnamed".']);
+    },
+
+    '[design-md-names] designMdGate: every color function, every kind of name and both kinds of code are read, and a file name, a prefix and a fence that closes are not misread'() {
+      const facts = { vars: new Set(['--a']), paths: new Set(['color.text']), exports: new Set(['OPEN_SPRING']) };
+      const n = (...l) => designMdGate(l.join('\n'), { facts, file: 'D.md' }).map((x) => Number(/^D\.md:(\d+)/.exec(x)[1]));
+      for (const c of ['#fff', '#1d1d1f', '#1d1d1f80', 'rgb(0 0 0)', 'rgba(0, 0, 0, 1)', 'hsl(0 0% 0%)', 'hsla(0, 0%, 0%, 1)', 'hwb(0 0% 0%)', 'lab(50% 0 0)', 'lch(50% 0 0)', 'oklab(.5 0 0)', 'oklch(.5 0 0)', '8px', '-8 px', '1.5px', '200ms', '`8px`']) assert.deepEqual(n(`A value, ${c}.`), [1], c);
+      for (const c of ['8', '50%', '1.5rem', '2s', 'H2px', 'v8px', '#5']) assert.deepEqual(n(`A value, ${c}.`), [], c);
+      assert.deepEqual(n('`--a`, `--gone`, `color.text`, `color.gone`, `{color.text}`, `{color.gone}`, `OPEN_SPRING`, `GONE_SPRING`.'), [1, 1, 1, 1]);
+      for (const f of fs.readdirSync(REPO, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/node_modules|\.git|results|dist/.test(e.parentPath) && /^[a-z][a-z0-9-]*\.[a-z]+$/.test(e.name) && /\.(?:tsx?|jsx?|mjs|json|css|md|html|png|svg|py|swift|yml)$/.test(e.name)).map((e) => e.name)) assert.deepEqual(n(`See \`${f}\`.`), [], f);
+      assert.deepEqual(n('`--a-*` and `--gone-` and `--gone-*` are prefixes.'), []);
+      // In a fence only variables and values are read; after it, everything is again.
+      assert.deepEqual(n('```css', '.a { color: var(--gone); }', 'color.gone GONE_SPRING', '# Values not yet in code', 'width: 8px;', '```', '`color.gone` 8px'), [2, 5, 7, 7]);
+      // The one section that may hold values ends at the next heading.
+      assert.deepEqual(n('## **Values not yet in code**', '- 8px `--gone` #fff', '## Next', '8px'), [2, 4]);
+      const root = path.join(tmp, 'design-kinds');
+      fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+      const kinds = ['const', 'let', 'function', 'class', 'enum', 'type', 'interface', 'declare const'];
+      fs.writeFileSync(path.join(root, 'src/a.ts'), `${kinds.map((k, i) => `export ${k} KIND_${i} `).join('\n')}\nconst set = { "--from-src": 1 };\n// const HIDDEN_NAME\n`);
+      fs.writeFileSync(path.join(root, 'src/a.test.ts'), 'export const TEST_ONLY = "--test-only";\n');
+      const named = (s) => designMdGate(`\`${s}\``, { root }).length;
+      kinds.forEach((k, i) => assert.equal(named(`KIND_${i}`), 0, k));
+      assert.deepEqual([named('--from-src'), named('HIDDEN_NAME'), named('TEST_ONLY'), named('--test-only')], [0, 1, 1, 1]);
+    },
+
+    '[design-md-rules] designRulesGate: a bullet counts whole: wrapped lines and deeper headings stay in their part, a comment and a code block name nothing'() {
+      const list = [{ id: 'one', layer: 'floor' }, { id: 'two', layer: 'floor' }];
+      const gate = (...l) => designRulesGate(['### Floors (every brand)', ...l, '### House style (brand orrery)'].join('\n'), list, { file: 'D.md' });
+      assert.deepEqual(gate('- One, a long line', '  that wraps. Rule: `one`.', '- Two wraps in the list. Rules: `one`,', '  `two`.'), []);
+      const none = (n) => `D.md:${n}: this floor line names no rule; end it with Rule: \`<id>\` from tokens/rules/rules.json.`;
+      assert.deepEqual(gate('- Both. Rules: `one`, `two`.', '- A long line', '  that wraps and names nothing.', '- Another. Rule: `one`.'), [none(3)]);
+      for (const h of ['#### Space', '##### Space', '###### Space']) {
+        assert.deepEqual(gate('- Both. Rules: `one`, `two`.', h, '- A line under it.'), [none(4)], h);
+        assert.deepEqual(gate(h, '- Both. Rules: `one`, `two`.', '### Notes', '- A line outside.'), [], h);
+        assert.deepEqual(gate(h, '- Both. Rules: `one`, `two`.', '## 1. Theme', '- A line outside.', h, '- Another.'), [], h);
+      }
+      for (const mark of ['*', '+', '  -']) assert.deepEqual(gate('- Both. Rules: `one`, `two`.', `${mark} A line.`), [none(3)], mark);
+      for (const l of ['Rules: `one`, `two`.', 'Rules: `one` and `two`.', 'Rules: `one`, and `two`.', 'Rule: `one`. Rule: `two`.']) assert.deepEqual(gate(`- Both. ${l}`), [], l);
+      const two = ['rules registry: two is not named in D.md; name it on the line it enforces, or say why not in its "unnamed".'];
+      assert.deepEqual(gate('- One. Rule: `one`.', '', '<!-- Rule: `two`. -->'), two);
+      assert.deepEqual(gate('- One. Rule: `one`.', '', '```', '- Two. Rule: `two`.', '```'), two);
+      assert.deepEqual(gate('- One. Rule: `one`.', '', 'The `two` rule, mentioned.'), two);
+      assert.deepEqual(gate('- One wraps', '  here. Rules: `one`, `two`,', '  `gone`.'), ['D.md:4: rule `gone` is not in tokens/rules/rules.json; add it there, or fix the name.']);
+    },
+
+    '[design-md-rules] designRulesGate: the real files agree'() {
+      assert.deepEqual(designRulesGate(fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8'), rules()), []);
+    },
+
+    '[design-md-rules] designRulesGate: every rule of either part is held to its layer and to the registry, whatever text, part or section sits around it'() {
+      const layers = { one: 'floor', two: 'floor', three: 'floor', taste: 'house', calm: 'house' };
+      const list = Object.entries(layers).map(([id, layer]) => ({ id, layer }));
+      const gate = (text, rs = list) => designRulesGate(text, rs, { file: 'D.md' });
+      // The same rules, written four ways an edit to DESIGN.md may leave them.
+      const floors = ['### Floors (every brand)', '- One. Rule: `one`.', '- Two and three. Rules: `two`, `three`.'], house = ['### House style (brand orrery)', '- Taste. Rules: `taste`, `calm`.'];
+      const texts = {
+        plain: [...floors, ...house],
+        'house first': [...house, ...floors],
+        'a rule named in the intro': ['## Foundations', 'Each line ends with its rule. Rule: `taste`.', ...floors, ...house],
+        'a part of notes between them': [...floors, '### Notes', '- Why `calm` is here. Rule: `calm`.', '- A note with no rule.', ...house, '## 4. Motion', '- Outside. Rule: `one`.'],
+      };
+      for (const [name, lines] of Object.entries(texts)) {
+        const text = lines.join('\n');
+        assert.deepEqual(gate(text), [], name);
+        for (const [id, layer] of Object.entries(layers)) {
+          assert.ok(gate(text, list.filter((r) => r.id !== id)).some((l) => l.endsWith(`rule \`${id}\` is not in tokens/rules/rules.json; add it there, or fix the name.`)), `${name}: ${id} dropped`);
+          const other = layer === 'floor' ? 'house' : 'floor';
+          const moved = gate(text, list.map((r) => (r.id === id ? { ...r, layer: other } : r)));
+          assert.ok(moved.length === 1 && moved[0].endsWith(`rule \`${id}\` is listed as ${layer}, but tokens/rules/rules.json has it as ${other}.`), `${name}: ${id} moved`);
+        }
+      }
+      // With no such heading there is nothing to hold a layer to, and that is not a pass.
+      for (const [part, lines] of [['Floors', house], ['House style', floors]]) {
+        const bad = gate(['## Foundations', '- All. Rules: `one`, `two`, `three`, `taste`, `calm`.', ...lines].join('\n'));
+        assert.ok(bad.includes(`D.md: no heading starts with "${part}", so no line is held to that layer; restore the heading, or change PARTS in tokens/lib/designmd.mjs with it.`), part);
+      }
     },
 
     'registry: a duplicate id fails, naming the id'() {
-      const bad = registryProblems(withRule((l) => { l.push({ ...l[0] }); }));
-      assert.deepEqual(bad, [`rules registry: ${rules()[0].id} is declared twice (duplicate id)`]);
+      assert.deepEqual(sampled(null, (l) => { l.push({ ...l[0] }); }), ['rules registry: a-gate is declared twice (duplicate id)']);
     },
 
     'registry: a check that no seeded-failure test exercises fails, whether the test is unnamed, missing or the artifact rule has no mutation'() {
-      const swap = (id, change) => registryProblems(withRule((l) => { change(checkOf(l, id)); }));
-      assert.deepEqual(swap('no-em-dashes', (c) => { delete c.test; }), ['rules registry: no-em-dashes check has no seeded-failure test; name one in check.test']);
-      assert.deepEqual(swap('no-em-dashes', (c) => { c.test = 'a test nobody wrote'; }), ['rules registry: no-em-dashes check.test names a test that does not exist: a test nobody wrote']);
+      assert.deepEqual(sampled('a-source-check', (r) => { delete r.check.test; }), ['rules registry: a-source-check check has no seeded-failure test; name one in check.test']);
+      assert.deepEqual(sampled('a-source-check', (r) => { r.check.test = 'a test nobody wrote'; }), ['rules registry: a-source-check check.test names a test that does not exist: a test nobody wrote']);
       // An artifact rule counts as exercised only when artifact/check/test.mjs names it: seed an artifact list holding a rule that file never mentions.
-      const list = withRule((l) => { checkOf(l, 'accent-branded-pages').ref = 'never-mutated'; });
-      assert.deepEqual(registryProblems(list, { artifact: [...artifactRules(), 'never-mutated'] }), ['rules registry: accent-branded-pages artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
+      const bad = sampled('a-page-rule', (r) => { r.check.ref = 'never-mutated'; }, { artifact: [PAGE, 'never-mutated'] });
+      assert.deepEqual(bad, ['rules registry: a-page-rule artifact rule never-mutated is not exercised by artifact/check/test.mjs']);
     },
 
     '[css-var-audit] audit: a variable the CSS reads that nothing writes or documents fails the audit'() {
@@ -644,29 +1243,22 @@ export function ruleTests({ tmp, run }) {
     },
 
     'registry: a ref re-pointed at an unrelated function, an unused function, or an unrelated test each fails'() {
-      const swap = (id, change) => registryProblems(withRule((l) => { change(checkOf(l, id)); }));
-      // The reviewer's probe: re-point head-py-matches at an unrelated function. The function is wired in, so only the test title can catch it.
-      assert.deepEqual(swap('head-py-matches', (c) => { c.ref = 'tokens/lib/gates.mjs#headOutput'; }), [`rules registry: head-py-matches check.test must name the checked function headOutput in its title: ${checkOf(rules(), 'head-py-matches').test}`]);
-      const unrelated = swap('hit-target-token', (c) => { c.test = checkOf(rules(), 'head-py-matches').test; });
-      assert.deepEqual(unrelated, [`rules registry: hit-target-token check.test must carry the rule id in its title as [hit-target-token]: ${checkOf(rules(), 'head-py-matches').test}`]);
-      // An exported function nothing uses.
-      assert.match(swap('hit-target-token', (c) => { c.ref = 'tokens/lib/system.mjs#REDUCED_FORMS'; }).join('\n'), /check ref does not resolve: tokens\/lib\/system\.mjs exports no function REDUCED_FORMS/);
-      // A gate that exists but is not wired in: a repo root whose build and check never mention it.
-      const bare = path.join(tmp, 'unwired-root');
-      fs.mkdirSync(path.join(bare, 'tokens/lib'), { recursive: true });
-      fs.writeFileSync(path.join(bare, 'tokens/build.mjs'), '// systemGate(tokens) runs here\nconst note = "systemGate(x)";\n');
-      fs.writeFileSync(path.join(bare, 'tokens/check.mjs'), '// no gates\n');
-      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(bare, 'tokens/lib/system.mjs'));
-      const unwired = registryProblems(withRule((l) => { l.length = 0; l.push(rules().find((r) => r.id === 'hit-target-token')); }), { root: bare, names: new Set(rules().map((r) => r.check?.test)), artifact: [] });
-      assert.deepEqual(unwired, ['rules registry: hit-target-token check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import']);
+      // The reviewer's probe: re-point a gate at an unrelated function. The function is wired in, so only the test title can catch it.
+      const [own, other] = ['a-gate', 'a-method'].map((id) => SAMPLE.find((r) => r.id === id).check.test);
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.ref = 'tokens/lib/gates.mjs#headOutput'; }), [`rules registry: a-gate check.test must name the checked function headOutput in its title: ${own}`]);
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.test = other; }), [`rules registry: a-gate check.test must carry the rule id in its title as [a-gate]: ${other}`]);
+      // An export that is no function.
+      assert.deepEqual(sampled('a-gate', (r) => { r.check.ref = 'tokens/lib/system.mjs#REDUCED_FORMS'; }), ['rules registry: a-gate check ref does not resolve: tokens/lib/system.mjs exports no function REDUCED_FORMS']);
+      // A gate that exists but is not wired in: a repo root whose build and check only mention it.
+      const bare = gateRoot('unwired-root', '// systemGate(tokens) runs here\nconst note = "systemGate(x)";\n', '// no gates\n');
+      assert.deepEqual(inRoot(bare), [NOT_WIRED]);
     },
 
     'registry: a reason with an unknown kind, an opt-in scope that does not say opt-in, and a scope on a rule with no check each fail'() {
-      const one = (id, change) => registryProblems(withRule((l) => { change(l.find((r) => r.id === id)); }));
-      assert.deepEqual(one('no-gradients', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: no-gradients reason.kind "impossible" is not one of needs-render, judgment, held-decision, not-built']);
-      assert.deepEqual(one('no-gradients', (r) => { r.reason = 'a bare string'; }), ['rules registry: no-gradients has no check and no reason; give it a check, or say why none is possible']);
-      assert.deepEqual(one('hit-target-source', (r) => { r.statement = 'A control is at least 44px.'; }), ['rules registry: hit-target-source has scope opt-in, so its statement must say "opt-in"']);
-      assert.deepEqual(one('no-gradients', (r) => { r.scope = 'opt-in'; r.statement = 'Opt-in nothing.'; }), ['rules registry: no-gradients has no check, so it has no scope']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.reason.kind = 'impossible'; }), ['rules registry: a-judgment reason.kind "impossible" is not one of needs-render, judgment, held-decision, not-built']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.reason = 'a bare string'; }), ['rules registry: a-judgment has no check and no reason; give it a check, or say why none is possible']);
+      assert.deepEqual(sampled('an-opt-in', (r) => { r.statement = 'A control is at least 44px.'; }), ['rules registry: an-opt-in has scope opt-in, so its statement must say "opt-in"']);
+      assert.deepEqual(sampled('a-judgment', (r) => { r.scope = 'opt-in'; }), ['rules registry: a-judgment has no check, so it has no scope']);
     },
 
     '[no-literal-spacing] orrery-allow: a marker with a reason excuses its declaration only; no reason, an unknown id, a stale marker and a marker with no declaration are each a finding; markers stack'() {
@@ -758,16 +1350,11 @@ export function ruleTests({ tmp, run }) {
     },
 
     'registry: a gate named only in a comment or a string, never called, fails'() {
-      const bare = path.join(tmp, 'mention-root');
-      fs.mkdirSync(path.join(bare, 'tokens/lib'), { recursive: true });
-      fs.writeFileSync(path.join(bare, 'tokens/build.mjs'), "import { systemGate } from './lib/system.mjs';\n// systemGate(tokens) is called here, honest\n/* systemGate( */\nconst s = 'systemGate(x)';\n");
-      fs.writeFileSync(path.join(bare, 'tokens/check.mjs'), '// nothing\n');
-      fs.copyFileSync(path.join(TOKENS, 'lib/system.mjs'), path.join(bare, 'tokens/lib/system.mjs'));
-      const ctx = { root: bare, names: new Set(rules().map((r) => r.check?.test)), artifact: [] };
-      const only = (l) => { l.length = 0; l.push(rules().find((r) => r.id === 'hit-target-token')); };
-      assert.deepEqual(registryProblems(withRule(only), ctx), ['rules registry: hit-target-token check ref does not resolve: systemGate is not called by tokens/build.mjs, tokens/check.mjs or a module they import']);
+      const mention = "import { systemGate } from './lib/system.mjs';\n// systemGate(tokens) is called here, honest\n/* systemGate( */\nconst s = 'systemGate(x)';\n";
+      const bare = gateRoot('mention-root', mention, '// nothing\n');
+      assert.deepEqual(inRoot(bare), [NOT_WIRED]);
       fs.appendFileSync(path.join(bare, 'tokens/build.mjs'), 'systemGate(tokens, doc, where);\n');
-      assert.deepEqual(registryProblems(withRule(only), ctx), []);
+      assert.deepEqual(inRoot(bare), []);
     },
 
     '[inline-style-literal] a tag start inside a string, a template literal, a string in an attribute or a regex literal is not a tag, while a real tag, a tag in a template interpolation and a string value in a real attribute are read'() {
@@ -854,14 +1441,22 @@ export function ruleTests({ tmp, run }) {
       assert.deepEqual(t('export const A = () => <p>&mdash;&#8212;&#x2014;</p>;\nconst e = "\\u2014 \\u{2014}";'), ['1 em-dash em dash (&mdash;)', '1 em-dash em dash (&#8212;)', '1 em-dash em dash (&#x2014;)', '2 em-dash em dash (\\u2014)', '2 em-dash em dash (\\u{2014})']);
     },
 
-    '[design-md-names] designMdGate: the real DESIGN.md passes, so the gate is not vacuous on the tree it guards'() {
-      const text = fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8');
-      assert.deepEqual(designMdGate(text), []);
-      assert.ok(/`--orrery-iris-[a-z-]+`/.test(text) && /`[A-Z]+(_[A-Z]+)+`/.test(text) && /`target\.hit-target-min`/.test(text), 'DESIGN.md must name a variable, an export and a token path for this gate to read');
+    '[design-md-names] designMdGate: the real DESIGN.md passes'() {
+      assert.deepEqual(designMdGate(fs.readFileSync(path.join(REPO, 'DESIGN.md'), 'utf8')), []);
     },
 
     '[design-md-names] designMdGate: a variable, token path or export DESIGN.md names that the code does not define fails, naming the line and the name'() {
-      const bad = designMdGate('ok `--orrery-iris-text` and `color.accent` and `DEFAULT_OPEN_SPRING`\nbad `--orrery-iris-no-such` here\nbad `color.no-such-role` here\nbad `NO_SUCH_CONSTANT` here\nprefix `--orrery-iris-*` and `motion.ts` and `<Iris.Shadow>` are not names\n', { file: 'D.md' });
+// The names that pass are the first of each kind the code has today.
+      const facts = designMdFacts(), first = (set, re) => [...set].find((name) => re.test(name));
+      const ok = [first(facts.vars, /[a-z]$/), first(facts.paths, /\./), first(facts.exports, /^[A-Z]+_[A-Z_]+$/)];
+      const text = [
+        `ok ${ok.map((name) => `\`${name}\``).join(' and ')}`,
+        'bad `--orrery-iris-no-such` here',
+        'bad `color.no-such-role` here',
+        'bad `NO_SUCH_CONSTANT` here',
+        'prefix `--orrery-iris-*` and `motion.ts` and `<Iris.Shadow>` are not names',
+      ].join('\n');
+      const bad = designMdGate(text, { facts, file: 'D.md' });
       assert.deepEqual(bad, [
         'D.md:2: `--orrery-iris-no-such` is not defined in tokens/generated/css, src/styles.module.css or src/*.ts(x); rename it in DESIGN.md or add the token.',
         'D.md:3: token path `color.no-such-role` is not in the token source under tokens/base or tokens/brands; rename it in DESIGN.md or add the token.',

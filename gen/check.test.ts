@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module with no types
 import { checkTree, MAX_DEPTH, MAX_NODES } from "./check.mjs";
@@ -382,5 +384,181 @@ describe("gen/check: error size", () => {
       node("Stack", {}, { text: `#${"f".repeat(6)}` , children: [colour] }),
     ])
       expect(longest(tree)).toBeLessThanOrEqual(1201);
+  });
+});
+
+// Each rule's cases one by one: the tree beside it is fine but for the one thing named, and the check says so and nothing else.
+describe("gen/check: what each rule refuses, and what it lets by", () => {
+  type Node = Record<string, unknown>;
+  const errors = (root: unknown): { rule: string; path: string }[] => checkTree({ brand: "orrery", root }, catalog).errors;
+  const says = (root: unknown) => errors(root).map((e) => `${e.rule} ${e.path}`);
+  const n = (type: string, props?: Node, ...children: unknown[]): Node => ({ type, ...(props && { props }), ...(children.length && { children }) });
+  const table = (rows: Node[]) => n("Table.Root", {}, n("Table.Head", {}, n("Table.Row", {}, n("Table.Header", {}, "Name"))), n("Table.Body", {}, ...rows));
+  const row = n("Table.Row", {}, n("Table.Cell", {}, "Ada"));
+
+  it("R1: a tree names a brand and one root node, and a node is an object or a string", () => {
+    for (const tree of [null, [], "x", {}, { root: n("Stack") }, { brand: "", root: n("Stack") }, { brand: 1, root: n("Stack") }, { brand: "orrery", root: "Stack" }, { brand: "orrery", root: [n("Stack")] }]) expect(checkTree(tree, catalog).ok, JSON.stringify(tree)).toBe(false);
+    for (const child of [1, true, null, [n("Text")]]) expect(says(n("Stack", {}, child)), JSON.stringify(child)).toEqual(["R1 $.root.children[0]"]);
+    expect(says(n("Dialog"))).toEqual(["R1 $.root.type"]);
+    expect(says(n("Dialog.Hat"))).toEqual(["R1 $.root.type"]);
+    expect(says(n("Button.Label"))).toEqual(["R1 $.root.type"]);
+  });
+
+  it("R2: a node holds only its five keys, each of its own kind", () => {
+    expect(says({ ...n("Stack"), id: "a" })).toEqual(["R2 $.root.id"]);
+    expect(says({ type: "Stack", children: "Hello" })).toEqual(["R2 $.root.children"]);
+    expect(says({ type: "Text", text: 12 })).toEqual(["R2 $.root.text"]);
+    expect(says({ type: "Stack", props: ["gap"] })).toEqual(["R2 $.root.props"]);
+  });
+
+  it("R2: a prop is one the catalog lists, with a value of its type", () => {
+    for (const [type, props] of [
+      ["Button", { onClick: "alert(1)" }], ["Button", { "data-x": "1" }], ["Button", { id: "a" }], ["Button", { variant: "loud" }], ["Button", { variant: true }],
+      ["Button", { loading: "true" }], ["Button", { loading: 1 }], ["Figure", { value: true }], ["Sparkline", { data: [1], summary: "Up", highlight: "0" }],
+      ["Sparkline", { data: ["1"], summary: "Up" }], ["Sparkline", { data: 3, summary: "Up" }], ["Figure", { value: 1, label: { type: "Text" } }],
+    ] as [string, Node][]) expect(errors(n(type, props)).map((e) => e.rule), JSON.stringify(props)).toEqual(["R2"]);
+    expect(says(n("Button", { "aria-label": "Go", loading: true, variant: "primary" }, "Go"))).toEqual([]);
+  });
+
+  it("R3: required props, content, one of the prop sets, and every required part", () => {
+    expect(says(n("Image", { src: "a.png" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("Chip"))).toEqual(["R3 $.root.props"]);
+    for (const chip of [n("Chip", {}, "New"), { type: "Chip", text: "New" }]) expect(says(chip)).toEqual([]);
+    expect(says(n("IconButton", { icon: "close" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("IconButton", { "aria-label": "Close" }))).toEqual(["R3 $.root.props"]);
+    expect(says(n("IconButton", { icon: "close", "aria-label": "Close" }))).toEqual([]);
+    const parts = { Trigger: "Open", Popup: "", Item: "One" };
+    const select = (without?: string) => n("Select.Root", {}, ...(without === "Trigger" ? [] : [n("Select.Trigger", {}, parts.Trigger)]), ...(without === "Popup" ? [] : [n("Select.Popup", {}, ...(without === "Item" ? [] : [n("Select.Item", { value: "1" }, "One")]))]));
+    expect(says(select())).toEqual([]);
+    for (const part of ["Trigger", "Item"]) expect(says(select(part)), part).toEqual(["R3 $.root"]);
+  });
+
+  it("R4: a part sits inside the very part its entry names, not just inside its component", () => {
+    expect(says(table([row]))).toEqual([]);
+    expect(says(table([n("Table.Cell", {}, "Loose"), row]))).toEqual(["R4 $.root.children[1].children[0].type"]);
+    const tabs = (tab: Node) => n("Tabs.Root", {}, n("Tabs.List", {}, n("Tabs.Tab", { value: "a" }, "A")), n("Tabs.Panel", { value: "a" }, "A"), tab);
+    expect(says(tabs(n("Tabs.Tab", { value: "b" }, "B")))).toEqual(["R4 $.root.children[2].type"]);
+  });
+
+  it("R5: no function and no element; a chart accessor is a field every row has", () => {
+    const chart = (props: Node) => n("LineChart", { summary: "Up", data: [{ d: 1, v: 2 }, { d: 2, v: 3 }], y: "v", ...props });
+    expect(says(chart({ x: "d" }))).toEqual([]);
+    expect(says(chart({ formatY: "(v) => v" }))).toEqual(["R5 $.root.props.formatY"]);
+    expect(says(chart({ y: 1 }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(chart({ y: "w" }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(chart({ data: [{ v: 2 }, { w: 3 }] }))).toEqual(["R5 $.root.props.y"]);
+    expect(says(n("Button", { variant: () => "primary" } as Node, "Go"))).toEqual(["R5 $.root.props.variant"]);
+    const takesElement = (Object.entries(catalog.components) as [string, { parts?: Record<string, { props?: { properties: Record<string, Node> } }>; props?: { properties: Record<string, Node> } }][]).flatMap(([name, e]) =>
+      Object.entries(e.parts ?? { "": e }).flatMap(([part, spec]) => Object.entries(spec.props?.properties ?? {}).filter(([, d]) => d["x-type"] === "element").map(([prop]) => [part ? `${name}.${part}` : name, prop])));
+    expect(takesElement.length).toBeGreaterThan(0);
+    for (const [type, prop] of takesElement) expect(errors(n(type, { [prop]: { type: "Text" } })).map((e) => e.rule), type).toContain("R5");
+  });
+
+  it("R6: an action is send, copy or retry, with something after the colon", () => {
+    for (const ok of ["send:Hello", "copy:abc", "retry:last"]) expect(says({ ...n("Button", {}, "Go"), action: ok })).toEqual([]);
+    for (const bad of ["open:https://a.example", "navigate:/x", "send", "send:", "SEND:x", ":x", "", 1, null, {}]) expect(says({ ...n("Button", {}, "Go"), action: bad }), String(bad)).toEqual(["R6 $.root.action"]);
+  });
+
+  it("R7: the second primary Button fails, wherever it sits", () => {
+    const go = n("Button", { variant: "primary" }, "Go");
+    expect(says(n("Stack", {}, go, n("Button", {}, "Stop")))).toEqual([]);
+    expect(says(n("Stack", {}, n("Panel", {}, go), n("Panel", {}, go)))).toEqual(["R7 $.root.children[1].children[0].props.variant"]);
+  });
+
+  it("R8: className and style are refused on every type, whatever they hold", () => {
+    for (const type of ["Stack", "Button", "Text"]) for (const props of [{ className: "p-4" }, { style: { color: "var(--text)" } }, { style: "color: red" }]) expect(errors(n(type, props)).map((e) => e.rule), JSON.stringify(props)).toEqual(["R8"]);
+    for (const lit of ["#fff", "#1d1d1f", " #ABCDEF ", "rgb(0, 0, 0)", "hsla(0, 0%, 0%, 1)"]) { expect(says({ type: "Text", text: lit }), lit).toEqual(["R8 $.root.text"]); expect(says(n("Text", {}, lit)), lit).toEqual(["R8 $.root.children[0]"]); }
+  });
+
+  it("R8: a prop with fixed values takes no color or size anywhere in it, in any unit or form; free text is refused only when it is one", () => {
+    const COLORS = ["#fff", "#1d1d1f", "#1d1d1f80", "rgb(0 0 0)", "rgba(0, 0, 0, 1)", "hsl(0 0% 0%)", "hsla(0, 0%, 0%, 1)", "RGB(0 0 0)"];
+    const SIZES = ["px", "rem", "em", "vh", "vw", "pt", "PX"].flatMap((u) => [`12${u}`, `1.5${u}`, `.5${u}`, `-4${u}`]);
+    const fixed = (v: string) => errors(n("Button", { variant: v }, "Go")).map((e) => e.rule), free = (v: string) => errors(n("Button", { "aria-label": "x" }, n("Text", {}, v))).map((e) => e.rule);
+    const label = (v: string) => errors(n("Image", { src: "a.png", alt: v })).map((e) => e.rule);
+    for (const v of [...COLORS, ...SIZES, "oklch(0.5 0 0)", "oklab(0.5 0 0)", "lab(50% 0 0)", "lch(50% 0 0)", "color(srgb 1 0 0)", "primary #fff", "primary 12px", "a,1rem"]) expect(fixed(v), v).toEqual(["R2", "R8"]);
+    for (const v of ["loud", "primary2", "a12px", "12 px", "12pxx", "rgb"]) expect(fixed(v), v).toEqual(["R2"]);
+    // A prop that takes one of several kinds is as fixed as its fixed kind.
+    expect(errors(n("Field.Root", {}, n("Field.Error", { match: "12px" }, "x"))).filter((e) => e.path.endsWith("match")).map((e) => e.rule)).toEqual(["R2", "R8"]);
+    for (const v of [...COLORS, ...SIZES, " #fff "]) expect(label(v), v).toEqual(["R8"]);
+    for (const v of ["A 12px gap", "The #fff page", "12", "12 px"]) { expect(label(v), v).toEqual([]); expect(free(v), v).toEqual([]); }
+    for (const v of COLORS) expect(free(v), v).toEqual(["R8"]);
+  });
+
+  it("R12: an address that something later could decode into another one is refused, whichever way it is written", () => {
+    const src = (v: string) => errors(n("Image", { src: v, alt: "a" })).map((e) => e.rule), href = (v: string) => errors(n("NavList.Root", {}, n("NavList.Item", { href: v }, "Go"))).filter((e) => e.path.endsWith("href")).map((e) => e.rule);
+    for (const e of ["&colon;", "&tab;", "&newline;", "&sol;", "&bsol;", "&#58;", "&#x3a;", "&#X3A;", "&COLON;"]) { expect(src(`a${e}b`), e).toEqual(["R12"]); expect(href(`a${e}b`), e).toEqual(["R12"]); }
+    for (const v of ["", " ", "\t\n", "//a.example", "\\\\a.example", "/\\a.example", "\\/a.example", " //a.example", "\u0000//a.example", "/\t/a.example", "java\nscript:x", "JAVASCRIPT:x", "data:image/png,x", "http://a.example", "https:a", "%2F%2Fa.example", "javascript%3Ax"]) { expect(src(v), JSON.stringify(v)).toEqual(["R12"]); expect(href(v), JSON.stringify(v)).toEqual(["R12"]); }
+    for (const v of ["https://", "https:///a", "https://a@b.example", "https://a\\b", "https://a.example/a\\b", "https://a b/", "ftp://a.example", "mailto:a@b.example"]) expect(href(v), v).toEqual(["R12"]);
+    for (const v of ["https://a.example", "HTTPS://a.example/b?c=d#e", "/orders/12", "#top", "?q=1", "a.html", "../a", "a%20b", "50%", "a&amp;b", " /orders/12 "]) expect(href(v), v).toEqual([]);
+    expect(src("https://a.example/a.png")).toEqual(["R12"]);
+    expect([src("a".repeat(2048)), src("a".repeat(2049))]).toEqual([[], ["R12"]]);
+  });
+
+  it("R4, R9: any ancestor counts, not the nearest alone, and a string at the last level is text, not one level more", () => {
+    expect(says(n("Tabs.Root", {}, n("Tabs.List", {}, n("Stack", {}, n("Stack", {}, n("Tabs.Tab", { value: "a" }, "A")))), n("Tabs.Panel", { value: "a" }, "A")))).toEqual([]);
+    expect(says(n("Tabs.Tab", { value: "a" }, "A"))).toEqual(["R4 $.root.type"]);
+    let deep: unknown = "text";
+    for (let i = 0; i < 32; i++) deep = n("Stack", {}, deep);
+    expect(says(deep)).toEqual([]);
+    expect(says(n("Stack", {}, deep))).toHaveLength(1);
+  });
+
+  it("R2, R5: chart data is rows, sparkline data is numbers, and an accessor needs rows to read", () => {
+    const chart = (type: string, props: Node) => errors(n(type, { summary: "Up", ...props })).map((e) => `${e.rule} ${e.path.split(".").pop()}`);
+    for (const type of ["LineChart", "BarChart"]) {
+      const rows = [{ d: "a", v: 2 }];
+      expect(chart(type, { data: rows, x: "d", y: "v" }), type).toEqual([]);
+      expect(chart(type, { data: [1], x: "d", y: "v" }), type).toEqual(["R2 data", "R5 x", "R5 y"]);
+      expect(chart(type, { data: "rows", x: "d", y: "v" }), type).toEqual(["R2 data"]);
+      expect(chart(type, { data: [], x: "d", y: "v" }), type).toEqual([]);
+      for (const x of [["d"], { d: 1 }, 1, null]) expect(chart(type, { data: rows, x, y: "v" }), JSON.stringify(x)).toEqual(["R5 x"]);
+      expect(chart(type, { data: rows, x: "toString", y: "v" }), type).toEqual(["R5 x"]);
+    }
+    expect(errors(n("Tooltip.Root", { delay: "1" })).map((e) => e.rule)).toContain("R2");
+    // Plain data is an object or a list; a node prop is words or a number.
+    for (const [v, bad] of [[[0, 10], []], [{ a: 1 }, []], ["0,10", ["R2 yDomain"]], [3, ["R2 yDomain"]], [null, ["R2 yDomain"]]] as const) expect(chart("LineChart", { data: [{ d: "a", v: 2 }], x: "d", y: "v", yDomain: v }), JSON.stringify(v)).toEqual(bad);
+    for (const [v, bad] of [["a", []], [3, []], [true, ["R2"]], [["a"], ["R2"]]] as const) expect(errors(n("Figure", { value: 1, label: v })).map((e) => e.rule), JSON.stringify(v)).toEqual(bad);
+  });
+
+  it("R3, R7, R11: only the thing each names counts: the required part's own content, a Button, a Figure's change", () => {
+    expect(errors(n("Image", { src: "a.png" }, "A caption")).map((e) => e.rule)).toEqual(["R3"]);
+    expect(says({ type: "Chip", children: [] })).toEqual(["R3 $.root.props"]);
+    expect(errors(n("Dialog.Root", {}, n("Dialog.Trigger", { variant: "primary" }, "Open"), n("Dialog.Popup", {}, n("Dialog.Title", {}, "Ship"), n("Dialog.Trigger", { variant: "primary" }, "Again")))).map((e) => e.rule)).not.toContain("R7");
+    // A required part of another component, or a string or a broken node among the children, is not the part.
+    const select = (popup: Node) => errors(n("Select.Root", {}, n("Select.Trigger", {}, "Open"), popup)).filter((e) => e.rule === "R3").map((e) => e.path);
+    expect(select(n("Select.Popup", {}, "One", 7, { type: 7 }, n("Menu.Item", {}, "One")))).toContain("$.root");
+    expect(select(n("Select.Popup", {}, "One", n("Stack", {}, n("Select.Item", { value: "1" }, "One"))))).toEqual([]);
+    const change = (props: Node) => errors(n("Figure", { value: 1, ...props })).map((e) => e.rule);
+    for (const c of [5, -5, 0.042, 0]) expect(change({ change: c }), String(c)).toEqual([]);
+    for (const c of [5.01, -5.01, 81]) expect(change({ change: c }), String(c)).toEqual(["R11"]);
+    expect(change({ change: 81, changeAs: "number" })).toEqual([]);
+    expect(change({ change: 81, changeAs: "number", changeFormat: { style: "percent" } })).toEqual(["R11"]);
+    expect(change({ change: 81, changeFormat: { style: "decimal" } })).toEqual([]);
+    expect(change({ change: "81" })).not.toContain("R11");
+    expect(change({ value: 81 })).toEqual([]);
+  });
+
+  it("an unknown type is answered with the names near it, parts included, and none when nothing is near", () => {
+    const near = (type: string) => /close matches: ([^;]*);/.exec(checkTree({ brand: "orrery", root: { type } }, catalog).errors[0].message)?.[1].split(", ") ?? [];
+    expect(near("Buton")[0]).toBe("Button");
+    expect(near("button")).toContain("Button");
+    expect(near("Dialgo.Title")).toContain("Dialog.Title");
+    expect(near("Tabz.Panel")).toContain("Tabs.Panel");
+    expect(near("Tab").length).toBeLessThanOrEqual(4);
+    expect(near("Zzzzzzzzzz")).toEqual([]);
+    for (const type of [7, null, undefined, {}]) expect(checkTree({ brand: "orrery", root: { type } }, catalog).errors.map((e: { rule: string }) => e.rule), String(type)).toEqual(["R1"]);
+    // The bare list of components reads the same as the whole catalog file.
+    expect(checkTree({ brand: "orrery", root: { type: "Stack" } }, catalog.components).ok).toBe(true);
+  });
+
+  it("the command exits 0 only for a valid tree, and prints one JSON error a line", () => {
+    const cli = (f: string) => spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url)), f], { encoding: "utf8" });
+    const at = (f: string) => fileURLToPath(new URL(f, dir));
+    expect(cli(at("valid-answer.json"))).toMatchObject({ status: 0, stdout: "" });
+    const bad = cli(at("invalid-r2-bad-enum.json"));
+    expect(bad.status).toBe(1);
+    expect(bad.stdout.trim().split("\n").map((l) => JSON.parse(l).rule)).toEqual(["R2"]);
+    expect(cli(fileURLToPath(import.meta.url)).status).toBe(1);
+    expect(spawnSync(process.execPath, [fileURLToPath(new URL("./check.mjs", import.meta.url))], { encoding: "utf8" })).toMatchObject({ status: 2, stdout: "" });
   });
 });

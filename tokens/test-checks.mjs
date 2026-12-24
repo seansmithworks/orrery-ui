@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO, TOKENS, merge } from './lib/source.mjs';
-import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, optOutHint, overrideGate, readPaths, statusMeaning, statusApart } from './lib/checks.mjs';
-import { fontFallbackGate, modeGroundGate, ringGate, measureGate, navMarkGate, kitScaleGate, stepLineHeightGate } from './lib/limits.mjs';
+import { REPO, TOKENS, loadBrand, merge } from './lib/source.mjs';
+import { checker, setPaths, unlocks, contrastRatio, oklch, colorOklch, defaultTells, notePairs, optOutHint, overrideGate, readPaths, readsAs, sameColor, statusMeaning, statusApart, SAME_COLOR, STATUS_CHROMA, STATUS_HUE } from './lib/checks.mjs';
+import { fontFallbackGate, modeGroundGate, ringGate, measureGate, trackingGate, navMarkGate, kitScaleGate, radiusCapGate, stepNameGate, stepLineHeightGate } from './lib/limits.mjs';
 import { readClasses, typeClass, groundBand, hueSector, roundGate } from './lib/round.mjs';
 import { poolProblems, draw, card, composition } from './seed.mjs';
 import { signatureProblems, validate } from './lib/signature.mjs';
+import { neutralGate, systemGate } from './lib/system.mjs';
 import { gridGate, gridTokens } from './lib/grid.mjs';
 
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -82,6 +83,54 @@ export function checkTests({ tmp, run }) {
       assert.equal(contrastRatio(c(0.4627, 0.4627, 0.4627), c(1, 1, 1)).toFixed(2), '4.54');
     },
 
+    '[contrast-aa-tokens] contrast: a color that is not srgb, as the text or as its surface, fails as unmeasured in every color space, and is never passed over'() {
+      const c = checker(), b = loadBrand('orrery');
+      assert.deepEqual(c.source(b), []);
+      const m = b.modes.find((x) => x.id === 'light');
+      const pair = (fg, bg) => c.contrast(b, { ...m, tokens: { 'color.on-accent': { value: fg }, 'color.accent': { value: bg } } });
+      const white = { colorSpace: 'srgb', components: [1, 1, 1] }, black = { colorSpace: 'srgb', components: [0, 0, 0] };
+      assert.deepEqual(pair(white, black), []);
+      // The DTCG color spaces, and one no format has. Components are black on black: unreadable, so a pass can only mean nobody looked.
+      for (const colorSpace of ['srgb-linear', 'hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020', 'xyz-d65', 'xyz-d50', 'seeded-space']) {
+        const other = { colorSpace, components: [0, 0, 0] };
+        for (const [fg, bg] of [[other, black], [black, other], [other, other]]) assert.deepEqual(pair(fg, bg), ['contrast: brand orrery, mode light: color.on-accent on color.accent cannot be measured: only srgb colors are supported'], `${fg.colorSpace} on ${bg.colorSpace}`);
+      }
+      const { out, r } = seeded((edit) => edit('brands/orrery/modes/light.tokens.json', (d) => { d.color['text-muted'].$value = { colorSpace: 'oklch', components: [0.9, 0, 0] }; }));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.page cannot be measured: only srgb colors are supported$/m);
+      assert.equal(fs.existsSync(out), false);
+    },
+
+    '[contrast-aa-tokens] contrast: the bar is 4.5 for text and 3 for ui, to the hundredth, and an opt-out covers only its own mode'() {
+      assert.deepEqual(PAIRS.required, { text: 4.5, ui: 3 });
+      const c = checker(), b = loadBrand('orrery');
+      const own = [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason: 'Seeded.' }];
+      for (const m of b.modes) m.doc = { ...m.doc, $extensions: { ...m.doc.$extensions, 'com.orrery': { ...brandExt(m.doc), optOut: own } } };
+      c.source(b);
+      const on = (mode, role, surface, fg) => c.contrast(b, { ...b.modes.find((x) => x.id === mode), tokens: { [role]: { value: srgb(fg) }, [surface]: { value: srgb('#ffffff') } } });
+      // Neighbouring greys on white, either side of each bar: 4.54 and 4.48, 3.03 and 2.99.
+      assert.deepEqual(on('light', 'color.text', 'color.page', '#767676'), []);
+      assert.match(on('light', 'color.text', 'color.page', '#777777')[0], /color\.text on color\.page is 4\.47:1, needs 4\.5:1 \(text\)(?=, or opt out in |$)/);
+      assert.deepEqual(on('light', 'color.accent', 'color.page', '#949494'), []);
+      assert.match(on('light', 'color.accent', 'color.page', '#959595')[0], /color\.accent on color\.page is 2\.9\d:1, needs 3:1 \(ui\)(?=, or opt out in |$)/);
+      // The opt-out names mode light: the same pale text in dark is a failure.
+      assert.deepEqual(on('light', 'color.text-muted', 'color.page', '#c7c7cc'), []);
+      assert.equal(on('dark', 'color.text-muted', 'color.page', '#c7c7cc').length, 1);
+    },
+
+    '[contrast-aa-tokens] contrast: the pair list holds every pair DESIGN.md and the role notes promise, at the right bar'() {
+      const has = (role, surface, kind) => assert.ok(PAIRS.pairs.some((p) => p.role === `color.${role}` && p.surface === `color.${surface}` && p.kind === kind), `no ${kind} pair ${role} on ${surface} in tokens/checks/contrast.pairs.json`);
+      // Foundations, Color: each status role reads as text on page, layer-1 and layer-2, and as a fill with its own ink.
+      for (const s of ['positive', 'negative', 'caution']) { for (const on of ['page', 'layer-1', 'layer-2']) has(s, on, 'text'); has(`on-${s}`, s, 'text'); }
+      for (const on of ['page', 'layer-1', 'layer-2']) { has('text', on, 'text'); has('accent', on, 'ui'); }
+      for (const on of ['page', 'layer-1', 'field', 'floating']) has('text-muted', on, 'text');
+      for (const on of ['page', 'layer-1', 'field', 'floating']) has('selected', on, 'ui');
+      for (const on of ['page', 'layer-1', 'field']) has('field-border', on, 'ui');
+      for (const fill of ['accent', 'selected']) has(`on-${fill}`, fill, 'text');
+      for (const on of ['field', 'floating']) has('text', on, 'text');
+      for (const n of [1, 2, 3, 4, 5]) has(`scale-${n}-ink`, `scale-${n}`, 'text');
+    },
+
     '[required-roles] source: required roles: a role missing from one mode fails, naming brand, mode and role'() {
       const { out, r } = seeded((edit) => edit('brands/orrery/modes/dark.tokens.json', (d) => { delete d.color['text-muted']; }));
       assert.equal(r.status, 1, r.stderr);
@@ -127,6 +176,17 @@ export function checkTests({ tmp, run }) {
       assert.equal(fs.existsSync(out), false);
     },
 
+    'lock list: a brand that lists no modes, or a lock list that is not a list, fails instead of being checked on nothing'() {
+      for (const modes of [undefined, []]) {
+        const { r } = seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { brandExt(d).modes = modes; }));
+        assert.equal(r.status, 1, r.stderr);
+        assert.match(r.stderr, /^brand: brand solar: brand\.tokens\.json must list its modes in \$extensions\.com\.orrery\.modes$/m);
+      }
+      const { r } = seeded((edit) => edit('brands/solar/brand.tokens.json', (d) => { brandExt(d).unlocked = '*'; }));
+      assert.equal(r.status, 1, r.stderr);
+      assert.match(r.stderr, /^lock: brand solar: \$extensions\.com\.orrery\.unlocked must be a list of paths$/m);
+    },
+
     'lock list: a brand that unlocks everything passes and is checked like brand orrery; its own narrower list is enforced'() {
       const open = seeded((edit, src) => addBrand(edit, src, 'acme'));
       assert.equal(open.r.status, 0, open.r.stderr);
@@ -150,10 +210,10 @@ export function checkTests({ tmp, run }) {
       for (const reason of [undefined, '', '   ']) {
         const { out, r } = seeded((edit) => {
           paleMuted(edit);
-          edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push({ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason }));
+          edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push({ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'light', reason }));
         });
         assert.equal(r.status, 1, r.stderr);
-        assert.match(r.stderr, /^opt-out: brand orrery: opt-out 3 \(contrast color\.text-muted on color\.page, mode light\) has no reason$/m);
+        assert.match(r.stderr, /^opt-out: brand orrery: opt-out \d+ \(contrast color\.text-muted on color\.page, mode light\) has no reason$/m);
         assert.equal(fs.existsSync(out), false);
       }
     },
@@ -162,15 +222,15 @@ export function checkTests({ tmp, run }) {
       const optOut = (surface) => ({ check: 'contrast', role: 'color.text-muted', surface, mode: 'light', reason: 'seeded reason' });
       const both = seeded((edit) => {
         paleMuted(edit);
-        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field'), optOut('color.floating')));
+        edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(optOut('color.page'), optOut('color.layer-1'), optOut('color.field'), optOut('color.floating')));
       });
       assert.equal(both.r.status, 0, both.r.stderr);
       const report = fs.readFileSync(path.join(both.out, 'checks.md'), 'utf8');
-      assert.match(report, /^- brand orrery: opt-out 3 \(contrast color\.text-muted on color\.page, mode light\): seeded reason$/m);
+      assert.match(report, /^- brand orrery: opt-out \d+ \(contrast color\.text-muted on color\.page, mode light\): seeded reason$/m);
       assert.match(report, /^\| color\.text-muted \| color\.page \| text \| 4\.5 \| 1\.68 FAILS, opted out \| 7\.64 \|$/m);
       const one = seeded((edit) => {
         paleMuted(edit);
-        edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(optOut('color.page')));
+        edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(optOut('color.page')));
       });
       assert.equal(one.r.status, 1, one.r.stderr);
       assert.match(one.r.stderr, /^contrast: brand orrery, mode light: color\.text-muted on color\.layer-1 /m);
@@ -194,12 +254,14 @@ export function checkTests({ tmp, run }) {
 
     'opt-out: one that names an unknown check, pair or role fails instead of silently doing nothing'() {
       const cases = [
-        [{ check: 'lock', reason: 'x' }, /opt-out 3 \(check lock\) names an unknown check \(known: contrast, anti-default, .*\)$/m],
-        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out 3 \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
-        [{ role: 'color.nope', reason: 'x' }, /opt-out 3 \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
+        [{ check: 'lock', reason: 'x' }, /opt-out \d+ \(check lock\) names an unknown check \(known: contrast, anti-default, .*\)$/m],
+        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.layer-2', reason: 'x' }, /opt-out \d+ \(contrast color\.text-muted on color\.layer-2\) names a pair that is not in tokens\/checks\/contrast\.pairs\.json$/m],
+        [{ check: 'contrast', role: 'color.text-muted', surface: 'color.page', mode: 'dim', reason: 'x' }, /opt-out \d+ \(contrast color\.text-muted on color\.page, mode dim\) names a mode the brand does not have$/m],
+        [{ reason: 'x' }, /opt-out \d+ \(empty\) names no role and no check$/m],
+        [{ role: 'color.nope', reason: 'x' }, /opt-out \d+ \(role color\.nope\) names a role that base\/roles\.tokens\.json does not require$/m],
       ];
       for (const [entry, line] of cases) {
-        const { r } = seeded((edit) => edit('brands/orrery/brand.tokens.json', (d) => brandExt(d).optOut.push(entry)));
+        const { r } = seeded((edit) => edit('brands/orrery/brand.tokens.json', (d) => (brandExt(d).optOut ??= []).push(entry)));
         assert.equal(r.status, 1, r.stderr);
         assert.match(r.stderr, line);
       }
@@ -320,6 +382,67 @@ export function checkTests({ tmp, run }) {
       });
       assert.equal(marked.r.status, 1, marked.r.stderr);
       assert.match(marked.r.stderr, /^anti-default: brand ledger2: overused-sans: font\.sans is "Manrope", /m);
+    },
+
+    '[hit-target-token] [reduced-motion-form] systemGate: a hit target in another unit, a spring with no rule, a reduced form nobody draws and an elevation part that is no role each fail alone'() {
+      const px = (value, unit = 'px') => ({ value: { value, unit } });
+      const doc = (spring, extra = {}) => ({ $extensions: { 'com.orrery': { motion: { spring: { snap: { $reduced: 'opacity', ...spring } } } } }, ...extra });
+      const good = { stiffness: 300, damping: 30 }, hit = { 'target.hit-target-min': px(44) };
+      const gate = (tokens, d = doc(good)) => systemGate(tokens, d, 'test');
+      assert.deepEqual(gate(hit), []);
+      assert.deepEqual(gate({ 'target.hit-target-min': px(48) }), []);
+      assert.deepEqual(gate({}), ['hit target missing: target.hit-target-min (test)']);
+      for (const t of [px(43), px(43.9), px(0), px(44, 'rem'), px(NaN)]) assert.match(gate({ 'target.hit-target-min': t }).join('\n'), /^hit target too small: target\.hit-target-min \(test\) is .*; the floor is 44px$/, JSON.stringify(t));
+      assert.deepEqual(gate(hit, doc({ ...good, mass: 1 })), []);
+      for (const s of [{ stiffness: 300 }, { damping: 30 }, { ...good, velocity: 2 }, { duration: 0.4, bounce: 0.2 }]) assert.match(gate(hit, doc(s)).join('\n'), /^spring not converted: snap \(test\) has no conversion rule for/, JSON.stringify(s));
+      for (const s of [{ ...good, damping: 0 }, { ...good, stiffness: -1 }, { ...good, mass: 0 }, { ...good, damping: '30' }]) assert.match(gate(hit, doc(s)).join('\n'), /^spring not converted: snap \(test\) \w+ must be a number above 0$/, JSON.stringify(s));
+      for (const $reduced of ['opacity', 'none', 'instant']) assert.deepEqual(gate(hit, doc({ ...good, $reduced })), [], $reduced);
+      for (const $reduced of [undefined, '', 'fade', 'transform', true]) assert.match(gate(hit, doc({ ...good, $reduced })).join('\n'), /^reduced motion form missing: snap \(test\) has \$reduced/, String($reduced));
+      const level = (draw, parts) => gate({ ...hit, ...Object.fromEntries(Object.entries(parts).map(([k, original]) => [`elevation.level-1.${k}`, { original }])) }, doc(good, { elevation: { 'level-1': { $extensions: { 'com.orrery': { draw } } } } }));
+      const line = { fill: '{color.layer-1}', line: '{color.line}', 'line-width': '{border.hairline}' };
+      assert.deepEqual([level('fill', line), level('hairline', line)], [[], []]);
+      for (const part of Object.keys(line)) for (const v of ['#fff', undefined]) assert.deepEqual(level('hairline', { ...line, [part]: v }), [`elevation not drawn: elevation.level-1.${part} (test) must point at a role, for example {color.layer-1}`], part);
+    },
+
+    '[brand-orrery-neutral] neutralGate: each page, layer and text role is held under the same chroma, missing or in another space fails, and other roles may have a hue'() {
+      const roles = ['page', 'layer-1', 'layer-2', 'text', 'text-muted'], grey = srgb('#808080');
+      const gate = (change = {}) => neutralGate(Object.fromEntries(Object.entries({ ...Object.fromEntries(roles.map((r) => [r, grey])), accent: srgb('#ff0000'), ...change }).map(([r, value]) => [`color.${r}`, { value }])), 'test');
+      assert.deepEqual(gate(), []);
+      for (const r of roles) {
+        assert.match(gate({ [r]: srgb('#f5f0e8') }).join('\n'), new RegExp(`^not neutral: color\\.${r} \\(test\\) is #f5f0e8, OKLCH chroma`), r);
+        assert.deepEqual(gate({ [r]: undefined }), [`not neutral: color.${r} (test) is missing`]);
+        assert.deepEqual(gate({ [r]: { colorSpace: 'oklch', components: [0.9, 0, 0] } }), [`not neutral: color.${r} (test) is in oklch; the neutral gate reads srgb`]);
+      }
+      // Hue is what is refused, whichever it is: a grey a shade off is not one.
+      for (const hex of ['#f5f5f7', '#6e6e73', '#ffffff', '#000000']) assert.deepEqual(gate({ page: srgb(hex) }), [], hex);
+      for (const hex of ['#ffeeee', '#eeffee', '#eeeeff', '#fff5e0']) assert.equal(gate({ page: srgb(hex) }).length, 1, hex);
+    },
+
+    '[signature-moves] signatureProblems: every banned word is found in every field a move has, a reference and a number format have to exist, and placeholders are named'() {
+      const problems = (change) => { const d = structuredClone(SIGNATURE_EXAMPLE); change(d); return signatureProblems(d, 'acme').join('\n'); };
+      const say = (text, field = 'what') => problems((d) => { d.moves[1][field] = text; });
+      for (const [id, texts] of Object.entries({
+        'edge-band': ['A left band marks it.', 'Side stripes mark it.', 'A leading bar marks it.', 'An edge border marks it.', 'An accent bar marks it.', 'A border-left marks it.', 'A stripe down its leading side.', 'Bars at the left of rows.'],
+        eyebrow: ['An eyebrow.', 'A kicker.', 'An overline.', 'A pretitle.'],
+        'mono-caps': ['Set in small caps.', 'Tracked capitals.', 'Letter-spaced caps.', 'Mono uppercase.', 'All-caps labels in mono.'],
+        'mono-outside-code': ['Set in mono.', 'Set in monospace.', 'Monospaced dates.'],
+        mood: ['A sense of ease.', 'It feels right.', 'A feeling.', 'Good vibes.', 'A mood.', 'Calm rows.', 'Elegant rows.', 'Premium rows.', 'Sleek rows.', 'Modern rows.', 'Clean rows.', 'Minimal rows.', 'Minimalist rows.', 'Delightful rows.'],
+      })) for (const text of texts) for (const field of ['name', 'what', 'see']) assert.match(say(text, field), new RegExp(`moves\\[1\\]\\.${field} names a banned move \\(${id}: `), `${field}: ${text}`);
+      for (const text of ['Rows sit left of the figure.', 'Commands in mono.', 'Hashes in monospace.', 'A cleaner cut at 4px.', 'Capital letters open each row.']) assert.doesNotMatch(say(text), /banned/, text);
+      assert.match(say('One. Two.'), /moves\[1\]\.what is more than one sentence/);
+      assert.match(problems((d) => { d.moves[1].name = ` ${d.moves[0].name.toUpperCase()} `; }), /two moves share a name$/);
+      assert.match(problems((d) => { d.origin.reference = 'nowhere'; }), /origin\.reference "nowhere" is not a reference id/);
+      assert.match(problems((d) => { d.origin.signature = 'Made up.'; }), /origin\.signature is not one of reference /);
+      assert.match(problems((d) => { d.composition.numbers = 'loud'; }), /composition\.numbers (?:is "loud"|.*loud)/);
+      assert.match(problems((d) => { d.moves[0].what = 'REPLACE: a move'; }), /^placeholder: brand acme: signature\.json moves\[0\]\.what is still the scaffold placeholder/);
+    },
+
+    '[anti-default-tokens] defaultTells: every face a round review recorded is a tell, in any slot and any case'() {
+      // What the first list held and the round reviews added. A face that is meant to be free again leaves this list too.
+      const recorded = ['Space Grotesk', 'Space Mono', 'Manrope', 'Plus Jakarta Sans', 'Bricolage Grotesque', 'Work Sans', 'Public Sans', 'Source Code Pro', 'Inter', 'Fraunces', 'JetBrains Mono'];
+      const trips = (family, slot = 'sans') => defaultTells({ name: 'x', modes: [{ id: 'light', tokens: { [`font.${slot}`]: { type: 'fontFamily', value: [family, 'sans-serif'] } } }] }, DEFAULTS).map((h) => h.tell.id);
+      for (const f of recorded) for (const slot of ['sans', 'mono', 'display']) for (const name of [f, f.toLowerCase()]) assert.equal(trips(name, slot).length, 1, `${name} in font.${slot}`);
+      assert.deepEqual(trips('Karla'), []);
     },
 
     '[brand-round-distinct] roundGate: round: two brands that match on display type class, ground band and accent sector fail, naming both; one differing axis passes'() {
@@ -579,6 +702,9 @@ export function checkTests({ tmp, run }) {
       // Concrete moves that only sound close pass: a shared rule at the column edge, mono for code, a rule between rows.
       const ok = (what) => signatureProblems({ ...SIGNATURE_EXAMPLE, moves: [{ ...SIGNATURE_EXAMPLE.moves[0], what }, SIGNATURE_EXAMPLE.moves[1]] }, 'x');
       for (const what of ['Every list row hangs off a 2px rule at the left of the content column.', 'Commands and file paths are set in mono, as code.', 'A hairline rule separates rows, with 2.5px gaps, e.g. in tables.']) assert.deepEqual(ok(what), [], what);
+      // Capitals do not change the answer: a banned word that opens a sentence is banned, and one that says code is still code.
+      for (const [what, id] of [['Eyebrows name each group.', 'eyebrow'], ['MONOSPACED figures line up in columns.', 'mono-outside-code']]) assert.match(ok(what).join('\n'), new RegExp(`names a banned move \\(${id}: `), what);
+      assert.deepEqual(ok('Code and paths are set in mono.'), []);
     },
 
     'signature: a generated brand needs one and a hand-made brand does not; shape, reference, numbers and one-sentence errors are named'() {
@@ -835,6 +961,8 @@ export function checkTests({ tmp, run }) {
       ]) {
         const failed = build([]);
         assert.equal(failed.status, 1);
+        // A failure read in one mode offers an opt-out for that mode alone.
+        for (const l of failed.stderr.split('\n').filter((x) => /^(contrast|status[^:]*):.*, mode \w+: .*or opt out in/.test(x))) assert.match(l, new RegExp(`"mode": "${/, mode (\w+):/.exec(l)[1]}"`), l);
         const again = build(told(failed));
         assert.equal(again.status, 0, again.stderr);
       }
@@ -842,6 +970,90 @@ export function checkTests({ tmp, run }) {
       // Every rule id the build waives is one the schema lists.
       const waived = [...fs.readFileSync(path.join(TOKENS, 'build.mjs'), 'utf8').matchAll(/'([a-z-]+)': \w+Gate\(/g)].map((m) => m[1]);
       assert.deepEqual([...waived, 'status-meaning', 'status-apart', 'contrast', 'anti-default'].sort(), [...SCHEMA.optOut.checks].sort());
+    },
+
+    '[status-meaning] [status-apart] readsAs: a hue belongs to the nearest status role up to its limit, the short way round, a gray to none; two colors are one up to the noticeable difference, laid over the page first'() {
+      const lch = (l, c, h) => ({ colorSpace: 'oklch', components: [l, c, h] }), tokens = (o) => Object.fromEntries(Object.entries(o).map(([k, value]) => [`color.${k}`, { value }]));
+      const ref = tokens({ positive: lch(0.5, 0.15, 150), negative: lch(0.5, 0.15, 10), caution: lch(0.5, 0.15, 75) }), read = (c, h) => readsAs(lch(0.5, c, h), ref);
+      assert.deepEqual([read(0.15, 150 + STATUS_HUE - 1), read(0.15, 150 + STATUS_HUE + 1), read(0.15, 350), read(0.15, 90), read(STATUS_CHROMA + 0.002, 150), read(STATUS_CHROMA - 0.002, 150)], ['positive', null, 'negative', 'caution', 'positive', null]);
+      assert.deepEqual([STATUS_HUE, STATUS_CHROMA, SAME_COLOR], [45, 0.04, 0.02], 'the numbers tokens/README.md gives');
+      assert.deepEqual([0.519, 0.521].map((l) => sameColor(lch(0.5, 0, 0), lch(l, 0, 0))), [true, false]);
+      const faint = (hex, alpha) => ({ ...srgb(hex), alpha }), white = srgb('#ffffff');
+      assert.deepEqual([sameColor(faint('#000000', 0.5), srgb('#808080'), white), sameColor(faint('#000000', 0.5), srgb('#000000'), white), sameColor(faint('#000000', 0.5), { ...srgb('#000000'), components: [0.5, 0, 0] }, lch(1, 0, 0))], [true, false, false]);
+      const apart = (o) => statusApart(tokens(o), 'x').length;
+      assert.deepEqual([apart({ positive: lch(0.5, 0.15, 150), selected: lch(0.5, 0.15, 150) }), apart({ positive: lch(0.5, 0.045, 150), accent: lch(0.5, 0.035, 150) }), apart({ page: white, positive: faint('#15702f', 0.5), accent: srgb('#8ab897') })], [1, 1, 1]);
+    },
+
+    '[focus-ring-width] [mode-ground] [current-page-marked] [tracking-floor] [radius-cap] [step-name] [step-line-height] the limits read a rem at 16px, hold a step to its unit, and stop exactly where they say'() {
+      const len = (value, unit = 'px') => ({ value: { value, unit } }), page = { value: srgb('#ffffff') };
+      assert.deepEqual([0.07, 0.06].map((v) => ringGate({ 'border.ring-width': len(v, 'rem') }, 1, 'x').length), [0, 1]);
+      const ground = (light, dark) => modeGroundGate([['light', light, '#111111'], ['dark', dark, '#0a5cc0']].map(([id, p, t]) => ({ id, tokens: { 'color.page': { value: srgb(p) }, 'color.text': { value: srgb(t) } } })), 'x').length;
+      assert.deepEqual([ground('#ffffff', '#e8e8e8'), ground('#e8e8e8', '#ffffff')], [0, 1], 'two pale pages, the light one lighter, are a choice');
+      const nav = (muted) => navMarkGate({ 'kit.nav-active-fill': { value: 0 }, 'kit.nav-active-underline': len(0), 'kit.nav-active-weight': { value: 500 }, 'kit.weight-label': { value: 500 }, 'color.page': page, 'color.text': { value: srgb('#111111') }, 'color.text-muted': { value: muted } }, 'x').length;
+      assert.deepEqual([nav({ ...srgb('#111111'), alpha: 0.99 }), nav({ ...srgb('#111111'), alpha: 0.6 })], [1, 0]);
+      const track = (value, unit = 'em') => trackingGate({ 'type.sans.title': { type: 'typography', value: { letterSpacing: { value: -0.02, unit: 'em' } } }, 'tracking.tracking-tight': len(value, unit) }, 'x').length;
+      assert.deepEqual([track(-0.02), track(-0.021), track(1, 'px'), track(0, 'px')], [0, 1, 1, 0]);
+      assert.deepEqual([len(12), len(12.5), len(1, 'rem')].map((t) => radiusCapGate({ 'radius.radius-panel': t }, 'x').length), [0, 1, 1]);
+      assert.equal(radiusCapGate({ 'radius.radius-round': len(999) }, 'x').length, 0);
+      assert.deepEqual([len(12), len(12.5), len(12, 'rem')].map((t) => stepNameGate({ 'spacing.space-12': t }, 'x').length), [0, 1, 1]);
+      const drift = (own) => stepLineHeightGate({ 'type.line-height.16': { type: 'number', value: own }, 'type.sans.body': { type: 'typography', value: { lineHeight: 1 }, original: { fontSize: '{type.size.16}' } } }, 'x').length;
+      assert.deepEqual([1.1, 1.12, 0.9, 0.88].map(drift), [0, 1, 0, 1]);
+    },
+
+    '[kit-hook-scale] kitScaleGate: every name that means space is held to the space scale, as is a note that says so, and a share stays between 0 and 1'() {
+      const t = (type, value, original = value) => ({ type, value, original }), off = t('dimension', { value: 10, unit: 'px' });
+      const gate = (name, token, note) => kitScaleGate({ [`kit.${name}`]: token }, { kit: { [name]: { $description: note } } }, 'x').length;
+      for (const w of ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent']) assert.deepEqual([gate(w, off), gate(`row-${w}`, off), gate(`${w}-x`, off), gate(`${w}s`, off)], [1, 1, 1, 0], w);
+      assert.deepEqual([gate('probe', off, 'A step of the space scale.'), gate('probe', off, 'A step of the radius scale.'), gate('probe', off, 'A width.')], [1, 1, 0]);
+      assert.deepEqual([-0.1, 0, 0.5, 1, 1.1].map((v) => gate('probe', t('number', v), 'A share, 0 to 1.')), [1, 0, 0, 0, 1]);
+    },
+
+    '[brand-override-value] overrides: a null value is no value, a note passes only where every mode sets the value, and any brand token outside color and kit reads what it points at'() {
+      assert.match(overrideGate({ color: { accent: { $value: null } } }, { color: { accent: {} } }, 'x').join(), /^no value: x names color\.accent with no \$value/);
+      const row = { $value: { value: 0, unit: 'px' } }, noted = (...modes) => seeded((edit) => {
+        edit('brands/ledger/brand.tokens.json', (d) => { d.kit['row-pad'] = { $description: 'Tight rows.' }; });
+        for (const m of modes) edit(`brands/ledger/modes/${m}.tokens.json`, (d) => { (d.kit ??= {})['row-pad'] = row; });
+      }).r;
+      for (const mode of ['light', 'dark']) assert.match(noted(mode).stderr, /^no value: brand ledger, brand\.tokens\.json, names kit\.row-pad with no \$value/m, mode);
+      const both = noted('light', 'dark');
+      assert.equal(both.status, 0, both.stderr);
+      assert.deepEqual([...readPaths([{ shadow: { card: { $value: '{color.ink}' } } }], {})], ['color.ink']);
+    },
+
+    '[role-note-contrast] notePairs: a note is read to its first except or but, marks and set text are text on the role, and a text promise is not met by a pair held to the ui ratio'() {
+      const roles = readJson(path.join(TOKENS, 'base/roles.tokens.json'));
+      const read = (note) => notePairs({ color: { ...roles.color, probe: { $description: note } } }).filter((p) => p.from.startsWith('probe')).map((p) => `${p.role} ${p.surface} ${p.kind}`);
+      for (const word of ['except on', 'but not', 'never on', 'not on']) assert.deepEqual(read(`Reads on \`page\` ${word} \`layer-1\`.`), ['color.probe color.page text'], word);
+      for (const note of ['Marks on it are `text`.', 'Set text on it in `text`.', 'Text on it is `text`.']) assert.deepEqual(read(note), ['color.text color.probe text'], note);
+      const root = path.join(tmp, 'note-over-ui');
+      for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(root, d), { recursive: true });
+      // The list holds accent on page at the ui ratio; this grey is 3.03 on white, so it passes until the note promises text.
+      assert.ok(PAIRS.pairs.some((p) => p.role === 'color.accent' && p.surface === 'color.page' && p.kind === 'ui'));
+      const fails = (note) => {
+        fs.writeFileSync(path.join(root, 'base/roles.tokens.json'), JSON.stringify({ ...roles, color: { ...roles.color, accent: { ...roles.color.accent, $description: note } } }));
+        const c = checker(root), b = loadBrand('orrery');
+        c.source(b);
+        return c.contrast(b, { ...b.modes[0], tokens: { 'color.accent': { value: srgb('#949494') }, 'color.page': { value: srgb('#ffffff') } } }).length;
+      };
+      assert.deepEqual([fails('The brand color.'), fails('Reads on `page`.')], [0, 1]);
+    },
+
+    'opt-outs: one covers its own check in its own mode and no other, and either mode waives a limit that reads both'() {
+      const c = checker(), b = loadBrand('ledger'), [light, dark] = ['light', 'dark'].map((id) => b.modes.find((m) => m.id === id));
+      const own = (optOut) => { for (const m of b.modes) m.doc = { ...m.doc, $extensions: { ...m.doc.$extensions, 'com.orrery': { ...brandExt(m.doc), optOut } } }; assert.deepEqual(c.source(b), []); };
+      const left = () => ['status-apart', 'status-meaning'].flatMap((check) => [light, dark].map((m) => c.waive(b, m, check, ['x']).length));
+      own([{ check: 'status-apart', mode: 'dark', reason: 'Seeded.' }]);
+      assert.deepEqual(left(), [1, 0, 1, 1]);
+      own([{ check: 'status-apart', reason: 'Seeded.' }]);
+      assert.deepEqual(left(), [0, 0, 1, 1]);
+      for (const mode of ['light', 'dark']) {
+        const { r } = seeded((edit, src) => {
+          const { color } = readJson(path.join(src, 'brands/ledger/modes/light.tokens.json'));
+          edit('brands/ledger/modes/dark.tokens.json', (d) => { d.color = color; });
+          edit('brands/ledger/brand.tokens.json', (d) => { brandExt(d).optOut = [{ check: 'mode-ground', mode, reason: 'One look.' }]; });
+        });
+        assert.equal(r.status, 0, r.stderr);
+      }
     },
 
     // Three good brands no rule here may turn away. Each once failed on a limit nobody had written down (or sits next to one that did).
