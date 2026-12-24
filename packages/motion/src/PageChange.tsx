@@ -48,8 +48,10 @@ export function PageChange({ id, children, className }: PageChangeProps) {
   const move = useContext(MoveContext);
   usePresses();
   // A shared object does not fly from one page to the next: each page has its own places.
+  // They last as long as the page does, however often the root is drawn again.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new page, new places
-  const own = useMemo(() => ({ ...move, places: createPlaces() }), [move, id]);
+  const places = useMemo(createPlaces, [id]);
+  const own = useMemo(() => ({ ...move, places }), [move, places]);
   return (
     <Turn id={id} name={name} className={className}>
       <MoveContext value={own}>{children}</MoveContext>

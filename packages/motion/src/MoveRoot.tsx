@@ -53,8 +53,9 @@ const media = () =>
   typeof matchMedia === "undefined" ? null : matchMedia(QUERY);
 const subscribe = (changed: () => void) => {
   const list = media();
-  list?.addEventListener("change", changed);
-  return () => list?.removeEventListener("change", changed);
+  // Older browsers answer the question but cannot be listened to this way. There the setting is read, not followed.
+  list?.addEventListener?.("change", changed);
+  return () => list?.removeEventListener?.("change", changed);
 };
 
 /**
