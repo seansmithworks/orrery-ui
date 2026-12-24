@@ -13,6 +13,7 @@ export default defineConfig({
       "src/**/*.test.tsx",
       "kit/**/*.test.ts",
       "kit/**/*.test.tsx",
+      "packages/*/src/**/*.test.{ts,tsx}",
       "example/**/*.test.ts",
       "example/**/*.test.tsx",
       "gen/**/*.test.ts",

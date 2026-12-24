@@ -53,18 +53,6 @@ export default function ChartSpecimen(_: SpecimenProps) {
           xLabels={["Week 1", "Week 4"]}
         />
       </div>
-      <div className="spec-cell" data-cell="bar from zero">
-        <span className="spec-label" aria-hidden="true">
-          bar from zero
-        </span>
-        <BarChart
-          data={[8, 14, 5, 11]}
-          y={at}
-          highlight={1}
-          summary="Seats sold per week, best in week 2 at 14."
-          xLabels={["Week 1", "Week 4"]}
-        />
-      </div>
       <div className="spec-cell" data-cell="sparkline">
         <span className="spec-label" aria-hidden="true">
           sparkline

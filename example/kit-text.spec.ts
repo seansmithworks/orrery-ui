@@ -272,8 +272,10 @@ function focusedRing(args: { sentinel: string }) {
   if (first) el.dataset.tabStop = String(Math.random()).slice(2);
   const win = el.ownerDocument.defaultView!;
   const cs = win.getComputedStyle(el);
-  const scope = (el.closest("[data-brand]") ??
-    el.ownerDocument.documentElement) as HTMLElement;
+  // The nearest scope that sets the roles: the brand, or a Bleed's selected ground, where the ring is the mark's color.
+  const scope = (el.closest(
+    '[data-ground="selected"] .orr-bleed__over, [data-brand]',
+  ) ?? el.ownerDocument.documentElement) as HTMLElement;
   const probe = el.ownerDocument.createElement("span");
   probe.style.color = "var(--accent)";
   scope.append(probe);
