@@ -920,24 +920,42 @@
       add("nested-cards", deep ? deep[0] : [...outers][0], deep ? "a box in a box in a box: let space and a line group things" : `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
 
     // ---------- the current page, the chosen tab, the chosen option
-    // Two items are alike when every computed style of theirs is the same, on each element in them and on what ::before and ::after draw: a mark
-    // can be made with any property, so none is taken for the list of them. Left out: sizes that follow from the words, and what is not drawn.
-    const UNDRAWN = /^(--|border-(block|inline)-|(min-|max-)?(width|height|inline-size|block-size)$|perspective-origin|transform-origin|grid-template-(columns|rows)|color$|cursor|pointer-events|(-webkit-)?user-select|transition|will-change|view-transition|anchor-|scroll-|touch-action|(-webkit-)?locale|z-index$)/;
+    // Two items are alike when nothing drawn of theirs differs, on each element in them and on what ::before and ::after draw. Read: every
+    // property that can put something on the screen, and of those only the values that do. The rest (stacking, containment, overflow,
+    // isolation, hints to the browser) marks nothing, so it is not read at all.
+    const PAINTS = /^(background-(color|image|position|size|repeat|clip)(-[xy])?|border-(top|right|bottom|left)-(width|style|color)|border-[a-z-]*radius|border-image-source|outline-(style|width|color|offset)|box-shadow(-[a-z]+)?|text-shadow|text-decoration-(line|style|color|thickness)|text-underline-offset|text-transform|text-emphasis-style|-webkit-text-stroke-width|-webkit-text-fill-color|font-(family|size|weight|style|width|stretch|variant[a-z-]*|variation-settings|feature-settings)|letter-spacing|word-spacing|text-indent|vertical-align|opacity|visibility|transform|translate|rotate|scale|zoom|filter|backdrop-filter|mix-blend-mode|clip-path|(-webkit-)?mask-image|fill|stroke|stroke-width|list-style-(type|image)|(padding|margin)-(top|right|bottom|left)|top|right|bottom|left|content)$/;
+    /** Whether a shadow list draws anything: a layer in a color that is not clear, with an offset, a blur or a spread. */
+    const shadows = (v) => !!v && !/\bnone\b/.test(v) && v.split(/,(?![^(]*\))/).some((layer) => {
+      const ink = /(rgba?|hsla?|color|okl(ch|ab))\([^)]*\)|\btransparent\b/.exec(layer)?.[0];
+      return !(ink && clear(ink)) && (layer.replace(ink || "", "").match(/-?\d*\.?\d+/g) ?? []).some((n) => Number(n) !== 0);
+    });
+    // Written out, and changing nothing: translateZ(0), matrix of 1, blur(0px), scale(1).
+    const IDLE = /^(none|normal|0px( 0px){0,2}|0deg|1( 1){0,2}|matrix\(1, 0, 0, 1, 0, 0\)|matrix3d\(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1\)|(translate(3d|x|y|z)?\((0(px|%)?(, *)?)+\)|scale\(1\)|rotate\(0(deg)?\)|blur\(0(px)?\))( |$))+$/i;
+    const line = (s, side) => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !/^(none|hidden|)$/.test(s.getPropertyValue(`border-${side}-style`)) && !clear(s.getPropertyValue(`border-${side}-color`));
+    /** The height a border nobody sees adds to the parts of an item: room, and no mark. */
+    const blank = (parts) => parts.reduce((sum, e) => sum + ["top", "bottom"].reduce((n, side) => n + (line(cs(e), side) ? 0 : parseFloat(cs(e).getPropertyValue(`border-${side}-width`)) || 0), 0), 0);
     const styleOf = (e, pseudo) => {
-      const s = cs(e, pseudo), out = new Map([["color", s.color]]);
+      const s = cs(e, pseudo), out = new Map([["color", s.color]]), get = (name) => s.getPropertyValue(name);
       if (pseudo && (!s.content || /^(none|normal)$/.test(s.content) || s.display === "none")) return new Map();
+      const sides = ["top", "right", "bottom", "left"];
+      const ringed = !/^(none|)$/.test(s.outlineStyle || "") && parseFloat(s.outlineWidth) !== 0 && !clear(s.outlineColor || "ink");
+      const shadowed = shadows(get("box-shadow")), pictured = (s.backgroundImage || "none") !== "none";
+      const painted = !clear(s.backgroundColor) || pictured || sides.some((side) => line(s, side)) || ringed || shadowed || /^(img|video|canvas)$/.test(e.localName);
       // What ::after draws may be as wide as the item: its width counts as a part of it.
       if (pseudo) for (const [k, all] of [["width", box(e).width], ["height", box(e).height]]) out.set(k, Math.round((20 * (parseFloat(s[k]) || 0)) / (all || 1)) + (s[k] === "100%" ? 20 : 0));
-      const line = (side) => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !/none|hidden/.test(s.getPropertyValue(`border-${side}-style`));
-      // A corner shapes only what is painted, and a place in the stack or a relative one with no offset moves nothing: alone they draw nothing.
-      const painted = !clear(s.backgroundColor) || (s.backgroundImage || "none") !== "none" || ["top", "right", "bottom", "left"].some(line) || !/^(none|)$/.test(s.getPropertyValue("box-shadow-offset") || s.getPropertyValue("box-shadow")) || !/^(none|)$/.test(s.outlineStyle || "") || !/^(visible|)$/.test(s.overflow || "") || /^(img|video|canvas)$/.test(e.localName);
-      const still = !/absolute|fixed|sticky/.test(s.position) && ["top", "right", "bottom", "left"].every((d) => /^(auto|0px|)$/.test(s.getPropertyValue(d)));
       for (let n = 0; n < s.length; n++) {
         const name = s[n];
-        if ((!painted && /radius$/.test(name)) || (still && /^(position|top|right|bottom|left|inset-.*)$/.test(name))) continue;
+        if (!PAINTS.test(name)) continue;
         const side = /^border-(top|right|bottom|left)-(color|style|width)$/.exec(name)?.[1];
-        if (UNDRAWN.test(name) || (side && !line(side)) || (/^outline-(color|width|offset)$/.test(name) && /^(none|)$/.test(s.outlineStyle)) || (name === "text-decoration-color" && /^(none|)$/.test(s.textDecorationLine))) continue;
-        out.set(name, s.getPropertyValue(name));
+        if (side ? !line(s, side) : (/^outline-/.test(name) && !ringed) || (/radius$/.test(name) && !painted) || (/^box-shadow/.test(name) && !shadowed) ||
+          (name === "text-shadow" && !shadows(get(name))) || (/^background-(position|size|repeat|clip)/.test(name) && !pictured) || (/^text-decoration-/.test(name) && /^(none|)$/.test(s.textDecorationLine))) continue;
+        // Only a box set off from its own place moves: not a static one, and not a sticky one until the page is scrolled.
+        if (sides.includes(name) && (!/^(relative|absolute|fixed)$/.test(s.position) || /^(auto|0px|)$/.test(get(name)))) continue;
+        let value = get(name);
+        // A step in opacity too small to see.
+        if (name === "opacity") value = String(Math.round(20 * Number(value || 1)) / 20);
+        if (/^(transform|translate|rotate|scale|filter|backdrop-filter)$/.test(name) && IDLE.test(value)) continue;
+        out.set(name, value);
       }
       return out;
     };
@@ -975,7 +993,7 @@
     /** 1 when two items look the same, the contrast between them when all that differs is one fill nobody can see, and null when they differ. */
     const alike = (a, b) => {
       const [x, y] = [shape(a), shape(b)];
-      if (x.said !== y.said || x.parts.length !== y.parts.length || Math.abs(box(a).height - box(b).height) > 1) return null;
+      if (x.said !== y.said || x.parts.length !== y.parts.length || Math.abs(Math.max(0, box(a).height - blank(x.parts)) - Math.max(0, box(b).height - blank(y.parts))) > 1) return null;
       let tint = null;
       for (let i = 0; i < x.parts.length; i++)
         for (const pseudo of [null, "::before", "::after"]) {
