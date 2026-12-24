@@ -754,7 +754,11 @@
       "avoidWhen": [
         {
           "text": "Exactly one option of a set may be picked.",
-          "instead": "fieldset"
+          "instead": "Radio"
+        },
+        {
+          "text": "Several options of one set may be picked.",
+          "instead": "CheckboxGroup"
         },
         {
           "text": "The choice runs an action the moment it is pressed.",
@@ -764,11 +768,137 @@
       "a11y": [
         "Wrap the Checkbox and its text in Field.Label inside Field.Root, so the text names it and a click on it toggles.",
         "For a required tick, set required and name, with Field.Error match=\"valueMissing\"; the form checks it on submit.",
-        "Use indeterminate only on a box that sums up a group of boxes, and keep it in step with them."
+        "Use indeterminate only on a box that sums up others, kept in step with them. CheckboxGroup.All does it for you."
       ],
       "example": {
         "file": "kit/checkbox/Checkbox.example.tsx",
         "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" tone=\"negative\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+      }
+    },
+    "CheckboxGroup": {
+      "description": "Choose any of a set: boxes with their text, one name and one list of values, and an optional box that ticks them all.",
+      "parts": {
+        "Root": {
+          "description": "Holds the ticked values and groups the boxes, named by its Field.Root label.",
+          "passthrough": "@ui-sdk/react/checkbox#CheckboxGroup",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "The ticked values, an array of strings, when you control it; pair with onValueChange. Use defaultValue otherwise."
+              },
+              "defaultValue": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "The values ticked first, an array of strings, when it manages its own state. A form reset returns to them."
+              },
+              "allValues": {
+                "x-type": "object",
+                "description": "Every value in the group, an array of strings. Needed with CheckboxGroup.All, so its first paint is right."
+              },
+              "onValueChange": {
+                "x-type": "function",
+                "description": "Called with the ticked values, in the order the boxes appear. A useState setter fits as is."
+              },
+              "name": {
+                "type": "string",
+                "x-from": "ui-sdk",
+                "description": "The name every ticked value is submitted under. Without it the group submits nothing."
+              },
+              "required": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "At least one must be ticked: a submit without one is blocked and shows Field.Error match=\"valueMissing\"."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks every box, removes them from the tab order and submits nothing."
+              }
+            },
+            "required": []
+          }
+        },
+        "Item": {
+          "description": "One option: a box with its text as the label, so a press on the text ticks it.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/checkbox#Checkbox",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "description": "Names the option; it is in the group's value while it is ticked."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks this option, mutes its text and keeps All from changing it."
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        "All": {
+          "description": "Ticks or clears every option that is not disabled; shows a dash while only some are ticked, and submits nothing.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/checkbox#Checkbox",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks this box and leaves the options alone."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Item"
+      ],
+      "useWhen": [
+        "Any number of two to about eight options may be picked, all worth seeing at once: topics, days, rights.",
+        "A set where people often want everything: add CheckboxGroup.All as the first box."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Exactly one option may be picked.",
+          "instead": "Radio"
+        },
+        {
+          "text": "There is only one yes or no choice.",
+          "instead": "Checkbox"
+        },
+        {
+          "text": "Each choice takes effect the moment it is pressed.",
+          "instead": "Switch"
+        }
+      ],
+      "a11y": [
+        "Wrap the group in a Field.Root with a Field.Label that names it; without one, give CheckboxGroup.Root an aria-label.",
+        "Put each option's text in its CheckboxGroup.Item, as its children: it names the box and a press on it ticks.",
+        "When at least one is needed, set required and name, and say so in Field.Error match=\"valueMissing\"."
+      ],
+      "example": {
+        "file": "kit/checkboxgroup/CheckboxGroup.example.tsx",
+        "code": "// Golden example: choose which orbits a report covers. Any number may be ticked, at least one must be, and All ticks or\n// clears the rest. The group is named by its label; the browser checks it on submit, and the error shows under it.\nimport { useState } from \"react\";\nimport { Button, CheckboxGroup, Field, Form } from \"../index\";\n\nconst ORBITS = [\n  { value: \"luna\", label: \"Luna\" },\n  { value: \"europa\", label: \"Europa\" },\n  { value: \"vesta\", label: \"Vesta\" },\n];\n\nexport default function ReportOrbits() {\n  const [saved, setSaved] = useState(\"\");\n\n  return (\n    <Form.Root\n      onInput={() => setSaved(\"\")}\n      onSubmit={(event) => {\n        event.preventDefault();\n        const count = new FormData(event.currentTarget).getAll(\"orbits\").length;\n        setSaved(`The report covers ${count} of ${ORBITS.length} orbits.`);\n      }}\n    >\n      <Field.Root>\n        <Field.Label>Orbits in this report</Field.Label>\n        <CheckboxGroup.Root\n          name=\"orbits\"\n          required\n          defaultValue={[\"luna\"]}\n          allValues={ORBITS.map((o) => o.value)}\n        >\n          <CheckboxGroup.All>All orbits</CheckboxGroup.All>\n          {ORBITS.map((o) => (\n            <CheckboxGroup.Item key={o.value} value={o.value}>\n              {o.label}\n            </CheckboxGroup.Item>\n          ))}\n        </CheckboxGroup.Root>\n        <Field.Error match=\"valueMissing\">\n          Choose at least one orbit.\n        </Field.Error>\n      </Field.Root>\n      <Form.Actions>\n        <Button variant=\"primary\" type=\"submit\">\n          Save report\n        </Button>\n      </Form.Actions>\n      <Form.Status tone=\"positive\">{saved}</Form.Status>\n    </Form.Root>\n  );\n}\n"
       }
     },
     "Chip": {
@@ -1710,6 +1840,154 @@
       "example": {
         "file": "kit/figure/Figure.example.tsx",
         "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
+      }
+    },
+    "Form": {
+      "description": "A native form laid out in one narrow column: groups, rows, actions and a line that says what came of the submit.",
+      "parts": {
+        "Root": {
+          "description": "The form: a failed submit focuses the first invalid field, and a second submit while sending does nothing.",
+          "passthrough": "react#ComponentProps<\"form\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "onSubmit": {
+                "x-type": "function",
+                "x-from": "ui-sdk",
+                "description": "Runs after the browser's checks. Return a promise or set loading: with neither, repeated words go unsaid and a late error may not get focus."
+              }
+            },
+            "required": []
+          }
+        },
+        "Group": {
+          "description": "Fields that belong together: a native fieldset named by its Legend.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/field#FieldSet",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Turns off every field in the group and leaves them out of the submit."
+              }
+            },
+            "required": []
+          }
+        },
+        "Legend": {
+          "description": "The group's name, read as focus enters the group; keep it the group's first child.",
+          "inside": "Group",
+          "passthrough": "@ui-sdk/react/field#FieldLegend",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Description": {
+          "description": "One line about the group, under its Legend and read with it.",
+          "inside": "Group",
+          "passthrough": "@ui-sdk/react/field#FieldDescription",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "Two short fields side by side; one above the other when the form is narrow.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Actions": {
+          "description": "The buttons, main first and full width in a narrow form; in a Dialog they sit at its end, main last.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Status": {
+          "description": "What came of the submit, announced when its words arrive; empty, it takes no place.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "children": {
+                "x-type": "node",
+                "description": "What happened, in a few words; clear it on the form's onInput, so it never outlives an edit."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ],
+                "description": "positive draws a check, negative an alert sign, each in its status color. Unset, plain words."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Actions"
+      ],
+      "useWhen": [
+        "Any set of fields sent together: sign in, settings, a new project.",
+        "Fields that save as one, with a word on the page once they have."
+      ],
+      "avoidWhen": [
+        {
+          "text": "One field that acts as you type, such as a search.",
+          "instead": "SearchField"
+        },
+        {
+          "text": "Writing a message to send in a chat.",
+          "instead": "Composer"
+        }
+      ],
+      "a11y": [
+        "Give the main button type=\"submit\", so Enter sends the form, and set its loading while it sends.",
+        "Put a destructive button last, tone=\"negative\" and not primary; the solid one belongs in the dialog that confirms it.",
+        "Leave Form.Status in the page at all times and change only its words, or a screen reader misses them.",
+        "Set invalid on the Field.Root your server refuses, with a Field.Error that says what to fix."
+      ],
+      "example": {
+        "file": "kit/form/Form.example.tsx",
+        "code": "// Golden example: a crew member's notification settings. Two groups named by their legends, a row of two short fields,\n// a main action, a second one and a destructive one at the far end. The browser checks the fields on submit; the server's\n// answer comes back as an error on its field or as a line under the buttons.\nimport { useState } from \"react\";\nimport { Button, CheckboxGroup, Field, Form, Input } from \"../index\";\n\nconst TOPICS = [\n  { value: \"replies\", label: \"Mentions and replies\" },\n  { value: \"summary\", label: \"Weekly summary\" },\n  { value: \"news\", label: \"Product news\" },\n];\n\n/** Stands in for a server: it answers after a moment, and one address is taken. */\nconst send = (email: string) =>\n  new Promise<string>((answer) =>\n    setTimeout(answer, 400, email === \"ada@orbit.dev\" ? \"taken\" : \"saved\"),\n  );\n\nexport default function NotificationSettings() {\n  const [sending, setSending] = useState(false);\n  const [taken, setTaken] = useState(false);\n  const [status, setStatus] = useState(\"\");\n\n  return (\n    <Form.Root\n      onSubmit={async (event) => {\n        event.preventDefault();\n        const email = String(new FormData(event.currentTarget).get(\"email\"));\n        setSending(true);\n        setStatus(\"\");\n        const answer = await send(email);\n        setSending(false);\n        setTaken(answer === \"taken\");\n        setStatus(answer === \"saved\" ? \"Settings saved.\" : \"\");\n      }}\n      // Saved is about what was sent, so it goes once anything is edited.\n      onInput={() => setStatus(\"\")}\n      onReset={() => {\n        setTaken(false);\n        setStatus(\"\");\n      }}\n    >\n      <Form.Group>\n        <Form.Legend>Delivery</Form.Legend>\n        <Form.Description>\n          We only write when something needs you.\n        </Form.Description>\n        <Field.Root name=\"email\" invalid={taken ? true : undefined}>\n          <Field.Label>Email address</Field.Label>\n          <Input\n            type=\"email\"\n            autoComplete=\"email\"\n            required\n            defaultValue=\"ana@orbitlab.co\"\n            onValueChange={() => setTaken(false)}\n          />\n          <Field.Description>Used for security alerts too.</Field.Description>\n          <Field.Error match=\"valueMissing\">Enter your email address.</Field.Error>\n          <Field.Error match=\"typeMismatch\">\n            Enter a full address, for example ana@orbitlab.co.\n          </Field.Error>\n          <Field.Error match={taken}>\n            Another crew member uses this address. Enter a different one.\n          </Field.Error>\n        </Field.Root>\n        <Field.Root>\n          <Field.Label>Send me</Field.Label>\n          <CheckboxGroup.Root\n            name=\"topics\"\n            required\n            defaultValue={[\"replies\", \"summary\"]}\n          >\n            {TOPICS.map((t) => (\n              <CheckboxGroup.Item key={t.value} value={t.value}>\n                {t.label}\n              </CheckboxGroup.Item>\n            ))}\n          </CheckboxGroup.Root>\n          <Field.Error match=\"valueMissing\">Choose at least one.</Field.Error>\n        </Field.Root>\n      </Form.Group>\n      <Form.Group>\n        <Form.Legend>Quiet hours</Form.Legend>\n        <Form.Description>Nothing arrives between these times.</Form.Description>\n        <Form.Row>\n          <Field.Root name=\"from\">\n            <Field.Label>From</Field.Label>\n            <Input defaultValue=\"22:00\" />\n          </Field.Root>\n          <Field.Root name=\"to\">\n            <Field.Label>To</Field.Label>\n            <Input defaultValue=\"07:00\" />\n          </Field.Root>\n        </Form.Row>\n      </Form.Group>\n      <Form.Actions>\n        <Button variant=\"primary\" type=\"submit\" loading={sending}>\n          Save changes\n        </Button>\n        <Button type=\"reset\">Discard</Button>\n        <Button\n          variant=\"quiet\"\n          tone=\"negative\"\n          onClick={() => setStatus(\"Notifications are off.\")}\n        >\n          Turn off all\n        </Button>\n      </Form.Actions>\n      <Form.Status tone=\"positive\">{status}</Form.Status>\n    </Form.Root>\n  );\n}\n"
       }
     },
     "Gauge": {
@@ -3383,6 +3661,91 @@
         "code": "// Golden example: choose how an orbit's alerts arrive. One required choice among three, the group named by its\n// label and described by its hint. The form checks itself on submit (reportValidity): UI SDK's Field turns a\n// missing choice into the valueMissing error under the group, and the submit goes no further. Spacing is token\n// variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Radio } from \"../index\";\n\nexport default function ChooseAlertChannel() {\n  const [saved, setSaved] = useState(\"\");\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!event.currentTarget.reportValidity()) return;\n    const channel = new FormData(event.currentTarget).get(\"channel\");\n    setSaved(`Alerts by ${channel}.`);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>Alerts for Orbit 7</Field.Label>\n        <Field.Description>\n          Close passes and eclipses are always included.\n        </Field.Description>\n        <Radio.Group name=\"channel\" required>\n          <Radio.Item value=\"email\">Email</Radio.Item>\n          <Radio.Item value=\"sms\">Text message</Radio.Item>\n          <Radio.Item value=\"none\">Do not alert me</Radio.Item>\n        </Radio.Group>\n        <Field.Error match=\"valueMissing\">\n          Choose how to receive alerts.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Save alerts\n        </Button>\n        <span role=\"status\">{saved}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
+    "SearchField": {
+      "description": "A search field with its own label, a search icon and a button that clears it, as Escape does.",
+      "passthrough": "@ui-sdk/react/input#Input",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What is searched, such as Search orbits. It always names the field."
+          },
+          "hideLabel": {
+            "type": "boolean",
+            "default": false,
+            "description": "Draws no label, where the icon and the place say enough. A screen reader still reads it."
+          },
+          "value": {
+            "type": "string",
+            "x-from": "ui-sdk",
+            "description": "The text, when you control it; pair with onValueChange. Use defaultValue otherwise."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "description": "Called with the text on each edit, and with an empty string when it is cleared. A useState setter fits as is.",
+            "x-from": "ui-sdk"
+          },
+          "onClear": {
+            "x-type": "function",
+            "description": "Called after the person clears the text, with the button or Escape."
+          },
+          "clearLabel": {
+            "type": "string",
+            "default": "Clear search",
+            "description": "The clear button's accessible name."
+          },
+          "results": {
+            "type": "string",
+            "description": "What the search found, in words, such as 3 people. Said to a screen reader once typing pauses; drawn nowhere."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m"
+            ],
+            "default": "m",
+            "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
+          },
+          "style": {
+            "x-type": "object",
+            "description": "Inline style on the whole field, label included, such as a max width in a header."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "useWhen": [
+        "Finding one thing in a list, a table or the whole app by typing.",
+        "A header or toolbar search: size s or m, with hideLabel."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The person picks from a short fixed list.",
+          "instead": "Select"
+        },
+        {
+          "text": "It would filter a Menu's items: a menu holds only items.",
+          "instead": "Popover"
+        },
+        {
+          "text": "The text is an answer to save, not a search.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Do not wrap it in a Field.Root: it holds its own label.",
+        "Set results to the count in words, and leave it out while results load, so a screen reader hears how many.",
+        "When nothing matches, say so on the page too: results is heard, not seen.",
+        "Keep size s at least --space-12 from any neighbor, so 44px hit areas never overlap."
+      ],
+      "example": {
+        "file": "kit/searchfield/SearchField.example.tsx",
+        "code": "// Golden example: find someone in the crew. The list follows the text as it is typed, and the count is said once typing\n// pauses. When nobody matches, the page says so in words and the field's own button brings everyone back.\nimport { useState } from \"react\";\nimport { RowList, SearchField, Stack, Text } from \"../index\";\n\nconst CREW = [\n  { name: \"Ada Okafor\", role: \"Flight engineer\" },\n  { name: \"Ben Castillo\", role: \"Senior navigator\" },\n  { name: \"Mina Sato\", role: \"Flight surgeon\" },\n];\n\nexport default function FindCrew() {\n  const [query, setQuery] = useState(\"\");\n  const found = CREW.filter((p) =>\n    `${p.name} ${p.role}`.toLowerCase().includes(query.trim().toLowerCase()),\n  );\n  return (\n    <Stack gap={16}>\n      <SearchField\n        label=\"Search crew\"\n        placeholder=\"Name or role\"\n        value={query}\n        onValueChange={setQuery}\n        results={found.length === 1 ? \"1 person\" : `${found.length} people`}\n      />\n      {found.length > 0 ? (\n        <RowList.Root aria-label=\"Crew\">\n          {found.map((p) => (\n            <RowList.Row key={p.name} title={p.name} secondary={p.role} />\n          ))}\n        </RowList.Root>\n      ) : (\n        <Text tone=\"muted\">Nobody matches. Try part of a name or a role.</Text>\n      )}\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Section": {
       "description": "A titled group of content: a section landmark named by its heading, with an optional line and actions.",
       "passthrough": "react#ComponentPropsWithRef<\"section\">",
@@ -3792,7 +4155,7 @@
       ],
       "example": {
         "file": "kit/shell/AppShell.example.tsx",
-        "code": "// Golden example: a whole app screen. The sidebar holds the navigation, the header the search, main a Page with\n// its PageHeader and two Sections split in the brand's ratio. Under 768px the sidebar moves into a drawer behind\n// the header's menu button. Nothing is sized or spaced by hand: width, gutters, ratio, ground and rules are the\n// brand's.\nimport { useState } from \"react\";\nimport {\n  AppShell,\n  Button,\n  Input,\n  NavList,\n  Page,\n  PageHeader,\n  Section,\n  Sidebar,\n  Split,\n} from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst PAGES = [\n  { href: \"#overview\", label: \"Overview\", d: \"M2.5 7 8 2.5 13.5 7v6.5h-11z\" },\n  { href: \"#signals\", label: \"Signals\", d: \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\", count: 3 },\n  { href: \"#orbits\", label: \"Orbits\", d: \"M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z\", count: 12 },\n];\n\nexport default function OrbitDesk() {\n  const [page, setPage] = useState(\"#overview\");\n  const sidebar = (\n    <Sidebar header=\"Orbit desk\" footer={<span>Ada Lovelace</span>}>\n      <NavList.Root aria-label=\"Main\">\n        <NavList.Section title=\"Workspace\">\n          {PAGES.map((p) => (\n            <NavList.Item\n              key={p.href}\n              href={p.href}\n              current={page === p.href}\n              icon={<Glyph d={p.d} />}\n              count={p.count}\n              onClick={(event) => {\n                event.preventDefault();\n                setPage(p.href);\n              }}\n            >\n              {p.label}\n            </NavList.Item>\n          ))}\n        </NavList.Section>\n      </NavList.Root>\n    </Sidebar>\n  );\n  return (\n    <AppShell\n      sidebar={sidebar}\n      header={\n        <Input\n          type=\"search\"\n          aria-label=\"Search orbits\"\n          placeholder=\"Search orbits\"\n          style={{ maxWidth: \"var(--layout-rail)\" }}\n        />\n      }\n    >\n      <Page>\n        <PageHeader\n          title=\"Overview\"\n          description=\"Everything in orbit this week.\"\n          actions={<Button variant=\"primary\">New orbit</Button>}\n        />\n        <Split\n          side={\n            <Section title=\"Upcoming passes\">\n              <p style={{ margin: 0 }}>Luna on Thursday, Europa next week.</p>\n            </Section>\n          }\n        >\n          <Section title=\"Recent signals\" description=\"The last 24 hours.\">\n            <p style={{ margin: 0 }}>Phobos brightened by 12% overnight.</p>\n          </Section>\n        </Split>\n      </Page>\n    </AppShell>\n  );\n}\n"
+        "code": "// Golden example: a whole app screen. The sidebar holds the navigation, the header the search, main a Page with\n// its PageHeader and two Sections split in the brand's ratio. Under 768px the sidebar moves into a drawer behind\n// the header's menu button. Nothing is sized or spaced by hand: width, gutters, ratio, ground and rules are the\n// brand's.\nimport { useState } from \"react\";\nimport {\n  AppShell,\n  Button,\n  NavList,\n  Page,\n  PageHeader,\n  SearchField,\n  Section,\n  Sidebar,\n  Split,\n} from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst PAGES = [\n  { href: \"#overview\", label: \"Overview\", d: \"M2.5 7 8 2.5 13.5 7v6.5h-11z\" },\n  { href: \"#signals\", label: \"Signals\", d: \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\", count: 3 },\n  { href: \"#orbits\", label: \"Orbits\", d: \"M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z\", count: 12 },\n];\n\nexport default function OrbitDesk() {\n  const [page, setPage] = useState(\"#overview\");\n  const sidebar = (\n    <Sidebar header=\"Orbit desk\" footer={<span>Ada Lovelace</span>}>\n      <NavList.Root aria-label=\"Main\">\n        <NavList.Section title=\"Workspace\">\n          {PAGES.map((p) => (\n            <NavList.Item\n              key={p.href}\n              href={p.href}\n              current={page === p.href}\n              icon={<Glyph d={p.d} />}\n              count={p.count}\n              onClick={(event) => {\n                event.preventDefault();\n                setPage(p.href);\n              }}\n            >\n              {p.label}\n            </NavList.Item>\n          ))}\n        </NavList.Section>\n      </NavList.Root>\n    </Sidebar>\n  );\n  return (\n    <AppShell\n      sidebar={sidebar}\n      header={\n        <SearchField\n          label=\"Search orbits\"\n          hideLabel\n          placeholder=\"Search orbits\"\n          style={{ maxWidth: \"var(--layout-rail)\" }}\n        />\n      }\n    >\n      <Page>\n        <PageHeader\n          title=\"Overview\"\n          description=\"Everything in orbit this week.\"\n          actions={<Button variant=\"primary\">New orbit</Button>}\n        />\n        <Split\n          side={\n            <Section title=\"Upcoming passes\">\n              <p style={{ margin: 0 }}>Luna on Thursday, Europa next week.</p>\n            </Section>\n          }\n        >\n          <Section title=\"Recent signals\" description=\"The last 24 hours.\">\n            <p style={{ margin: 0 }}>Phobos brightened by 12% overnight.</p>\n          </Section>\n        </Split>\n      </Page>\n    </AppShell>\n  );\n}\n"
       }
     },
     "Sidebar": {
