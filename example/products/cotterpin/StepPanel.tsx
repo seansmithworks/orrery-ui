@@ -20,7 +20,7 @@ const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27];
 
 const SPOKES = Array.from({ length: 18 }, (_, i) => {
   const a = ((i + 0.5) / 18) * Math.PI * 2, b = a + (i % 2 ? 0.7 : -0.7);
-  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 240 * Math.cos(a)).toFixed(1)} ${(HUB.y + 240 * Math.sin(a)).toFixed(1)}`;
+  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 278 * Math.cos(a)).toFixed(1)} ${(HUB.y + 278 * Math.sin(a)).toFixed(1)}`;
 }).join("");
 
 /** A toothed wheel: a circle whose edge steps out at every tooth. */
@@ -54,8 +54,8 @@ export function StepPanel({ step }: { step?: string }) {
       ) : (
         <>
           <path className="ct-spoke" d={SPOKES} />
-          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="262" />
-          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="246" />
+          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="300" />
+          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="284" />
           {turning && <path className="ct-turn" d="M44 40A80 80 0 0 1 84 4M34 58A86 86 0 0 1 38 50M192 108A80 80 0 0 1 168 140" />}
           {chain !== "off" && <path className="ct-arm" d="M150 84L176 120 160 146 128 172" />}
           {COGS.map((c, i) => <path key={c} className="ct-cog" data-mark={(mark === "cog" && i === on) || mark === "cassette" || undefined} d={cog(c)} />)}

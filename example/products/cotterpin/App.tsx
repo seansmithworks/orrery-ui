@@ -174,31 +174,29 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
         />
       </Stack>
       {result.parts.length > 0 && (
-        <Stack>
-          <RowList.Root aria-label="Parts">
-            {result.parts.map((p) => (
-              <RowList.Row
-                key={p.id}
-                title={p.name}
-                secondary={p.why}
-                trailing={usd(p.price)}
-                meta={
-                  <Field.Root>
-                    <Field.Label>
-                      <Checkbox
-                        checked={have.includes(p.id)}
-                        aria-label={`I have this: ${p.name}`}
-                        onCheckedChange={(on) => setHave((h) => (on ? [...h, p.id] : h.filter((id) => id !== p.id)))}
-                      />
-                      I have this
-                    </Field.Label>
-                  </Field.Root>
-                }
-              />
-            ))}
-          </RowList.Root>
-          <Figure className="ct-figure" value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
-        </Stack>
+        <RowList.Root aria-label="Parts">
+          {result.parts.map((p) => (
+            <RowList.Row
+              key={p.id}
+              title={p.name}
+              secondary={p.why}
+              trailing={usd(p.price)}
+              meta={
+                <Field.Root>
+                  <Field.Label>
+                    <Checkbox
+                      checked={have.includes(p.id)}
+                      aria-label={`I have this: ${p.name}`}
+                      onCheckedChange={(on) => setHave((h) => (on ? [...h, p.id] : h.filter((id) => id !== p.id)))}
+                    />
+                    I have this
+                  </Field.Label>
+                </Field.Root>
+              }
+            />
+          ))}
+          <RowList.Row title="To buy" trailing={<span className="ct-total" aria-live="polite">{usd(total)}</span>} />
+        </RowList.Root>
       )}
       {!started && <Button variant="primary" onClick={onStart}>Start the repair</Button>}
     </Stack>

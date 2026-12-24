@@ -3,7 +3,7 @@
    the chain that is the gauge and the step list. Rules marked "Gap" stand in for something the kit does not do yet. */
 
 /* The scene: the drawing keeps to the part of the picture the chat leaves clear, and runs on past it to every edge. */
-.ct-scene { box-sizing: border-box; height: auto; padding-block-start: var(--space-72); overflow: visible; }
+.ct-scene { box-sizing: border-box; height: calc(var(--space-72) * 2.7); padding-block-start: var(--space-72); overflow: visible; }
 .ct-spoke { fill: none; stroke: var(--scale-2); stroke-width: 2; }
 .ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
 .ct-rim { fill: none; stroke: var(--layer-2); stroke-width: 14; }
@@ -62,4 +62,5 @@
    stretches the page. */
 .ct-thread { position: relative; flex: 1; }
 /* Gap: Figure keeps tabular digits at display sizes, which leaves holes in this face. */
+.ct-total { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 800; }
 .ct-figure { font-variant-numeric: proportional-nums; letter-spacing: var(--tracking-tight); }

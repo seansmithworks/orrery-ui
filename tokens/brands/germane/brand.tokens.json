@@ -46,6 +46,12 @@
     }
   },
   "kit": {
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 600
+    },
     "$description": "The base grid, full-bleed and dense (signature.json, composition). Change it here and there together.",
     "layout-max-width": {
       "$value": "{spacing.layout-wide}"
