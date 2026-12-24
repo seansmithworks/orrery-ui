@@ -59,6 +59,16 @@ const tokenPx = (page: Page, id: string, prop: string) =>
     [id, prop],
   );
 
+/** A color-mix() computes to color(srgb ...); the same color as the rgb() a role computes to. */
+const asRgb = (color: string) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color);
+  return m
+    ? `rgb(${m
+        .slice(1)
+        .map((v) => Math.round(Number(v) * 255))
+        .join(", ")})`
+    : color;
+};
 /** A color role of the panel, as the computed color. */
 const roleColor = (page: Page, id: string, role: string) =>
   page.evaluate(
@@ -269,11 +279,11 @@ for (const id of PANELS) {
 
       const icon = nav.locator('[aria-current="page"] .orr-tabbar__icon');
       expect(
-        await icon.evaluate((n) => getComputedStyle(n).backgroundColor),
+        asRgb(await icon.evaluate((n) => getComputedStyle(n).backgroundColor)),
       ).toBe(await roleColor(page, id, "selected"));
-      expect(await icon.evaluate((n) => getComputedStyle(n).color)).toBe(
-        await roleColor(page, id, "on-selected"),
-      );
+      expect(
+        asRgb(await icon.evaluate((n) => getComputedStyle(n).color)),
+      ).toBe(await roleColor(page, id, "on-selected"));
       expect(
         await nav
           .locator(".orr-tabbar__item:not([aria-current])")
