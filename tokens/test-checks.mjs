@@ -947,7 +947,7 @@ export function checkTests({ tmp, run }) {
       assert.equal(noted('layout-gap', { type: 'dimension', value: px(24), original: '{grid.grid-gutter-standard}' }), 0);
       assert.equal(noted('layout-gap', { type: 'dimension', value: px(16), original: '{grid.grid-margin-mobile}' }), 1);
       assert.equal(kit(brand, 'row-pad', px(0)).status, 0);
-      assert.equal(kit(base, 'layout-section-gap', '{spacing.space-32}').status, 0);
+      assert.equal(kit(base, 'layout-section-gap', '{spacing.space-40}').status, 0);
     },
 
     '[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it'() {

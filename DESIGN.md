@@ -20,6 +20,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 **Grid**
 - Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
 - The columns and the phone margin are shared by every brand. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
+- A page's spaces step up: `kit.layout-gap` from a title to its content, `kit.layout-header-gap` under the page's header, `kit.layout-section-gap` between sections. `kit.layout-seam` parts Split's two panes, more than the gutter parts columns. A phone keeps the order and less of each. Rule: `grid-tokens`.
 - Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns. Rule: `grid-system`.
 
 **Type**

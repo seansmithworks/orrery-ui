@@ -87,7 +87,7 @@
       "$value": "{radius.radius-control}"
     },
     "layout-section-gap": {
-      "$value": "{spacing.space-32}"
+      "$value": "{spacing.space-48}"
     },
     "layout-rule": {
       "$value": "{border.line-width}"

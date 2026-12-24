@@ -69,7 +69,9 @@
   --kit-layout-lead: 0.5;
   --kit-layout-split: 2;
   --kit-layout-gap: var(--grid-gutter-tight);
+  --kit-layout-header-gap: var(--space-32);
   --kit-layout-section-gap: var(--space-48);
+  --kit-layout-seam: var(--space-48);
   --kit-layout-rule: 0;
   --kit-layout-step: 1;
   --kit-sidebar-width: 256px;

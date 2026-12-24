@@ -80,7 +80,13 @@
     "radius-chip": {
       "$value": "{radius.radius-control}"
     },
+    "layout-header-gap": {
+      "$value": "{spacing.space-20}"
+    },
     "layout-section-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-seam": {
       "$value": "{spacing.space-32}"
     },
     "layout-rule": {
