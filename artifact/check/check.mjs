@@ -10,10 +10,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const coreSrc = fs.readFileSync(path.join(here, 'core.js'), 'utf8');
 const screenSrc = fs.readFileSync(path.join(here, 'screen.js'), 'utf8');
-const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons', 'dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'current-mark', 'reduced-motion'];
+const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons', 'dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'tile-grid', 'current-mark', 'reduced-motion'];
 // The rules screen.js judges. Three are left out, since an Artifact page does these by design: number-align (a table sets its numbers from the
-// start of the column), tile-row (the stat strip) and nested-cards (the options inside a decisions panel).
-const SCREEN_RULES = ['dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'current-mark', 'reduced-motion'];
+// start of the column), tile-row (told there that this is an Artifact page, screen.js reports a row of tiles other than the .os-tally strip as
+// tile-grid) and nested-cards (the options inside a decisions panel).
+const SCREEN_RULES = ['dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'tile-grid', 'current-mark', 'reduced-motion'];
 
 // Resolve playwright in order: ORRERY_PLAYWRIGHT, then plain import. A copy whose browsers are not installed is skipped.
 async function launchBrowser(pw) {
@@ -84,7 +85,7 @@ async function runCombo(browser, url, theme, width, baseline) {
     };
 
     await page.evaluate(screenSrc);
-    for (const { check, ...item } of await page.evaluate(() => globalThis.orreryScreen(document))) if (SCREEN_RULES.includes(check)) push(check, item);
+    for (const { check, ...item } of await page.evaluate(() => globalThis.orreryScreen(document, { artifact: true }))) if (SCREEN_RULES.includes(check)) push(check, item);
 
     // focus rings: Tab through up to 40 stops
     await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });

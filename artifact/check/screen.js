@@ -1,6 +1,7 @@
 /* Finished-screen checks: what a machine can judge about a drawn page without taste. Pure in-page DOM code: no Node APIs.
- * Usage: globalThis.orreryScreen(document, { phone }) -> [{ check, selector, detail }], empty when nothing is wrong.
- * `phone` adds the two checks that are about a narrow window. Used by the page checker (check.mjs) and by eval lane 2
+ * Usage: globalThis.orreryScreen(document, { phone, artifact }) -> [{ check, selector, detail }], empty when nothing is wrong.
+ * `phone` adds the two checks that are about a narrow window; `artifact` says that this is an Artifact page, whose tile rows are reported as
+ * tile-grid (its own strip, .os-tally, is not one). Used by the page checker (check.mjs) and by eval lane 2
  * (eval/lane2/browse.mjs). Every check stays silent when it cannot tell: README.md says what each one leaves alone. */
 (() => {
   const CHECKS = [
@@ -15,6 +16,7 @@
     "number-clash",
     "long-lines",
     "tile-row",
+    "tile-grid",
     "nested-cards",
     "current-mark",
     "reduced-motion",
@@ -32,6 +34,11 @@
   const TILES = 4; // the kit's own count: "a row of four or more small numbers with labels" is not what Figure is for
   const NESTED = 3; // boxes inside boxes: one or two can have a reason, a page of them has none
   const MARK_CONTRAST = 3; // a difference in text color alone has to be this strong (WCAG technique G183)
+  // Two fills or lines nobody tells apart. The weakest mark the kit draws, in any brand and mode, is riot's selected fill at 3.67:1 (an
+  // underline is in the text's color); the weakest an Artifact page draws is layer-2 on the page at 1.15:1. A layer-1 fill is 1.07 to 1.09.
+  const FAINT = 1.09;
+  const MANY = 200; // options: past this a list is data, and comparing every one of them takes too long
+  const SAME_INK = 1.5; // text colors this close count as one, where the mark beside them is too faint to see
 
   const CONTROLS =
     'button, a[href], input, select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="option"], [role="combobox"]';
@@ -39,7 +46,7 @@
   const squash = (s) => (s || "").replace(/\s+/g, " ").trim();
   const words = (s) => squash(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 
-  function orreryScreen(doc, { phone = false } = {}) {
+  function orreryScreen(doc, { phone = false, artifact = false } = {}) {
     const win = doc.defaultView;
     const root = doc.documentElement;
     const cs = (el, pseudo) => win.getComputedStyle(el, pseudo);
@@ -218,6 +225,7 @@
       }
     }
 
+    const clear = (c) => !c || c === "transparent" || /^(rgba|hsla)\(.*,\s*0(\.0+)?\)$|\/\s*0(\.0+)?%?\)$/.test(c);
     // ---------- a status drawn as a dot with no word
     const headRow = (table) => table.tHead?.rows[table.tHead.rows.length - 1] ?? [...table.rows].find((r) => !r.querySelector("td"));
     const columnTitle = (cell) => {
@@ -242,6 +250,7 @@
       probe.remove();
       return c;
     };
+    const told = new Set(); // marks reported here, so that a list of them is not reported again below
     for (const el of all) {
       if (el.namespaceURI === "http://www.w3.org/2000/svg" && el.localName !== "svg") continue;
       if (!seen(el) || readable(el)) continue;
@@ -269,7 +278,110 @@
           }
       }
       if (beside && !(hidden && words(hidden).some((w) => !words(beside).includes(w)))) continue;
+      told.add(el);
       add("status-dot", el, `a ${role} dot${hidden ? ` for ${quote(hidden)}` : ""} with no word beside it: the color alone carries the status`);
+    }
+
+    // A list whose rows differ in a status color and never say what it means. One dot beside a name may only decorate it; a green one, a red
+    // one and a green one down a list of names are saying something.
+    const MARK_MAX = 32; // px: an icon; a bar may be as long as its row is high
+    // Words that say how a thing is, wherever they stand in a row; and words that do only as all of a short text ("Low", "Up", "New").
+    const SAYS = new RegExp(
+      "\\b(ok(ay)?|online|offline|idle|busy|away|late|overdue|on (time|track|hold)|off track|at risk|behind|ahead|due (in|on|by|now|soon|today|tomorrow|yesterday|\\d+|[a-z]{3,9} \\d+)|(un)?healthy|critical|urgent|severe|errors?|fail\\w*|warnings?|problems?|issues?|outages?|broken?|ready|pending|waiting|running|missing|syncing|updating|processing|closing|expir\\w+|passing|working|(in)?active|done|(in)?complete|(un)?paid|sent|lost|gone|stuck|(un)?available|in stock|out of|sold out|again|soon|still|until|since|no|not|never|cannot|\\w+n['\\u2019]t|without|needs|must|up to date|today|tomorrow|yesterday)\\b" +
+      // "Connected", "Synced", "Expired", but not "Shared drive" or "Feed".
+      "|\\b(?!(shared|based|used|assigned|located|embedded|advanced|unlimited|united|hundred|related|dedicated|combined|limited)\\b)[a-z]{2,}[^e\\W]ed\\b", "i");
+    const WHOLE = /^(is |very |too )?(up|down|on|off|in|out|now|live|new|old|low|high|medium|normal|moderate|good|bad|poor|fair|great|full|empty|slow|fast|safe|unsafe|clear|open|closed|shut|stable|steady|yes|pass|won|weak|strong|fresh|stale|gains?|loss|losses|wins?)$/i;
+    const listed = new Set(), markOf = new Map(), resolved = new Map();
+    for (const el of all) {
+      if ((el.namespaceURI === "http://www.w3.org/2000/svg" && el.localName !== "svg") || told.has(el) || !statusMark(el)) continue;
+      // The rows: the first boxes on the way up that have two or more like them, each with a mark of its own.
+      let row = el, rows = [];
+      for (let i = 0; i < 6 && rows.length < 3 && row.parentElement && !row.matches("body, main"); i++) {
+        if (i) row = row.parentElement;
+        rows = row.parentElement ? [...row.parentElement.children].filter((r) => r.localName === row.localName && seen(r) && marksIn(r).length) : [];
+      }
+      const list = row.parentElement;
+      if (rows.length < 3 || !list || listed.has(list)) continue;
+      listed.add(list);
+      if (wordless(list, rows)) add("status-dot", el, `${rows.length} rows are told apart by a ${[...new Set(rows.map((r) => marksIn(r)[0].role))].join(" or ")} mark, and no row says what it means: the color alone carries the status`);
+    }
+    /** The status color of a small mark with no words: a dot, a bar, a swatch, an icon, a dot typed as a character or drawn by ::before. Null for anything else. */
+    function statusMark(el) {
+      if (!markOf.has(el)) markOf.set(el, findMark(el));
+      return markOf.get(el);
+    }
+    function findMark(el) {
+      if (!seen(el) || el.matches("input, button, progress, meter, [role=progressbar], [role=meter], [role=slider], [role=switch]")) return null;
+      if (/^[\u25cf\u2022\u25a0\u25c6\u2b24\u25c9]$/.test(ownText(el)) && !el.children.length) return roleOf(cs(el).color, el);
+      const r = box(el);
+      if (!readable(el) && r.width >= 3 && r.height >= 3 && ((r.width <= MARK_MAX && r.height <= MARK_MAX) || (r.width <= 8 && r.height <= 96))) {
+        if (el.localName === "svg") return [el, ...el.querySelectorAll("*")].flatMap((e) => [cs(e).fill, cs(e).stroke]).map((c) => roleOf(c, el)).find(Boolean) || null;
+        return el.children.length ? null : roleOf(cs(el).backgroundColor, el);
+      }
+      for (const pseudo of ["::before", "::after"]) {
+        const s = cs(el, pseudo), [w, h] = [parseFloat(s.width), parseFloat(s.height)];
+        if (/^(""|'')$/.test(s.content) && s.display !== "none" && w >= 3 && h >= 3 && w <= DOT_MAX && h <= DOT_MAX) return roleOf(s.backgroundColor, el);
+      }
+      return null;
+    }
+    function roleOf(color, el) {
+      return clear(color) ? null : ["positive", "negative", "caution"].find((r) => {
+        const value = cs(el).getPropertyValue(`--${r}`).trim();
+        if (value && !resolved.has(value)) resolved.set(value, resolve(el, `var(--${r})`));
+        return value && resolved.get(value) === color;
+      }) || null;
+    }
+    function marksIn(row) {
+      return [row, ...row.querySelectorAll("*")].filter((e) => e.localName === "svg" || !e.closest("svg")).map((e) => ({ el: e, role: statusMark(e) })).filter((m) => m.role);
+    }
+    /**
+     * Whether nothing but the color tells the rows apart. Silent on any doubt: fewer than two status colors, no color twice (that is a legend),
+     * another hue among the marks (categories), icons with other drawings, a state in the words of a row, a word or a drawing that every row of
+     * one color has and no other row (whatever language it is in), numbers that part the colors, a key or a color's name elsewhere on the page.
+     */
+    function wordless(list, rows) {
+      const every = (r) => [r, ...r.querySelectorAll("*")].filter((e) => !/^(style|script|template)$/.test(e.localName)).map((e) => `${e.getAttribute("aria-label") || ""} ${ownText(e)}`).join(" ");
+      const read = rows.map((r) => ({ r, marks: marksIn(r), text: readable(r), told: squash(every(r)), leaves: [r, ...r.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map(ownText) }));
+      const role = (x) => x.marks[0].role, roles = [...new Set(read.map(role))], of = (c) => read.filter((x) => role(x) === c);
+      if (roles.length < 2 || !roles.some((c) => of(c).length > 1) || read.some((x) => x.marks.length > 1 || !/\p{L}{2,}/u.test(x.text) || words(x.text).length > 16)) return false;
+      if (list.closest("figure, svg, nav, [role=img], [class*=legend i], [class*=chart i], [class*=calendar i], [contenteditable]")) return false;
+      // A dot laid over a picture of a person is their presence; a mark with a name of its own is judged above.
+      if (read.some(({ marks: [{ el }] }) => /absolute|fixed/.test(cs(el).position) || el.querySelector("title"))) return false;
+      if (read.some(({ r, marks: [{ el }] }) => { const e = el.closest("[aria-label], [title]"); return e && r.contains(e); })) return false;
+      if (read[0].marks[0].el.localName === "svg" && new Set(read.map((x) => x.marks[0].el.innerHTML)).size > 1) return false;
+      const others = [...list.children].flatMap((r) => [...r.querySelectorAll("*")]).filter((e) => seen(e) && !readable(e) && !e.children.length && box(e).width <= DOT_MAX && box(e).height <= DOT_MAX && !statusMark(e)).map((e) => paint(cs(e).backgroundColor)).filter((c) => c && c[3]);
+      if (others.some((c) => Math.max(...c.slice(0, 3)) - Math.min(...c.slice(0, 3)) >= 40)) return false;
+      // Words that every row has ("Open", "Manage") say nothing about one of them. What a screen reader is told counts here: it is somewhere.
+      const all = read.map((x) => new Set(words(x.told))), common = [...all[0]].filter((w) => all.every((set) => set.has(w)));
+      const own = (t) => squash(t).split(" ").filter((w) => !common.includes(words(w)[0])).join(" ");
+      if (read.some((x) => SAYS.test(own(x.told)) || x.leaves.some((t) => WHOLE.test(own(t))) || x.leaves.some((t) => /^[-+\u2212]\s?[$€£]?\d/.test(t)))) return false;
+      const table = list.closest("table"), head = table && headRow(table);
+      if (head && /\b(due|expir\w*|deadline|age|level|status|state|health|priority|severity|result|condition|outcome|type|category)\b/i.test(readable(head))) return false;
+      // An agenda, dates the color may be about, lengths of time in other units; a grade, a check or an arrow typed as a character.
+      const UNIT = /\b\d+ ?(s|sec|min|h|hours?|days?|weeks?|months?|years?|minutes?|seconds?)\b/i;
+      if ([/\b\d{1,2}[:.]\d\d\b/, /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d|\d\.? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{4}-\d\d-\d\d\b/i].some((when) => read.every((x) => when.test(x.text)))) return false;
+      if (read.every((x) => UNIT.test(x.text)) && new Set(read.map((x) => UNIT.exec(x.text)[1].toLowerCase().replace(/s$/, ""))).size > 1) return false;
+      if (read.some((x) => x.leaves.some((t) => /^[A-F][+\-\u2212]?$/.test(t) || /[\u2713\u2714\u2717\u2718\u00d7\u26a0\u25b2\u25bc\u2190-\u2193]/.test(t)))) return false;
+      const named = list.closest("section, article, aside, [aria-label], [aria-labelledby]") || list.parentElement;
+      if (/\b(labels?|tags?|categor\w+|calendars?|legend|key|colou?rs?)\b/i.test([list, named].map((e) => `${e.getAttribute("aria-label") || ""} ${byIds(e.getAttribute("aria-labelledby")).map(readable).join(" ")}`).join(" ") + ` ${[...named.querySelectorAll("h1, h2, h3, h4, legend, caption")].map(readable)[0] || ""}`)) return false;
+      const has = (x) => new Set([...words(x.text).filter((w) => /\p{L}{2,}/u.test(w) && !/^(the|and|for|of|to|in|a|an|at|by|with)$/.test(w)), ...[...x.r.querySelectorAll("svg, img")].filter((e) => !x.marks.some((m) => m.el === e || m.el.contains(e))).map((e) => e.innerHTML || e.getAttribute("src"))]);
+      if (roles.some((c) => of(c).length > 1 && [...has(of(c)[0])].some((w) => read.every((x) => has(x).has(w) === (role(x) === c))))) return false;
+      // "Room 12" among other rooms is a name and not a measure.
+      const measured = (x) => x.leaves.filter((t) => !(/^\p{L}+[ #_-]*\d+$/u.test(t) && common.includes(words(t)[0]))).join(" ");
+      const nums = read.map((x) => (measured(x).match(/\d[\d,]*(\.\d+)?/g) || []).map((n) => Number(n.replace(/,/g, ""))));
+      for (let k = 0; nums.every((n) => n.length > k); k++) {
+        const span = roles.map((c) => read.map((x, i) => (role(x) === c ? nums[i][k] : null)).filter((n) => n !== null)).map((n) => [Math.min(...n), Math.max(...n)]).sort((a, b) => a[0] - b[0]);
+        if (span.every((v, i) => !i || v[0] > span[i - 1][1])) return false;
+      }
+      // A key: the same color beside a word or two somewhere else, or a sentence that names the colors.
+      if (/\b(green|red|amber|yellow|orange)\b/i.test(readable(doc.body))) return false;
+      return !marksBeside(list).some((m) => roles.includes(m.role) && words(beside(m.el)).length > 0 && words(beside(m.el)).length <= 4);
+    }
+    function beside(el) {
+      return /\p{L}/u.test(readable(el)) ? readable(el) : readable(el.parentElement);
+    }
+    function marksBeside(list) {
+      return all.filter((e) => !list.contains(e) && !e.contains(list) && (e.localName === "svg" || !e.closest("svg"))).map((el) => ({ el, role: statusMark(el) })).filter((m) => m.role);
     }
 
     // ---------- number columns
@@ -312,15 +424,16 @@
       return gap <= slack;
     }
 
-    const clear = (c) => !c || c === "transparent" || /^(rgba|hsla)\(.*,\s*0(\.0+)?\)$|\/\s*0(\.0+)?%?\)$/.test(c);
     // ---------- a status in the color of its opposite
     // As the value of a data attribute any of these; as the end of a class name only the ones that name nothing but a status.
     const GOOD_NAME = /^(positive|success|successful|passed|ok|good)$/, BAD_NAME = /^(negative|danger|error|failed|failure|destructive|critical|bad)$/;
     const GOOD_CLASS = /^(positive|success)$/, BAD_CLASS = /^(negative|danger|error|failed|failure|critical)$/;
     // The mark says this and nothing else: "Paid", "Status: paid", "Payment failed", "2 errors". "Tax paid", "12% complete" and "Works offline" say more.
     const THING = "(?:(?:payment|build|deploy(?:ment)?|upload|sync|delivery|card|order|checks?|tests?|all|all tests|all checks|import|export|backup|request|job|run) )?";
-    const GOOD_WORD = new RegExp(`^(?:${THING}(?:passed|passing|delivered|approved|succeeded)|paid|completed?|done|healthy|success|successful|resolved|on time|on track|up to date)$`);
-    const BAD_WORD = new RegExp(`^(?:${THING}(?:failed|failing|declined|rejected)|[1-9]\\d* (?:errors?|failed|overdue)|errors?|overdue|past due|unpaid|not paid|expired|critical|outage|over budget)$`);
+    const GOOD_WORD = new RegExp(`^(?:${THING}(?:passed|passing|delivered|approved|succeeded)|paid|completed?|done|healthy|success|successful|resolved|on time|on track|up to date|(?:is )?(?:with)?in (?:the |its |your )?(?:budget|limits?|quota|range)|within (?:the |its |your )?(?:target|plan|allowance)|on (?:budget|target)|(?:[$€£]?\\d[\\d,.]*%? )?under (?:the |its |your )?budget|(?:target|goal) (?:met|reached|hit)|(?:meets|met|hit) (?:the |its |your )?(?:target|goal))$`);
+    const BAD_WORD = new RegExp(`^(?:${THING}(?:failed|failing|declined|rejected)|[1-9]\\d* (?:errors?|failed|overdue)|errors?|overdue|past due|unpaid|not paid|expired|critical|outage|(?:is |[$€£]?\\d[\\d,.]*%? )?(?:over|above|exceeds|exceeded|past) (?:the |its |your )?(?:budget|limits?|allowance)(?: by [$€£]?\\d[\\d,.]*%?)?|(?:budget|limits?|quota|allowance) exceeded|out of range|off (?:track|target)|(?:target|goal) missed|missed (?:the |its |your )?(?:target|goal))$`);
+    // Over the budget is good news for what comes in.
+    const EARNED = /\b(revenue|sales|income|donations?|earnings|profit|bookings|sign-?ups|raised|pledged)\b/i;
     const verdict = (text) => {
       const t = text.toLowerCase().replace(/^status:?\s+/, "").replace(/[.!]$/, "");
       return BAD_WORD.test(t) ? "bad" : GOOD_WORD.test(t) ? "good" : null;
@@ -336,6 +449,7 @@
       let says = (text || !clear(s.backgroundColor)) && !el.closest(CONTROLS) ? verdict(readable(el)) : null;
       // "Overdue" beside a 0 is good news.
       if (says === "bad" && [el.parentElement, el.parentElement?.parentElement].some((a) => a && words(readable(a)).length <= 6 && /\b(0|no|none|zero)\b/.test(readable(a).toLowerCase()))) says = null;
+      if (says && /budget|limit|quota|target|goal|plan|allowance|range/i.test(readable(el)) && EARNED.test(nearText(el))) says = null;
       // A class or tone called negative on "-0.4%" or "Down 4% from last month" may only mean the sign.
       if (!/\d/.test(readable(el))) says ||= named;
       if (!says || !seen(el)) continue;
@@ -345,6 +459,61 @@
       if (!(text && s.color === wrong) && s.backgroundColor !== wrong && !(s.borderTopColor === wrong && parseFloat(s.borderTopWidth))) continue;
       add("status-swap", el, `${quote(readable(el) || [...names, ...classes].find((n) => GOOD_NAME.test(n) || BAD_NAME.test(n)))} says ${says} and is drawn in the ${says === "good" ? "negative" : "positive"} color`);
     }
+
+    /** The words around a short mark: the largest box within three steps up that holds under twenty words. */
+    function nearText(el) {
+      let t = readable(el);
+      for (let a = el.parentElement, i = 0; a && i < 3 && words(readable(a)).length < 20; i++, a = a.parentElement) t = readable(a);
+      return t;
+    }
+
+    // A change in the color of its opposite: "+8" late returns in green, revenue "-4%" in green. The label has to be the name of the thing and
+    // nothing more, from these lists: "Errors fixed", "Refunds avoided" and "Crash-free sessions" are other things, and a name on neither list
+    // (costs, returns, visits) can go either way.
+    const COUNTED = "(?:returns|payments|calls|orders|jobs|builds|log-?ins|deliveries|shipments|arrivals|invoices|bills|tasks|tickets|tools|items|loans|books|visits|appointments|bookings|requests|uploads|tests|checks|runs|deploys|deployments|deadlines|carts|checkouts|parcels|packages|emails|messages|customers|members|users|accounts|subscriptions|days|shifts|trains|flights|trips|pickups|doses|classes|syncs|imports|charges|transactions|reports|milestones|projects|units|goods)";
+    const OF = "(?:(?:total|new|open|all|average|avg\\.?|median|mean|typical|daily|weekly|monthly|yearly|annual|quarterly|overall|net|gross|peak|longest|customer|user|member|guest|patient|support|server|page|app|api|site|web|website|network|checkout|payment|delivery|shipping|order|build|login|data|sync|import|subscriber|revenue|reported|serious|production|desk|phone|p\\d\\d|unique|recurring|online) ){0,3}";
+    const WHEN = "(?:,? (?:\\d+th percentile|p\\d\\d))?(?:,? (?:(?:vs\\.?|versus|compared (?:to|with)|than|since|over|in|on|from|for|per|a) (?:the |a )?)?(?:(?:last|this|previous|prior|past) )?(?:\\d+ )?(?:year|quarter|month|week|weekend|day|night|hour|today|yesterday|days|weeks|months|q[1-4]|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\\d{4})(?: ago)?){0,2}";
+    const WORSE = new RegExp(`^${OF}(?:${COUNTED} (?:late|overdue|missed|failed|abandoned|dropped|unpaid|broken|damaged|cancell?ed|delayed|unresolved|unanswered|lost)|(?:late|overdue|missed|failed|abandoned|dropped|unpaid|past due|broken|damaged|cancell?ed|delayed|disputed|bounced|unresolved|unanswered|lost) ${COUNTED}|lost (?:revenue|sales)|(?:errors|bugs|crashes|incidents|outages|injuries|accidents|failures|defects|complaints|no-shows) (?:reported|logged|raised|recorded)|complaints received|errors?|bugs|mistakes|crashes|complaints|refunds|refund requests|cancell?ations|chargebacks|disputes|no-shows|outages|incidents|downtime|churn|unsubscribes|defects|failures|timeouts|delays|overdue|injuries|accidents|breakages|error count|(?:error|failure|churn|bounce|crash|refund|cancell?ation|abandonment|cart abandonment|defect|no-show|complaint|unsubscribe) rate|(?:wait|waiting|response|load|loading|queue|handling|resolution|turnaround) times?|wait|time to (?:first (?:response|reply|byte)|resolution|resolve|respond|reply)|latency)${WHEN}$`, "i");
+    const BETTER = new RegExp(`^${OF}(?:revenue|sales|profit|net income|mrr|arr|sign-?ups|donations|subscribers|followers|retention|uptime|active (?:users|members|subscribers|customers)|(?:new )?(?:customers|members|subscribers)|on-time (?:returns|deliveries|arrivals|payments)|(?:conversion|retention|renewal|success|on-time|pass) rate|(?:customer|guest|patient) satisfaction|nps|net promoter score)${WHEN}$`, "i");
+    // The change itself, whole: "+8", "-4.2%", "\u25b2 12 ms", "Up 8", "up 12% from last month". A bare number says no direction.
+    const AMOUNT = "[$€£¥]?\\s?\\d[\\d,.]*\\s?(?:%|[kmb]|ms|s|sec|min|h|pts?|pp|points?|days?|hours?|minutes?|seconds?)?";
+    const CHANGE = new RegExp(`^(?:([+\\u2191\\u25b2\\u2197]|up(?: by)?)|([-\\u2212\\u2013\\u2193\\u25bc\\u2198]|down(?: by)?))\\s?[+\\-\\u2212]?${AMOUNT}(?: ${COUNTED})?${WHEN}$`, "i");
+    const MORE = new RegExp(`^(?:${AMOUNT} )(more|fewer|less) (.+)$`, "i");
+    // Words that turn it round: "12% faster", "8 fewer", "3 below target".
+    const TURNED = /\b(better|worse|faster|slower|quicker|shorter|longer|improv\w*|sav(ed|ings?)|reduc\w*|fewer|less|below|under|within|left|remaining|ahead|behind|goal|target|budget|limit|avoided|prevented|resolved|fixed|recovered)\b/i;
+    const kindOf = (t) => { const x = squash(t).replace(/[:.]$/, ""); return WORSE.test(x) ? "bad" : BETTER.test(x) ? "good" : null; };
+    const THAN = new RegExp(`^${AMOUNT} (?:(more|higher)|(?:fewer|less|lower))(?: than)?${WHEN}$`, "i");
+    const rises = (t) => { const x = squash(t).replace(/^\((.*)\)$/, "$1"), m = CHANGE.exec(x) || THAN.exec(x); return m ? (m[1] ? "up" : "down") : null; };
+    /** What the change in `el` is a change of: "good" when more of it is good, "bad" when more is bad, null when its label is not on a list. */
+    const changeOf = (el) => {
+      const names = (box) => [box, ...box.querySelectorAll("*")].filter((e) => !el.contains(e) && ownText(e) && seen(e)).map((e) => (e.contains(el) ? ownText(e) : readable(e)));
+      const verdictOf = (texts) => { const kinds = new Set(texts.map(kindOf).filter(Boolean)); return kinds.size === 1 && !texts.some((t) => TURNED.test(t)) ? [...kinds][0] : null; };
+      const cell = el.closest("td, th, [role=cell], [role=gridcell]");
+      for (let a = el.parentElement, i = 0; a && i < 6 && !a.matches("body, main, tr, table, [role=row]"); i++, a = a.parentElement) {
+        // Two changes in one box: which label is whose cannot be told.
+        if (words(readable(a)).length > 20 || [...a.querySelectorAll("*")].some((e) => e !== el && !e.contains(el) && !el.contains(e) && rises(readable(e)))) return null;
+        const texts = names(a);
+        if (a.localName === "dd" && a.previousElementSibling?.localName === "dt") texts.push(readable(a.previousElementSibling));
+        if (texts.some(kindOf)) return verdictOf(texts);
+        if (a === cell) break;
+      }
+      if (!cell || cell.localName !== "td") return null;
+      const first = cell.parentElement.cells[0];
+      return verdictOf([first !== cell ? readable(first) : "", columnTitle(cell)]);
+    };
+    // Red is a rise where stocks are read that way.
+    if (!/^(zh|ja|ko)\b/i.test(root.lang))
+      for (const el of all) {
+        if (!ownText(el) || el.closest(`pre, code, del, ins, s, ${CONTROLS}`) || !seen(el)) continue;
+        const text = readable(el), said = MORE.exec(text), more = said && kindOf(said[2]) ? said : null, way = more ? (more[1].toLowerCase() === "more" ? "up" : "down") : rises(text);
+        // Nothing changed; or money that moved: a refund of $40 is good news to the one who gets it.
+        if (!way || !/[1-9]/.test(text)) continue;
+        const s = cs(el), role = ["positive", "negative"].find((r) => { const c = s.getPropertyValue(`--${r}`).trim() && resolve(el, `var(--${r})`); return c && (s.color === c || s.backgroundColor === c); });
+        if (!role) continue;
+        const kind = more ? kindOf(more[2]) : changeOf(el);
+        if (!kind || (kind === "bad" && /[$€£¥]/.test(text)) || ((way === "up") === (kind === "good")) === (role === "positive")) continue;
+        add("status-swap", el, `${quote(text)} is a ${way === "up" ? "rise" : "fall"} in something ${kind === "good" ? "good" : "bad"}, and is drawn in the ${role} color`);
+      }
 
     // ---------- numbers that contradict each other
     const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -456,19 +625,49 @@
       if (words(text).length > 14 || !/\p{L}{2,}/u.test(text)) return null;
       const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map((e) => ({ t: ownText(e), size: parseFloat(cs(e).fontSize) }));
       const big = leaves.filter((l) => COUNT.test(l.t)).sort((a, b) => b.size - a.size)[0], rest = leaves.filter((l) => l !== big && /\p{L}{2,}/u.test(l.t));
-      return big && rest.length && rest.every((l) => l.size * 1.2 < big.size) ? { n: big.t, timed: rest.some((l) => TIME_LABEL.test(l.t)) } : null;
+      return big && rest.length && rest.every((l) => l.size * 1.2 < big.size) ? { n: big.t, timed: rest.some((l) => TIME_LABEL.test(l.t)), size: big.size, twice: leaves.some((l) => l !== big && COUNT.test(l.t) && l.size === big.size) } : null;
     };
+    // Along a row of days, hours or years the numbers are a scale or a clock; 1, 2, 3 are steps.
+    const scale = (found, nums) => found.filter((f) => f.timed).length >= found.length - 1 || nums.every((n) => /^(19|20)\d\d$/.test(n)) || nums.every((n, i) => !i || parseFloat(n) === parseFloat(nums[i - 1]) + 1);
+    const SCORES = /\b(scores?|scoreboard|standings|leaderboard|match(es)?|fixtures|games?|rounds?|innings|calendar|prices|price list|pricing|plans|menu)\b/i;
     for (const row of all) {
-      if (row.children.length < TILES || !seen(row) || row.closest("table, svg")) continue;
+      if (!seen(row) || row.closest("table, svg, .os-tally")) continue; // .os-tally: the strip an Artifact page has for this
+      if (wrapped(row)) continue;
+      if (row.children.length < TILES) continue;
       const kids = [...row.children].filter(seen);
       const line = kids.filter((k) => Math.abs(box(k).top - box(kids[0]).top) <= 4);
       if (line.length < TILES) continue;
       const found = line.map(tile);
       if (found.includes(null)) continue;
       const nums = found.map((f) => f.n);
-      // Along a row of days, hours or years the numbers are a scale or a clock; 1, 2, 3 are steps.
-      if (found.filter((f) => f.timed).length >= found.length - 1 || nums.every((n) => /^(19|20)\d\d$/.test(n)) || nums.every((n, i) => !i || parseFloat(n) === parseFloat(nums[i - 1]) + 1)) continue;
-      add("tile-row", row, `${nums.length} small numbers of one size in a row (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
+      if (scale(found, nums)) continue;
+      add(artifact ? "tile-grid" : "tile-row", row, `${nums.length} small numbers of one size in a row (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
+    }
+
+    /**
+     * The same tiles on more than one line: five or more, or three and one. Four in two lines of two are left alone, and so are pictures,
+     * scores (two numbers of one size in a tile, or a title that says so) and a single column, which is a list.
+     */
+    function wrapped(grid) {
+      let kids = [...grid.children].filter(seen);
+      // Two rows of three, each in a box of its own.
+      if (kids.length > 1 && kids.length < TILES && kids.every((k) => k.children.length > 1 && [...k.children].every((c) => !seen(c) || tile(c)))) kids = kids.flatMap((k) => [...k.children].filter(seen));
+      if (kids.length < TILES) return false;
+      const lines = [];
+      for (const k of kids) {
+        const line = lines.find((l) => Math.abs(l.top - box(k).top) <= 4);
+        if (line) line.n++;
+        else lines.push({ top: box(k).top, n: 1 });
+      }
+      const across = Math.max(...lines.map((l) => l.n));
+      if (lines.length < 2 || across < 2 || (kids.length === TILES && across < 3)) return false;
+      const found = kids.map(tile);
+      if (found.includes(null) || found.some((f) => f.twice || f.size !== found[0].size) || kids.some((k) => k.querySelector("img, picture, video, canvas, meter, progress"))) return false;
+      const nums = found.map((f) => f.n), section = grid.closest("section, article, [aria-label], [aria-labelledby]") || grid.parentElement;
+      const title = [grid, section].map((e) => `${e.getAttribute("aria-label") || ""} ${byIds(e.getAttribute("aria-labelledby")).map(readable).join(" ")}`).join(" ") + readable(section.querySelector("h1, h2, h3, h4") || grid);
+      if (scale(found, nums) || SCORES.test(title)) return false;
+      add("tile-grid", grid, `${nums.length} small numbers of one size in a grid (${nums.slice(0, 5).join(", ")}): say the one that matters, and put the rest in a list or a table`);
+      return true;
     }
 
     // ---------- boxes inside boxes
@@ -492,44 +691,210 @@
     if (deep || (inside.size >= NESTED && outers.size > 1))
       add("nested-cards", deep ? deep[0] : [...outers][0], deep ? "a box in a box in a box: let space and a line group things" : `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
 
-    // ---------- the current page or the chosen tab
-    const LOOK = ["backgroundColor", "backgroundImage", "fontWeight", "fontStyle", "fontSize", "textDecorationLine", "textDecorationThickness", "textTransform", "fontFamily", "outlineStyle", "boxShadow", "opacity", "transform", ...["Top", "Right", "Bottom", "Left"].flatMap((d) => [`border${d}Width`, `border${d}Style`, `border${d}Color`])];
-    // What an item looks like apart from its words and their color.
+    // ---------- the current page, the chosen tab, the chosen option
+    const LOOK = ["backgroundImage", "backgroundPosition", "fontWeight", "fontStyle", "fontSize", "fontVariationSettings", "letterSpacing", "textDecorationLine", "textDecorationThickness", "textTransform", "textShadow", "fontFamily", "opacity", "transform", "scale", "translate", "rotate", "filter", "clipPath", "maskImage", "strokeDashoffset", "animationName", "listStyleType", "marginTop", "marginBottom", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+    /** The solid color behind the words of `el`: its fill over those of the boxes it stands in. Null behind a picture, or a color this cannot read. */
+    const grounds = new Map();
+    const ground = (el) => {
+      if (!el) return /dark/.test(cs(root).colorScheme || "") ? null : [255, 255, 255];
+      if (!grounds.has(el)) {
+        const s = cs(el), own = paint(s.backgroundColor);
+        grounds.set(el, !own || (s.backgroundImage && s.backgroundImage !== "none") ? null : over(own, ground(el.parentElement)));
+      }
+      return grounds.get(el);
+    };
+    const near = (a, b) => (a.ink && b.ink) || (a.raw === b.raw && !a.is) || (Boolean(a.is && b.is) && faint(a.is, b.is));
+    /**
+     * What an item looks like apart from its words and their color: a list of parts, each with what has to be equal and the colors that have
+     * to be close. Only what is drawn counts: a check mark kept invisible in the others is a difference. A line too faint to see is none.
+     */
     const looks = (el) => {
-      const one = (e, pseudo) => { const s = cs(e, pseudo), drawn = s.textDecorationLine && s.textDecorationLine !== "none" ? (s.textDecorationColor === s.color ? "ink" : clear(s.textDecorationColor) && s.textDecorationColor ? "clear" : s.textDecorationColor) : ""; return drawn + LOOK.map((k) => (/^border.*Color$/.test(k) && !parseFloat(s[k.replace("Color", "Width")]) ? "" : s[k] === s.color ? "ink" : s[k])).join("|") + (pseudo ? s.content : ""); };
+      const one = (e, pseudo) => {
+        const s = cs(e, pseudo), paints = [], out = pseudo ? ground(e) : ground(e.parentElement);
+        if (pseudo && (!s.content || /^(none|normal)$/.test(s.content) || s.display === "none")) return { key: "", paints };
+        const own = paint(s.backgroundColor), within = pseudo ? own && over(own, out) : ground(e);
+        const color = (c, on) => { const p = paint(c); paints.push({ raw: c, ink: c === s.color, is: p && over(p, on) }); };
+        color(s.backgroundColor, out);
+        const line = (width, style, c) => {
+          const p = paint(c), is = p && over(p, within);
+          if (!parseFloat(width) || /^(none|hidden)$/.test(style) || clear(c) || (is && within && out && faint(is, within) && faint(is, out))) return "";
+          color(c, within);
+          return `${width} ${style}`;
+        };
+        const drawn = s.textDecorationLine && s.textDecorationLine !== "none" ? (s.textDecorationColor === s.color ? "ink" : clear(s.textDecorationColor) && s.textDecorationColor ? "clear" : s.textDecorationColor) : "";
+        const lines = ["Top", "Right", "Bottom", "Left"].map((d) => line(s[`border${d}Width`], s[`border${d}Style`], s[`border${d}Color`]));
+        lines.push(line(s.outlineWidth || "1px", s.outlineStyle || "none", s.outlineColor || "ink"));
+        // The four corners of a joined row differ from button to button: the roundest one says the shape.
+        const round = Math.max(...["TopLeft", "TopRight", "BottomRight", "BottomLeft"].map((c) => parseFloat(s[`border${c}Radius`]) || 0));
+        const shadow = (s.boxShadow || "none").split(/,(?![^(]*\))/).filter((layer) => {
+          const c = /rgba?\([^)]*\)|color\([^)]*\)/.exec(layer)?.[0], p = c && paint(c), blur = parseFloat((layer.replace(c, "").match(/-?[\d.]+px/g) || [])[2]) || 0;
+          return !/\bnone\b/.test(layer) && !(c && clear(c)) && !(p && !blur && within && out && faint(over(p, within), within) && faint(over(p, out), out));
+        }).map((layer) => layer.trim().replace(s.color, "ink")).join();
+        const extra = pseudo ? [s.content, s.display, s.height, /^0(px)?$/.test(s.width), s.color === cs(e).color ? "ink" : s.color] : [];
+        return { key: [drawn, ...lines, round, shadow, ...LOOK.map((k) => (s[k] === s.color ? "ink" : s[k])), ...extra].join("|"), paints };
+      };
       const icon = (e) => (e.namespaceURI === "http://www.w3.org/2000/svg" ? [cs(e).fill, cs(e).stroke, cs(e).strokeWidth].map((v) => (v === cs(e).color ? "ink" : v)).join("|") : "");
       // An icon counts by its paint: every item has another drawing.
-      const parts = [el, ...el.querySelectorAll("*")].filter((e) => !e.parentElement?.closest("svg"));
+      const parts = [el, ...el.querySelectorAll("*")].filter((e) => !e.parentElement?.closest("svg") && seen(e));
       const paints = (svg) => [...new Set([svg, ...svg.querySelectorAll("*")].map(icon))].sort().join(" ");
+      // A mark with no words has a size of its own: a radio's dot at nothing and at 8px.
+      const size = (e) => (readable(e) ? "" : `${Math.round(box(e).height)}x${box(e).width > 24 ? "wide" : Math.round(box(e).width)}`);
       // A sign beside the words: "\u2022 Home".
       const signs = readable(el).replace(/[\p{L}\p{N}\s.,:;()&/'"-]/gu, "");
-      return parts.map((e) => `${/^(a|button|span)$/.test(e.localName) ? "" : e.localName}${e.localName === "svg" ? paints(e) : ""}${one(e)}${one(e, "::before")}${one(e, "::after")}`).join("\n") + signs;
+      return [...parts.flatMap((e) => {
+        const it = one(e);
+        return [{ key: `${/^(a|button|span)$/.test(e.localName) ? "" : e.localName}${e.localName === "svg" ? paints(e) : ""}${size(e)}${it.key}`, paints: it.paints }, one(e, "::before"), one(e, "::after")];
+      }), { key: signs, paints: [] }];
     };
+    const alike = (a, b) => a.length === b.length && a.every((p, i) => p.key === b[i].key && p.paints.length === b[i].paints.length && p.paints.every((x, k) => near(x, b[i].paints[k])));
+    /** The strongest difference between two that are alike: 1 when they are the same, up to FAINT for a tint. */
+    const tint = (a, b) => Math.max(1, ...a.flatMap((p, i) => p.paints.map((x, k) => { const y = b[i].paints[k]; return x.raw === y.raw || !x.is || !y.is ? 1 : ratio(x.is, y.is); })));
+    // The largest box around one item that holds no other.
+    const upTo = (e, items, group) => { let a = e; while (a !== group && a.parentElement !== group && !items.some((o) => o !== e && a.parentElement.contains(o))) a = a.parentElement; return a; };
+    /** How far apart the text of two items is. Infinity for a color of its own, or one this cannot read. */
+    const inkGap = (a, b) => {
+      const inks = (e) => [e, ...e.querySelectorAll("*")].filter((x) => seen(x) && (ownText(x) || x.localName === "svg")).map((x) => cs(x).color);
+      const [x, y] = [inks(a), inks(b)];
+      return Math.max(1, ...x.slice(0, y.length).map((c, i) => {
+        if (c === y[i]) return 1;
+        const [m, o] = [rgb(c), rgb(y[i])];
+        // Blue against gray, or orange against blue, is a color of its own and not a shade of the text.
+        return !m || !o || ownColor(m, o) ? Infinity : ratio(m, o);
+      }));
+    };
+    /** What is left to see of the mark on `mine`, or null when something plain tells it from most of `others`. `around` is where a bar of its own may stand. */
+    const unmarked = (mine, others, group, around, shade) => {
+      const items = [mine, ...others], look = (e) => looks(upTo(e, items, group)), own = look(mine);
+      const same = others.filter((o) => alike(look(o), own));
+      // A "Get started" as bold as the current page is one look-alike; the mark is missing when most of them are.
+      if (same.length * 2 <= others.length) return null;
+      // Or a bar of its own that moves to the item: under it, over it or down its side.
+      const bars = [...around.querySelectorAll("*")].filter((e) => !readable(e) && !items.some((i) => i.contains(e) || e.contains(i)) && seen(e) && box(e).width > 0 && box(e).height > 0);
+      // Placed by a clip or a transform, its box does not say where it is drawn: taken on trust.
+      if (bars.some((e) => (cs(e).clipPath && cs(e).clipPath !== "none") || (cs(e).transform && cs(e).transform !== "none"))) return null;
+      const mid = (e) => { const r = box(e); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; };
+      const gap = (e, i) => Math.hypot(mid(e)[0] - mid(i)[0], mid(e)[1] - mid(i)[1]);
+      if (bars.some((e) => box(e).width <= box(mine).width + 8 && box(e).height <= box(mine).height + 8 && others.every((o) => gap(e, mine) < gap(e, o)))) return null;
+      const apart = inkGap(upTo(mine, items, group), upTo(same[0], items, group)), tinted = tint(own, look(same[0]));
+      if (tinted > 1.005) return apart < SAME_INK ? `is told from the others by a fill or a line of ${tinted.toFixed(2)}:1, too faint to see` : null;
+      return apart < shade ? (apart < 1.05 ? "looks like every other" : `only a shade of its text says so (${apart.toFixed(1)}:1 from the others)`) : null;
+    };
+    const CRUMBS = "[aria-label*=breadcrumb i], [class*=breadcrumb i], ol";
+    const off = (e) => e.disabled || e.getAttribute("aria-disabled") === "true";
     for (const group of doc.querySelectorAll("nav, [role=navigation], [role=tablist]")) {
       if (!seen(group) || group.closest("footer")) continue;
       const tabs = group.matches("[role=tablist]");
-      const items = [...group.querySelectorAll(tabs ? "[role=tab]" : "a[href], button, [aria-current]")].filter((e) => seen(e) && readable(e) && !e.closest("[aria-label*=breadcrumb i], [class*=breadcrumb i], ol") && !e.querySelector("[aria-current]"));
-      const now = items.filter((e) => (tabs ? e.getAttribute("aria-selected") === "true" : /^(page|true|location|step)$/.test(e.getAttribute("aria-current") || "")));
+      const items = [...group.querySelectorAll(tabs ? "[role=tab]" : "a[href], button, [aria-current]")].filter((e) => seen(e) && readable(e) && !e.closest(CRUMBS) && !e.querySelector("[aria-current]"));
+      let now = items.filter((e) => (tabs ? e.getAttribute("aria-selected") === "true" : /^(page|true|location|step)$/.test(e.getAttribute("aria-current") || "")));
+      const said = now.length;
+      if (!tabs && !said && !doc.querySelector("[aria-current]")) now = titled(group, items);
       if (now.length !== 1) continue;
-      const mine = now[0], others = items.filter((e) => e !== mine && (e.localName === mine.localName || !/^(a|button)$/.test(mine.localName)) && !(e.getAttribute("aria-disabled") === "true" || e.disabled));
+      const mine = now[0], others = items.filter((e) => e !== mine && (e.localName === mine.localName || !/^(a|button)$/.test(mine.localName)) && !off(e));
       if (!others.length) continue;
-      // The mark may be on a box around the link: the largest one that holds no other item.
-      const up = (e) => { let a = e; while (a.parentElement !== group && ![mine, ...others].some((o) => o !== e && a.parentElement.contains(o))) a = a.parentElement; return a; };
-      const same = others.filter((o) => looks(up(o)) === looks(up(mine)));
-      // A "Get started" as bold as the current page is one look-alike; the mark is missing when most of them are.
-      if (same.length * 2 <= others.length) continue;
-      // Or a bar of its own that moves to the item: under it, over it or down its side.
-      const bars = [...((tabs && group.parentElement) || group).querySelectorAll("*")].filter((e) => !readable(e) && ![mine, ...others].some((i) => i.contains(e) || e.contains(i)) && seen(e) && box(e).width > 0 && box(e).height > 0);
-      // Placed by a clip or a transform, its box does not say where it is drawn: taken on trust.
-      if (bars.some((e) => (cs(e).clipPath && cs(e).clipPath !== "none") || (cs(e).transform && cs(e).transform !== "none"))) continue;
-      const mid = (e) => { const r = box(e); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; };
-      const gap = (e, i) => Math.hypot(mid(e)[0] - mid(i)[0], mid(e)[1] - mid(i)[1]);
-      if (bars.some((e) => box(e).width <= box(mine).width + 8 && box(e).height <= box(mine).height + 8 && others.every((o) => gap(e, mine) < gap(e, o)))) continue;
-      const inks = [mine, same[0]].map((e) => rgb(cs([...e.querySelectorAll("*")].find((x) => ownText(x)) || e).color));
-      // Blue against gray, or orange against blue, is a color of its own and not a shade of the text.
-      if (inks[0] && inks[1] && ownColor(...inks)) continue;
-      const apart = inks[0] && inks[1] ? ratio(...inks) : cs(mine).color === cs(same[0]).color ? 1 : Infinity;
-      if (apart < MARK_CONTRAST) add("current-mark", mine, `${quote(readable(mine))} is the current one, and ${apart < 1.05 ? "looks like every other" : `only a shade of its text says so (${apart.toFixed(1)}:1 from the others)`}`);
+      const left = unmarked(mine, others, group, (tabs && group.parentElement) || group, said ? MARK_CONTRAST : SAME_INK);
+      if (left) add("current-mark", mine, said ? `${quote(readable(mine))} is the current one, and ${left}` : `this page is ${quote(readable(mine))} by its title, and the main menu does not mark it`);
+    }
+    /**
+     * The link of a main menu that names this page: the words of the one h1, letter for letter, in a menu labelled Main or Primary that leads to
+     * other pages. A menu on a page it does not list (a landing page) says nothing wrong by marking nothing. The link home may be the logo.
+     */
+    function titled(menu, items) {
+      const label = squash(menu.getAttribute("aria-label") || byIds(menu.getAttribute("aria-labelledby")).map((e) => e.textContent).join(" "));
+      const heads = [...doc.querySelectorAll("h1")].filter(seen), links = items.filter((e) => e.localName === "a");
+      if (!/^(main|primary)( (menu|nav|navigation))?$/i.test(label) || heads.length !== 1 || links.length < 3) return [];
+      const elsewhere = links.every((a) => { const h = a.getAttribute("href").trim(); return h && !/^(#|javascript:)/i.test(h); });
+      return elsewhere ? links.filter((a) => readable(a).toLowerCase() === readable(heads[0]).toLowerCase() && !/^(\/|\.\/|https?:\/\/[^/]+\/?)$/i.test(a.getAttribute("href").trim())) : [];
+    }
+
+    // ---------- a choice that says which one is on, and does not show it
+    const leaves = (el) => [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map(ownText);
+    const drawings = (el) => [el, ...el.querySelectorAll("*")].filter((e) => /^(svg|img|canvas|video|picture)$/.test(e.localName) && seen(e)).map((e) => (e.localName === "svg" ? e.innerHTML : e.getAttribute("src") || e.localName)).join("\n");
+    const nameOf = (e) => readable(e) || squash(e.getAttribute("aria-label") || byIds(e.getAttribute("aria-labelledby")).map((x) => x.textContent).join(" ") || e.getAttribute("title") || "");
+    // Words that say which one is on, beside the name of the option.
+    const CHOSEN = /\b(selected|current(ly)?|active|chosen|picked|on|default|applied|enabled|added|saved|your|now|viewing|showing|playing|in use|you|check(ed)?|check_\w+|done|radio_\w+)\b/i;
+    // Buttons whose icon, or whose word, is swapped when they are on: a crossed-out microphone, an eye, a filled star.
+    const SWAPS = /\b(mute|unmute|hide|show|play|pause|lock|unlock|mic|microphone|camera|video|sound|audio|volume|speaker|favou?rite|star|like|love|save|bookmark|follow|watch|expand|collapse|full ?screen|notifications?|alerts?|stop|start|turn|captions?|hand|record|pin|unpin|visib\w*|share|sharing)\b/i;
+    /**
+     * Whether what the options hold says which one is on, so that equal styles prove nothing: a word ("Following" among "Follow", "Pro, your
+     * plan"), a drawing the others share and this one lacks, a line beside the group ("Sorted by newest"), stars up to the fourth.
+     */
+    const toldInside = (mine, others, items, group) => {
+      const at = (e) => upTo(e, items, group), [own, rest] = [leaves(at(mine)), others.map((o) => leaves(at(o)))];
+      const [art, arts] = [drawings(at(mine)), others.map((o) => drawings(at(o)))];
+      const name = nameOf(mine), names = others.map(nameOf);
+      const odd = (x, list) => list.length > 1 && new Set(list).size === 1 && list[0] !== x;
+      if (own.some((t, i) => odd(t, rest.map((r) => r[i])))) return true;
+      if (own.slice(1).some((t) => words(t).length <= 3 && CHOSEN.test(t)) || (own.length === 1 && CHOSEN.test(own[0]) && words(own[0]).length > 1)) return true;
+      // "Follow" and "Following", "Mute" and "Unmute", "Show" and "Hide": one button's two words, not two options.
+      const bare = (t) => (words(t)[0] || "").replace(/^(un|dis|de|en)(?=\w{3})/, "").slice(0, 4);
+      if (own.some((t, i) => rest.some((r) => r[i] && words(r[i])[0] !== words(t)[0] && bare(r[i]) === bare(t) && bare(t))) || (others.length === 1 && /^(on|off|show|hide|play|pause)$/i.test(name))) return true;
+      if (new Set(names).size > 1 && new Set([name, ...names]).size < items.length) return true;
+      if (art !== arts[0] || new Set(arts).size > 1) {
+        if (arts.length === 1 || new Set([art, ...arts]).size < items.length || SWAPS.test(name)) return true;
+      } else if (art && !readable(mine) && mine.matches("[role=radio], label")) return true; // stars, all of them filled
+      // A scale: everything up to the chosen one is filled.
+      const k = items.indexOf(mine), like = (e) => alike(looks(at(e)), looks(at(mine)));
+      if (k && items.length > 3 && (!readable(mine) || items.every((e) => /^\d+$/.test(readable(e)))) && items.slice(0, k).every(like) && !items.slice(k + 1).some(like)) return true;
+      // "Color: navy" beside the swatches.
+      const said = words(name).join(" ");
+      for (let a = group, i = 0; said && a && i < 3 && !a.matches("body, main"); i++, a = a.parentElement)
+        for (const e of [a, ...a.querySelectorAll("*")]) {
+          if (!ownText(e) || items.some((x) => at(x).contains(e)) || e.closest(CONTROLS) || !seen(e)) continue;
+          const t = words(e.contains(mine) ? ownText(e) : readable(e));
+          if (t.length <= 4 && ` ${t.join(" ")}`.endsWith(` ${said}`)) return true;
+        }
+      return false;
+    };
+    const choice = (items, isOn, group) => {
+      const on = items.filter((e) => isOn(e)), rest = items.filter((e) => !isOn(e) && !off(e));
+      if (!on.length || !rest.length || items.length > MANY || on.some(off) || items.some((a) => items.some((b) => a !== b && a.contains(b)))) return;
+      // Side by side: the options of one question, not two buttons at two ends of a page.
+      if (new Set(items.map((e) => upTo(e, items, group).parentElement)).size > 1) return;
+      const around = group.parentElement && !group.parentElement.matches("body, main, html") ? group.parentElement : group;
+      const left = on.map((e) => (toldInside(e, rest, [e, ...rest].sort((a, b) => items.indexOf(a) - items.indexOf(b)), group) ? null : unmarked(e, rest, group, around, SAME_INK)));
+      if (left.every(Boolean)) add("current-mark", on[0], `${nameOf(on[0]) ? quote(nameOf(on[0])) : "one of these"} is the chosen one, and ${/^only/.test(left[0]) ? "looks like the others" : left[0].replace("every other", "the others")}`);
+    };
+    for (const attr of ["aria-pressed", "aria-checked", "aria-selected"]) {
+      const done = new Set();
+      for (const on of doc.querySelectorAll(`[${attr}=true]`)) {
+        // A switch moves its thumb, and tabs are read above.
+        if (on.matches("[role=switch], [role=tab], input") || !seen(on) || on.closest('[aria-hidden="true"], [inert]')) continue;
+        const kin = (e) => e.localName === on.localName && e.getAttribute("role") === on.getAttribute("role") && /^(true|false)$/.test(e.getAttribute(attr)) && seen(e);
+        let group = on.parentElement;
+        while (group && ![...group.querySelectorAll(`[${attr}=false]`)].some(kin)) group = group.parentElement;
+        if (!group || done.has(group)) continue;
+        done.add(group);
+        const items = [...group.querySelectorAll(`[${attr}]`)].filter(kin);
+        // A box to tick that the browser draws shows its own state.
+        if (items.some((e) => [...upTo(e, items, group).querySelectorAll("input")].some(seen))) continue;
+        choice(items, (e) => e.getAttribute(attr) === "true", group);
+      }
+    }
+    // Radio buttons drawn as something else: the button itself hidden, its label the option.
+    const sets = new Map();
+    for (const r of doc.querySelectorAll("input[type=radio][name]")) {
+      const key = `${[...doc.forms].indexOf(r.form)} ${r.name}`;
+      sets.set(key, [...(sets.get(key) || []), r]);
+    }
+    for (const set of sets.values()) {
+      const labels = set.map((r) => (r.labels || [])[0]).filter((l) => l && seen(l));
+      if (set.length < 2 || labels.length < set.length || new Set(labels).size < set.length || set.some((r) => seen(r) && box(r).right > 0)) continue;
+      // The label holds its button, or the two stand in a row with nothing else that could be the mark.
+      if (!set.every((r, i) => labels[i].contains(r) || [...labels[i].parentElement.children].every((c) => c.matches("input, label, legend")))) continue;
+      let group = labels[0].parentElement;
+      while (group && !labels.every((l) => group.contains(l))) group = group.parentElement;
+      choice(labels, (l) => set[labels.indexOf(l)].checked, group);
+    }
+    // A list outside a nav that marks its open item: a mailbox, a settings menu in an aside.
+    for (const mine of doc.querySelectorAll("[aria-current=page], [aria-current=true], [aria-current=location]")) {
+      if (!seen(mine) || !readable(mine) || mine.closest(`nav, [role=navigation], footer, table, [role=grid], [aria-hidden="true"], ${CRUMBS}`)) continue;
+      const group = mine.closest("ul, menu, aside, [role=list], [role=group], [role=menu]");
+      if (!group || !group.contains(mine.parentElement)) continue;
+      const others = [...group.querySelectorAll(mine.localName)].filter((e) => e !== mine && seen(e) && readable(e) && !off(e) && !e.contains(mine) && !mine.contains(e));
+      const items = [mine, ...others];
+      if (others.length < 2 || others.length > MANY || others.some((e) => /^(page|true|location)$/.test(e.getAttribute("aria-current") || "")) || new Set(items.map((e) => upTo(e, items, group).parentElement)).size > 1) continue;
+      const left = toldInside(mine, others, items, group) ? null : unmarked(mine, others, group, group, SAME_INK);
+      if (left) add("current-mark", mine, `${quote(readable(mine))} is the current one, and ${/^only/.test(left) ? "looks like every other" : left}`);
     }
 
     // ---------- movement for someone who asked for less
@@ -596,6 +961,21 @@
   function rgb(c) {
     const m = /^rgba?\((\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)(?:,\s*1)?\)$/.exec(c);
     return m && m.slice(1, 4).map(Number);
+  }
+  /** A color as [r, g, b, alpha], or null for one this cannot read. */
+  function paint(c) {
+    if (c === "transparent") return [0, 0, 0, 0];
+    const m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(c), p = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)$/.exec(c), x = m || p;
+    return x && [...x.slice(1, 4).map((v) => Number(v) * (p ? 255 : 1)), x[4] === undefined ? 1 : Number(x[4])];
+  }
+  /** One color laid over a solid one. */
+  function over([r, g, b, a], under) {
+    return a === 1 ? [r, g, b] : under && [r, g, b].map((v, i) => v * a + under[i] * (1 - a));
+  }
+  /** Whether two colors are too close to tell apart: next to no contrast, and no hue of its own (a pale blue shows on white). */
+  function faint(a, b) {
+    const moved = a.map((v, i) => v - b[i]);
+    return ratio(a, b) < FAINT && Math.max(...moved) - Math.min(...moved) <= 8;
   }
   /** Whether one color is clearly colored where the other is gray, or the two are of different hues. */
   function ownColor(a, b) {
