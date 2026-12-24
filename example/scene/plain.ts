@@ -1,5 +1,5 @@
 // A stand-in for checks of the frame: a few shapes that draw fast without a graphics card.
-// ?subject=still has no movement of its own. ?subject=heavy is over budget only once it is outlined.
+// ?subject=still only answers to the camera: it has no movement of its own. ?subject=heavy is over budget only once it is outlined.
 import {
   BoxGeometry,
   CylinderGeometry,
@@ -37,6 +37,11 @@ const setup: SceneSetup = ({ scene, look }) => {
     ...(subject !== "still" && {
       frame(seconds: number) {
         root.rotation.y = seconds * 0.3;
+      },
+    }),
+    ...(subject === "still" && {
+      posed(share: (pose: string) => number) {
+        parts[2].position.y = 0.6 + share("gears");
       },
     }),
     relook: materials.relook,

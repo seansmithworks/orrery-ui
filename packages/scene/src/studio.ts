@@ -130,6 +130,7 @@ export function createStudio(
   );
   pool.position.copy(floor.position);
   pool.renderOrder = -1;
+  floor.userData.plain = pool.userData.plain = true;
   rig.add(lamp, lamp.target, floor, pool);
   scene.add(rig);
 
@@ -142,7 +143,8 @@ export function createStudio(
   function relook(next: SceneLook) {
     const { key, dark, ground } = next;
     const around = (key.angle * Math.PI) / 180;
-    const up = 1.2;
+    // A hard lamp stands lower. High up, its sharp shadows would land just clear of what casts them.
+    const up = between(1.37, 0.95, key.contrast);
     lamp.position.set(
       center.x + Math.sin(around) * Math.cos(up) * radius * 2.5,
       center.y + Math.sin(up) * radius * 2.5,
@@ -155,7 +157,7 @@ export function createStudio(
     lamp.shadow.blurSamples = 16;
     scene.environmentIntensity = between(1, 0.7, key.contrast);
     shade.color.set(mix("#000000", ground, dark ? 0.95 : 0.8));
-    shade.opacity = dark ? 0.8 : between(0.12, 0.8, key.contrast);
+    shade.opacity = dark ? 0.8 : between(0.2, 0.5, key.contrast);
     pool.visible = dark;
     pool.material.color.set(mix(key.color, ground, 0.12));
 

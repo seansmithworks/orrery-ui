@@ -1,5 +1,5 @@
 // The 3D page: one orrery, three poses, any brand. The scene file and three.js load on demand.
-import { StrictMode, useEffect, useLayoutEffect, useState } from "react";
+import { StrictMode, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../tokens/generated/css/orrery.css";
 import "../../tokens/generated/css/orrery.system.css";
@@ -17,8 +17,8 @@ import {
   Stack,
   Text,
 } from "../../kit";
-import { Scene, type StageHandle } from "../../packages/scene/src";
-import { watchStage } from "../../packages/scene/src/testing";
+import { Scene } from "../../packages/scene/src";
+import { hooks } from "./hooks";
 import { BRANDS, MODES, wear, type Brand, type Mode } from "./brand";
 
 const PARTS = [
@@ -65,12 +65,6 @@ const POSTERS = Object.fromEntries(
   ).map(([path, file]) => [path, file.default]),
 );
 
-// Test hooks: the running stage, so a check can read its counters, and a way to take the scene down.
-const hooks = window as {
-  __scene?: StageHandle | null;
-  __showScene?: (shown: boolean) => void;
-};
-
 // ?subject=plain is a few shapes in place of the orrery, for checks of the frame itself.
 const subject = query.get("subject");
 const load = () => (subject ? import("./plain") : import("./orrery"));
@@ -115,14 +109,6 @@ function App() {
   hooks.__showScene = setShown;
   // Without a running scene there is no camera to move, so the names below are only names.
   const [live, setLive] = useState(false);
-  useEffect(
-    () =>
-      watchStage((stage) => {
-        hooks.__scene = stage;
-        setLive(!!stage);
-      }),
-    [],
-  );
   useLayoutEffect(() => wear(brand, mode), [brand, mode]);
 
   return (
@@ -156,6 +142,7 @@ function App() {
           }
           load={load}
           pose={pose}
+          onReadyChange={setLive}
         />
       )}
       <Stack>

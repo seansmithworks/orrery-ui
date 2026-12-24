@@ -1,20 +1,17 @@
-// For tests and tuning, not for products: the stage that is running, which the frame keeps to itself.
+// For tests only: the stages that are running, which each frame keeps to itself.
 import type { StageHandle } from "./types";
 
-let running: StageHandle | null = null;
-const watchers = new Set<(stage: StageHandle | null) => void>();
+const running = new Map<Element, StageHandle>();
 
-/** Called with the running stage now and each time one starts, and with null when it stops. */
-export function watchStage(watcher: (stage: StageHandle | null) => void) {
-  watchers.add(watcher);
-  watcher(running);
-  return () => {
-    watchers.delete(watcher);
-  };
+/** The running stage of the frame at, round or inside `element`. Null when it shows its poster. */
+export function stageAt(element: Element): StageHandle | null {
+  for (const [frame, stage] of running)
+    if (frame.contains(element) || element.contains(frame)) return stage;
+  return null;
 }
 
 /** The frame's side of it. */
-export function tellStage(stage: StageHandle | null) {
-  running = stage;
-  for (const watcher of watchers) watcher(stage);
+export function tellStage(frame: Element, stage: StageHandle | null) {
+  if (stage) running.set(frame, stage);
+  else running.delete(frame);
 }

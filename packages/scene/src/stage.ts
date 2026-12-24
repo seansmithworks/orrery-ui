@@ -72,7 +72,8 @@ export function createStage(options: StageOptions): StageHandle {
   try {
     subject = setup({ scene, camera, look, invalidate });
     undo.push(() => subject.dispose());
-    subject.frame?.(0, 0);
+    subject.frame?.(0);
+    subject.posed?.((name) => (name === options.pose ? 1 : 0));
     studio = createStudio(
       renderer,
       scene,
@@ -91,10 +92,13 @@ export function createStage(options: StageOptions): StageHandle {
   // ---- The camera: a pose on a spring, seen from wherever the turntable stands. UN-DIALED: the pairing.
   const poseOf = (name: string) =>
     subject.poses[name] ?? Object.values(subject.poses)[0];
+  // Where the camera stands, what it looks at, and its share of each pose, all on the one spring.
+  const names = Object.keys(subject.poses);
   const flat = (name: string) => {
-    const { position, target, clear } = poseOf(name);
-    return [...position, ...target, clear ? 1 : 0];
+    const { position, target } = poseOf(name);
+    return [...position, ...target, ...names.map((n) => (n === name ? 1 : 0))];
   };
+  const share = (name: string) => pose.value[6 + names.indexOf(name)] ?? 0;
   const pose = createSpring(
     DEFAULT_OPEN_SPRING as SpringShape,
     flat(options.pose),
@@ -140,7 +144,8 @@ export function createStage(options: StageOptions): StageHandle {
 
   function draw() {
     aim();
-    subject.frame?.(seconds, pose.value[6]);
+    subject.frame?.(seconds);
+    subject.posed?.(share);
     renderer.render(scene, camera);
     frames++;
     dirty = false;
@@ -237,23 +242,26 @@ export function createStage(options: StageOptions): StageHandle {
     event.preventDefault();
     lost = true;
     rest();
+    // Let go of everything now. Once the context is back, what it held before is not its own to delete.
+    letGo();
     onLost();
   };
   canvas.addEventListener("webglcontextlost", lose);
   canvas.addEventListener("webglcontextrestored", onRestored);
-  undo.push(() => {
-    canvas.removeEventListener("webglcontextlost", lose);
-    canvas.removeEventListener("webglcontextrestored", onRestored);
-  });
 
   host.append(canvas);
   resize();
 
+  function letGo() {
+    for (const step of undo.reverse()) step();
+    undo.length = 0;
+  }
   function release() {
     gone = true;
     cancelAnimationFrame(request);
-    for (const step of undo.reverse()) step();
-    undo.length = 0;
+    canvas.removeEventListener("webglcontextlost", lose);
+    canvas.removeEventListener("webglcontextrestored", onRestored);
+    letGo();
     renderer.dispose();
     // Browsers keep about 16 contexts for a page and free a dropped one late. Give it back now.
     renderer.forceContextLoss();
@@ -287,6 +295,7 @@ export function createStage(options: StageOptions): StageHandle {
       invalidate();
     },
     setLook(next) {
+      if (lost) return; // the next stage reads the look for itself
       look = next;
       studio.relook(look);
       subject.relook?.(look);

@@ -103,7 +103,7 @@ export function createOutline(root: Object3D) {
         );
       };
       root.traverse((object) => {
-        if (object instanceof Mesh && object.castShadow && reads(object))
+        if (object instanceof Mesh && !object.userData.plain && reads(object))
           parts.push(object);
       });
       hulls = parts.map((part) => {

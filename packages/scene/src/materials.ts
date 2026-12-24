@@ -150,7 +150,7 @@ export function contactGeometry(
   return geometry;
 }
 
-/** `contactGeometry` as a mesh that never casts or takes a shadow. */
+/** `contactGeometry` as a mesh that never casts or takes a shadow. `userData.plain` keeps the outline off any mesh. */
 export function contact(
   materials: SceneMaterials,
   ...shape: Parameters<typeof contactGeometry>

@@ -5,11 +5,13 @@ import {
   Mesh,
   SphereGeometry,
   TorusGeometry,
+  MeshDepthMaterial,
   type BufferGeometry,
   type Material,
 } from "three";
 import type { SceneSetup } from "../../packages/scene/src";
 import { contact, createMaterials } from "../../packages/scene/src/materials";
+import { createArm } from "./arm";
 import {
   bead,
   gear,
@@ -62,6 +64,12 @@ const setup: SceneSetup = ({ scene, look }) => {
     part.castShadow = part.receiveShadow = true;
     parent.add(part);
     return part;
+  }
+  /** Lines cut into a part: no shadow of their own, and no outline. */
+  function engraved(shapes: BufferGeometry[], parent: Group) {
+    const part = mesh(shapes, materials.ink, parent);
+    part.castShadow = part.receiveShadow = false;
+    part.userData.plain = true;
   }
   function soft(parent: Group, y: number, ...shape: number[]) {
     const [radius, outer, inner, strength] = shape;
@@ -143,11 +151,10 @@ const setup: SceneSetup = ({ scene, look }) => {
     materials.raised,
     root,
   );
-  mesh(
+  engraved(
     graduations({ count: 72, long: 6, radius: [1.7, 1.9], y: 0.633 }),
-    materials.ink,
     root,
-  ).castShadow = false;
+  );
   soft(root, 0.004, 1.5, 2.6, 0, 0.62);
 
   // ---- The drive arbor and its three pinions
@@ -438,13 +445,12 @@ const setup: SceneSetup = ({ scene, look }) => {
   ringed.rotation.set(0.42, 0, 0.3);
   arms[2].add(ringed);
   mesh([new SphereGeometry(outer.radius, 44, 26)], materials.base, ringed);
-  // Latitude lines, engraved.
-  const engraved = [-0.62, -0.42, 0.42, 0.62].map((at) =>
+  const latitudes = [-0.62, -0.42, 0.42, 0.62].map((at) =>
     new TorusGeometry(Math.cos(at) * outer.radius, 0.005, 3, 36)
       .rotateX(Math.PI / 2)
       .translate(0, Math.sin(at) * outer.radius, 0),
   );
-  mesh(engraved, materials.ink, ringed).castShadow = false;
+  engraved(latitudes, ringed);
   const band = (from: number, to: number) =>
     turned(
       [
@@ -491,6 +497,12 @@ const setup: SceneSetup = ({ scene, look }) => {
     moon,
   );
 
+  // The arms' shadows can fade, planets and all, for a view the planets are out of. The flags that say what casts one
+  // can't do it: they would switch it off in a frame, and this kind of shadow map also draws whatever only receives one.
+  const cast = new MeshDepthMaterial({ alphaHash: true });
+  for (const arm of arms)
+    arm.traverse((part) => (part.customDepthMaterial = cast));
+
   // ---- The sun, on an axis set at the Earth's tilt, inside two hoops
   mesh(
     [new SphereGeometry(SUN_RADIUS, 44, 24).translate(0, SUN, 0)],
@@ -532,6 +544,7 @@ const setup: SceneSetup = ({ scene, look }) => {
     root,
   );
 
+  const place = WAITS.map(createArm);
   return {
     poses: {
       front: {
@@ -540,45 +553,52 @@ const setup: SceneSetup = ({ scene, look }) => {
         label: "Front",
       },
       gears: {
-        position: [1.93, 3.4, 5.6],
-        target: [-0.1, 0.72, 0.3],
+        position: [2.24, 3.75, 6.5],
+        target: [0.05, 0.57, 0.25],
         label: "Gears",
-        clear: true,
       },
-      // Far enough up for the whole circle the outer planet makes.
       above: {
-        position: [0, 17.6, 3.4],
-        target: [0, 2.1, 0.05],
+        position: [0.85, 12.9, 2.6],
+        target: [0.85, 0.9, -0.05],
         label: "Above",
       },
     },
-    frame(seconds, clear) {
+    frame(seconds) {
       const turn = seconds * DRIVE;
       arbor.rotation.y = turn;
       crank.rotation.x = 2.2 + turn;
       WHEELS.forEach(({ teeth, pinion, start }, i) => {
-        const driven = start - (turn * pinion) / teeth;
-        wheels[i].rotation.y = driven;
-        arms[i].rotation.y = driven + shortest(ASIDE[i] - driven) * clear;
+        wheels[i].rotation.y = start - (turn * pinion) / teeth;
       });
       idler.rotation.y = (turn * WHEELS[idle.wheel].pinion) / idle.teeth;
       moon.rotation.y =
         0.9 + (turn * WHEELS[1].pinion * MOON_TURNS) / WHEELS[1].teeth;
     },
+    posed(share) {
+      arms.forEach((arm, i) => {
+        arm.rotation.y = place[i](wheels[i].rotation.y, share);
+      });
+      cast.opacity = Math.min(1, Math.max(0, 1 - share("gears")));
+    },
     relook: materials.relook,
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       materials.dispose();
+      cast.dispose();
       scene.remove(root);
     },
   };
 };
 
-/** The same turn, the short way round. */
-const shortest = (angle: number) =>
-  angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
-/** UN-DIALED: where each arm waits while the gears are looked at, behind the column. */
-const ASIDE = [2.35, 1.2, 1.75];
+/**
+ * UN-DIALED: where each arm waits, inner to outer. In the gear view the short ones stay behind the gears, and the long
+ * one reaches out of the picture to the right. From above only the long one waits, where the picture has room for it.
+ */
+const WAITS: Record<string, number>[] = [
+  { gears: 2.46 },
+  { gears: 1.5 },
+  { gears: 0.65, above: 0.05 },
+];
 
 const SUN_RADIUS = 0.5;
 const HOOP = 0.72;

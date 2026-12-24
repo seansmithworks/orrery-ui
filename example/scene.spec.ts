@@ -448,6 +448,11 @@ test("the poster stays when the scene file fails to load", async ({ page }) => {
 test("a lost graphics context brings the poster back, then the scene", async ({
   page,
 }) => {
+  const complaints: string[] = [];
+  page.on("console", (m) => {
+    if (/INVALID_/.test(m.text())) complaints.push(m.text());
+  });
+  const chip = page.getByRole("button", { name: "The gear train" });
   await open(page);
   await page.evaluate(() => {
     const { __contexts } = window as unknown as Hooks;
@@ -457,6 +462,8 @@ test("a lost graphics context brings the poster back, then the scene", async ({
     lose.loseContext();
   });
   await expect(scene(page)).not.toHaveAttribute("data-ready");
+  // The page hears of it: with no camera to move, the view names stop being buttons.
+  await expect(chip).toHaveCount(0);
   // At once: there is no frame left to fade from.
   expect(
     await poster(page).evaluate((still) => [
@@ -480,6 +487,9 @@ test("a lost graphics context brings the poster back, then the scene", async ({
     (window as { __lose?: WEBGL_lose_context }).__lose!.restoreContext(),
   );
   await expect(scene(page)).toHaveAttribute("data-ready", "true", SLOW);
+  await expect(chip).toBeVisible();
+  // Nothing of the dead context's was handed to the new one.
+  expect(complaints).toEqual([]);
   await expect(page.locator("canvas")).toHaveCount(1);
   expect(await shift(page)).toBe(0);
 });
@@ -560,7 +570,7 @@ test("unmounting while it loads starts nothing", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a scene with no movement of its own has no Pause button", async ({
+test("a scene that only answers to the camera has no Pause button", async ({
   page,
 }) => {
   await open(page, "?subject=still");

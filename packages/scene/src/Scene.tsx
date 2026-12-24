@@ -51,6 +51,8 @@ export type SceneProps = {
   /** turn lets a person turn and tilt the scene, by dragging it or with the slider and its arrow keys. */
   controls?: "turn" | "none";
   className?: string;
+  /** Called with true when the live scene takes over from the poster, and with false when it gives way or leaves. */
+  onReadyChange?: (ready: boolean) => void;
 };
 
 /**
@@ -73,6 +75,7 @@ export function Scene({
   motion = "ambient",
   controls = "turn",
   className,
+  onReadyChange,
 }: SceneProps) {
   const view = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -110,10 +113,22 @@ export function Scene({
   );
 
   // The stage starts late, so it starts from whatever is true by then.
-  const now = useRef({ load, pose, playing, reduced });
+  const now = useRef({
+    load,
+    pose,
+    playing,
+    reduced,
+    onReadyChange,
+  });
   const visible = useRef(false);
   useEffect(() => {
-    now.current = { load, pose, playing, reduced };
+    now.current = {
+      load,
+      pose,
+      playing,
+      reduced,
+      onReadyChange,
+    };
   });
 
   useEffect(() => {
@@ -143,10 +158,10 @@ export function Scene({
     if (!near) return;
     let over = false;
     let unwatch = () => {};
+    const element = host.current!;
     Promise.all([import("./stage"), now.current.load()])
       .then(([{ createStage }, { default: setup }]) => {
         if (over) return;
-        const element = host.current!;
         const look = readLook(element);
         const { pose, playing, reduced } = now.current;
         const started = createStage({
@@ -168,7 +183,7 @@ export function Scene({
         });
         stage.current = started;
         unwatch = watchLook(element, look, started.setLook);
-        tellStage(started);
+        tellStage(element, started);
       })
       .catch((error: unknown) => {
         // The poster is already the answer for the person. This is for whoever is building the page.
@@ -182,9 +197,15 @@ export function Scene({
       if (!stage.current) return;
       stage.current.dispose();
       stage.current = null;
-      tellStage(null);
+      tellStage(element, null);
     };
   }, [near, attempt, showView]);
+
+  useEffect(() => {
+    if (!ready) return;
+    now.current.onReadyChange?.(true);
+    return () => now.current.onReadyChange?.(false);
+  }, [ready]);
 
   useEffect(() => {
     stage.current?.setReduced(reduced);
