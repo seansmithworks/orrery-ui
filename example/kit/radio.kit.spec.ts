@@ -8,12 +8,13 @@ import {
   expectRing,
 } from "./kit-test";
 import { patternProblems, transitionsOff } from "./check-pattern";
+import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
 
 /**
  * radio.kit.spec.ts: the Radio block on the specimen page, once per brand panel.
  * Roles and names, the group's keyboard (one tab stop, arrows move and select), label presses, the
  * selected dot, disabled group and item, focus ring, invalid wiring, hit area, right to left, a narrow
- * viewport, axe.
+ * viewport, axe. Then the room around the choices, and where a control's sign sits beside its words.
  */
 
 test.beforeEach(({ page }) => openSpecimen(page));
@@ -461,4 +462,214 @@ test.describe("WAI-ARIA pattern (UI SDK checkPattern)", () => {
       });
     }
   }
+});
+
+/**
+ * In-page: the golden example's group on a form that sits --space-16 apart, read from its lines of text. A line box is
+ * the text's own box grown to the line height. `narrow` wraps every label; `horizontal` sets the options in a row.
+ */
+function room(args: { narrow?: boolean; horizontal?: boolean }) {
+  const form = document.querySelector<HTMLElement>(
+    '[data-example="kit/radio/Radio.example.tsx"] form',
+  )!;
+  form.style.gap = "var(--space-16)";
+  form.style.width = args.narrow ? "170px" : "";
+  const group = form.querySelector<HTMLElement>('[role="radiogroup"]')!;
+  if (args.horizontal) group.dataset.orientation = "horizontal";
+  const options = [...group.querySelectorAll<HTMLElement>("label")];
+  if (args.narrow)
+    for (const o of options)
+      if (!o.dataset.long) {
+        o.dataset.long = "";
+        o.lastChild!.textContent += args.horizontal
+          ? " me"
+          : " whenever an orbit changes course";
+      }
+  // The hint would part the heading from the choices.
+  form.querySelector<HTMLElement>(".orr-field__description")!.style.display =
+    "none";
+  const lines = (el: HTMLElement) => {
+    const words = document.createRange();
+    words.selectNodeContents(el.lastChild!);
+    const rects = [...words.getClientRects()];
+    const lh = parseFloat(getComputedStyle(el).lineHeight);
+    const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+    return {
+      top: middle(rects[0]) - lh / 2,
+      bottom: middle(rects.at(-1)!) + lh / 2,
+      count: new Set(rects.map((r) => Math.round(r.top))).size,
+    };
+  };
+  const heading = lines(form.querySelector<HTMLElement>(".orr-field__label")!);
+  const choices = options.map(lines);
+  const rings = [...group.querySelectorAll<HTMLElement>(".orr-radio")];
+  // Read before the presses below scroll the page.
+  const after =
+    form.querySelector("button[type=submit]")!.getBoundingClientRect().top -
+    Math.max(...choices.map((c) => c.bottom));
+  const centers = rings.map((ring) => {
+    const r = ring.getBoundingClientRect();
+    return [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+  });
+  // Every ring answers 21px from its center each way: its neighbor's hit area starts at 22, and a press lands on a
+  // whole pixel.
+  const missed = rings.flatMap((ring, i) => {
+    ring.scrollIntoView({ block: "center" });
+    const r = ring.getBoundingClientRect();
+    const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    return (
+      [
+        ["left", -21, 0],
+        ["right", 21, 0],
+        ["up", 0, -21],
+        ["down", 0, 21],
+      ] as const
+    )
+      .filter(
+        ([, dx, dy]) =>
+          document.elementFromPoint(x + dx, y + dy)?.closest(".orr-radio") !==
+          ring,
+      )
+      .map(([way]) => `${i} ${way}`);
+  });
+  return {
+    before: choices[0].top - heading.bottom,
+    // Between two choices in one column; choices beside each other have none.
+    between: choices
+      .slice(1)
+      .map((c, i) => c.top - choices[i].bottom)
+      .filter((gap) => gap > 0),
+    after,
+    // The closest two rings, on the axis that parts them: 44 or more, and no two hit areas overlap.
+    apart: Math.min(
+      ...centers.flatMap(([x, y], i) =>
+        centers
+          .slice(i + 1)
+          .map(([u, v]) => Math.max(Math.abs(x - u), Math.abs(y - v))),
+      ),
+    ),
+    linesOfText: choices.map((c) => c.count),
+    missed,
+  };
+}
+
+test.describe("line-up: the room around the choices", () => {
+  for (const [brand, theme] of LINEUP_BRANDS)
+    for (const width of [1280, 320])
+      test(`${brand} ${theme} at ${width}: the choices keep their room above the first and below the last`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto("/fixtures/kit-examples.html");
+        await setBrand(page, brand, theme);
+        const near = (what: string, got: number, want: number) =>
+          expect
+            .soft(Math.abs(got - want), `${what}: ${got}, not ${want}`)
+            .toBeLessThanOrEqual(1);
+
+        const plain = await page.evaluate(room, {});
+        near("heading to first choice", plain.before, 19.5);
+        expect(plain.between).toHaveLength(2);
+        for (const gap of plain.between) near("choice to choice", gap, 23);
+        near("group to button", plain.after, 27.5);
+        expect(plain.apart).toBeGreaterThanOrEqual(43.95);
+        expect(plain.missed).toEqual([]);
+
+        const wrapped = await page.evaluate(room, { narrow: true });
+        expect(Math.min(...wrapped.linesOfText)).toBeGreaterThan(1);
+        near("heading to first choice, wrapped", wrapped.before, 19.5);
+        for (const gap of wrapped.between)
+          near("choice to choice, wrapped", gap, 23);
+        near("group to button, wrapped", wrapped.after, 27.5);
+        expect(wrapped.apart).toBeGreaterThanOrEqual(43.95);
+        expect(wrapped.missed).toEqual([]);
+      });
+
+  test("a horizontal group that wraps keeps the same room, and 44px targets that do not overlap", async ({
+    page,
+  }) => {
+    await page.goto("/fixtures/kit-examples.html");
+    const m = await page.evaluate(room, { narrow: true, horizontal: true });
+    expect(m.between.length).toBeGreaterThan(0);
+    expect(Math.abs(m.before - 19.5)).toBeLessThanOrEqual(1);
+    for (const gap of m.between)
+      expect(Math.abs(gap - 23)).toBeLessThanOrEqual(1);
+    expect(Math.abs(m.after - 27.5)).toBeLessThanOrEqual(1);
+    expect(m.apart).toBeGreaterThanOrEqual(43.95);
+    expect(m.missed).toEqual([]);
+  });
+
+  test("at 200% text no gap inside the group is bigger than the gap after it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/fixtures/kit-examples.html");
+    await doubleText(page);
+    const m = await page.evaluate(room, {});
+    expect(m.between).toHaveLength(2);
+    expect(Math.max(...m.between)).toBeLessThanOrEqual(m.before);
+    expect(Math.max(...m.between)).toBeLessThanOrEqual(m.after);
+    expect(m.apart).toBeGreaterThanOrEqual(43.95);
+    expect(m.missed).toEqual([]);
+  });
+});
+
+test.describe("line-up: a sign beside its words", () => {
+  /** How far each control's center is from its first line's: its capitals (cap), or its line box. */
+  const off = (page: Page, to: "cap" | "line") =>
+    page.evaluate((to) => {
+      const at = document.querySelector('[data-panel="orrery-light"]')!;
+      return Object.fromEntries(
+        [
+          ["Radio", ".orr-radio"],
+          ["Checkbox", ".orr-checkbox"],
+          ["Switch", ".orr-switch"],
+        ].map(([block, sign]) => {
+          const control = at.querySelector(`[data-block="${block}"] ${sign}`)!;
+          const label = control.closest("label")!;
+          const words = document.createRange();
+          words.selectNodeContents(label.lastChild!);
+          let line = words.getClientRects()[0];
+          if (to === "cap") {
+            // The words' capitals: a box 1cap tall standing on their baseline.
+            const cap = document.createElement("span");
+            cap.style.cssText = "display: inline-block; width: 0; height: 1cap";
+            const run = document.createElement("span");
+            run.append("UTC", cap);
+            label.lastChild!.replaceWith(run);
+            line = cap.getBoundingClientRect();
+          }
+          const c = control.getBoundingClientRect();
+          return [
+            block,
+            Math.abs((c.top + c.bottom) / 2 - (line.top + line.bottom) / 2),
+          ];
+        }),
+      );
+    }, to);
+
+  test("Radio, Checkbox and Switch center on the capitals", async ({
+    page,
+  }) => {
+    for (const [name, by] of Object.entries(await off(page, "cap")))
+      expect.soft(by, name).toBeLessThanOrEqual(0.75);
+  });
+
+  test("without the cap unit they center on the first line", async ({
+    page,
+  }) => {
+    // An unknown unit in place of cap is what a browser without cap sees (as select.kit.spec.ts does).
+    const swapped = await page.evaluate(() => {
+      let n = 0;
+      for (const s of document.querySelectorAll("style"))
+        if (s.textContent!.includes("1cap")) {
+          s.textContent = s.textContent!.replaceAll("1cap", "1nocap");
+          n++;
+        }
+      return n;
+    });
+    expect(swapped).toBeGreaterThan(0);
+    for (const [name, by] of Object.entries(await off(page, "line")))
+      expect.soft(by, name).toBeLessThanOrEqual(1);
+  });
 });
