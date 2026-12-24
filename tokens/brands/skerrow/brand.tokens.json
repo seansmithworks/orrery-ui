@@ -130,6 +130,12 @@
     },
     "chart-curve": {
       "$value": 0
+    },
+    "secondary-fill": {
+      "$value": 1
+    },
+    "fill-edge": {
+      "$value": 1
     }
   },
   "radius": {

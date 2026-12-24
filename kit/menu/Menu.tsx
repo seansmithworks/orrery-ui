@@ -26,6 +26,7 @@ import {
   MenuTrigger as SdkMenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Button, type ButtonProps } from "../button/Button";
+import { Icon } from "../icon/Icon";
 import { cx } from "../cx";
 
 export type { MenuController, MenuOpenOptions } from "@ui-sdk/react/menu";
@@ -94,25 +95,41 @@ function Root(props: MenuRootProps) {
 export type MenuTriggerProps = WithClass<
   Omit<ComponentProps<typeof SdkMenuTrigger>, "render">
 > &
-  ButtonLook;
+  ButtonLook & {
+    /** An arrow after the label, which says that the button opens a menu. Default true when the label is only words. */
+    arrow?: boolean;
+  };
 
-/** The button that opens the menu. Renders a kit Button. */
-function Trigger({ variant, size, ...props }: MenuTriggerProps) {
+/** The button that opens the menu. Renders a kit Button, with an arrow after a label of words. */
+function Trigger({
+  variant,
+  size,
+  arrow,
+  children,
+  ...props
+}: MenuTriggerProps) {
+  const words = typeof children === "string";
   return (
     <SdkMenuTrigger
       {...props}
       render={<Button variant={variant} size={size} />}
-    />
+    >
+      {typeof children !== "function" && (arrow ?? words) ? (
+        <>
+          {children}
+          <Icon name="chevron-down" className="orr-menu__arrow" />
+        </>
+      ) : (
+        children
+      )}
+    </SdkMenuTrigger>
   );
 }
 
 type Content = ComponentProps<typeof SdkMenuContent>;
 
 export type MenuPopupProps = WithClass<
-  Omit<
-    Content,
-    "container" | "render" | "children" | "sideOffset" | "finalFocus"
-  >
+  Omit<Content, "container" | "render" | "sideOffset" | "finalFocus">
 > & {
   /** Extra gap from the trigger in px, added to the kit's offset. */
   sideOffset?: number;
@@ -217,9 +234,7 @@ function CheckboxItem({
   className,
   children,
   ...props
-}: WithClass<
-  Omit<ComponentProps<typeof SdkMenuCheckboxItem>, "render" | "children">
-> &
+}: WithClass<Omit<ComponentProps<typeof SdkMenuCheckboxItem>, "render">> &
   Children) {
   return (
     <SdkMenuCheckboxItem
@@ -252,9 +267,7 @@ function RadioItem({
   className,
   children,
   ...props
-}: WithClass<
-  Omit<ComponentProps<typeof SdkMenuRadioItem>, "render" | "children">
-> &
+}: WithClass<Omit<ComponentProps<typeof SdkMenuRadioItem>, "render">> &
   Children) {
   return (
     <SdkMenuRadioItem
@@ -312,9 +325,7 @@ function SubTrigger({
   className,
   children,
   ...props
-}: WithClass<
-  Omit<ComponentProps<typeof SdkMenuSubTrigger>, "render" | "children">
-> &
+}: WithClass<Omit<ComponentProps<typeof SdkMenuSubTrigger>, "render">> &
   Children) {
   return (
     <SdkMenuSubTrigger

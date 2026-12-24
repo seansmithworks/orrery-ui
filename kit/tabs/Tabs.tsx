@@ -70,11 +70,27 @@ function List({
   );
 }
 
+/** One tab. Its label is a word or two; a count goes in count, which draws it a step smaller than the label. */
 function Tab({
   className,
+  children,
+  count,
   ...props
-}: WithClass<ComponentProps<typeof TabsTab>>) {
-  return <TabsTab {...props} className={cx("orr-tabs__tab", className)} />;
+}: WithClass<ComponentProps<typeof TabsTab>> & {
+  /** How many things the panel holds, after the label. It is part of the tab's name. */
+  count?: number;
+}) {
+  return (
+    <TabsTab {...props} className={cx("orr-tabs__tab", className)}>
+      {count === undefined || typeof children === "function" ? (
+        children
+      ) : (
+        <>
+          {children} <span className="orr-tabs__count">{count}</span>
+        </>
+      )}
+    </TabsTab>
+  );
 }
 
 function Panel({

@@ -75,9 +75,9 @@
   --kit-sidebar-width: 256px;
   --kit-chosen-fill: 0.1;
   --kit-nav-active-fill: 0.1;
-  --kit-nav-active-weight: 600;
+  --kit-nav-active-weight: 500;
   --kit-nav-active-underline: 0;
-  --kit-icon-stroke: 1.5px;
+  --kit-icon-stroke: 1.75px;
   --kit-icon-linecap: round;
   --kit-icon-linejoin: round;
   --kit-icon-corner: 2px;
@@ -102,6 +102,8 @@
   --kit-floating-edge: 0.2;
   --kit-floating-lift: 0.05;
   --kit-callout-tint: 0.08;
+  --kit-secondary-fill: 0;
+  --kit-fill-edge: 0;
   --font-display: var(--kit-font-display);
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));

@@ -1110,12 +1110,13 @@
                 "type": "string",
                 "enum": [
                   "neutral",
+                  "muted",
                   "positive",
                   "caution",
                   "negative"
                 ],
                 "default": "neutral",
-                "description": "The status role the leading mark and trailing value read, for a state such as Failed. Set it only where someone should look."
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. muted steps back, for a row that is done."
               }
             },
             "required": [
@@ -2295,6 +2296,10 @@
                   "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "arrow": {
+                "type": "boolean",
+                "description": "An arrow after the label, which says that the button opens a menu. Unset, it shows when the label is only words."
               },
               "disabled": {
                 "type": "boolean",
@@ -4458,6 +4463,10 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "Names the tab; the Panel with the same value is the one it shows."
+              },
+              "count": {
+                "type": "number",
+                "description": "How many things the panel holds, drawn a step smaller after the label. It is part of the tab's name."
               },
               "disabled": {
                 "type": "boolean",

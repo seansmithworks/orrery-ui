@@ -98,7 +98,6 @@
   /* invalid: the negative role, drawn twice as thick with an inset stroke so the box does not move. The Field's words say why. */
   .orr-number__group:has([aria-invalid="true"], [data-invalid]) {
     border-color: var(--negative);
-    box-shadow: inset 0 0 0 var(--line-width) var(--negative);
   }
 
   /* read-only and disabled step back to a layer, as the Input does */

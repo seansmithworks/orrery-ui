@@ -42,7 +42,7 @@ export function Callout({
 }: CalloutProps) {
   return (
     <div {...props} data-tone={tone} className={cx("orr-callout", className)}>
-      <Icon name={SIGN[tone]} size={16} className="orr-callout__sign" />
+      <Icon name={SIGN[tone]} size={20} className="orr-callout__sign" />
       <div className="orr-callout__text">
         {title !== undefined && <p className="orr-callout__title">{title}</p>}
         <div className="orr-callout__body">{children}</div>

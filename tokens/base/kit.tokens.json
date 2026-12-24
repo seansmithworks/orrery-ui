@@ -97,7 +97,7 @@
     },
     "nav-active-weight": {
       "$type": "fontWeight",
-      "$value": 600,
+      "$value": 500,
       "$description": "NavList: the weight of the current item's label. Other items keep the label weight."
     },
     "nav-active-underline": {
@@ -111,10 +111,10 @@
     "icon-stroke": {
       "$type": "dimension",
       "$value": {
-        "value": 1.5,
+        "value": 1.75,
         "unit": "px"
       },
-      "$description": "Icon's stroke width, in units of its 24 grid: it scales with the icon, so 1.5px is 1px at size 16."
+      "$description": "Icon's stroke width, in units of its 24 grid: it scales with the icon, so 1.75px is about 1.5px at size 20; a size 16 icon draws it a fifth heavier, so it keeps up with the words beside it."
     },
     "icon-linecap": {
       "$type": "string",
@@ -247,6 +247,16 @@
       "$type": "number",
       "$value": 0.08,
       "$description": "Callout: how much of its tone's status role tints the fill and border, 0 to 1. 0 draws every tone as the neutral callout."
+    },
+    "secondary-fill": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How a secondary Button is drawn: 0 is an outline on the page, 1 is the second layer. One of the two, not both, unless the brand's fill-edge says so."
+    },
+    "fill-edge": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Whether a filled surface (a filled secondary Button, a tinted Callout) also draws its hairline, 0 or 1. 0 lets the fill do the work."
     }
   }
 }

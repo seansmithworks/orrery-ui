@@ -201,6 +201,9 @@
     },
     "message-radius": {
       "$value": "{radius.radius-control}"
+    },
+    "secondary-fill": {
+      "$value": 1
     }
   }
 }

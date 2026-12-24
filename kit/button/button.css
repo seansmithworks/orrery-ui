@@ -53,8 +53,18 @@
     color: var(--on-accent);
   }
   .orr-button[data-variant="secondary"] {
-    --orr-fill: var(--layer-2);
-    border-color: var(--line);
+    /* An outline or a fill, never both: a gray fill inside a gray line reads as switched off. */
+    --orr-fill: color-mix(
+      in srgb,
+      var(--layer-2) calc(var(--kit-secondary-fill) * 100%),
+      transparent
+    );
+    border-color: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm))
+        calc(max(1 - var(--kit-secondary-fill), var(--kit-fill-edge)) * 100%),
+      transparent
+    );
   }
 
   /* negative: the label takes the negative role; on the primary button the fill does, under its ink */
@@ -71,7 +81,7 @@
     color: var(--text-muted);
   }
   .orr-button[aria-pressed="true"] {
-    --orr-fill: var(--orr-chosen-fill);
+    --orr-fill: var(--orr-toggle-fill);
     border-color: transparent;
     color: var(--orr-chosen-text);
   }
@@ -97,6 +107,9 @@
   }
   .orr-button[data-icon][data-size="s"] {
     width: var(--space-32);
+  }
+  .orr-button[aria-pressed="true"] svg {
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-firm));
   }
   .orr-button svg {
     flex: none;
@@ -132,6 +145,11 @@
     }
   }
 
+  /* open: the button that opened a menu, popover or dialog stays marked while it shows */
+  .orr-button[aria-haspopup][aria-expanded="true"] {
+    --orr-mix: var(--orr-hover-mix);
+  }
+
   /* pressed */
   .orr-button:not([data-disabled]):active {
     --orr-mix: var(--orr-press-mix);
@@ -142,6 +160,10 @@
   .orr-button:focus-visible {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
+  }
+  /* The ring is the outline while it shows: a hairline inside it would be a second one. */
+  .orr-button:not([data-variant="primary"]):focus-visible {
+    border-color: transparent;
   }
 
   /* disabled (loading keeps its variant look) */

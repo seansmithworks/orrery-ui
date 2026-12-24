@@ -29,6 +29,9 @@
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
+  .orr-button:not([data-variant="primary"])[data-preview~="focus"] {
+    border-color: transparent;
+  }
 }
 
 /* kit/field/field.css */
@@ -203,6 +206,13 @@
   .orr-textarea:not([data-disabled])[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/toolbar/toolbar.css */
+@layer orrery.kit {
+  .orr-toolbar .orr-button[data-preview~="focus"] {
+    outline-offset: calc(-1 * var(--space-4));
   }
 }
 
