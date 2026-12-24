@@ -15,8 +15,10 @@ export type Mic = {
 
 /** What openMic rejects with. */
 export class MicError extends Error {
-  constructor(readonly problem: VoiceProblem) {
+  readonly problem: VoiceProblem;
+  constructor(problem: VoiceProblem) {
     super(`The microphone did not open: ${problem}`);
+    this.problem = problem;
   }
 }
 
