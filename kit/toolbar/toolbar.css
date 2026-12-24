@@ -2,7 +2,10 @@
    Horizontal runs in a row, vertical in a column; the separator runs across the way the toolbar runs.
 
    Each item keeps its --hit-target-min box, a hairline's width from the next, so each owns its whole hit area. The fill
-   is drawn --space-4 inside the box, which keeps the drawn squares apart and off the bar's edge. */
+   is drawn --space-4 inside the box, which keeps the drawn squares apart and off the bar's edge.
+
+   Four looks, each its own: at rest a bare glyph, hovered a fill, on a fill with an edge and a heavier glyph, on and
+   hovered a deeper fill with a firmer edge. */
 
 @layer orrery.kit {
   .orr-toolbar {
@@ -22,21 +25,72 @@
     align-items: stretch;
   }
 
-  .orr-toolbar .orr-button:is([data-variant="quiet"], [aria-pressed]) {
-    border: var(--space-4) solid transparent;
-    border-radius: calc(var(--radius-control) + var(--space-4));
+  /* Every item, whatever its variant, draws inside its box and leaves the outline to the bar. Size s keeps its smaller
+     square, in the same box. */
+  .orr-toolbar .orr-button[data-variant] {
+    --orr-inset: var(--space-4);
+    border: var(--orr-inset) solid transparent;
+    border-radius: calc(var(--radius-control) + var(--orr-inset));
     background-clip: padding-box;
     padding-inline: var(--space-12);
   }
-  .orr-toolbar .orr-button:not([aria-pressed="true"], [data-disabled]) {
-    color: var(--text);
+  .orr-toolbar .orr-button[data-size="s"] {
+    --orr-inset: calc((var(--hit-target-min) - var(--space-32)) / 2);
+    height: var(--hit-target-min);
   }
-  .orr-toolbar
-    .orr-button[data-icon]:is([data-variant="quiet"], [aria-pressed]) {
+  .orr-toolbar .orr-button[data-icon] {
+    width: var(--hit-target-min);
     padding: 0;
   }
+  .orr-toolbar .orr-button[aria-pressed="false"]:not([data-disabled]) {
+    color: var(--text);
+  }
+  /* A disabled item goes quiet: with no outline of its own, a gray fill would read as a hover. */
+  .orr-toolbar
+    .orr-button[data-variant="secondary"][data-disabled]:not([data-loading]) {
+    --orr-fill: transparent;
+  }
+
+  /* on: the toggle's own soft fill, told from a hover by an edge of the same role. A brand whose chosen fill is solid
+     needs no edge, so it fades out there. */
+  .orr-toolbar .orr-button[aria-pressed="true"] {
+    --orr-edge-share: 45%;
+    box-shadow: inset 0 0 0 var(--line-width)
+      color-mix(
+        in srgb,
+        transparent var(--orr-chosen-solid),
+        color-mix(in srgb, var(--selected) var(--orr-edge-share), transparent)
+      );
+  }
+  @media (hover: hover) {
+    .orr-toolbar .orr-button[aria-pressed="true"]:not([data-disabled]):hover {
+      --orr-edge-share: 75%;
+    }
+  }
+
+  /* The glyph stands as tall as the words' capitals, in a stroke that keeps up with them. */
+  .orr-toolbar .orr-button:not([data-size="l"]) svg {
+    width: var(--space-16);
+    height: var(--space-16);
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-small));
+  }
+  .orr-toolbar .orr-button[aria-pressed="true"]:not([data-size="l"]) svg {
+    stroke-width: calc(
+      var(--kit-icon-stroke) * var(--orr-icon-small) * var(--orr-icon-firm)
+    );
+  }
+  /* A word and its arrow read as one: the arrow sits close, and gives back the empty side of its own box. */
+  .orr-toolbar .orr-button:not([data-icon], [data-size="l"]) {
+    gap: var(--space-4);
+  }
+  .orr-toolbar
+    .orr-button:not([data-icon]):has(.orr-icon[data-name="chevron-down"]) {
+    padding-inline-end: var(--space-8);
+  }
+
+  /* The ring runs in the clear space round the fill, a ring's width off it, so it shows on a fill of its own color. */
   .orr-toolbar .orr-button:focus-visible {
-    outline-offset: calc(-1 * var(--space-4));
+    outline-offset: calc(var(--ring-width) - var(--orr-inset));
   }
 
   /* data-orientation on a separator is the way its line runs: vertical in a horizontal toolbar. */

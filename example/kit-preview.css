@@ -208,8 +208,13 @@
 
 /* kit/toolbar/toolbar.css */
 @layer orrery.kit {
+  @media (hover: hover) {
+    .orr-toolbar .orr-button[aria-pressed="true"]:not([data-disabled])[data-preview~="hover"] {
+      --orr-edge-share: 75%;
+    }
+  }
   .orr-toolbar .orr-button[data-preview~="focus"] {
-    outline-offset: calc(-1 * var(--space-4));
+    outline-offset: calc(var(--ring-width) - var(--orr-inset));
   }
 }
 

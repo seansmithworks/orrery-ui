@@ -169,6 +169,67 @@ for (const id of PANELS) {
       }
     });
 
+    test("Toolbar: the focus ring clears the item's fill and stays in its box, so it shows on a primary item", async ({
+      page,
+    }) => {
+      const pause = item(page, id, "horizontal", "Pause");
+      await item(page, id, "horizontal", "Share").focus();
+      await page.keyboard.press("Home");
+      await expect(pause).toBeFocused();
+      for (const variant of ["primary", "secondary", "quiet"]) {
+        const look = await pause.evaluate((el, v) => {
+          el.dataset.variant = v;
+          el.style.transition = "none";
+          const s = getComputedStyle(el);
+          return {
+            clip: s.backgroundClip,
+            inset: parseFloat(s.borderTopWidth),
+            offset: parseFloat(s.outlineOffset),
+            ring: parseFloat(s.outlineWidth),
+            style: s.outlineStyle,
+            fill: s.backgroundColor,
+            text: s.color,
+          };
+        }, variant);
+        expect(look.style, variant).toBe("solid");
+        // The fill stops at the inside of the border; between it and the ring there is at least a ring's width.
+        expect(look.clip, variant).toBe("padding-box");
+        expect(look.inset + look.offset, variant).toBeGreaterThanOrEqual(
+          look.ring,
+        );
+        expect(look.offset + look.ring, variant).toBeLessThanOrEqual(0);
+        expect(look.text, variant).not.toBe(look.fill);
+      }
+    });
+
+    test("Toolbar: the bar draws the only outline; no item adds its own, disabled or not", async ({
+      page,
+    }) => {
+      for (const name of ["horizontal", "vertical", "disabled item"]) {
+        const bar = cell(page, id, name).getByRole("toolbar");
+        expect(
+          await bar.evaluate((el) => getComputedStyle(el).borderTopWidth),
+        ).toBe("1px");
+        const edges = await bar.getByRole("button").evaluateAll((els) =>
+          els.flatMap((el) => {
+            const b = el as HTMLButtonElement;
+            b.style.transition = "none";
+            return ["secondary", b.dataset.variant!].map((v) => {
+              b.dataset.variant = v;
+              const s = getComputedStyle(b);
+              return [
+                s.borderTopColor,
+                s.borderRightColor,
+                s.borderBottomColor,
+                s.borderLeftColor,
+              ];
+            });
+          }),
+        );
+        for (const c of edges.flat()) expect(c, name).toBe("rgba(0, 0, 0, 0)");
+      }
+    });
+
     test("Toolbar: axe, no violations in the panel", async ({ page }) => {
       expect(await violations(page, id)).toEqual([]);
     });
