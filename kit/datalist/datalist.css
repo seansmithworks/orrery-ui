@@ -61,8 +61,15 @@
 
   /* RowList */
   .orr-rows {
-    /* The narrowest a title gets beside a value that can still wrap. */
+    /* The narrowest a title gets beside a value. */
     --orr-row-text-min: calc(2 * var(--space-48));
+    --orr-row-gap: var(--space-12);
+    /* The width a value with a sign takes at least, so that the signs stand in a line. */
+    --orr-row-sign-min: calc(3 * var(--space-48));
+  }
+  .orr-rows[data-size="l"] {
+    --orr-row-gap: var(--space-16);
+    --orr-row-sign-min: calc(5 * var(--space-48));
   }
   .orr-row {
     --orr-row-muted: color-mix(
@@ -78,7 +85,7 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: var(--space-12);
+    gap: var(--orr-row-gap);
     width: 100%;
     margin: 0;
     padding: var(--kit-row-pad) 0;
@@ -109,23 +116,52 @@
     flex: none;
     align-items: center;
   }
+  /* The value sits beside the title while it fits there on one line and leaves the title its floor. Otherwise it
+     goes under the title, where it wraps at its spaces; only a word wider than the row breaks. */
+  .orr-row__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--orr-row-gap);
+    min-width: 0;
+  }
   .orr-row__text,
   .orr-row__end {
     display: flex;
     flex-direction: column;
-  }
-  /* The end is as wide as its words while the text keeps --orr-row-text-min. Past that the end shrinks first, to
-     its longest word or button and no further; only then does the text go under its own floor. */
-  .orr-row__text {
-    flex: 1 1 var(--orr-row-text-min);
     min-width: 0;
+  }
+  .orr-row__text {
+    flex: 9999 1 var(--orr-row-text-min);
     overflow-wrap: anywhere;
   }
   .orr-row__end {
-    flex: 0 9999 auto;
+    flex: 0 1 auto;
     align-items: flex-end;
-    min-width: min-content;
-    text-align: end;
+    max-width: 100%;
+    overflow-wrap: break-word; /* not anywhere, which a Card or a Panel hands down */
+  }
+  .orr-row__end > * {
+    max-width: 100%;
+  }
+  /* A value and its second line end together beside the title and start together under it. CSS cannot ask which
+     line the end is on, but only there is it as wide as the body (100cqi): each part then fills it. A list that
+     is sized by its content gives the body two floors, since a container's own content does not count. */
+  .orr-row__body:has(.orr-row__trailing + .orr-row__meta) {
+    container-type: inline-size;
+    contain-intrinsic-inline-size: calc(2 * var(--orr-row-text-min));
+  }
+  .orr-row__trailing:has(+ .orr-row__meta),
+  .orr-row__trailing + .orr-row__meta {
+    min-width: clamp(
+      0px,
+      (100% - 100cqi + var(--orr-row-text-min) / 2) * 9999,
+      100%
+    );
+  }
+  .orr-row__end:has(.orr-row__trailing + .orr-row__meta) {
+    flex-grow: 1;
   }
   .orr-row__title {
     font-weight: var(--kit-weight-label);
@@ -157,7 +193,6 @@
 
   /* size l: the name and the amount take the display face, one step under a section's title */
   .orr-rows[data-size="l"] .orr-row__main {
-    gap: var(--space-16);
     padding-block: var(--space-16);
   }
   .orr-rows[data-size="l"] :is(.orr-row__title, .orr-row__trailing) {
@@ -176,31 +211,21 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-8);
+    overflow-wrap: anywhere; /* the words are a flex item here: only this lets one long word break */
   }
-  /* The rows then share one end column, as wide as its widest value, so the signs stand in a line. It
-     stops where the text's floor, half a gap and the chevron begin, but never breaks a word or squeezes a button. */
-  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading)) {
-    display: grid;
-    grid-template-columns:
-      minmax(0, 1fr)
-      fit-content(calc(100% - var(--orr-row-text-min) - var(--space-8)));
-  }
-  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
-    :is(.orr-row, .orr-row__main) {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-  }
+  /* Values with a sign start together, at one width, so the signs stand in a line. A longer one takes its own. */
   .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
     .orr-row__end {
-    grid-column: 2;
     align-items: flex-start;
-    text-align: start;
+    min-width: min(
+      var(--orr-row-sign-min),
+      100% - var(--orr-row-text-min) - var(--orr-row-gap)
+    );
   }
-  /* The line under a value with a sign starts under the value's words. */
-  .orr-rows:not(:has(.orr-row__leading))
-    .orr-row__trailing:has(> svg:first-child)
+  /* The line under a value that opens with a sign starts under the value's words. */
+  .orr-row__trailing:not([data-words-first]):has(> svg:first-child)
     + .orr-row__meta {
+    box-sizing: border-box;
     padding-inline-start: calc(var(--orr-row-sign) + var(--space-8));
   }
   .orr-row__end {
@@ -211,19 +236,6 @@
   }
   .orr-row__end:has(> .orr-row__trailing > svg[data-size="24"]) {
     --orr-row-sign: var(--space-24);
-  }
-  /* The chevrons take a third column, past the widest value. */
-  .orr-rows:has(.orr-row__trailing > svg):has(.orr-row__opens):not(
-      :has(.orr-row__leading)
-    ) {
-    grid-template-columns:
-      minmax(0, 1fr)
-      fit-content(calc(100% - var(--orr-row-text-min) - var(--space-32)))
-      auto;
-  }
-  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
-    .orr-row__opens {
-    grid-column: 3;
   }
 
   /* tone: the leading mark and the trailing value read the status role */

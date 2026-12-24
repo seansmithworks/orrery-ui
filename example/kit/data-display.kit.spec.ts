@@ -207,105 +207,6 @@ test.describe("specimen", () => {
         await expect(mark).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
       });
 
-      test("RowList: in 240px a long value wraps, the title keeps its width and the chevron stays in the list", async ({
-        page,
-      }) => {
-        for (const c of ["rows that open", "link rows"]) {
-          const at = await cell(page, id, "DataList", c)
-            .locator(".orr-rows")
-            .evaluate((list) => {
-              (list as HTMLElement).style.width = "240px";
-              const row = list.querySelector(".orr-row")!;
-              const trailing = row.querySelector(".orr-row__trailing")!;
-              trailing.lastChild!.nodeValue =
-                "Waiting on customs in Aberdeen until Monday";
-              const box = (s: string) =>
-                row.querySelector(s)?.getBoundingClientRect();
-              const l = list.getBoundingClientRect();
-              return {
-                title: box(".orr-row__text")!.width,
-                valuePast: box(".orr-row__end")!.right - l.right,
-                // The chevron's box is pulled 4px past the edge; its ink is not.
-                chevronPast: (box(".orr-row__opens")?.right ?? 0) - l.right,
-              };
-            });
-          expect(at.title, c).toBeGreaterThanOrEqual(90);
-          expect(at.valuePast, c).toBeLessThanOrEqual(0.5);
-          expect(at.chevronPast, c).toBeLessThanOrEqual(4.5);
-        }
-      });
-
-      test("RowList: in 240px a value breaks only at its spaces; the title gives way first", async ({
-        page,
-      }) => {
-        for (const c of ["link rows", "rows that open"]) {
-          const at = await cell(page, id, "DataList", c)
-            .locator(".orr-rows")
-            .evaluate((list, bare) => {
-              (list as HTMLElement).style.width = "240px";
-              const row = list.querySelector(".orr-row")!;
-              row.querySelector(".orr-row__title")!.textContent =
-                "Northwind Traders of Aberdeen";
-              const main = row.querySelector(".orr-row__main")!;
-              if (bare) {
-                // A picture and a chevron take their room too.
-                main.insertAdjacentHTML(
-                  "afterbegin",
-                  '<span class="orr-row__leading"><i style="width:32px;height:32px"></i></span>',
-                );
-                main.insertAdjacentHTML(
-                  "beforeend",
-                  '<span class="orr-row__opens"><i style="width:16px;height:16px"></i></span>',
-                );
-              }
-              const words = row.querySelector(".orr-row__trailing")!.lastChild!;
-              const edge = list.getBoundingClientRect().right;
-              return ["$1,280.00", "-$1,280.00", "$1,280,000.00"].map((v) => {
-                words.nodeValue = v;
-                const r = document.createRange();
-                r.selectNodeContents(words);
-                const opens = row.querySelector(".orr-row__opens")!;
-                return {
-                  v,
-                  lines: new Set(
-                    [...r.getClientRects()].map((b) => Math.round(b.top)),
-                  ).size,
-                  title: row
-                    .querySelector(".orr-row__text")!
-                    .getBoundingClientRect().width,
-                  past: opens.getBoundingClientRect().right - edge,
-                };
-              });
-            }, c === "link rows");
-          for (const a of at) {
-            expect(a.lines, `${c} ${a.v}`).toBe(1);
-            expect(a.title, `${c} ${a.v}`).toBeGreaterThan(40);
-            expect(a.past, `${c} ${a.v}`).toBeLessThanOrEqual(4.5);
-          }
-        }
-      });
-
-      test("RowList: a button or a chip at the end keeps its own width", async ({
-        page,
-      }) => {
-        const at = await cell(page, id, "DataList", "static rows")
-          .locator(".orr-rows")
-          .evaluate((list) => {
-            (list as HTMLElement).style.width = "240px";
-            const row = list.querySelector(".orr-row")!;
-            const trailing = row.querySelector(".orr-row__trailing")!;
-            return ["orr-button", "orr-chip"].map((name) => {
-              trailing.innerHTML = `<span class="${name}" style="white-space:nowrap">Assign to the crew</span>`;
-              const end = row.querySelector(".orr-row__end")!;
-              return (
-                end.getBoundingClientRect().width -
-                trailing.firstElementChild!.getBoundingClientRect().width
-              );
-            });
-          });
-        for (const spare of at) expect(spare).toBeGreaterThanOrEqual(-0.5);
-      });
-
       test("RowList: the line under a value with a sign starts under the value's words", async ({
         page,
       }) => {
@@ -617,6 +518,194 @@ test.describe("specimen", () => {
 // Brands with a kit section of their own, plus orrery; each in both of its modes.
 const BRANDS = ["orrery", "launch", "ledger", "console", "riot"] as const;
 const THEMES = ["light", "dark"] as const;
+
+/**
+ * In-page: what is wrong with each row at this width, by case. The value sits beside the title while it fits there
+ * on one line with the title at its floor. Otherwise it goes under it, and only a word wider than the row breaks.
+ */
+function rowFaults(list: Element) {
+  const faults: string[] = [];
+  const say = (bad: boolean, what: string) => bad && faults.push(what);
+  const rtl = getComputedStyle(list).direction === "rtl";
+  const box = (el: Element) => el.getBoundingClientRect();
+  // Distances from the list's start edge, whichever side that is.
+  const edge = box(list);
+  const start = (b: DOMRect) =>
+    rtl ? edge.right - b.right : b.left - edge.left;
+  const end = (b: DOMRect) => start(b) + b.width;
+  const range = (n: Node, from: number, to: number) => {
+    const r = document.createRange();
+    r.setStart(n, from);
+    r.setEnd(n, to);
+    return r;
+  };
+  const texts = (el: Element) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const out: Text[] = [];
+    while (walk.nextNode()) out.push(walk.currentNode as Text);
+    return out;
+  };
+  const lines = (r: Range) =>
+    new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+  /** The width of words on one line, in the font of an element. */
+  const natural = (words: string, like: Element) => {
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;white-space:nowrap";
+    probe.textContent = words;
+    like.append(probe);
+    const w = box(probe).width;
+    probe.remove();
+    return w;
+  };
+
+  const get = (name: string) => list.querySelector(`.orr-row__${name}`);
+  const text = get("text")!;
+  const valueEnd = get("end")!;
+  const trailing = get("trailing")!;
+  const meta = get("meta");
+  const opens = get("opens");
+  const main = getComputedStyle(get("main")!);
+  const gap = parseFloat(main.columnGap);
+  const floor = parseFloat(main.getPropertyValue("--orr-row-text-min")) || 96;
+  const room =
+    (opens ? start(box(opens)) - gap : edge.width) - start(box(text));
+
+  const title = natural(get("title")!.textContent!, get("title")!);
+  say(box(text).width < Math.min(floor, title) - 0.5, "title under its floor");
+
+  // Words beside a sign, or under them, have the row less the sign.
+  const sign = trailing.querySelector(":scope > svg");
+  const lead = sign ? 16 + 8 : 0;
+  for (const part of [trailing, meta])
+    for (const n of part ? texts(part) : [])
+      for (const word of n.data.matchAll(/\S+/g)) {
+        const r = range(n, word.index, word.index + word[0].length);
+        say(
+          lines(r) > 1 && natural(word[0], n.parentElement!) <= room - lead,
+          `"${word[0]}" split`,
+        );
+      }
+  const value = list.getAttribute("data-value")!;
+  if (/amount|time/.test(value))
+    for (const n of texts(trailing))
+      say(lines(range(n, 0, n.length)) > 1, `"${n.data}" on two lines`);
+
+  for (const el of [list, ...list.querySelectorAll("*")]) {
+    const chevron = el.closest(".orr-row__opens");
+    // A row that is a link reaches 8px past its words on both sides; a chevron's box, 4px past its ink.
+    if (el.matches(".orr-row__main") || !box(el).width) continue;
+    const spare = chevron ? 4.5 : 0.5;
+    say(
+      start(box(el)) < -spare || end(box(el)) > edge.width + spare,
+      `${el.classList[0] ?? el.tagName} leaves the list`,
+    );
+  }
+  for (const n of texts(list))
+    for (const b of range(n, 0, n.length).getClientRects())
+      say(start(b) < -0.5 || end(b) > edge.width + 0.5, "words leave the list");
+  const part = trailing.querySelector(".orr-button, .orr-chip");
+  if (part) say(part.scrollWidth > part.clientWidth, "a part is squeezed");
+
+  const under = box(valueEnd).top >= box(text).bottom - 0.5;
+  const widest = Math.max(
+    (part ? box(part).width : natural(texts(trailing)[0].data, trailing)) +
+      lead,
+    meta ? natural(meta.textContent!, meta) + lead : 0,
+  );
+  const fits = floor + gap + widest <= room + 0.5;
+  say(fits && under, "under the title though it fits beside it");
+  say(!fits && !under, "beside the title though it does not fit");
+  const ink = (el: Element) => {
+    const n = texts(el)[0];
+    return Math.min(
+      ...[...range(n, 0, n.length).getClientRects()].map((b) => start(b)),
+    );
+  };
+  if (under) {
+    say(
+      Math.abs(start(box(sign ?? part ?? trailing)) - start(box(text))) > 0.5,
+      "does not start under the title",
+    );
+    if (meta)
+      say(Math.abs(ink(meta) - ink(trailing)) > 0.5, "its second line is off");
+  }
+  for (const el of [opens, get("leading")]) {
+    if (!el) continue;
+    const row = box(get("main")!);
+    const b = box(el);
+    say(
+      Math.abs(b.top + b.height / 2 - row.top - row.height / 2) > 1,
+      "chevron or picture off center",
+    );
+  }
+  return faults.map((f) => `${list.getAttribute("data-case")}: ${f}`);
+}
+
+for (const brand of ["orrery", "riot"])
+  test(`RowList, ${brand}: at any width a value fits beside the title or goes under it, whole`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.goto(`/fixtures/kit-rows.html?brand=${brand}`);
+    const lists = page.locator("[data-case]");
+    // 2 directions, 3 hosts, 9 text values in 8 rows each, and 2 parts in 2.
+    await expect(lists).toHaveCount(2 * 3 * (4 * 2 * 9 + 2 * 2));
+    const table: Record<string, string[]> = {};
+    for (const width of [208, 240, 320, 480]) {
+      await page.evaluate(
+        (w) => document.documentElement.style.setProperty("--w", `${w}px`),
+        width,
+      );
+      const faults = (
+        await Promise.all((await lists.all()).map((l) => l.evaluate(rowFaults)))
+      ).flat();
+      if (
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        )
+      )
+        faults.push("the page scrolls sideways");
+      table[`${width}px`] = faults;
+    }
+    expect(table).toEqual({
+      "208px": [],
+      "240px": [],
+      "320px": [],
+      "480px": [],
+    });
+  });
+
+test("RowList: under a value whose sign comes last, the second line starts with the words", async ({
+  page,
+}) => {
+  await page.goto("/fixtures/kit-rows.html");
+  const [words, meta] = await page
+    .locator('[data-extra="sign last"] .orr-row__end')
+    .evaluate((end) =>
+      [...end.children].map((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return r.getBoundingClientRect().left;
+      }),
+    );
+  expect(Math.abs(words - meta)).toBeLessThanOrEqual(0.5);
+});
+
+test("RowList: a list sized by its content still shows its titles and values", async ({
+  page,
+}) => {
+  await page.goto("/fixtures/kit-rows.html");
+  const list = page.locator('[data-extra="by content"] .orr-rows');
+  await expect(list).toBeVisible();
+  const [text, value, own] = await list.evaluate((el) =>
+    [".orr-row__text", ".orr-row__trailing", null].map(
+      (s) => (s ? el.querySelector(s)! : el).getBoundingClientRect().width,
+    ),
+  );
+  expect(text).toBeGreaterThanOrEqual(95.5);
+  expect(value).toBeGreaterThan(40);
+  expect(own).toBeGreaterThanOrEqual(text);
+});
 
 test.describe("brands", () => {
   for (const brand of BRANDS) {

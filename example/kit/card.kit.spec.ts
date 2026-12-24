@@ -278,6 +278,21 @@ const laidOut = (card: Locator, width: number) =>
     });
   }, width);
 
+test("Card footer: a Remove drawn by Dialog.Trigger takes the far end, and starts where Save does when it wraps", async ({
+  page,
+}) => {
+  await page.goto("/fixtures/kit-rows.html");
+  const card = page.locator('[data-extra="footer"]');
+  await expect(card.getByRole("button", { name: "Remove" })).toBeVisible();
+  const [save, remove] = await laidOut(card, 440);
+  expect(save.start).toBeLessThanOrEqual(0.5);
+  expect(remove.end).toBeLessThanOrEqual(0.5);
+  expect(remove.start).toBeGreaterThan(200);
+  const wrapped = (await laidOut(card, 160))[1];
+  expect(wrapped.top).toBeGreaterThan(save.top);
+  expect(wrapped.start).toBeLessThanOrEqual(0.5);
+});
+
 for (const id of PANELS) {
   test.describe(`Card footer, panel ${id}: what comes before Remove`, () => {
     const noteCard = (page: Page) =>

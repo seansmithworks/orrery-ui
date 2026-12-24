@@ -1,7 +1,10 @@
-import type {
-  ComponentPropsWithRef,
-  MouseEventHandler,
-  ReactNode,
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  type ComponentPropsWithRef,
+  type MouseEventHandler,
+  type ReactNode,
 } from "react";
 import { cx } from "../cx";
 import { Icon } from "../icon/Icon";
@@ -111,6 +114,14 @@ export type RowListRowProps = Omit<
   opens?: boolean;
 };
 
+/** True when a value opens with bare words, which CSS cannot see: in Done and a check, the check is its first child. */
+function wordsFirst(node: ReactNode): boolean {
+  const first = Children.toArray(node)[0];
+  if (isValidElement<{ children?: ReactNode }>(first))
+    return first.type === Fragment && wordsFirst(first.props.children);
+  return first !== undefined;
+}
+
 function RowListRow({
   title,
   secondary,
@@ -136,20 +147,29 @@ function RowListRow({
       {leading !== undefined && (
         <span className="orr-row__leading">{leading}</span>
       )}
-      <span className="orr-row__text">
-        <span className="orr-row__title">{title}</span>
-        {secondary !== undefined && (
-          <span className="orr-row__secondary">{secondary}</span>
+      <span className="orr-row__body">
+        <span className="orr-row__text">
+          <span className="orr-row__title">{title}</span>
+          {secondary !== undefined && (
+            <span className="orr-row__secondary">{secondary}</span>
+          )}
+        </span>
+        {(trailing !== undefined || meta !== undefined) && (
+          <span className="orr-row__end">
+            {trailing !== undefined && (
+              <span
+                className="orr-row__trailing"
+                data-words-first={wordsFirst(trailing) ? "" : undefined}
+              >
+                {trailing}
+              </span>
+            )}
+            {meta !== undefined && (
+              <span className="orr-row__meta">{meta}</span>
+            )}
+          </span>
         )}
       </span>
-      {(trailing !== undefined || meta !== undefined) && (
-        <span className="orr-row__end">
-          {trailing !== undefined && (
-            <span className="orr-row__trailing">{trailing}</span>
-          )}
-          {meta !== undefined && <span className="orr-row__meta">{meta}</span>}
-        </span>
-      )}
       {chevron && (
         <span className="orr-row__opens">
           <Icon name="chevron-right" size={16} />
