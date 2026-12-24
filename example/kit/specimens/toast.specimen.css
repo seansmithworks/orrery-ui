@@ -1,0 +1,21 @@
+/* Toast block layout only. Tokens, never literals. */
+
+.spec-toast-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+.spec-toast-wide {
+  grid-column: 1 / -1;
+}
+
+/* The held toasts' frame (../held-open-frame.tsx). Its document is their window, so they sit in its corner. */
+.spec-toast-frame {
+  min-height: calc(var(--space-72) * 2);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.spec-toast-frame--tall {
+  min-height: calc(var(--space-72) * 4);
+}

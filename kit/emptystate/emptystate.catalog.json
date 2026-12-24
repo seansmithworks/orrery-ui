@@ -1,0 +1,59 @@
+{
+  "example": "EmptyState.example.tsx",
+  "components": {
+    "EmptyState": {
+      "description": "What a list, table or page says when it has nothing to show, and the one next step.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": ["title", "description", "actions"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["first", "none", "error"],
+            "description": "first: nothing made yet. none: a search or filter found nothing. error: it did not load; draws the alert sign."
+          },
+          "title": {
+            "x-type": "node",
+            "description": "What is so, in a few plain words: No invoices yet, No crew match Vega, Invoices did not load."
+          },
+          "description": {
+            "x-type": "node",
+            "description": "One or two sentences: what will be here, what to change, or what went wrong."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "The one next step as a primary Button: New invoice, Clear search, Try again. At most one quieter Button after it."
+          },
+          "level": {
+            "type": "number",
+            "enum": [2, 3, 4],
+            "default": 2,
+            "description": "The heading level, one under the heading it sits beneath. The size does not change."
+          }
+        },
+        "required": ["kind", "title"]
+      },
+      "useWhen": [
+        "In place of a list, table or chart that has nothing in it yet: say what will be here and how to start.",
+        "In place of results when a search or filter finds none: name what was asked and offer to clear it.",
+        "In place of content that did not load: say so and offer Try again."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Something went wrong but the content is still there.",
+          "instead": "Callout"
+        },
+        {
+          "text": "The result of an action, such as Invoice sent.",
+          "instead": "Toast"
+        }
+      ],
+      "a11y": [
+        "The title is a real heading: pick level so headings never skip one.",
+        "Say the count as results change, such as 0 people, in an element with role=\"status\" that is always on the page.",
+        "Add role=\"alert\" to an error that takes the place of content after the page has loaded."
+      ]
+    }
+  }
+}

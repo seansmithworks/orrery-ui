@@ -10,6 +10,114 @@
     "brands": "Brands differ through token values only. There is no brand, theme or style variant prop."
   },
   "components": {
+    "Avatar": {
+      "description": "A person or team as a picture, or as initials while it loads, when it fails and when there is none.",
+      "parts": {
+        "Root": {
+          "description": "One person or team, in a box that never changes size.",
+          "passthrough": "@ui-sdk/react/avatar#Avatar",
+          "props": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The full name. Screen readers read it, and the initials come from it, in any script."
+              },
+              "src": {
+                "type": "string",
+                "format": "uri-reference",
+                "x-loads": true,
+                "description": "The picture's URL. Leave it out when there is none: the initials show."
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "description": "s 24px in a dense row, m 32px in a list or a header, l 48px on a profile. Unset, the Stack's, else m."
+              },
+              "decorative": {
+                "type": "boolean",
+                "description": "The name is written beside it, so screen readers skip the avatar."
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "Stack": {
+          "description": "A few people as one named list, side by side, ending in a count such as +3.",
+          "passthrough": "react#ComponentPropsWithRef<\"ul\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "What the people have in common, such as Reviewers. It names the list."
+              },
+              "max": {
+                "type": "number",
+                "description": "The most avatars drawn; the rest become one count. Unset, all are drawn."
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "default": "m",
+                "description": "The size of every avatar in it."
+              },
+              "moreLabel": {
+                "x-type": "function",
+                "description": "What a screen reader hears for the count, given the number. Default: 3 more."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "Avatar.Root elements, the people who matter most first."
+              }
+            },
+            "required": [
+              "label",
+              "children"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root"
+      ],
+      "useWhen": [
+        "A person or team beside their name: a row's leading slot, a comment, an account.",
+        "Who is on something, at a glance: a Stack of reviewers or crew."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A thing rather than a person: a file, a payment, a setting.",
+          "instead": "Icon"
+        },
+        {
+          "text": "A picture people should look at.",
+          "instead": "Image"
+        }
+      ],
+      "a11y": [
+        "Set decorative when the name is written beside it, or the name is read twice.",
+        "To make one a link or a button, put a decorative one inside a control that has a name.",
+        "A Stack's count does not say who is left out: link to the full list when that matters."
+      ],
+      "example": {
+        "file": "kit/avatar/Avatar.example.tsx",
+        "code": "// Golden example: a crew list. The name is written in the row, so its avatar is decorative; a person with no picture\n// gets initials, in any script. The reviewers are a Stack: one named list, with a count for the rest.\nimport { Avatar, RowList, Section, Stack } from \"../index\";\n\nconst CREW = [\n  { name: \"Ines Moreau\", job: \"Mission commander\", src: \"/media/orrery-iris-portrait.jpg\" },\n  { name: \"Tomasz Wójcik\", job: \"Flight engineer\" },\n  { name: \"王小明\", job: \"Science officer\" },\n];\nconst REVIEWERS = [\n  \"Ada Lovelace\",\n  \"Grace Hopper\",\n  \"Katherine Johnson\",\n  \"Mae Jemison\",\n  \"Sally Ride\",\n];\n\nexport default function CrewList() {\n  return (\n    <Stack>\n      <Section title=\"Crew\">\n        <RowList.Root aria-label=\"Crew\">\n          {CREW.map(({ name, job, src }) => (\n            <RowList.Row\n              key={name}\n              leading={<Avatar.Root name={name} src={src} decorative />}\n              title={name}\n              secondary={job}\n            />\n          ))}\n        </RowList.Root>\n      </Section>\n      <Section title=\"Reviewers\">\n        <Avatar.Stack label=\"Reviewers\" max={3}>\n          {REVIEWERS.map((name) => (\n            <Avatar.Root key={name} name={name} />\n          ))}\n        </Avatar.Stack>\n      </Section>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Bleed": {
       "description": "A picture that runs edge to edge in a Page, with a title on it and a panel over its end, or under it when narrow.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
@@ -1564,6 +1672,79 @@
       "example": {
         "file": "kit/dialog/Dialog.example.tsx",
         "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                tone=\"negative\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    tone=\"negative\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
+      }
+    },
+    "EmptyState": {
+      "description": "What a list, table or page says when it has nothing to show, and the one next step.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "title",
+        "description",
+        "actions"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "first",
+              "none",
+              "error"
+            ],
+            "description": "first: nothing made yet. none: a search or filter found nothing. error: it did not load; draws the alert sign."
+          },
+          "title": {
+            "x-type": "node",
+            "description": "What is so, in a few plain words: No invoices yet, No crew match Vega, Invoices did not load."
+          },
+          "description": {
+            "x-type": "node",
+            "description": "One or two sentences: what will be here, what to change, or what went wrong."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "The one next step as a primary Button: New invoice, Clear search, Try again. At most one quieter Button after it."
+          },
+          "level": {
+            "type": "number",
+            "enum": [
+              2,
+              3,
+              4
+            ],
+            "default": 2,
+            "description": "The heading level, one under the heading it sits beneath. The size does not change."
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ]
+      },
+      "useWhen": [
+        "In place of a list, table or chart that has nothing in it yet: say what will be here and how to start.",
+        "In place of results when a search or filter finds none: name what was asked and offer to clear it.",
+        "In place of content that did not load: say so and offer Try again."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Something went wrong but the content is still there.",
+          "instead": "Callout"
+        },
+        {
+          "text": "The result of an action, such as Invoice sent.",
+          "instead": "Toast"
+        }
+      ],
+      "a11y": [
+        "The title is a real heading: pick level so headings never skip one.",
+        "Say the count as results change, such as 0 people, in an element with role=\"status\" that is always on the page.",
+        "Add role=\"alert\" to an error that takes the place of content after the page has loaded."
+      ],
+      "example": {
+        "file": "kit/emptystate/EmptyState.example.tsx",
+        "code": "// Golden example: a crew list that can be empty for three reasons. A search that finds no one names what was asked and\n// offers to clear it, while a status line that is always there says the count. The other two are a list not started\n// yet and one that did not load. One next step each.\nimport { useRef, useState } from \"react\";\nimport {\n  Button,\n  EmptyState,\n  Field,\n  Input,\n  RowList,\n  Section,\n  Stack,\n  Text,\n} from \"../index\";\n\nconst CREW = [\"Ines Moreau\", \"Tomasz Wójcik\", \"Mae Jemison\"];\n\nexport default function CrewStates() {\n  const [query, setQuery] = useState(\"Vega\");\n  const search = useRef<HTMLInputElement>(null);\n  const found = CREW.filter((n) =>\n    n.toLowerCase().includes(query.trim().toLowerCase()),\n  );\n  const clear = () => {\n    setQuery(\"\");\n    // The button goes with the empty state, so focus moves back to the search.\n    search.current?.focus();\n  };\n  return (\n    <Stack>\n      <Section title=\"Crew\">\n        <Field.Root>\n          <Field.Label>Search crew</Field.Label>\n          <Input\n            ref={search}\n            type=\"search\"\n            value={query}\n            onChange={(e) => setQuery(e.currentTarget.value)}\n          />\n        </Field.Root>\n        <Text role=\"status\" size=\"s\" tone=\"muted\">\n          {found.length === 1 ? \"1 person\" : `${found.length} people`}\n        </Text>\n        {found.length ? (\n          <RowList.Root aria-label=\"Crew\">\n            {found.map((name) => (\n              <RowList.Row key={name} title={name} />\n            ))}\n          </RowList.Root>\n        ) : (\n          <EmptyState\n            kind=\"none\"\n            level={3}\n            title={`No crew match “${query}”`}\n            description=\"Check the spelling, or search by first name.\"\n            actions={<Button onClick={clear}>Clear search</Button>}\n          />\n        )}\n      </Section>\n      <Section title=\"Flights\">\n        <EmptyState\n          kind=\"first\"\n          level={3}\n          title=\"No flights yet\"\n          description=\"Flights you plan appear here, with their crew and launch date.\"\n          actions={<Button variant=\"primary\">Plan a flight</Button>}\n        />\n      </Section>\n      <Section title=\"Invoices\">\n        <EmptyState\n          kind=\"error\"\n          level={3}\n          title=\"Invoices did not load\"\n          description=\"The connection dropped. Nothing was lost.\"\n          actions={<Button>Try again</Button>}\n        />\n      </Section>\n    </Stack>\n  );\n}\n"
       }
     },
     "Field": {
@@ -5121,6 +5302,88 @@
       "example": {
         "file": "kit/thread/Thread.example.tsx",
         "code": "// Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under\n// it sends. A sent message joins the thread, and a streaming reply follows it until Stop finishes it. No timers:\n// the reply's words are fixed, so the example is the same every time. The page gives the thread its height.\nimport { useState } from \"react\";\nimport { CodeBlock, Composer, Message, Thread } from \"../index\";\n\ntype Turn = {\n  id: number;\n  role: \"user\" | \"assistant\";\n  text: string;\n  status?: \"done\" | \"streaming\";\n};\n\nexport default function SupportChat() {\n  const [turns, setTurns] = useState<Turn[]>([\n    { id: 1, role: \"user\", text: \"How do I rotate the API key for staging?\" },\n  ]);\n  const streaming = turns.some((t) => t.status === \"streaming\");\n\n  const send = (text: string) =>\n    setTurns((all) => [\n      ...all,\n      { id: all.length + 1, role: \"user\", text },\n      {\n        id: all.length + 2,\n        role: \"assistant\",\n        text: \"Checking the staging project for keys older than ninety days\",\n        status: \"streaming\",\n      },\n    ]);\n  const stop = () =>\n    setTurns((all) =>\n      all.map((t) => (t.status === \"streaming\" ? { ...t, status: \"done\" } : t)),\n    );\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 8)\",\n      }}\n    >\n      <Thread.Root style={{ flex: 1 }}>\n        <Thread.Day dateTime=\"2026-12-19\">Today</Thread.Day>\n        {turns.slice(0, 1).map((t) => (\n          <Message key={t.id} role={t.role} time=\"2026-12-19T09:12:00\">\n            {t.text}\n          </Message>\n        ))}\n        <Message role=\"assistant\" author=\"Orbit\" time=\"2026-12-19T09:12:30\" onFeedback={() => {}}>\n          <p>Create the new key first, then revoke the old one, so nothing is left without a key:</p>\n          <CodeBlock language=\"bash\">\n            {\"orbit keys create --project staging\\norbit keys revoke --project staging --older-than 90d\"}\n          </CodeBlock>\n        </Message>\n        {turns.slice(1).map((t) => (\n          <Message key={t.id} role={t.role} status={t.status}>\n            {t.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      <Composer onSend={send} streaming={streaming} onStop={stop} />\n    </div>\n  );\n}\n"
+      }
+    },
+    "Toast": {
+      "description": "A short message that something happened, on a floating sheet that leaves by itself and never takes focus.",
+      "parts": {
+        "Region": {
+          "description": "Where toasts show, above a TabBar and an open Dialog; placed once, near the app's root.",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "default": "Notifications",
+                "description": "What a screen reader calls the place toasts show, for a page in another language."
+              },
+              "closeLabel": {
+                "type": "string",
+                "default": "Dismiss",
+                "description": "The close button's name, for a page in another language."
+              },
+              "busyLabel": {
+                "type": "string",
+                "default": "Working",
+                "description": "What a screen reader hears when an action takes over a second."
+              },
+              "failedLabel": {
+                "type": "string",
+                "default": "That did not work.",
+                "description": "What a toast says when its action fails, for a page in another language."
+              }
+            },
+            "required": []
+          }
+        },
+        "show": {
+          "description": "Not a component: call Toast.show(message, options), or .success, .error, .promise and .dismiss, from an event handler.",
+          "className": false,
+          "passthrough": "./toast/Toast#ToastText",
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "useWhen": [
+            "Toast.show(\"Message archived\", { action: { label: \"Undo\", onAction } }): options are description, tone, action, id.",
+            "Toast.show.success or .error for how it went; tone \"caution\" for a thing to look at.",
+            "Toast.show.promise(save(), { loading, success, error }): one toast that waits, then says which.",
+            "The same id twice replaces the toast, so pressing Save five times shows one: the last. A failure is always shown."
+          ]
+        }
+      },
+      "requiredParts": [
+        "Region"
+      ],
+      "useWhen": [
+        "Something the person did is done, and what they were looking at may not show it: saved, sent, removed.",
+        "A quick way back from it, such as Undo.",
+        "Work that goes on after they have moved on, such as an export."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The message must stay on the page beside what it is about.",
+          "instead": "Callout"
+        },
+        {
+          "text": "One field's value is wrong.",
+          "instead": "Field.Error"
+        },
+        {
+          "text": "They must answer before going on.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "It is read out once. Say what happened in the words: the sign and its color are not read.",
+        "Never the only place for an action: it leaves after 10 seconds, so Undo also needs a home on the page.",
+        "An action that can fail returns its promise: the toast then says it did not work, and stays.",
+        "F6 goes to the newest toast and back; Escape dismisses it. Do not use F6 for anything else."
+      ],
+      "example": {
+        "file": "kit/toast/Toast.example.tsx",
+        "code": "// Golden example: a message view. Archiving offers Undo in a toast, and the page keeps its own way back once the toast\n// is gone. Saving is one toast that waits, then says how it went; a failure stays until it is dismissed. The Region is\n// placed once, at the app's root, beside the page and not in it.\nimport { useState } from \"react\";\nimport { Button, Panel, Stack, Text, Toast } from \"../index\";\n\nconst wait = (ms: number) => new Promise((done) => setTimeout(done, ms));\n\nfunction MessageActions() {\n  const [archived, setArchived] = useState(false);\n  const archive = () => {\n    setArchived(true);\n    Toast.show(\"Message archived\", {\n      id: \"archive\",\n      action: { label: \"Undo\", onAction: () => setArchived(false) },\n    });\n  };\n  const restore = () => {\n    setArchived(false);\n    Toast.show.dismiss(\"archive\");\n  };\n  const save = () =>\n    Toast.show.promise(() => wait(1500), {\n      id: \"save\",\n      loading: \"Saving draft\",\n      success: \"Draft saved\",\n      error: {\n        message: \"Draft was not saved\",\n        description: \"Check your connection.\",\n        action: { label: \"Try again\", onAction: () => void save() },\n      },\n    });\n  return (\n    <Panel>\n      <Stack>\n        <Text>{archived ? \"In your archive.\" : \"From Mae Jemison, today.\"}</Text>\n        <Stack direction=\"row\">\n          <Button onClick={archived ? restore : archive}>\n            {archived ? \"Move to inbox\" : \"Archive\"}\n          </Button>\n          <Button onClick={save}>Save draft</Button>\n        </Stack>\n      </Stack>\n    </Panel>\n  );\n}\n\nexport default function App() {\n  return (\n    <>\n      <MessageActions />\n      <Toast.Region />\n    </>\n  );\n}\n"
       }
     },
     "Toolbar": {
