@@ -8,7 +8,7 @@ const PITCH = INCH / 2;
 
 export function ChainOnRuler({ past }: { past: number }) {
   return (
-    <svg className="ct-scene ct-ruler" viewBox="0 12 300 120" role="img" aria-label="A chain along a ruler. A pin sits on zero, and the pin nearest 12 inches sits a little past the mark.">
+    <svg className="ct-scene ct-ruler" viewBox="0 14 300 114" role="img" aria-label="A chain along a ruler. A pin sits on zero, and the pin nearest 12 inches sits a little past the mark.">
       <defs>
         <clipPath id="ct-left"><path d="M0 0H92L84 24 94 48 84 74 94 100 86 158H0z" /></clipPath>
         <clipPath id="ct-right"><path d="M104 0H1600V158H98L106 100 96 74 106 48 96 24z" /></clipPath>

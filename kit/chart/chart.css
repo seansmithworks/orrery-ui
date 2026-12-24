@@ -129,6 +129,7 @@
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     pointer-events: none;
   }
   .orr-chart__value[data-highlight] {
