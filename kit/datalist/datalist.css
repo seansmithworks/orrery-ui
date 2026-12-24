@@ -216,6 +216,11 @@
     :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
     color: inherit;
   }
+  /* The rules on either side of a filled row give way to its fill. */
+  .orr-row:has(> .orr-row__main[data-current]),
+  .orr-row:has(> .orr-row__main[data-current]) + .orr-row {
+    border-block-start-color: transparent;
+  }
 
   /* On a current row the tone firms toward the text role, so it still meets AA on the tint. */
   .orr-row[data-tone]
@@ -232,6 +237,10 @@
   @media (hover: hover) {
     .orr-row__main[data-interactive]:not([data-current]):hover {
       --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-row:has(> [data-interactive]):hover,
+    .orr-row:has(> [data-interactive]):hover + .orr-row {
+      border-block-start-color: transparent;
     }
   }
 

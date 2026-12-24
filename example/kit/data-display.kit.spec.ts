@@ -163,6 +163,28 @@ test.describe("specimen", () => {
           ).toHaveCount(0);
       });
 
+      test("RowList: no rule touches the current row's fill, and no row changes height", async ({
+        page,
+      }) => {
+        const rows = await cell(page, id, "DataList", "link rows")
+          .locator(".orr-row")
+          .evaluateAll((els) =>
+            els.map((el) => ({
+              color: getComputedStyle(el).borderTopColor,
+              rule: getComputedStyle(el).borderTopWidth,
+              main: el.firstElementChild!.getBoundingClientRect().height,
+              height: el.getBoundingClientRect().height,
+            })),
+          );
+        // The second row is the current one: its own rule and the next row's.
+        expect(rows.slice(1).map((r) => r.color)).toEqual([
+          "rgba(0, 0, 0, 0)",
+          "rgba(0, 0, 0, 0)",
+        ]);
+        for (const r of rows)
+          expect(r.height).toBeCloseTo(r.main + parseFloat(r.rule), 1);
+      });
+
       test("RowList: static rows are text, link rows are links, button rows are buttons, current is announced", async ({
         page,
       }) => {
@@ -394,6 +416,18 @@ test.describe("brands", () => {
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().x));
         expect(chevrons).toHaveLength(3);
         expect(new Set(chevrons).size).toBe(1);
+
+        // Under the pointer a row's fill has no rule on either side, as in a Table.
+        const second = page.locator(".orr-row").nth(1);
+        const before = (await second.boundingBox())!.height;
+        await second.locator("a").hover();
+        for (const n of [1, 2])
+          await expect(page.locator(".orr-row").nth(n)).toHaveCSS(
+            "border-top-color",
+            "rgba(0, 0, 0, 0)",
+          );
+        expect((await second.boundingBox())!.height).toBe(before);
+        await page.mouse.move(0, 0);
 
         const want = await hook("--kit-chart-curve");
         const shown = await page

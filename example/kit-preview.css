@@ -261,6 +261,10 @@
     .orr-row__main[data-interactive]:not([data-current])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
     }
+    .orr-row:has(> [data-interactive])[data-preview~="hover"],
+    .orr-row:has(> [data-interactive])[data-preview~="hover"] + .orr-row {
+      border-block-start-color: transparent;
+    }
   }
   .orr-row__main[data-interactive]:not([data-current])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
