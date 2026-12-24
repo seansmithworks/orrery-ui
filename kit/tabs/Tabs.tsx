@@ -83,7 +83,8 @@ function List({
   );
 }
 
-/** One tab. Its label is a word or two; a count goes in count, which draws it a step smaller than the label. */
+/** One tab. Its label is a word or two; a count goes in count, which draws it a step smaller than the label.
+ *  A count needs plain children: a function that draws the tab itself draws its own. */
 function Tab({
   className,
   children,

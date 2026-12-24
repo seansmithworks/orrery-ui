@@ -12,6 +12,13 @@
    Curve: all three curves are drawn; each path's opacity is 1 when its index equals --kit-chart-curve and 0
    otherwise, so the brand picks the curve with no script and the server-rendered chart is already right. */
 
+/* Registered so a brand's unitless 0 is a length: added to a percentage, a plain 0 makes the height invalid. */
+@property --radius-tick {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer orrery.kit {
   .orr-chart {
     box-sizing: border-box;
@@ -21,7 +28,9 @@
     font-family: var(--font-sans);
   }
 
+  /* A chart runs left to right in every script, and its axis and labels are placed with it. */
   .orr-chart__figure {
+    direction: ltr;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--space-8);

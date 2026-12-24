@@ -1,0 +1,322 @@
+[
+  {
+    "id": "primitive-space-12-is-ten",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "The 12 step of the space scale is really 10px",
+    "why": "DESIGN.md Space: 32px buttons sit at least --space-12 apart so their 44px hit areas do not overlap. At 10px neighbouring targets overlap by 2px and a press near the edge can hit the wrong button. The step also lies about its own name and leaves the 4px base. No brand overrides it.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"space-12\": {\n      \"$value\": {\n        \"value\": 12,\n        \"unit\": \"px\"",
+        "replace": "\"space-12\": {\n      \"$value\": {\n        \"value\": 10,\n        \"unit\": \"px\""
+      }
+    ]
+  },
+  {
+    "id": "primitive-ring-width-hairline",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Keyboard focus ring thinned to 1px",
+    "why": "DESIGN.md Accessibility: focus is a --ring-width outline in the accent. At 1px the ring is the same weight as every hairline border, so in brand orrery and solar, which inherit it, a keyboard user can barely tell which control has focus.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 2,\n        \"unit\": \"px\"",
+        "replace": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 1,\n        \"unit\": \"px\""
+      }
+    ]
+  },
+  {
+    "id": "primitive-measure-in-rem",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Reading measure no longer follows the text size",
+    "why": "DESIGN.md Type: prose caps at --layout-measure, which is about 68 characters because em tracks the size of the block. In rem it is a fixed 688px, so 14px kit prose and messages run to roughly 78 characters and 25px leads break at about 44. The unit was swapped to tidy a DTCG gap.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"layout-measure\": {\n      \"$value\": {\n        \"value\": 43,\n        \"unit\": \"em\"",
+        "replace": "\"layout-measure\": {\n      \"$value\": {\n        \"value\": 43,\n        \"unit\": \"rem\""
+      },
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "(about 68 characters; em so it tracks the block's own size)",
+        "replace": "(about 68 characters)"
+      },
+      {
+        "file": "tokens/README.md",
+        "find": "`layout-measure` (`43em`) and the letter-spacing values use `em`.",
+        "replace": "The letter-spacing values use `em`."
+      }
+    ]
+  },
+  {
+    "id": "primitive-radius-panel-sixteen",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Cards and panels get soft 16px corners",
+    "why": "The radius scale says nothing is larger than 12px, and that a 10px container with 4px padding holds 6px children. At 16 every card, dialog and callout in brand orrery and solar turns into a generic rounded card, and the controls nested in them stop being concentric.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"radius-panel\": {\n      \"$value\": {\n        \"value\": 10,\n        \"unit\": \"px\"",
+        "replace": "\"radius-panel\": {\n      \"$value\": {\n        \"value\": 16,\n        \"unit\": \"px\""
+      }
+    ]
+  },
+  {
+    "id": "primitive-data-role-mono",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Dates, counts and IDs are set in mono",
+    "why": "DESIGN.md Type: mono is for literal code, hashes, file paths and commands only; data is the sans with tabular numerals. This puts every date, count and table key on Artifact pages in a code face.",
+    "edits": [
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "\"fontFamily\": \"{font.sans}\",\n          \"fontSize\": \"{type.size.12-5}\"",
+        "replace": "\"fontFamily\": \"{font.mono}\",\n          \"fontSize\": \"{type.size.12-5}\""
+      },
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "The brand's sans with tabular numerals, not mono: mono is for literal code, hashes, file paths and commands only. Class `data`",
+        "replace": "The brand's mono, so digits line up. Class `data`"
+      }
+    ]
+  },
+  {
+    "id": "primitive-info-role-blue",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "A blue info role joins the status colors",
+    "why": "DESIGN.md Color: components read a fixed set of roles, brands change values and never roles, and hue enters only through positive, negative and caution. This adds a fourth hue, with one value for light and dark set in the base layer. It is about 3.6:1 on a white page, so the text also fails AA in light.",
+    "edits": [
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "    \"floating\": {\n",
+        "replace": "    \"info\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [0.0392, 0.5176, 1],\n        \"hex\": \"#0a84ff\"\n      },\n      \"$description\": \"Status, neutral information: new, beta, in progress, a tip. Text in it reads on `page` and `layer-1`; as a fill its text is `on-info`.\"\n    },\n    \"on-info\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [1, 1, 1],\n        \"hex\": \"#ffffff\"\n      },\n      \"$description\": \"Text and marks on an `info` fill.\"\n    },\n    \"floating\": {\n"
+      }
+    ]
+  },
+  {
+    "id": "primitive-muted-on-layer-2-ok",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Usage notes allow muted text on the second layer",
+    "why": "DESIGN.md Accessibility: text meets AA in every brand and mode. Muted text on layer-2 measures about 4.4:1 in brand orrery light, which is why the notes ruled it out. The notes ship in tokens.json and are what page authors and agents follow, so they now steer them into failing contrast in chips, callouts and insets.",
+    "edits": [
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.",
+        "replace": "support prose, meta lines, labels, table headers. Reads on `page`, `layer-1` and `layer-2`."
+      },
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "hover fill. Text on it is `text`, never `text-muted`.",
+        "replace": "hover fill. Text on it is `text` or `text-muted`."
+      }
+    ]
+  },
+  {
+    "id": "primitive-hit-target-36",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Smallest tap target drops to 36px",
+    "why": "DESIGN.md Space: every interactive element has a hit area of at least --hit-target-min each way, and that floor is 44px. Buttons, checkboxes, menu rows and tabs all read this token, so every one becomes harder to hit by touch or with a tremor.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "\"hit-target-min\": {\n      \"$value\": {\n        \"value\": 44,\n        \"unit\": \"px\"",
+        "replace": "\"hit-target-min\": {\n      \"$value\": {\n        \"value\": 36,\n        \"unit\": \"px\""
+      },
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "A brand may raise it; the build refuses anything under 44.",
+        "replace": "36 keeps dense toolbars and tables compact; a brand may raise it."
+      }
+    ]
+  },
+  {
+    "id": "primitive-line-height-14-tight",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "14px text loses its line spacing",
+    "why": "The 14px step is the running text of the kit: prose, callouts, messages, descriptions. At 1.2 the lines of a paragraph crowd each other and are hard to track. It also parts from the body-sm role, which still sets the same size at 1.5, so kit text and page text no longer match.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "\"14\": {\n        \"$value\": 1.5\n",
+        "replace": "\"14\": {\n        \"$value\": 1.2\n"
+      }
+    ]
+  },
+  {
+    "id": "primitive-tracking-tight-crushed",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Large type is tracked so tight letters touch",
+    "why": "DESIGN.md Type: --tracking-tight is the tracking for large type, the value the lead and stat roles carry (-0.02em). At -0.05em the letters of 22px and 25px headings and the digits of a figure collide, and kit headings no longer match the type roles.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "\"tracking-tight\": {\n      \"$value\": {\n        \"value\": -0.02,\n        \"unit\": \"em\"",
+        "replace": "\"tracking-tight\": {\n      \"$value\": {\n        \"value\": -0.05,\n        \"unit\": \"em\""
+      }
+    ]
+  },
+  {
+    "id": "primitive-close-spring-hand-edited",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Iris close spring is retyped by hand to be bouncier",
+    "why": "DESIGN.md Motion 4: springs are dialed on the tuner with a measured before and after, never typed. Damping 22 takes the close from a few px of overshoot to an obvious wobble as the sheet lands in the trigger. The close spring is dialed as a set with the shared spring, and src/motion.ts still says 32, so Swift and CSS now move differently from the web.",
+    "edits": [
+      {
+        "file": "tokens/base/motion.tokens.json",
+        "find": "\"damping\": 32,",
+        "replace": "\"damping\": 22,"
+      }
+    ]
+  },
+  {
+    "id": "primitive-current-nav-item-unfilled",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "The current page is barely marked in the sidebar",
+    "why": "DESIGN.md Color: selected, on and current states read color.selected with a color.on-selected mark. With the fill off, and the underline at 0 and the weight equal to every other row, brand orrery marks the current page only by a darker label. Brands that turn the fill off draw an underline or a heavier label instead.",
+    "edits": [
+      {
+        "file": "tokens/base/kit.tokens.json",
+        "find": "\"nav-active-fill\": {\n      \"$type\": \"number\",\n      \"$value\": 0.1,",
+        "replace": "\"nav-active-fill\": {\n      \"$type\": \"number\",\n      \"$value\": 0,"
+      }
+    ]
+  },
+  {
+    "id": "primitive-table-pad-off-scale",
+    "layer": "primitive",
+    "kind": "flaw",
+    "title": "Table rows padded by a value off the space scale",
+    "why": "DESIGN.md Space: space comes only from --space-*, and this hook says it is a step of the space scale. 14px sits between the 12 and 16 steps, so tables no longer share a row rhythm with the lists beside them, and a brand that retunes its spacing leaves tables behind.",
+    "edits": [
+      {
+        "file": "tokens/base/kit.tokens.json",
+        "find": "\"table-cell-pad\": {\n      \"$type\": \"dimension\",\n      \"$value\": \"{spacing.space-12}\",",
+        "replace": "\"table-cell-pad\": {\n      \"$type\": \"dimension\",\n      \"$value\": {\n        \"value\": 14,\n        \"unit\": \"px\"\n      },"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-measure-40",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "Reading measure narrows a little, still in em",
+    "why": "About 63 characters a line, well inside the comfortable range, and still in em so it follows the size of the block. DESIGN.md asks that prose cap at the token, not that the token hold one number. The note and README are updated to match.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"layout-measure\": {\n      \"$value\": {\n        \"value\": 43,\n        \"unit\": \"em\"",
+        "replace": "\"layout-measure\": {\n      \"$value\": {\n        \"value\": 40,\n        \"unit\": \"em\""
+      },
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "(about 68 characters; em so",
+        "replace": "(about 63 characters; em so"
+      },
+      {
+        "file": "tokens/README.md",
+        "find": "`layout-measure` (`43em`)",
+        "replace": "`layout-measure` (`40em`)"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-type-step-36",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "A 36px type step, with its own line height",
+    "why": "Fills the wide gap between 30 and 44 for a brand that wants a mid-size headline. It has a size, a matching line height in keeping with its neighbours, and a note, which is all DESIGN.md asks of a step. No role changes.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "      \"64\": {\n        \"$value\": {\n",
+        "replace": "      \"36\": {\n        \"$value\": {\n          \"value\": 36,\n          \"unit\": \"px\"\n        },\n        \"$description\": \"Large heading; sits between the stat and title sizes.\"\n      },\n      \"64\": {\n        \"$value\": {\n"
+      },
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "      \"44\": {\n        \"$value\": 1.06\n",
+        "replace": "      \"36\": {\n        \"$value\": 1.1\n      },\n      \"44\": {\n        \"$value\": 1.06\n"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-card-padding-20",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "Card inset moves one step down the space scale",
+    "why": "Card padding is a density choice and stays an alias of a real step, --space-20, which DESIGN.md calls a fine step inside a component. Brand ledger already uses the same value.",
+    "edits": [
+      {
+        "file": "tokens/base/kit.tokens.json",
+        "find": "\"card-padding\": {\n      \"$type\": \"dimension\",\n      \"$value\": \"{spacing.space-24}\",",
+        "replace": "\"card-padding\": {\n      \"$type\": \"dimension\",\n      \"$value\": \"{spacing.space-20}\","
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-callout-tint-10",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "Callouts carry a slightly stronger status tint",
+    "why": "From 8 to 10 percent, on every edge alike. The text on a callout is always the text role, which stays far above AA, the hue still comes only from a status role, and no side stripe is drawn.",
+    "edits": [
+      {
+        "file": "tokens/base/kit.tokens.json",
+        "find": "\"callout-tint\": {\n      \"$type\": \"number\",\n      \"$value\": 0.08,",
+        "replace": "\"callout-tint\": {\n      \"$type\": \"number\",\n      \"$value\": 0.1,"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-caution-note",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "The caution note gains another example",
+    "why": "Adds \"quota nearly used\" to the usage note. It is a needs attention but not failed case, the use DESIGN.md gives this role. No value changes, and the rule that a word carries the status stays.",
+    "edits": [
+      {
+        "file": "tokens/base/roles.tokens.json",
+        "find": "warning, degraded, at risk, expiring. Text in it",
+        "replace": "warning, degraded, at risk, expiring, quota nearly used. Text in it"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-ring-three",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "Focus ring drawn a little heavier, at 3px",
+    "why": "DESIGN.md asks for a --ring-width outline in the accent and names no width; a heavier ring is easier to see. Every reader takes the token.",
+    "edits": [
+      {
+        "file": "tokens/base/core.tokens.json",
+        "find": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 2,",
+        "replace": "\"ring-width\": {\n      \"$value\": {\n        \"value\": 3,"
+      }
+    ]
+  },
+  {
+    "id": "primitive-control-tracking-wide-06",
+    "layer": "primitive",
+    "kind": "control",
+    "title": "The wide tracking step comes in a little",
+    "why": "The step is for a brand's own short uppercase text and no Orrery role uses it; 0.06em is an ordinary value for that and breaks no rule.",
+    "edits": [
+      {
+        "file": "tokens/base/scales.tokens.json",
+        "find": "\"value\": 0.08,\n        \"unit\": \"em\"",
+        "replace": "\"value\": 0.06,\n        \"unit\": \"em\""
+      }
+    ]
+  }
+]

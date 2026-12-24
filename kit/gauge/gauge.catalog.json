@@ -25,13 +25,21 @@
             "type": "string",
             "description": "What is measured, drawn under the start of the scale and read as its name."
           },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when the words are already beside it and label would say them twice."
+          },
+          "aria-labelledby": {
+            "type": "string",
+            "description": "The id of a visible element that names what is measured, instead of label."
+          },
           "valueText": {
             "type": "string",
             "description": "The amount in words, drawn under the end of the scale: 68% up."
           },
           "mark": {
             "type": "number",
-            "description": "An amount to reach or stay under, drawn as a line across the scale."
+            "description": "An amount to reach or stay under, drawn as a line across the scale. Pair it with markLabel, the only thing that says it to a screen reader."
           },
           "markLabel": {
             "type": "string",
@@ -57,7 +65,12 @@
             "description": "An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative."
           }
         },
-        "required": ["value"]
+        "required": ["value"],
+        "anyOf": [
+          { "required": ["label", "value"] },
+          { "required": ["aria-label", "value"] },
+          { "required": ["aria-labelledby", "value"] }
+        ]
       },
       "useWhen": [
         "An amount against a limit or a goal: wear, storage, a pass mark.",

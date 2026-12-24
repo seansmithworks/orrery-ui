@@ -131,6 +131,9 @@ export function catalog(dir) {
         check(props[name].enum.includes(a.initializer.text), `${L} ${full} ${name}="${a.initializer.text}" is not one of ${props[name].enum.join(', ')}`);
       }
     }
+    // JSX passes what sits between the tags as the children prop. Blank text and an empty {} pass nothing.
+    const between = ts.isJsxOpeningElement(n) ? n.parent.children : [];
+    if (between.some((c) => !(ts.isJsxText(c) && c.containsOnlyTriviaWhiteSpaces) && !(ts.isJsxExpression(c) && !c.expression))) given.add('children');
     for (const req of spec.props?.required ?? []) check(given.has(req) || n.attributes.properties.some(ts.isJsxSpreadAttribute), `${L} ${full} is missing required prop "${req}"`);
     const alts = spec.props?.anyOf;
     if (alts) {

@@ -1,7 +1,7 @@
 // orrery-brand: germane
 // Germane: a seed vault's counting desk, built from the Orrery kit. app.css holds the dishes, the label block and the sheet's
 // layout; the list, the charts, the numbers, the form and the frame are kit parts with no style of their own.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import {
   AppShell, Button, Card, Dialog, Field, Figure, Gauge, Grid, Heading, Icon, LineChart, NavList, NumberInput, Page, PageHeader,
   Sidebar, Split, Stack, Table, Tabs, Text, type TableSort,
@@ -23,8 +23,14 @@ export default function Germane() {
   const [lots, setLots] = useState(LOTS);
   const [openId, setOpenId] = useState(LOTS[0]!.id);
   const [counting, setCounting] = useState(false);
+  const page = useRef<HTMLDivElement>(null), opener = useRef<HTMLElement>(null);
   const open = lots.find((l) => l.id === openId)!;
   const due = lots.filter((l) => status(l) === "due");
+
+  const count = (event: MouseEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+    setCounting(true);
+  };
 
   return (
     <AppShell
@@ -41,7 +47,7 @@ export default function Germane() {
         </Sidebar>
       }
     >
-      <Page>
+      <Page ref={page} tabIndex={-1} className="gm-page">
         <PageHeader
           size="l"
           title={due.length === 0 ? "Every tray is counted" : `${due.length} ${due.length === 1 ? "tray" : "trays"} to count today`}
@@ -50,9 +56,9 @@ export default function Germane() {
             due.length > 0 && (
               <Button
                 variant="primary"
-                onClick={() => {
+                onClick={(event) => {
                   if (status(open) !== "due") setOpenId(due[0]!.id);
-                  setCounting(true);
+                  count(event);
                 }}
               >
                 Count next tray
@@ -60,11 +66,12 @@ export default function Germane() {
             )
           }
         />
-        <Split side={<Sheet lot={open} onCount={() => setCounting(true)} />}>
+        <Split side={<Sheet lot={open} onCount={count} />}>
           <Lots lots={lots} openId={openId} onOpen={setOpenId} />
         </Split>
         <Dialog.Root open={counting} onOpenChange={setCounting}>
-          <Dialog.Popup>
+          {/* The header's button goes with the last tray, so focus moves to the page when the button that opened this is gone. */}
+          <Dialog.Popup finalFocus={() => (opener.current?.isConnected ? opener.current : page.current)}>
             <CountForm
               key={`${open.id}-${open.counts.length}`}
               lot={open}
@@ -156,7 +163,7 @@ function StatusWord({ status: s }: { status: Status }) {
   );
 }
 
-function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
+function Sheet({ lot, onCount }: { lot: Lot; onCount: (event: MouseEvent<HTMLElement>) => void }) {
   const s = status(lot), points = curve(lot), today = lot.counts.at(-1)?.day === lot.day, next = nextCount(lot), up = normal(lot);
   // On a phone the sheet lies under the list, so opening a lot brings it up.
   const sheet = useRef<HTMLDivElement>(null), shown = useRef(lot.id);
@@ -214,7 +221,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
                     <Table.Row key={c.day}>
                       <Table.Cell>{`Day ${c.day}`}</Table.Cell>
                       <Table.Cell numeric>{c.was !== undefined && <><s className="gm-was">{c.was}</s> </>}{c.normal}</Table.Cell>
-                      <Table.Cell numeric>{c.abnormal}</Table.Cell>
+                      <Table.Cell numeric>{c.wasAbnormal !== undefined && <><s className="gm-was">{c.wasAbnormal}</s> </>}{c.abnormal}</Table.Cell>
                       <Table.Cell numeric><b className="gm-total">{points.find((p) => p.day === c.day)!.total}</b></Table.Cell>
                     </Table.Row>
                   ))}

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A small label on a shape: the one Orrery control drawn by hand, because SwiftUI has no standalone badge.
 /// For list rows, tab items and toolbars use the native `.badge()` instead.
-/// Tone names realign with the web Badge when kit-chip-v2 merges.
+/// Behind the web: the web Badge is a fill with the control corner and no border, and takes the status tones.
 public struct OrreryBadge: View {
     public enum Tone: Sendable { case neutral, strong }
 

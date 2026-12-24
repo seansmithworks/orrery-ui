@@ -94,7 +94,19 @@ export default function Skerrow() {
             }}
           />
         )}
-        {screen === "pass" && <Pass booking={booking} onChange={() => go(booking ? "cabin" : "crossings")} />}
+        {screen === "pass" && (
+          <Pass
+            booking={booking}
+            onChange={() => {
+              if (!booking) return go("crossings");
+              // Another ship may have been looked at since, so the cabin screen goes back to what was booked.
+              setShip(booking.ship);
+              setDay(booking.day);
+              setPicked(booking.cabin.letter);
+              go("cabin");
+            }}
+          />
+        )}
       </Page>
     </AppShell>
   );
@@ -276,10 +288,10 @@ function Pass({ booking, onChange }: { booking: Booking | null; onChange: () => 
       picture={<Hoist ship={ship.letter} shipName={ship.name} cabin={cabin.letter} />}
       panel={
         <>
-          <div className="sk-times">
-            <div><Text>Check-in closes</Text><Figure size="display" value={ship.checkIn} /></div>
-            <div><Text tone="muted">Arrives</Text><Figure size="l" value={ship.arrives} /></div>
-          </div>
+          <dl className="sk-times">
+            <div><dt><Text>Check-in closes</Text></dt><dd><Figure size="display" value={ship.checkIn} /></dd></div>
+            <div><dt><Text tone="muted">Arrives</Text></dt><dd><Figure size="l" value={ship.arrives} /></dd></div>
+          </dl>
           <DataList.Root>
             <DataList.Item label="Bed" value={`${cabin.beds}, ${cabin.outside ? "sea view" : "inside"}`} />
             <DataList.Item label="Paid" value={euro(cabin.price)} />

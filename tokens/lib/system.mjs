@@ -44,6 +44,23 @@ const kitValue = (t) => {
   return t.type === 'fontWeight' || t.type === 'number' ? String(t.value) : dim(t.value);
 };
 
+// The numbers a kit hook may take: from 0 up to `to`, or one of `only`. A share of the selected fill is a tint or the solid fill and nothing
+// between: at 0.2 the status words of a current row fall under 4.5:1, and 0.12 is the largest tint that keeps them over it.
+const SWITCH = { only: [0, 1] }, CHOSEN = { to: 0.12, only: [1] };
+export const KIT_RANGE = {
+  'chosen-fill': CHOSEN,
+  'nav-active-fill': CHOSEN,
+  'floating-edge': { to: 1 },
+  'floating-lift': { to: 0.1 },
+  'callout-tint': { to: 1 },
+  'secondary-fill': SWITCH,
+  'fill-edge': SWITCH,
+  'tabbar-active-fill': SWITCH,
+  'message-bubble-selected': SWITCH,
+};
+const inRange = ({ to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= 0 && v <= to));
+const rangeText = ({ to, only = [] }) => (to === undefined ? only.join(' or ') : [`0 to ${to}`, ...only].join(', or '));
+
 /** Failure lines for every spring that does not declare its reduced-motion form ($reduced) as one of REDUCED_FORMS. */
 export function reducedMotionGate(doc, where) {
   const bad = [];
@@ -83,7 +100,7 @@ export function neutralGate(tokens, where) {
   return bad;
 }
 
-/** Failure lines for one mode: hit target under the floor, a spring with no conversion rule, an elevation level the emitters cannot draw. */
+/** Failure lines for one mode: hit target under the floor, a spring with no conversion rule, a kit hook not written or outside KIT_RANGE, an elevation level the emitters cannot draw. */
 export function systemGate(tokens, doc, where) {
   const bad = [];
   const hit = tokens[HIT_TARGET];
@@ -98,6 +115,8 @@ export function systemGate(tokens, doc, where) {
     const t = tokens[`kit.${name}`], a = aliasOf(t?.original);
     if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
     else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
+    const range = Object.hasOwn(KIT_RANGE, name) ? KIT_RANGE[name] : null;
+    if (range && !inRange(range, t?.value)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${typeof t?.value === 'number' ? t.value : JSON.stringify(t?.value)}; use ${rangeText(range)}`);
   }
   for (const l of levels(doc)) {
     const id = `elevation.${l.name}`;

@@ -363,6 +363,37 @@ test.describe("specimen", () => {
         expect(stroke).toBe(selected);
       });
 
+      test("Charts and Table: a brand's plain 0 for a corner or a rule is still a length", async ({
+        page,
+      }) => {
+        const bars = block(page, id, "Chart")
+          .locator(".orr-chart__bars[data-foot]")
+          .first();
+        const tallest = () =>
+          bars
+            .locator(".orr-chart__bar")
+            .evaluateAll((els) =>
+              Math.max(...els.map((e) => e.getBoundingClientRect().height)),
+            );
+        const before = await tallest();
+        await bars.evaluate((el) =>
+          (el as SVGElement).style.setProperty("--radius-tick", "0"),
+        );
+        expect(before).toBeGreaterThan(100);
+        expect(await tallest()).toBeGreaterThan(before - 10);
+        // The table's reach past its text makes nothing scroll.
+        const past = await cell(page, id, "Table", "plain")
+          .locator(".orr-table")
+          .evaluate((el) => {
+            const box = document.createElement("div");
+            box.style.overflowX = "auto";
+            el.replaceWith(box);
+            box.append(el);
+            return box.scrollWidth - box.clientWidth;
+          });
+        expect(past).toBe(0);
+      });
+
       test("axe: the panel, data display blocks included, has no violations", async ({
         page,
       }) => {

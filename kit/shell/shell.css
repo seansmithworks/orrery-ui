@@ -112,6 +112,10 @@
     box-shadow: inset calc(var(--line-width) * var(--kit-layout-step)) 0 0
       var(--line);
   }
+  [dir="rtl"] .orr-shell__aside {
+    box-shadow: inset calc(-1 * var(--line-width) * var(--kit-layout-step)) 0 0
+      var(--line);
+  }
 
   .orr-shell__tabbar {
     display: none;
@@ -164,9 +168,13 @@
     .orr-shell[data-drawer] .orr-shell__menu {
       display: inline-flex;
     }
-    .orr-shell__aside {
+    /* Under the page, the aside's edge is its top one. */
+    .orr-shell__aside,
+    [dir="rtl"] .orr-shell__aside {
       border-inline-start: 0;
       border-top: var(--kit-layout-rule) solid var(--line-strong);
+      box-shadow: inset 0 calc(var(--line-width) * var(--kit-layout-step)) 0
+        var(--line);
     }
     .orr-shell__tabbar {
       display: block;

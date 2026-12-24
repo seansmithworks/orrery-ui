@@ -31,7 +31,7 @@ export const OPENING = {
 };
 export const SMALL_TALK: { match: RegExp; reply: string }[] = [
   { match: /squeal|squeak|brake/i, reply: "Squealing brakes are nearly always dirty. Wipe the rim or rotor with rubbing alcohol, then toe the pads in so the front edge touches first." },
-  { match: /flat|puncture|tube|tyre|tire/i, reply: "Run a thumb around the inside of the tire before the new tube goes in. Whatever caused the first flat is often still there." },
+  { match: /\b(flats?|punctur\w*|(inner)?tub(e|es|eless)|t[iy]res?)\b/i, reply: "Run a thumb around the inside of the tire before the new tube goes in. Whatever caused the first flat is often still there." },
   { match: /.*/, reply: "This example knows chains, brakes and punctures. Ask me about one of those." },
 ];
 export const usd = (n: number) => `$${n}`;

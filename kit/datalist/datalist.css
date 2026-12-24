@@ -61,6 +61,11 @@
 
   /* RowList */
   .orr-row {
+    --orr-row-muted: color-mix(
+      in srgb,
+      var(--text-muted) var(--orr-tone-share),
+      var(--text)
+    );
     min-width: 0;
   }
   .orr-row__main {
@@ -203,6 +208,13 @@
   .orr-row[data-tone="negative"] {
     --orr-row-tone: var(--negative);
   }
+  .orr-row[data-tone] {
+    --orr-row-firm: color-mix(
+      in srgb,
+      var(--orr-row-tone) var(--orr-tone-share),
+      var(--text)
+    );
+  }
   .orr-row[data-tone] :is(.orr-row__leading, .orr-row__trailing) {
     color: var(--orr-row-tone);
   }
@@ -229,14 +241,24 @@
     color: color-mix(
       in srgb,
       var(--on-selected) var(--orr-chosen-solid),
-      color-mix(in srgb, var(--orr-row-tone) var(--orr-tone-share), var(--text))
+      var(--orr-row-firm)
     );
   }
 
-  /* hover (only where the pointer can hover, so touch never sticks) */
+  /* hover (only where the pointer can hover, so touch never sticks): on the tint, muted and status words firm toward
+     the text role, so they still meet AA */
   @media (hover: hover) {
     .orr-row__main[data-interactive]:not([data-current]):hover {
       --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-row__main[data-interactive]:not([data-current]):hover
+      :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
+      color: var(--orr-row-muted);
+    }
+    .orr-row[data-tone]
+      > .orr-row__main[data-interactive]:not([data-current]):hover
+      :is(.orr-row__leading, .orr-row__trailing) {
+      color: var(--orr-row-firm);
     }
     .orr-row:has(> [data-interactive]):hover,
     .orr-row:has(> [data-interactive]):hover + .orr-row {
@@ -247,6 +269,15 @@
   /* pressed */
   .orr-row__main[data-interactive]:not([data-current]):active {
     --orr-mix: var(--orr-press-mix);
+  }
+  .orr-row__main[data-interactive]:not([data-current]):active
+    :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
+    color: var(--orr-row-muted);
+  }
+  .orr-row[data-tone]
+    > .orr-row__main[data-interactive]:not([data-current]):active
+    :is(.orr-row__leading, .orr-row__trailing) {
+    color: var(--orr-row-firm);
   }
 
   /* focus: the one ring */
