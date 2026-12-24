@@ -161,6 +161,10 @@
     width: var(--space-16);
     height: var(--space-16);
   }
+  /* Closed, it points at the label's end side; open, down in both directions. */
+  [dir="rtl"] .orr-navlist__chevron {
+    rotate: 180deg;
+  }
   .orr-navlist__toggle[aria-expanded="true"] .orr-navlist__chevron {
     rotate: 90deg;
   }
