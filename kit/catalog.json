@@ -1428,6 +1428,79 @@
         "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                tone=\"negative\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    tone=\"negative\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
       }
     },
+    "EmptyState": {
+      "description": "What a list, table or page says when it has nothing to show, and the one next step.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "title",
+        "description",
+        "actions"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "first",
+              "none",
+              "error"
+            ],
+            "description": "first: nothing made yet. none: a search or filter found nothing. error: it did not load; draws the alert sign."
+          },
+          "title": {
+            "x-type": "node",
+            "description": "What is so, in a few plain words: No invoices yet, No crew match Vega, Invoices did not load."
+          },
+          "description": {
+            "x-type": "node",
+            "description": "One or two sentences: what will be here, what to change, or what went wrong."
+          },
+          "actions": {
+            "x-type": "node",
+            "description": "The one next step as a primary Button: New invoice, Clear search, Try again. At most one quieter Button after it."
+          },
+          "level": {
+            "type": "number",
+            "enum": [
+              2,
+              3,
+              4
+            ],
+            "default": 2,
+            "description": "The heading level, one under the heading it sits beneath. The size does not change."
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ]
+      },
+      "useWhen": [
+        "In place of a list, table or chart that has nothing in it yet: say what will be here and how to start.",
+        "In place of results when a search or filter finds none: name what was asked and offer to clear it.",
+        "In place of content that did not load: say so and offer Try again."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Something went wrong but the content is still there.",
+          "instead": "Callout"
+        },
+        {
+          "text": "The result of an action, such as Invoice sent.",
+          "instead": "Toast"
+        }
+      ],
+      "a11y": [
+        "The title is a real heading: pick level so headings never skip one.",
+        "Say the count as results change, such as 0 people, in an element with role=\"status\" that is always on the page.",
+        "Add role=\"alert\" to an error that takes the place of content after the page has loaded."
+      ],
+      "example": {
+        "file": "kit/emptystate/EmptyState.example.tsx",
+        "code": "// Golden example: a crew list that can be empty for three reasons. A search that finds no one names what was asked and\n// offers to clear it, while a status line that is always there says the count. The other two are a list not started\n// yet and one that did not load. One next step each.\nimport { useRef, useState } from \"react\";\nimport {\n  Button,\n  EmptyState,\n  Field,\n  Input,\n  RowList,\n  Section,\n  Stack,\n  Text,\n} from \"../index\";\n\nconst CREW = [\"Ines Moreau\", \"Tomasz Wójcik\", \"Mae Jemison\"];\n\nexport default function CrewStates() {\n  const [query, setQuery] = useState(\"Vega\");\n  const search = useRef<HTMLInputElement>(null);\n  const found = CREW.filter((n) =>\n    n.toLowerCase().includes(query.trim().toLowerCase()),\n  );\n  const clear = () => {\n    setQuery(\"\");\n    // The button goes with the empty state, so focus moves back to the search.\n    search.current?.focus();\n  };\n  return (\n    <Stack>\n      <Section title=\"Crew\">\n        <Field.Root>\n          <Field.Label>Search crew</Field.Label>\n          <Input\n            ref={search}\n            type=\"search\"\n            value={query}\n            onChange={(e) => setQuery(e.currentTarget.value)}\n          />\n        </Field.Root>\n        <Text role=\"status\" size=\"s\" tone=\"muted\">\n          {found.length === 1 ? \"1 person\" : `${found.length} people`}\n        </Text>\n        {found.length ? (\n          <RowList.Root aria-label=\"Crew\">\n            {found.map((name) => (\n              <RowList.Row key={name} title={name} />\n            ))}\n          </RowList.Root>\n        ) : (\n          <EmptyState\n            kind=\"none\"\n            level={3}\n            title={`No crew match “${query}”`}\n            description=\"Check the spelling, or search by first name.\"\n            actions={<Button onClick={clear}>Clear search</Button>}\n          />\n        )}\n      </Section>\n      <Section title=\"Flights\">\n        <EmptyState\n          kind=\"first\"\n          level={3}\n          title=\"No flights yet\"\n          description=\"Flights you plan appear here, with their crew and launch date.\"\n          actions={<Button variant=\"primary\">Plan a flight</Button>}\n        />\n      </Section>\n      <Section title=\"Invoices\">\n        <EmptyState\n          kind=\"error\"\n          level={3}\n          title=\"Invoices did not load\"\n          description=\"The connection dropped. Nothing was lost.\"\n          actions={<Button>Try again</Button>}\n        />\n      </Section>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Field": {
       "description": "A labeled form field on UI SDK that wires its label, description and error to the control inside it.",
       "parts": {
