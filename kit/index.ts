@@ -79,6 +79,16 @@ export {
   type SparklineProps,
 } from "./chart/Chart";
 export {
+  Voice,
+  type VoiceBarProps,
+  type VoiceButtonProps,
+  type VoiceCaptionProps,
+  type VoiceEngine,
+  type VoiceLevelProps,
+  type VoiceRootProps,
+  type VoiceTextProps,
+} from "./voice/Voice";
+export {
   Message,
   type MessageFeedback,
   type MessageProps,

@@ -1,0 +1,185 @@
+/* The Motion page. Every value is a token, a role or a spring from springs.css. */
+
+body {
+  margin: 0;
+  background-color: var(--page);
+  /* Room under the last line for the notice. */
+  padding-block-end: var(--space-72);
+}
+
+/* On the part that moves, so the line travels with its row. The fill lets a row slide over one that is leaving. */
+.queue > li > div {
+  border-block-end: var(--line-width) solid var(--line);
+  background-color: var(--page);
+}
+.ship {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding-block: var(--space-12);
+}
+.ship__words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* orrery-control */
+/* orrery-hit-area: pseudo */
+.ship__name {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tick);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+  font-weight: var(--kit-weight-label);
+  text-align: start;
+  cursor: pointer;
+}
+.ship__name::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  height: var(--hit-target-min);
+  min-width: var(--hit-target-min);
+  translate: 0 -50%;
+}
+.ship__name:focus-visible,
+.speeds a:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .ship__name:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Where a ship sits. Empty, it keeps its place, so nothing around it moves. */
+.dock {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--space-40);
+  height: var(--space-40);
+  border-radius: var(--radius-control);
+  background-color: var(--layer-1);
+}
+.dock--large {
+  width: var(--space-72);
+  height: var(--space-72);
+}
+.badge {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-control);
+  background-color: var(--selected);
+  fill: none;
+  stroke: var(--on-selected);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  /* Parts it from the ships it passes over on its way to the berth. */
+  outline: var(--ring-width) solid var(--page);
+}
+.berth {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+/* Tall enough for the words and the buttons, so the queue below never moves when a ship comes in. */
+.berth__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-8);
+  min-height: calc(var(--space-72) + var(--space-16));
+}
+.ship__booked {
+  white-space: nowrap;
+}
+
+/* Plain CSS on the same springs: no React and no Motion in either of these. */
+.moored {
+  transition: opacity var(--orr-move-exit-dur) var(--orr-move-exit-ease);
+}
+.moored[data-sailed] {
+  opacity: 0;
+}
+.notice {
+  position: fixed;
+  inset-inline: var(--space-16);
+  inset-block-end: var(--space-16);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: fit-content;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-16);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--floating);
+  box-shadow: var(--shadow-lift);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+  visibility: hidden;
+  opacity: 0;
+}
+.notice[data-open] {
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    translate: 0 var(--orr-move-enter-travel);
+    transition:
+      opacity var(--orr-move-exit-dur) var(--orr-move-exit-ease),
+      translate var(--orr-move-exit-dur) var(--orr-move-exit-ease),
+      visibility var(--orr-move-exit-dur);
+  }
+  .notice[data-open] {
+    translate: none;
+    transition:
+      opacity var(--orr-move-enter-dur) var(--orr-move-enter-ease),
+      translate var(--orr-move-enter-dur) var(--orr-move-enter-ease);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    transition:
+      opacity var(--orr-move-exit-dur) var(--orr-move-exit-ease),
+      visibility var(--orr-move-exit-dur);
+  }
+}
+
+/* Places focus lands after a change, not controls: what is there is read out, and nothing needs a ring. */
+.sailing,
+#berth,
+#queue {
+  outline: none;
+}
+.speeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+}
+.speeds a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-target-min);
+  color: var(--text-muted);
+}
+.speeds a[aria-current] {
+  color: var(--text);
+  text-decoration: none;
+}
