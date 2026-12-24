@@ -3,7 +3,9 @@
    One box, tinted evenly, so every edge is the same width and color. Never a bar or stripe on one edge. The tone's sign
    reads its status role; the text stays the text role on every tone.
    The fill keeps the hue of the status role but not its depth: a role dark enough to read as text mixes into a muddy
-   beige, so the wash takes the role's hue at a set lightness. --kit-callout-tint sets how much color it holds.
+   beige, so the wash takes the role's hue at a set lightness. A status role is dark on a light page and light on a dark
+   one (it has to read as text on both), so its own lightness says which wash to draw. Not light-dark(): see
+   kit/floating.css. --kit-callout-tint sets how much color it holds.
    neutral (and any tone at a tint of 0) is layer-1 with the line role. */
 
 @layer orrery.kit {
@@ -44,15 +46,14 @@
     );
     --orr-callout-fill: color-mix(
       in oklab,
-      light-dark(
-          oklch(
-            from var(--orr-callout-tone) var(--orr-callout-light)
-              min(c, var(--orr-callout-hold)) h
-          ),
-          oklch(
-            from var(--orr-callout-tone) var(--orr-callout-dark)
-              min(c, var(--orr-callout-hold)) h
-          )
+      oklch(
+          from var(--orr-callout-tone)
+            calc(
+              var(--orr-callout-light) +
+                (var(--orr-callout-dark) - var(--orr-callout-light)) *
+                clamp(0, (l - 0.61) * 1000, 1)
+            )
+            min(c, var(--orr-callout-hold)) h
         )
         min(100%, calc(var(--kit-callout-tint) * 100000%)),
       var(--layer-1)

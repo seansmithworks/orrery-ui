@@ -14,13 +14,17 @@
 
 @layer orrery.kit {
   .orr-floating {
-    --orr-floating-fill: light-dark(
-      var(--floating),
-      color-mix(
-        in srgb,
-        var(--text) calc(var(--kit-floating-lift) * 100%),
-        var(--floating)
-      )
+    /* On a dark fill the lift mixes in a light gray; on a light one it mixes the fill into itself and changes nothing.
+       Read from the fill's own lightness, not light-dark(): a production build rewrites light-dark() to depend on
+       color-scheme rules it has processed too, and an app that adds its token file at runtime has none. */
+    --orr-floating-lift: oklch(
+      from var(--floating) calc(l + (0.97 - l) * clamp(0, (0.5 - l) * 1000, 1))
+        calc(c * (1 - clamp(0, (0.5 - l) * 1000, 1))) h
+    );
+    --orr-floating-fill: color-mix(
+      in srgb,
+      var(--orr-floating-lift) calc(var(--kit-floating-lift) * 100%),
+      var(--floating)
     );
     --orr-floating-border: var(--line-width) solid
       color-mix(

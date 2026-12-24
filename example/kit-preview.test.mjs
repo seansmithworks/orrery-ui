@@ -144,6 +144,14 @@ const tests = {
     const d = build(`/* it's */ .a[x="p  q"]:hover { y: 1 }`);
     assert.ok(d.includes('.a[x="p  q"][data-preview~="hover"] {'), d);
   },
+  // A production build rewrites light-dark() into two variables that only a color-scheme rule in processed CSS sets. An
+  // app that adds its token file at runtime has none, so a fill drawn with it comes out see-through.
+  'no color in the kit is picked with light-dark()'() {
+    const kit = path.join(REPO, 'kit');
+    const uses = fs.readdirSync(kit, { recursive: true }).filter((f) => f.endsWith('.css'))
+      .filter((f) => fs.readFileSync(path.join(kit, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').includes('light-dark('));
+    assert.deepEqual(uses, []);
+  },
 };
 
 let failed = 0;
