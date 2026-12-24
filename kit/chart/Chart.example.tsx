@@ -45,8 +45,6 @@ export default function TrafficOverview() {
         y={(d) => d.count}
         highlight={SIGNUPS.length - 1}
         summary="Signups per week, highest in the week of Dec 8 at 148."
-        xLabels={["Nov 10", "Dec 8"]}
-        yLabels={["0", "148"]}
       />
       <p style={{ margin: 0 }}>
         Conversion is 3.8%{" "}

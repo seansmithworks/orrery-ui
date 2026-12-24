@@ -41,7 +41,7 @@
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent, and the mark."
           },
           "table": {
             "x-type": "object",
@@ -72,12 +72,12 @@
             "description": "Writes each value over its point, in formatY, for a handful of points."
           },
           "xMark": {
-            "type": "number",
-            "description": "An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+            "x-type": "object",
+            "description": "An x, a number or Date, to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
           },
           "xTicks": {
             "x-type": "object",
-            "description": "Labels under the plot at their own x, [x, label], in place of xLabels: [[0, \"Sown\"], [4, \"4\"]]."
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels, which are then left out: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": ["data", "y", "summary"]
@@ -103,7 +103,7 @@
       ]
     },
     "BarChart": {
-      "description": "One value per x as bars from zero, full width, each named by x; the highlighted bar reads selected and shows its value. role img.",
+      "description": "One value per x as bars from zero, each named by x and, up to seven, showing its value; one can be highlighted. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -126,7 +126,7 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color with its value over it, such as this week."
+            "description": "The index of one bar to draw in the selected color, such as this week. Past seven bars it is the only one that shows its value."
           },
           "xLabels": {
             "x-type": "object",
@@ -134,7 +134,7 @@
           },
           "yLabels": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+            "description": "[min, max]: the y range drawn at the end, past seven bars; up to seven, the bars say their values. Pair it with yDomain."
           },
           "yDomain": {
             "x-type": "object",
@@ -150,7 +150,7 @@
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value, over the highlighted bar and in the hidden table."
+            "description": "Formats a value, over its bar and in the hidden table."
           }
         },
         "required": ["data", "y", "summary"]
