@@ -63,6 +63,16 @@ test.describe("the check", () => {
     expect((await plant(page, split(""))).off.length).toBe(3);
   });
 
+  test("looks inside a Split's main pane past the seam's padding, where a block may end with the pane's room", async ({ page }) => {
+    // Eight columns less 32px of seam: four columns are 389.33px, and the second block runs to the pane's end.
+    const pane = (columns: string, cells: number) => `<div class="orr-page"><div class="row orr-split">
+      <div class="orr-split__main" style="flex: 2 1 32px; box-sizing: border-box; padding-inline-end: 32px; flex-basis: 32px">
+      <div class="grid" style="grid-template-columns: ${columns}">${cell.repeat(cells)}</div></div>
+      <div class="cell" style="flex: 1 1 8px">x</div></div></div>`;
+    expect((await plant(page, pane("389.33px 1fr", 2))).off).toEqual([]);
+    expect((await plant(page, pane("repeat(3, 1fr)", 3))).off.length).toBe(3);
+  });
+
   test("names an uneven split, five columns, a gap of its own, a shifted block and one that runs past the page", async ({ page }) => {
     const r = await plant(page, `<div class="orr-page">
       <div class="row" aria-label="split"><div class="cell" style="flex: 2 1 0">x</div><div class="cell" style="flex: 1 1 0">x</div></div>
