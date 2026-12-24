@@ -36,7 +36,7 @@
       // checkVisibility answers no for any element without a box, so a boxless one is as seen as what is around it.
       const ok = boxless(el) ? !/hidden|collapse/.test(s.visibility) && seen(el.parentElement) :
         (!el.checkVisibility || el.checkVisibility()) && s.display !== "none" && !/hidden|collapse/.test(s.visibility) && Number(s.opacity || 1) >= 0.1 &&
-        !((r.width <= 2 || r.height <= 2) && s.overflow !== "visible") && !/inset\(\s*(50|100)%/.test(s.clipPath || "") && seen(el.parentElement);
+        !((r.width <= 2 || r.height <= 2) && s.overflow !== "visible") && !/inset\(\s*(50|100)%|(circle|ellipse)\(\s*0(px|%)?[\s)]/.test(s.clipPath || "") && seen(el.parentElement);
       memo.set(el, ok);
       return ok;
     };
@@ -54,6 +54,7 @@
     /** The nearest thing round `el` that lies over the page: what is in one is not beside what is in another. */
     const floats = (el) => { for (let a = el; a && a !== doc.body; a = a.parentElement) if (a.matches(FLOATS) || (!boxless(a) && /fixed|absolute|sticky/.test(cs(a).position))) return a; return null; };
 
+    const cuts = (a) => !/^(inline|contents)$/.test(cs(a).display) && /auto|scroll|hidden|clip/.test(`${cs(a).overflow} ${cs(a).overflowX} ${cs(a).overflowY}`);
     /** The boxes round `el` that cut it off: an absolute or fixed one escapes those that do not hold it. */
     const clips = (el) => {
       const found = [];
@@ -62,14 +63,15 @@
         const s = cs(a), turned = !!s.transform && s.transform !== "none";
         if (position === "fixed" ? !turned : position === "absolute" && !turned && (!s.position || s.position === "static")) continue;
         position = s.position;
-        if (/auto|scroll|hidden|clip/.test(`${s.overflow} ${s.overflowX} ${s.overflowY}`)) found.push(a);
+        if (cuts(a)) found.push(a);
       }
       return found;
     };
-    /** The part of `el` in view beside `other`, or null. What one scroller holds moves together, so it cuts neither of the two. */
-    const view = (el, other) => {
-      let { left, top, right, bottom } = box(el);
-      for (const a of clips(el)) {
+    /** The part of `el`, or of the words `r` that `held` cuts, in view beside `other`, or null. What one scroller holds moves together,
+     * so it cuts neither of the two. Every box the two comparisons below set side by side comes through here. */
+    const view = (el, other, r = box(el), held = clips(el)) => {
+      let { left, top, right, bottom } = r;
+      for (const a of held) {
         const s = cs(a), r = box(a), x = s.overflowX || s.overflow, y = s.overflowY || s.overflow;
         if (a.contains(other) && /auto|scroll/.test(`${x} ${y}`)) break;
         const edge = (side) => parseFloat(s[`border${side}Width`]) || 0;
@@ -134,6 +136,7 @@
     };
     const shells = [...new Set(press.map(shell).filter(Boolean))].filter((e) => box(e).height >= 24);
     // Joined on purpose: one corner is square and another is not, or all are and a neighbor or the box around them rounds the ends.
+    // With square corners throughout, a brand's own look, only an edge shared whole says so: `flush` below.
     const radii = (el) => ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((c) => parseFloat(cs(el)[`border${c}Radius`]) || 0);
     const end = (el) => radii(el).includes(0) && radii(el).some((n) => n > 0);
     const ended = new Map();
@@ -145,6 +148,9 @@
     for (const e of shells) { const [m, k] = kind(e); m.set(k, (m.get(k) ?? 0) + 1); }
     const ofSet = (el) => { const [m, k] = kind(el); return m.get(k) > 2; };
     const hit = new Set();
+    /** Two square boxes drawn as one: side by side in one box with no gap and one height, or stacked with no gap and one width. */
+    const flush = (a, b, m, n, dx, dy) => up(a) === up(b) && Math.max(dx, dy) <= 0.5 && [a, b].every((e) => radii(e).every((r) => !r)) &&
+      (dx > dy ? Math.abs(m.top - n.top) <= 1 && Math.abs(m.bottom - n.bottom) <= 1 : Math.abs(m.left - n.left) <= 1 && Math.abs(m.right - n.right) <= 1);
     const rows = shells.map((el) => [el, box(el)]).sort((a, b) => a[1].top - b[1].top);
     rows.forEach(([a, p], i) => {
       for (let j = i + 1; j < rows.length && rows[j][1].top < p.bottom + TOUCH; j++) {
@@ -155,7 +161,7 @@
         if (Math.max(dx, dy) < -0.5 || Math.max(dx, dy) >= TOUCH || Math.min(dx, dy) > -12) continue;
         if (hit.has(a) || hit.has(b) || a.contains(b) || b.contains(a) || floats(a) !== floats(b)) continue;
         if (a.closest(GROUPS) && a.closest(GROUPS) === b.closest(GROUPS)) continue;
-        if (joined(a) || joined(b) || a.querySelector(MEDIA) || b.querySelector(MEDIA) || (ofSet(a) && ofSet(b))) continue;
+        if (joined(a) || joined(b) || flush(a, b, m, n, dx, dy) || a.querySelector(MEDIA) || b.querySelector(MEDIA) || (ofSet(a) && ofSet(b))) continue;
         hit.add(a).add(b);
         add("crowding", b, `${quote(b.textContent || b.getAttribute("aria-label") || b.localName)} is ${Math.max(0, Math.round(Math.max(dx, dy)))}px from the control beside it: they read as one`);
       }
@@ -164,24 +170,32 @@
     // A label nearer to the field above than to its own.
     const fields = [...new Set(press.filter((e) => e.matches(FIELD)).map((e) => shell(e) ?? e))];
     /** Where the words of `el` stand, without what is in its field and what is under `floor`. */
-    const words = (el, not, floor) => {
+    const words = (el, not, floor, other) => {
       const rs = [], walk = doc.createTreeWalker(el, 4);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         if (!squash(n.nodeValue) || not?.contains(n) || !seen(n.parentElement)) continue;
-        const g = doc.createRange(); g.selectNodeContents(n);
-        rs.push(...[...g.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.bottom <= floor + 1));
+        const g = doc.createRange(), p = n.parentElement; g.selectNodeContents(n);
+        // Its own element cuts words that run past it, as the boxes further out do.
+        const held = cuts(p) ? [p, ...clips(p)] : clips(p);
+        rs.push(...[...g.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => view(p, other, r, held)).filter((r) => r && r.bottom <= floor + 1));
       }
       return rs.length ? { top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)) } : null;
     };
     for (const label of doc.querySelectorAll("label")) {
       const own = label.control ?? (label.htmlFor && doc.getElementById(label.htmlFor)) ?? label.querySelector(FIELD);
       if (!own || !own.matches(FIELD) || !seen(label) || !seen(own)) continue;
-      const mine = shell(own) ?? own, f = box(mine), l = words(label, mine, f.top);
+      const mine = shell(own) ?? own, f = view(mine, label), l = f && words(label, mine, f.top, mine);
       if (!l) continue;
-      const above = Math.min(...fields.filter((e) => e !== mine && !e.contains(own) && floats(e) === floats(own)).map((e) => view(e, label)).filter((r) => r && r.bottom <= l.top + 1 && r.left < f.right && r.right > f.left).map((r) => l.top - r.bottom));
+      // The nearest field over the label, judged by what is in view of each beside the other.
+      let above = Infinity;
+      const over = fields.filter((e) => e !== mine && !e.contains(own) && floats(e) === floats(own)).map((e) => [e, view(e, label)]).filter(([, r]) => r && r.left < f.right && r.right > f.left && r.bottom <= f.top).sort((a, b) => b[1].bottom - a[1].bottom);
+      for (const [e, r] of over) {
+        const w = words(label, mine, f.top, e);
+        if (w && r.bottom <= w.top + 1) { above = w.top - r.bottom; break; }
+      }
       if (above > f.top - l.bottom) continue;
       // A hint between the two belongs to the label.
-      const hint = label.parentElement.contains(mine) ? words(label.parentElement, mine, f.top) : l;
+      const hint = label.parentElement.contains(mine) ? words(label.parentElement, mine, f.top, mine) : l;
       const below = f.top - Math.max(l.bottom, hint?.bottom ?? 0);
       if (above <= below) add("crowding", label, `${quote(label.textContent)} is ${Math.round(above)}px under the field above and ${Math.round(below)}px over its own: it reads as belonging to the wrong one`);
     }
@@ -189,8 +203,8 @@
     // A rounded card run into both sides of a wide window: the page has no margin.
     if (win.innerWidth >= 600)
       for (const el of frames) {
-        const r = box(el);
-        if (r.left < TOUCH && r.right > win.innerWidth - TOUCH && r.height >= 48 && parseFloat(cs(el).borderTopLeftRadius) >= 6 && parseFloat(cs(el).borderBottomRightRadius) >= 6 && !floats(el)) { add("crowding", el, "a rounded card run into both sides of the window: give the page a margin"); break; }
+        const r = view(el, null);
+        if (r && r.left < TOUCH && r.right > win.innerWidth - TOUCH && r.bottom - r.top >= 48 && parseFloat(cs(el).borderTopLeftRadius) >= 6 && parseFloat(cs(el).borderBottomRightRadius) >= 6 && !floats(el)) { add("crowding", el, "a rounded card run into both sides of the window: give the page a margin"); break; }
       }
     return out;
   }

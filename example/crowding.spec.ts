@@ -16,6 +16,12 @@ const block = "display:block;width:120px";
 /** A list with a row out of sight under it, and a button where that row would be. */
 const under = (overflow: string) => `${list(overflow, `<div style="height:104px"></div>${button("Hidden row", block)}`)}<div style="height:50px"></div>${button("Save", block)}`;
 
+const above = `<input style="display:block;width:300px">`;
+const label = (style = "margin-bottom:12px") => `<label for=b style="display:block;${style}">Email</label>`;
+const field = `<input id=b style="display:block;width:300px">`;
+const square = (text: string, style = "") => button(text, `width:80px;border-radius:0;${style}`);
+const flex = (inner: string, gap = 0) => `<div style="display:flex;align-items:flex-start;gap:${gap}px">${inner}</div>`;
+
 const silent: Record<string, string> = {
   "a title in a plain wrapper over an inner card": card(`<div><h3>Order</h3></div>`),
   "a title in a display: contents wrapper over an inner card": card(contents(`<h3>Order</h3>`)),
@@ -26,6 +32,12 @@ const silent: Record<string, string> = {
   "a row clipped out by overflow: hidden": under("hidden"),
   "touching buttons clipped out of sight together": list("hidden", `<div style="height:120px"></div>${pair}`),
   "a field scrolled out of a list above a label": `${list("auto", `<div style="height:104px"></div><input style="display:block;width:300px">`)}<div style="height:52px"></div><label for=b style="display:block;margin-bottom:30px">Email</label><input id=b style="display:block;width:300px">`,
+  "a label and its field in a panel shut to a few pixels": `${above}<div style="max-height:4px;overflow:hidden;padding-top:6px">${label()}${field}</div>`,
+  "a label scrolled fully out of its box": `${above}<div style="margin-top:60px;height:30px;overflow:hidden">${label("margin-top:-30px")}</div><div style="height:10px"></div>${field}`,
+  "a label whose own field is cut away": `${above}${label("margin:8px 0 12px")}<div style="height:10px;overflow:hidden"><div style="height:30px"></div>${field}</div>`,
+  "a label under the edge of the scroller it shares with its field": `${above}<div id=s style="margin-top:40px;height:80px;overflow:auto"><div style="height:8px"></div>${label()}${field}<div style="height:200px"></div></div><script>document.getElementById("s").scrollTop=40</script>`,
+  "a square pair drawn flush": flex(square("Cut") + square("Copy")),
+  "buttons clipped to nothing by clip-path": `<div style="clip-path:circle(0)">${pair}</div>`,
 };
 const flagged: Record<string, string> = {
   "touching buttons": pair,
@@ -34,6 +46,9 @@ const flagged: Record<string, string> = {
   "touching buttons below the fold of one scroller": list("auto", `<div style="height:120px"></div>${pair}`),
   "touching buttons in a scroller inside a clipping frame": `<div style="height:100px;overflow:hidden">${list("auto", `<div style="height:120px"></div>${pair}`)}</div>`,
   "a row in view in a list, touching the button under it": `${list("auto", `<div style="height:56px"></div>${button("Last row", block)}`)}${button("Save", block)}`,
+  "square buttons a hair apart": flex(square("Cut") + square("Copy"), 2),
+  "square buttons flush but of two heights": flex(square("Cut") + square("Copy", "height:32px")),
+  "a label nearer to the field above, all in view": `${above}${label("margin:8px 0 12px")}${field}`,
 };
 
 for (const [expected, cases] of [[[], silent], [["crowding"], flagged]] as const)

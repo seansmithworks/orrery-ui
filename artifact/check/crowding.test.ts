@@ -133,11 +133,18 @@ describe("crowding", () => {
     expect(run(wide("line"))).toEqual([]);
     expect(run(wide("line round", 24))).toEqual([]);
   });
-  it("stays quick on a page of 1,000 controls and 1,000 cards", () => {
-    const many = Array.from({ length: 1000 }, (_, i) => `<div class="line" data-box="40 ${i * 60} 400 50"><label><input type="checkbox"> Row ${i}</label></div>${button("Go", `460 ${i * 60} ${80 + (i % 7)} 40`)}`).join("");
-    const t = performance.now();
-    expect(run(many)).toEqual([]);
-    expect(performance.now() - t).toBeLessThan(10_000);
-  });
+  it("does work in step with the page: four times the rows, about four times the steps up the tree", () => {
+    // Counted, not timed, so a busy machine says the same. Every pair the check sets side by side walks up from both.
+    const steps = (rows: number) => {
+      const many = Array.from({ length: rows }, (_, i) => `<div class="line" data-box="40 ${i * 60} 400 50"><label><input type="checkbox"> Row ${i}</label></div>${button("Go", `460 ${i * 60} ${80 + (i % 7)} 40`)}`).join("");
+      const up = vi.spyOn(Node.prototype, "parentElement", "get");
+      expect(run(many)).toEqual([]);
+      const n = up.mock.calls.length;
+      up.mockRestore();
+      return n;
+    };
+    const [few, four] = [steps(100), steps(400)];
+    expect(four / few).toBeLessThan(6);
+  }, 120_000);
   it("says which checks it runs", () => expect(orreryCrowding.CHECKS).toEqual(["crowding", "needless-layer"]));
 });
