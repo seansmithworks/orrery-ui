@@ -89,10 +89,13 @@
     background-color: var(--text);
     translate: -50%;
   }
+  /* The scale runs left to right in every script, so its words are placed from the left too. */
   .orr-gauge__mark-label {
+    direction: ltr;
     font-weight: var(--kit-weight-label);
   }
   .orr-gauge__mark-label > span {
+    unicode-bidi: plaintext;
     position: relative;
     left: calc(var(--orr-gauge-mark) * 100%);
     display: inline-block;

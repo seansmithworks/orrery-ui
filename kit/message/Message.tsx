@@ -133,7 +133,11 @@ export function Message({
       )}
     </>
   );
-  const hasActions = Boolean(kitActions) || (done && Boolean(actions));
+  const hasActions =
+    done &&
+    (Boolean(actions) ||
+      (assistant &&
+        (copyText !== false || Boolean(onRetry) || Boolean(onFeedback))));
 
   return (
     <article

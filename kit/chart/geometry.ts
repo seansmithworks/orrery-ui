@@ -7,21 +7,21 @@ export type Point = readonly [x: number, y: number];
 /** Where each datum's x sits on 0..100: numbers and dates by value, strings by position. A domain stretches the range. */
 export function xPositions(
   xs: readonly (number | Date | string)[],
-  domain?: readonly [number | Date, number | Date],
+  domain?: readonly (number | Date)[],
 ): number[] {
   const n = xs.length;
   if (n === 0) return [];
   const values = xs.map((x, i) =>
     typeof x === "string" ? i : x instanceof Date ? x.getTime() : x,
   );
-  const ends = domain ? domain.map(Number) : values;
+  const ends = domain?.length ? domain.map(Number) : values;
   const min = Math.min(...ends);
   const max = Math.max(...ends);
   if (max === min) return values.map(() => 50);
   return values.map((v) => ((v - min) / (max - min)) * 100);
 }
 
-/** The y domain: the one given, else the data's extent, widened by 1 each way when flat. */
+/** The y domain: the one given, else the data's extent. Flat, it is widened by 1 each way, or upward from zero. */
 export function yExtent(
   ys: readonly number[],
   domain: readonly [number, number] | undefined,
@@ -35,7 +35,8 @@ export function yExtent(
     min = Math.min(min, 0);
     max = Math.max(max, 0);
   }
-  return min === max ? [min - 1, max + 1] : [min, max];
+  if (min === max) return includeZero ? [0, 1] : [min - 1, max + 1];
+  return [min, max];
 }
 
 /** A y value on 0..100, top down. A domain with no span (min equals max) puts every value mid-height. */
