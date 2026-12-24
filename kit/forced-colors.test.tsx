@@ -61,6 +61,7 @@ const CSS = [
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\((forced-colors: active|hover: hover)\)/g, YES)
   .replace(/:hover\b/g, "[data-hover]")
+  .replace(/:focus-visible\b/g, "[data-focus]")
   .replace(
     /\b(Highlight|Canvas|Gray)(Text)?\b/g,
     (name) => SYSTEM[name] ?? name,
@@ -349,6 +350,49 @@ it("keeps a toolbar's items on, hovered and disabled apart", async () => {
     outline: "1px GrayText",
   });
   expect(at("On, disabled").fill).not.toBe("Highlight");
+});
+
+it("shows the ring on a focused toolbar item in every state, and each state's own mark without it", async () => {
+  const states: [string, string, string, object][] = [
+    // state, its mark, its mark under the pointer, its props
+    ["off", "none", "1px CanvasText", { "aria-pressed": false }],
+    ["on", "none", "1px CanvasText", { "aria-pressed": true }],
+    ["disabled", "none", "none", { "aria-pressed": false, disabled: true }],
+    [
+      "on, disabled",
+      "1px GrayText",
+      "1px GrayText",
+      { "aria-pressed": true, disabled: true },
+    ],
+    [
+      "open",
+      "3px Highlight",
+      "3px Highlight",
+      { "aria-haspopup": "menu", "aria-expanded": true },
+    ],
+  ];
+  for (const [state, rest, hovered, props] of states)
+    for (const hover of [false, true])
+      for (const focus of [false, true]) {
+        await draw(
+          <Toolbar.Root aria-label="Formatting">
+            <Toolbar.Item
+              variant="quiet"
+              focusableWhenDisabled
+              {...props}
+              {...(hover && { "data-hover": "" })}
+              {...(focus && { "data-focus": "" })}
+            >
+              Bold
+            </Toolbar.Item>
+          </Toolbar.Root>,
+        );
+        const at = `${state}${hover ? ", hovered" : ""}${focus ? ", focused" : ""}`;
+        const mark = hover ? hovered : rest;
+        expect(look(".orr-toolbar__item").outline, at).toBe(
+          focus ? "2px CanvasText" : mark,
+        );
+      }
 });
 
 it("draws an edge as an edge, and room as room", async () => {

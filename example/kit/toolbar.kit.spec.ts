@@ -480,6 +480,84 @@ test("Toolbar: in forced colors on, hovered, focused and disabled read apart, an
   expect(by("On, disabled").text).toBe(by("Off, disabled").text);
 });
 
+test("Toolbar: in forced colors the focus ring wins over every state's mark, hovered or not", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const bar = cell(page, "orrery-light", "toggles").getByRole("toolbar");
+  const off = bar.getByRole("button", { name: "Off", exact: true });
+  const line = () =>
+    off.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return s.outlineStyle === "none"
+        ? "none"
+        : `${s.outlineWidth} ${s.outlineStyle} at ${s.outlineOffset}`;
+    });
+  // [state, its attributes, its mark, its mark under the pointer]. One element wears each state in turn; data-disabled
+  // without disabled is what focusableWhenDisabled renders.
+  const hairline = "1px solid at -4px";
+  const open = "3px double at -4px";
+  const states: [string, Record<string, string>, string, string][] = [
+    ["off", { "aria-pressed": "false" }, "none", hairline],
+    ["on", { "aria-pressed": "true" }, "none", hairline],
+    [
+      "disabled",
+      { "aria-pressed": "false", "data-disabled": "" },
+      "none",
+      "none",
+    ],
+    [
+      "on, disabled",
+      { "aria-pressed": "true", "data-disabled": "" },
+      hairline,
+      hairline,
+    ],
+    ["open", { "aria-haspopup": "menu", "aria-expanded": "true" }, open, open],
+  ];
+  const all = [...new Set(states.flatMap(([, attrs]) => Object.keys(attrs)))];
+  for (const focused of [false, true]) {
+    if (focused) {
+      await off.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      await expect(off).toBeFocused();
+    }
+    for (const hovered of [false, true]) {
+      if (hovered) await off.hover();
+      else await page.mouse.move(0, 0);
+      for (const [state, attrs, rest, under] of states) {
+        await off.evaluate(
+          (el, [names, set]) => {
+            for (const n of names) el.removeAttribute(n);
+            for (const [n, v] of Object.entries(set)) el.setAttribute(n, v);
+          },
+          [all, attrs] as const,
+        );
+        expect(
+          await line(),
+          `${state}, focused ${focused}, hovered ${hovered}`,
+        ).toBe(focused ? "2px solid at -2px" : hovered ? under : rest);
+      }
+    }
+  }
+});
+
+test("Toolbar: in forced colors the item that opened a popover is marked until it closes", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const more = item(page, "orrery-light", "variants", "More");
+  const style = () => more.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(await style()).toBe("none");
+  await more.click();
+  await page.mouse.move(0, 0);
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  expect(await style()).toBe("double");
+  await page.keyboard.press("Escape");
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  expect(await style()).not.toBe("double");
+});
+
 test.describe("golden example (fixtures/kit-examples.html)", () => {
   test("Toolbar example: one Tab stop, the arrows reach the zoom buttons, and a press changes the zoom", async ({
     page,
