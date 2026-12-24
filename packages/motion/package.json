@@ -1,0 +1,14 @@
+{
+  "name": "orrery-motion",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Named jobs for Orrery's dialed springs. Private: imported by path, never published.",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./springs.css": "./generated/springs.css"
+  }
+}
