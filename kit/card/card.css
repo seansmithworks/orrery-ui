@@ -60,8 +60,41 @@
   .orr-card__footer {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: flex-start;
     gap: var(--space-8);
     min-width: 0;
+  }
+  .orr-card__footer > * {
+    max-width: 100%;
+  }
+  /* An action that destroys something sits at the far end: a spacer (::after, with Remove ordered past it) takes
+     the free room of the line. The spacer cancels its own gap, so it stays on the first line, and a Remove that
+     wraps starts where the first thing does. It needs something seen before Remove, and nothing after it but
+     another one like it: ahead of any other thing Remove keeps its place, so the eye and the Tab key agree.
+     Not seen: a hidden element, and the empty mount a closed popup leaves. The decision is made here, not in
+     Card.Footer, because Remove may be drawn by a part the footer cannot look into, such as Dialog.Trigger. */
+  .orr-card__footer:has(
+      > :not([hidden], [type="hidden"], [class*="__positioner"])
+        ~ .orr-button[data-tone="negative"]:not([data-variant="primary"])
+    ):not(
+      :has(
+        > .orr-button[data-tone="negative"]:not([data-variant="primary"])
+          ~ :not(
+            .orr-button[data-tone="negative"]:not([data-variant="primary"]),
+            [hidden],
+            [type="hidden"],
+            [class*="__positioner"]
+          )
+      )
+    ) {
+    &::after {
+      content: "";
+      flex: 1 0 0;
+      margin-inline-start: calc(-1 * var(--space-8));
+    }
+    > .orr-button[data-tone="negative"]:not([data-variant="primary"]) {
+      order: 1;
+    }
   }
 }

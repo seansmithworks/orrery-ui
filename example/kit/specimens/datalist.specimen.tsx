@@ -1,4 +1,4 @@
-import { DataList, RowList } from "../../../kit";
+import { DataList, Icon, RowList } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "DataList";
@@ -23,6 +23,17 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
           <DataList.Item label="Plan" value="Team" />
           <DataList.Item label="Seats" value="12 of 20" />
           <DataList.Item label="Renews" value="Mar 1, 2027" />
+        </DataList.Root>
+      </div>
+      <div className="spec-cell" data-cell="with a total">
+        <span className="spec-label" aria-hidden="true">
+          with a total
+        </span>
+        <DataList.Root>
+          <DataList.Item label="Crossing" value="21:30 to 08:30" />
+          <DataList.Item label="Cabin" value="C, sea view" />
+          <DataList.Item label="Dogs" value="1" />
+          <DataList.Item label="Total" value="$186.00" total />
         </DataList.Root>
       </div>
       <div className="spec-cell" data-cell="static rows">
@@ -56,6 +67,7 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
             title="Northwind"
             secondary="Invoice 1042"
             trailing="$1,280.00"
+            current={false}
           />
           <RowList.Row
             href={`#${panel.id}-1041`}
@@ -69,6 +81,35 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
             title="Harbor"
             secondary="Invoice 1040"
             trailing="$95.00"
+            current={false}
+          />
+        </RowList.Root>
+      </div>
+      <div className="spec-cell" data-cell="rows that open">
+        <span className="spec-label" aria-hidden="true">
+          rows that open
+        </span>
+        <RowList.Root aria-label="Checks">
+          <RowList.Row
+            href={`#${panel.id}-fuel`}
+            title="Fuel line"
+            trailing={
+              <>
+                <Icon name="check" size={16} />
+                Done
+              </>
+            }
+          />
+          <RowList.Row
+            onClick={() => {}}
+            opens
+            title="Radio"
+            trailing={
+              <>
+                <Icon name="alert" size={16} />
+                Needs a look
+              </>
+            }
           />
         </RowList.Root>
       </div>

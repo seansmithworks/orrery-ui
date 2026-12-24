@@ -437,7 +437,7 @@
           }
         },
         "Footer": {
-          "description": "The bottom slot: a row of actions, aligned to the end, wrapping when it runs out of room.",
+          "description": "The bottom slot: actions from the start, main one first, wrapping; a Button with tone negative goes last, at the far end.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": [
@@ -475,7 +475,7 @@
       ],
       "example": {
         "file": "kit/card/Card.example.tsx",
-        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"quiet\">Remove from crew</Button>\n        <Button variant=\"primary\">Save changes</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
+        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"primary\">Save changes</Button>\n        <Button variant=\"quiet\" tone=\"negative\">\n          Remove from crew\n        </Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
       }
     },
     "LineChart": {
@@ -977,7 +977,7 @@
       }
     },
     "DataList": {
-      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "description": "Label and value pairs as a description list, values at the end in tabular numerals, closed by a ruled, bold total where there is one.",
       "parts": {
         "Root": {
           "description": "The dl, which holds DataList.Item rows only.",
@@ -1005,6 +1005,10 @@
               "value": {
                 "x-type": "node",
                 "description": "The value: text, a number, a time element or a static Chip."
+              },
+              "total": {
+                "type": "boolean",
+                "description": "The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item."
               }
             },
             "required": [
@@ -1105,6 +1109,10 @@
               "current": {
                 "type": "boolean",
                 "description": "Marks the row as the open one with aria-current and the chosen fill."
+              },
+              "opens": {
+                "type": "boolean",
+                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
               },
               "tone": {
                 "type": "string",
@@ -1604,7 +1612,7 @@
       }
     },
     "Figure": {
-      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign, arrow and color.",
+      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign and color.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -1645,7 +1653,7 @@
           },
           "change": {
             "type": "number",
-            "description": "The change, read as changeAs says. Always drawn with its sign and an arrow."
+            "description": "The change, read as changeAs says. Always drawn with its sign."
           },
           "changeAs": {
             "type": "string",
@@ -1681,7 +1689,7 @@
       },
       "useWhen": [
         "The one number a screen exists to show: a balance, a score, a count of open incidents.",
-        "A key number with its trend, where the sign and arrow say which way it moved.",
+        "A key number with its trend, where the sign says which way it moved.",
         "A balance whose cents the brand fades: the split comes from the brand, never from a prop."
       ],
       "avoidWhen": [
@@ -1701,7 +1709,7 @@
       ],
       "example": {
         "file": "kit/figure/Figure.example.tsx",
-        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
+        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
       }
     },
     "Gauge": {
