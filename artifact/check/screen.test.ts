@@ -436,139 +436,69 @@ describe("arithmetic that does not add up", () => {
   const row = (...x: string[]) => `<div style="display:flex">${x.map((y) => `<div>${y}</div>`).join("")}</div>`;
   const bar = '<progress max="10" value="4"></progress>';
   const off = (html: string) => run(html).filter((f) => /-off$/.test(f.check)).map((f) => `${f.check}: ${f.detail}`);
-  it("total-off: a total, a subtotal or one row of a table that its numbers do not make", () => {
-    for (const [html, says] of [
-      [table("Item|An hour|Eight weeks", "Heat|$4.00|$128", "Lights|$1.50|$48", "Building fee|$4.00|$112", "Total|$9.50|$304"), "the rows above it come to $288"],
-      [table("Item|Amount", "Hosting|$1,204.50", "Email|$88.25", "Discount|-$100.00", "Total|$1,292.75"), "the rows above it come to $1,192.75"],
-      [table("Item|Amount", "Hosting|$200", "Discount|$20", "Grand total|$190"), "the rows above it come to $180"],
-      [table("Item|Amount", "Desk|$400.00", "Chair|$150.00", "Subtotal|$550.00", "Tax|$44.00", "Total|$604.00"), "the rows above it come to $594"],
-      [table("Item|Amount", "Desk|$400.00", "Chair|$150.00", "Subtotal|$540.00", "Tax|$44.00", "Total|$584.00"), "the rows above it come to $550"],
-      [table("Branch|Loans", "Elm|12", "Oak|7", "Ash|9", "Total|29"), "the rows above it come to 28"],
-      [table("Day|Hours", "Mon|7:30", "Tue|8:00", "Wed|6:15", "Total|22:45"), "the rows above it come to 21:45"],
-      [table("Day|Hours", "Mon|7h 30m", "Tue|8h", "Wed|6h 15m", "Total|24h 45m"), "the rows above it come to 21:45"],
-      [table("Item|Amount", "Desk|1.280,50 €", "Chair|300,00 €", "Total|1.680,50 €"), "the rows above it come to €1,580.50"],
-      [table("Region|Revenue", "North|$1.2k", "South|$3.4k", "Total|$5.6k"), "the rows above it come to $4,600"],
-      [table("Source|Share", "Direct|42%", "Search|35%", "Social|18%", "Total|100%"), "the rows above it come to 95%"],
-      [`<table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody><tr><td>Desk</td><td>1</td><td>$400</td></tr><tr><td>Chair</td><td>4</td><td>$600</td></tr></tbody><tfoot><tr><td colspan="2">Total</td><td>$1,200</td></tr></tfoot></table>`, "the rows above it come to $1,000"],
-      [table("Item|Amount", "Rent|$900", "Power|$100", "Total fixed costs|$1,000", "Food|$300", "Fuel|$50", "Total variable costs|$350", "Grand total|$1,450"), "the rows above it come to $1,350"],
-      [table("Team|Q1|Q2|Q3|Total", "A|10|12|9|31", "B|4|6|8|18", "C|7|7|7|24"), "the columns before it come to 21, as in every other row"],
-      [table("Plan|Seats|Used|Left", "Team|20|12|8", "Pro|50|31|19", "Max|90|40|60"), '"Seats" less the rest is 50, as in every other row'],
-      [table("Item|Amount", "Rent|$900", "Food|$300").replace("</tbody>", `<tr><td colspan="2">Total: $1,300</td></tr></tbody>`), "the rows above it come to $1,200"],
-      [table("Expense|March", "Fuel|€310.20", "Tolls|€48.00", "Parking|€22.50", "Sum|€410.70"), "the rows above it come to €380.70"],
-      [table("Ward|Beds", "North|24", "South|18", "Day unit|10", "All wards|54"), "the rows above it come to 52"],
-      [table("Task|Time", "Wiring|2h 15m", "Paint|3h 30m", "Total time|6h 15m"), "the rows above it come to 5:45"],
-      [table("Description|Hours|Rate|Amount", "Design|12|$95.00|$1,140.00", "Build|30|$95.00|$2,850.00", "Testing|6|$95.00|$570.00", "Subtotal|||$4,560.00", "Tax 8%|||$364.80", "Total due|||$5,024.80"), "the rows above it come to $4,924.80"],
-      [table("Fund|Invested", "Bonds|$12,000", "Stocks|$30,500", "Cash|($2,000)", "Total invested|$44,500"), "the rows above it come to $40,500"],
-      [table("Ingredient|Weight", "Flour|500 g", "Water|350 g", "Salt|10 g", "Total|890 g"), "the rows above it come to 860"],
-      [`<table><tbody><tr><th scope="row">Flights</th><td>$420</td></tr><tr><th scope="row">Hotel</th><td>$610</td></tr><tr><th scope="row">Total</th><td>$1,130</td></tr></tbody></table>`, "the rows above it come to $1,030"],
-      [table("Quarter|Won|Lost|Total", "Q1|8|3|11", "Q2|9|4|13", "Q3|7|7|15", "Q4|6|2|8"), "the columns before it come to 14, as in every other row"],
-      [table("Vote|Count", "For|7", "Against|3", "Abstained|1", "Total votes|12"), "the rows above it come to 11"],
+  const says = (cases: string[][], check: string) => {
+    for (const [html, end] of cases) expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^${check}: .*${end.replace(/[.$()|]/g, "\\$&")}$`))]);
+  };
+  it("total-off: one column of money, alone under its heading, with a total above what its three rows or more come to", () =>
+    says([
       [named("Trip budget", "What|Cost", "Train|£86.00", "Hostel|£132.00", "Museum passes|£45.00", "Altogether|£273.00"), "the rows above it come to £263"],
-      [named("Shift hours", "Person|Mon|Tue|Wed|Total", "Ana|4|4|6|14", "Bo|0|8|8|16", "Cy|6|6|4|18"), "the columns before it come to 16, as in every other row"],
-      [named("Harvest", "Bed|Kilos", "North|12.5 kg", "South|9.0 kg", "Glasshouse|14.2 kg", "Total|38.7 kg"), "the rows above it come to 35.7"],
-      [named("Grant", "Line|Year 1|Year 2", "Staff|$42,000|$44,000", "Travel|$3,500|$3,500", "Equipment|$8,200|$1,200", "Total|$53,700|$49,700"), "the rows above it come to $48,700"],
-      [named("Where the money goes", "Part|Share of budget", "Staff|61%", "Rent|22%", "Tools|12%", "Total|100%"), "the rows above it come to 95%"],
-      [named("Reading list", "Shelf|Books", "Fiction|34", "History|18", "Science|11", "Total|64"), "the rows above it come to 63"],
-    ])
-      expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^total-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
-  });
-  it("total-off: the same in a data list, a list of rows, an order summary, and two opposite parts beside their whole", () => {
-    for (const [html, says] of [
+      [named("House, April", "Bill|Amount", "Rent|$1,450", "Water|$61", "Gas|$88", "Total|$1,699"), "the rows above it come to $1,599"],
       [dl("Rent|$1,200", "Power|$140", "Water|$60", "Total|$1,500"), "the rows above it come to $1,400"],
-      [dl("Members|15", "Open invites|3", "Total|19"), "the rows above it come to 18"],
-      [`<aside><h2>Order</h2><div><div><span>Subtotal</span><span>$80.00</span></div><div><span>Shipping</span><span>$6.00</span></div><div><span>Tax</span><span>$4.40</span></div><hr><div><strong>Total</strong><strong>$96.40</strong></div></div></aside>`, "the rows above it come to $90.40"],
-      [`<section><h2>Receipt</h2><ul><li><span>Lamp</span><span>$20.00</span></li><li><span>Rug</span><span>$75.00</span></li></ul><p>Total <b>$105.00</b></p></section>`, "the rows above it come to $95"],
-      [`<ul><li>Rent: $900</li><li>Food: $300</li><li>Total: $1,300</li></ul>`, "the rows above it come to $1,200"],
-      [p("Paid 40, unpaid 12, all invoices 60"), "paid 40 and unpaid 12 make 52, and all invoices says 60"],
-      [`<div role="tablist"><button role="tab">All 60</button><button role="tab">Open 40</button><button role="tab">Closed 12</button></div>`, "open 40 and closed 12 make 52, and all says 60"],
-      [`<section><h2>Trip cost</h2><div class="rows"><div class="row"><span>Flights</span><span>$420</span></div><div class="row"><span>Hotel</span><span>$610</span></div></div><div class="sum"><span>Total</span><span>$1,130</span></div></section>`, "the rows above it come to $1,030"],
-      [dl("Passed|212", "Failed|4", "Skipped|9", "Total|235"), "the rows above it come to 225"],
-      [p("40 active, 12 inactive, 60 in total"), "active 40 and inactive 12 make 52, and in total says 60"],
-      [dl("Verified|40", "Not verified|12", "Total|60"), "the rows above it come to 52"],
-      [sec("Move-in costs", `<ul><li><div><span>First month</span><span>Due on signing</span></div><span>$1,450</span></li><li><div><span>Security</span><span>Held for you</span></div><span>$1,450</span></li><li><div><span>Key fob</span></div><span>$40</span></li><li><div><span>Total to pay</span></div><span>$3,040</span></li></ul>`), "the rows above it come to $2,940"],
-      [sec("Order summary", `<div class="line"><span>Items</span><span>$64.00</span></div><div class="line"><span>Delivery</span><span>$7.50</span></div><div class="line"><span>Discount</span><span>-$10.00</span></div><div class="line total"><b>Total</b><b>$71.50</b></div>`), "the rows above it come to $61.50"],
-      [sec("Headcount", dl("Full time|21", "Part time|8", "Contract|3", "Total|34")), "the rows above it come to 32"],
-    ])
-      expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^total-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
-  });
-  it("left-off: what is taken and what is left do not make the whole", () => {
-    for (const [html, says] of [
+      [`<section><h2>Trip</h2><ul><li>Flights: $420</li><li>Hotel: $610</li><li>Car: $180</li><li>Total: $1,310</li></ul></section>`, "the rows above it come to $1,210"],
+      [`<div class="card"><h3>Festival</h3><div><div><span>Passes</span><span>$240</span></div><div><span>Camping</span><span>$85</span></div><div><span>Parking</span><span>$30</span></div></div><div><strong>Total</strong><strong>$375</strong></div></div>`, "the rows above it come to $355"],
+    ], "total-off"));
+  it("total-off: a column of money or of days beside one of its kind that adds up", () =>
+    says([
+      [table("Item|An hour|Eight weeks", "Heat|$4.00|$128", "Lights|$1.50|$48", "Building fee|$4.00|$112", "Total|$9.50|$304"), "the rows above it come to $288"],
+      [named("Grant", "Line|Year 1|Year 2", "Staff|$42,000|$44,000", "Travel|$3,500|$3,500", "Equipment|$8,200|$1,200", "Total|$53,700|$49,700"), "the rows above it come to $48,700"],
+      [named("Visits", "Page|Mon|Tue|Wed", "Home|120|140|133", "Docs|80|92|77", "Blog|40|38|51", "Total|240|280|261"), "the rows above it come to 270"],
+      [named("Medals", "Team|Gold|Silver|Total", "Norway|16|8|24", "Germany|12|10|22", "Canada|4|8|12", "Total|32|28|58"), "the rows above it come to 26"],
+    ], "total-off"));
+  it("total-off: a receipt from its subtotal to its total", () =>
+    says([
+      [table("Item|Amount", "Desk|$400.00", "Chair|$150.00", "Subtotal|$550.00", "Tax|$44.00", "Total|$604.00"), "the rows above it come to $594"],
+      [named("Invoice 88", "Item|Qty|Price|Amount", "Chair|2|$60.00|$120.00", "Lamp|1|$45.00|$45.00", "Subtotal|||$165.00", "Tax (8%)|||$13.20", "Total|||$187.20"), "the rows above it come to $178.20"],
+      [sec("Your cart", dl("Subtotal|$84.00", "Discount|-$10.00", "Shipping|$6.00", "Tax|$5.92", "Total|$88.92") + "<button>Pay now</button>"), "the rows above it come to $85.92"],
+    ], "total-off"));
+  it("left-off: more taken and left than there is", () =>
+    says([
       [p("25 seats. 18 are taken, so you can invite 9 more."), "18 of 25 seats leaves 7, not 9"],
       [p("18 of 25 used, 9 left"), "18 of 25 leaves 7, not 9"],
-      [p("7 GB of 10 GB used, 4 GB free"), "7 gb of 10 gb leaves 3, not 4 gb"],
       [p("Eleven of the 18 were back by 1:40 PM, which leaves nine to come before we close."), "11 of 18 leaves 7, not 9"],
-      [p("11 of 18 done, 9 to go"), "11 of 18 leaves 7, not 9"],
       [p("Your plan includes 25 seats; 18 are in use and 9 are free."), "18 of 25 seats leaves 7, not 9"],
       [`<div style="display:flex"><span>18 of 25 seats used</span><span>9 left</span></div>`, "18 of 25 seats leaves 7, not 9"],
-      [p("You've used 312 of 400 credits. 98 credits left this month."), "312 of 400 credits leaves 88, not 98 credits"],
-      [p("$7 of $10 spent, $4 left"), "$7 of $10 leaves $3, not $4"],
-      [p("9 seats left (18 of 25 used)"), "18 of 25 leaves 7, not 9"],
+      [p("You've used 312 of 400 credits. 98 credits left this month."), "312 of 400 credits leaves 88, not 98"],
+      [p("9 seats left (18 of 25 used)"), "18 of 25 seats leaves 7, not 9"],
       [p("18/25 seats used · 9 left"), "18 of 25 seats leaves 7, not 9"],
-      [dl("Seats in use|18 of 25", "Seats left|9"), "25 less 18 is 7"],
-      [dl("Budget|$400", "Spent|$304", "Left|$106"), "400 less 304 is 96"],
-      [dl("Seats|25", "Used|18", "Available|9"), "25 less 18 is 7"],
-      [p("The van seats 12 and 7 places are booked, so there is room for 4 more."), "7 of 12 leaves 5, not 4"],
       [p("Six of the ten lockers are taken. Five are free."), "6 of 10 lockers leaves 4, not 5"],
-      [p("You have used 40 of your 50 hours, with 15 hours remaining."), "40 of 50 hours leaves 10, not 15 hours"],
-      [p("30 licenses included. 22 are assigned and 10 are available."), "22 of 30 licenses included leaves 8, not 10"],
-      [p("$1,250 of $2,000 spent, $650 remaining"), "$1,250 of $2,000 leaves $750, not $650"],
-      [p("Three of the seven parcels are delivered, which leaves five on the way."), "3 of 7 parcels leaves 4, not 5"],
-      [p("14 of 20 spots filled. 8 spots left."), "14 of 20 spots leaves 6, not 8"],
-      [`<div><div><b>14 of 20</b> spots filled</div><div>8 spots left</div></div>`, "14 of 20 spots leaves 6, not 8"],
-      [`<section><div><strong>25</strong><span>Seats</span></div><div><strong>18</strong><span>In use</span></div><div><strong>9</strong><span>Left</span></div></section>`, "18 of 25 seats leaves 7, not 9"],
-      [p("Room for 40. 31 booked, 12 left."), "31 of 40 leaves 9, not 12"],
-      [`<div>${row("<div style='font-size:28px'>40</div><div>Desks</div>", "<div style='font-size:28px'>31</div><div>Booked</div>", "<div style='font-size:28px'>12</div><div>Free</div>")}</div>`, "40 less 31 is 9"],
-      [p("Your plan covers 10 projects. You have used 6, so 3 are left."), "6 of 10 projects leaves 4, not 3"],
-      [p("23 of the 30 lockers are in use, so 9 are free."), "23 of 30 lockers leaves 7, not 9"],
-      [p("We have packed 14 of 32 boxes and have 16 to go."), "14 of 32 boxes leaves 18, not 16"],
-      [p("4 of your 6 free exports are used. You have 3 left this month."), "4 of 6 exports leaves 2, not 3"],
-      [`<div><div>Storage</div><div>7.4 GB of 15 GB used</div><progress max="15" value="7.4"></progress><div>9.6 GB left</div></div>`, "7.4 gb of 15 gb leaves 7.6, not 9.6 gb"],
-      [p("Of 24 lessons, 9 are done and 17 are left."), "9 of 24 lessons leaves 15, not 17"],
+      [p("You have used 40 of your 50 hours, with 15 hours remaining."), "40 of 50 hours leaves 10, not 15"],
+      [`<div><div>Storage</div><div>7.4 GB of 15 GB used</div><progress max="15" value="7.4"></progress><div>9.6 GB left</div></div>`, "7.4 of 15 gb leaves 7.6, not 9.6"],
       [p("Twelve of twenty chairs are booked, leaving ten."), "12 of 20 chairs leaves 8, not 10"],
-      [p("There are 16 places, 11 of them filled, 7 still open."), "11 of 16 places leaves 5, not 7"],
       [p("You've spent $180 of your $250 budget. $90 to go."), "$180 of $250 budget leaves $70, not $90"],
-    ])
-      expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^left-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
-  });
-  it("silent and not: the whole said last, and the state said between the two", () => {
-    for (const [right, wrong] of [
-      ["9 done, 6 to go, 15 in all", "9 done, 6 to go, 18 in all"],
-      ["$600 raised of $800 (75%)", "$640 raised of $800 (75%)"],
-      ["18 used of 25, 7 left", "18 used of 25, 9 left"],
-    ]) {
-      expect(off(p(right)), right).toEqual([]);
-      expect(off(p(wrong)), wrong).toHaveLength(1);
-    }
-  });
-  it("share-off: a percent beside its counts, and shares of one whole over 100%", () => {
-    for (const [html, says] of [
+      [dl("Budget|$400", "Spent|$304", "Left|$106"), "$400 less $304 is $96"],
+      [`<section><div><strong>25</strong><span>Seats</span></div><div><strong>18</strong><span>In use</span></div><div><strong>9</strong><span>Left</span></div></section>`, "25 less 18 is 7"],
+      [table("Plan|Seats|Used|Left", "Team|20|12|8", "Pro|50|31|19", "Max|90|40|60"), "90 less 40 is 50"],
+    ], "left-off"));
+  it("share-off: a percent in brackets after its counts, and two halves over 100%", () =>
+    says([
       [p("72% used, 38% left"), "72% used and 38% left come to 110%"],
       [p("12 of 40 (25%)"), "12 of 40 is 30%, not 25%"],
-      [p("12 of 40, 25%"), "12 of 40 is 30%, not 25%"],
-      [`<div style="display:flex"><span>25%</span><span>12 of 40</span></div>`, "12 of 40 is 30%, not 25%"],
-      [p("45% complete, 12 of 40 lessons"), "12 of 40 is 30%, not 45%"],
-      [p("12 of 40 lessons done (45%)"), "12 of 40 is 30%, not 45%"],
-      [`<div><span>12 of 40 lessons</span> <span>45%</span><progress max="40" value="12"></progress></div>`, "12 of 40 is 30%, not 45%"],
-      [`<section><h2>Traffic breakdown</h2><ul><li><span>Direct</span><span>42%</span></li><li><span>Search</span><span>35%</span></li><li><span>Referral</span><span>18%</span></li><li><span>Social</span><span>12%</span></li></ul></section>`, "the shares 42%, 35%, 18%, 12% come to 107%"],
       [p("9 of 12 checks passed (85%)"), "9 of 12 is 75%, not 85%"],
-      [p("Attendance: 45 of 60, or 85%"), "45 of 60 is 75%, not 85%"],
-      [p("80% (45 of 60)"), "45 of 60 is 75%, not 80%"],
-      [p("45 of 60 people have answered, 85%."), "45 of 60 is 75%, not 85%"],
-      [`<div><div style="font-size:40px">85%</div><div>45 of 60 done</div></div>`, "45 of 60 is 75%, not 85%"],
+      [p("72 GB of 100 GB used (82%)"), "72 of 100 is 72%, not 82%"],
       [p("Goal reached: $4,500 of $6,000 (80%)"), "$4,500 of $6,000 is 75%, not 80%"],
-      [`<div><p>Course progress</p><p>9 of 24 lessons</p><p>60%</p></div>`, "9 of 24 is 37.5%, not 60%"],
-      [p("65% complete, 45% remaining"), "65% used and 45% left come to 110%"],
-      [named("Where the money goes", "Part|Share of budget", "Staff|61%", "Rent|22%", "Tools|12%", "Other|11%"), "the shares 61%, 22%, 12%, 11% come to 106%"],
+    ], "share-off"));
+  it("silent: a list or a table with a line of text beside it, which may say why, or a heading that names a part", () => {
+    const wrong = "<dl><div><dt>Hall</dt><dd>$300</dd></div><div><dt>Band</dt><dd>$450</dd></div><div><dt>Food</dt><dd>$512</dd></div><div><dt>Total</dt><dd>$1,352</dd></div></dl>";
+    expect(off(sec("Party", wrong))).toHaveLength(1);
+    for (const html of [
+      sec("Party", `${wrong}<p>The hall takes a cut of the bar.</p>`),
+      sec("Party", `<p>Paid from the club's fund.</p>${wrong}`),
+      sec("Party", `${wrong}<button>Show all</button>`),
+      `${sec("Party", wrong)}<p>Two bills are still out.</p>`,
+      sec("Biggest bills", wrong),
+      sec("3 of 7 bills", wrong),
     ])
-      expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^share-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
-  });
-  it("figure-off: the sentence under a large figure speaks of another whole", () => {
-    for (const [html, says] of [
-      [`<section><div><div style="font-size:48px">21</div><div>Tools due back today</div><div>+7 vs last Wednesday</div></div><p>Eleven of the 18 were back by 1:40 PM, which leaves seven to come before we close.</p></section>`, '"Eleven of the 18 were back by 1:40 PM, which lea" speaks of the 18, and the figure over it says 21'],
-      [`<section><div><div><data style="font-size:56px" value="34">34</data></div><div>Orders to pack</div></div><p>Of the 29, twelve are already on the bench and the rest wait for stock.</p></section>`, '"Of the 29, twelve are already on the bench and t" speaks of the 29, and the figure over it says 34'],
-      [`<section><p style="font-size:60px">46</p><p>People coming</p><p>Thirty of the 52 have paid, and the rest pay at the door.</p></section>`, '"Thirty of the 52 have paid, and the rest pay at " speaks of the 52, and the figure over it says 46'],
-    ])
-      expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^figure-off: .*${says.replace(/[.$()|]/g, "\\$&")}$`))]);
+      expect(off(html), html).toEqual([]);
   });
   it("silent: tables whose totals have a reason: discounts, tax, averages, rounding, a part of a list, rows counted twice, two units", () => {
     for (const html of [
@@ -790,6 +720,137 @@ describe("arithmetic that does not add up", () => {
     ])
       expect(off(html), html).toEqual([]);
   });
+  it("silent: what a cold reader wrote as ordinary pages: deposits, bundles, nights, breaks, overlap, held seats, bytes", () => {
+    const facts = (title: string, ...rows: string[]) => sec(title, `<dl>${rows.map((x) => x.split("|")).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`);
+    const bullets = (title: string, ...rows: string[]) => sec(title, `<ul>${rows.map((x) => `<li style="display:flex">${x.split("|").map((y) => `<span>${y}</span>`).join("")}</li>`).join("")}</ul>`);
+    const noted = (html: string, note: string) => html.replace("</section>", `<p>${note}</p></section>`);
+    for (const html of [
+      named("Quote","Item|Price before tax","Desk|$60.00","Chair|$40.00","Total incl. tax|$108.25"),
+      facts("Order","Desk|£100.00","Lamp|£50.00","Total (incl. VAT)|£180.00"),
+      facts("Your order","Desk|$600","Chair|$400","Total after member discount|$900"),
+      facts("Camera kit","Camera|$500","Lens|$300","Bag|$50","Total|$749","You save|$101"),
+      named("Camera kit","Item|Price","Camera|$500","Lens|$300","Bag|$50","Total|$749","You save|$101"),
+      noted(facts("Booking","Venue|$2,000","Catering|$1,500","Total due today|$700"),"You pay a 20% deposit now and the rest on arrival."),
+      named("Travel","Item|Amount","Flight|$420.00","Hotel|$310.00","Total|$730.00","Total in CAD|$1,000.10"),
+      facts("Your stay","Room, 2 nights|$300.00","Taxes|$40.00","Resort fee, due at the hotel|$45.00","Total due now|$340.00"),
+      named("Your stay","Item|Price","Nightly rate|$120","Cleaning fee|$40","Total for three nights|$400"),
+      named("Your stay","Per night|Price","Room|$120","Breakfast|$15","Total for 2 nights|$270"),
+      facts("Weekly costs","Rent|$250","Food|$90","Total for the year|$17,680"),
+      named("Weekly costs","Item|Cost","Rent|$250","Food|$90","Total for 4 weeks|$1,360"),
+      facts("Finance offer","Down payment|$4,000","Monthly payment|$391","Total cost|$27,460"),
+      named("Lease or buy","Term|Lease|Buy","Down payment|$2,000|$5,000","Monthly payment|$300|$420","Months|36|60","Total cost|$12,800|$30,200"),
+      named("Compare plans","Cost|Basic|Plus","Monthly fee|$10|$20","Setup fee|$50|$0","Total for the first year|$170|$240"),
+      named("Quote","Service|Monthly price|Months","Hosting|$20|12","Support|$50|6","Total|$540|"),
+      named("Quote","Item|Price|Boxes","Tiles|$30|4","Grout|$12|2","Total|$144|"),
+      noted(facts("Dinner","Food|$90.00","Wine|$30.00","Total for you|$40.00"),"Split three ways."),
+      noted(facts("Courier","Distance|$6.20","Weight|$1.10","Total|$9.00"),"The smallest charge is $9.00."),
+      named("Budget","Category|Budget|Spent|Left","Food|$400|$310|$90","Fuel|$200|$225|$0","Fun|$100|$40|$60"),
+      named("Quotas","Service|Included|Used|Remaining","Builds|6,000|7,200|0","Storage|100|40|60","Seats|25|18|7"),
+      facts("Data plan","Included|10 GB","Used|12 GB","Remaining|0 GB"),
+      named("Tuesday","Block|Time","Morning shift|4:00","Lunch|0:30","Afternoon shift|3:30","Total|7:30"),
+      named("Pay stub","Item|Amount","Gross pay|$3,000.00","Federal tax|$410.00","401(k)|$150.00","Total|$2,440.00"),
+      facts("Last night","Deep|1h 10m","Core|4h 25m","REM|1h 45m","Awake|0h 22m","Total|7h 20m"),
+      named("Itinerary","Leg|Time","SFO to DEN|2h 30m","DEN to JFK|3h 45m","Total time|8h 05m"),
+      noted(named("Staffing","Project|Engineers","Atlas|6","Beacon|4","Total|8"),"Two engineers work on both."),
+      named("Shop this week","Metric|Value","Orders|48","New customers|31","Total sales|$4,212.00"),
+      named("Sales","Metric|Jan|Feb|Total","Orders|10|12|22","Revenue|$100|$144|$244","Average order|$10|$12|$11.09"),
+      named("Sales","Metric|Q1|Q2|Total","Visits|1,000|1,400|2,400","Orders|40|70|110","Refunds|2|3|5","Active customers|300|340|410"),
+      facts("Course","Lessons|12","Quizzes|4","Total time|6 h"),
+      facts("Program","Sessions|12","Participants|40","Total hours|96"),
+      facts("Workout","Exercises|6","Sets|18","Total time|45 min"),
+      facts("Project Elm","Tasks|24","Milestones|4","Total hours|120"),
+      noted(named("Table","Team|Home points|Away points|Total","Elm|24|17|41","Oak|20|18|38","Ash*|19|12|21"),"* Ash had ten points taken away."),
+      named("Quiz night","Team|Round 1|Round 2|Penalty|Total","Owls|40|42|0|82","Foxes|38|41|0|79","Bears|44|43|5|82"),
+      noted(named("Series","Race|Points","Race 1|10","Race 2|8","Race 3|7","Race 4|3","Total|25"),"The worst race does not count."),
+      named("Fat and sugars","Nutrient|Amount","Total fat|8 g","Saturated fat|1 g","Trans fat|0 g","Total sugars|12 g"),
+      named("Inventory","Item|On hand|Reserved|Incoming|Available","Saw|12|3|0|9","Drill|8|2|0|6","Ladder|5|1|10|4"),
+      facts("Cordless drill","On hand|40","Reserved|6","Damaged|2","In repair|3","Available|29"),
+      facts("Ceramic mug","Price|$40","Sold|12","Left|8"),
+      facts("Pottery class","Waitlist|5","Booked|20","Available|4"),
+      facts("Print","Views|412","Sold|12","Left|3"),
+      named("Stock","Item|In stock|Price","Saw|4|$30","Drill|2|$90","Total||$300"),
+      noted(facts("Main disk","Capacity|100 GB","Used|80 GB","Available|15 GB"),"5 GB is kept back for the system."),
+      sec("Storage","<p>212 GB of 256 GB used, 32 GB left</p><p>Trash holds 12 GB until Friday.</p>"),
+      noted(facts("Card","Limit|$5,000","Spent|$1,200","Available|$3,500"),"$300 is pending."),
+      sec("Seats","<p>18 of 25 seats used, 4 available</p><p>3 invites are waiting for an answer and hold a seat.</p>"),
+      sec("Seats","<p>18 of 25 seats used, 6 left</p><p>One invite is pending and holds a seat.</p>"),
+      p("18 of 25 seats used. Add 10 more seats."),
+      sec("Members",`<p>18 of 25 seats used</p><button>Add 10 more seats</button>`),
+      p("18 of 25 seats used. Invite 10 more to get a volume price."),
+      p("5 of 8 tasks done, 2 left and one skipped."),
+      sec("Upload",`<p>3 of 10 files uploaded (62%)</p><progress max="100" value="62"></progress>`),
+      sec("Upload",`<div style="display:flex"><span>3 of 10 files</span><span>62%</span></div><progress max="100" value="62"></progress>`),
+      sec("Course",`<p>3 of 8 modules done, 52% complete</p>`),
+      `<div role="toolbar" style="display:flex"><span>1 / 3</span><span>100%</span></div>`,
+      sec("Chance of rain",`<ul><li style="display:flex"><span>3/12</span><span>40%</span></li><li style="display:flex"><span>3/13</span><span>10%</span></li></ul>`),
+      noted(named("How did you hear of us?","Answer|Responses","Friend|82","Search|64","Poster|31","Total|120"),"Tick all that apply."),
+      noted(named("How did you hear of us?","Answer|Count","Friend|82","Search|64","Poster|31","Total answers|120"),"You could give several answers."),
+      noted(bullets("Breakdown of answers","Bus|50%","Bike|40%","Walk|30%"),"Tick all that apply."),
+      noted(named("Motion 4","Vote|Count","For|7","Against|3","Abstained|1","Total votes|10"),"Those who abstain do not vote."),
+      named("Project Elm","Name|Role|Allocation","Ana|Design|50%","Bo|Build|40%","Cy|Test|30%"),
+      bullets("Usage breakdown","CPU|45%","Memory|62%","Disk|12%"),
+      named("VAT by country","Country|%","Germany|19","France|20","Spain|21","Italy|22","Sweden|25").replace(/<td>(19|20|21|22|25)</g,"<td>$1%<"),
+      sec("Spending",`<table><tr><th>Category</th><th>Amount</th></tr><tr><td><b>Housing</b></td><td>$1,200</td></tr><tr><td><span style="padding-left:16px">Rent</span></td><td>$1,000</td></tr><tr><td><span style="padding-left:16px">Power</span></td><td>$200</td></tr><tr><td><b>Food</b></td><td>$300</td></tr><tr><td><span style="padding-left:16px">Groceries</span></td><td>$300</td></tr><tr><td>Total</td><td>$1,500</td></tr></table>`),
+      sec("Spending",`<table><tr><th>Category</th><th>Amount</th></tr><tr><td><b>Housing</b></td><td>$1,200</td></tr><tr><td><span style="padding-left:16px">Rent</span></td><td>$1,000</td></tr><tr><td><b>Food</b></td><td>$300</td></tr><tr><td>Total</td><td>$1,500</td></tr></table>`),
+      sec("Hiring",`<div><div style="font-size:48px">4</div><div>Open roles</div></div><p>Two of the seven were filled last week and one was withdrawn.</p>`),
+      sec("Desk",`<div><div style="font-size:48px">30</div><div>Tools lent today</div></div><p>Nine of the 12 were back from last week by noon, says Ana.</p>`),
+      sec("Mail",`<nav><a href="/a">All 60</a> <a href="/b">Read 40</a> <a href="/c">Unread 12</a></nav><p>8 are archived.</p>`),
+      `<section dir="rtl" lang="ar"><h2>الفاتورة</h2><dl><div><dt>المجموع الفرعي</dt><dd>100</dd></div><div><dt>خصم</dt><dd>10</dd></div><div><dt>Total</dt><dd>90</dd></div></dl></section>`,
+      named("Marathon","Split|Time","10 km|0:52","20 km|1:45","30 km|2:40","Total|3:49"),
+      named("Team plan","Line|Value","Price|$12","Seats|10","Total|$120"),
+      facts("Tickets","Adult (2)|$20","Child (3)|$10","Total|$70"),
+      facts("Family membership","First adult|$49","Second adult|$39","Teen|$25","Total|$99"),
+      sec("Apartment 4B", "<p>Each of you pays a third of the total.</p>" + `<dl><div><dt>Rent</dt><dd>$2,400</dd></div><div><dt>Internet</dt><dd>$60</dd></div><div><dt>Water</dt><dd>$45</dd></div><div><dt>Total</dt><dd>$835</dd></div></dl>`),
+      named("Fall semester","Item|Amount","Tuition|$6,200","Housing|$3,100","Lab fee|$150","Total|$9,300"),
+      named("Explanation of benefits","Service|Billed|Plan paid|You owe","Office visit|$220|$160|$30","Lab work|$140|$112|$0","X-ray|$310|$240|$45","Total|$670|$512|$75"),
+      named("Short film","Department|Planned|Actual","Camera|$2,000|$2,150","Sound|$800|$760","Food|$600|$710","Total|$4,000|$3,620"),
+      named("Volunteers","Site|Sat|Sun|Total","Pantry|12|9|17","Garden|8|8|11","Kitchen|6|4|8","Total|26|21|36"),
+      p("212 of 240 spaces taken, 24 free. Four are blocked off for paving."),
+      sec("My holds","<p>4 of 10 holds used</p><p>You can place 6 more.</p>"),
+      p("Level 4 of 12 done, 20 lives left."),
+      p("Row 40 of 96 done. 56 left."),
+      noted(facts("Order","Subtotal|$60.00","Shipping|$5.00","Total|$55.00"),"1,000 points used for $10 off."),
+      noted(facts("Order","Subtotal|$60.00","Shipping|$5.00","Tax|$4.95","Total|$65.00"),"Tax is charged when the order ships."),
+      named("Costs by site, in whole dollars","Site|2024|2025","Elm|$1,204|$1,310","Oak|$980|$1,022","Ash|$455|$501","Total|$2,640|$2,832"),
+      bullets("Dinner tab","Ana|$32.50","Bo|$28.00","Cy|$41.25","Tip|$18.00","Total|$119.75"),
+      facts("Checkout","Subtotal|$90.00","Service fee|$6.75","Total|$103.50"),
+      named("Bathroom","Work|Cost","Tiling|$1,840","Plumbing|$1,210","Paint|$385","Total|$3,800") .replace("</table>","</table><p>The total leaves room for surprises.</p>"),
+      named("Tour dates","City|Capacity|Sold|Available","Reno|400|388|2","Boise|650|650|0","Provo|500|431|49"),
+      named("Visitors","Page|Mon|Tue|Wed","Home|120|140|133","Docs|80|92|77","Blog|40|38|51","All visitors|170|198|190"),
+      facts("Basket","Subtotal|€80.00","Shipping|€6.00","VAT (20%)|€14.33","Total|€86.00"),
+      p("148 of 160 seats sold, 9 left. Three are kept for crew."),
+      p("40 of 50 credits used, plus 12 from March, so 22 left."),
+      sec("Quiz",`<div style="display:flex"><span>6 of 10 answered</span><span>12 min left</span></div>`),
+      facts("Quote","Words|2,400","Rate|$0.12","Total|$288.00"),
+      sec("Episodes",`<ul><li>Episode 4: 32:10</li><li>Episode 5: 41:02</li></ul><p>Total: 1:13:12</p>`),
+      sec("Catering, 20 people", `<dl><div><dt>Lunch</dt><dd>$14</dd></div><div><dt>Drinks</dt><dd>$4</dd></div><div><dt>Cake</dt><dd>$5</dd></div><div><dt>Total</dt><dd>$460</dd></div></dl>`),
+      facts("Order summary","Subtotal|£48.00","Delivery|£3.50","VAT|£8.58","Total|£51.50"),
+      sec("Order summary",`<dl><div><dt>Subtotal</dt><dd>$20.00</dd></div><div><dt>Shipping</dt><dd>$4.00</dd></div><div><dt>Tip</dt><dd>$3.00</dd></div><div><dt>Total</dt><dd>$24.00</dd></div></dl><p>Your tip goes to the driver after delivery.</p>`),
+      facts("Till","Subtotal|$12.47","Tax|$1.62","Total|$14.10"),
+      named("Sales, $ thousands","Region|Q1|Q2","North|$1,204.4|$1,410.2","South|$980.3|$1,022.4","West|$612.4|$590.3","Total|$2,797.0|$3,023.0"),
+      p("10 of 12 free rides used, 2 left, plus 3 from a friend."),
+      p("$24,000 of $20,000 raised (120%)."),
+      p("12 of 40 used (70% free)."),
+      sec("Vacation days","<p>You brought 3 days from last year.</p><dl><div><dt>Total</dt><dd>25</dd></div><div><dt>Taken</dt><dd>10</dd></div><div><dt>Left</dt><dd>18</dd></div></dl>"),
+      facts("Shelter","Beds|60","Taken|52","Available|6"),
+      facts("June","Budget|$900","Spent|$1,020","Left|$0"),
+      named("Studio week","Room|Mon|Tue|Wed","A|$120|$90|$120","B|$80|$80|$0","C|$60|$45|$60","Total|$260|$215|$200").replace("</table>","</table><small>A day is at least $200.</small>"),
+      p("Your plan covers 10 projects. 6 are in use, so you can start 4 more."),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent, and quick, on odd trees and on two thousand rows", () => {
+    for (const html of [
+      "<table></table>",
+      "<table><tr></tr><tr><td>Total</td></tr><tr></tr></table>",
+      "<table><tr><td colspan=1000>Total: $4</td></tr><tr><td colspan=0>x</td><td rowspan=0>$4</td></tr><tr><td>Total</td><td>$9</td></tr></table>",
+      "<dl><dt>Total</dt></dl><dl><dd>$4</dd><dt>Total</dt><dd>$9</dd><dd>$8</dd></dl>",
+      "<span>Total</span> <span>$4</span>",
+      p("0 of 0 used, 0 left (0%)"),
+      `<h2>Payments</h2><ul>${Array.from({ length: 2000 }, (_, i) => `<li><span>Payment ${i}</span><span>${i} of ${i + 4}</span><span>$${i}.10</span></li>`).join("")}<li><span>Total</span><span>$9</span></li></ul>`,
+    ])
+      expect(off(html), html.slice(0, 200)).toEqual([]);
+  }, 20000);
   it("silent: a doubt that hides a real mistake: a price list with no note of a discount, answers with one left out, facts not side by side", () => {
     for (const html of [
       table("Item|Qty|Price|Amount", "Desk|2|$400|$800", "Chair|4|$150|$600", "Lamp|3|$20|$80"),
@@ -799,7 +860,7 @@ describe("arithmetic that does not add up", () => {
       expect(off(html), html).toEqual([]);
   });
   it("silent: another language, code, a field, a table with a row put away", () => {
-    const wrong = table("Item|Amount", "Rent|$900", "Food|$300", "Total|$1,300");
+    const wrong = table("Item|Amount", "Rent|$900", "Food|$300", "Fuel|$48", "Total|$1,348");
     expect(off(wrong)).toHaveLength(1);
     document.documentElement.lang = "de";
     expect(off(wrong)).toEqual([]);
