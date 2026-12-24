@@ -151,7 +151,7 @@ for (const id of PANELS) {
     test("adds no role and no tab stop of its own", async ({ page }) => {
       const cards = panel(page, id).locator('[data-block="Card"] .orr-card');
       const n = await cards.count();
-      expect(n).toBe(6);
+      expect(n).toBe(7);
       for (let i = 0; i < n; i++) {
         const card = cards.nth(i);
         await expect(card).not.toHaveAttribute("role", /.*/);
@@ -165,7 +165,15 @@ for (const id of PANELS) {
             'a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])';
           return [...block.querySelectorAll(sel)].map((e) => e.tagName);
         });
-      expect(stops).toEqual(["BUTTON", "INPUT", "BUTTON", "BUTTON"]);
+      expect(stops).toEqual([
+        "BUTTON",
+        "INPUT",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+        "BUTTON",
+      ]);
     });
 
     test("contrast: text on the fill is at least 4.5:1; the edge is measured", async ({
@@ -192,9 +200,24 @@ for (const id of PANELS) {
   });
 }
 
+/** Where a footer's buttons sit: Remove's row and ends, against Save's and the footer's. */
+async function footerBoxes(card: Locator) {
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const footer = await box(card.locator(".orr-card__footer"));
+  const save = await box(card.getByRole("button", { name: "Save" }));
+  const remove = await box(card.getByRole("button", { name: "Remove" }));
+  return {
+    oneLine: remove.y === save.y,
+    // How far Save starts from the text edge, and Remove ends from the far one.
+    saveStart: Math.abs(save.x - footer.x),
+    removeStart: Math.abs(remove.x - save.x),
+    removeEnd: Math.abs(remove.x + remove.width - (footer.x + footer.width)),
+  };
+}
+
 test.describe("golden example (fixtures/kit-examples.html)", () => {
-  for (const width of [1280, 390]) {
-    test(`Remove sits at the far end of the footer from Save, ${width}px`, async ({
+  for (const width of [1280, 320]) {
+    test(`Remove sits at the far end from Save on one line, under it when they wrap, ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -202,18 +225,38 @@ test.describe("golden example (fixtures/kit-examples.html)", () => {
       const card = page.locator(
         '[data-example="kit/card/Card.example.tsx"] .orr-card',
       );
-      const box = async (l: Locator) => (await l.boundingBox())!;
-      const heading = await box(card.locator("h3"));
-      const footer = await box(card.locator(".orr-card__footer"));
-      const save = await box(card.getByRole("button", { name: "Save" }));
-      const remove = await box(card.getByRole("button", { name: "Remove" }));
-      expect(Math.abs(save.x - heading.x)).toBeLessThanOrEqual(0.5);
-      expect(
-        Math.abs(remove.x + remove.width - (footer.x + footer.width)),
-      ).toBeLessThanOrEqual(0.5);
-      // One row where both fit; on a phone Remove drops under Save and keeps its end.
-      if (width === 1280) expect(remove.y).toBe(save.y);
-      else expect(remove.y).toBeGreaterThanOrEqual(save.y);
+      const at = await footerBoxes(card);
+      expect(at.saveStart).toBeLessThanOrEqual(0.5);
+      expect(at.oneLine).toBe(width === 1280);
+      expect(at.oneLine ? at.removeEnd : at.removeStart).toBeLessThanOrEqual(
+        0.5,
+      );
     });
   }
 });
+
+for (const id of PANELS) {
+  for (const width of [480, 288]) {
+    test(`Card, panel ${id}: Save, Cancel and Remove in a ${width}px card`, async ({
+      page,
+    }) => {
+      const card = cell(page, id, "remove").locator(".orr-card");
+      await card.evaluate((el, w) => (el.style.width = `${w}px`), width);
+      const at = await footerBoxes(card);
+      expect(at.saveStart).toBeLessThanOrEqual(0.5);
+      expect(at.oneLine).toBe(width === 480);
+      expect(at.oneLine ? at.removeEnd : at.removeStart).toBeLessThanOrEqual(
+        0.5,
+      );
+      // Cancel stays beside Save either way.
+      const save = (await card
+        .getByRole("button", { name: "Save" })
+        .boundingBox())!;
+      const cancel = (await card
+        .getByRole("button", { name: "Cancel" })
+        .boundingBox())!;
+      expect(cancel.y).toBe(save.y);
+      expect(cancel.x - (save.x + save.width)).toBeLessThanOrEqual(8.5);
+    });
+  }
+}
