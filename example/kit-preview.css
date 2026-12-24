@@ -9,8 +9,6 @@
     .orr-button:not([data-disabled])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
     }
-  }
-  @media (hover: hover) {
     .orr-button[data-tone="negative"]:not( [data-variant="primary"], [data-disabled] )[data-preview~="hover"] {
       color: color-mix(
       in srgb,

@@ -113,10 +113,7 @@
     .orr-button:not([data-disabled]):hover {
       --orr-mix: var(--orr-hover-mix);
     }
-  }
-
-  /* a negative label on a tint firms toward the text role under the pointer, so it still meets AA */
-  @media (hover: hover) {
+    /* a negative label on a tint firms toward the text role under the pointer, so it still meets AA */
     .orr-button[data-tone="negative"]:not(
         [data-variant="primary"],
         [data-disabled]

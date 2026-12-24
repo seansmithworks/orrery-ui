@@ -272,7 +272,7 @@ for (const id of PANELS) {
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
       await expect(t).toBeFocused();
-      expectRing(await focusRing(page, id));
+      expectRing(await focusRing(page, id), "-4px");
       // Tab from the tab lands on its panel.
       await page.keyboard.press("Tab");
       await expect(
