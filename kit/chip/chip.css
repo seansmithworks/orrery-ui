@@ -93,6 +93,10 @@
     align-items: center;
     gap: var(--space-4);
   }
+  .orr-chip__label:has(> svg) > :not(svg) {
+    display: block;
+    text-box: trim-both cap alphabetic;
+  }
 
   .orr-chip__remove {
     position: relative;

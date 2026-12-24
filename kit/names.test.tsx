@@ -203,6 +203,20 @@ describe("NavList", () => {
     ).toBe("Workspace");
   });
 
+  it("keeps a caller's own list in the Root a list", () => {
+    draw(
+      <NavList.Root aria-label="Main">
+        <ul>{items}</ul>
+        <NavList.Item href="#help">Help</NavList.Item>
+      </NavList.Root>,
+    );
+    expect(strays()).toEqual([]);
+    expect(
+      [...$("nav > ul").children].map((el) => el.tagName.toLowerCase()),
+    ).toEqual(["li", "li"]);
+    expect($("nav > div > a").textContent).toBe("Help");
+  });
+
   it("opens the group that holds the current page, and its button says and does open and closed", () => {
     draw(<NavList.Root aria-label="Main">{items}</NavList.Root>);
     const button = $("button");
@@ -303,6 +317,22 @@ describe("the page's own parts", () => {
 });
 
 describe("what a caller passes is kept", () => {
+  it("attaches a removable Chip's stable ref once, not on every render", () => {
+    const seen: string[] = [];
+    const ref = (el: HTMLSpanElement | null) => {
+      seen.push(el ? "attached" : "let go");
+    };
+    for (const name of ["Mars", "Venus", "Titan"])
+      draw(
+        <Chip ref={ref} onRemove={() => {}}>
+          {name}
+        </Chip>,
+      );
+    expect(seen).toEqual(["attached"]);
+    draw(null);
+    expect(seen).toEqual(["attached", "let go"]);
+  });
+
   it("gives a removable Chip's ref its element", () => {
     const chip = createRef<HTMLElement>();
     draw(
