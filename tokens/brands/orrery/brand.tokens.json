@@ -57,6 +57,9 @@
   "kit": {
     "floating-edge": {
       "$value": 0.2
+    },
+    "floating-lift": {
+      "$value": 0.05
     }
   }
 }

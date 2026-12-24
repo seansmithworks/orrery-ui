@@ -189,7 +189,7 @@ for (const id of PANELS) {
           const cs = getComputedStyle(p);
           const probe = document.createElement("span");
           probe.style.cssText =
-            "background: var(--page); border-color: color-mix(in srgb, var(--line-strong) calc(var(--kit-floating-edge) * 100%), var(--page)); border-radius: var(--radius-panel); padding: var(--space-16); border-style: solid; border-width: var(--line-width)";
+            "background: var(--orr-floating-fill); border-color: color-mix(in srgb, var(--line-strong) calc(var(--kit-floating-edge) * 100%), var(--orr-floating-fill)); border-radius: var(--radius-panel); padding: var(--space-16); border-style: solid; border-width: var(--line-width)";
           p.append(probe);
           const want = getComputedStyle(probe);
           const got = {

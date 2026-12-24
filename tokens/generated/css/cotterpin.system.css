@@ -100,6 +100,7 @@
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
   --kit-floating-edge: 1;
+  --kit-floating-lift: 0;
   --kit-callout-tint: 0.14;
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));

@@ -19,6 +19,7 @@
       );
     }
     .orr-button[data-variant="quiet"][aria-pressed="false"]:not( [data-disabled] )[data-preview~="hover"] {
+      --orr-mix: var(--orr-row-hover-mix);
       color: var(--text);
     }
   }
@@ -184,8 +185,9 @@
     }
   }
   .orr-tabs__tab[data-preview~="focus"] {
+    border-radius: calc(var(--radius-control) + var(--space-4));
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: calc(-1 * var(--ring-width));
+    outline-offset: calc(-1 * var(--space-4));
   }
   .orr-tabs__panel[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);

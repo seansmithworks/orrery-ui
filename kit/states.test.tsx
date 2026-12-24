@@ -149,6 +149,7 @@ describe("BarChart names", () => {
         highlight={n - 1}
         summary="Up every day"
         xLabels={["first", "last"]}
+        yLabels={["0", String(n)]}
       />,
     );
 
@@ -157,6 +158,8 @@ describe("BarChart names", () => {
     expect(texts(".orr-chart__names > span")).toHaveLength(12);
     expect(texts(".orr-chart__x")).toEqual([]);
     expect(texts(".orr-chart__bar-value")).toEqual(["12"]);
+    // Said once: the axis leaves its top to the bar that reaches it.
+    expect(texts(".orr-chart__y > span")).toEqual(["", "0"]);
   });
 
   it("fall back to the two ends past twelve", () => {

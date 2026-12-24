@@ -109,6 +109,13 @@
     );
   }
 
+  /* The hairlines on either side of a chosen row give way to its fill. */
+  .orr-table__body
+    .orr-table__row:is([data-selected], [data-selected] + .orr-table__row)
+    > .orr-table__cell {
+    border-block-start-color: transparent;
+  }
+
   /* tone: a state word reads its status role, at the label weight */
   .orr-table__cell[data-tone] {
     color: var(--orr-cell-tone);

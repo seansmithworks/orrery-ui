@@ -316,9 +316,13 @@ export function BarChart<T>({
   const zero = yPosition(Math.min(Math.max(0, extent[0]), extent[1]), extent);
   const band = data.length ? 100 / data.length : 0;
   const marked = highlight !== undefined ? values[highlight] : undefined;
+  const { yLabels } = props;
+  // The highlighted bar already says the top of the range when it reaches it.
+  const said = marked !== undefined && yLabels?.[1] === formatY(marked);
   return (
     <Frame
       {...props}
+      yLabels={said ? [yLabels[0], null] : yLabels}
       kind="bar"
       axis={
         x && data.length <= NAMED ? (

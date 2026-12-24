@@ -40,6 +40,8 @@
   .orr-field__error > svg {
     flex: none;
     margin-top: calc((1lh - var(--space-16)) / 2);
+    /* The drawing sits inside its box; this sets its edge, not the box's, on the text's line. */
+    margin-inline-start: calc(-1 * var(--space-4) / 2);
   }
   .orr-field:has(> .orr-field__error) > .orr-field__description {
     display: none;

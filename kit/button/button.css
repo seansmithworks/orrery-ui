@@ -130,6 +130,7 @@
     .orr-button[data-variant="quiet"][aria-pressed="false"]:not(
         [data-disabled]
       ):hover {
+      --orr-mix: var(--orr-row-hover-mix);
       color: var(--text);
     }
   }

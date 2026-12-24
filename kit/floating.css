@@ -14,7 +14,14 @@
 
 @layer orrery.kit {
   .orr-floating {
-    --orr-floating-fill: var(--floating);
+    --orr-floating-fill: light-dark(
+      var(--floating),
+      color-mix(
+        in srgb,
+        var(--text) calc(var(--kit-floating-lift) * 100%),
+        var(--floating)
+      )
+    );
     --orr-floating-border: var(--line-width) solid
       color-mix(
         in srgb,

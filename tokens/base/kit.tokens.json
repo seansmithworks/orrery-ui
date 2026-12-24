@@ -238,6 +238,11 @@
       "$value": 1,
       "$description": "How much of line-strong the hairline of a dialog, menu, popover or tooltip carries over the floating fill, 0 to 1. A brand whose line-strong is its text color sets it low, so the edge does not outweigh what it holds."
     },
+    "floating-lift": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How far the fill of a dialog, menu, popover or tooltip steps from the floating role toward the text color in dark mode, 0 to 0.1. For a brand whose dark floating is its page color."
+    },
     "callout-tint": {
       "$type": "number",
       "$value": 0.08,
