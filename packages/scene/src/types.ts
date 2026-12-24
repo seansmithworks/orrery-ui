@@ -5,7 +5,13 @@ import type { View } from "./turn-text";
 export type Triple = [number, number, number];
 
 /** Where the camera stands and what it looks at, written for a 50mm lens. */
-export type Pose = { position: Triple; target: Triple; label: string };
+export type Pose = {
+  position: Triple;
+  target: Triple;
+  label: string;
+  /** Parts that move through this view should stand aside while it is held. `frame` hears of it as `clear`. */
+  clear?: boolean;
+};
 
 /** What a product's scene file exports by default. It builds the subject and gives back its poses. */
 export type SceneSetup = (stage: {
@@ -16,8 +22,11 @@ export type SceneSetup = (stage: {
   invalidate(): void;
 }) => {
   poses: Record<string, Pose>;
-  /** Ambient movement. `seconds` counts only the time the scene has been playing. */
-  frame?(seconds: number): void;
+  /**
+   * Ambient movement. `seconds` counts only the time the scene has been playing. `clear` goes from 0 to 1 as the
+   * camera reaches a pose that asks for it, and back as it leaves, on the camera's own spring.
+   */
+  frame?(seconds: number, clear: number): void;
   /** The brand or the mode changed. */
   relook?(look: SceneLook): void;
   dispose(): void;
@@ -47,7 +56,8 @@ export type StageHandle = {
   grab(time: number): void;
   /** Pixels from where it was grabbed. */
   drag(x: number, y: number, time: number): void;
-  drop(time: number): void;
+  /** `thrown` keeps the speed of the hand. A canceled touch, or one that turns out to be a scroll, does not. */
+  drop(time: number, thrown: boolean): void;
   setLook(look: SceneLook): void;
   setPlaying(playing: boolean): void;
   setVisible(visible: boolean): void;
@@ -66,7 +76,8 @@ export type StageOptions = {
   playing: boolean;
   visible: boolean;
   reduced: boolean;
-  onReady(): void;
+  /** The first frame is drawn. `moves`: the scene has movement of its own to pause. */
+  onReady(moves: boolean): void;
   /** The view moved, by hand or on its own. Called with each frame that shows it. */
   onView(view: View): void;
   /** The graphics context went away. */

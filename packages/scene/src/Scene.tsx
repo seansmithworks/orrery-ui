@@ -2,6 +2,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -13,6 +14,7 @@ import { Button } from "../../../kit/button/Button";
 import { cx } from "../../../kit/cx";
 import { readLook } from "./look";
 import { keyView, viewText, wrap, type View } from "./turn-text";
+import { tellStage } from "./testing";
 import type { SceneSetup, StageHandle } from "./types";
 import { watchLook } from "./watch-look";
 
@@ -20,6 +22,9 @@ declare const process: { env: { NODE_ENV?: string } };
 
 /** UN-DIALED: how far below or above the screen a scene starts to load. */
 const NEAR = "400px";
+
+/** UN-DIALED: how far a finger moves, in px, before it is a turn or a scroll. */
+const SLOP = 8;
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 function watchReduced(changed: () => void) {
@@ -46,8 +51,6 @@ export type SceneProps = {
   /** turn lets a person turn and tilt the scene, by dragging it or with the slider and its arrow keys. */
   controls?: "turn" | "none";
   className?: string;
-  /** For tests and tuning: the running stage, then null when it stops. */
-  onStage?: (stage: StageHandle | null) => void;
 };
 
 /**
@@ -70,7 +73,6 @@ export function Scene({
   motion = "ambient",
   controls = "turn",
   className,
-  onStage,
 }: SceneProps) {
   const view = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -82,6 +84,8 @@ export function Scene({
   );
   const [near, setNear] = useState(false);
   const [ready, setReady] = useState(false);
+  // Whether the scene has movement of its own, which only the stage can tell.
+  const [moves, setMoves] = useState(false);
   // A new number starts a new stage, after a lost graphics context comes back.
   const [attempt, setAttempt] = useState(0);
   // What the person last chose. Until then the system's motion setting decides.
@@ -106,25 +110,26 @@ export function Scene({
   );
 
   // The stage starts late, so it starts from whatever is true by then.
-  const now = useRef({ load, onStage, pose, playing, reduced });
+  const now = useRef({ load, pose, playing, reduced });
   const visible = useRef(false);
   useEffect(() => {
-    now.current = { load, onStage, pose, playing, reduced };
+    now.current = { load, pose, playing, reduced };
   });
 
   useEffect(() => {
     const element = view.current!;
     const approach = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || savesData()) return;
+      (entries) => {
+        // Several can wait for one call. Only the last is still true.
+        if (!entries.at(-1)!.isIntersecting || savesData()) return;
         setNear(true);
         approach.disconnect();
       },
       { rootMargin: NEAR },
     );
-    const sight = new IntersectionObserver(([entry]) => {
-      visible.current = entry.isIntersecting;
-      stage.current?.setVisible(entry.isIntersecting);
+    const sight = new IntersectionObserver((entries) => {
+      visible.current = entries.at(-1)!.isIntersecting;
+      stage.current?.setVisible(visible.current);
     });
     approach.observe(element);
     sight.observe(element);
@@ -154,13 +159,16 @@ export function Scene({
           view: view3d.current,
           onView: showView,
           visible: visible.current,
-          onReady: () => setReady(true),
+          onReady: (moving) => {
+            setMoves(moving);
+            setReady(true);
+          },
           onLost: () => setReady(false),
           onRestored: () => setAttempt((n) => n + 1),
         });
         stage.current = started;
         unwatch = watchLook(element, look, started.setLook);
-        now.current.onStage?.(started);
+        tellStage(started);
       })
       .catch((error: unknown) => {
         // The poster is already the answer for the person. This is for whoever is building the page.
@@ -174,7 +182,7 @@ export function Scene({
       if (!stage.current) return;
       stage.current.dispose();
       stage.current = null;
-      now.current.onStage?.(null);
+      tellStage(null);
     };
   }, [near, attempt, showView]);
 
@@ -206,7 +214,13 @@ export function Scene({
   }, [pose]);
 
   const turns = controls === "turn" && ready;
-  const grip = useRef<{ id: number; x: number; y: number } | null>(null);
+  const grip = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    /** False while a finger could still turn out to be scrolling the page. */
+    turning: boolean;
+  } | null>(null);
   function grab(event: PointerEvent<HTMLDivElement>) {
     // One hand at a time: a second finger would make the subject jump to it.
     if (!turns || grip.current || event.button !== 0) return;
@@ -214,21 +228,37 @@ export function Scene({
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      turning: event.pointerType !== "touch",
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     stage.current?.grab(event.timeStamp);
   }
   function drag(event: PointerEvent<HTMLDivElement>) {
-    if (grip.current?.id !== event.pointerId) return;
-    // An up or down swipe belongs to the page, so touch only turns.
-    const y =
-      event.pointerType === "touch" ? 0 : event.clientY - grip.current.y;
-    stage.current?.drag(event.clientX - grip.current.x, y, event.timeStamp);
+    const held = grip.current;
+    if (held?.id !== event.pointerId) return;
+    const x = event.clientX - held.x;
+    const y = event.clientY - held.y;
+    if (!held.turning) {
+      if (Math.hypot(x, y) < SLOP) return;
+      // Up or down belongs to the page.
+      if (Math.abs(x) <= Math.abs(y)) return letGo(event, false);
+      // The turn starts from here, so the subject does not jump the distance it took to decide.
+      held.x = event.clientX;
+      held.turning = true;
+      stage.current?.grab(event.timeStamp);
+      return;
+    }
+    // Touch only turns: the page keeps up and down.
+    stage.current?.drag(
+      x,
+      event.pointerType === "touch" ? 0 : y,
+      event.timeStamp,
+    );
   }
-  function drop(event: PointerEvent<HTMLDivElement>) {
+  function letGo(event: PointerEvent<HTMLDivElement>, thrown: boolean) {
     if (grip.current?.id !== event.pointerId) return;
     grip.current = null;
-    stage.current?.drop(event.timeStamp);
+    stage.current?.drop(event.timeStamp, thrown);
   }
   function press(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -240,6 +270,7 @@ export function Scene({
     stage.current?.setView(next.turn, next.tilt);
   }
 
+  const keys = useId();
   const bar = controls === "turn" || motion === "ambient";
   return (
     <div className={cx("orr-scene", className)} data-ready={ready || undefined}>
@@ -251,8 +282,8 @@ export function Scene({
         data-turns={turns || undefined}
         onPointerDown={grab}
         onPointerMove={drag}
-        onPointerUp={drop}
-        onPointerCancel={drop}
+        onPointerUp={(event) => letGo(event, true)}
+        onPointerCancel={(event) => letGo(event, false)}
       >
         <div className="orr-scene__poster">{poster}</div>
         <div ref={host} className="orr-scene__stage" />
@@ -260,7 +291,7 @@ export function Scene({
       {bar && (
         // Its height is kept from the start, so nothing below moves when the scene arrives.
         <div className="orr-scene__bar">
-          {ready && motion === "ambient" && (
+          {ready && moves && motion === "ambient" && (
             <Button size="s" onClick={() => setChoice(!playing)}>
               {playing ? "Pause" : "Play"}
             </Button>
@@ -275,6 +306,7 @@ export function Scene({
                   max={180}
                   ref={holdDial}
                   defaultValue={0}
+                  aria-describedby={keys}
                   onKeyDown={press}
                   onInput={(event) =>
                     stage.current?.setView(
@@ -283,6 +315,9 @@ export function Scene({
                     )
                   }
                 />
+              </span>
+              <span id={keys} hidden>
+                The up and down arrow keys tilt it.
               </span>
             </label>
           )}

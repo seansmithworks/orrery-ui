@@ -144,7 +144,7 @@ export function gear({
       bevelOffset: -bevel,
       bevelThickness: bevel,
       bevelSegments: 1,
-      curveSegments: 8,
+      curveSegments: 4,
     })
       .translate(0, 0, bevel)
       .rotateX(-Math.PI / 2),
@@ -170,8 +170,8 @@ export function bead(
   bulge: number,
   from: number,
   to: number,
+  steps = 6,
 ): [number, number][] {
-  const steps = 6;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const a = (i / steps) * Math.PI;
     return [
@@ -193,7 +193,7 @@ export function rod(
     false,
     "centripetal",
   );
-  const around = 10;
+  const around = 8;
   const tube = new TubeGeometry(curve, along, 1, around, false);
   const position = tube.attributes.position;
   const normal = tube.attributes.normal;

@@ -56,6 +56,9 @@
     position: absolute;
     inset: 0;
     mix-blend-mode: plus-lighter;
+  }
+  /* Only on the way in. When the graphics context is lost there is nothing left to fade from: the still is there at once. */
+  .orr-scene[data-ready] :is(.orr-scene__poster, .orr-scene__stage) {
     transition: opacity var(--orr-dur) var(--orr-ease);
   }
   .orr-scene__stage,
@@ -91,7 +94,8 @@
     min-width: 0;
     max-width: var(--layout-rail);
   }
-  /* The track, with a mark at the front. */
+  /* The track, with a mark at the front. Track, mark and thumb are borders, not fills: forced colors drop a fill and the
+     slider would vanish. */
   .orr-scene__track {
     position: relative;
     display: flex;
@@ -103,11 +107,10 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: var(--line-width);
     height: var(--space-12);
     margin-left: calc(var(--line-width) / -2);
     margin-top: calc(var(--space-12) / -2);
-    background-color: var(--field-border);
+    border-left: var(--line-width) solid var(--field-border);
   }
   .orr-scene__track input {
     appearance: none;
@@ -127,27 +130,31 @@
     border-radius: var(--radius-control);
   }
   .orr-scene__track input::-webkit-slider-runnable-track {
+    box-sizing: border-box;
     height: var(--line-width);
-    background-color: var(--field-border);
+    border: 0 solid var(--field-border);
+    border-top-width: var(--line-width);
   }
   .orr-scene__track input::-moz-range-track {
+    box-sizing: border-box;
     height: var(--line-width);
-    background-color: var(--field-border);
+    border: 0 solid var(--field-border);
+    border-top-width: var(--line-width);
   }
   .orr-scene__track input::-webkit-slider-thumb {
     appearance: none;
+    box-sizing: border-box;
     width: var(--space-12);
     height: var(--space-20);
-    margin-top: calc((var(--line-width) - var(--space-20)) / 2);
-    border: 0;
+    margin-top: calc((var(--line-width) + var(--space-20)) / -2);
+    border: calc(var(--space-12) / 2) solid var(--text);
     border-radius: var(--radius-control);
-    background-color: var(--text);
   }
   .orr-scene__track input::-moz-range-thumb {
+    box-sizing: border-box;
     width: var(--space-12);
     height: var(--space-20);
-    border: 0;
+    border: calc(var(--space-12) / 2) solid var(--text);
     border-radius: var(--radius-control);
-    background-color: var(--text);
   }
 }

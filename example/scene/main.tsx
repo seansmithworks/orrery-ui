@@ -1,5 +1,5 @@
 // The 3D page: one orrery, three poses, any brand. The scene file and three.js load on demand.
-import { StrictMode, useCallback, useLayoutEffect, useState } from "react";
+import { StrictMode, useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../tokens/generated/css/orrery.css";
 import "../../tokens/generated/css/orrery.system.css";
@@ -18,6 +18,7 @@ import {
   Text,
 } from "../../kit";
 import { Scene, type StageHandle } from "../../packages/scene/src";
+import { watchStage } from "../../packages/scene/src/testing";
 import { BRANDS, MODES, wear, type Brand, type Mode } from "./brand";
 
 const PARTS = [
@@ -70,6 +71,10 @@ const hooks = window as {
   __showScene?: (shown: boolean) => void;
 };
 
+// ?subject=plain is a few shapes in place of the orrery, for checks of the frame itself.
+const subject = query.get("subject");
+const load = () => (subject ? import("./plain") : import("./orrery"));
+
 function Pick<T extends string>({
   label,
   options,
@@ -110,10 +115,14 @@ function App() {
   hooks.__showScene = setShown;
   // Without a running scene there is no camera to move, so the names below are only names.
   const [live, setLive] = useState(false);
-  const onStage = useCallback((stage: StageHandle | null) => {
-    hooks.__scene = stage;
-    setLive(!!stage);
-  }, []);
+  useEffect(
+    () =>
+      watchStage((stage) => {
+        hooks.__scene = stage;
+        setLive(!!stage);
+      }),
+    [],
+  );
   useLayoutEffect(() => wear(brand, mode), [brand, mode]);
 
   return (
@@ -145,9 +154,8 @@ function App() {
           poster={
             <img src={posterOf(brand, mode)} alt="" width={1200} height={800} />
           }
-          load={() => import("./orrery")}
+          load={load}
           pose={pose}
-          onStage={onStage}
         />
       )}
       <Stack>

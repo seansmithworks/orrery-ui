@@ -10,7 +10,10 @@ import {
   Vector2,
   type Object3D,
 } from "three";
-import { OUTLINE_FROM, type SceneLook } from "./look";
+import { luminance, OUTLINE_FROM, type SceneLook } from "./look";
+
+/** UN-DIALED: how far apart in luminance a part and its line have to be for the line to show. */
+const READS = 0.05;
 
 /** The same shape with one normal at each corner, so the larger copy has no gaps at hard edges. */
 function hull(source: BufferGeometry): BufferGeometry {
@@ -85,29 +88,29 @@ export function createOutline(root: Object3D) {
 
   return {
     relook({ line }: SceneLook) {
-      if (line.width < OUTLINE_FROM) return clear();
+      clear();
+      if (line.width < OUTLINE_FROM) return;
       material.uniforms.color.value.set(line.color);
       rule = line.width;
       draw();
-      if (hulls.length) return;
       const parts: Mesh[] = [];
+      // A black part gets no black line: nobody would see it, and each line draws its part again.
+      const reads = ({ material }: Mesh) => {
+        const { color } = material as { color?: Color };
+        const part = color && luminance(`#${color.getHexString()}`);
+        return (
+          part === undefined || Math.abs(part - luminance(line.color)) > READS
+        );
+      };
       root.traverse((object) => {
-        if (object instanceof Mesh && object.castShadow) parts.push(object);
+        if (object instanceof Mesh && object.castShadow && reads(object))
+          parts.push(object);
       });
       hulls = parts.map((part) => {
         const mesh = new Mesh(hull(part.geometry), material);
         part.add(mesh);
         return mesh;
       });
-    },
-    /** What the outline adds to each frame. */
-    get cost() {
-      const corners = hulls.reduce(
-        (sum, { geometry: { index, attributes } }) =>
-          sum + (index ?? attributes.position).count,
-        0,
-      );
-      return { calls: hulls.length, triangles: corners / 3 };
     },
     /** The view's size in CSS pixels, which the line's width is measured in. */
     resize(width: number, height: number) {

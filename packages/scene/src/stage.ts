@@ -11,7 +11,7 @@ import {
 } from "three";
 import { DEFAULT_OPEN_SPRING } from "../../../src/motion";
 import { createOutline } from "./outline";
-import { cappedRatio, createGovernor, overBudget } from "./quality";
+import { cappedRatio, createGovernor, modelBytes, overBudget } from "./quality";
 import { createSpring, type SpringShape } from "./spring";
 import { createStudio } from "./studio";
 import { createTurntable } from "./turn";
@@ -56,7 +56,7 @@ export function createStage(options: StageOptions): StageHandle {
   const undo: (() => void)[] = [];
 
   function wake() {
-    if (!request && visible && !document.hidden && !gone)
+    if (!request && visible && !document.hidden && !lost && !gone)
       request = requestAnimationFrame(tick);
   }
   function invalidate() {
@@ -65,12 +65,14 @@ export function createStage(options: StageOptions): StageHandle {
   }
 
   let gone = false;
+  // The graphics context went away. Nothing can be drawn until a new stage has a new one.
+  let lost = false;
   let subject: ReturnType<typeof setup>;
   let studio: ReturnType<typeof createStudio>;
   try {
     subject = setup({ scene, camera, look, invalidate });
     undo.push(() => subject.dispose());
-    subject.frame?.(0);
+    subject.frame?.(0, 0);
     studio = createStudio(
       renderer,
       scene,
@@ -90,8 +92,8 @@ export function createStage(options: StageOptions): StageHandle {
   const poseOf = (name: string) =>
     subject.poses[name] ?? Object.values(subject.poses)[0];
   const flat = (name: string) => {
-    const { position, target } = poseOf(name);
-    return [...position, ...target];
+    const { position, target, clear } = poseOf(name);
+    return [...position, ...target, clear ? 1 : 0];
   };
   const pose = createSpring(
     DEFAULT_OPEN_SPRING as SpringShape,
@@ -127,21 +129,6 @@ export function createStage(options: StageOptions): StageHandle {
     camera.updateProjectionMatrix();
   }
 
-  // ---- Size
-  const governor = createGovernor();
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = host;
-    if (!width || !height) return;
-    renderer.setPixelRatio(cappedRatio(window.devicePixelRatio, governor.cap));
-    renderer.setSize(width, height, false);
-    outline.resize(width, height);
-    camera.aspect = width / height;
-    invalidate();
-  }
-  const sized = new ResizeObserver(resize);
-  sized.observe(host);
-  undo.push(() => sized.disconnect());
-
   // ---- One clock. It runs while something moves and stops when nothing does.
   let seconds = 0;
   // How fast the ambient movement runs, 0 to 1. It gathers way and slows down; it never starts or stops dead.
@@ -153,6 +140,7 @@ export function createStage(options: StageOptions): StageHandle {
 
   function draw() {
     aim();
+    subject.frame?.(seconds, pose.value[6]);
     renderer.render(scene, camera);
     frames++;
     dirty = false;
@@ -160,18 +148,51 @@ export function createStage(options: StageOptions): StageHandle {
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
     };
-    if (frames !== 1) return;
-    onReady();
-    if (process.env.NODE_ENV !== "production") {
-      // The outline is this frame's own doing, so it is not held against the product.
-      const over = overBudget({
-        calls: cost.calls - outline.cost.calls,
-        triangles: cost.triangles - outline.cost.triangles,
-      });
-      if (over.length)
-        console.warn(`[orrery scene] Over budget: ${over.join(", ")}.`);
-    }
+    if (frames === 1) onReady(!!subject.frame);
+    if (process.env.NODE_ENV !== "production") judge();
   }
+
+  // In development: say so when the scene costs more than it may, once for each limit and look.
+  let peak = { calls: 0, triangles: 0 };
+  const told = new Set<string>();
+  function judge() {
+    if (cost.calls <= peak.calls && cost.triangles <= peak.triangles) return;
+    peak = cost;
+    const models = modelBytes(
+      performance.getEntriesByType("resource") as PerformanceResourceTiming[],
+    );
+    const over = overBudget({ ...cost, models }).filter(
+      ({ what }) => !told.has(what),
+    );
+    if (!over.length) return;
+    for (const { what } of over) told.add(what);
+    console.warn(
+      `[orrery scene] Over budget: ${over.map(({ words }) => words).join(", ")}.`,
+    );
+  }
+
+  // ---- Size
+  const governor = createGovernor();
+  let drawnAt = "";
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = host;
+    if (!width || !height || lost) return;
+    const ratio = cappedRatio(window.devicePixelRatio, governor.cap);
+    const next = [width, height, ratio].join();
+    if (next === drawnAt) return;
+    drawnAt = next;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    studio.resize(width * ratio);
+    outline.resize(width, height);
+    camera.aspect = width / height;
+    // A new size empties the canvas, so it is filled again before anyone can see that.
+    if (frames) draw();
+    else invalidate();
+  }
+  const sized = new ResizeObserver(resize);
+  sized.observe(host);
+  undo.push(() => sized.disconnect());
 
   function tick(now: number) {
     request = 0;
@@ -181,9 +202,8 @@ export function createStage(options: StageOptions): StageHandle {
     if (ambient) {
       pace.advance(step);
       seconds += step * Math.max(0, pace.value[0]);
-      subject.frame!(seconds);
-      const cap = governor.frame(gap, renderer.getPixelRatio());
-      if (cap !== null) resize();
+      dirty = true;
+      if (governor.frame(gap, renderer.getPixelRatio()) !== null) resize();
     }
     if (pose.moving) {
       pose.advance(step);
@@ -193,11 +213,11 @@ export function createStage(options: StageOptions): StageHandle {
       table.advance(step);
       dirty = true;
     }
-    if (ambient || dirty) {
+    if (dirty) {
       draw();
       onView({ turn: table.turn, tilt: table.tilt });
     }
-    if (ambient || pose.moving || table.moving || dirty) {
+    if (ambient || pose.moving || table.moving) {
       last = now;
       wake();
     } else rest();
@@ -213,15 +233,16 @@ export function createStage(options: StageOptions): StageHandle {
   undo.push(() => document.removeEventListener("visibilitychange", seen));
 
   // ---- A lost context: say so, and let it come back
-  const lost = (event: Event) => {
+  const lose = (event: Event) => {
     event.preventDefault();
+    lost = true;
     rest();
     onLost();
   };
-  canvas.addEventListener("webglcontextlost", lost);
+  canvas.addEventListener("webglcontextlost", lose);
   canvas.addEventListener("webglcontextrestored", onRestored);
   undo.push(() => {
-    canvas.removeEventListener("webglcontextlost", lost);
+    canvas.removeEventListener("webglcontextlost", lose);
     canvas.removeEventListener("webglcontextrestored", onRestored);
   });
 
@@ -260,8 +281,9 @@ export function createStage(options: StageOptions): StageHandle {
       table.drag(x, y, time);
       invalidate();
     },
-    drop(time) {
-      table.drop(time, reduced);
+    drop(time, thrown) {
+      table.drop(time, thrown);
+      if (reduced) table.settle();
       invalidate();
     },
     setLook(next) {
@@ -269,6 +291,8 @@ export function createStage(options: StageOptions): StageHandle {
       studio.relook(look);
       subject.relook?.(look);
       outline.relook(look);
+      peak = { calls: 0, triangles: 0 };
+      told.clear();
       invalidate();
     },
     setPlaying(next) {
@@ -284,6 +308,12 @@ export function createStage(options: StageOptions): StageHandle {
     },
     setReduced(next) {
       reduced = next;
+      if (!reduced) return;
+      // Whatever is on its way arrives now.
+      pose.settle();
+      table.settle();
+      pace.settle();
+      invalidate();
     },
     stats: (): StageStats => ({
       frames,

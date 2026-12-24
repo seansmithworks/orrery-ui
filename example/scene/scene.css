@@ -3,7 +3,7 @@
 /* UN-DIALED: all of it. */
 [data-brand="orrery"] {
   --orr-scene-finish: 0.85;
-  --orr-scene-light-angle: -38;
+  --orr-scene-light-angle: 32;
   --orr-scene-light-contrast: 0.4;
   --orr-scene-lens: 70;
 }
@@ -14,9 +14,9 @@
   --orr-scene-lens: 35;
 }
 [data-brand="ledger"] {
-  --orr-scene-finish: 0.6;
-  --orr-scene-light-angle: -20;
-  --orr-scene-light-contrast: 0.2;
+  --orr-scene-finish: 0.8;
+  --orr-scene-light-angle: 24;
+  --orr-scene-light-contrast: 0.35;
   --orr-scene-lens: 85;
 }
 

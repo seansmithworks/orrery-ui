@@ -120,17 +120,13 @@ export function createTurntable() {
             ? low - rubberBand(low - wanted, STRETCH, BAND)
             : wanted;
     },
-    /** Let go. It keeps the speed of the hand, unless `still`. */
-    drop(time: number, still: boolean) {
+    /** Let go. `thrown`, it keeps the speed of the hand. Either way a tilt past its limit springs back. */
+    drop(time: number, thrown: boolean) {
       if (!held) return;
       held = null;
       const past = over();
-      if (still) {
-        tilt.value -= past;
-        return;
-      }
       const speed = (hand: typeof across) =>
-        hand.velocity(time) * 1000 * DRAG_RATE;
+        thrown ? hand.velocity(time) * 1000 * DRAG_RATE : 0;
       turn.speed = speed(across);
       if (past) spring(tilt, tilt.value - past, SNAP_SPRING as SpringShape);
       else tilt.speed = speed(down);
@@ -144,6 +140,16 @@ export function createTurntable() {
         which.target = null;
         which.speed = 0;
       }
+    },
+    /** Be at once where it was going: no coast, no spring. A hand that holds it keeps it. */
+    settle() {
+      if (held) return;
+      for (const which of [turn, tilt]) {
+        which.value = which.target ?? which.value;
+        which.target = null;
+        which.speed = 0;
+      }
+      tilt.value -= over();
     },
     /** Back to the pose's own front, on the spring the camera's move uses, so the two arrive as one. */
     home() {

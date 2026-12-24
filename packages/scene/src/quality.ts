@@ -1,7 +1,12 @@
 // What a scene may cost, and how it steps down. Pure: no DOM, no three.js.
 
 /** UN-DIALED starting limits. Going over one is a warning in development, not an error. */
-export const BUDGET = { calls: 100, triangles: 100_000 } as const;
+export const BUDGET = {
+  calls: 100,
+  triangles: 100_000,
+  /** Bytes of model files, as sent. */
+  models: 500 * 1024,
+} as const;
 
 /** Device pixels per CSS pixel, best first. */
 export const RATIOS = [2, 1.5, 1] as const;
@@ -47,12 +52,28 @@ export function createGovernor(cap: number = RATIOS[0]) {
   };
 }
 
-/** The limits a scene is over, in words. Empty when it is within all of them. */
-export function overBudget(cost: { calls: number; triangles: number }) {
-  return (["calls", "triangles"] as const)
+const MODEL = /\.(glb|gltf|bin|drc|fbx|obj|ply|stl|usdz)(\?|#|$)/i;
+
+/** How much of what the page fetched was models. A file from another site counts only if that site says how big it is. */
+export const modelBytes = (
+  files: Iterable<{ name: string; encodedBodySize: number }>,
+) =>
+  [...files]
+    .filter(({ name }) => MODEL.test(name))
+    .reduce((sum, file) => sum + file.encodedBodySize, 0);
+
+type Cost = Record<keyof typeof BUDGET, number>;
+const WORDS: Record<keyof Cost, (amount: number) => string> = {
+  calls: (n) => `${n} draw calls`,
+  triangles: (n) => `${n} triangles`,
+  models: (n) => `${Math.round(n / 1024)} KB of models`,
+};
+
+/** The limits a scene is over, each with the words for it. Empty when it is within all of them. */
+export const overBudget = (cost: Cost) =>
+  (Object.keys(BUDGET) as (keyof Cost)[])
     .filter((what) => cost[what] > BUDGET[what])
-    .map(
-      (what) =>
-        `${cost[what]} ${what === "calls" ? "draw calls" : "triangles"} (limit ${BUDGET[what]})`,
-    );
-}
+    .map((what) => ({
+      what,
+      words: `${WORDS[what](cost[what])} (limit ${WORDS[what](BUDGET[what])})`,
+    }));

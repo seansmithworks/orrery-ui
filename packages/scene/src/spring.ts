@@ -43,6 +43,10 @@ export function createSpring(shape: SpringShape, start: readonly number[]) {
         speed[i] = 0;
       });
     },
+    /** Be at the target now, wherever that is. */
+    settle() {
+      this.jump(target);
+    },
     advance(seconds: number) {
       target.forEach((to, i) => {
         [value[i], speed[i]] = pull(shape, value[i], speed[i], to, seconds);

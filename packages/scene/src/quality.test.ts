@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { cappedRatio, createGovernor, overBudget, SAMPLE } from "./quality";
+import {
+  cappedRatio,
+  createGovernor,
+  modelBytes,
+  overBudget,
+  SAMPLE,
+} from "./quality";
 
 const run = (
   governor: ReturnType<typeof createGovernor>,
@@ -38,8 +44,21 @@ it("keeps the resolution for fast frames, a few slow ones, and a sleeping tab", 
 });
 
 it("names what is over budget", () => {
-  expect(overBudget({ calls: 100, triangles: 100_000 })).toEqual([]);
-  expect(overBudget({ calls: 101, triangles: 5 })).toEqual([
-    "101 draw calls (limit 100)",
+  const words = (calls: number, triangles: number, models: number) =>
+    overBudget({ calls, triangles, models }).map((over) => over.words);
+  expect(words(100, 100_000, 500 * 1024)).toEqual([]);
+  expect(words(101, 100_001, 600 * 1024)).toEqual([
+    "101 draw calls (limit 100 draw calls)",
+    "100001 triangles (limit 100000 triangles)",
+    "600 KB of models (limit 500 KB of models)",
   ]);
+});
+
+it("counts model files and nothing else", () => {
+  const file = (name: string) => ({ name, encodedBodySize: 1000 });
+  expect(
+    modelBytes(
+      ["/a.glb", "/b.GLTF?v=2", "/b.bin", "/three.js", "/glb.png"].map(file),
+    ),
+  ).toBe(3000);
 });

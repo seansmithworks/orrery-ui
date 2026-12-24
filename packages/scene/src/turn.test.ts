@@ -25,7 +25,7 @@ it("follows the hand one to one, then keeps going the way it was thrown and stop
   const made = table();
   const end = swipe(made, { x: 10 });
   expect(made.turn).toBeCloseTo(40);
-  made.drop(end, false);
+  made.drop(end, true);
   made.advance(1 / 60);
   // The first frame after the throw moves about as far as the last one before it.
   expect(made.turn - 40).toBeGreaterThan(3);
@@ -35,18 +35,18 @@ it("follows the hand one to one, then keeps going the way it was thrown and stop
   expect(made.turn).toBeGreaterThan(60);
 });
 
-it("does not throw when the hand stopped first, or when motion is reduced", () => {
+it("does not throw when the hand stopped first, or when the drag was canceled", () => {
   const stopped = table();
-  stopped.drop(swipe(stopped, { x: 10 }) + 200, false);
+  stopped.drop(swipe(stopped, { x: 10 }) + 200, true);
   expect(stopped.moving).toBe(false);
-  const reduced = table();
-  reduced.drop(swipe(reduced, { x: 10 }), true);
-  expect(reduced.moving).toBe(false);
+  const canceled = table();
+  canceled.drop(swipe(canceled, { x: 10 }), false);
+  expect(canceled.moving).toBe(false);
 });
 
 it("can be caught mid-turn, where it is", () => {
   const made = table();
-  made.drop(swipe(made, { x: 10 }), false);
+  made.drop(swipe(made, { x: 10 }), true);
   for (let i = 0; i < 5; i++) made.advance(1 / 60);
   const at = made.turn;
   made.grab(1000);
@@ -68,7 +68,7 @@ it("resists more the further a tilt goes past its limit, then springs back to it
   expect(at[0]).toBeLessThan(2);
   expect(at[2] - at[1]).toBeLessThan(at[1] - at[0]);
   expect(at[3]).toBeLessThan(14);
-  made.drop(1000, false);
+  made.drop(1000, true);
   settle(made);
   expect(made.tilt).toBe(50);
 });
@@ -77,7 +77,7 @@ it("does not jump when it is caught past the limit", () => {
   const made = table();
   made.grab(0);
   made.drag(0, 180, 1);
-  made.drop(1000, false);
+  made.drop(1000, true);
   made.advance(1 / 60);
   const at = made.tilt;
   expect(at).toBeGreaterThan(50);
@@ -88,7 +88,7 @@ it("does not jump when it is caught past the limit", () => {
 
 it("hands a tilt thrown past the limit to the spring, which brings it back", () => {
   const made = table();
-  made.drop(swipe(made, { y: 11 }), false);
+  made.drop(swipe(made, { y: 11 }), true);
   let highest = 0;
   for (let i = 0; i < 300; i++) {
     made.advance(1 / 60);
@@ -100,7 +100,7 @@ it("hands a tilt thrown past the limit to the spring, which brings it back", () 
 
 it("goes home the short way, carrying its speed", () => {
   const made = table();
-  made.drop(swipe(made, { x: 10 }), false);
+  made.drop(swipe(made, { x: 10 }), true);
   made.advance(1 / 60);
   const at = made.turn;
   made.home();
@@ -115,4 +115,37 @@ it("is simply there for a key, and holds the limit", () => {
   const made = table();
   made.set(30, 80);
   expect([made.turn, made.tilt, made.moving]).toEqual([30, 50, false]);
+});
+
+it("springs back from past the limit after a canceled drag too", () => {
+  const made = table();
+  made.grab(0);
+  made.drag(0, 180, 1);
+  made.drop(2, false);
+  expect(made.moving).toBe(true);
+  settle(made);
+  expect(made.tilt).toBe(50);
+});
+
+it("settles at once: a coast stops, a spring arrives, a hand keeps its hold", () => {
+  const coasting = table();
+  coasting.drop(swipe(coasting, { x: 10 }), true);
+  coasting.advance(1 / 60);
+  const at = coasting.turn;
+  coasting.settle();
+  expect([coasting.turn, coasting.moving]).toEqual([at, false]);
+
+  const homing = table();
+  homing.set(90, 20);
+  homing.home();
+  homing.advance(1 / 60);
+  homing.settle();
+  expect([homing.turn, homing.tilt, homing.moving]).toEqual([0, 0, false]);
+
+  const held = table();
+  held.grab(0);
+  held.drag(0, 180, 1);
+  const tilt = held.tilt;
+  held.settle();
+  expect(held.tilt).toBe(tilt);
 });

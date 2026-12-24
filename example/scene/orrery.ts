@@ -80,9 +80,6 @@ const setup: SceneSetup = ({ scene, look }) => {
     [
       turned(
         [
-          [0, 0.13],
-          [2.0, 0.13],
-          [2.0, 0.13],
           ...bead(2.0, 0.055, 0.13, 0.23),
           [1.97, 0.24],
           [1.93, 0.27],
@@ -102,14 +99,14 @@ const setup: SceneSetup = ({ scene, look }) => {
           [1.62, WELL],
           [0, WELL],
         ],
-        96,
+        72,
       ),
     ],
     materials.base,
     root,
   );
   const feet = [0, 1, 2].map((i) =>
-    turned([[0, 0], [0.1, 0], [0.1, 0], ...bead(0.12, 0.08, 0.0, 0.14)], 32)
+    turned([[0, 0], [0.1, 0], [0.1, 0], ...bead(0.12, 0.08, 0.0, 0.14, 4)], 20)
       .translate(1.72, 0, 0)
       .rotateY((i / 3) * Math.PI * 2 + Math.PI / 6),
   );
@@ -129,7 +126,7 @@ const setup: SceneSetup = ({ scene, look }) => {
           [1.655, 0.622],
           [1.655, 0.6],
         ],
-        96,
+        72,
       ),
     ],
     materials.brushed,
@@ -139,7 +136,7 @@ const setup: SceneSetup = ({ scene, look }) => {
     [
       ...feet,
       // The bright line round the stand.
-      new TorusGeometry(1.905, 0.014, 6, 96)
+      new TorusGeometry(1.905, 0.014, 5, 72)
         .rotateX(Math.PI / 2)
         .translate(0, 0.37, 0),
     ],
@@ -186,12 +183,12 @@ const setup: SceneSetup = ({ scene, look }) => {
           [0.075, WELL + 0.05],
           [0.045, WELL + 0.06],
           [0.045, 0.95],
-          ...bead(0.045, 0.035, 0.95, 1.0),
+          ...bead(0.045, 0.035, 0.95, 1.0, 4),
           [0.03, 1.02],
-          ...bead(0.03, 0.03, 1.03, 1.1),
+          ...bead(0.03, 0.03, 1.03, 1.1, 4),
           [0, 1.11],
         ],
-        24,
+        16,
       ),
     ],
     materials.raised,
@@ -245,10 +242,10 @@ const setup: SceneSetup = ({ scene, look }) => {
           [0.065, WELL + 0.04],
           [0.036, WELL + 0.05],
           [0.036, 0.79],
-          ...bead(0.036, 0.03, 0.79, 0.86),
+          ...bead(0.036, 0.03, 0.79, 0.86, 4),
           [0, 0.87],
         ],
-        24,
+        16,
       ),
     ],
     materials.raised,
@@ -270,10 +267,10 @@ const setup: SceneSetup = ({ scene, look }) => {
           [0.075, 0.03],
           [0.032, 0.04],
           [0.032, 0.2],
-          ...bead(0.032, 0.025, 0.2, 0.27),
+          ...bead(0.032, 0.025, 0.2, 0.27, 4),
           [0, 0.275],
         ],
-        20,
+        14,
       ).rotateZ(-Math.PI / 2),
       rod(
         [
@@ -283,7 +280,7 @@ const setup: SceneSetup = ({ scene, look }) => {
         ],
         0.026,
         0.02,
-        8,
+        6,
       ),
     ],
     materials.raised,
@@ -301,7 +298,7 @@ const setup: SceneSetup = ({ scene, look }) => {
           [0.045, 0.21],
           [0, 0.225],
         ],
-        20,
+        14,
       )
         .rotateZ(-Math.PI / 2)
         .translate(0.24, 0, 0.26),
@@ -311,10 +308,13 @@ const setup: SceneSetup = ({ scene, look }) => {
   );
 
   // ---- Three wheels, three tubes, three arms
+  // A wheel and its arm turn as one, except in a pose that wants the arms out of the way.
+  const wheels: Group[] = [];
   const arms = WHEELS.map((wheel, layer) => {
+    const under = new Group();
     const arm = new Group();
-    arm.rotation.y = wheel.start;
-    root.add(arm);
+    root.add(under, arm);
+    wheels.push(under);
     const { teeth, reach, tube, arm: y } = wheel;
     const bottom = wheelY(layer);
     const cup = SUN - PLANETS[layer].radius;
@@ -328,22 +328,25 @@ const setup: SceneSetup = ({ scene, look }) => {
           spokes: 6,
         }).translate(0, bottom, 0),
         // The tube, and the collar the arm leaves from.
-        turned([
-          [tube + 0.05, bottom + THICK],
-          [tube + 0.05, bottom + THICK + 0.03],
-          [tube + 0.05, bottom + THICK + 0.03],
-          [tube, bottom + THICK + 0.035],
-          [tube, y - 0.09],
-          [tube, y - 0.09],
-          [tube + 0.045, y - 0.08],
-          [tube + 0.05, y - 0.06],
-          [tube + 0.05, y + 0.06],
-          [tube + 0.045, y + 0.08],
-          [tube, y + 0.09],
-        ]),
+        turned(
+          [
+            [tube + 0.05, bottom + THICK],
+            [tube + 0.05, bottom + THICK + 0.03],
+            [tube + 0.05, bottom + THICK + 0.03],
+            [tube, bottom + THICK + 0.035],
+            [tube, y - 0.09],
+            [tube, y - 0.09],
+            [tube + 0.045, y - 0.08],
+            [tube + 0.05, y - 0.06],
+            [tube + 0.05, y + 0.06],
+            [tube + 0.045, y + 0.08],
+            [tube, y + 0.09],
+          ],
+          20,
+        ),
       ],
       materials.brushed,
-      arm,
+      under,
     );
     mesh(
       [
@@ -359,7 +362,7 @@ const setup: SceneSetup = ({ scene, look }) => {
           ],
           0.042,
           0.02,
-          40,
+          36,
         ),
         // The tail, and the weight that balances the planet.
         rod(
@@ -370,7 +373,7 @@ const setup: SceneSetup = ({ scene, look }) => {
           ],
           0.036,
           0.026,
-          8,
+          2,
         ),
         turned(
           [
@@ -382,7 +385,7 @@ const setup: SceneSetup = ({ scene, look }) => {
             [0.02, 0.1],
             [0, 0.11],
           ],
-          24,
+          18,
         )
           .rotateZ(Math.PI / 2)
           .translate(-reach * 0.36, y, 0),
@@ -396,7 +399,7 @@ const setup: SceneSetup = ({ scene, look }) => {
             [0.03, cup - 0.03],
             [0.065, cup + 0.012],
           ],
-          24,
+          16,
         ).translate(reach, 0, 0),
       ],
       materials.raised,
@@ -410,7 +413,7 @@ const setup: SceneSetup = ({ scene, look }) => {
   const [inner, middle, outer] = PLANETS;
   mesh(
     [
-      new SphereGeometry(inner.radius, 32, 22).translate(
+      new SphereGeometry(inner.radius, 28, 18).translate(
         WHEELS[0].reach,
         SUN,
         0,
@@ -421,7 +424,7 @@ const setup: SceneSetup = ({ scene, look }) => {
   );
   mesh(
     [
-      new SphereGeometry(middle.radius, 40, 28).translate(
+      new SphereGeometry(middle.radius, 36, 22).translate(
         WHEELS[1].reach,
         SUN,
         0,
@@ -434,10 +437,10 @@ const setup: SceneSetup = ({ scene, look }) => {
   ringed.position.set(WHEELS[2].reach, SUN, 0);
   ringed.rotation.set(0.42, 0, 0.3);
   arms[2].add(ringed);
-  mesh([new SphereGeometry(outer.radius, 44, 28)], materials.base, ringed);
+  mesh([new SphereGeometry(outer.radius, 44, 26)], materials.base, ringed);
   // Latitude lines, engraved.
   const engraved = [-0.62, -0.42, 0.42, 0.62].map((at) =>
-    new TorusGeometry(Math.cos(at) * outer.radius, 0.005, 4, 40)
+    new TorusGeometry(Math.cos(at) * outer.radius, 0.005, 3, 36)
       .rotateX(Math.PI / 2)
       .translate(0, Math.sin(at) * outer.radius, 0),
   );
@@ -454,7 +457,7 @@ const setup: SceneSetup = ({ scene, look }) => {
         [from, 0.008],
         [from, -0.008],
       ],
-      72,
+      64,
     );
   mesh([band(0.52, 0.65), band(0.68, 0.76)], materials.brushed, ringed);
 
@@ -480,9 +483,9 @@ const setup: SceneSetup = ({ scene, look }) => {
         ],
         0.014,
         0.01,
-        24,
+        14,
       ),
-      new SphereGeometry(0.07, 24, 16).translate(0.34, SUN, 0),
+      new SphereGeometry(0.07, 16, 10).translate(0.34, SUN, 0),
     ],
     materials.raised,
     moon,
@@ -490,7 +493,7 @@ const setup: SceneSetup = ({ scene, look }) => {
 
   // ---- The sun, on an axis set at the Earth's tilt, inside two hoops
   mesh(
-    [new SphereGeometry(SUN_RADIUS, 56, 36).translate(0, SUN, 0)],
+    [new SphereGeometry(SUN_RADIUS, 44, 24).translate(0, SUN, 0)],
     materials.mark,
     root,
   );
@@ -507,10 +510,10 @@ const setup: SceneSetup = ({ scene, look }) => {
           [0.05, SUN - SUN_RADIUS - 0.03],
           [0.13, SUN - SUN_RADIUS + 0.02],
         ],
-        24,
+        18,
       ),
-      tilted(new TorusGeometry(HOOP, 0.017, 6, 80)),
-      tilted(new TorusGeometry(HOOP, 0.017, 6, 80).rotateX(Math.PI / 2)),
+      tilted(new TorusGeometry(HOOP, 0.017, 5, 64)),
+      tilted(new TorusGeometry(HOOP, 0.017, 5, 64).rotateX(Math.PI / 2)),
       ...[1, -1].map((end) =>
         tilted(
           turned(
@@ -520,7 +523,7 @@ const setup: SceneSetup = ({ scene, look }) => {
               ...bead(0.016, 0.03, HOOP, HOOP + 0.08),
               [0, HOOP + 0.085],
             ],
-            12,
+            10,
           ).rotateX(end > 0 ? 0 : Math.PI),
         ),
       ),
@@ -532,27 +535,31 @@ const setup: SceneSetup = ({ scene, look }) => {
   return {
     poses: {
       front: {
-        position: [0.5, 4.14, 10.9],
-        target: [0.42, 1.36, 0],
+        position: [0.16, 4.3, 11.5],
+        target: [0.1, 1.4, 0],
         label: "Front",
       },
       gears: {
-        position: [2.1, 3.2, 5.2],
-        target: [0.12, 0.72, 0.3],
+        position: [1.93, 3.4, 5.6],
+        target: [-0.1, 0.72, 0.3],
         label: "Gears",
+        clear: true,
       },
+      // Far enough up for the whole circle the outer planet makes.
       above: {
-        position: [0.35, 11.2, 3.6],
-        target: [0.35, 0.9, -0.1],
+        position: [0, 17.6, 3.4],
+        target: [0, 2.1, 0.05],
         label: "Above",
       },
     },
-    frame(seconds) {
+    frame(seconds, clear) {
       const turn = seconds * DRIVE;
       arbor.rotation.y = turn;
       crank.rotation.x = 2.2 + turn;
       WHEELS.forEach(({ teeth, pinion, start }, i) => {
-        arms[i].rotation.y = start - (turn * pinion) / teeth;
+        const driven = start - (turn * pinion) / teeth;
+        wheels[i].rotation.y = driven;
+        arms[i].rotation.y = driven + shortest(ASIDE[i] - driven) * clear;
       });
       idler.rotation.y = (turn * WHEELS[idle.wheel].pinion) / idle.teeth;
       moon.rotation.y =
@@ -566,6 +573,12 @@ const setup: SceneSetup = ({ scene, look }) => {
     },
   };
 };
+
+/** The same turn, the short way round. */
+const shortest = (angle: number) =>
+  angle - Math.PI * 2 * Math.round(angle / (Math.PI * 2));
+/** UN-DIALED: where each arm waits while the gears are looked at, behind the column. */
+const ASIDE = [2.35, 1.2, 1.75];
 
 const SUN_RADIUS = 0.5;
 const HOOP = 0.72;

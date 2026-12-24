@@ -46,16 +46,20 @@ export function createMaterials(look: SceneLook): SceneMaterials {
 
   // UN-DIALED: how each preset answers `finish`, from paint (0) to polished metal (1).
   function relook({ materials: m, ground, dark }: SceneLook) {
-    base.color.set(m.base);
+    // A dark stand on a dark page would melt into it, so it takes some of the light role. Paint keeps its color: a
+    // painted brand draws a line round it instead.
+    base.color.set(dark ? mix(m.raised, m.base, m.finish * 0.2) : m.base);
     base.roughness = between(0.85, 0.34, m.finish);
     // Paint shows its own color. Metal takes some of the brand's selected color, as an alloy does.
+    // On a light page it takes some of the ink too, or bright metal would wash out against it.
+    const alloy = mix(m.mark, m.raised, m.finish * 0.4);
     for (const metal of [raised, brushed]) {
-      metal.color.set(mix(m.mark, m.raised, m.finish * 0.4));
+      metal.color.set(dark ? alloy : mix(m.ink, alloy, m.finish * 0.3));
       metal.metalness = m.finish;
       metal.roughness = between(0.6, 0.24, m.finish);
     }
     brushed.anisotropy = m.finish * 0.75;
-    ink.color.set(m.ink);
+    ink.color.set(dark ? mix(m.raised, m.ink, m.finish * 0.07) : m.ink);
     ink.metalness = m.finish * 0.6;
     ink.roughness = between(0.5, 0.3, m.finish);
     mark.color.set(m.mark);

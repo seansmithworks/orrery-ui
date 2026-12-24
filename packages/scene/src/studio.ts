@@ -21,6 +21,9 @@ import {
 import { mix, type SceneLook } from "./look";
 import { contactGeometry } from "./materials";
 
+/** The shadow map's side, in pixels, for a view of full size. */
+const SHADOW = 2048;
+
 const between = (from: number, to: number, share: number) =>
   from + (to - from) * share;
 
@@ -97,7 +100,6 @@ export function createStudio(
   const rig = new Group();
   const lamp = new DirectionalLight();
   lamp.castShadow = true;
-  lamp.shadow.mapSize.set(2048, 2048);
   lamp.shadow.bias = -0.0004;
   lamp.shadow.normalBias = 0.012 * (radius / 3);
   Object.assign(lamp.shadow.camera, {
@@ -131,11 +133,16 @@ export function createStudio(
   rig.add(lamp, lamp.target, floor, pool);
   scene.add(rig);
 
+  // Softness is in shadow map pixels, so it follows the map's size.
+  let softness = 0;
+  function soften() {
+    lamp.shadow.radius = (softness * lamp.shadow.mapSize.x) / SHADOW;
+  }
   // UN-DIALED: how contrast moves the balance between the lamp and the room.
   function relook(next: SceneLook) {
     const { key, dark, ground } = next;
     const around = (key.angle * Math.PI) / 180;
-    const up = 0.95;
+    const up = 1.2;
     lamp.position.set(
       center.x + Math.sin(around) * Math.cos(up) * radius * 2.5,
       center.y + Math.sin(up) * radius * 2.5,
@@ -143,7 +150,8 @@ export function createStudio(
     );
     lamp.color.set(key.color);
     lamp.intensity = between(1.6, 3.2, key.contrast) * (dark ? 1.5 : 1);
-    lamp.shadow.radius = between(14, 2.2, key.contrast);
+    softness = between(14, 2.2, key.contrast);
+    soften();
     lamp.shadow.blurSamples = 16;
     scene.environmentIntensity = between(1, 0.7, key.contrast);
     shade.color.set(mix("#000000", ground, dark ? 0.95 : 0.8));
@@ -162,6 +170,16 @@ export function createStudio(
 
   return {
     relook,
+    /** The view's width in device pixels. A small view gets a small shadow map: it could not show a finer one. */
+    resize(pixels: number) {
+      // UN-DIALED: where it halves.
+      const size = pixels > 1000 ? SHADOW : SHADOW / 2;
+      if (lamp.shadow.mapSize.x === size) return;
+      lamp.shadow.mapSize.set(size, size);
+      soften();
+      lamp.shadow.dispose();
+      lamp.shadow.map = lamp.shadow.mapPass = null;
+    },
     dispose() {
       scene.remove(rig);
       scene.environment = null;
