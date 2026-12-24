@@ -20,7 +20,7 @@ const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27];
 
 const SPOKES = Array.from({ length: 18 }, (_, i) => {
   const a = ((i + 0.5) / 18) * Math.PI * 2, b = a + (i % 2 ? 0.7 : -0.7);
-  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 278 * Math.cos(a)).toFixed(1)} ${(HUB.y + 278 * Math.sin(a)).toFixed(1)}`;
+  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 350 * Math.cos(a)).toFixed(1)} ${(HUB.y + 350 * Math.sin(a)).toFixed(1)}`;
 }).join("");
 
 /** A toothed wheel: a circle whose edge steps out at every tooth. */
@@ -38,12 +38,13 @@ function Chain({ d }: { d: string }) {
   return <><path className="ct-chain" d={d} /><path className="ct-chain ct-chain--fill" d={d} /><path className="ct-chain ct-chain--pins" d={d} /></>;
 }
 
-export function StepPanel({ step }: { step?: string }) {
+/** `tall` closes in on the hub, for a frame taller than it is wide. */
+export function StepPanel({ step, tall }: { step?: string; tall?: boolean }) {
   const { cog: on, chain, mark, turning } = (step && POSES[step]) || AT_REST;
   const r = COGS[on ?? 2]!, top = HUB.y - r - 1;
   const wheels = <>{[[160, 146], [128, 172]].map(([x, y]) => <g key={x}><circle className="ct-wheel" cx={x} cy={y} r="10" /><circle className="ct-hub" cx={x} cy={y} r="3" /></g>)}</>;
   return (
-    <svg className="ct-scene" viewBox="0 12 330 178" aria-hidden="true">
+    <svg className="ct-scene" viewBox={tall ? "24 -20 260 230" : "0 12 330 178"} aria-hidden="true">
       {chain === "pair" ? (
         <>
           <Chain d="M-900 70H300" />
@@ -54,8 +55,8 @@ export function StepPanel({ step }: { step?: string }) {
       ) : (
         <>
           <path className="ct-spoke" d={SPOKES} />
-          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="300" />
-          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="284" />
+          <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="372" />
+          <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="356" />
           {turning && <path className="ct-turn" d="M44 40A80 80 0 0 1 84 4M34 58A86 86 0 0 1 38 50M192 108A80 80 0 0 1 168 140" />}
           {chain !== "off" && <path className="ct-arm" d="M150 84L176 120 160 146 128 172" />}
           {COGS.map((c, i) => <path key={c} className="ct-cog" data-mark={(mark === "cog" && i === on) || mark === "cassette" || undefined} d={cog(c)} />)}

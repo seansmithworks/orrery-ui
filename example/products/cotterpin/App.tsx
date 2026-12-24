@@ -111,7 +111,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
   const now = repairing ? (result!.steps.find((_, i) => !done.includes(i)) ?? result!.steps.at(-1)!) : undefined;
   const scene = (
     <div className="ct-picture">
-      <StepPanel step={now} />
+      <StepPanel step={now} tall />
       <div className="ct-band"><ChainScale worn /></div>
     </div>
   );
@@ -122,7 +122,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
         height="fill"
         panelHeight="fill"
         panelShape="column"
-        panelColumns={7}
+        panelColumns={6}
         ground="selected"
         picture={scene}
         panel={
@@ -150,7 +150,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
           </>
         }
       >
-        <PageHeader size="l" title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart}>Start over</Button>} />
+        <PageHeader className="ct-header" size="l" title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart}>Start over</Button>} />
       </Bleed>
     </Page>
   );
@@ -161,7 +161,7 @@ function RulerPanel({ answer, look, onLook, onAnswer }: { answer?: Stretch; look
   return (
     <Card.Root render={<section />} aria-labelledby="ruler-title">
       <Card.Media><ChainOnRuler past={PAST[look ?? answer ?? "sixteenth"]} /></Card.Media>
-      <Card.Header><Heading level={2} id="ruler-title">How far past 12 is it?</Heading></Card.Header>
+      <Heading level={2} id="ruler-title">How far past 12 is it?</Heading>
       {!answer && (
         <Card.Body className="ct-answers">
           {STRETCH.map((s) => (

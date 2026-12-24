@@ -43,6 +43,19 @@ export default function BleedSpecimen(_: SpecimenProps) {
           </Bleed>
         </Page>
       </Cell>
+      <Cell name="column on the selected ground">
+        <Page>
+          <Bleed
+            picture={<Hills />}
+            panel={<Text>Open until 17:00</Text>}
+            panelShape="column"
+            panelColumns={6}
+            ground="selected"
+          >
+            <PageHeader size="l" title="South ridge" description="Wet today" />
+          </Bleed>
+        </Page>
+      </Cell>
     </div>
   );
 }

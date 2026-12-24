@@ -56,6 +56,12 @@ export default function GaugeSpecimen(_: SpecimenProps) {
       <Cell name="negative">
         <Gauge label="Errors" value={120} valueText="Over" tone="negative" />
       </Cell>
+      <Cell name="adding">
+        <Gauge label="Seats held" value={40} adding={25} valueText="65 of 100" />
+      </Cell>
+      <Cell name="adding past the end">
+        <Gauge label="Seats sold" value={80} adding={40} valueText="20 too many" />
+      </Cell>
       <Cell name="own drawing">
         <Gauge
           label="Seats"

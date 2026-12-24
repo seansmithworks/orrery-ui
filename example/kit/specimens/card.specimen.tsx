@@ -78,6 +78,21 @@ export default function CardSpecimen({ panel }: SpecimenProps) {
           </Card.Body>
         </Card.Root>
       </div>
+      <div className="spec-cell" data-cell="picture">
+        <span className="spec-label" aria-hidden="true">
+          picture
+        </span>
+        <Card.Root>
+          <Card.Media>
+            <svg viewBox="0 0 200 60" aria-hidden="true">
+              <path d="M0 60V40Q60 10 120 34T200 20V60z" fill="var(--scale-2)" />
+            </svg>
+          </Card.Media>
+          <Card.Body>
+            <p>The ridge from the south.</p>
+          </Card.Body>
+        </Card.Root>
+      </div>
     </div>
   );
 }

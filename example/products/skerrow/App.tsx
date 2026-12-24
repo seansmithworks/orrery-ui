@@ -225,7 +225,7 @@ function DeckPlan({ ship, cabins, picked, onPick }: { ship: Ship; cabins: Cabin[
       {cabins.map((c) => {
         const taken = isTaken(ship, c);
         return (
-          <label key={c.letter} className="sk-berth" data-outside={c.outside || undefined} data-taken={taken || undefined}>
+          <label key={c.letter} className="sk-berth" data-outside={c.outside || undefined} data-taken={taken || undefined} style={{ gridRow: c.row + 3 }}>
             <input
               type="radio"
               name="cabin"

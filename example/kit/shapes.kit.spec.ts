@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { PANELS, openSpecimen, panel } from "./kit-test";
 
 /**
- * shapes.kit.spec.ts: Gauge, Steps, Bleed and PageHeader size l.
+ * shapes.kit.spec.ts: Gauge, Steps, Bleed, PageHeader size l, NumberInput and a marked LineChart.
  *
  * On the specimen page, once per panel: a gauge's meter role and words, that its fill is cut at the value and its mark
  * and the mark's label stay on the scale, with the bar and with a drawing; a step list's order, its current step, its
@@ -145,6 +145,76 @@ for (const id of PANELS) {
           ];
         });
       for (const d of got) expect(Math.abs(d)).toBeLessThanOrEqual(1);
+    });
+
+    test("Gauge: what is being added follows the value, and past the end it reads negative", async ({
+      page,
+    }) => {
+      for (const [c, to] of [
+        ["adding", 0.65],
+        ["adding past the end", 1],
+      ] as const) {
+        const got = await cell(page, id, "Gauge", c)
+          .locator(".orr-gauge__scale")
+          .evaluate((el) => {
+            const s = el.getBoundingClientRect(),
+              a = el
+                .querySelector(".orr-gauge__adding")!
+                .getBoundingClientRect();
+            return [
+              (a.left - s.left) / s.width,
+              (a.right - s.left) / s.width,
+            ];
+          });
+        expect(got[0]).toBeCloseTo(c === "adding" ? 0.4 : 0.8, 2);
+        expect(got[1]).toBeCloseTo(to, 2);
+      }
+      await expect(
+        cell(page, id, "Gauge", "adding past the end").locator("[data-over]"),
+      ).toHaveCount(1);
+    });
+
+    test("NumberInput: types, steps from its buttons and the arrow keys, stops at its ends, with 44px buttons", async ({
+      page,
+    }) => {
+      const c = cell(page, id, "NumberInput", "rest");
+      const box = c.getByLabel("Copies");
+      await c.getByRole("button", { name: "One more" }).click();
+      await expect(box).toHaveValue("3");
+      await box.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(box).toHaveValue("2");
+      await box.fill("20");
+      await page.keyboard.press("Enter");
+      await expect(box).toHaveValue("9");
+      await expect(c.getByRole("button", { name: "One more" })).toBeDisabled();
+      for (const b of await c.getByRole("button").all()) {
+        const r = (await b.boundingBox())!;
+        expect(r.width).toBeGreaterThanOrEqual(44);
+        expect(r.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test("LineChart: the mark sits at its value and the data stops short of the range", async ({
+      page,
+    }) => {
+      const got = await cell(page, id, "Chart", "marked line")
+        .locator(".orr-chart__plot")
+        .evaluate((el) => {
+          const p = el.getBoundingClientRect(),
+            m = el.querySelector(".orr-chart__limit")!.getBoundingClientRect(),
+            d = el.querySelector(".orr-chart__point")!.getBoundingClientRect();
+          return {
+            mark: (m.top - p.top) / p.height,
+            last: ((d.left + d.right) / 2 - p.left) / p.width,
+            values: [...el.querySelectorAll(".orr-chart__value")].map(
+              (v) => v.textContent,
+            ),
+          };
+        });
+      expect(got.mark).toBeCloseTo(0.15, 1);
+      expect(got.last).toBeCloseTo(10 / 14, 2);
+      expect(got.values).toEqual(["12", "43", "68"]);
     });
   });
 }
