@@ -26,8 +26,10 @@
   outline: var(--line-width) solid var(--line);
 }
 
-/* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. */
+/* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. Muted words
+   are too faint on this layer in brand Orrery (4.41:1), so they take the full text color with it. */
 .orr-move-list > li[data-landed] > div {
+  --text-muted: var(--text);
   background-color: var(--layer-2);
 }
 
