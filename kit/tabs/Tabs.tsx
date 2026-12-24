@@ -50,6 +50,7 @@ function List({
   className,
   children,
   activateOnFocus = false,
+  onFocus,
   ...props
 }: Omit<WithClass<ComponentProps<typeof TabsList>>, "children"> &
   // children is a plain node: the kit appends the selected bar after it, so UI SDK's state-function children do
@@ -63,7 +64,19 @@ function List({
     setActivateOnFocus(activateOnFocus);
   }, [activateOnFocus, setActivateOnFocus]);
   return (
-    <TabsList {...props} className={cx("orr-tabs__list", className)}>
+    <TabsList
+      {...props}
+      onFocus={(event) => {
+        onFocus?.(event);
+        // The browser leaves a focused tab where it is when any sliver of it shows, so a row that scrolls would
+        // keep it cut off. (jsdom has no scrollIntoView.)
+        (event.target as HTMLElement).scrollIntoView?.({
+          block: "nearest",
+          inline: "nearest",
+        });
+      }}
+      className={cx("orr-tabs__list", className)}
+    >
       {children}
       <TabsIndicator className="orr-tabs__indicator" />
     </TabsList>

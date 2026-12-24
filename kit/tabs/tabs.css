@@ -32,6 +32,7 @@
     align-items: stretch;
     /* Tabs that do not fit scroll sideways; a focused tab scrolls itself into view. */
     overflow-x: auto;
+    scroll-padding-inline: var(--orr-tabs-ring-room);
     /* The padding gives the ring its room on every side; the top and side margins keep the tabs where they would
        sit without it. Below, the room stays, so the bar sits that far under the tab. */
     margin: calc(-1 * var(--orr-tabs-ring-room))
@@ -72,10 +73,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The selected bar: as wide as everything the list scrolls (the selected tab's offset, width and the rest, as
-     UI SDK measures them), sitting on the divider, clipped to the selected tab. It scrolls with the tabs. Until UI SDK
-     has measured the tab the properties are unset, so the width is invalid, the bar is zero wide and never paints
-     at a wrong place. */
+  /* A count after the label, a step smaller, so it never reads as part of the word. */
   .orr-tabs__count {
     margin-inline-start: var(--space-4);
     font-size: var(--type-size-12-5);
@@ -83,6 +81,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The selected bar: as wide as everything the list scrolls (the selected tab's offset, width and the rest, as
+     UI SDK measures them), sitting on the divider, clipped to the selected tab. It scrolls with the tabs. Until UI SDK
+     has measured the tab the properties are unset, so the width is invalid, the bar is zero wide and never paints
+     at a wrong place. */
   .orr-tabs__indicator {
     position: absolute;
     left: 0;
