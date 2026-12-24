@@ -49,7 +49,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 ### House style (brand orrery)
 
 - The system faces, `--font-sans` and `--font-mono`, and no web font. Rule: `orrery-system-faces`.
-- Near-monochrome: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through the status roles. Brand Orrery sets selected to text on page, with floating equal to field (in dark the kit lifts it a step by `--kit-floating-lift`, since a hairline alone cannot part a black sheet from a black page), so a control that is on inverts to ink, while a chosen place is a tint of it: the solid ink block is the primary button's alone. Rule: `brand-orrery-neutral`.
+- Near-monochrome: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through the status roles. Brand Orrery sets selected to text on page, with floating equal to field (in dark the kit lifts it a step by `--kit-floating-lift`, since a hairline alone cannot part a black sheet from a black page), so a control that is on inverts to ink, while a chosen place is a tint of it: the solid ink block is the primary button's and the tooltip's alone. Rule: `brand-orrery-neutral`.
 - The accent marks two things: the focus ring and the primary button fill. Orrery's components never read it for anything else; a brand may set `color.selected` to its accent. Rules: `accent-primary-and-ring-only`, `accent-branded-pages`.
 - No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
 
