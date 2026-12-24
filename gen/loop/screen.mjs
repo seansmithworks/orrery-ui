@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node gen/loop/screen.mjs <tree.json> [...] [--brand orrery] [--json]
-// Draws each tree and runs the finished-screen checks on it (artifact/check/screen.js) at 1280 and 375 wide, for a person who asked for
+// Draws each tree and runs the finished-screen checks on it (artifact/check/screen.js and crowding.js) at 1280 and 375 wide, for a person who asked for
 // less motion. gen/check.mjs reads a tree as data; what only shows once it is drawn is judged here. Exits 1 on a finding. Needs a browser.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import url from 'node:url';
 import { chromium } from 'playwright';
 import { drawTree, startViewer } from './viewer.mjs';
 
-const SCREEN_JS = fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../../artifact/check/screen.js'), 'utf8');
+const CHECKS = ['screen.js', 'crowding.js'].map((f) => fs.readFileSync(path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../../artifact/check', f), 'utf8'));
 
 /** Findings per tree, in order: [["1280px: check: selector detail", ...], ...]. */
 export async function screenTrees(trees, brand = 'orrery') {
@@ -22,8 +22,8 @@ export async function screenTrees(trees, brand = 'orrery') {
         const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
         if (!(await drawTree(page, viewer.url, tree, brand))) found.set('not drawn: gen/check.mjs refuses this tree', `${width}px`);
         else {
-          await page.evaluate(SCREEN_JS);
-          for (const f of await page.evaluate((phone) => globalThis.orreryScreen(document, { phone }), width === 375)) {
+          for (const js of CHECKS) await page.evaluate(js);
+          for (const f of await page.evaluate((phone) => [...globalThis.orreryScreen(document, { phone }), ...globalThis.orreryCrowding(document)], width === 375)) {
             const key = `${f.check}: ${f.selector} ${f.detail}`;
             if (!found.has(key)) found.set(key, `${width}px`);
           }
