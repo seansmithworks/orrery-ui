@@ -80,7 +80,15 @@ afterEach(() => {
 
 function Chat({
   children = (s) =>
-    s.active ? <Voice.Bar /> : <Composer defaultValue="Two seats" onSend={sent} tools={<Voice.Button />} />,
+    s.active ? (
+      <Voice.Bar />
+    ) : (
+      <Composer
+        defaultValue="Two seats"
+        onSend={sent}
+        tools={<Voice.Button />}
+      />
+    ),
   rootProps,
   ...options
 }: Omit<UseVoiceOptions, "engine"> & {
@@ -97,7 +105,9 @@ function Chat({
 }
 const sent = vi.fn();
 /** A microphone the app put somewhere of its own, so it stays while the session's state changes. */
-const alone = (props: VoiceButtonProps = {}) => () => <Voice.Button {...props} />;
+const alone =
+  (props: VoiceButtonProps = {}) =>
+  () => <Voice.Button {...props} />;
 
 const show = (node: ReactNode) => act(async () => root.render(node));
 const button = (name: string) => {
@@ -108,16 +118,26 @@ const button = (name: string) => {
   return found;
 };
 /** A popup is placed, and takes focus, a frame after it opens. */
-const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 40))));
+const settle = () =>
+  act(async () => void (await new Promise((done) => setTimeout(done, 40))));
 const start = () => act(async () => session.start());
 const talk = () => button("Talk");
 
 /** A key event as a browser sends it, with the click a button makes of it unless something prevented that. */
 let armed: Element | null = null;
 // `at` is for a control in a dialog, which jsdom, with no top layer, cannot focus.
-const down = (key: string, init: KeyboardEventInit = {}, at = document.activeElement as HTMLElement) =>
+const down = (
+  key: string,
+  init: KeyboardEventInit = {},
+  at = document.activeElement as HTMLElement,
+) =>
   act(async () => {
-    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+    const event = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
     const go = at.dispatchEvent(event) && at.tagName === "BUTTON";
     if (go && key === "Enter") at.click();
     if (go && key === " ") armed = at;
@@ -125,20 +145,40 @@ const down = (key: string, init: KeyboardEventInit = {}, at = document.activeEle
 const up = (key: string) =>
   act(async () => {
     const at = document.activeElement as HTMLElement;
-    const event = new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true });
+    const event = new KeyboardEvent("keyup", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
     const go = at.dispatchEvent(event) && key === " " && armed === at;
     armed = null;
     if (go) at.click();
   });
-const pointer = (type: string, on: Element = talk(), init: PointerEventInit = {}) =>
+const pointer = (
+  type: string,
+  on: Element = talk(),
+  init: PointerEventInit = {},
+) =>
   act(async () => {
-    const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ...init,
+    });
     Object.defineProperty(event, "pointerId", { value: init.pointerId ?? 1 });
-    Object.defineProperty(event, "isPrimary", { value: init.isPrimary ?? false });
+    Object.defineProperty(event, "isPrimary", {
+      value: init.isPrimary ?? false,
+    });
     on.dispatchEvent(event);
   });
 const mouseClick = (on: Element = talk()) =>
-  act(async () => void on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })));
+  act(
+    async () =>
+      void on.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
+      ),
+  );
 
 describe("a key held across a change of buttons", () => {
   it("Enter held on End does not open the microphone again", async () => {
@@ -197,7 +237,10 @@ describe("a key held across a change of buttons", () => {
     act(() => button("Mute").focus());
     await down("Enter");
     await down("Enter", { repeat: true });
-    expect([session.muted, voice.calls.filter((c) => c.endsWith("mute"))]).toEqual([true, ["mute"]]);
+    expect([
+      session.muted,
+      voice.calls.filter((c) => c.endsWith("mute")),
+    ]).toEqual([true, ["mute"]]);
   });
 
   it("Escape held drops the turn and stops there", async () => {
@@ -295,7 +338,11 @@ describe("a hold", () => {
     act(() => talk().focus());
     await down(" ");
     await show(<Chat>{() => <p>Settings</p>}</Chat>);
-    expect([session.talking, voice.count("discard"), voice.count("release")]).toEqual([false, 1, 0]);
+    expect([
+      session.talking,
+      voice.count("discard"),
+      voice.count("release"),
+    ]).toEqual([false, 1, 0]);
   });
 
   it("whose button is disabled can still be let go", async () => {
@@ -304,7 +351,9 @@ describe("a hold", () => {
     act(() => talk().focus());
     await down(" ");
     pageTime += HOLD_MS;
-    await show(<Chat>{alone({ disabled: true, focusableWhenDisabled: true })}</Chat>);
+    await show(
+      <Chat>{alone({ disabled: true, focusableWhenDisabled: true })}</Chat>,
+    );
     await up(" ");
     expect(session.talking).toBe(false);
   });
@@ -329,7 +378,12 @@ describe("a hold", () => {
     act(() => talk().focus());
     await down(" ");
     pageTime += 900;
-    act(() => void talk().dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    act(
+      () =>
+        void talk().dispatchEvent(
+          new FocusEvent("focusout", { bubbles: true }),
+        ),
+    );
     expect([session.talking, voice.count("release")]).toEqual([false, 0]);
   });
 });
@@ -340,7 +394,17 @@ describe("the app's own props", () => {
     const level = createRef<HTMLSpanElement>();
     const mic = createRef<HTMLButtonElement>();
     const given = vi.fn();
-    await show(<Chat rootProps={{ ref: box }}>{() => <><Voice.Button ref={mic} /><Voice.Level ref={level} /><Voice.Caption ref={given} /></>}</Chat>);
+    await show(
+      <Chat rootProps={{ ref: box }}>
+        {() => (
+          <>
+            <Voice.Button ref={mic} />
+            <Voice.Level ref={level} />
+            <Voice.Caption ref={given} />
+          </>
+        )}
+      </Chat>,
+    );
     expect(mic.current).toBe(talk());
     expect(given.mock.calls[0][0].className).toContain("orr-voice-caption");
     expect(level.current?.className).toContain("orr-voice-level");
@@ -350,7 +414,9 @@ describe("the app's own props", () => {
   });
 
   it("an app that prevents a press, such as to ask for consent, keeps the microphone shut", async () => {
-    const onClick = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+    const onClick = vi.fn((event: { preventDefault(): void }) =>
+      event.preventDefault(),
+    );
     await show(<Chat>{alone({ onClick })}</Chat>);
     act(() => talk().focus());
     await down("Enter");
@@ -359,7 +425,9 @@ describe("the app's own props", () => {
   });
 
   it("an app that prevents a key keeps it from talking", async () => {
-    await show(<Chat>{alone({ onKeyDown: (event) => event.preventDefault() })}</Chat>);
+    await show(
+      <Chat>{alone({ onKeyDown: (event) => event.preventDefault() })}</Chat>,
+    );
     await start();
     act(() => talk().focus());
     await down(" ");
@@ -384,7 +452,10 @@ describe("Escape that was meant for something else", () => {
       <Chat>
         {() => (
           <Dialog.Root defaultOpen>
-            <Dialog.Popup><Dialog.Title>Voices</Dialog.Title><button>Pick</button></Dialog.Popup>
+            <Dialog.Popup>
+              <Dialog.Title>Voices</Dialog.Title>
+              <button>Pick</button>
+            </Dialog.Popup>
           </Dialog.Root>
         )}
       </Chat>,
@@ -393,7 +464,9 @@ describe("Escape that was meant for something else", () => {
     await settle();
     await down("Escape", {}, button("Pick"));
     expect(session.active).toBe(true);
-    await vi.waitFor(() => expect(document.querySelector(".orr-dialog")).toBeNull());
+    await vi.waitFor(() =>
+      expect(document.querySelector(".orr-dialog")).toBeNull(),
+    );
   });
 });
 
@@ -411,7 +484,10 @@ describe("Escape in Voice's own floating places", () => {
     const onOpenChange = vi.fn();
     await show(
       <Dialog.Root defaultOpen onOpenChange={onOpenChange}>
-        <Dialog.Popup><Dialog.Title>Talk to it</Dialog.Title><Chat /></Dialog.Popup>
+        <Dialog.Popup>
+          <Dialog.Title>Talk to it</Dialog.Title>
+          <Chat />
+        </Dialog.Popup>
       </Dialog.Root>,
     );
     await start();
@@ -425,31 +501,58 @@ describe("Escape in Voice's own floating places", () => {
 
 describe("Escape on what floats inside", () => {
   const menu = (
-    <Menu.Root><Menu.Trigger>Open</Menu.Trigger><Menu.Popup><Menu.Item value="a">A</Menu.Item></Menu.Popup></Menu.Root>
+    <Menu.Root>
+      <Menu.Trigger>Open</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.Item value="a">A</Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
   );
   const popover = (
-    <Popover.Root><Popover.Trigger>Open</Popover.Trigger><Popover.Popup><button>In</button></Popover.Popup></Popover.Root>
+    <Popover.Root>
+      <Popover.Trigger>Open</Popover.Trigger>
+      <Popover.Popup>
+        <button>In</button>
+      </Popover.Popup>
+    </Popover.Root>
   );
   const select = (
-    <Select.Root items={{ a: "A" }}><Select.Trigger aria-label="Open" /><Select.Popup><Select.Item value="a">A</Select.Item></Select.Popup></Select.Root>
+    <Select.Root items={{ a: "A" }}>
+      <Select.Trigger aria-label="Open" />
+      <Select.Popup>
+        <Select.Item value="a">A</Select.Item>
+      </Select.Popup>
+    </Select.Root>
   );
-  it.each([["a menu", menu], ["a popover", popover], ["a select", select]])("closes %s first, then ends the session", async (_, part) => {
+  it.each([
+    ["a menu", menu],
+    ["a popover", popover],
+    ["a select", select],
+  ])("closes %s first, then ends the session", async (_, part) => {
     Element.prototype.getAnimations ??= () => [];
     await show(<Chat>{() => part}</Chat>);
     await start();
     const trigger = button("Open");
     act(() => trigger.focus());
     await act(async () => {
-      trigger.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
-      trigger.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      trigger.dispatchEvent(
+        new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
+      );
+      trigger.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+      );
       trigger.click();
     });
-    if (trigger.getAttribute("aria-expanded") !== "true") await act(async () => trigger.click());
+    if (trigger.getAttribute("aria-expanded") !== "true")
+      await act(async () => trigger.click());
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     await settle();
     await down("Escape");
     await settle();
-    expect([trigger.getAttribute("aria-expanded"), session.active]).toEqual(["false", true]);
+    expect([trigger.getAttribute("aria-expanded"), session.active]).toEqual([
+      "false",
+      true,
+    ]);
     act(() => trigger.focus());
     await down("Escape");
     expect(session.active).toBe(false);
@@ -463,17 +566,34 @@ describe("focus", () => {
     const handsFree = host.querySelector<HTMLElement>('[role="switch"]')!;
     act(() => handsFree.focus());
     await act(async () => handsFree.click());
-    expect([session.mode, document.activeElement]).toEqual(["hands-free", handsFree]);
+    expect([session.mode, document.activeElement]).toEqual([
+      "hands-free",
+      handsFree,
+    ]);
     await down("Escape");
     expect(session.active).toBe(false);
     expect(document.activeElement).toBe(talk());
   });
 
   it("is not taken by a swap after a press on plain text", async () => {
-    await show(<Chat>{(s) => <><p>Words</p>{s.active ? <Voice.Bar /> : <Voice.Button />}</>}</Chat>);
+    await show(
+      <Chat>
+        {(s) => (
+          <>
+            <p>Words</p>
+            {s.active ? <Voice.Bar /> : <Voice.Button />}
+          </>
+        )}
+      </Chat>,
+    );
     await start();
     await act(async () => button("Talk").click());
-    await act(async () => void host.querySelector("p")!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+    await act(
+      async () =>
+        void host
+          .querySelector("p")!
+          .dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })),
+    );
     await act(async () => session.end());
     expect(document.activeElement).toBe(document.body);
   });
@@ -502,7 +622,9 @@ describe("servers, StrictMode and motion", () => {
         <>
           <Voice.Bar />
           <Voice.Button />
-          {s.turns.map((turn) => <Voice.Text key={turn.id} turn={turn} />)}
+          {s.turns.map((turn) => (
+            <Voice.Text key={turn.id} turn={turn} />
+          ))}
         </>
       )}
     </Chat>
@@ -516,7 +638,12 @@ describe("servers, StrictMode and motion", () => {
     vi.stubGlobal("document", undefined);
     vi.stubGlobal("matchMedia", undefined);
     vi.stubGlobal("navigator", undefined);
-    const two = <StrictMode>{parts}{parts}</StrictMode>;
+    const two = (
+      <StrictMode>
+        {parts}
+        {parts}
+      </StrictMode>
+    );
     let html: string;
     try {
       html = renderToString(two);
@@ -542,7 +669,10 @@ describe("servers, StrictMode and motion", () => {
   it("StrictMode starts once, and leaves no frame, timer or listener behind when it goes", async () => {
     const frames = new Map<number, FrameRequestCallback>();
     let id = 0;
-    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => (frames.set(++id, fn), id));
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      (fn: FrameRequestCallback) => (frames.set(++id, fn), id),
+    );
     vi.stubGlobal("cancelAnimationFrame", (n: number) => frames.delete(n));
     const heard = new Set<() => void>();
     const motion = {
@@ -553,9 +683,17 @@ describe("servers, StrictMode and motion", () => {
     vi.stubGlobal("matchMedia", () => motion);
     const set = vi.spyOn(window, "setInterval");
     const clear = vi.spyOn(window, "clearInterval");
-    await show(<StrictMode><Chat mode="hands-free" /></StrictMode>);
+    await show(
+      <StrictMode>
+        <Chat mode="hands-free" />
+      </StrictMode>,
+    );
     await start();
-    expect([session.status, voice.count("open"), heard.size]).toEqual(["listening", 1, 1]);
+    expect([session.status, voice.count("open"), heard.size]).toEqual([
+      "listening",
+      1,
+      1,
+    ]);
     const level = host.querySelector<HTMLElement>(".orr-voice-level")!;
     const running = frames.size;
     motion.matches = true;
@@ -569,7 +707,9 @@ describe("servers, StrictMode and motion", () => {
     act(() => heard.forEach((fn) => fn()));
     await show(null);
     expect(heard.size).toBe(0);
-    const timers = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 500).map((r) => r.value);
+    const timers = set.mock.results
+      .filter((_, i) => set.mock.calls[i][1] === 500)
+      .map((r) => r.value);
     const cleared = clear.mock.calls.map(([t]) => t);
     expect(timers.length).toBeGreaterThan(0);
     expect(timers.every((t) => cleared.includes(t))).toBe(true);

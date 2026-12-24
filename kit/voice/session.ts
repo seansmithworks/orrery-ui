@@ -22,12 +22,7 @@ export type VoiceStatus =
 
 /** Whose turn it is. Muted, a problem and being offline are separate facts, since each can be true during any turn. */
 export type VoicePhase =
-  | "idle"
-  | "asking"
-  | "listening"
-  | "thinking"
-  | "speaking"
-  | "interrupted";
+  "idle" | "asking" | "listening" | "thinking" | "speaking" | "interrupted";
 
 export type VoiceTurn = {
   /** Unique across the whole session, restarts included. */
@@ -248,12 +243,11 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         note: null,
       };
     case "release":
-      return s.talking ? { ...s, phase: "thinking", talking: false, question: "asked" }
+      return s.talking
+        ? { ...s, phase: "thinking", talking: false, question: "asked" }
         : s;
     case "discard":
-      return s.talking
-        ? { ...dropPhrase(s), note: "discarded" }
-        : s;
+      return s.talking ? { ...dropPhrase(s), note: "discarded" } : s;
     case "stop": {
       if (!canStop(s)) return s;
       const cut = halt(cutReply(s));
@@ -400,10 +394,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       const status = e.final ? "done" : "streaming";
       const turns: VoiceTurn[] = turn
         ? patch({ text: e.text, status })
-        : [
-            ...s.turns,
-            turnFor(key, "assistant", e.text, status, aloud),
-          ];
+        : [...s.turns, turnFor(key, "assistant", e.text, status, aloud)];
       const next: VoiceState = {
         ...answered,
         turns,
@@ -450,7 +441,10 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
 }
 
 /** The next state. Returns the same object when nothing changes. */
-export function reduceVoice(state: VoiceState, action: VoiceAction): VoiceState {
+export function reduceVoice(
+  state: VoiceState,
+  action: VoiceAction,
+): VoiceState {
   const next = step(state, action);
   if (next === state) return state;
   const announcement = announcementFor(state, next);
@@ -604,7 +598,8 @@ export function createVoiceController(
       ask(() => engine.setMode(mode));
     },
     setSpeakReplies(on: boolean) {
-      if (set({ type: "speak", on }) && state.open) ask(() => engine.setSpeakReplies(on));
+      if (set({ type: "speak", on }) && state.open)
+        ask(() => engine.setSpeakReplies(on));
     },
     setOnline(online: boolean) {
       set({ type: "online", online });

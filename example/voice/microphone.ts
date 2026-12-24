@@ -79,7 +79,6 @@ export function withMicrophone(
         off();
       };
     },
-    level: (who) =>
-      who === "person" && mic ? mic.level() : engine.level(who),
+    level: (who) => (who === "person" && mic ? mic.level() : engine.level(who)),
   };
 }

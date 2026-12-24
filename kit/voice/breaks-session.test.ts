@@ -40,10 +40,16 @@ function silentEngine(over: Partial<VoiceEngine> = {}) {
 
 /** A microphone in the browser: one track, and what became of it. */
 function browserMic(closeContext: () => Promise<void> = async () => {}) {
-  const track = Object.assign(new EventTarget(), { stop: vi.fn(), enabled: true });
+  const track = Object.assign(new EventTarget(), {
+    stop: vi.fn(),
+    enabled: true,
+  });
   const getUserMedia = vi.fn(async () => ({ getTracks: () => [track] }));
   vi.stubGlobal("isSecureContext", true);
-  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia },
+  });
   vi.stubGlobal(
     "AudioContext",
     class {
@@ -86,7 +92,10 @@ describe("letting go of the microphone", () => {
     voice.end();
   });
 
-  it.each<VoiceEvent>([{ type: "problem", problem: "no-device" }, { type: "closed" }])(
+  it.each<VoiceEvent>([
+    { type: "problem", problem: "no-device" },
+    { type: "closed" },
+  ])(
     "a listener that throws on %o does not keep the engine open",
     async (event) => {
       holdReports();
@@ -132,7 +141,11 @@ describe("letting go of the microphone", () => {
         () => new Promise((r) => (yes = () => r({ getTracks: () => [track] }))),
       );
       const opened = engine
-        .open({ mode: "hands-free", speakReplies: false, signal: cancel.signal })
+        .open({
+          mode: "hands-free",
+          speakReplies: false,
+          signal: cancel.signal,
+        })
         .catch(() => {});
       yes();
       for (let i = 0; i < turns; i++) await Promise.resolve();
@@ -184,7 +197,11 @@ describe("an engine that throws", () => {
         else voice.release();
         voice.stop();
       }).not.toThrow();
-      expect(voice.getState()).toMatchObject({ problem: "engine", open: false, talking: false });
+      expect(voice.getState()).toMatchObject({
+        problem: "engine",
+        open: false,
+        talking: false,
+      });
       expect(calls.filter((c) => c === "close")).toHaveLength(1);
     },
   );
@@ -246,7 +263,9 @@ describe("openMic", () => {
   it("closing twice, or an audio context that will not close, is quiet", async () => {
     const loose = vi.fn();
     process.on("unhandledRejection", loose);
-    const { track } = browserMic(() => Promise.reject(new DOMException("", "InvalidStateError")));
+    const { track } = browserMic(() =>
+      Promise.reject(new DOMException("", "InvalidStateError")),
+    );
     const mic = await openMic();
     mic.close();
     mic.close();
@@ -262,22 +281,34 @@ describe("holds", () => {
   it("unplugged in the middle: says so and lets go", async () => {
     const { track } = browserMic();
     const inner = silentEngine();
-    const voice = createVoiceController(withMicrophone(inner.engine, () => true));
+    const voice = createVoiceController(
+      withMicrophone(inner.engine, () => true),
+    );
     voice.attach();
     voice.start();
     await tick();
     expect(voice.getState().open).toBe(true);
     track.dispatchEvent(new Event("ended"));
-    expect(voice.getState()).toMatchObject({ problem: "no-device", open: false });
+    expect(voice.getState()).toMatchObject({
+      problem: "no-device",
+      open: false,
+    });
     expect(track.stop).toHaveBeenCalled();
   });
 
   it("End, then start at once: the first microphone is let go and the second stays", async () => {
     const first = browserMic();
-    const second = Object.assign(new EventTarget(), { stop: vi.fn(), enabled: true });
+    const second = Object.assign(new EventTarget(), {
+      stop: vi.fn(),
+      enabled: true,
+    });
     const answers: ((s: unknown) => void)[] = [];
-    first.getUserMedia.mockImplementation(() => new Promise((r) => answers.push(r as never)));
-    const voice = createVoiceController(withMicrophone(silentEngine().engine, () => true));
+    first.getUserMedia.mockImplementation(
+      () => new Promise((r) => answers.push(r as never)),
+    );
+    const voice = createVoiceController(
+      withMicrophone(silentEngine().engine, () => true),
+    );
     voice.attach();
     voice.start();
     voice.end();
@@ -288,7 +319,10 @@ describe("holds", () => {
     await tick();
     answers[0]({ getTracks: () => [first.track] });
     await tick();
-    expect([first.track.stop.mock.calls.length, second.stop.mock.calls.length]).toEqual([1, 0]);
+    expect([
+      first.track.stop.mock.calls.length,
+      second.stop.mock.calls.length,
+    ]).toEqual([1, 0]);
     expect(voice.getState().open).toBe(true);
     voice.end();
     expect(second.stop).toHaveBeenCalled();
@@ -307,11 +341,18 @@ describe("holds", () => {
 
   it("the scripted engine leaves no timer behind when it is closed", async () => {
     const clock = createManualClock();
-    const engine = createScriptedEngine({ turns: [{ says: "Any room?", reply: "Yes." }] }, clock);
+    const engine = createScriptedEngine(
+      { turns: [{ says: "Any room?", reply: "Yes." }] },
+      clock,
+    );
     const seen = vi.fn();
     engine.subscribe(seen);
     const cancel = new AbortController();
-    const opened = engine.open({ mode: "hands-free", speakReplies: true, signal: cancel.signal });
+    const opened = engine.open({
+      mode: "hands-free",
+      speakReplies: true,
+      signal: cancel.signal,
+    });
     opened.catch(() => {});
     clock.advance(1500);
     const count = seen.mock.calls.length;
@@ -321,7 +362,13 @@ describe("holds", () => {
     expect(seen).toHaveBeenCalledTimes(count);
   });
 
-  const Probe = ({ engine, out }: { engine: VoiceEngine; out: (s: VoiceSession) => void }) => {
+  const Probe = ({
+    engine,
+    out,
+  }: {
+    engine: VoiceEngine;
+    out: (s: VoiceSession) => void;
+  }) => {
     const session = useVoice({ engine });
     out(session);
     return createElement("i", null, session.status);
@@ -332,7 +379,10 @@ describe("holds", () => {
     const { engine, calls, listeners } = silentEngine();
     let session!: VoiceSession;
     const root = createRoot(document.createElement("div"));
-    const probe = createElement(Probe, { engine, out: (s: VoiceSession) => void (session = s) });
+    const probe = createElement(Probe, {
+      engine,
+      out: (s: VoiceSession) => void (session = s),
+    });
     await act(async () => root.render(createElement(StrictMode, null, probe)));
     await act(async () => session.start());
     expect([session.open, listeners.size]).toEqual([true, 1]);
@@ -343,7 +393,9 @@ describe("holds", () => {
   it("renders on a server", () => {
     vi.stubGlobal("window", undefined);
     vi.stubGlobal("navigator", undefined);
-    const html = renderToString(createElement(Probe, { engine: silentEngine().engine, out: () => {} }));
+    const html = renderToString(
+      createElement(Probe, { engine: silentEngine().engine, out: () => {} }),
+    );
     expect(html).toBe("<i>idle</i>");
   });
 });

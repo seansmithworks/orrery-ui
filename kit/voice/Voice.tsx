@@ -20,13 +20,7 @@ import { cx } from "../cx";
 import { Field } from "../field/Field";
 import { Switch } from "../switch/Switch";
 import { CautionGlyph, MicGlyph, MicOffGlyph } from "./glyphs";
-import {
-  BAR_REACH,
-  BAR_REST,
-  moveBars,
-  settleBars,
-  stepOf,
-} from "./level";
+import { BAR_REACH, BAR_REST, moveBars, settleBars, stepOf } from "./level";
 import type { VoiceTurn } from "./session";
 import { useVoice, type VoiceSession } from "./useVoice";
 import { captionOf, splitHeard, statusWords } from "./words";
@@ -48,7 +42,9 @@ const VoiceContext = createContext<{
 function useVoiceContext(part: string) {
   const context = useContext(VoiceContext);
   if (!context)
-    throw new Error(`Voice.${part} must be inside Voice.Root, which holds the session.`);
+    throw new Error(
+      `Voice.${part} must be inside Voice.Root, which holds the session.`,
+    );
   return context;
 }
 
@@ -145,7 +141,9 @@ function Root({
           const { activeElement } = event.currentTarget.ownerDocument;
           last.current =
             (event.target as Element).closest("button") ??
-            (event.currentTarget.contains(activeElement) ? activeElement : null);
+            (event.currentTarget.contains(activeElement)
+              ? activeElement
+              : null);
           onClickCapture?.(event);
         }}
         // A key still held from a control that this very press removed must not also press the one that took over:
@@ -350,7 +348,9 @@ function Button({
   );
 }
 
-export type VoiceLevelProps = WithClass<Omit<ComponentProps<"span">, "children">>;
+export type VoiceLevelProps = WithClass<
+  Omit<ComponentProps<"span">, "children">
+>;
 
 /**
  * Five bars that follow the voice being heard or spoken, in the text color. Decoration for the state's words, so it
@@ -587,7 +587,9 @@ function Bar({
   );
 }
 
-export type VoiceTextProps = WithClass<Omit<ComponentProps<"p">, "children">> & {
+export type VoiceTextProps = WithClass<
+  Omit<ComponentProps<"p">, "children">
+> & {
   /** One of session.turns. */
   turn: VoiceTurn;
 };
