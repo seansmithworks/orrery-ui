@@ -79,6 +79,7 @@ it("the words a screen reader gets are the final ones the whole time", async () 
 it.each([
   [1280.4, 1931.05, "$1,931.05"],
   [1931.05, 1280.4, "$1,280.40"],
+  [1931.05, 1280.6, "$1,280.60"],
   [0, 19.99, "$19.99"],
 ])(
   "money counts in whole units and shows its cents as soon as those are right (%s to %s)",

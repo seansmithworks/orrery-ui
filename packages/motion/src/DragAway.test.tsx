@@ -564,6 +564,33 @@ for (const how of HOW)
     },
   );
 
+it("a no that comes while the row is on its way out does not turn it around; putting it back does", async () => {
+  const { onAway, settle } = product("false");
+  await at.mount(
+    <Cards
+      list
+      onAway={() => {
+        setKeys(["a", "c"]);
+        return onAway();
+      }}
+    />,
+  );
+  await away.drag("b");
+  await at.run(32);
+  const left = () => bodyOf("b").getBoundingClientRect().left;
+  let last = left();
+  await settle();
+  for (let i = 0; i < 3; i++) {
+    await at.run(16);
+    expect(left()).toBeLessThan(last);
+    last = left();
+  }
+  await at.act(async () => setKeys(["a", "b", "c"]));
+  await at.run(800);
+  expect(shown("b")).toBe("1,0");
+  expect(card("b").closest("[inert]")).toBeNull();
+});
+
 it("focus skips a row that is waiting too, and falls back to the list, or to the control before", async () => {
   const { onAway } = product("never");
   const { unmount } = await at.mount(<Cards list onAway={onAway} />);
