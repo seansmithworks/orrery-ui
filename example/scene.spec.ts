@@ -250,59 +250,82 @@ test.describe("with motion allowed", () => {
     expect(await drawnFor(() => whole.click())).toBeGreaterThan(3);
   });
 
-  test("a mouse throws it; a canceled touch and a scroll leave it alone", async ({
+  test("a mouse throws it; a scroll, a canceled touch and a second finger leave it alone", async ({
     page,
   }) => {
     await open(page);
     await page.getByRole("button", { name: "Pause" }).click();
     await expectStill(page);
-    const turn = () =>
-      slider(page).evaluate((input: HTMLInputElement) => input.valueAsNumber);
-    /** A steady swipe, one step for each 16 ms, that ends the way it is told to. */
-    const swipe = async (
-      pointerType: string,
-      step: [number, number],
-      end: string,
+    /** Sends made-up pointers, 16 ms apart by their own clock however slow the machine is. Returns the turn it caused. */
+    const point = async (
+      moves: [
+        type: string,
+        pointer: string,
+        id: number,
+        x: number,
+        y: number,
+      ][],
     ) => {
+      const turn = () =>
+        slider(page).evaluate((input: HTMLInputElement) => input.valueAsNumber);
       const from = await turn();
-      const held = await page.locator(".orr-scene__view").evaluate(
-        async (view, { pointerType, step, end }) => {
-          view.setPointerCapture = () => {};
-          const send = (type: string, i: number) =>
-            view.dispatchEvent(
-              new PointerEvent(type, {
-                pointerId: 9,
-                pointerType,
-                clientX: 100 + i * step[0],
-                clientY: 100 + i * step[1],
-                bubbles: true,
-              }),
-            );
-          send("pointerdown", 0);
-          for (let i = 1; i <= 8; i++) {
-            await new Promise((ok) => setTimeout(ok, 16));
-            send("pointermove", i);
-          }
-          const scene = (window as unknown as Hooks).__scene!;
-          // Let the last move be drawn, so the slider says where the hand left it.
-          send(end, 8);
-          return scene.stats().frames;
-        },
-        { pointerType, step, end },
-      );
-      expect(held).toBeGreaterThan(0);
+      await page.locator(".orr-scene__view").evaluate((view, moves) => {
+        view.setPointerCapture = () => {}; // made-up fingers cannot be captured
+        const start = performance.now();
+        moves.forEach(([type, pointerType, pointerId, x, y], i) => {
+          const event = new PointerEvent(type, {
+            pointerId,
+            pointerType,
+            clientX: 100 + x,
+            clientY: 100 + y,
+            bubbles: true,
+          });
+          Object.defineProperty(event, "timeStamp", { value: start + i * 16 });
+          view.dispatchEvent(event);
+        });
+      }, moves);
+      // The slider hears of it with the next frame.
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(ok)));
       await expectStill(page);
       return (await turn()) - from;
     };
+    const swipe = (pointer: string, x: number, y: number, end: string) =>
+      point([
+        ["pointerdown", pointer, 9, 0, 0],
+        ...Array.from(
+          { length: 8 },
+          (_, i) =>
+            ["pointermove", pointer, 9, x * (i + 1), y * (i + 1)] as [
+              string,
+              string,
+              number,
+              number,
+              number,
+            ],
+        ),
+        [end, pointer, 9, x * 8, y * 8],
+      ]);
     // 8 steps of 10 px at 0.4 degrees each is 32, and the throw carries it on.
-    expect(await swipe("mouse", [10, 0], "pointerup")).toBeGreaterThan(40);
-    // The same swipe by touch gives up its first step to decide, and a cancel ends it there.
-    expect(await swipe("touch", [10, 0], "pointercancel")).toBe(28);
-    // Mostly up or down is the page's.
-    expect(await swipe("touch", [4, 10], "pointercancel")).toBe(0);
-    expect(await swipe("touch", [4, 10], "pointerup")).toBe(0);
-    // Less than the slop is a tap.
-    expect(await swipe("touch", [0.5, 0], "pointerup")).toBe(0);
+    expect(await swipe("mouse", 10, 0, "pointerup")).toBeGreaterThan(40);
+    // The same by touch gives up its first step to decide, and a cancel ends it there.
+    expect(await swipe("touch", 10, 0, "pointercancel")).toBe(28);
+    // Mostly up or down is the page's, and less than the slop is a tap.
+    expect(await swipe("touch", 4, 10, "pointercancel")).toBe(0);
+    expect(await swipe("touch", 4, 10, "pointerup")).toBe(0);
+    expect(await swipe("touch", 0.5, 0, "pointerup")).toBe(0);
+    // The second finger's moves count for nothing: 65 px of the first is 26 degrees.
+    expect(
+      await point([
+        ["pointerdown", "touch", 11, 0, 0],
+        ["pointermove", "touch", 11, 10, 0],
+        ["pointermove", "touch", 11, 60, 0],
+        ["pointerdown", "touch", 12, -90, 0],
+        ["pointermove", "touch", 12, -150, 0],
+        ["pointerup", "touch", 12, -150, 0],
+        ["pointermove", "touch", 11, 75, 0],
+        ["pointercancel", "touch", 11, 75, 0],
+      ]),
+    ).toBe(26);
   });
 
   test("turning reduced motion on ends a move and the movement at once", async ({
@@ -369,36 +392,6 @@ test("the keyboard turns and tilts it, and a drag does both", async ({
   await expect.poll(() => frames(page), SLOW).toBeGreaterThan(drawn);
 });
 
-test("a second finger never moves it", async ({ page }) => {
-  await open(page);
-  await page.locator(".orr-scene__view").evaluate((view) => {
-    const send = (type: string, pointerId: number, clientX: number) =>
-      view.dispatchEvent(
-        new PointerEvent(type, {
-          pointerId,
-          clientX,
-          clientY: 100,
-          pointerType: "touch",
-          bubbles: true,
-        }),
-      );
-    // Made-up fingers cannot be captured.
-    view.setPointerCapture = () => {};
-    send("pointerdown", 11, 290);
-    send("pointermove", 11, 300); // past the slop: the turn starts here
-    send("pointermove", 11, 350);
-    send("pointerdown", 12, 100);
-    send("pointermove", 12, 60);
-    send("pointerup", 12, 60);
-    send("pointermove", 11, 375);
-  });
-  await expect(slider(page)).toHaveAttribute(
-    "aria-valuetext",
-    "30 degrees right",
-    SLOW,
-  );
-});
-
 test("a new brand and mode relight the same scene", async ({ page }) => {
   await open(page);
   const view = page.locator(".orr-scene__stage canvas");
@@ -407,12 +400,8 @@ test("a new brand and mode relight the same scene", async ({ page }) => {
   for (const [field, choice] of [
     ["Brand", "Riot"],
     ["Mode", "Dark"],
-  ]) {
-    const before = await frames(page);
-    await page.getByLabel(field).click();
-    await page.getByRole("option", { name: choice }).click();
-    await expect.poll(() => frames(page), SLOW).toBeGreaterThan(before);
-    await expect(page.getByRole("listbox")).toHaveCount(0);
+  ] as const) {
+    await choose(page, field, choice);
     looks.push(await view.screenshot());
   }
   expect(looks[0].equals(looks[1])).toBe(false);
@@ -535,6 +524,10 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
 
 test("unmounting while it loads starts nothing", async ({ page }) => {
   await count(page);
+  const said: string[] = [];
+  page.on("console", (m) => {
+    if (m.text().includes("[orrery scene]")) said.push(m.text());
+  });
   let release = () => {};
   const held = new Promise<void>((ok) => (release = ok));
   let asked = () => {};
@@ -563,6 +556,7 @@ test("unmounting while it loads starts nothing", async ({ page }) => {
       return [hooks.__contexts.length, hooks.__scene ?? null, hooks.__held()];
     }),
   ).toEqual([0, null, before]);
+  expect(said).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -583,10 +577,7 @@ test("a new look that costs too much is called out", async ({ page }) => {
   });
   await open(page, "?subject=heavy");
   expect(warnings).toEqual([]);
-  const before = await frames(page);
-  await page.getByLabel("Brand").click();
-  await page.getByRole("option", { name: "Riot" }).click();
-  await expect.poll(() => frames(page), SLOW).toBeGreaterThan(before);
+  await choose(page, "Brand", "Riot");
   // Riot's line draws each part again.
   await expect.poll(() => warnings.length).toBe(1);
   expect(warnings[0]).toMatch(/triangles \(limit 100000 triangles\)/);
@@ -596,32 +587,62 @@ test("the slider shows in forced colors", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await open(page);
   const track = page.locator(".orr-scene__track");
-  const shown = await track.screenshot();
-  // With its colors gone it would look the same as an empty track.
+  // The mark at the front would show where a blank thumb covers it.
   await page.addStyleTag({
-    content:
-      ".orr-scene__track::before, .orr-scene__track input { visibility: hidden }",
+    content: ".orr-scene__track::before { display: none }",
   });
-  expect(shown.equals(await track.screenshot())).toBe(false);
+  const looks: Buffer[] = [];
+  const line = ".orr-scene__track input::-webkit-slider-runnable-track";
+  const thumb = ".orr-scene__track input::-webkit-slider-thumb";
+  for (const css of [
+    `${thumb} { opacity: 0 } ${line} { border-width: 0 }`,
+    `${line} { border-width: 0 }`,
+    `${thumb} { opacity: 0 }`,
+  ]) {
+    const style = await page.addStyleTag({ content: css });
+    looks.push(await track.screenshot());
+    await style.evaluate((tag) => (tag as HTMLElement).remove());
+  }
+  const [nothing, onlyThumb, onlyTrack] = looks;
+  expect(onlyThumb.equals(nothing)).toBe(false);
+  expect(onlyTrack.equals(nothing)).toBe(false);
 });
 
-for (const look of ["orrery-light", "orrery-dark", "riot-light", "riot-dark"])
-  test(`the orrery is within budget in ${look}`, async ({ page }) => {
-    const [brand, mode] = look.split("-");
-    await open(page, `?brand=${brand}&mode=${mode}`);
+/** The page's own switches. Resolves when the scene has drawn the new look. */
+async function choose(page: Page, field: "Brand" | "Mode", choice: string) {
+  const before = await frames(page);
+  await page.getByLabel(field).click();
+  await page.getByRole("option", { name: choice }).click();
+  await expect.poll(() => frames(page), SLOW).toBeGreaterThan(before);
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+}
+
+test("the orrery is within budget in every look", async ({ page }) => {
+  await open(page, "");
+  const within = async () => {
     const { calls, triangles, ratio } = (await stats(page))!;
     expect(calls).toBeLessThanOrEqual(100);
     expect(triangles).toBeLessThanOrEqual(100_000);
     expect(ratio).toBeLessThanOrEqual(2);
-  });
+    return triangles;
+  };
+  const plain = await within();
+  await choose(page, "Brand", "Riot");
+  // The outline is in the count.
+  expect(await within()).toBeGreaterThan(plain);
+  await choose(page, "Mode", "Dark");
+  await within();
+  await choose(page, "Brand", "Ledger");
+  await within();
+});
 
-for (const mode of ["light", "dark"])
-  test(`axe finds nothing in ${mode} mode`, async ({ page }) => {
-    await open(page, `?subject=plain&mode=${mode}`);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(TAGS)
-      .analyze();
-    expect(
-      violations.map((v) => [v.id, v.nodes.map((n) => n.target.join(" "))]),
-    ).toEqual([]);
-  });
+test("axe finds nothing in light or dark", async ({ page }) => {
+  await open(page);
+  const found = async () =>
+    (await new AxeBuilder({ page }).withTags(TAGS).analyze()).violations.map(
+      (v) => [v.id, v.nodes.map((n) => n.target.join(" "))],
+    );
+  expect(await found()).toEqual([]);
+  await choose(page, "Mode", "Dark");
+  expect(await found()).toEqual([]);
+});

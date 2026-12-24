@@ -173,7 +173,7 @@ export function createStudio(
     /** The view's width in device pixels. A small view gets a small shadow map: it could not show a finer one. */
     resize(pixels: number) {
       // UN-DIALED: where it halves.
-      const size = pixels > 1000 ? SHADOW : SHADOW / 2;
+      const size = SHADOW / (pixels > 1000 ? 1 : pixels > 500 ? 2 : 4);
       if (lamp.shadow.mapSize.x === size) return;
       lamp.shadow.mapSize.set(size, size);
       soften();
