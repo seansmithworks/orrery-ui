@@ -47,6 +47,11 @@ function Chat({ onRestart }: { onRestart: () => void }) {
   const column = useRef<HTMLDivElement>(null);
   useEffect(() => column.current?.querySelector('[role="log"]')?.scrollTo(0, 0), []);
 
+  // A reply with a panel can be taller than the thread, which follows its end: once it is whole, read it from its start.
+  useEffect(() => {
+    if (!streaming && last.role === "assistant" && last.panel && last.id > 2) column.current?.querySelector('[role="log"] article:last-of-type')?.scrollIntoView({ block: "start" });
+  }, [streaming, last.id, last.role, last.panel]);
+
   const say = (mine: string, reply: string, panel?: Panel) =>
     setItems((all) => [
       ...all.map((m) => (m.said < words(m.text).length && !m.stopped ? { ...m, said: Infinity } : m)),

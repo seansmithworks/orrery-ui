@@ -231,7 +231,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
 
 /** The count so far against the pass mark, on the desk and live while a count is typed. */
 function PassGauge({ up, ...words }: { up: number; "aria-label"?: string; label?: string; valueText?: string }) {
-  return <Gauge {...words} value={up} max={SEEDS} aria-valuetext={`${up}%, pass mark ${PASS_MARK}%`} mark={PASS_MARK} markLabel={`Pass mark ${PASS_MARK}%`} tone="positive" />;
+  return <Gauge {...words} value={up} max={SEEDS} aria-valuetext={[`${up}%, pass mark ${PASS_MARK}%`, words.label].filter(Boolean).join(", ")} mark={PASS_MARK} markLabel={`Pass mark ${PASS_MARK}%`} tone="positive" />;
 }
 
 function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnormal: number) => void }) {
@@ -273,7 +273,7 @@ function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnorma
         </Field.Root>
       </div>
       <Dishes lot={seen} words={false} />
-      <PassGauge up={normal(seen)} label={over ? "Too many seeds" : `${left} seeds left after this`} valueText={`${normal(seen)}% up`} />
+      <PassGauge up={normal(seen)} aria-label="Seedlings up" label={over ? undefined : `${left} seeds left after this`} valueText={`${normal(seen)}% up`} />
       <Dialog.Actions>
         <Dialog.Close>Cancel</Dialog.Close>
         <Button variant="primary" type="submit">Save count</Button>
