@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import "./screen.js";
 
 type Finding = { check: string; selector: string; detail: string };
-type Screen = ((doc: Document, o?: { phone?: boolean }) => Finding[]) & {
+type Screen = ((doc: Document, o?: { phone?: boolean; artifact?: boolean }) => Finding[]) & {
   CHECKS: string[];
 };
 const { orreryScreen } = globalThis as unknown as { orreryScreen: Screen };
@@ -953,6 +953,260 @@ describe("current-mark", () => {
     expect(run(`<footer><nav>${link("Docs", "", 'aria-current="page"')}${link("Blog")}</nav></footer>`, ink)).toEqual([]);
     const icon = (fill: string) => `<svg><path style="fill: ${fill}" d="M0 0"></path></svg>`;
     expect(run(`<nav><a href="/a" aria-current="page">${icon("rgb(60, 62, 66)")}Home</a><a href="/b">${icon("none")}People</a></nav>`, ink)).toEqual([]);
+  });
+});
+
+describe("current-mark: a choice whose chosen option looks like the rest", () => {
+  const css = "button, li, label, [role=radio] { background: rgb(239, 239, 241); color: rgb(29, 29, 31) } .none { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }";
+  const group = (names: string[], on: number, attr = "aria-pressed", role = "", tag = "button") =>
+    `<div role="group" aria-label="Look">${names.map((n, i) => `<${tag} ${role && `role="${role}"`} ${attr}="${i === on}">${n}</${tag}>`).join("")}</div>`;
+  const icon = (d: string) => `<svg data-box="0 0 16 16"><path d="${d}" style="fill: none; stroke: currentColor"></path></svg>`;
+  const marks = (html: string, more = "") => run(html, css + more).filter((f) => f.check === "current-mark");
+  it.each([
+    ["pressed buttons", group(["Compact", "Cozy", "Roomy"], 1)],
+    ["two of them", group(["Metric", "Imperial"], 0)],
+    ["the last of three", group(["Low", "Medium", "High"], 2)],
+    ["ranges of one wording", group(["Last 7 days", "Last 30 days", "Last 90 days"], 0)],
+    ["radio cards", `<div role="radiogroup" aria-label="Plan">${["Free", "Team", "Studio"].map((n, i) => `<div role="radio" aria-checked="${i === 1}"><b>${n}</b> <span>Up to ${i * 5 + 5} people</span></div>`).join("")}</div>`],
+    ["a list of options", `<ul role="listbox">${["Berlin", "Lisbon", "Osaka"].map((n) => `<li role="option" aria-selected="${n === "Osaka"}">${n}</li>`).join("")}</ul>`],
+    ["the check mark there for all, and drawn for none", `<ul role="listbox">${["Berlin", "Lisbon", "Osaka"].map((n) => `<li role="option" aria-selected="${n === "Osaka"}"><svg style="visibility: hidden"></svg>${n}</li>`).join("")}</ul>`],
+    ["a word only a screen reader gets", `<div role="group"><button aria-pressed="true">Day<span class="none">selected</span></button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button></div>`],
+    ["icon buttons, each in a box", `<div role="toolbar">${["Align left", "Align center", "Align right"].map((n, i) => `<span><button aria-label="${n}" aria-pressed="${i === 0}">${icon(`M0 ${i}`)}</button></span>`).join("")}</div>`],
+    ["two of a toolbar on, and none shown", `<div role="toolbar"><button aria-pressed="true">Bold</button><button aria-pressed="false">Italic</button><button aria-pressed="true">Strike</button><button aria-pressed="false">Code</button></div>`],
+    ["radio buttons hidden behind their labels", `<fieldset><legend>Size</legend>${["Small", "Large", "Huge"].map((n, i) => `<label><input class="none" type="radio" name="size" ${i ? "" : "checked"}>${n}</label>`).join("")}</fieldset>`],
+    ["a mailbox list", `<aside><ul>${["Inbox", "Drafts", "Spam"].map((n, i) => `<li><a href="/${n}" ${i ? "" : 'aria-current="page"'}>${n}</a></li>`).join("")}</ul></aside>`],
+  ])("%s", (_, html) => {
+    expect(marks(html)).toHaveLength(1);
+  });
+  it("a tint, a line or a ring too faint to see is no mark, on a choice or in a menu", () => {
+    const on = '[aria-pressed="true"], [aria-current]';
+    const menu = '<nav><a href="/a" aria-current="page">Agenda</a><a href="/b">Budget</a><a href="/c">Minutes</a></nav>';
+    for (const faint of ["background: rgb(247, 247, 248)", "background: rgba(0, 0, 0, 0.03)", "background: color(srgb 0.97 0.97 0.97)", "border: 1px solid rgb(250, 250, 250)", "box-shadow: rgba(0, 0, 0, 0.02) 0px 0px 0px 1px", "outline: 1px solid rgb(249, 249, 249)"])
+      for (const html of [menu, group(["Day", "Week", "Month"], 1).replaceAll("<button", '<button class="plain"')])
+        expect(marks(html, `.plain, a { background: none; border: 0 solid; color: rgb(29, 29, 31); text-decoration: none } ${on} { ${faint} !important }`), `${faint} ${html}`).toHaveLength(1);
+    expect(marks(menu, `a { color: rgb(29, 29, 31) } [aria-current] { background: rgb(247, 247, 248) }`)[0].detail).toMatch(/1\.07:1, too faint to see/);
+    expect(marks(menu, `body { background: rgb(11, 11, 12) } a { color: rgb(245, 245, 247) } [aria-current] { background: rgb(22, 22, 23) }`)).toHaveLength(1);
+  });
+  it("silent: a mark a person can see, however light", () => {
+    const menu = '<nav><a href="/a" aria-current="page">Agenda</a><a href="/b">Budget</a><a href="/c">Minutes</a></nav>';
+    for (const seen of ["background: rgb(239, 239, 241)", "background: rgb(239, 246, 255)", "background: rgb(244, 244, 245)", "background: rgb(247, 247, 248); font-weight: 600", "background: rgb(250, 250, 250); color: rgb(29, 29, 31)", "border-bottom: 1px solid rgba(0, 0, 0, 0.08)", "background: oklch(0.97 0 0)", "background-image: linear-gradient(red, blue)", "box-shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"])
+      expect(marks(menu, `a { color: rgb(90, 95, 102); text-decoration: none } nav a[aria-current] { color: ${/color: rgb\(29/.test(seen) ? "" : "rgb(90, 95, 102)"}; ${seen} }`), seen).toEqual([]);
+    // A white segment in a gray track, and the ones beside it with no fill of their own.
+    expect(marks(`<div role="group" style="background: rgb(239, 239, 241)">${["Day", "Week"].map((n, i) => `<button aria-pressed="${!i}" style="background: ${i ? "transparent" : "rgb(255, 255, 255)"}">${n}</button>`).join("")}</div>`)).toEqual([]);
+  });
+  it.each([
+    ["a fill", group(["Day", "Week"], 0), '[aria-pressed="true"] { background: rgb(29, 29, 31); color: white }'],
+    ["a check drawn only in the chosen one", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false">Lisbon</li></ul>`],
+    ["a check kept invisible in the others", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false"><svg></svg>Lisbon</li></ul>`, '[aria-selected="false"] svg { visibility: hidden }'],
+    ["a check faded out in the others", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false"><svg></svg>Lisbon</li></ul>`, '[aria-selected="false"] svg { opacity: 0 }'],
+    ["a check drawn by ::after", group(["Day", "Week", "Month"], 0), '[aria-pressed="true"]::after { content: "\\2713" }'],
+    ["a dot that grows", `<div role="radiogroup"><div role="radio" aria-checked="true">A<i data-box="0 0 8 8"></i></div><div role="radio" aria-checked="false">B<i data-box="0 0 0 0"></i></div></div>`],
+    ["one button that is on, alone", '<div><button aria-pressed="true">Dark</button><button>Save</button></div>'],
+    ["nothing chosen, and everything", group(["Day", "Week"], 5) + '<div role="group"><button aria-pressed="true">Bold</button><button aria-pressed="true">Italic</button></div>'],
+    ["the others cannot be chosen", '<div role="group"><button aria-pressed="true">Day</button><button aria-pressed="false" disabled>Week</button></div>'],
+    ["buttons the browser draws", '<fieldset><label><input type="radio" name="a" checked>Day</label><label><input type="radio" name="a">Week</label></fieldset>'],
+    ["a card with the browser's own button in it", '<div role="radiogroup"><div role="radio" aria-checked="true"><input type="radio" checked aria-label="Free">Free</div><div role="radio" aria-checked="false"><input type="radio" aria-label="Team">Team</div></div>'],
+    ["the word is the mark: follow", `<ul>${["Ana", "Bo", "Cy"].map((n) => `<li>${n} <button aria-pressed="${n === "Bo"}">${n === "Bo" ? "Following" : "Follow"}</button></li>`).join("")}</ul>`],
+    ["the word is the mark: two rows", `<ul>${["Ana", "Bo"].map((n) => `<li>${n} <button aria-pressed="${n === "Bo"}">${n === "Bo" ? "Unmute" : "Mute"}</button></li>`).join("")}</ul>`],
+    ["a word beside the name", `<div role="radiogroup"><div role="radio" aria-checked="true"><b>Team</b> <span>Your plan</span></div><div role="radio" aria-checked="false"><b>Free</b> <span>5 people</span></div></div>`],
+    ["a word the others do not share", `<div role="group">${["Free", "Team", "Studio"].map((n, i) => `<button aria-pressed="${i === 1}"><b>${n}</b> <i>${i === 1 ? "Elegido" : "Elegir"}</i></button>`).join("")}</div>`],
+    ["the drawing is the mark: a crossed-out microphone", `<div role="toolbar"><button aria-label="Unmute" aria-pressed="true">${icon("M1 1L9 9")}</button><button aria-label="Raise hand" aria-pressed="false">${icon("M0 2")}</button><button aria-label="Share screen" aria-pressed="false">${icon("M0 3")}</button></div>`],
+    ["the drawing is the mark: a full circle among empty ones", `<div role="radiogroup">${["Day", "Week", "Month"].map((n, i) => `<div role="radio" aria-checked="${i === 1}">${icon(i === 1 ? "M4 4" : "M0 0")}${n}</div>`).join("")}</div>`],
+    ["swatches, each its own color", `<div role="radiogroup">${["red", "teal", "gold"].map((n, i) => `<div role="radio" aria-label="${n}" aria-checked="${i === 1}" style="background: ${n}"></div>`).join("")}</div>`],
+    ["the choice is named beside the group", `<div><p>Color: Navy</p><div role="radiogroup">${["Navy", "Sand", "Moss"].map((n, i) => `<div role="radio" aria-label="${n}" aria-checked="${i === 0}"></div>`).join("")}</div></div>`],
+    ["the choice is named in the line it stands in", `<div>Sort by newest ${group(["Newest", "Oldest", "Price"], 0)}</div>`],
+    ["four stars of five", `<div role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-label="${n} stars" aria-checked="${n === 4}"><svg style="fill: ${n < 5 ? "gold" : "none"}"><path d="M0 0"></path></svg></div>`).join("")}</div>`],
+    ["five stars of five", `<div role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-label="${n} stars" aria-checked="${n === 5}"><svg style="fill: gold"><path d="M0 0"></path></svg></div>`).join("")}</div>`],
+    ["a scale filled to its end", `<div role="radiogroup" aria-label="Pain">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-checked="${n === 5}">${n}</div>`).join("")}</div>`],
+    ["a pill of its own behind the chosen one", `<div><div role="group" data-box="0 0 300 40"><i data-box="102 2 96 36"></i><button aria-pressed="false" data-box="0 0 100 40">Day</button><button aria-pressed="true" data-box="100 0 100 40">Week</button><button aria-pressed="false" data-box="200 0 100 40">Year</button></div></div>`],
+    ["switches", `<ul>${["Mail", "Push"].map((n, i) => `<li>${n} <button role="switch" aria-checked="${!i}" aria-label="${n}"></button></li>`).join("")}</ul>`],
+    ["a hidden group", `<div hidden>${group(["Day", "Week"], 0)}</div>`],
+    ["two buttons at two ends of a page", '<header><p><button aria-pressed="true">Dark</button> <a href="/x">Help</a></p></header><section><button aria-pressed="false">Wrap lines</button></section>'],
+    ["a clear change of the text color", group(["Day", "Week", "Month"], 1), 'button { color: rgb(110, 110, 115) } [aria-pressed="true"] { color: rgb(29, 29, 31) }'],
+    ["a breadcrumb", '<ul class="breadcrumbs"><li><a href="/a">Tools</a></li><li><a href="/b">Saws</a></li><li><a href="/c" aria-current="page">Tile saw</a></li></ul>'],
+    ["today in a calendar", `<table role="grid"><tr>${[1, 2, 3].map((n) => `<td role="gridcell" aria-current="${n === 2 ? "date" : "false"}">${n}</td>`).join("")}</tr></table>`],
+  ])("silent: %s", (_, html, more = "") => {
+    expect(marks(html, more)).toEqual([]);
+  });
+  it("a main menu that does not mark the page named by the title, and the menus that need not", () => {
+    const page = (h1: string, more = "", label = "Main") => `<header><nav aria-label="${label}"><a href="/">Fernhill</a><a href="/loans">Loans</a><a href="/tools" ${more}>Tools</a><a href="/members">Members</a></nav></header><h1>${h1}</h1>`;
+    const quiet = "a { color: rgb(90, 95, 102) }";
+    expect(marks(page("Tools"), quiet)).toEqual([expect.objectContaining({ detail: `this page is "Tools" by its title, and the main menu does not mark it` })]);
+    expect(marks(page("tools", "", "Primary navigation"), quiet)).toHaveLength(1);
+    for (const html of [page("Borrow a tool, not a loan"), page("Fernhill"), page("Tools", 'style="font-weight: 700"'), page("Tools", 'style="color: rgb(20, 20, 20)"'), page("Tools", "", "Footer"), page("Tools and loans"), `<nav><a href="/a" aria-current="page" style="color: red">Tools</a><a href="/b">B</a></nav>${page("Tools")}`])
+      expect(marks(html, quiet), html).toEqual([]);
+  });
+});
+
+describe("status-dot: rows told apart by a color", () => {
+  const C: Record<string, string> = { g: "var(--positive)", r: "var(--negative)", a: "var(--caution)" };
+  const css = "li { display: flex }";
+  type Row = [string, string, string?];
+  const mark = (c: string, style = "background") => `<span data-box="0 0 8 8" style="border-radius: 50%; ${style}: ${C[c] ?? c}"></span>`;
+  const list = (rows: Row[], m = mark) => `<ul>${rows.map(([c, name, note]) => `<li>${m(c)}<span>${name}</span>${note ? `<span>${note}</span>` : ""}</li>`).join("")}</ul>`;
+  const dots = (html: string, more = "") => run(html, css + more).filter((f) => f.check === "status-dot");
+  const APPS: Row[] = [["g", "Calendar sync", "Adds bookings"], ["r", "Payroll export", "Sends hours each month"], ["a", "Door sensors", "Counts visitors"], ["g", "Label printer", "Prints shelf tags"]];
+  const server = '<path d="M0 0h8v8"></path>';
+  it.each([
+    ["dots before a name and what it does", list(APPS)],
+    ["two colors, one of them twice, and names only", list([["g", "Harbor"], ["g", "Mill"], ["r", "Quay"]])],
+    ["rows that are not a list", `<div>${APPS.map(([c, n]) => `<div>${mark(c)}<b>${n}</b></div>`).join("")}</div>`],
+    ["a table, in the cell before the name", `<table><tr><th></th><th>Printer</th><th>Floor</th></tr>${([["g", "Ash", "4"], ["r", "Birch", "2"], ["g", "Cedar", "1"]] as Row[]).map(([c, n, f]) => `<tr><td>${mark(c)}</td><td>${n}</td><td>${f}</td></tr>`).join("")}</table>`],
+    ["bars as high as the row", list(APPS, (c) => `<i data-box="0 0 4 40" style="background: ${C[c]}"></i>`)],
+    ["one icon in three colors", list(APPS, (c) => `<svg data-box="0 0 20 20" style="fill: ${C[c]}">${server}</svg>`)],
+    ["one icon drawn in lines", list(APPS, (c) => `<svg data-box="0 0 20 20" style="stroke: ${C[c]}; fill: none">${server}</svg>`)],
+    ["a dot typed as a character", list(APPS, (c) => `<span style="color: ${C[c]}">\u25cf</span>`)],
+    ["a dot drawn by ::before", `<ul>${APPS.map(([c, n]) => `<li class="${c}">${n}</li>`).join("")}</ul>`, `li::before { content: ""; width: 8px; height: 8px; background: var(--positive) } .r::before { background: var(--negative) } .a::before { background: var(--caution) }`],
+    ["numbers that do not explain the color", list([["g", "Room 12", "4 seats"], ["r", "Room 3", "8 seats"], ["g", "Room 7", "12 seats"]])],
+    ["names that end in a number", list([["g", "mill-01", "Oslo"], ["g", "mill-02", "Bergen"], ["r", "mill-03", "Bod\u00f8"], ["a", "mill-04", "Voss"]])],
+    ["the same button in every row", list(APPS.map(([c, n]) => [c, n, "<button>Open</button>"]))],
+  ])("%s", (_, html, more = "") => {
+    const found = dots(html, more);
+    expect(found).toHaveLength(1);
+    expect(found[0].detail).toMatch(/no row says what it means/);
+  });
+  it.each([
+    ["the state in words", list([["g", "Calendar", "Connected"], ["r", "Payroll", "Stopped"], ["a", "Sensors", "Sign in again"], ["g", "Printer", "Connected"]])],
+    ["words on no list, one for each color", list([["g", "Kalender", "L\u00e4uft"], ["r", "Lohn", "Steht"], ["g", "T\u00fcr", "L\u00e4uft"]])],
+    ["words in a sentence", list([["g", "Calendar", "Synced 2 min ago"], ["r", "Payroll", "Cannot reach the bank"], ["g", "Printer", "Synced an hour ago"]])],
+    ["a level", list([["r", "Fix the gate", "High"], ["g", "Oil the door", "Low"], ["r", "Call the bank", "High"]])],
+    ["numbers the color follows", list([["g", "North", "12 ms"], ["r", "South", "410 ms"], ["g", "East", "31 ms"], ["a", "West", "120 ms"]])],
+    ["amounts with a sign", list([["g", "Ana", "+$40"], ["r", "Bo", "-$12"], ["g", "Cy", "+$8"]])],
+    ["a key to a chart", list([["g", "Returned"], ["a", "Kept longer"], ["r", "Never seen"]])],
+    ["a legend beside the list", `<p><span>${mark("g")} Works</span><span>${mark("r")} Broken</span></p>${list(APPS)}`],
+    ["a sentence that names the colors", `<p>Green sites answered this morning.</p>${list(APPS)}`],
+    ["one color for all", list([["g", "Harbor"], ["g", "Mill"], ["g", "Quay"]])],
+    ["categories, with a blue one", list([...APPS, ["rgb(37, 99, 235)", "Choir"]])],
+    ["other drawings: a check and a cross", list(APPS, (c) => `<svg data-box="0 0 20 20" style="stroke: ${C[c]}"><path d="${c}"></path></svg>`)],
+    ["another icon in the row that says it", list(APPS.map(([c, n]) => [c, n, `<svg data-box="0 0 16 16"><path d="${c}"></path></svg>`]))],
+    ["presence on a picture", list([["g", "Ana"], ["a", "Bo"], ["g", "Cy"]], (c) => mark(c, "position: absolute; background"))],
+    ["a column that says what the color is about", `<table><tr><th></th><th>Tool</th><th>Due</th></tr>${([["g", "Saw", "Jan 4"], ["r", "Drill", "Dec 2"], ["g", "Sander", "Jan 9"]] as Row[]).map(([c, n, d]) => `<tr><td>${mark(c)}</td><td>${n}</td><td>${d}</td></tr>`).join("")}</table>`],
+    ["an agenda", list([["g", "9:00 Choir"], ["r", "11:30 Dentist"], ["g", "15:00 Review"]])],
+    ["another button for the broken one", list([["g", "Calendar", "<button>Manage</button>"], ["r", "Payroll", "<button>Reconnect</button>"], ["g", "Printer", "<button>Manage</button>"]])],
+    ["a word for a screen reader somewhere in the row", `<ul>${APPS.map(([c, n]) => `<li aria-label="${n}, ${c === "g" ? "working" : "stopped"}">${mark(c)}<span>${n}</span></li>`).join("")}</ul>`],
+    ["one word each, and the same for one color", list([["g", "Mug", "Arrives Friday"], ["r", "Lamp", "Held at customs"], ["g", "Rug", "Arrives Monday"]])],
+    ["grades", list([["g", "Maths", "A"], ["r", "Art", "F"], ["g", "Physics", "B+"]])],
+    ["dates the color may be about", list([["g", "Fire check", "Renews Jan 4"], ["r", "Van lease", "Renews Dec 2"], ["g", "Insurance", "Renews May 1"]])],
+    ["time left, in other units", list([["g", "Passport", "5 weeks"], ["r", "Visa", "3 days"], ["g", "Permit", "1 month"]])],
+    ["labels of a kind", `<section><h2>Labels</h2>${list([["g", "Garden"], ["r", "Kitchen"], ["g", "Workshop"]])}</section>`],
+    ["bars that grow", list([["g", "Rent", "40 of 100"], ["r", "Food", "98 of 100"], ["g", "Fun", "20 of 100"]], (c) => `<i data-box="0 0 120 8" style="background: ${C[c]}"></i>`)],
+    ["two rows", list([["g", "Harbor"], ["r", "Quay"]])],
+  ])("silent: %s", (_, html) => {
+    expect(dots(html)).toEqual([]);
+  });
+});
+
+describe("status-swap: a change, a budget, a target", () => {
+  const G = "color: var(--positive)", R = "color: var(--negative)";
+  const fig = (label: string, change: string, style: string, after = "vs October") => `<div><p>${label}</p><p>29</p><p><span style="${style}">${change}</span> <span>${after}</span></p></div>`;
+  const swaps = (html: string) => run(html).filter((f) => f.check === "status-swap");
+  it.each([
+    ["more late returns in green", fig("Late returns", "+8", G)],
+    ["errors up", fig("Errors", "\u25b2 12%", G)],
+    ["fewer complaints in red", fig("Complaints", "-3", R)],
+    ["a longer wait", fig("Average wait time", "+4 min", G, "since last week")],
+    ["a slower page at the 95th percentile", fig("Checkout response time, 95th percentile", "Up 18%", G)],
+    ["churn", fig("Customer churn rate", "+0.4 pts", G)],
+    ["the arrow is a drawing", fig("Refunds", "<svg></svg>+12%", G)],
+    ["on a filled chip", fig("Failed payments", "+2", "background: var(--positive)")],
+    ["the label after the change", `<p><span style="${G}">+6</span> cancellations this month</p>`],
+    ["said in words", `<p style="${G}">8 more late returns than October</p>`],
+    ["the name the other way about", fig("Calls missed", "+9", G)],
+    ["the time to an answer", fig("Time to first reply", "+14 min", G)],
+    ["a row of a table", `<table><tr><th>What</th><th>May</th><th>Change</th></tr><tr><td>Overdue invoices</td><td>12</td><td style="${G}">+5</td></tr></table>`],
+    ["a column of a table", `<table><tr><th>Site</th><th>Downtime</th></tr><tr><td>Quay</td><td style="${G}">+14%</td></tr></table>`],
+    ["a list of terms", `<dl><dt>Missed calls</dt><dd>41 <span style="${G}">+9</span></dd></dl>`],
+    ["less revenue in green", fig("Revenue", "-4.2%", G)],
+    ["more signups in red", fig("New signups", "+81", R)],
+    ["a change in brackets", fig("Outages", "(+2)", G)],
+    ["more than before, in words", fig("Overdue tasks", "3 more than last week", G, "")],
+    ["within budget in red", `<span style="background: var(--negative)">Within the budget</span>`],
+    ["over the limit in green", `<span style="${G}">Over the limit</span>`],
+    ["an amount over budget in green", `<span style="${G}">$96 over budget</span>`],
+    ["a missed target in green", `<b style="${G}">Target missed</b>`],
+    ["a met goal in red", `<b style="${R}">Goal reached</b>`],
+  ])("%s", (_, html) => {
+    expect(swaps(html)).toHaveLength(1);
+  });
+  it.each([
+    ["more late returns in red", fig("Late returns", "+8", R)],
+    ["fewer late returns in green", fig("Late returns", "-8", G)],
+    ["more revenue in green", fig("Revenue", "+4%", G)],
+    ["in no status color", fig("Late returns", "+8", "color: rgb(90, 90, 90)")],
+    ["in caution", fig("Response time", "+18%", "color: var(--caution)")],
+    ["errors that were fixed", fig("Errors fixed", "+8", G)],
+    ["calls returned", fig("Missed calls returned", "+8", G)],
+    ["refunds avoided", fig("Refunds avoided", "+12%", G)],
+    ["crash-free sessions", fig("Crash-free sessions", "+0.3%", G)],
+    ["an improvement written with a plus", fig("Wait time", "+12%", G, "faster than October")],
+    ["against a target", fig("Errors", "+3", G, "below target")],
+    ["a name that goes either way", fig("Returns", "+8", G) + fig("Costs", "-8", R) + fig("Visits", "-8", G)],
+    ["no change", fig("Errors", "+0", G)],
+    ["no sign", fig("Errors", "8", G)],
+    ["money that came back", `<ul><li><span>Refunds</span> <span style="${G}">+$40.00</span></li></ul>`],
+    ["two figures in one box", `<div><p>Errors</p><p>Revenue</p><p><span style="${G}">+4%</span></p></div>`],
+    ["two changes in one box", `<div><p>Late returns</p><span style="${R}">+8</span><p>On shelf</p><span style="${G}">+3</span></div>`],
+    ["a diff", `<pre>errors <span style="${G}">+8</span></pre>`],
+    ["a row about something else", `<table><tr><th>What</th><th>Change</th></tr><tr><td>Loans</td><td style="${G}">+5</td></tr></table>`],
+    ["within budget in green", `<span style="${G}">Within budget</span>`],
+    ["over budget in red", `<span style="${R}">Over budget by $40</span>`],
+    ["sales over budget", `<div><p>Ticket sales</p><span style="${G}">Over budget</span></div>`],
+    ["over quota, below the limit: either way", `<span style="${G}">Over quota</span><span style="${R}">Below the limit</span>`],
+    ["over the target, which may be good", `<span style="${G}">Over target</span>`],
+    ["a button that filters", `<button style="${R}">Within budget</button>`],
+    ["words that only hold the word", `<p style="${R}">Within budget until the roof leaked</p>`],
+  ])("silent: %s", (_, html) => {
+    expect(swaps(html)).toEqual([]);
+  });
+  it("silent where a rise is red", () => {
+    document.documentElement.lang = "ja";
+    try {
+      expect(swaps(fig("Revenue", "+4%", R))).toEqual([]);
+    } finally {
+      document.documentElement.removeAttribute("lang");
+    }
+  });
+});
+
+describe("tile-grid", () => {
+  const css = ".n { font-size: 24px } .l { font-size: 13px }";
+  const L = ["Back so far", "Holds waiting", "Overdue tools", "Loans last week", "Shifts filled", "Tools repaired", "New members"];
+  const N = ["11", "3", "$212", "118", "21 of 22", "14", "4.2%"];
+  const cell = (n: string, l: string, i: number, cols: number, more = "") => `<div data-box="${(i % cols) * 200} ${Math.floor(i / cols) * 100} 180 80"><p class="n">${n}</p><p class="l">${l}</p>${more}</div>`;
+  const grid = (count: number, cols: number, nums = N, labels = L, more = "") => `<div class="stats" data-box="0 0 900 400">${Array.from({ length: count }, (_, i) => cell(nums[i % nums.length], labels[i % labels.length], i, cols, more)).join("")}</div>`;
+  const tiles = (html: string, more = "", o = {}) => {
+    document.head.innerHTML = `<style>${TOKENS}${css}${more}</style>`;
+    document.body.innerHTML = html;
+    return orreryScreen(document, o).map((f) => f.check).filter((c) => c.startsWith("tile"));
+  };
+  it("small numbers in a grid that wraps", () => {
+    for (const [count, cols] of [[7, 3], [6, 3], [5, 2], [6, 2], [4, 3]]) expect(tiles(grid(count, cols)), `${count} in ${cols}`).toEqual(["tile-grid"]);
+    const half = (from: number) => `<div>${[0, 1, 2].map((i) => cell(N[from + i], L[from + i], from + i, 3)).join("")}</div>`;
+    expect(tiles(`<div>${half(0)}${half(3)}</div>`), "two rows of three").toEqual(["tile-grid"]);
+  });
+  it("silent: four in a square, three and three of other sizes, a column, prices, scores, days, pictures, cards to press", () => {
+    for (const html of [
+      grid(4, 2),
+      grid(3, 2),
+      grid(6, 1),
+      `<div>${cell("364", "Loans", 0, 3).replace('"n"', '"n" style="font-size: 44px"')}${[1, 2, 3, 4].map((i) => cell(N[i], L[i], i, 3)).join("")}</div>`,
+      `<section><h2>Prices</h2>${grid(6, 3, ["$9", "$19", "$29", "$49", "$99", "$199"], ["Mug", "Bowl", "Vase", "Lamp", "Rug", "Chair"])}</section>`,
+      grid(6, 3, ["$9", "$19", "$49"], ["Mug"], '<img alt="">'),
+      grid(6, 3, ["$9", "$19", "$49"], ["Starter"], "<button>Choose</button>"),
+      `<section aria-label="Scoreboard">${grid(6, 3)}</section>`,
+      grid(6, 3, ["3"], ["Lions"], '<p class="n">1</p><p class="l">Bears</p>'),
+      grid(14, 7, ["24", "31", "28", "30", "26", "25", "27"], ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
+      grid(8, 4, ["1", "2", "3", "4", "5", "6", "7", "8"], ["Measure", "Cut", "Sand", "Glue", "Clamp", "Wait", "Paint", "Hang"]),
+      grid(6, 3).replaceAll('class="n"', 'class="l"'),
+    ])
+      expect(tiles(html), html).toEqual([]);
+  });
+  it("on an Artifact page a row of them is one too, unless it is the tally strip", () => {
+    const row = grid(5, 5);
+    expect(tiles(row)).toEqual(["tile-row"]);
+    expect(tiles(row, "", { artifact: true })).toEqual(["tile-grid"]);
+    expect(tiles(row.replace('class="stats"', 'class="os-tally"'), "", { artifact: true })).toEqual([]);
+    expect(tiles(grid(3, 3), "", { artifact: true })).toEqual([]);
   });
 });
 
