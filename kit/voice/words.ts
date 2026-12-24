@@ -67,6 +67,13 @@ export type VoiceCaption =
   /** What went wrong, and the way forward. */
   | { kind: "problem"; title: string; detail: string };
 
+/** What went wrong, and the way forward. The engine's own words come before the kit's. */
+const troubleOf = (state: VoiceState) => {
+  if (statusOf(state) === "offline") return OFFLINE;
+  const { title, detail } = PROBLEMS[state.problem!];
+  return { title: state.problemMessage ?? title, detail };
+};
+
 const lastTurn = (state: VoiceState) => state.turns[state.turns.length - 1];
 /** The answer under way has words to show. */
 const replyInProgress = (state: VoiceState) =>
@@ -74,50 +81,38 @@ const replyInProgress = (state: VoiceState) =>
 
 /** The first `count` string units of a text, never ending inside a character such as an emoji. */
 function upTo(text: string, count: number): string {
-  let end = 0;
-  for (const { segment } of new Intl.Segmenter().segment(text)) {
-    if (!(end + segment.length <= count)) break;
-    end += segment.length;
-  }
-  return text.slice(0, end);
+  const characters = new Intl.Segmenter().segment(text);
+  // Past the end no character contains it, and the whole text is meant.
+  return text.slice(0, characters.containing(Math.max(0, count))?.index);
 }
-
-/** The last turn's words. While its voice reports how far it has got, only the words it has reached. */
-const wordsOf = (state: VoiceState) => {
-  const last = lastTurn(state);
-  if (!last) return "";
-  return last.id === state.speakingId && state.spokenChars !== null
-    ? upTo(last.text, state.spokenChars)
-    : last.text;
-};
 
 /** The line to show: the words being heard or spoken now, or what to do when there are none. */
 export function captionOf(state: VoiceState): VoiceCaption {
   const hint = (text: string): VoiceCaption => ({ kind: "hint", text });
   const pushed = state.mode === "push-to-talk";
   const last = lastTurn(state);
-  if (state.partial !== null && state.partial !== "")
+  if (state.partial)
     return { kind: "speech", who: "user", text: state.partial };
   switch (statusOf(state)) {
     case "offline":
-      return { kind: "problem", ...OFFLINE };
-    case "error": {
-      const { title, detail } = PROBLEMS[state.problem ?? "engine"];
-      return {
-        kind: "problem",
-        title: state.problemMessage ?? title,
-        detail,
-      };
-    }
+    case "error":
+      return { kind: "problem", ...troubleOf(state) };
     case "asking":
       return hint(ASKING);
     case "thinking":
-    case "speaking":
+    case "speaking": {
       // The question stays up while it is thought about, then the reply takes over. An older reply never shows.
-      return wordsOf(state) &&
-        (last.role === "user" || replyInProgress(state))
-        ? { kind: "speech", who: last.role, text: wordsOf(state) }
+      const text =
+        last?.role === "user" || replyInProgress(state) ? last.text : "";
+      // While the voice reports how far it has got, only the words it has reached.
+      const reached =
+        last?.id === state.speakingId && state.spokenChars !== null
+          ? upTo(text, state.spokenChars)
+          : text;
+      return reached
+        ? { kind: "speech", who: last.role, text: reached }
         : hint("One moment.");
+    }
     case "interrupted":
       return hint(
         pushed
@@ -155,10 +150,8 @@ export function announcementFor(prev: VoiceState, next: VoiceState): string {
     case "offline":
       return OFFLINE.title;
     case "error": {
-      const caption = captionOf(next);
-      return caption.kind === "problem"
-        ? `${caption.title} ${caption.detail}`
-        : "";
+      const { title, detail } = troubleOf(next);
+      return `${title} ${detail}`;
     }
     case "asking":
       return ASKING;

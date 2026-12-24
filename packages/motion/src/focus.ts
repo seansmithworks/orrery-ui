@@ -7,15 +7,20 @@ export const focusables = (el: ParentNode) =>
     (control) => !control.closest("[inert]"),
   );
 
-/** The control Tab would go to after `el`, or before it if there is none after. Moves focus there and returns it. */
-export function focusBeside(el: Element): HTMLElement | null {
+/** The controls after `el` on the page, nearest first, then the ones before it. Read it while `el` is still there. */
+export function beside(el: Element): HTMLElement[] {
   const others = focusables(document).filter((other) => !el.contains(other));
   const follows = (other: Element) =>
     el.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING;
-  for (const next of [
+  return [
     ...others.filter(follows),
     ...others.filter((other) => !follows(other)).reverse(),
-  ]) {
+  ];
+}
+
+/** Moves focus to the first of these that takes it, and returns it. */
+export function focusFirst(controls: HTMLElement[]): HTMLElement | null {
+  for (const next of controls) {
     next.focus();
     // One that is not shown, or is behind an open dialog, refuses it.
     if (document.activeElement === next) return next;

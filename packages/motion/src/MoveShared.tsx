@@ -34,7 +34,11 @@ export function MoveShared({
   const { roles, places, reduced } = useMove();
   const element = useRef<HTMLDivElement>(null);
   // Read while rendering, the last moment the other copy is certain to be on the page and in its place.
-  const [from] = useState(() => (byKey() ? null : places.read(id)));
+  // A copy with no height was not drawn (hidden by CSS, a picture that never loaded), so there is nowhere to start.
+  const [from] = useState(() => {
+    const place = byKey() ? null : places.read(id);
+    return place?.height ? place : null;
+  });
   const [glides] = useState(() => ({
     x: createGlide(0),
     y: createGlide(0),
@@ -42,31 +46,49 @@ export function MoveShared({
     fade: createGlide(from && reduced ? 0 : 1),
   }));
   const started = useRef(false);
+  const arrived = useRef(false);
 
   useLayoutEffect(() => {
     const el = element.current!;
     const { x, y, scale, fade } = glides;
     const spring = home ? roles.shareClose : roles.shareOpen;
-    if (from && reduced) {
-      fade.go(1, "fade");
-    } else if (from) {
+    const land = () => {
+      arrived.current = true;
+      el.style.removeProperty("z-index");
+    };
+    // This runs again when the page around it is hidden and shown (Suspense, Activity). It only arrives once.
+    if (!from || arrived.current || reduced) {
+      x.put(0);
+      y.put(0);
+      scale.put(1);
+      if (from && !arrived.current) fade.go(1, "fade", { onRest: land });
+      else fade.put(1);
+    } else {
+      fade.put(1);
       const box = el.getBoundingClientRect();
+      // No height yet, such as a picture still loading: nothing to match, so it flies at its own size.
+      const size = box.height ? from.height / box.height : 1;
       if (!started.current) {
         x.put(from.left - box.left);
         y.put(from.top - box.top);
-        scale.put(from.height / box.height);
+        scale.put(size);
       }
       const { velocity } = from;
-      const land = () => el.style.removeProperty("z-index");
       el.style.zIndex = "1";
       x.go(0, spring, { velocity: velocity.x });
       y.go(0, spring, { velocity: velocity.y, onRest: land });
       scale.go(1, spring, {
-        velocity: (velocity.scale * from.height) / box.height,
+        velocity: velocity.scale * size,
       });
     }
     started.current = true;
-    const leave = places.add(id, () => {
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- it arrives once
+  }, []);
+  // The object shown here can change (Next, in a detail view). The next copy starts from the one shown last.
+  useLayoutEffect(() => {
+    const el = element.current!;
+    const { x, y, scale } = glides;
+    return places.add(id, () => {
       const { left, top, height } = el.getBoundingClientRect();
       return {
         left,
@@ -79,9 +101,7 @@ export function MoveShared({
         },
       };
     });
-    return leave;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- it arrives once
-  }, []);
+  }, [id, places, glides]);
   useEffect(
     () => () => {
       for (const glide of Object.values(glides)) glide.stop();

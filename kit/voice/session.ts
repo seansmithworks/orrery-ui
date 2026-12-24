@@ -22,12 +22,7 @@ export type VoiceStatus =
 
 /** Whose turn it is. Muted, a problem and being offline are separate facts, since each can be true during any turn. */
 export type VoicePhase =
-  | "idle"
-  | "asking"
-  | "listening"
-  | "thinking"
-  | "speaking"
-  | "interrupted";
+  "idle" | "asking" | "listening" | "thinking" | "speaking" | "interrupted";
 
 export type VoiceTurn = {
   /** Unique across the whole session, restarts included. */
@@ -105,6 +100,19 @@ export type VoiceAction =
   | { type: "online"; online: boolean }
   | { type: "engine"; event: VoiceEvent };
 
+/** Nobody is saying anything and nothing is asked or answered. */
+const QUIET = {
+  talking: false,
+  hearing: false,
+  partial: null,
+  phraseId: null,
+  question: null,
+  replyId: null,
+  speakingId: null,
+};
+/** No problem, and nothing to say about the last turn. */
+const CLEAR = { problem: null, problemMessage: null, note: null };
+
 export function initialVoiceState(
   options: Partial<
     Pick<VoiceState, "mode" | "speakReplies" | "needsNetwork" | "online">
@@ -117,21 +125,13 @@ export function initialVoiceState(
     mode: "push-to-talk",
     muted: false,
     speakReplies: false,
-    talking: false,
-    hearing: false,
-    partial: null,
-    phraseId: null,
     turns: [],
-    problem: null,
-    problemMessage: null,
     needsNetwork: false,
     online: true,
-    note: null,
     announcement: "",
     run: 0,
-    question: null,
-    replyId: null,
-    speakingId: null,
+    ...QUIET,
+    ...CLEAR,
     spokenId: null,
     spokenChars: null,
     dropped: [],
@@ -151,11 +151,7 @@ export function statusOf(state: VoiceState): VoiceStatus {
 
 /** Push-to-talk can take a press now: a reply in progress is no obstacle, it gets interrupted. */
 export const canPress = (s: VoiceState) =>
-  s.active &&
-  s.open &&
-  s.mode === "push-to-talk" &&
-  s.phase !== "asking" &&
-  !s.talking;
+  s.open && s.mode === "push-to-talk" && !s.talking;
 
 export const canStop = (s: VoiceState) =>
   s.open && (s.phase === "thinking" || s.phase === "speaking");
@@ -163,15 +159,13 @@ export const canStop = (s: VoiceState) =>
 /** Between turns: hands-free goes back to listening, push-to-talk waits for a press. */
 const rest = (s: VoiceState): VoiceState => ({
   ...s,
+  ...QUIET,
   phase: s.mode === "hands-free" ? "listening" : "idle",
-  talking: false,
-  hearing: false,
-  partial: null,
-  phraseId: null,
-  question: null,
-  replyId: null,
-  speakingId: null,
 });
+
+/** The turns, with this one changed. */
+const edit = (s: VoiceState, id: string | null, change: Partial<VoiceTurn>) =>
+  s.turns.map((t) => (t.id === id ? { ...t, ...change } : t));
 
 const drop = (s: VoiceState, id: string | null): VoiceState =>
   id ? { ...s, dropped: [...s.dropped, id] } : s;
@@ -193,7 +187,7 @@ const cutReply = (
 ): VoiceState => ({
   ...(s.turns.some((t) => t.id === s.replyId) ? s : drop(s, s.replyId)),
   turns: s.turns.map((t) =>
-    t.status === "streaming" || (t.id === s.replyId && t.status === "done")
+    t.status === "streaming" || t.id === s.replyId
       ? { ...t, status: "interrupted", heardChars }
       : t,
   ),
@@ -213,10 +207,8 @@ const shut = (s: VoiceState): VoiceState => ({
 
 const ended = (s: VoiceState): VoiceState => ({
   ...shut(s),
+  ...CLEAR,
   active: false,
-  problem: null,
-  problemMessage: null,
-  note: null,
 });
 
 function step(s: VoiceState, a: VoiceAction): VoiceState {
@@ -227,13 +219,11 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
       if (s.open || s.phase === "asking") return s;
       return {
         ...s,
+        ...CLEAR,
         active: true,
         phase: cutOff(s) ? "idle" : "asking",
         run: s.run + 1,
         dropped: [],
-        problem: null,
-        problemMessage: null,
-        note: null,
       };
     case "opened":
       return s.phase === "asking" ? rest({ ...s, open: true }) : s;
@@ -248,12 +238,11 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         note: null,
       };
     case "release":
-      return s.talking ? { ...s, phase: "thinking", talking: false, question: "asked" }
+      return s.talking
+        ? { ...s, phase: "thinking", talking: false, question: "asked" }
         : s;
     case "discard":
-      return s.talking
-        ? { ...dropPhrase(s), note: "discarded" }
-        : s;
+      return s.talking ? { ...dropPhrase(s), note: "discarded" } : s;
     case "stop": {
       if (!canStop(s)) return s;
       const cut = halt(cutReply(s));
@@ -290,7 +279,7 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         ...next,
         phase: "thinking",
         speakingId: null,
-        turns: s.turns.map((t) => (t === reply ? { ...t, aloud: false } : t)),
+        turns: edit(s, s.replyId, { aloud: false }),
       };
       return reply?.status === "done" ? rest(silent) : silent;
     }
@@ -321,8 +310,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
   const key = keyOf(s, e);
   if (key && (!s.open || s.dropped.includes(key))) return s;
   const turn = s.turns.find((t) => t.id === key);
-  const patch = (change: Partial<VoiceTurn>) =>
-    s.turns.map((t) => (t.id === key ? { ...t, ...change } : t));
+  const patch = (change: Partial<VoiceTurn>) => edit(s, key, change);
   const pushed = s.mode === "push-to-talk";
   const answers = e.type === "reply" || e.type === "speaking";
   if (answers && !turn && key !== s.replyId && !awaited(s)) return drop(s, key);
@@ -369,16 +357,15 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
           : next;
       const said = turnFor(key, "user", text, "done", false);
       // A transcript that lags behind its answer still goes above it.
-      const at = s.turns.findIndex((t) => t.id === s.replyId);
+      const answer = s.turns.findIndex((t) => t.id === s.replyId);
+      const at = answer < 0 ? s.turns.length : answer;
       return {
         ...next,
         phase: !pushed && s.phase === "interrupted" ? "listening" : s.phase,
         question: s.question ?? (pushed ? null : "asked"),
         turns: turn
           ? patch({ text })
-          : at < 0
-            ? [...s.turns, said]
-            : [...s.turns.slice(0, at), said, ...s.turns.slice(at)],
+          : [...s.turns.slice(0, at), said, ...s.turns.slice(at)],
       };
     }
 
@@ -400,10 +387,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       const status = e.final ? "done" : "streaming";
       const turns: VoiceTurn[] = turn
         ? patch({ text: e.text, status })
-        : [
-            ...s.turns,
-            turnFor(key, "assistant", e.text, status, aloud),
-          ];
+        : [...s.turns, turnFor(key, "assistant", e.text, status, aloud)];
       const next: VoiceState = {
         ...answered,
         turns,
@@ -450,7 +434,10 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
 }
 
 /** The next state. Returns the same object when nothing changes. */
-export function reduceVoice(state: VoiceState, action: VoiceAction): VoiceState {
+export function reduceVoice(
+  state: VoiceState,
+  action: VoiceAction,
+): VoiceState {
   const next = step(state, action);
   if (next === state) return state;
   const announcement = announcementFor(state, next);
@@ -459,6 +446,12 @@ export function reduceVoice(state: VoiceState, action: VoiceAction): VoiceState 
 
 /** Ends the session that is running on this page. There is one microphone and one person, so there is one session. */
 let endRunning: (() => void) | null = null;
+
+/** What an open engine can be asked for. */
+type VoiceCommand = Exclude<
+  keyof VoiceEngine,
+  "needsNetwork" | "open" | "close" | "subscribe" | "level"
+>;
 
 export type VoiceController = ReturnType<typeof createVoiceController>;
 
@@ -475,13 +468,24 @@ export function createVoiceController(
   const listeners = new Set<() => void>();
   // The current opening. Its signal also marks events and results of an earlier one as stale.
   let opening: AbortController | null = null;
+  // Every component it was attached to is gone, so nobody could see or end a session. StrictMode brings one back.
+  let detached = false;
+  const attached = new Set<object>();
 
   /** Returns false when the action means nothing in this state, and then the engine is not asked either. */
   const set = (action: VoiceAction) => {
     const next = reduceVoice(state, action);
     if (next === state) return false;
     state = next;
-    for (const listener of [...listeners]) listener();
+    for (const listener of [...listeners])
+      try {
+        listener();
+      } catch (error) {
+        // Reported as uncaught, but it must not stop the microphone from being let go.
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
     return true;
   };
   const shutEngine = () => {
@@ -490,7 +494,11 @@ export function createVoiceController(
     opening = null;
     if (endRunning === end) endRunning = null;
     current.abort();
-    engine.close();
+    try {
+      engine.close();
+    } catch {
+      // The session is over all the same: End always ends, and another can start.
+    }
   };
   const end = () => {
     shutEngine();
@@ -498,17 +506,31 @@ export function createVoiceController(
   };
   const receive = (event: VoiceEvent) => {
     if (!opening) return;
-    set({ type: "engine", event });
+    // Closed before anyone hears of it, so a listener can start again at once.
     if (event.type === "problem" || event.type === "closed") shutEngine();
+    set({ type: "engine", event });
     // A refused reply is being spoken all the same. With nothing else under way there is no Stop to press.
-    else if (
+    if (
       event.type === "speaking" &&
       state.dropped.includes(keyOf(state, event)) &&
       !canStop(state) &&
       !state.talking &&
       state.partial === null
     )
-      engine.interrupt();
+      ask("interrupt");
+  };
+  const fail = () => receive({ type: "problem", problem: "engine" });
+  /** Asks the open engine for something. One that throws has stopped working, like one that rejects in open(). */
+  const ask = <C extends VoiceCommand>(
+    command: C,
+    ...value: Parameters<VoiceEngine[C]>
+  ) => {
+    if (!opening) return;
+    try {
+      (engine[command] as (...value: unknown[]) => void)(...value);
+    } catch {
+      fail();
+    }
   };
 
   async function openEngine(current: AbortController) {
@@ -522,7 +544,7 @@ export function createVoiceController(
       if (state.speakReplies !== speakReplies)
         engine.setSpeakReplies(state.speakReplies);
     } catch {
-      if (opening === current) receive({ type: "problem", problem: "engine" });
+      if (opening === current) fail();
     }
   }
 
@@ -534,14 +556,20 @@ export function createVoiceController(
     },
     /** Listens to the engine. The returned function ends the session and lets go of the microphone. */
     attach() {
+      const self = {};
+      attached.add(self);
+      detached = false;
       const off = engine.subscribe(receive);
       return () => {
+        attached.delete(self);
+        detached = attached.size === 0;
         end();
         off();
       };
     },
     /** Opens the microphone, and ends any other session on the page. Call it only from a press. */
     start() {
+      if (detached) return;
       set({ type: "start" });
       if (state.phase !== "asking" || opening) return;
       endRunning?.();
@@ -553,31 +581,31 @@ export function createVoiceController(
     press() {
       const replying = canStop(state);
       if (!set({ type: "press" })) return;
-      if (replying) engine.interrupt();
-      engine.press();
+      if (replying) ask("interrupt");
+      ask("press");
     },
     release() {
-      if (set({ type: "release" })) engine.release();
+      if (set({ type: "release" })) ask("release");
     },
     discard() {
-      if (set({ type: "discard" })) engine.discard();
+      if (set({ type: "discard" })) ask("discard");
     },
     /** Stops the reply. The state leaves speaking before the engine is asked, so the interface never waits for it. */
     stop() {
-      if (set({ type: "stop" })) engine.interrupt();
+      if (set({ type: "stop" })) ask("interrupt");
     },
     setMuted(on: boolean) {
-      if (set({ type: "mute", on })) engine.setMuted(on);
+      if (set({ type: "mute", on })) ask("setMuted", on);
     },
     setMode(mode: VoiceMode) {
       const { muted, open, talking } = state;
       if (!set({ type: "mode", mode }) || !open) return;
-      if (talking) engine.discard();
-      if (muted) engine.setMuted(false);
-      engine.setMode(mode);
+      if (talking) ask("discard");
+      if (muted) ask("setMuted", false);
+      ask("setMode", mode);
     },
     setSpeakReplies(on: boolean) {
-      if (set({ type: "speak", on }) && state.open) engine.setSpeakReplies(on);
+      if (set({ type: "speak", on }) && state.open) ask("setSpeakReplies", on);
     },
     setOnline(online: boolean) {
       set({ type: "online", online });

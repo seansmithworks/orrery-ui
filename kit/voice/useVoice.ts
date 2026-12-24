@@ -75,7 +75,8 @@ export function toVoiceSession(
 
 /**
  * One voice session on an engine, for Voice.Root. The microphone opens only when session.start() runs, from a
- * press, and is let go on End, on a problem, when the connection drops and when the component unmounts.
+ * press, and is let go on End, on a problem, when the connection drops and when the component unmounts. After that,
+ * start() does nothing.
  *
  * ```tsx
  * const [engine] = useState(() => createEngine());
