@@ -203,46 +203,8 @@ test.describe("a phone", () => {
     await settled(page);
     const t = await box(page, ".orr-toast");
     const d = await box(page, ".orr-dialog");
-    // Just over the sheet, all of it clear.
-    expect(d.y - t.y - t.height).toBeCloseTo(8, 0);
-  });
-
-  test("over a sheet as tall as the screen it covers neither the title nor the buttons, and one or three can be read", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await open(page, "tall");
-    await page.getByRole("button", { name: "Rename" }).click();
-    const dialog = page.locator(".orr-dialog");
-    await expect(dialog).toBeVisible();
-    for (const scroll of [0, 10_000]) {
-      await dialog.evaluate((el, y) => el.scrollTo(0, y), scroll);
-      await page.evaluate(() => {
-        for (const n of ["One", "Two", "Three"])
-          window.toast.error(n, { id: n, description: "A line under it." });
-      });
-      await expect(toast(page)).toHaveCount(3);
-      await settled(page);
-      await page.waitForTimeout(300);
-      const hidden = await page.evaluate(() => {
-        const region = document
-          .querySelector(".orr-toasts")!
-          .getBoundingClientRect();
-        const d = document
-          .querySelector(".orr-dialog")!
-          .getBoundingClientRect();
-        return [".orr-dialog__title", ".orr-dialog__actions"].filter((s) => {
-          const r = document.querySelector(s)!.getBoundingClientRect();
-          const top = Math.max(r.top, d.top);
-          const bottom = Math.min(r.bottom, d.bottom);
-          return bottom > top && top < region.bottom && region.top < bottom;
-        });
-      });
-      expect(hidden).toEqual([]);
-      const r = await fit(page);
-      expect(r.top).toBeGreaterThanOrEqual(0);
-      expect(r.newest).toBe(true);
-    }
+    expect(t.y).toBeCloseTo(16, 0);
+    expect(t.y + t.height).toBeLessThan(d.y);
   });
 
   test("a dialog that opens under toasts: they fade in at the new place, and back", async ({
@@ -283,6 +245,26 @@ test.describe("a phone", () => {
     expect(seen.at(-1)!.opacity).toBe(1);
   });
 
+  test("over a dialog a small change does not start the fade again", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Rename" }).click();
+    await page.evaluate(() => void window.toast.error("One"));
+    await settled(page);
+    const least = await page.evaluate(async () => {
+      const region = document.querySelector(".orr-toasts")!;
+      let least = 1;
+      window.toast.error("Two", { description: "A line under it." });
+      for (let i = 0; i < 20; i++) {
+        await new Promise((go) => requestAnimationFrame(go));
+        least = Math.min(least, Number(getComputedStyle(region).opacity));
+      }
+      return least;
+    });
+    expect(least).toBe(1);
+  });
+
   test("an open keyboard: the stack stands on it, whole", async ({ page }) => {
     await open(page);
     await page.evaluate(() => {
@@ -299,6 +281,195 @@ test.describe("a phone", () => {
     expect(rects[1].bottom).toBeCloseTo(500 - 16, 0);
     expect(rects[0].top).toBeGreaterThan(0);
   });
+});
+
+/** Opens the dialog by its trigger, which a long stack may be over, and waits until the stack has moved. */
+async function openDialog(page: Page) {
+  await page
+    .getByRole("button", { name: "Rename" })
+    .evaluate((el: HTMLElement) => el.click());
+  await expect(page.locator(".orr-dialog")).toBeVisible();
+  await expect(page.locator(".orr-toasts")).toHaveAttribute("data-side", "top");
+  await page.waitForFunction(
+    () => !document.querySelector(".orr-dialog")!.getAnimations().length,
+  );
+}
+const long = (page: Page) =>
+  page.evaluate(() => {
+    for (const n of ["One", "Two", "Three"])
+      window.toast.error(`${n}: the invoice for October could not be sent`, {
+        description:
+          "The card was declined by the bank, so nothing was charged. Check the number and the date, or use another card.",
+        action: { label: "Try again", onAction: () => {} },
+      });
+  });
+/** How far the dialog's top edge is under the stack, and whether all of it, stack and dialog, is on screen. */
+const apart = (page: Page) =>
+  page.evaluate(() => {
+    const t = document.querySelector(".orr-toasts")!.getBoundingClientRect();
+    const d = document.querySelector(".orr-dialog")!.getBoundingClientRect();
+    const title = document
+      .querySelector("[data-title]")!
+      .getBoundingClientRect();
+    return {
+      gap: d.top - t.bottom,
+      title: title.top - t.bottom,
+      toastTop: t.top,
+      stack: t.height,
+      dialogBottom: d.bottom - innerHeight,
+    };
+  });
+
+for (const [width, height] of [
+  [375, 667],
+  [390, 700],
+  [1280, 500],
+])
+  for (const kind of ["tall", "tall&center", "tall&custom"])
+    test(`over a dialog, ${width}x${height}, ${kind}: the dialog makes room, and the stack scrolls by wheel and by Tab`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, kind);
+      await long(page);
+      await settled(page);
+      await openDialog(page);
+      await settled(page);
+      const check = async () => {
+        const r = await apart(page);
+        expect(r.gap).toBeGreaterThanOrEqual(3);
+        expect(r.toastTop).toBeGreaterThanOrEqual(0);
+        expect(r.stack).toBeLessThanOrEqual(height / 3 + 9);
+        expect(r.dialogBottom).toBeLessThanOrEqual(0.5);
+      };
+      await check();
+      // The dialog's own end can be reached.
+      const end = page.locator(
+        kind.includes("custom") ? "[data-footer]" : ".orr-dialog__actions",
+      );
+      await end.scrollIntoViewIfNeeded();
+      await expect(end).toBeInViewport();
+      await check();
+
+      const region = page.locator(".orr-toasts");
+      const at = () => region.evaluate((el) => el.scrollTop);
+      const b = (await region.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.wheel(0, 120);
+      await expect.poll(at).toBeGreaterThan(100);
+      // It stays where it was put.
+      await page.waitForTimeout(200);
+      expect(await at()).toBeGreaterThan(100);
+      await region.evaluate((el) => el.scrollTo(0, 0));
+      await page.keyboard.press("F6");
+      await expect(toast(page).first()).toBeFocused();
+      for (let i = 0; i < 8; i++) await page.keyboard.press("Tab");
+      const last = toast(page).nth(2).getByRole("button", { name: "Dismiss" });
+      await expect(last).toBeFocused();
+      expect(await at()).toBeGreaterThan(100);
+      await expect(last).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await expect(toast(page)).toHaveCount(2);
+      await expect(page.locator(".orr-dialog")).toBeVisible();
+    });
+
+for (const kind of ["grow", "grow&center"])
+  test(`a dialog that grows under a stack, ${kind}: its title stays clear, however it grew`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await open(page, kind);
+    await openDialog(page);
+    await page.evaluate(() => {
+      window.toast.error("One", { description: "A line under it." });
+      window.toast.error("Two", { description: "A line under it." });
+    });
+    await settled(page);
+    const ways: [string, () => Promise<unknown>, () => Promise<unknown>][] = [
+      [
+        "details",
+        () => page.getByText("More").click(),
+        () => page.getByText("More").click(),
+      ],
+      ["a picture that loads", () => size("img", "600px"), () => size("img", "")],
+      ["a textarea", () => size("textarea", "250px"), () => size("textarea", "")],
+      [
+        "rows",
+        () => page.getByRole("button", { name: "Add rows" }).click(),
+        async () => {},
+      ],
+    ];
+    const size = (tag: string, height: string) =>
+      page
+        .locator(`.orr-dialog ${tag}`)
+        .evaluate((el, h) => void ((el as HTMLElement).style.height = h), height);
+    for (const [way, grow, back] of ways) {
+      const before = await box(page, ".orr-dialog");
+      await grow();
+      await page.waitForTimeout(50);
+      const r = await apart(page);
+      expect(r.gap, way).toBeGreaterThanOrEqual(3);
+      expect(r.title, way).toBeGreaterThan(0);
+      expect((await box(page, ".orr-dialog")).height, way).toBeGreaterThan(
+        before.height + 50,
+      );
+      await back();
+    }
+  });
+
+test("a dialog the stack would not touch stays in the middle", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "center");
+  await openDialog(page);
+  await page.waitForTimeout(300);
+  const before = await box(page, ".orr-dialog");
+  await page.evaluate(() => void window.toast.error("One"));
+  await settled(page);
+  expect(await box(page, ".orr-dialog")).toEqual(before);
+});
+
+test("an open keyboard over a dialog: the stack takes a third of what is left, and the title stays clear", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await open(page, "tall");
+  await openDialog(page);
+  await long(page);
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport!, "height", { value: 420 });
+    window.visualViewport!.dispatchEvent(new Event("resize"));
+  });
+  await settled(page);
+  await expect
+    .poll(async () => (await apart(page)).stack)
+    .toBeLessThanOrEqual(149);
+  const r = await apart(page);
+  expect(r.gap).toBeGreaterThanOrEqual(3);
+  expect(r.title).toBeGreaterThan(0);
+});
+
+test("over a dialog a flick goes up, and one that leaves goes up", async ({
+  page,
+}) => {
+  await open(page);
+  await openDialog(page);
+  await page.evaluate(() => void window.toast.error("Not saved"));
+  await settled(page);
+  const { y } = await box(page, ".orr-toast");
+  await page.addStyleTag({ content: ":root { --orr-dur: 600ms !important }" });
+  await watch(page);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator(".orr-toast")).toHaveCount(0);
+  const ys = (await watched(page)).map((f) => f.y);
+  expect(Math.max(...ys)).toBeLessThanOrEqual(y + 0.5);
+  expect(Math.min(...ys)).toBeLessThan(y - 20);
+  await page.evaluate(() => void window.toast.error("Not saved"));
+  await settled(page);
+  await drag(page, 0, -60, 100);
+  await page.mouse.up();
+  await expect(page.locator(".orr-toast")).toHaveCount(0);
 });
 
 /** Whether the stack is inside its window and the newest toast's first line is in sight. */

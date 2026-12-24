@@ -151,6 +151,7 @@ export {
   type ToastMessage,
   type ToastOptions,
   type ToastRegionProps,
+  type ToastText,
   type ToastTone,
 } from "./toast/Toast";
 export {

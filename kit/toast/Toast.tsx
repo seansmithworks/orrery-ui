@@ -1,5 +1,6 @@
 "use client";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -24,7 +25,6 @@ import {
 import { Button, IconButton } from "../button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../icon/Icon";
-import { keepClear } from "./place";
 
 // The kit has no @types/node; the consumer's bundler replaces process.env.NODE_ENV (as Iris does).
 declare const process: { env: { NODE_ENV?: string } };
@@ -99,12 +99,24 @@ const stage = (said: ToastMessage, tone: ToastTone) =>
     ? contents(said, { tone })
     : contents(said.message, { ...said, tone });
 
+/** What a failure says when nothing else does. */
+const FAILED = "That did not work.";
+
+/** The promises started under one id, in order, and the failures of earlier ones, each in a toast of its own. */
+type Runs = {
+  last: number;
+  succeeded: number;
+  waiting: number;
+  failures: { run: number; toast: string; keeps: boolean }[];
+};
+
 /** The kit's rules over one queue of toasts. The kit has one queue; the specimen page makes its own. */
 export function createShow(queue: Toaster<string>) {
-  // Which promise each id waits for: the last one started, until something else is shown under that id.
-  const waits = new Map<string, object>();
+  const ids = new Map<string, Runs>();
   const show = (message: ToastText, options: ToastOptions = {}) => {
-    if (options.id) waits.delete(options.id);
+    // Shown under a promise's id, it is what the toast says now, whatever that promise does.
+    const runs = options.id ? ids.get(options.id) : undefined;
+    if (runs) runs.last++;
     return queue({ ...contents(message, options), id: options.id });
   };
   type Rest = Omit<ToastOptions, "tone">;
@@ -117,8 +129,8 @@ export function createShow(queue: Toaster<string>) {
       show(message, { ...options, tone: "negative" }),
     /**
      * One toast that waits for a promise, then says how it went. Dismissed while it waits, a success stays closed.
-     * With the same id twice, the toast is the last promise's. A failure is always shown, that of an earlier promise
-     * in a toast of its own.
+     * With the same id twice, the toast is the last promise's. The failure of an earlier one gets a toast of its own,
+     * which goes when a later one succeeds, unless it has an action.
      */
     promise: <T,>(
       promise: Promise<T> | (() => Promise<T>),
@@ -129,7 +141,6 @@ export function createShow(queue: Toaster<string>) {
         error: ToastMessage | ((error: unknown) => ToastMessage);
       },
     ) => {
-      const run = {};
       // A toast that waits has no time of its own, so it stays until the promise settles.
       const id = queue({
         ...contents(said.loading, {}),
@@ -137,39 +148,74 @@ export function createShow(queue: Toaster<string>) {
         duration: Infinity,
         id: said.id,
       });
-      waits.set(id, run);
-      const isLast = () => waits.get(id) === run && waits.delete(id);
-      new Promise<T>((settle) =>
-        settle(typeof promise === "function" ? promise() : promise),
-      ).then(
-        (value) => {
-          if (!isLast()) return;
-          const message =
-            typeof said.success === "function"
-              ? said.success(value)
-              : said.success;
-          queue.update(id, stage(message, "positive"));
-        },
-        (error: unknown) => {
-          const failure = stage(
-            typeof said.error === "function" ? said.error(error) : said.error,
-            "negative",
+      const runs = ids.get(id) ?? {
+        last: 0,
+        succeeded: 0,
+        waiting: 0,
+        failures: [],
+      };
+      ids.set(id, runs);
+      const run = ++runs.last;
+      runs.waiting++;
+      /** The words for how it went. Ones that cannot be made are reported, and never leave the toast waiting. */
+      const words = <V,>(
+        make: ToastMessage | ((value: V) => ToastMessage),
+        value: V,
+      ) => {
+        try {
+          return typeof make === "function" ? make(value) : make;
+        } catch (error) {
+          console.error(error);
+          return null;
+        }
+      };
+      const settled = () => {
+        const open = new Set(queue.toasts().map((toast) => toast.id));
+        runs.failures = runs.failures.filter(({ toast }) => open.has(toast));
+        if (!--runs.waiting && !runs.failures.length) ids.delete(id);
+      };
+      const succeed = (value: T) => {
+        const message = words(said.success, value);
+        runs.succeeded = Math.max(runs.succeeded, run);
+        for (const failure of runs.failures)
+          if (failure.run < run && !failure.keeps) queue.dismiss(failure.toast);
+        if (run !== runs.last) return;
+        if (message === null) queue.dismiss(id);
+        else queue.update(id, stage(message, "positive"));
+      };
+      const fail = (error: unknown) => {
+        const failure = stage(
+          words(said.error, error) ?? {
+            message: said.loading,
+            description: FAILED,
+          },
+          "negative",
+        );
+        const says = (toastId: string) => {
+          const toast = queue.toasts().find((t) => t.id === toastId);
+          return (
+            toast?.type === "error" &&
+            toast.title === failure.title &&
+            toast.description === failure.description
           );
-          const last = isLast();
-          // Two failures that say the same are one.
-          const same = queue
-            .toasts()
-            .find(
-              (t) =>
-                t.type === "error" &&
-                t.title === failure.title &&
-                t.description === failure.description,
-            );
-          if (!last) return void (same ?? queue(failure));
-          if (same && same.id !== id) queue.dismiss(same.id);
+        };
+        if (run === runs.last) {
+          // The same thing failed again in the same words: one toast, the newer.
+          for (const { toast } of runs.failures)
+            if (says(toast)) queue.dismiss(toast);
           queue({ ...failure, id });
-        },
-      );
+          return;
+        }
+        const keeps = !!failure.action;
+        if (runs.succeeded > run && !keeps) return;
+        if (says(id) || runs.failures.some(({ toast }) => says(toast))) return;
+        runs.failures.push({ run, toast: queue(failure), keeps });
+      };
+      void new Promise<T>((settle) =>
+        settle(typeof promise === "function" ? promise() : promise),
+      )
+        .then(succeed, fail)
+        .then(settled);
       return id;
     },
     /** Closes the toast with this id, or every toast. */
@@ -223,8 +269,9 @@ function flick(event: PointerEvent<HTMLElement>, dismiss: () => void) {
       const y = up.clientY - clientY;
       const across = Math.abs(x) > Math.abs(y);
       const end = getComputedStyle(el).direction === "rtl" ? "left" : "right";
-      const direction = across ? end : "down";
-      const distance = across ? (end === "left" ? -x : x) : y;
+      const atTop = el.closest('[data-side="top"]') !== null;
+      const direction = across ? end : atTop ? "up" : "down";
+      const distance = across ? (end === "left" ? -x : x) : atTop ? -y : y;
       if (distance <= SLOP || distance / (up.timeStamp - timeStamp) <= FLICK)
         return;
       el.setAttribute("data-swipe-direction", direction);
@@ -388,6 +435,52 @@ function useCameFrom() {
   };
 }
 
+/**
+ * Whether a kit dialog is open. A dialog opens and closes in the browser's top layer, which says so with one toggle
+ * event on the document. Not :has() alone: which way a toast is swiped, and when the stack fades in, turn on it too.
+ */
+const useDialogOpen = (region: HTMLElement | null) =>
+  useSyncExternalStore(
+    useCallback(
+      (changed: () => void) => {
+        const doc = region?.ownerDocument;
+        doc?.addEventListener("toggle", changed, true);
+        return () => doc?.removeEventListener("toggle", changed, true);
+      },
+      [region],
+    ),
+    () => !!region?.ownerDocument.querySelector(".orr-dialog[data-open]"),
+    () => false,
+  );
+
+/**
+ * Measures the stack, its own box alone: whether it is taller than its room, and, at the top over a dialog, how much
+ * of the screen it takes. A rule in toast.css keeps dialogs under that.
+ */
+function measure(region: HTMLElement, atTop: boolean) {
+  const list = region.querySelector<HTMLElement>('[data-slot="toast-list"]')!;
+  const root = region.ownerDocument.documentElement;
+  const sizes = new ResizeObserver(() => {
+    const css = getComputedStyle(region);
+    const room =
+      region.clientHeight -
+      parseFloat(css.paddingTop) -
+      parseFloat(css.paddingBottom);
+    region.toggleAttribute("data-scrolls", list.offsetHeight > room + 1);
+    if (atTop) root.style.setProperty("--orr-toast-stack", `${room}px`);
+  });
+  sizes.observe(list);
+  sizes.observe(region);
+  if (atTop) root.dataset.orrToasts = "top";
+  return () => {
+    sizes.disconnect();
+    region.removeAttribute("data-scrolls");
+    if (!atTop) return;
+    delete root.dataset.orrToasts;
+    root.style.removeProperty("--orr-toast-stack");
+  };
+}
+
 /** A region over a queue of its own: Toast.Region is this over the kit's. */
 export function ToastRegion({
   queue,
@@ -403,10 +496,20 @@ export function ToastRegion({
     () => queue.toasts().length > 0,
     () => false,
   );
-  useEffect(
-    () => (region && showing ? keepClear(region) : undefined),
-    [region, showing],
+  const atTop = useDialogOpen(region);
+  useLayoutEffect(
+    () => (region && showing ? measure(region, atTop) : undefined),
+    [region, showing, atTop],
   );
+  // Toasts already on screen fade in at the other place. Sliding there would take them across the dialog.
+  const was = useRef(atTop);
+  useLayoutEffect(() => {
+    if (!region || was.current === atTop) return;
+    was.current = atTop;
+    region.dataset.arriving = "";
+    void region.offsetHeight;
+    delete region.dataset.arriving;
+  }, [region, atTop]);
   // The last one closed with focus on it and nowhere to send it: it lets go while it is still on the page. Taken away
   // with focus on it, no event tells UI SDK that focus left, and the next toast's time would never run.
   useEffect(
@@ -424,6 +527,7 @@ export function ToastRegion({
     <SdkRegion
       ref={setRegion}
       toaster={queue as Toaster}
+      side={atTop ? "top" : "bottom"}
       aria-label={label}
       pendingAnnouncement={busyLabel}
       // All of them open, always: a stack that opens on hover hides its words on a phone.

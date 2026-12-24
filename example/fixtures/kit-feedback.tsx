@@ -1,7 +1,8 @@
 // Fixture for example/kit/toast.kit.spec.ts, emptystate.kit.spec.ts and avatar.kit.spec.ts: the three parts on a page
 // with a TabBar and a Dialog, in one brand and mode. ?brand=<name>&theme=<light|dark>&dir=<ltr|rtl>. The brand's
 // generated token CSS loads alone, with its prefers-color-scheme block dropped so data-theme picks the mode.
-// &nobar drops the TabBar; &tall fills the dialog past a phone's height.
+// &nobar drops the TabBar; &tall fills the dialog past a phone's height, &custom gives
+// it a title and footer of the app's own, &grow puts in it what can grow. &center keeps it off the bottom edge.
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../kit/kit.css";
@@ -131,6 +132,25 @@ function States() {
   );
 }
 
+/** Four ways a dialog grows: only the last adds nodes. */
+function Grows() {
+  const [rows, setRows] = useState(0);
+  return (
+    <div style={{ flex: "none" }}>
+      <details>
+        <summary>More</summary>
+        <div style={{ height: 600 }} />
+      </details>
+      <img alt="" data-picture style={{ display: "block" }} />
+      <textarea aria-label="Notes" />
+      <Button onClick={() => setRows(rows + 12)}>Add rows</Button>
+      {Array.from({ length: rows }, (_, i) => (
+        <p key={i}>Row {i + 1}</p>
+      ))}
+    </div>
+  );
+}
+
 function App() {
   const [undone, setUndone] = useState(0);
   return (
@@ -149,12 +169,29 @@ function App() {
         <output data-testid="undone">{undone}</output>
         <Dialog.Root>
           <Dialog.Trigger>Rename</Dialog.Trigger>
-          <Dialog.Popup narrow="sheet">
-            <Dialog.Title>Rename orbit</Dialog.Title>
+          <Dialog.Popup narrow={params.has("center") ? "center" : "sheet"}>
+            {params.has("custom") ? (
+              <h2 data-title style={{ margin: 0 }}>
+                Rename orbit
+              </h2>
+            ) : (
+              <Dialog.Title data-title>Rename orbit</Dialog.Title>
+            )}
             {params.has("tall") &&
               Array.from({ length: 14 }, (_, i) => (
-                <Input key={i} aria-label={`Name ${i + 1}`} />
+                <div key={i} style={{ flex: "none" }}>
+                  <Input aria-label={`Name ${i + 1}`} />
+                </div>
               ))}
+            {params.has("grow") && <Grows />}
+            {params.has("custom") && (
+              <footer data-footer>
+                <Button onClick={() => Toast.show.error("Name not saved")}>
+                  Store
+                </Button>
+              </footer>
+            )}
+            {!params.has("custom") && (
             <Dialog.Actions>
               <Button
                 variant="primary"
@@ -168,6 +205,7 @@ function App() {
               </Button>
               <Dialog.Close>Cancel</Dialog.Close>
             </Dialog.Actions>
+            )}
           </Dialog.Popup>
         </Dialog.Root>
       </Section>

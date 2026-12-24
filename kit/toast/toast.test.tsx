@@ -206,8 +206,8 @@ describe("what a toast says", () => {
       ["two saves, one saves", [["two", "saved"], ["one", "saved"]], ["two saved"], []],
       ["one saves, two fails", [["one", "saved"], ["two", "failed"]], ["Saving two"], ["two not saved"]],
       ["two fails, one saves", [["two", "failed"], ["one", "saved"]], ["two not saved"], ["two not saved"]],
-      ["one fails, two saves", [["one", "failed"], ["two", "saved"]], ["one not saved", "Saving two"], ["one not saved"]],
-      ["two saves, one fails", [["two", "saved"], ["one", "failed"]], ["two saved"], ["one not saved"]],
+      ["one fails, two saves", [["one", "failed"], ["two", "saved"]], ["one not saved", "Saving two"], []],
+      ["two saves, one fails", [["two", "saved"], ["one", "failed"]], ["two saved"], []],
       ["one fails, two fails", [["one", "failed"], ["two", "failed"]], ["one not saved", "Saving two"], ["one not saved", "two not saved"]],
       ["two fails, one fails", [["two", "failed"], ["one", "failed"]], ["two not saved"], ["one not saved", "two not saved"]],
     ])("%s", async (_, order, between, left) => {
@@ -233,6 +233,69 @@ describe("what a toast says", () => {
     });
     await settle(1_000);
     expect(titles()).toEqual(["Not saved"]);
+  });
+
+  it("two ids that fail in the same words are two toasts, and so is one shown by hand", async () => {
+    const retry = { a: vi.fn(), b: vi.fn(), hand: vi.fn() };
+    act(() => {
+      Toast.show.error("Upload failed", {
+        action: { label: "Hand", onAction: retry.hand },
+      });
+      for (const id of ["a", "b"] as const)
+        Toast.show.promise(Promise.reject(new Error("x")), {
+          id,
+          loading: `Uploading ${id}.pdf`,
+          success: "",
+          error: {
+            message: "Upload failed",
+            action: { label: `Retry ${id}`, onAction: retry[id] },
+          },
+        });
+    });
+    await settle(1_000);
+    expect(titles()).toEqual(["Upload failed", "Upload failed", "Upload failed"]);
+    for (const name of ["Retry a", "Retry b", "Hand"])
+      act(() => button(name).click());
+    for (const pressed of Object.values(retry))
+      expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it("an earlier failure with an action of its own stays when a later one under its id succeeds", async () => {
+    let fail!: () => void;
+    act(() => {
+      Toast.show.promise(new Promise((_, no) => (fail = () => no(new Error("x")))), {
+        id: "save",
+        loading: "Saving",
+        success: "",
+        error: { message: "Not saved", action: undo },
+      });
+      Toast.show.promise(Promise.resolve(), {
+        id: "save",
+        loading: "Saving",
+        success: "Saved",
+        error: "",
+      });
+    });
+    await act(async () => fail());
+    await settle(60_000);
+    expect(titles()).toEqual(["Not saved"]);
+  });
+
+  it("words that cannot be made never leave it waiting", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = () => {
+      throw new Error("words");
+    };
+    act(() => {
+      Toast.show.promise(Promise.resolve(), { loading: "Saving", success: broken, error: "" });
+      Toast.show.promise(Promise.reject(new Error("x")), { loading: "Sending", success: "", error: broken });
+    });
+    await settle(60_000);
+    expect(titles()).toEqual(["Sending"]);
+    expect(toasts()[0].dataset.tone).toBe("negative");
+    expect(toasts()[0].textContent).toContain("That did not work.");
+    expect(log).toHaveBeenCalledTimes(2);
+    log.mockRestore();
   });
 
   it("a failure shows after its waiting toast was dismissed, and when the work throws at once; a success stays closed", async () => {
