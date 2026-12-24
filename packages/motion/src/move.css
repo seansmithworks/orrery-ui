@@ -27,17 +27,8 @@
 }
 
 /* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. */
-.orr-move-list > li[data-landed] {
-  position: relative;
-}
-.orr-move-list > li[data-landed]::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--ring-width);
-  background-color: var(--accent);
-  pointer-events: none;
+.orr-move-list > li[data-landed] > div {
+  background-color: var(--layer-2);
 }
 
 /* A drag on the handle moves the row, never the page. */
@@ -51,10 +42,12 @@
   cursor: grabbing;
 }
 
-/* A thrown row must not make the page scroll sideways. The margin leaves room for the focus ring. */
+/* A thrown row must not make the page scroll sideways. The padding leaves room for a focus ring at either end, and the
+   margin takes it back, so the words stay where they were. (overflow-clip-margin needs both axes clipped.) */
 .orr-drag-away[data-axis="x"] {
+  margin-inline: calc(-1 * var(--space-8));
+  padding-inline: var(--space-8);
   overflow-x: clip;
-  overflow-clip-margin: var(--space-8);
   touch-action: pan-y;
 }
 .orr-drag-away[data-axis="y"] {

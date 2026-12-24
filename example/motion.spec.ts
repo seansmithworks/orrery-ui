@@ -60,6 +60,10 @@ for (const theme of ["light", "dark"])
     await button(page, "Remove Osprey").click();
     await button(page, "Board Tern").click();
     await expect(page.locator(".queue > li")).toHaveCount(4);
+    // Added with the keyboard: this row is marked, and has to stay readable.
+    await button(page, "Add a ship").focus();
+    await page.keyboard.press("Enter");
+    await expect(row(page, "Plover")).toHaveAttribute("data-landed", "");
     await page.waitForTimeout(400);
     const queue = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(queue.violations).toEqual([]);
