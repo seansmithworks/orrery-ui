@@ -395,6 +395,18 @@ for (const [brand, theme] of [
   }) => {
     for (const view of ["", "&view=states", "&show=interrupted"]) {
       const errors = await open(page, `?brand=${brand}&theme=${theme}${view}`);
+      // A button's fill fades as the brand arrives: a color caught halfway is no one's contrast.
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+                .length,
+          ),
+        )
+        .toBe(0);
       const { violations } = await new AxeBuilder({ page })
         .exclude(FOCUS_SENTINEL)
         .withTags(TAGS)
