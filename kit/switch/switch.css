@@ -10,9 +10,14 @@
    reaching past its box on each side, as Button size s does. */
 
 @layer orrery.kit {
-  .orr-switch {
+  /* On the field too, whose description and error start past the track. */
+  .orr-switch,
+  .orr-field:has(> .orr-field__label > .orr-switch) {
     /* UN-DIALED: the track's width. */
     --orr-switch-width: 36px;
+  }
+
+  .orr-switch {
     /* UN-DIALED: the gap between the thumb and the inside of the track's border. */
     --orr-switch-thumb-inset: 2px;
     /* The thumb fills the track's height inside the border and the inset. */
@@ -145,15 +150,6 @@
   .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
     > :is(.orr-field__description, .orr-field__error) {
     margin-inline-start: 0;
-  }
-  .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
-    > .orr-field__error {
-    gap: var(--space-4);
-  }
-  .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
-    > .orr-field__error
-    > svg {
-    margin-inline-start: calc(-1 * var(--space-4) / 2);
   }
 
   /* The track's drawn size, for the shared row in control.css. */
