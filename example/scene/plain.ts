@@ -1,5 +1,6 @@
 // A stand-in for checks of the frame: a few shapes that draw fast without a graphics card.
-// ?subject=still only answers to the camera: it has no movement of its own. ?subject=heavy is over budget only once it is outlined.
+// ?subject=still only answers to the camera: it has no movement of its own. ?subject=broken throws.
+// ?subject=heavy is over budget only once it is outlined.
 import {
   BoxGeometry,
   CylinderGeometry,
@@ -28,6 +29,7 @@ const setup: SceneSetup = ({ scene, look }) => {
   for (const part of parts) part.castShadow = part.receiveShadow = true;
   root.add(...parts);
   scene.add(root);
+  if (subject === "broken") throw new Error("A planet is missing.");
   return {
     poses: {
       front: { position: [0, 4, 11], target: [0, 1, 0], label: "Front" },

@@ -5,13 +5,13 @@ import {
   Mesh,
   SphereGeometry,
   TorusGeometry,
-  MeshDepthMaterial,
   type BufferGeometry,
   type Material,
 } from "three";
 import type { SceneSetup } from "../../packages/scene/src";
 import { contact, createMaterials } from "../../packages/scene/src/materials";
 import { createArm } from "./arm";
+import { fadingShadow } from "./fading-shadow";
 import {
   bead,
   gear,
@@ -497,9 +497,9 @@ const setup: SceneSetup = ({ scene, look }) => {
     moon,
   );
 
-  // The arms' shadows can fade, planets and all, for a view the planets are out of. The flags that say what casts one
-  // can't do it: they would switch it off in a frame, and this kind of shadow map also draws whatever only receives one.
-  const cast = new MeshDepthMaterial({ alphaHash: true });
+  // The arms' shadows can fade, planets and all. The flags that say what casts one can't do it: they would switch it off
+  // in a frame, and this kind of shadow map also draws whatever only receives one.
+  const cast = fadingShadow();
   for (const arm of arms)
     arm.traverse((part) => (part.customDepthMaterial = cast));
 
@@ -544,6 +544,7 @@ const setup: SceneSetup = ({ scene, look }) => {
     root,
   );
 
+  let { contrast } = look.key;
   const place = WAITS.map(createArm);
   return {
     poses: {
@@ -578,9 +579,15 @@ const setup: SceneSetup = ({ scene, look }) => {
       arms.forEach((arm, i) => {
         arm.rotation.y = place[i](wheels[i].rotation.y, share);
       });
-      cast.opacity = Math.min(1, Math.max(0, 1 - share("gears")));
+      // Gone in the gear view, which the planets are out of. A hard lamp never casts them: that high up, a sharp shadow
+      // lands clear of its planet and reads as one more part.
+      cast.opacity =
+        contrast > HARD ? 0 : Math.min(1, Math.max(0, 1 - share("gears")));
     },
-    relook: materials.relook,
+    relook(next) {
+      materials.relook(next);
+      contrast = next.key.contrast;
+    },
     dispose() {
       for (const geometry of geometries) geometry.dispose();
       materials.dispose();
@@ -599,6 +606,9 @@ const WAITS: Record<string, number>[] = [
   { gears: 1.5 },
   { gears: 0.65, above: 0.05 },
 ];
+
+/** UN-DIALED: the lamp's contrast above which the arms and planets cast no shadow. */
+const HARD = 0.7;
 
 const SUN_RADIUS = 0.5;
 const HOOP = 0.72;

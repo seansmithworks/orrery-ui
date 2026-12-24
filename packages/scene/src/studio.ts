@@ -143,8 +143,7 @@ export function createStudio(
   function relook(next: SceneLook) {
     const { key, dark, ground } = next;
     const around = (key.angle * Math.PI) / 180;
-    // A hard lamp stands lower. High up, its sharp shadows would land just clear of what casts them.
-    const up = between(1.37, 0.95, key.contrast);
+    const up = 1.2;
     lamp.position.set(
       center.x + Math.sin(around) * Math.cos(up) * radius * 2.5,
       center.y + Math.sin(up) * radius * 2.5,

@@ -30,7 +30,24 @@ const DEGREE = Math.PI / 180;
 /** The longest step a frame may take, so a slow frame is a slow move and never a jump. */
 const LONGEST_STEP = 0.1;
 
+type Steps = (() => void)[];
+/** Takes down what was put up, last first, until `left` steps remain. */
+function undoTo(steps: Steps, left: number) {
+  while (steps.length > left) steps.pop()!();
+}
+
 export function createStage(options: StageOptions): StageHandle {
+  // Each part of the stage says how to undo it as it is made, so a scene file that throws leaves nothing behind.
+  const undo: Steps = [];
+  try {
+    return build(options, undo);
+  } catch (error) {
+    undoTo(undo, 0);
+    throw error;
+  }
+}
+
+function build(options: StageOptions, undo: Steps): StageHandle {
   const { host, setup, onReady, onView, onLost, onRestored } = options;
   let { look, playing, visible, reduced } = options;
 
@@ -44,6 +61,12 @@ export function createStage(options: StageOptions): StageHandle {
   });
   if (!context) throw new Error("WebGL 2 is not available.");
   const renderer = new WebGLRenderer({ canvas, context, alpha: true });
+  undo.push(() => {
+    renderer.dispose();
+    // Browsers keep about 16 contexts for a page and free a dropped one late. Give it back now.
+    renderer.forceContextLoss();
+    canvas.remove();
+  });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
@@ -53,7 +76,6 @@ export function createStage(options: StageOptions): StageHandle {
   const camera = new PerspectiveCamera();
   let dirty = true;
   let request = 0;
-  const undo: (() => void)[] = [];
 
   function wake() {
     if (!request && visible && !document.hidden && !lost && !gone)
@@ -67,24 +89,28 @@ export function createStage(options: StageOptions): StageHandle {
   let gone = false;
   // The graphics context went away. Nothing can be drawn until a new stage has a new one.
   let lost = false;
-  let subject: ReturnType<typeof setup>;
-  let studio: ReturnType<typeof createStudio>;
-  try {
-    subject = setup({ scene, camera, look, invalidate });
-    undo.push(() => subject.dispose());
-    subject.frame?.(0);
-    subject.posed?.((name) => (name === options.pose ? 1 : 0));
-    studio = createStudio(
-      renderer,
-      scene,
-      new Box3().setFromObject(scene),
-      look,
-    );
-    undo.push(() => studio.dispose());
-  } catch (error) {
-    release();
-    throw error;
-  }
+  canvas.addEventListener("webglcontextlost", lose);
+  canvas.addEventListener("webglcontextrestored", onRestored);
+  undo.push(() => {
+    gone = true;
+    cancelAnimationFrame(request);
+    canvas.removeEventListener("webglcontextlost", lose);
+    canvas.removeEventListener("webglcontextrestored", onRestored);
+  });
+  // What stands in the context comes after this, and goes with it.
+  const bare = undo.length;
+
+  const subject = setup({ scene, camera, look, invalidate });
+  undo.push(() => subject.dispose());
+  subject.frame?.(0);
+  subject.posed?.((name) => (name === options.pose ? 1 : 0));
+  const studio = createStudio(
+    renderer,
+    scene,
+    new Box3().setFromObject(scene),
+    look,
+  );
+  undo.push(() => studio.dispose());
   const outline = createOutline(scene);
   undo.push(() => outline.dispose());
   outline.relook(look);
@@ -238,35 +264,17 @@ export function createStage(options: StageOptions): StageHandle {
   undo.push(() => document.removeEventListener("visibilitychange", seen));
 
   // ---- A lost context: say so, and let it come back
-  const lose = (event: Event) => {
+  function lose(event: Event) {
     event.preventDefault();
     lost = true;
     rest();
     // Let go of everything now. Once the context is back, what it held before is not its own to delete.
-    letGo();
+    undoTo(undo, bare);
     onLost();
-  };
-  canvas.addEventListener("webglcontextlost", lose);
-  canvas.addEventListener("webglcontextrestored", onRestored);
+  }
 
   host.append(canvas);
   resize();
-
-  function letGo() {
-    for (const step of undo.reverse()) step();
-    undo.length = 0;
-  }
-  function release() {
-    gone = true;
-    cancelAnimationFrame(request);
-    canvas.removeEventListener("webglcontextlost", lose);
-    canvas.removeEventListener("webglcontextrestored", onRestored);
-    letGo();
-    renderer.dispose();
-    // Browsers keep about 16 contexts for a page and free a dropped one late. Give it back now.
-    renderer.forceContextLoss();
-    canvas.remove();
-  }
 
   return {
     setPose(name, now = false) {
@@ -332,6 +340,6 @@ export function createStage(options: StageOptions): StageHandle {
       ratio: renderer.getPixelRatio(),
       running: request !== 0,
     }),
-    dispose: release,
+    dispose: () => undoTo(undo, 0),
   };
 }

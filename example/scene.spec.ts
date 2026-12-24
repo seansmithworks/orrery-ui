@@ -532,6 +532,45 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a scene file that throws is heard, and leaves nothing behind", async ({
+  page,
+}) => {
+  await count(page);
+  const said: string[] = [];
+  page.on("console", (m) => {
+    if (m.text().includes("[orrery scene]")) said.push(m.text());
+  });
+  await page.goto("/scene.html?subject=broken");
+  const listening: Record<string, number>[] = [];
+  for (let i = 1; i <= 3; i++) {
+    await expect.poll(() => said.length, SLOW).toBe(i);
+    expect(said[i - 1]).toContain("A planet is missing.");
+    await expect(poster(page)).toHaveCSS("opacity", "1");
+    await expect(page.locator("canvas")).toHaveCount(0);
+    listening.push(
+      await page.evaluate(() => {
+        const hooks = window as unknown as Hooks;
+        hooks.__showScene(false);
+        return hooks.__held();
+      }),
+    );
+    if (i < 3)
+      await page.evaluate(() => (window as unknown as Hooks).__showScene(true));
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { __contexts } = window as unknown as Hooks;
+        return [
+          __contexts.length >= 3,
+          __contexts.filter((gl) => !gl.isContextLost()).length,
+        ];
+      }),
+    )
+    .toEqual([true, 0]);
+  expect(listening[2]).toEqual(listening[0]);
+});
+
 test("unmounting while it loads starts nothing", async ({ page }) => {
   await count(page);
   const said: string[] = [];
