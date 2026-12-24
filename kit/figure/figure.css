@@ -3,8 +3,8 @@
    The number is --font-display (the brand's display face, else its title face) at --kit-figure-weight with
    tabular numerals. Its decimal part fades toward text-muted by --kit-figure-fraction-mix, 0 to 1, so a ledger
    brand splits $48,312.07 and a brand at 0 draws it in one ink. What the number counts sits under it, never
-   above it: a label above a stat is an eyebrow. The change reads a status role and always carries its sign and
-   an arrow beside the color. */
+   above it: a label above a stat is an eyebrow. The change reads a status role and always carries its sign
+   beside the color. */
 
 @layer orrery.kit {
   .orr-figure {
@@ -84,16 +84,8 @@
   }
 
   .orr-figure__change {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
-  }
-  .orr-figure__change svg {
-    flex: none;
-    width: var(--space-12);
-    height: var(--space-12);
   }
   .orr-figure__change[data-tone="positive"] {
     color: var(--positive);

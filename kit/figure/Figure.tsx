@@ -22,7 +22,7 @@ export type FigureProps = Omit<
   label?: ReactNode;
   /** The type step of the number. */
   size?: FigureSize;
-  /** The change. With changeAs "percent" it is a fraction (0.042 reads +4.2%); with "number" an amount (-81 reads -81). Always drawn with its sign and an arrow. */
+  /** The change. With changeAs "percent" it is a fraction (0.042 reads +4.2%); with "number" an amount (-81 reads -81). Always drawn with its sign. */
   change?: number;
   /** What change is: "percent" a fraction drawn as a percent, "number" an absolute amount in the unit of value, drawn with format and unit. */
   changeAs?: FigureChangeAs;
@@ -56,33 +56,11 @@ function split(value: number, format: Intl.NumberFormatOptions | undefined) {
   };
 }
 
-function Arrow({ direction }: { direction: number }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {direction > 0 ? (
-        <path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" />
-      ) : direction < 0 ? (
-        <path d="M6 2v8M2.5 6.5L6 10l3.5-3.5" />
-      ) : (
-        <path d="M2 6h8" />
-      )}
-    </svg>
-  );
-}
-
 /**
  * Figure: one number that matters, with its unit, what it counts and how it moved. Styles: kit.css (.orr-figure).
  * The number is the sans, or the brand's display face, with tabular numerals. A brand that sets
  * --kit-figure-fraction-mix fades the decimal part ($48,312.07 with .07 lighter); nothing here decides that.
- * The change carries its sign and an arrow, so its color is never the only signal. change is a fraction by default
+ * The change carries its sign, so its color is never the only signal. change is a fraction by default
  * (0.042 reads +4.2%); changeAs="number" makes it an absolute amount in the unit of value (-81 reads -81, with
  * value's format and unit), the plain way for a JSON screen tree to state one.
  *
@@ -141,7 +119,6 @@ export function Figure({
       {change !== undefined && (
         <div className="orr-figure__change-row">
           <span className="orr-figure__change" data-tone={tone}>
-            <Arrow direction={change} />
             {new Intl.NumberFormat(LOCALE, {
               ...changeOptions,
               signDisplay: "exceptZero",

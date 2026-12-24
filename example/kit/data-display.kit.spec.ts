@@ -12,7 +12,7 @@ import {
  * data-display.kit.spec.ts: Figure, DataList and RowList, Table, and the charts.
  *
  * On the specimen page, once per panel: semantics (dl, ul, table, role img and its hidden data table), the change's
- * sign and arrow beside its status color, row links and buttons with their ring and hit area, the sort button's
+ * sign beside its status color, row links and buttons with their ring and hit area, the sort button's
  * aria-sort and keys, the one curve the brand picks, axe.
  *
  * On example/fixtures/kit-data-display.html, once per brand and mode: the golden examples render with that brand's
@@ -34,7 +34,7 @@ test.describe("specimen", () => {
 
   for (const id of PANELS) {
     test.describe(id, () => {
-      test("Figure: the number is tabular data, its label sits under it, the change carries a sign and an arrow", async ({
+      test("Figure: the number is tabular data, its label sits under it, the change carries its sign and no arrow", async ({
         page,
       }) => {
         const money = cell(page, id, "Figure", "split currency");
@@ -69,9 +69,7 @@ test.describe("specimen", () => {
             ".orr-figure__change",
           );
           await expect(change).toHaveText(text);
-          await expect(change.locator("svg[aria-hidden='true']")).toHaveCount(
-            1,
-          );
+          await expect(change.locator("svg")).toHaveCount(0);
           const [color, expected] = await change.evaluate((el, r) => {
             const probe = document.createElement("span");
             probe.style.color = `var(${r})`;
