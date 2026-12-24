@@ -274,6 +274,9 @@
       transparent
       );
     }
+    .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell {
+      --text-muted: var(--orr-row-muted);
+    }
   }
   @media (hover: hover) {
     .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell,

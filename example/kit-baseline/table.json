@@ -77,7 +77,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -4050,7 +4050,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -4201,7 +4201,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#1::after": {
           "align-items": "normal",
@@ -4352,7 +4352,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#2::after": {
           "align-items": "normal",
@@ -5731,7 +5731,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -9704,7 +9704,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -9855,7 +9855,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#1::after": {
           "align-items": "normal",
@@ -10006,7 +10006,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#2::after": {
           "align-items": "normal",
@@ -11385,7 +11385,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -15358,7 +15358,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#0::after": {
           "align-items": "normal",
@@ -15509,7 +15509,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#1::after": {
           "align-items": "normal",
@@ -15660,7 +15660,7 @@
           "transition-timing-function": "cubic-bezier(0.23, 1, 0.32, 1), cubic-bezier(0.23, 1, 0.32, 1)",
           "visibility": "visible",
           "white-space": "nowrap",
-          "z-index": "auto"
+          "z-index": "1"
         },
         "button.orr-table__sort#2::after": {
           "align-items": "normal",

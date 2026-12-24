@@ -67,6 +67,11 @@
      text keeps its line; the reach is drawn behind the end cells and moves nothing. */
   .orr-table__body .orr-table__row {
     --orr-row-fill: transparent;
+    --orr-row-muted: color-mix(
+      in srgb,
+      var(--text-muted) var(--orr-tone-share),
+      var(--text)
+    );
   }
   .orr-table__body .orr-table__cell {
     position: relative;
@@ -99,6 +104,13 @@
         transparent
       );
     }
+    .orr-table__body .orr-table__row:hover > .orr-table__cell {
+      --text-muted: var(--orr-row-muted);
+    }
+  }
+  /* On a filled row muted words firm toward the text role, so they still meet AA on the tint. */
+  .orr-table__row[data-selected] > .orr-table__cell {
+    --text-muted: var(--orr-row-muted);
   }
   .orr-table__body .orr-table__row[data-selected] {
     /* A tint in every brand, never the solid fill: the row holds a Checkbox whose own mark is that fill. */
@@ -107,15 +119,6 @@
       var(--selected) calc(min(var(--kit-chosen-fill), 0.1) * 100%),
       transparent
     );
-    /* Muted words firm toward the text role, so they still meet AA on the tint. */
-    --orr-row-muted: color-mix(
-      in srgb,
-      var(--text-muted) var(--orr-tone-share),
-      var(--text)
-    );
-  }
-  .orr-table__row[data-selected] > .orr-table__cell {
-    --text-muted: var(--orr-row-muted);
   }
 
   /* The hairlines on either side of a filled row give way to its fill, and the reach covers the one above it. */
