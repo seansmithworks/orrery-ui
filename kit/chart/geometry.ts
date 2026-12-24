@@ -4,15 +4,19 @@
 
 export type Point = readonly [x: number, y: number];
 
-/** Where each datum's x sits on 0..100: numbers and dates by value, strings by position. */
-export function xPositions(xs: readonly (number | Date | string)[]): number[] {
+/** Where each datum's x sits on 0..100: numbers and dates by value, strings by position. A domain stretches the range. */
+export function xPositions(
+  xs: readonly (number | Date | string)[],
+  domain?: readonly [number | Date, number | Date],
+): number[] {
   const n = xs.length;
   if (n === 0) return [];
   const values = xs.map((x, i) =>
     typeof x === "string" ? i : x instanceof Date ? x.getTime() : x,
   );
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const ends = domain ? domain.map(Number) : values;
+  const min = Math.min(...ends);
+  const max = Math.max(...ends);
   if (max === min) return values.map(() => 50);
   return values.map((v) => ((v - min) / (max - min)) * 100);
 }

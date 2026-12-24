@@ -46,6 +46,34 @@
             ],
             "default": "content",
             "description": "content is as tall as what the panel holds; fill is the window's height, scrolling inside, for a chat."
+          },
+          "panelShape": {
+            "type": "string",
+            "enum": [
+              "card",
+              "column"
+            ],
+            "default": "card",
+            "description": "How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it."
+          },
+          "panelColumns": {
+            "type": "number",
+            "enum": [
+              5,
+              6,
+              7
+            ],
+            "default": 5,
+            "description": "How many of the page's twelve columns the panel takes on a wide screen."
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "page",
+              "selected"
+            ],
+            "default": "page",
+            "description": "What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color."
           }
         },
         "required": [
@@ -94,10 +122,11 @@
             "type": "string",
             "enum": [
               "s",
-              "m"
+              "m",
+              "l"
             ],
             "default": "m",
-            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box."
+            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box. l is 48px, for the one act a phone screen is for."
           },
           "loading": {
             "type": "boolean",
@@ -351,6 +380,19 @@
             "required": []
           }
         },
+        "Media": {
+          "description": "A picture at the top of the card, out to its edges and cut to its corners.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
         "Header": {
           "description": "The top slot for a heading and an optional line under it; a heading placed here is sized as the card title.",
           "inside": "Root",
@@ -472,6 +514,22 @@
           "formatY": {
             "x-type": "function",
             "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          },
+          "mark": {
+            "type": "number",
+            "description": "A value to reach or stay under, drawn as a dashed line across the plot."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, written on it at the start: Pass mark 85%."
+          },
+          "xDomain": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn when the data stops short of it, such as a test with days to run."
+          },
+          "values": {
+            "type": "boolean",
+            "description": "Writes each value over its point, in formatY, for a handful of points."
           }
         },
         "required": [
@@ -860,6 +918,11 @@
             "type": "boolean",
             "default": false,
             "description": "Blocks typing and sending."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "The text and Send on one line, for a chat in a narrow column or on a phone."
           }
         },
         "required": []
@@ -964,7 +1027,17 @@
           ],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "l"
+                ],
+                "default": "m",
+                "description": "The type step of the rows: m for a working list, l for a few rows that are the screen's own subject."
+              }
+            },
             "required": []
           }
         },
@@ -1102,7 +1175,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -1230,7 +1304,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -1622,6 +1697,11 @@
           "fill": {
             "x-type": "node",
             "description": "Your drawing of the whole scale, full. It shows from the start up to the value."
+          },
+          "adding": {
+            "type": "number",
+            "default": 0,
+            "description": "An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative."
           }
         },
         "required": [
@@ -2148,7 +2228,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -2608,6 +2689,77 @@
         "code": "// Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline\n// code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply\n// that the next press finishes, so every state shows. How the two roles differ comes from the brand's tokens.\nimport { useState } from \"react\";\nimport { Button, Message } from \"../index\";\n\nconst ASKED = \"2026-12-19T14:02:00\";\nconst ANSWERED = \"2026-12-19T14:02:20\";\n\nexport default function DeployAnswer() {\n  const [status, setStatus] = useState<\"done\" | \"streaming\" | \"error\">(\"done\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <Message role=\"user\" time={ASKED}>\n        Why did last night's deploy fail?\n      </Message>\n      <Message\n        role=\"assistant\"\n        author=\"Orbit\"\n        time={ANSWERED}\n        status={status}\n        error=\"The reply stopped: the build log was too large to read.\"\n        onRetry={() => setStatus(\"streaming\")}\n        onFeedback={() => {}}\n      >\n        <p>\n          The build stopped at the type check. Two files still import{\" \"}\n          <code>legacyTheme</code>, a color theme that was removed from the kit\n          in last Tuesday's release:\n        </p>\n        <ul>\n          <li>Settings page</li>\n          <li>Invoice export</li>\n        </ul>\n        {status === \"done\" && (\n          <p>Point both at the new tokens and the build will pass.</p>\n        )}\n      </Message>\n      {status === \"streaming\" && (\n        <div>\n          <Button size=\"s\" onClick={() => setStatus(\"error\")}>\n            Stop the reply\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
       }
     },
+    "NumberInput": {
+      "description": "A number to type or to step, large, with a button on each side; inside Field.Root it takes the field's label, error and state.",
+      "passthrough": "@ui-sdk/react/number-input#NumberInput",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number, when you control it; null is an empty box."
+          },
+          "defaultValue": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number it starts with, when it manages its own."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "x-from": "ui-sdk",
+            "description": "Called with the number, or null when the box is empty, on each edit and step."
+          },
+          "min": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The lowest number; its button stops there."
+          },
+          "max": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The highest number; a larger one typed is brought back to it when the box is left. Leave it off when going over needs a word."
+          },
+          "step": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "How far one press moves the number."
+          },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when no Field.Label names it."
+          },
+          "decreaseLabel": {
+            "type": "string",
+            "default": "One less",
+            "description": "The accessible name of the button that steps down."
+          },
+          "increaseLabel": {
+            "type": "string",
+            "default": "One more",
+            "description": "The accessible name of the button that steps up."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A count made by hand or changed by a few: guests, seedlings, copies."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A number nobody steps, such as a year or a card number.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Place it inside Field.Root with a Field.Label; on its own give it an aria-label.",
+        "Name the buttons for what they change when the page holds several, such as One guest more."
+      ],
+      "example": {
+        "file": "kit/numberinput/NumberInput.example.tsx",
+        "code": "// Golden example: a table for some of the people you are with. Each count steps or types, and the line under it says the limit.\nimport { useState } from \"react\";\nimport { Button, Field, NumberInput, Stack } from \"../index\";\n\nexport default function TableForSome() {\n  const [adults, setAdults] = useState<number | null>(2);\n  const [children, setChildren] = useState<number | null>(0);\n  const seats = (adults ?? 0) + (children ?? 0);\n  return (\n    <Stack gap={24}>\n      <Field.Root>\n        <Field.Label>Adults</Field.Label>\n        <NumberInput min={1} max={8} value={adults} onValueChange={setAdults} />\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>Children</Field.Label>\n        <NumberInput\n          min={0}\n          max={6}\n          value={children}\n          onValueChange={setChildren}\n        />\n        <Field.Description>High chairs are by the door.</Field.Description>\n      </Field.Root>\n      <Button variant=\"primary\">{`Hold ${seats} seats`}</Button>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "PageHeader": {
       "description": "The top of a page: breadcrumb, the h1 title with a line under it, actions at the end, an optional tabs row.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
@@ -2808,7 +2960,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               }
@@ -2913,7 +3066,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -4058,7 +4212,12 @@
           ],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "selected": {
+                "type": "boolean",
+                "description": "The row whose record is open beside the table: the selected fill. Put aria-current on the button that opened it."
+              }
+            },
             "required": []
           }
         },
@@ -4538,7 +4697,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -4679,7 +4839,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },

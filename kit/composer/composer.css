@@ -47,6 +47,24 @@
     gap: var(--space-16);
   }
 
+  /* compact: one line, the bar at the end of it, level with the last line of the text */
+  .orr-composer__box[data-compact] {
+    flex-direction: row;
+    align-items: flex-end;
+    padding: var(--space-4);
+  }
+  .orr-composer__box[data-compact] .orr-textarea {
+    flex: 1 1 auto;
+    padding: calc(
+        (
+            var(--hit-target-min) - var(--type-line-height-16) *
+              var(--type-size-16)
+          ) /
+          2
+      )
+      var(--space-12);
+  }
+
   .orr-composer__hint {
     margin: 0;
     color: var(--text-muted);

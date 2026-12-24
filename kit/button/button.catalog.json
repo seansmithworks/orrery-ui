@@ -16,9 +16,9 @@
           },
           "size": {
             "type": "string",
-            "enum": ["s", "m"],
+            "enum": ["s", "m", "l"],
             "default": "m",
-            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box."
+            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box. l is 48px, for the one act a phone screen is for."
           },
           "loading": {
             "type": "boolean",

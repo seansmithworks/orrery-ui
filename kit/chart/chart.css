@@ -106,6 +106,35 @@
     pointer-events: none;
   }
 
+  /* The mark: a dashed line across the plot in the text color, its words on it at the start. */
+  .orr-chart__limit {
+    position: absolute;
+    top: var(--orr-y);
+    inset-inline: 0;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--line-width) dashed var(--text);
+    translate: 0 calc(-1 * var(--line-width));
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-weight: var(--kit-weight-label);
+    pointer-events: none;
+  }
+
+  /* A value over its point, end-aligned to it, so the line climbing away never crosses it. */
+  .orr-chart__value {
+    position: absolute;
+    left: var(--orr-x);
+    top: var(--orr-y);
+    translate: calc(-100% + var(--space-4)) calc(-100% - var(--space-4));
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .orr-chart__value[data-highlight] {
+    font-weight: var(--kit-weight-label);
+  }
+
   /* Range labels: the y range at the end of the plot, top and bottom; the x range under it, start and end. */
   .orr-chart__y,
   .orr-chart__x {

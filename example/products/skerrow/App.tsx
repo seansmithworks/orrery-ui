@@ -98,6 +98,7 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
   return (
     <Bleed
       height="fill"
+      panelShape="column"
       picture={<SeaChart sailing={sailing} />}
       panel={
         <Section title={DAYS.find((d) => d.id === day)!.date}>
@@ -106,14 +107,15 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
               <Chip key={d.id} selected={d.id === day} onSelectedChange={() => onDay(d.id)}>{d.label}</Chip>
             ))}
           </Stack>
-          <RowList.Root aria-label="Crossings">
+          <RowList.Root size="l" aria-label="Crossings">
             {SHIPS.map((s) => (
               <RowList.Row
                 key={s.id}
-                leading={<Flag letter={s.letter} />}
-                title={<span className="sk-time">{`${s.departs} to ${s.arrives}`}</span>}
-                secondary={<>{s.name}<br />{s.note}</>}
-                trailing={`from ${euro(s.from)}`}
+                leading={<Flag letter={s.letter} size="m" />}
+                title={`${s.departs} to ${s.arrives}`}
+                secondary={<><span className="sk-name">{s.name}</span><br />{s.note}</>}
+                trailing={<><span className="sk-from">from</span> {euro(s.from)}</>}
+                meta={s.hours}
                 onPointerEnter={() => setSailing(s.id)}
                 onFocus={() => setSailing(s.id)}
                 onClick={() => onShip(s)}
@@ -171,6 +173,7 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
   return (
     <Bleed
       height="fill"
+      panelShape="column"
       picture={<DeckPlan ship={ship} cabins={cabins} picked={picked} onPick={onPick} />}
       panel={
         <>
@@ -181,10 +184,10 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
               <Text>{`${cabin.outside ? "Sea view" : "Inside"}, ${cabin.beds.toLowerCase()}`}</Text>
               <Text tone="muted">{cabin.where}</Text>
             </div>
-            <Figure value={cabin.price} format={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
+            <Figure size="l" value={cabin.price} format={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
           </div>
           <Dialog.Root>
-            <Dialog.Trigger variant="primary">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
+            <Dialog.Trigger variant="primary" size="l">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
             <Dialog.Popup>
               <Dialog.Header>
                 <Dialog.Title>{`Book cabin ${cabin.letter} on ${ship.name}?`}</Dialog.Title>
@@ -216,8 +219,9 @@ function DeckPlan({ ship, cabins, picked, onPick }: { ship: Ship; cabins: Cabin[
     <fieldset className="sk-deck">
       <legend className="sk-hidden">Cabins on D deck, bow at the top</legend>
       <svg className="sk-hull" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 100V15C0 8 26 2 50 0c24 2 50 8 50 15v85" />
+        <path d="M0 96V17C0 8 26 2 50 0c24 2 50 8 50 17v79l-6 4H6z" />
       </svg>
+      {["Sea view", "Inside", "Sea view"].map((side, i) => <span key={i} className="sk-side" aria-hidden="true">{side}</span>)}
       {cabins.map((c) => {
         const taken = isTaken(ship, c);
         return (
@@ -231,8 +235,8 @@ function DeckPlan({ ship, cabins, picked, onPick }: { ship: Ship; cabins: Cabin[
               onChange={() => onPick(c.letter)}
               aria-label={`Cabin ${c.letter}, ${c.outside ? "sea view" : "inside"}, ${taken ? "taken" : euro(c.price)}`}
             />
-            {taken ? <span className="sk-berth__empty" /> : <Flag letter={c.letter} size="l" />}
-            <span aria-hidden="true">{c.letter}</span>
+            {taken ? <svg className="sk-berth__empty" viewBox="0 0 24 24" aria-hidden="true"><path d="M0 0h24v24H0zM0 0l24 24" /></svg> : <Flag letter={c.letter} size="l" />}
+            <span className="sk-berth__letter" aria-hidden="true">{c.letter}</span>
           </label>
         );
       })}
@@ -252,16 +256,18 @@ function Pass({ booking, onChange }: { booking: Booking | null; onChange: () => 
   return (
     <Bleed
       height="fill"
+      panelShape="column"
       picture={<Hoist ship={ship.letter} shipName={ship.name} cabin={cabin.letter} />}
       panel={
-        <Section title={`Check-in closes ${ship.checkIn}`} actions={<Button size="s" onClick={onChange}>Change cabin</Button>}>
+        <>
+          <Figure size="display" value={ship.checkIn} label="Check-in closes" />
           <DataList.Root>
-            <DataList.Item label="Route" value={`${ROUTE.from} to ${ROUTE.to}`} />
-            <DataList.Item label="Arrives" value={`${ship.arrives}, ${ship.hours}`} />
+            <DataList.Item label={`Arrives in ${ROUTE.to}`} value={`${ship.arrives}, ${ship.hours}`} />
             <DataList.Item label="Bed" value={`${cabin.beds}, ${cabin.outside ? "sea view" : "inside"}`} />
             <DataList.Item label="Paid" value={euro(cabin.price)} />
           </DataList.Root>
-        </Section>
+          <Button size="l" onClick={onChange}>Change cabin</Button>
+        </>
       }
     >
       <PageHeader size="l" title={`You are on the ${ship.departs}`} description={DAYS.find((d) => d.id === booking.day)!.date} />

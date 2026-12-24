@@ -2,15 +2,23 @@
    Cotterpin's own drawings and where they sit: the chain on its ruler and the rear wheel, one of which fills the window, and
    the chain that is the gauge and the step list. Rules marked "Gap" stand in for something the kit does not do yet. */
 
-/* The scene: the drawing keeps to the part of the picture the chat leaves clear, and runs on past it to every edge. */
-.ct-scene { box-sizing: border-box; height: calc(var(--space-72) * 3); padding-block-start: calc(var(--space-72) + var(--space-24)); overflow: visible; }
-.ct-spoke { fill: none; stroke: var(--scale-2); stroke-width: 2; }
+/* The scene, on the brand's red: the drivetrain fills the side of a wide window; a phone keeps the chain along the header's edge. */
+.ct-picture { position: relative; height: 100%; }
+.ct-picture > .ct-scene { display: none; }
+.ct-band { position: absolute; inset: auto calc(var(--space-20) * -1) calc(var(--space-12) * -1); }
+.ct-scene { box-sizing: border-box; height: auto; overflow: visible; }
+.ct-spoke { fill: none; stroke: color-mix(in srgb, var(--on-selected) 24%, var(--selected)); stroke-width: 2; }
 .ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
-.ct-rim { fill: none; stroke: var(--layer-2); stroke-width: 14; }
-@media (min-width: 768px) { .ct-scene { width: 58%; height: 100%; padding-block: var(--space-72) 0; } }
+.ct-rim { fill: none; stroke: var(--scale-2); stroke-width: 14; }
+.ct-part { background-color: var(--selected); }
+@media (min-width: 768px) {
+  .ct-picture > .ct-scene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; padding-block-start: calc(var(--space-72) * 2); }
+  .ct-band,
+  .ct-part { display: none; }
+}
 
 /* The drawing */
-.ct-ruler { font-family: var(--font-display); }
+.ct-ruler { padding-block: var(--space-12); overflow: hidden; font-family: var(--font-display); }
 .ct-ruler__wood { fill: var(--layer-2); stroke: var(--line); stroke-width: 2; }
 .ct-ruler__tick { stroke: var(--text); stroke-width: 1.5; }
 .ct-ruler__number { fill: var(--text); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 700; }
@@ -56,6 +64,13 @@
 .ct-steps > [data-status="done"] .ct-pin { fill: var(--accent); }
 .ct-steps > [data-status="done"] .ct-marker__tick { stroke: var(--on-accent); }
 .ct-steps > [data-status="current"] .ct-pin { stroke-width: 4; }
+
+/* The answers share the row where they fit. */
+.ct-answers { flex-flow: row wrap; }
+.ct-answers > *,
+.ct-two > * { flex: 1 1 var(--layout-label); }
+.ct-wear { display: grid; gap: var(--space-8) var(--space-24); align-items: center; }
+@media (min-width: 1024px) { .ct-wear { grid-template-columns: auto minmax(0, 1fr); } }
 
 /* The chat */
 /* Gap: a Thread takes no height of its own in a column, and is not a containing block, so a checkbox's hidden input inside it

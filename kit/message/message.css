@@ -95,8 +95,21 @@
     border-radius: var(--kit-message-radius);
     background-color: color-mix(
       in srgb,
-      var(--layer-2) calc(var(--orr-message-bubble) * 100%),
+      color-mix(
+          in srgb,
+          var(--selected) calc(var(--kit-message-bubble-selected) * 100%),
+          var(--layer-2)
+        )
+        calc(var(--orr-message-bubble) * 100%),
       transparent
+    );
+    color: color-mix(
+      in srgb,
+      var(--on-selected)
+        calc(
+          var(--orr-message-bubble) * var(--kit-message-bubble-selected) * 100%
+        ),
+      var(--text)
     );
     overflow-wrap: break-word;
   }

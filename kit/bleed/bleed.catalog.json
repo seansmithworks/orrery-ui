@@ -27,6 +27,24 @@
             "enum": ["content", "fill"],
             "default": "content",
             "description": "content is as tall as what the panel holds; fill is the window's height, scrolling inside, for a chat."
+          },
+          "panelShape": {
+            "type": "string",
+            "enum": ["card", "column"],
+            "default": "card",
+            "description": "How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it."
+          },
+          "panelColumns": {
+            "type": "number",
+            "enum": [5, 6, 7],
+            "default": 5,
+            "description": "How many of the page's twelve columns the panel takes on a wide screen."
+          },
+          "ground": {
+            "type": "string",
+            "enum": ["page", "selected"],
+            "default": "page",
+            "description": "What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color."
           }
         },
         "required": ["picture"]

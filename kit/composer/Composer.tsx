@@ -29,6 +29,8 @@ export type ComposerProps = Omit<
   hint?: string;
   /** Buttons at the start of the bar, such as attach: size s IconButtons, each with an aria-label. */
   tools?: ReactNode;
+  /** The text and Send on one line, for a chat in a narrow column or on a phone. The box still grows with its text. */
+  compact?: boolean;
   /** Blocks typing and sending. */
   disabled?: boolean;
   className?: string;
@@ -55,6 +57,7 @@ export function Composer({
   placeholder = "Write a message",
   hint = "Enter sends. Shift+Enter starts a new line.",
   tools,
+  compact = false,
   disabled = false,
   className,
   ...rest
@@ -85,6 +88,7 @@ export function Composer({
     >
       <div
         className="orr-composer__box"
+        data-compact={compact ? "" : undefined}
         data-disabled={disabled ? "" : undefined}
       >
         <Textarea
@@ -107,7 +111,7 @@ export function Composer({
             <IconButton
               key="stop"
               type="button"
-              size="s"
+              size={compact ? "m" : "s"}
               aria-label="Stop"
               onClick={onStop}
             >
@@ -117,7 +121,7 @@ export function Composer({
             <IconButton
               key="send"
               type="submit"
-              size="s"
+              size={compact ? "m" : "s"}
               variant="primary"
               aria-label="Send"
               disabled={empty || streaming || disabled}

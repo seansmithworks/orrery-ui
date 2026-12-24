@@ -53,6 +53,7 @@
 @import "./bleed/bleed.css";
 @import "./steps/steps.css";
 @import "./gauge/gauge.css";
+@import "./numberinput/numberinput.css";
 
 @layer orrery.kit {
   /* Kit-local properties. Only the Iris springs are dialed tokens today, so the kit's own

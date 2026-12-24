@@ -54,6 +54,22 @@
           "formatY": {
             "x-type": "function",
             "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          },
+          "mark": {
+            "type": "number",
+            "description": "A value to reach or stay under, drawn as a dashed line across the plot."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, written on it at the start: Pass mark 85%."
+          },
+          "xDomain": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn when the data stops short of it, such as a test with days to run."
+          },
+          "values": {
+            "type": "boolean",
+            "description": "Writes each value over its point, in formatY, for a handful of points."
           }
         },
         "required": ["data", "y", "summary"]

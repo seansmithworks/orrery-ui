@@ -107,6 +107,9 @@
     "message-align-user": {
       "$value": 1
     },
+    "message-bubble-selected": {
+      "$value": 1
+    },
     "message-bubble": {
       "$value": 1
     },

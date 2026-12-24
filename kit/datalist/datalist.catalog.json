@@ -63,7 +63,14 @@
           "slots": ["default"],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": ["m", "l"],
+                "default": "m",
+                "description": "The type step of the rows: m for a working list, l for a few rows that are the screen's own subject."
+              }
+            },
             "required": []
           }
         },

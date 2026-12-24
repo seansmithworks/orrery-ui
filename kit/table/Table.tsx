@@ -46,8 +46,19 @@ function Body({ className, ...props }: Own<"tbody">) {
   return <tbody {...props} className={cx("orr-table__body", className)} />;
 }
 
-function Row({ className, ...props }: Own<"tr">) {
-  return <tr {...props} className={cx("orr-table__row", className)} />;
+export type TableRowProps = Own<"tr"> & {
+  /** The row whose record is open beside the table: the selected fill. Put aria-current on the button that opened it. */
+  selected?: boolean;
+};
+
+function Row({ selected, className, ...props }: TableRowProps) {
+  return (
+    <tr
+      {...props}
+      data-selected={selected ? "" : undefined}
+      className={cx("orr-table__row", className)}
+    />
+  );
 }
 
 function SortGlyph({ sort }: { sort: TableSort }) {

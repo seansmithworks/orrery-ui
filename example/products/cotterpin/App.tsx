@@ -2,7 +2,7 @@
 // Cotterpin: a chat that fixes a skipping chain, built from the Orrery kit. app.css holds the drawings: one large one that follows
 // the conversation, and a chain that is the gauge and the step list. Everything else is a kit part with no style of its own.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bleed, Button, Checkbox, Composer, Field, Figure, Gauge, Heading, Message, Page, PageHeader, RowList, Stack, Steps, Thread } from "../../../kit";
+import { Bleed, Button, Card, Checkbox, Composer, Field, Figure, Gauge, Heading, Message, Page, PageHeader, RowList, Stack, Steps, Thread } from "../../../kit";
 import "../../../kit/kit.css";
 import "./app.css";
 import { GEARS, OPENING, SMALL_TALK, STRETCH, usd, verdict, type Gears, type Stretch, type Verdict } from "./data";
@@ -70,6 +70,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
     ruler: () => (
       <RulerPanel
         answer={stretch}
+        look={look}
         onLook={setLook}
         onAnswer={(id) => {
           setStretch(id);
@@ -78,7 +79,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
       />
     ),
     gears: () => !gears && (
-      <Stack direction="row" gap={12}>
+      <Stack className="ct-two" direction="row" gap={8}>
         {GEARS.map((g) => (
           <Button
             key={g.id}
@@ -102,20 +103,27 @@ function Chat({ onRestart }: { onRestart: () => void }) {
         onStart={() => say("Start the repair", `About ${result.minutes} minutes. Tick each step as you go.`, "repair")}
       />
     ),
-    repair: () => result && <RepairPanel steps={result.steps} done={done} onDone={setDone} />,
+    repair: () => result && <RepairPanel steps={result.steps} now={now} done={done} onDone={setDone} />,
   };
 
-  // The drawing beside the talk: the chain on its ruler while that is the question, then the part to touch at each step.
+  // The drawing beside the talk: the drivetrain, with the part to touch at each step. A phone has room for the chain alone, along the
+  // edge of the header, and shows the part in the step list instead.
   const now = repairing ? (result!.steps.find((_, i) => !done.includes(i)) ?? result!.steps.at(-1)!) : undefined;
-  const scene = !stretch
-    ? <ChainOnRuler past={{ under: 1 / 32, sixteenth: 1 / 16, eighth: 1 / 8 }[look ?? "sixteenth"]} />
-    : <StepPanel step={now} />;
+  const scene = (
+    <div className="ct-picture">
+      <StepPanel step={now} />
+      <div className="ct-band"><ChainScale worn /></div>
+    </div>
+  );
 
   return (
     <Page ref={column}>
       <Bleed
         height="fill"
         panelHeight="fill"
+        panelShape="column"
+        panelColumns={7}
+        ground="selected"
         picture={scene}
         panel={
           <>
@@ -134,6 +142,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
               label="Message Cotterpin"
               placeholder="Ask about brakes or a flat"
               hint=""
+              compact
               streaming={streaming}
               onStop={() => setItems((all) => all.map((m, i) => (i === all.length - 1 ? { ...m, stopped: true } : m)))}
               onSend={(text) => say(text.trim(), SMALL_TALK.find((t) => t.match.test(text))!.reply)}
@@ -147,20 +156,22 @@ function Chat({ onRestart }: { onRestart: () => void }) {
   );
 }
 
-function RulerPanel({ answer, onLook, onAnswer }: { answer?: Stretch; onLook: (id?: Stretch) => void; onAnswer: (id: Stretch) => void }) {
+const PAST: Record<Stretch, number> = { under: 1 / 32, sixteenth: 1 / 16, eighth: 1 / 8 };
+function RulerPanel({ answer, look, onLook, onAnswer }: { answer?: Stretch; look?: Stretch; onLook: (id?: Stretch) => void; onAnswer: (id: Stretch) => void }) {
   return (
-    <Stack render={<section />} aria-labelledby="ruler-title">
-      <Heading level={2} id="ruler-title">How far past 12 is it?</Heading>
+    <Card.Root render={<section />} aria-labelledby="ruler-title">
+      <Card.Media><ChainOnRuler past={PAST[look ?? answer ?? "sixteenth"]} /></Card.Media>
+      <Card.Header><Heading level={2} id="ruler-title">How far past 12 is it?</Heading></Card.Header>
       {!answer && (
-        <Stack gap={8}>
+        <Card.Body className="ct-answers">
           {STRETCH.map((s) => (
             <Button key={s.id} onPointerEnter={() => onLook(s.id)} onPointerLeave={() => onLook()} onFocus={() => onLook(s.id)} onBlur={() => onLook()} onClick={() => onAnswer(s.id)}>
               {s.label}
             </Button>
           ))}
-        </Stack>
+        </Card.Body>
       )}
-    </Stack>
+    </Card.Root>
   );
 }
 
@@ -168,9 +179,8 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
   const [have, setHave] = useState<string[]>([]);
   const total = result.parts.filter((p) => !have.includes(p.id)).reduce((n, p) => n + p.price, 0);
   return (
-    <Stack gap={24} render={<section />} aria-labelledby="verdict-title">
-      <Heading level={2} id="verdict-title">{result.title}</Heading>
-      <Stack gap={12}>
+    <Card.Root render={<section />} aria-labelledby="verdict-title">
+      <div className="ct-wear">
         <Figure className="ct-figure" size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} />
         <Gauge
           aria-label="Chain wear"
@@ -182,7 +192,8 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
           track={<ChainScale />}
           fill={<ChainScale worn />}
         />
-      </Stack>
+      </div>
+      <Heading level={2} id="verdict-title">{result.title}</Heading>
       {result.parts.length > 0 && (
         <RowList.Root aria-label="Parts">
           {result.parts.map((p) => (
@@ -208,27 +219,28 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
           <RowList.Row title="To buy" trailing={<span className="ct-total" aria-live="polite">{usd(total)}</span>} />
         </RowList.Root>
       )}
-      {!started && <Button variant="primary" onClick={onStart}>Start the repair</Button>}
-    </Stack>
+      {!started && <Button variant="primary" size="l" onClick={onStart}>Start the repair</Button>}
+    </Card.Root>
   );
 }
 
-function RepairPanel({ steps, done, onDone }: { steps: string[]; done: number[]; onDone: (done: number[]) => void }) {
-  const now = steps.findIndex((_, i) => !done.includes(i));
+function RepairPanel({ steps, now, done, onDone }: { steps: string[]; now?: string; done: number[]; onDone: (done: number[]) => void }) {
+  const at = steps.findIndex((_, i) => !done.includes(i));
   return (
-    <Stack render={<section />} aria-labelledby="repair-title">
+    <Card.Root render={<section />} aria-labelledby="repair-title">
+      <Card.Media className="ct-part"><StepPanel step={now} /></Card.Media>
       <Heading level={2} id="repair-title" aria-live="polite">{`${done.length} of ${steps.length} done`}</Heading>
       <Steps.Root className="ct-steps" aria-labelledby="repair-title" marker={<LinkMarker />} connector={<LinkPlate />}>
         {steps.map((s, i) => (
           <Steps.Step
             key={s}
-            status={done.includes(i) ? "done" : i === now ? "current" : "todo"}
+            status={done.includes(i) ? "done" : i === at ? "current" : "todo"}
             onDoneChange={(on) => onDone(on ? [...done, i] : done.filter((n) => n !== i))}
           >
             {s}
           </Steps.Step>
         ))}
       </Steps.Root>
-    </Stack>
+    </Card.Root>
   );
 }

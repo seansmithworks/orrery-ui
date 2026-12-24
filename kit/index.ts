@@ -58,6 +58,7 @@ export {
   DataList,
   RowList,
   type DataListItemProps,
+  type RowListRootProps,
   type RowListRowProps,
 } from "./datalist/DataList";
 export {
@@ -65,6 +66,7 @@ export {
   type TableCellProps,
   type TableHeaderProps,
   type TableRootProps,
+  type TableRowProps,
   type TableSort,
 } from "./table/Table";
 export {
@@ -89,6 +91,7 @@ export {
   type ThreadRootProps,
 } from "./thread/Thread";
 export { Composer, type ComposerProps } from "./composer/Composer";
+export { NumberInput, type NumberInputProps } from "./numberinput/NumberInput";
 export { CodeBlock, type CodeBlockProps } from "./codeblock/CodeBlock";
 export {
   Stack,
@@ -130,8 +133,10 @@ export { Image, type ImageProps, type ImageRatio } from "./image/Image";
 export { Callout, type CalloutProps, type CalloutTone } from "./callout/Callout";
 export {
   Bleed,
+  type BleedGround,
   type BleedHeight,
   type BleedPanelHeight,
+  type BleedPanelShape,
   type BleedProps,
 } from "./bleed/Bleed";
 export { Gauge, type GaugeProps, type GaugeTone } from "./gauge/Gauge";

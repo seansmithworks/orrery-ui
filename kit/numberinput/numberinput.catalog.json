@@ -1,0 +1,72 @@
+{
+  "example": "NumberInput.example.tsx",
+  "components": {
+    "NumberInput": {
+      "description": "A number to type or to step, large, with a button on each side; inside Field.Root it takes the field's label, error and state.",
+      "passthrough": "@ui-sdk/react/number-input#NumberInput",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number, when you control it; null is an empty box."
+          },
+          "defaultValue": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number it starts with, when it manages its own."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "x-from": "ui-sdk",
+            "description": "Called with the number, or null when the box is empty, on each edit and step."
+          },
+          "min": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The lowest number; its button stops there."
+          },
+          "max": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The highest number; a larger one typed is brought back to it when the box is left. Leave it off when going over needs a word."
+          },
+          "step": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "How far one press moves the number."
+          },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when no Field.Label names it."
+          },
+          "decreaseLabel": {
+            "type": "string",
+            "default": "One less",
+            "description": "The accessible name of the button that steps down."
+          },
+          "increaseLabel": {
+            "type": "string",
+            "default": "One more",
+            "description": "The accessible name of the button that steps up."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A count made by hand or changed by a few: guests, seedlings, copies."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A number nobody steps, such as a year or a card number.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Place it inside Field.Root with a Field.Label; on its own give it an aria-label.",
+        "Name the buttons for what they change when the page holds several, such as One guest more."
+      ]
+    }
+  }
+}

@@ -83,6 +83,9 @@
     "layout-rule": {
       "$value": "{border.line-width}"
     },
+    "tabbar-active-fill": {
+      "$value": 0
+    },
     "nav-active-fill": {
       "$value": 0
     },

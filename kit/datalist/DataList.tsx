@@ -52,8 +52,19 @@ export const DataList = { Root: DataListRoot, Item: DataListItem };
 
 // ---- RowList: rich rows, a <ul>.
 
-function RowListRoot({ className, ...props }: Own<"ul">) {
-  return <ul {...props} className={cx("orr-rows", className)} />;
+export type RowListRootProps = Own<"ul"> & {
+  /** The type step of the rows: m for a working list, l for a few rows that are the screen's own subject. */
+  size?: "m" | "l";
+};
+
+function RowListRoot({ size = "m", className, ...props }: RowListRootProps) {
+  return (
+    <ul
+      {...props}
+      data-size={size === "l" ? "l" : undefined}
+      className={cx("orr-rows", className)}
+    />
+  );
 }
 
 export type RowListRowProps = Omit<

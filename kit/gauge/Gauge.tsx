@@ -14,6 +14,8 @@ export type GaugeProps = Omit<
   min?: number;
   /** The high end of the scale. */
   max?: number;
+  /** An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative. */
+  adding?: number;
   /** What is measured, drawn under the start of the scale and read as its name. */
   label?: string;
   /** The amount in words, drawn under the end of the scale: 68% up. */
@@ -44,6 +46,7 @@ export function Gauge({
   value,
   min = 0,
   max = 100,
+  adding = 0,
   label,
   valueText,
   mark,
@@ -57,14 +60,15 @@ export function Gauge({
 }: GaugeProps) {
   const at = (n: number) =>
     max > min ? Math.min(1, Math.max(0, (n - min) / (max - min))) : 0;
-  const said = [valueText ?? String(value), markLabel].filter(Boolean);
+  const sum = value + adding;
+  const said = [valueText ?? String(sum), markLabel].filter(Boolean);
   return (
     <div
       aria-label={label}
       aria-valuetext={said.join(", ")}
       {...props}
       role="meter"
-      aria-valuenow={Math.min(max, Math.max(min, value))}
+      aria-valuenow={Math.min(max, Math.max(min, sum))}
       aria-valuemin={min}
       aria-valuemax={max}
       data-tone={tone}
@@ -72,6 +76,7 @@ export function Gauge({
       style={
         {
           "--orr-gauge-at": at(value),
+          "--orr-gauge-to": adding > 0 ? at(sum) : undefined,
           "--orr-gauge-mark": mark === undefined ? undefined : at(mark),
           ...style,
         } as CSSProperties
@@ -87,6 +92,12 @@ export function Gauge({
         data-drawn={track !== undefined || fill !== undefined || undefined}
       >
         <div className="orr-gauge__track">{track}</div>
+        {adding > 0 && (
+          <div
+            className="orr-gauge__adding"
+            data-over={sum > max ? "" : undefined}
+          />
+        )}
         <div className="orr-gauge__fill">{fill}</div>
         {mark !== undefined && <div className="orr-gauge__mark" />}
       </div>

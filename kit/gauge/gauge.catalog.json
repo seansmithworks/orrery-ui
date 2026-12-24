@@ -50,6 +50,11 @@
           "fill": {
             "x-type": "node",
             "description": "Your drawing of the whole scale, full. It shows from the start up to the value."
+          },
+          "adding": {
+            "type": "number",
+            "default": 0,
+            "description": "An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative."
           }
         },
         "required": ["value"]

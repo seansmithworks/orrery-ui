@@ -1,7 +1,8 @@
 /* Bleed. Every value is a token or a kit hook from the brand's system CSS. No states: it is not interactive.
 
    It spans the Page's three tracks and repeats them inside, so the picture reaches both edges while what sits on it
-   keeps the page's columns: the children take seven of twelve, the panel the last five.
+   keeps the page's columns: the panel takes the last five of twelve (or as many as panelColumns says), the children
+   the rest.
 
    It is a size container and changes by its own width, as AppShell does: under 768px the picture keeps its own shape
    and the panel follows it down the page. */
@@ -58,8 +59,8 @@
   .orr-bleed__over {
     align-self: start;
     width: calc(
-      7 * var(--orr-bleed-column) + 6 *
-        var(--grid-gutter, var(--kit-layout-gap))
+      (12 - var(--orr-bleed-span)) * var(--orr-bleed-column) +
+        (11 - var(--orr-bleed-span)) * var(--grid-gutter, var(--kit-layout-gap))
     );
     padding-block: var(--kit-layout-gutter);
   }
@@ -75,8 +76,8 @@
     align-self: start;
     justify-self: end;
     width: calc(
-      5 * var(--orr-bleed-column) + 4 *
-        var(--grid-gutter, var(--kit-layout-gap))
+      var(--orr-bleed-span) * var(--orr-bleed-column) +
+        (var(--orr-bleed-span) - 1) * var(--grid-gutter, var(--kit-layout-gap))
     );
     margin-block: var(--kit-layout-gutter);
     padding: var(--kit-card-padding);
@@ -103,7 +104,52 @@
     grid-template-rows: minmax(min-content, 1fr);
   }
 
+  /* selected ground: the picture's area is the brand's own color, and the roles of what stands on it turn to its mark. */
+  .orr-bleed[data-ground="selected"] .orr-bleed__picture {
+    background-color: var(--selected);
+  }
+  .orr-bleed[data-ground="selected"] .orr-bleed__over {
+    --text: var(--on-selected);
+    --text-muted: var(--on-selected);
+    --line: var(--on-selected);
+    --line-strong: var(--on-selected);
+    --accent: var(--on-selected);
+    --layer-2: transparent;
+    color: var(--on-selected);
+  }
+
   @container orr-bleed (width >= 768px) {
+    /* column: two tracks, the picture's and the panel's. The panel is the page, out to the window's edge. */
+    .orr-bleed[data-shape="column"] .orr-bleed__frame {
+      grid-template-columns:
+        minmax(0, 1fr)
+        calc(var(--orr-bleed-span) / 12 * 100%);
+    }
+    .orr-bleed[data-shape="column"] .orr-bleed__picture {
+      grid-column: 1;
+    }
+    .orr-bleed[data-shape="column"] .orr-bleed__over {
+      grid-column: 1;
+      width: 100%;
+      padding-inline: var(--orr-page-margin, var(--kit-layout-gutter));
+    }
+    .orr-bleed[data-shape="column"] .orr-bleed__panel {
+      grid-column: 2;
+      align-self: stretch;
+      width: 100%;
+      margin-block: 0;
+      padding: var(--kit-layout-gutter);
+      border: 0;
+      border-radius: 0;
+      background-color: var(--page);
+      box-shadow: none;
+    }
+    .orr-bleed[data-shape="column"][data-panel="fill"] .orr-bleed__panel {
+      top: 0;
+      align-self: start;
+      height: 100dvh;
+    }
+
     /* An svg or an image crops to the window. A picture made of elements, a plan of buttons, keeps the room it needs. */
     .orr-bleed[data-height="fill"] .orr-bleed__picture {
       position: relative;

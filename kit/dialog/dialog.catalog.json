@@ -50,7 +50,7 @@
               },
               "size": {
                 "type": "string",
-                "enum": ["s", "m"],
+                "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
               },
               "render": {
@@ -134,7 +134,7 @@
               },
               "size": {
                 "type": "string",
-                "enum": ["s", "m"],
+                "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
               },
               "loading": {

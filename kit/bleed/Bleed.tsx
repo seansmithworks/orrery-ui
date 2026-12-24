@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
 import { cx } from "../cx";
 
 /** How tall the area is: auto follows the picture's own shape, fill takes the rest of the window on a wide screen. */
@@ -6,6 +6,12 @@ export type BleedHeight = "auto" | "fill";
 
 /** How tall the panel is: content as tall as what it holds, fill the window's height, scrolling inside. */
 export type BleedPanelHeight = "content" | "fill";
+
+/** How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it. */
+export type BleedPanelShape = "card" | "column";
+
+/** What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color. */
+export type BleedGround = "page" | "selected";
 
 export type BleedProps = Omit<ComponentPropsWithRef<"div">, "className"> & {
   /** The picture: an svg, an img or a canvas. It reaches every edge, so let it crop (preserveAspectRatio, object-fit). */
@@ -16,6 +22,12 @@ export type BleedProps = Omit<ComponentPropsWithRef<"div">, "className"> & {
   height?: BleedHeight;
   /** How tall the panel is: content as tall as what it holds, fill the window's height, scrolling inside. */
   panelHeight?: BleedPanelHeight;
+  /** How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it. */
+  panelShape?: BleedPanelShape;
+  /** How many of the page's twelve columns the panel takes on a wide screen. */
+  panelColumns?: 5 | 6 | 7;
+  /** What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color. */
+  ground?: BleedGround;
   className?: string;
 };
 
@@ -38,7 +50,11 @@ export function Bleed({
   panel,
   height = "auto",
   panelHeight = "content",
+  panelShape = "card",
+  panelColumns = 5,
+  ground = "page",
   className,
+  style,
   children,
   ...props
 }: BleedProps) {
@@ -47,7 +63,10 @@ export function Bleed({
       {...props}
       data-height={height}
       data-panel={panel === undefined ? undefined : panelHeight}
+      data-shape={panel === undefined ? undefined : panelShape}
+      data-ground={ground}
       className={cx("orr-bleed", className)}
+      style={{ "--orr-bleed-span": panelColumns, ...style } as CSSProperties}
     >
       <div className="orr-bleed__frame">
         {children !== undefined && (

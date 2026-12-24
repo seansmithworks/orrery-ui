@@ -51,6 +51,23 @@
     border-color: var(--orr-gauge-ink);
     background-color: var(--orr-gauge-ink);
   }
+  /* About to be added: a paler run of the same ink from the value on, or the negative role when it is past the end. */
+  .orr-gauge__adding {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--orr-gauge-at) * 100%);
+    right: calc((1 - var(--orr-gauge-to)) * 100%);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    background-color: color-mix(
+      in srgb,
+      var(--orr-gauge-ink) 50%,
+      var(--layer-1)
+    );
+  }
+  .orr-gauge__adding[data-over] {
+    background-color: var(--negative);
+  }
+
   .orr-gauge {
     --orr-gauge-ink: var(--selected);
   }

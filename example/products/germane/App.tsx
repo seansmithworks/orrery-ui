@@ -3,7 +3,7 @@
 // layout; the list, the charts, the numbers, the form and the frame are kit parts with no style of their own.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  AppShell, Button, Card, DataList, Dialog, Field, Figure, Gauge, Grid, Heading, Icon, Input, LineChart, NavList, Page, PageHeader,
+  AppShell, Button, Card, DataList, Dialog, Field, Figure, Gauge, Grid, Heading, Icon, LineChart, NavList, NumberInput, Page, PageHeader,
   Sidebar, Split, Stack, Table, Tabs, Text, type TableSort,
 } from "../../../kit";
 import "../../../kit/kit.css";
@@ -100,7 +100,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
               <Table.Root aria-label={v.label}>
                 <Table.Head>
                   <Table.Row>
-                    <Table.Header className="gm-first">Lot</Table.Header>
+                    <Table.Header>Lot</Table.Header>
                     <Table.Header className="gm-wide">Number</Table.Header>
                     <Table.Header numeric className="gm-wide">Day</Table.Header>
                     <Table.Header numeric sort={sort} onSort={() => setSort(sort === "descending" ? "ascending" : "descending")}>Up</Table.Header>
@@ -109,7 +109,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                 </Table.Head>
                 <Table.Body>
                   {rows.map((l) => (
-                    <Table.Row key={l.id} className={l.id === openId ? "gm-open" : undefined}>
+                    <Table.Row key={l.id} selected={l.id === openId}>
                       <Table.Cell>
                         <Button variant="quiet" className="gm-lot" aria-current={l.id === openId || undefined} onClick={() => onOpen(l.id)}>
                           <span className="gm-lot__name"><i>{l.latin}</i> <span className="gm-lot__more">{l.common}<span className="gm-narrow">{`, ${l.id}`}</span></span></span>
@@ -178,24 +178,26 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
       </Card.Header>
       <Card.Body>
         <Stack gap={24}>
-          <Dishes lot={lot} />
           <Grid>
+            <Dishes lot={lot} />
             <Stack>
               <Figure value={up / SEEDS} format={{ style: "percent" }} size="display" label={up >= PASS_MARK ? "Up" : `Up, ${PASS_MARK - up} more to pass`} />
-              <PassGauge up={up} aria-label="Seedlings up" />
+              <LineChart
+                data={points}
+                x={(p) => p.day}
+                y={(p) => p.total}
+                yDomain={[0, 100]}
+                xDomain={[0, lot.day]}
+                area
+                values
+                mark={PASS_MARK}
+                markLabel={`Pass mark ${PASS_MARK}%`}
+                highlight={points.length - 1}
+                xLabels={["Sown", `Today, day ${lot.day}`]}
+                summary={`${lot.latin}, seedlings up by day, ${up} by day ${points.at(-1)!.day}`}
+                table={{ x: "Day", y: "Up" }}
+              />
             </Stack>
-            <LineChart
-              data={points}
-              x={(p) => p.day}
-              y={(p) => p.total}
-              yDomain={[0, 100]}
-              area
-              highlight={points.length - 1}
-              xLabels={["Sown", `Day ${points.at(-1)!.day}`]}
-              yLabels={["0%", "100%"]}
-              summary={`${lot.latin}, seedlings up by day, ${up} by day ${points.at(-1)!.day}`}
-              table={{ x: "Day", y: "Up" }}
-            />
             <Stack>
               <Table.Root aria-label="Counts so far">
                 <Table.Head>
@@ -229,30 +231,21 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
   );
 }
 
-/** The count so far against the pass mark, on the desk and live while a count is typed. */
-function PassGauge({ up, ...words }: { up: number; "aria-label"?: string; label?: string; valueText?: string }) {
-  return <Gauge {...words} value={up} max={SEEDS} aria-valuetext={[`${up}%, pass mark ${PASS_MARK}%`, words.label].filter(Boolean).join(", ")} mark={PASS_MARK} markLabel={`Pass mark ${PASS_MARK}%`} tone="positive" />;
-}
-
 function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnormal: number) => void }) {
   const last = lot.counts.at(-1), fix = last?.day === lot.day ? last : undefined;
-  const [up, setUp] = useState(fix ? String(fix.normal) : "");
-  const [bad, setBad] = useState(fix ? String(fix.abnormal) : "0");
+  const [up, setUp] = useState<number | null>(fix ? fix.normal : null);
+  const [bad, setBad] = useState<number | null>(fix ? fix.abnormal : 0);
   const [tried, setTried] = useState(false);
-  const free = remaining(lot) + (fix ? fix.normal + fix.abnormal : 0);
-  const number = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : null);
-  const n = number(up), a = number(bad), left = free - (n ?? 0) - (a ?? 0);
-  const over = left < 0;
-  const upError = over ? `Only ${free} seeds are left in this tray` : tried && n === null ? "Type a whole number, 0 or more" : null;
-  const badError = tried && a === null ? "Type a whole number, 0 or more" : null;
-
-  // The dishes and the gauge fill in as the numbers are typed.
-  const seen = over ? lot : record(lot, n ?? 0, a ?? 0);
+  const free = remaining(lot) + (fix ? fix.normal + fix.abnormal : 0), before = normal(lot) - (fix?.normal ?? 0);
+  const left = free - (up ?? 0) - (bad ?? 0), over = left < 0;
+  const upError = over ? `${-left} more than the ${free} seeds left` : tried && up === null ? "Type how many, 0 or more" : null;
+  const badError = tried && bad === null ? "Type how many, 0 or more" : null;
+  const total = before + (up ?? 0);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
-    if (n !== null && a !== null && !over) onSave(n, a);
+    if (up !== null && bad !== null && !over) onSave(up, bad);
   };
   return (
     <form noValidate onSubmit={submit} className="gm-form">
@@ -263,17 +256,27 @@ function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnorma
       <div className="gm-fields">
         <Field.Root invalid={upError !== null}>
           <Field.Label>Normal seedlings today</Field.Label>
-          <Input inputMode="numeric" autoComplete="off" value={up} onChange={(e) => setUp(e.target.value)} />
+          <NumberInput min={0} value={up} onValueChange={setUp} />
           <Field.Error match={upError !== null}>{upError}</Field.Error>
         </Field.Root>
         <Field.Root invalid={badError !== null}>
           <Field.Label>Abnormal today</Field.Label>
-          <Input inputMode="numeric" autoComplete="off" value={bad} onChange={(e) => setBad(e.target.value)} />
+          <NumberInput min={0} value={bad} onValueChange={setBad} />
           <Field.Error match={badError !== null}>{badError}</Field.Error>
         </Field.Root>
       </div>
-      <Dishes lot={seen} words={false} />
-      <PassGauge up={normal(seen)} aria-label="Seedlings up" label={over ? undefined : `${left} seeds left after this`} valueText={`${normal(seen)}% up`} />
+      {/* The gauge fills in as the numbers are typed. */}
+      <Gauge
+        aria-label="Seedlings up"
+        value={before}
+        adding={up ?? 0}
+        max={SEEDS}
+        tone="positive"
+        mark={PASS_MARK}
+        markLabel={`Pass mark ${PASS_MARK}%`}
+        label={over ? undefined : `${left} seeds left after this`}
+        valueText={over ? undefined : `${total}% up`}
+      />
       <Dialog.Actions>
         <Dialog.Close>Cancel</Dialog.Close>
         <Button variant="primary" type="submit">Save count</Button>

@@ -20,26 +20,49 @@
             "required": []
           }
         },
+        "Media": {
+          "description": "A picture at the top of the card, out to its edges and cut to its corners.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"div\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
         "Header": {
           "description": "The top slot for a heading and an optional line under it; a heading placed here is sized as the card title.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": ["default"],
-          "props": { "type": "object", "properties": {}, "required": [] }
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
         },
         "Body": {
           "description": "The main slot for text, fields or any content; long text wraps inside the card.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": ["default"],
-          "props": { "type": "object", "properties": {}, "required": [] }
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
         },
         "Footer": {
           "description": "The bottom slot: a row of actions, aligned to the end, wrapping when it runs out of room.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": ["default"],
-          "props": { "type": "object", "properties": {}, "required": [] }
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
         }
       },
       "requiredParts": ["Root"],

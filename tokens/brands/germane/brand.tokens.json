@@ -81,7 +81,7 @@
       "$value": "{spacing.space-24}"
     },
     "layout-rule": {
-      "$value": "{border.line-width}"
+      "$value": { "value": 0, "unit": "px" }
     },
     "layout-step": {
       "$value": 1
