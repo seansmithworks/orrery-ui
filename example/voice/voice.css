@@ -1,0 +1,50 @@
+/* The voice page only: its ground, the chat's frame and the sheet of states. The voice parts take no style here. */
+html,
+body {
+  margin: 0;
+  background-color: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.voice-page {
+  padding-block: var(--space-40);
+}
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-16) var(--space-24);
+}
+/* The switch has no label above it: it centers on the Selects beside it. */
+.voice-controls > :last-child {
+  justify-content: center;
+  min-height: var(--hit-target-min);
+}
+.voice-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  height: calc(var(--space-72) * 7);
+  padding-block-end: var(--space-16);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  background-color: var(--page);
+}
+.voice-chat > [role="log"] {
+  flex: 1;
+}
+.voice-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-32) var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voice-states > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
