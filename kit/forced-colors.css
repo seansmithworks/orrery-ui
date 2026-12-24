@@ -1,0 +1,170 @@
+/* Forced colors (Windows high contrast). The browser repaints every color with the person's own, drops shadows and
+   gradients, and turns a fill into the page's: what the kit says by a fill alone is said again here. Imported last, so
+   a rule here wins over a part's own of the same weight.
+
+   What the browser keeps: a system color written as such, also through a var(); a transparent background. A
+   transparent border is drawn, so every button has an edge with no rule here. What it does not keep: a color-mix(),
+   currentColor as a background, and a system color behind words, which get a strip of the page's color of their own.
+   Those parts take forced-color-adjust: none, and then every role they read is given a system color. An SVG's fill and
+   stroke are never repainted, so a chart's are given one too. */
+
+@layer orrery.kit {
+  @media (forced-colors: active) {
+    /* The chosen look, solid in every brand: what is on, current or highlighted is the system's selection. */
+    :is(
+        .orr-button,
+        .orr-control,
+        .orr-floating,
+        .orr-gauge,
+        .orr-chart,
+        .orr-sparkline,
+        .orr-navlist__item,
+        .orr-row__main,
+        .orr-steps
+      ) {
+      --selected: Highlight;
+      --on-selected: HighlightText;
+      --kit-chosen-fill: 1;
+      --kit-nav-active-fill: 1;
+      --kit-tabbar-active-fill: 1;
+    }
+    .orr-button[aria-pressed="true"]:not([data-disabled]),
+    .orr-chip[data-pressed],
+    .orr-tabbar__item[aria-current="page"] .orr-tabbar__icon,
+    .orr-navlist__item[aria-current="page"],
+    .orr-row__main[data-current],
+    :is(.orr-menu__item, .orr-select__item)[data-highlighted]:not(
+        [data-disabled]
+      ) {
+      forced-color-adjust: none;
+      --text: HighlightText;
+      --text-muted: HighlightText;
+      --accent: HighlightText; /* the ring, drawn on the fill */
+    }
+    .orr-button[aria-pressed="true"]:not([data-disabled]),
+    .orr-chip[data-pressed],
+    .orr-row__main[data-current] {
+      --accent: CanvasText; /* the ring, drawn around it */
+    }
+    .orr-menu__item[data-tone="negative"][data-highlighted]:not(
+        [data-disabled]
+      ) {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+    .orr-table__row[data-selected] {
+      outline: var(--ring-width) solid Highlight;
+    }
+
+    /* Disabled reads as the system's disabled text, on an element that is only marked disabled too. */
+    [class*="orr-"]:is([data-disabled], [disabled]),
+    .orr-number__group:has(.orr-number__control[disabled]),
+    .orr-radio-option:has(> .orr-radio[data-disabled]) {
+      --line: GrayText;
+      --text-muted: GrayText;
+    }
+    .orr-control[data-disabled] {
+      --on-selected: Canvas;
+    }
+    .orr-checkbox[data-disabled]:is([data-checked], [data-indeterminate]) {
+      background-color: GrayText;
+    }
+    .orr-tabs__tab[data-disabled] {
+      color: GrayText;
+    }
+    .orr-menu__item[data-disabled][data-highlighted],
+    .orr-select__item[data-disabled][data-highlighted] {
+      outline: var(--line-width) solid GrayText;
+      outline-offset: calc(-1 * var(--line-width));
+    }
+
+    /* A radio's dot, a switch's thumb and a lock on it. */
+    .orr-radio__indicator {
+      background-color: var(--orr-selected-mark);
+    }
+    .orr-switch {
+      --field: Canvas;
+      --text: CanvasText;
+      --text-muted: CanvasText;
+    }
+    @media (hover: hover) {
+      .orr-switch[data-checked]:not([data-disabled], [data-readonly]):hover {
+        --orr-switch-on-fill: Highlight;
+      }
+    }
+
+    /* Pictures of an amount. A status role has no system color: the words beside it say it. */
+    :is(.orr-gauge, .orr-chart, .orr-sparkline) {
+      --page: Canvas;
+      --line: GrayText;
+      --line-strong: CanvasText;
+      --scale-2: CanvasText;
+    }
+    .orr-gauge[data-tone] {
+      --orr-gauge-ink: Highlight;
+    }
+    .orr-gauge__adding {
+      background-color: GrayText;
+    }
+    .orr-gauge__mark,
+    .orr-gauge__adding[data-over] {
+      background-color: CanvasText;
+    }
+    .orr-steps__step[data-status="current"]
+      .orr-steps__marker:not([data-drawn]) {
+      border-width: calc(2 * var(--line-width));
+    }
+
+    /* Lines and marks drawn as a fill. */
+    .orr-menu__separator,
+    .orr-select__separator,
+    .orr-toolbar__separator,
+    .orr-message[data-status="streaming"]
+      .orr-message__body
+      > :last-child::after,
+    .orr-message[data-status="streaming"]
+      .orr-message__body:not(:has(> *))::after {
+      background-color: CanvasText;
+    }
+    /* A bubble is only a fill: the brands that draw one get its edge. */
+    .orr-message__body {
+      outline: calc(var(--orr-message-bubble) * var(--line-width)) solid
+        CanvasText;
+    }
+
+    /* Transparent borders that are room, not an edge: drawn, they would be thick bars. */
+    .orr-button.orr-toolbar__item[data-variant],
+    .orr-button.orr-toolbar__item[data-variant][data-disabled] {
+      border-color: Canvas;
+    }
+    /* With no edge and no fill of its own, a toolbar's item says hovered, and on but disabled, by a hairline where its
+       fill would end. */
+    .orr-button.orr-toolbar__item[aria-pressed="true"][data-disabled]:not(
+        [data-loading]
+      ) {
+      outline: var(--line-width) solid GrayText;
+      outline-offset: calc(-1 * var(--orr-inset));
+    }
+    /* Under the focus ring's weight, so an item with both shows the ring. */
+    @media (hover: hover) {
+      :where(.orr-toolbar__item:not([data-disabled])):hover {
+        outline: var(--line-width) solid CanvasText;
+        outline-offset: calc(-1 * var(--orr-inset));
+      }
+    }
+    .orr-button__spinner {
+      border-right-color: Canvas;
+    }
+    /* Input size s draws its edge as a shadow inside such a border: a margin holds the room here, and the border is
+       the edge. */
+    .orr-input[data-size="s"] {
+      height: var(--space-32);
+      margin-block: var(--orr-input-reach);
+      border-width: var(--line-width);
+      border-radius: var(--radius-control);
+    }
+    .orr-input[data-size="s"]:not([data-disabled]):focus-visible {
+      outline-offset: var(--ring-width);
+    }
+  }
+}

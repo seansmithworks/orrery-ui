@@ -33,7 +33,8 @@ function Root({
 }: StepsRootProps) {
   return (
     <StepsContext value={{ marker, connector, doneLabel }}>
-      <ol {...props} className={cx("orr-steps", className)} />
+      {/* The role is said outright: Safari drops a list's when its CSS takes the markers away. */}
+      <ol role="list" {...props} className={cx("orr-steps", className)} />
     </StepsContext>
   );
 }

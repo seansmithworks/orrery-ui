@@ -54,7 +54,10 @@ const looksIn = (scope: Locator) =>
       );
       return 0.2126 * x + 0.7152 * y + 0.0722 * z;
     };
-    const page = getComputedStyle(bar).getPropertyValue("--page");
+    // In forced colors the page is the system's.
+    const page = matchMedia("(forced-colors: active)").matches
+      ? "Canvas"
+      : getComputedStyle(bar).getPropertyValue("--page");
     return [...bar.querySelectorAll<HTMLElement>(".orr-button")]
       .filter((el) => el.closest('[role="toolbar"], [popover]') === bar)
       .map((el) => {
@@ -82,6 +85,12 @@ const looksIn = (scope: Locator) =>
           clip: s.backgroundClip,
           inset: parseFloat(s.borderTopWidth),
           edgeAlpha: paint(s.borderTopColor)[3],
+          edgeStep: Math.max(
+            ...paint(page, s.borderTopColor).map((v, i) =>
+              Math.abs(v - ground[i]),
+            ),
+          ),
+          line: s.outlineStyle === "none" ? 0 : parseFloat(s.outlineWidth),
           width: Math.round(r.width),
           height: Math.round(r.height),
         };
@@ -444,20 +453,31 @@ test("Toolbar: a brand whose chosen fill is solid still tells on, on and disable
     expect(l.contrast, l.name).toBeGreaterThanOrEqual(4.5);
 });
 
-test("Toolbar: in forced colors an off item has no frame, an on one has, and a disabled on one has a thinner one", async ({
+test("Toolbar: in forced colors on, hovered, focused and disabled read apart, and the room round an item is not a line", async ({
   page,
 }) => {
   await page.emulateMedia({ forcedColors: "active" });
-  const looks = [
-    ...(await looksIn(cell(page, "orrery-light", "toggles"))),
-    ...(await looksIn(cell(page, "orrery-light", "variants"))),
-  ];
-  for (const l of looks) {
-    const frame = !l.name.startsWith("On") ? 0 : l.disabled ? 1 : 2;
-    expect(l.inset, l.name).toBe(frame);
-    if (frame) expect(l.edgeAlpha, l.name).toBe(255);
+  const looks = await looksIn(cell(page, "orrery-light", "toggles"));
+  const words = await looksIn(cell(page, "orrery-light", "variants"));
+  const by = (name: string) => looks.find((l) => l.name === name)!;
+  for (const l of [...looks, ...words]) {
+    expect(l.edgeStep, `${l.name}: room`).toBe(0);
     expect(l.width, l.name).toBeGreaterThanOrEqual(44);
   }
+  for (const name of ["Off", "Off, primary", "Off, secondary"])
+    expect(by(name), name).toMatchObject({ fillStep: 0, line: 0 });
+  expect(by("Off, hovered")).toMatchObject({ fillStep: 0, line: 1 });
+  for (const name of ["On", "On, size s"]) {
+    expect(by(name).fillStep, name).toBeGreaterThan(0);
+    expect(by(name).line, name).toBe(0);
+    expect(by(name).contrast, name).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(by("On, hovered").line).toBe(1);
+  expect(by("On, focused").line).toBe(2);
+  expect(by("Off, disabled")).toMatchObject({ fillStep: 0, line: 0 });
+  expect(by("Off, disabled").text).not.toBe(by("Off").text);
+  expect(by("On, disabled")).toMatchObject({ fillStep: 0, line: 1 });
+  expect(by("On, disabled").text).toBe(by("Off, disabled").text);
 });
 
 test.describe("golden example (fixtures/kit-examples.html)", () => {

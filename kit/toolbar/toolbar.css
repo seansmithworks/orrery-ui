@@ -108,23 +108,6 @@
     outline-offset: calc(var(--ring-width) - var(--orr-inset));
   }
 
-  /* Forced colors paint a transparent border and drop fills and shadows. Drop the inset, so an off key has no frame, and
-     give an on key one: thick, or a hairline when it is disabled. The ring runs inside the key, clear of the frame. */
-  @media (forced-colors: active) {
-    .orr-button.orr-toolbar__item[data-variant] {
-      border-width: 0;
-    }
-    .orr-button.orr-toolbar__item[data-variant][aria-pressed="true"] {
-      border: var(--ring-width) solid currentColor;
-    }
-    .orr-button.orr-toolbar__item[data-variant][aria-pressed="true"][data-disabled] {
-      border-width: var(--line-width);
-    }
-    .orr-button.orr-toolbar__item:focus-visible {
-      outline-offset: calc(-3 * var(--ring-width));
-    }
-  }
-
   /* data-orientation on a separator is the way its line runs: vertical in a horizontal toolbar. */
   .orr-toolbar__separator {
     flex: none;
