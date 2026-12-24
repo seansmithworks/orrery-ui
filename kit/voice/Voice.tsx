@@ -185,7 +185,8 @@ function Button({
 
   const isKey = (event: KeyboardEvent) =>
     event.key === " " || event.key === "Enter";
-  const off = status === "muted" || status === "offline" || status === "error";
+  // Muted shows during a reply too, when the state in words is Speaking.
+  const off = session.muted || status === "offline" || status === "error";
 
   return (
     <IconButton

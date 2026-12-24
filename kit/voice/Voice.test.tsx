@@ -199,6 +199,16 @@ describe("Voice", () => {
     expect(status()).toBe("listening");
   });
 
+  it("muting during a reply crosses the microphone out while the reply goes on", async () => {
+    render({ mode: "hands-free", speakReplies: true });
+    await start();
+    for (let i = 0; i < 40 && status() !== "speaking"; i++) await pass(100);
+    const strokes = () => button("Mute").querySelectorAll("path").length;
+    const before = strokes();
+    press("Mute");
+    expect([status(), strokes() - before]).toEqual(["speaking", 1]);
+  });
+
   it("losing the connection keeps focus, and Type instead goes to the text box with its draft", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
     const change = (on: boolean) => {
