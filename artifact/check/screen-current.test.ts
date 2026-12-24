@@ -410,6 +410,48 @@ const ordinary7 = ((): Snippet[] => {
 })();
 
 const ordinary8 = ((): Snippet[] => {
+  const q = "a, button { color: rgb(75,85,99); text-decoration: none; background: transparent } ";
+  const u = "a { color: rgb(37,99,235); text-decoration: underline } ";
+  const G = "color: var(--positive)";
+  const R = "color: var(--negative)";
+  const D = "color: rgb(190,18,60)";
+  const V = "color: rgb(21,128,61)";
+  const O = "color: rgb(180,83,9)";
+  const B = "color: rgb(37,99,235)";
+  const L = (n: string[]) => n.map((x) => `<a href="/${x.toLowerCase().replace(/[^a-z0-9]+/g, "-")}">${x}</a>`).join("");
+  const U = (n: string[], s: (i: number, k: number) => string = () => "") => `<ul>${n.map((x, i) => `<li style="${s(i, 0)}">${x}</li>`).join("")}</ul>`;
+  const T = (h: string[], rows: string[][], s: (i: number, k: number) => string = () => "") => `<table><thead><tr>${h.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r, i) => `<tr>${r.map((c, k) => `<td style="${s(i, k)}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const Q = (n, on, a = "aria-checked", r = "radio") => `<div role="group" aria-label="Pick">${n.map((x, i) => `<button role="${r}" ${a}="${i === on}">${x}</button>`).join("")}</div>`;
+  const S = (p: string, h: string) => `<section><p>${p}</p>${h}</section>`;
+  return [
+    ["orchard rows with sugar reading", S("Rows in green are ready to pick.", T(["Row", "Sugar"], [["Row 1", "9"], ["Row 2", "14"], ["Row 3", "8"], ["Row 4", "15"]], (i, k) => (!k && i % 2 ? V : "")))],
+    ["kennel doors, dog names say taken", S("Kennels in red are taken.", T(["Kennel", "Dog"], [["Kennel 1", ""], ["Kennel 2", "Rex"], ["Kennel 3", ""], ["Kennel 4", "Ida"]], (i, k) => (!k && i % 2 ? D : "")))],
+    ["exhibits by floor, red is upper floor and says it", S("Rooms in red are upstairs.", T(["Room", "Floor"], [["Room 4", "Ground"], ["Room 12", "First"], ["Room 6", "Ground"], ["Room 14", "First"]], (i, k) => (!k && i % 2 ? D : "")))],
+    ["tides in two columns", S("Times in blue are high water.", T(["High", "Low"], [["4:10", "10:20"], ["16:40", "22:55"], ["5:02", "11:10"]], (i, k) => (k ? "" : B)))],
+    ["episodes in green are free, Free tag", S("Episodes in green are free.", `<ul>${["Episode 1", "Episode 2", "Episode 3"].map((n, i) => `<li><span style="${i % 2 ? "" : V}">${n}</span>${i % 2 ? "" : " <small>Free</small>"}</li>`).join("")}</ul>`)],
+    ["words in red are misspelled, wavy line", S("Words in red are misspelled.", U(["harbor", "recieve", "tide", "seperate"], (i) => (i % 2 ? D + ";text-decoration:underline wavy" : "")))],
+    ["sentence about ink in a print guide", S("Print the cover in red.", U(["Cover", "Spine", "Back"], (i) => (i ? "" : D)))],
+    ["amber warnings on doses over the limit", S("Doses in amber are above the limit.", U(["10 mg", "45 mg", "12 mg", "50 mg"], (i) => (i % 2 ? O : "")))],
+    ["times sorted, past ones red", U(["8:00", "9:00", "10:00", "11:00", "12:00"], (i) => (i < 2 ? R : G))],
+    ["spreadsheet of zeros and ones", `<table>${[[1, 0, 1], [0, 1, 1], [1, 1, 0]].map((r) => `<tr>${r.map((v) => `<td style="${v ? G : R}">${v}</td>`).join("")}</tr>`).join("")}</table>`],
+    ["golf card under and over par", T(["Hole", "Par", "Score"], [["1", "4", "3"], ["2", "3", "5"], ["3", "5", "4"], ["4", "4", "6"]], (i, k) => (k === 2 ? (i % 2 ? R : G) : ""))],
+    ["golf card, relative with sign", T(["Hole", "Score"], [["One", "-1"], ["Two", "+2"], ["Three", "-1"], ["Four", "+2"]], (i, k) => (k ? (i % 2 ? R : G) : ""))],
+    ["bank: class current means the account kind", `<main><h1>Accounts</h1><ul><li class="account current">Everyday</li><li class="account savings">Rainy day</li><li class="account savings">Boat</li></ul></main>`],
+    ["magazine: more from this section, includes no self", `<main><article><h1>The last lathe</h1></article><nav aria-label="More from Craft">${L(["The first loom", "A kiln for two", "Salt glaze"])}</nav></main>`, u],
+    ["api docs: methods list and method page with code style", `<aside><nav><ul><li><a href="/get">get</a></li><li><a href="/put" class="here"><code>put</code></a></li><li><a href="/del">del</a></li></ul></nav></aside><main><h1>put</h1></main>`, q],
+    ["tabs, router active class drawn as text color", `<nav><a class="router-link-active" href="/a">Map</a><a href="/b">List</a><a href="/c">Saved</a></nav>`, q + ".router-link-active{color:rgb(5,150,105)}"],
+    ["tabs, home and current both router active", `<main><nav><a class="active" href="/">Home</a><a class="active" href="/b" style="font-weight:600">List</a><a href="/c">Saved</a></nav></main>`, q],
+    ["tabs in a card, active by overlay bar div", `<div class="tabs" data-box="0 0 200 40"><button class="active" data-box="0 0 100 40">Fees</button><button data-box="100 0 100 40">Terms</button><div data-box="0 38 100 2" style="background:rgb(37,99,235)"></div></div>`, q],
+    ["years picker with result line", `<p>Paying over 3 years</p>${Q(["1", "2", "3"], 2)}<p>Years: 3</p>`, q],
+    ["grid of days, today aria-current date ring", `<div role="grid">${[1, 2, 3].map((n) => `<button ${n === 2 ? 'aria-current="date" style="outline:1px solid"' : ""}>${n}</button>`).join("")}</div>`, q],
+    ["steps with time stamps", `<ol><li>Picked 9:04</li><li aria-current="step">Packed 9:20</li><li>Sent</li></ol>`],
+    ["your current stop is highlighted on a map image", S("Your current stop is highlighted.", `<img alt="Line map" src="m.png">${U(["Mill", "Quay", "Fort"])}`)],
+    ["you are looking at one of the four, five rows", S("You are looking at one of the four.", U(["North", "South", "East", "West", "All"]))],
+    ["you are reading one of these to a child", S("If you are reading one of these to a child, go slowly.", U(["Dune", "Emma", "Ulysses"]))],
+  ];
+})();
+
+const ordinary9 = ((): Snippet[] => {
   const q = "a, button { color: rgb(71,85,105); text-decoration: none; background: transparent } ";
   const u = "a { color: rgb(2,132,199); text-decoration: underline } ";
   const G = "color: var(--positive)";
@@ -464,7 +506,7 @@ describe("current-mark and color-alone, in other hands", () => {
   it.each([...broken1, ...broken2, ...broken3])("%s", (...snippet) => {
     expect(found(snippet)).toHaveLength(1);
   });
-  it.each([...ordinary1, ...ordinary2, ...ordinary3, ...ordinary4, ...ordinary5, ...ordinary6, ...ordinary7, ...ordinary8])("silent: %s", (...snippet) => {
+  it.each([...ordinary1, ...ordinary2, ...ordinary3, ...ordinary4, ...ordinary5, ...ordinary6, ...ordinary7, ...ordinary8, ...ordinary9])("silent: %s", (...snippet) => {
     expect(found(snippet)).toEqual([]);
   });
 });

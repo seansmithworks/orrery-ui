@@ -1319,11 +1319,10 @@
         if (!named && (!kinds.some(Boolean) || rows.length < 4 || (!numbers && turns(flags) < 3))) return null;
         if (named && limit && !numbers && kinds.some(Boolean) && turns(flags) < 3) return null;
         // Every other text that varies is shown to say nothing of it: the same in a row with the color and in one without, or a number the color does not follow.
-        const head = rows[0].row.localName === "tr" && headRow(rows[0].row.closest("table"));
         let names = 0;
         for (let j = 0; j < width; j++) {
           const other = texts[j];
-          if (j === k || new Set(other).size === 1 || (head && WHOSE.test(titleIn(head, rows[0].leaves[j])))) continue;
+          if (j === k || new Set(other).size === 1) continue;
           if ((kinds.some(Boolean) || limit || other.some((t) => A_DATE.test(t) || A_TIME.test(t))) && other.some((t) => /\d/.test(t))) return null;
           if (kinds.some(Boolean) && !names++ && new Set(other).size === other.length && other.every((t) => words(t).length <= 3 && !STATE_WORD.test(t))) continue;
           if (other.some((t, i) => other.some((u, n) => t === u && flags[i] !== flags[n]))) continue;
