@@ -427,6 +427,80 @@ for (const id of PANELS) {
   });
 }
 
+/** Loads the specimen page again with the brand hook kit.menu-shadow set on every panel. */
+async function openWithHook(page: Page, value: 0 | 1) {
+  await page.addInitScript((v) => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const s = document.createElement("style");
+      s.textContent = `[data-brand] { --kit-menu-shadow: ${v} !important; }`;
+      document.head.append(s);
+    });
+  }, value);
+  await openSpecimen(page);
+}
+
+/** Opens a live menu and reads the shadow its popup draws. */
+async function shadowOf(page: Page, id: string, name: string, trigger: string) {
+  const { menu } = await openByKey(page, id, "ArrowDown", name, trigger);
+  const shadow = await menu.evaluate((m) => getComputedStyle(m).boxShadow);
+  return { menu, shadow };
+}
+
+test.describe("shadow: the brand hook and Popup's shadow prop", () => {
+  for (const id of PANELS) {
+    test(`${id}: by default a menu draws no shadow; the prop turns it on for one menu and its submenu`, async ({
+      page,
+    }) => {
+      expect((await shadowOf(page, id, "rest", "Chart")).shadow).toBe("none");
+      await page.keyboard.press("Escape");
+      const soft = await shadowOf(page, id, "shadow", "Soft");
+      expect(soft.shadow).not.toBe("none");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowRight");
+      const sub = cell(page, id, "shadow").getByRole("menu", { name: "Zoom" });
+      await expect(sub).toBeVisible();
+      await expect(sub).toHaveCSS("box-shadow", soft.shadow);
+    });
+
+    test(`${id}: with the hook on a menu draws the shadow; the prop turns it off for one menu`, async ({
+      page,
+    }) => {
+      await openWithHook(page, 1);
+      const { shadow } = await shadowOf(page, id, "rest", "Chart");
+      expect(shadow).not.toBe("none");
+      await page.keyboard.press("Escape");
+      expect((await shadowOf(page, id, "shadow", "Flat")).shadow).toBe("none");
+    });
+
+    test(`${id}: the shadow is neutral, and the popup under it stays legible with a visible edge`, async ({
+      page,
+    }) => {
+      const { menu, shadow } = await shadowOf(page, id, "shadow", "Soft");
+      // Every layer is black at some opacity: no hue, and no light color, which would be a glow.
+      const layers = shadow.match(/(rgba?|color)\([^)]*\)/g) ?? [];
+      expect(layers.length).toBe(2);
+      for (const layer of layers) {
+        const { r, g, b, a } = parseColor(layer);
+        expect([r, g, b]).toEqual([0, 0, 0]);
+        expect(a).toBeGreaterThan(0);
+      }
+      const m = await menu.evaluate((popup) => {
+        const cs = getComputedStyle(popup);
+        const rest = popup.querySelector(
+          ".orr-menu__item:not([data-highlighted])",
+        ) as HTMLElement;
+        return {
+          fill: cs.backgroundColor,
+          edge: cs.borderTopColor,
+          text: getComputedStyle(rest).color,
+        };
+      });
+      expect(contrastInPage([m.text, m.fill])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastInPage([m.edge, m.fill])).toBeGreaterThan(1.2);
+    });
+  }
+});
+
 for (const [pref, transform] of [
   ["no-preference", true],
   ["reduce", false],
