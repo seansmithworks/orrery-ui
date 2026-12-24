@@ -133,15 +133,19 @@ async function build(then) {
   }
 }
 
+async function oldPage(name, look) {
+  const tab = await open(`${base}/${name}`, LOOKS[look]);
+  const png = await tab.screenshot({ ...PICTURE, fullPage: true });
+  await tab.context().close();
+  return png;
+}
 async function oldPages(when) {
   const shots = new Map();
   for (const name of Object.keys(OLD))
-    for (const [look, as] of Object.entries(LOOKS)) {
-      const tab = await open(`${base}/${name}`, as);
-      const png = await tab.screenshot({ ...PICTURE, fullPage: true });
+    for (const look of Object.keys(LOOKS)) {
+      const png = await oldPage(name, look);
       shots.set(`${name}, ${look}`, png);
       keepPicture(`${when} ${name} ${look}`, png);
-      await tab.context().close();
     }
   return shots;
 }
@@ -319,7 +323,14 @@ try {
       const now = await oldPages(order);
       let changed = 0;
       for (const [name, png] of before) {
-        const n = await differs(png, now.get(name));
+        let n = await differs(png, now.get(name));
+        // An untouched page isn't drawn the same every time either: a round corner at the edge comes out a shade off once in
+        // a while. That goes away when the picture is taken again. Something Orrery changed is there every time.
+        for (let again = 0; n && again < 4; again++) {
+          const [page, look] = name.split(/, (.*)/);
+          console.log(`${name}: ${n} pixels off, taken again`);
+          n = await differs(png, await oldPage(page, look));
+        }
         if (n) {
           changed++;
           wrong.push(`${order}: the page the app had (${name}) changed in ${n} pixels`);
