@@ -16,7 +16,7 @@ const WORDS = ":is(.orr-prose, .orr-voice-caption, .orr-voice-caption__problem, 
 /** Parts that only place or follow what is around them: they keep the color and the type they sit in. */
 const FOLLOWS = ":is(.orr-icon, .orr-icon *, .orr-sparkline, .orr-sparkline *, .orr-stack, .orr-grid, .orr-split, .orr-split__main, .orr-split__side)";
 const OWNER = `:is(${PART}):not(${FOLLOWS})`;
-const KIT = `:is(${PART}, :is(${PART}) > :is(span, time, svg):not([class]), ${WORDS} > :not([class]), ${WORDS} > :not([class]) :not([class]))`;
+const KIT = `:is(${PART}, :is(${PART}) > :is(span, time, data, svg):not([class]), :is(${PART}) > svg:not([class]) *, ${WORDS} code[class^="language-"], ${WORDS} > :not([class]), ${WORDS} > :not([class]) :not([class]))`;
 /** Their width, height, fill and stroke can come from attributes, which \`all: revert\` would take away. */
 const DRAWN = ":is(svg, svg *, img, video, canvas)";
 

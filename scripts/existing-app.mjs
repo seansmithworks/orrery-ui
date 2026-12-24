@@ -160,12 +160,14 @@ const styles = (tab) =>
         const own = {};
         // The color and style of a line that isn't drawn say nothing.
         const undrawn = (p) => /^outline-(color|width)$/.test(p) ? cs.outlineStyle === "none" : /^border-.*-(color|style)$/.test(p) && cs.getPropertyValue(p.replace(/(color|style)$/, "width")) === "0px";
-        for (const p of cs) if (!places.test(p) && !p.startsWith("--") && !undrawn(p)) own[p] = cs.getPropertyValue(p);
+        // Nor does the type of a rule, which has no words.
+        const wordless = (p) => el.localName === "hr" && /^(font|line-height|letter-spacing)/.test(p);
+        for (const p of cs) if (!places.test(p) && !wordless(p) && !p.startsWith("--") && !undrawn(p)) own[p] = cs.getPropertyValue(p);
         return own;
       };
       const all = {};
       for (const box of document.querySelectorAll("[data-part]"))
-        all[box.dataset.part] = [...box.querySelectorAll('[class^="orr-"], [class*=" orr-"], .orr-prose *, .orr-pageheader__breadcrumb *, .orr-message__body *, .orr-card__header *, .orr-card__body > p, [class^="orr-"] > :is(span, time, svg):not([class])')].filter((el) => !el.matches(follows)).flatMap((el) => {
+        all[box.dataset.part] = [...box.querySelectorAll('[class^="orr-"], [class*=" orr-"], .orr-prose *, .orr-pageheader__breadcrumb *, .orr-message__body *, .orr-card__header *, .orr-card__body > p, [class^="orr-"] > :is(span, time, data, svg):not([class])')].filter((el) => !el.matches(follows)).flatMap((el) => {
           const name = `${el.localName}.${(el.getAttribute("class") ?? "").split(" ")[0]}`;
           return [
             [name, read(el)],
@@ -275,7 +277,7 @@ function sameStyles(mine, theirs, where) {
 
 try {
   console.log("\nThe app as it was");
-  const before = await build(() => oldPages("before"));
+  const before = await build(() => oldPages("untouched"));
 
   console.log("\nOrrery added");
   run(process.execPath, [ADD_KIT]);
@@ -307,10 +309,10 @@ try {
   const oursLine = `import "${kind === "next" ? "../orrery" : "./orrery"}/orrery.css"`;
   let last = own_css;
   for (const [order, lines] of [
-    ["after", [theirsLine, oursLine]],
-    ["before", [oursLine, theirsLine]],
+    ["Orrery last", [theirsLine, oursLine]],
+    ["Orrery first", [oursLine, theirsLine]],
   ]) {
-    console.log(`\nOrrery's stylesheet ${order} the app's`);
+    console.log(`\n${order}: Orrery's stylesheet loads ${order === "Orrery last" ? "after" : "before"} the app's`);
     edit(entry, last, lines.join("\n"));
     last = new RegExp(lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\n"));
     await build(async () => {
