@@ -6,13 +6,13 @@ Decides whether an HTML page is an Orrery page, whatever its layout. Judges what
 node check/check.mjs <file.html|url> [...] [--json] [--theme light|dark|both] [--widths 375,1280] [--tokens tokens.json] [--brand brand.tokens.json]
 node check/test.mjs        # kitchen-sink + mutations + non-Orrery page; exits 0 when all behave
 ```
-With no browser, `npm test` (in the repo) runs `core.test.ts`, each rule's edges in jsdom, and `check.test.ts`, what the runner makes of a page that does not load or fails in one window.
+With no browser, `npm test` (in the repo) runs `core.test.ts`, each rule's edges in jsdom, `screen.test.ts`, the finished-screen checks, and `check.test.ts` and `load.test.ts`, what the runner makes of a page that does not load, draws nothing or fails in one window.
 
 Baseline: token VALUES from `snapshot/tokens.json` (or `--tokens`, e.g. a Tuner export, so a declared hued preset is legal), never the page's own `:root`. Defaults: both themes (emulated `colorScheme`), widths 375 and 1280. Playwright is resolved from `ORRERY_PLAYWRIGHT`, then `import('playwright')`.
 
 Brand: `--brand` takes a brand file, and the baseline becomes head.py's output for it, so the brand accent is legal on `.os-button` and the focus ring and nowhere else. An invalid brand (bad file, locked path, accent that fails contrast) exits 2 with head.py's error line.
 
-Exit codes: 0 all pages pass, 1 any page fails or fails to load, 2 bad usage.
+Exit codes: 0 all pages pass, 1 any page fails or fails to load, 2 bad usage. A page fails to load when the browser cannot open it, the server answers with an error status, or nothing is drawn on it.
 
 ## Rules
 - `token-colors`: every resolved `:root` color token equals the baseline for the active theme, and every rendered color (text, background, visible borders and outlines, svg fill/stroke) equals a baseline token. Transparent and img/video/canvas/iframe content ignored. A hued accent passes if it is a token.
@@ -24,6 +24,17 @@ Exit codes: 0 all pages pass, 1 any page fails or fails to load, 2 bad usage.
 - `no-edge-bands`: no 2px+ left or right border whose other borders are at most half as wide (or transparent); horizontal gradient bars with a hard stop within 6px; best-effort 2-6px absolutely positioned bars pinned to a side (including `::before`/`::after`).
 - `no-emoji-icons`: no `\p{Extended_Pictographic}` (arrows and (c)/(r)/tm are allowed), no `<i class*=icon>`, no icon fonts; svg `<text>` and `alt`/`aria-label`/`title` are scanned too. Inline svg inside a button or link is a warning only.
 
+Judged by `screen.js`, which eval lane 2 runs on every drawn build too (it also has the last three, for product screens). Each stays silent when it cannot tell:
+
+- `dead-link`: no link whose address is empty, `#`, a script, or an anchor that is not on the page. `#top`, `#/route`, links to other pages and the views of a `nav` that marks its current one are left alone; nothing is fetched.
+- `hidden-label`: every visible field has a label a person can see. A placeholder, `title`, `aria-label` or a visually hidden label is not one. Left alone: a search or filter box, a field in a table cell or toolbar, a message box with a Send or Stop button, a quantity between its buttons, a checkbox or switch beside words, a list outside a form that shows its own choice, a unit beside a labelled amount, fields that share one question under a visible group title, and a field whose name stands in the text beside it.
+- `hover-only`: no `title` that is the only place on the page to say something, and nothing with text or a control that CSS shows on `:hover` with no `:focus` rule that shows it too. Left alone: a `title` that names an icon button, `abbr`, `time`, `iframe`, `role=tooltip`. Hover done in script is not seen.
+- `status-dot`: no mark up to 20px in the positive, negative or caution role that stands with no word beside it, or whose name only a screen reader gets. A sign (check, cross, arrow) and any other color are left alone, and so is a dot beside text, or in the box or cell next to one with text, when it has no name of its own. A dot under a column title such as Status is the value, and is judged.
+- `reduced-motion`: under reduced motion, which the runner asks for, no running CSS animation moves or scales anything. A duration under 10ms, the usual reset, is not movement.
+- `sideways-scroll`: at 375 the page does not scroll sideways and no words or controls are cut off at the edge. Left alone: a scroller of its own, a picture, a small clipped box, text that ends in an ellipsis, a panel parked off the screen.
+- `squeezed-text`: at 375 no running text (8 words or more) stands in a column under 160px whose lines hold under 14 characters. Short labels, code and large headlines are left alone.
+- `number-align`: amounts in a table column line up at its end, and so does the column's title. Left alone: dates, phone numbers, digits that name a thing (order, room, seat, port), numbers of one width, a column that mixes words and numbers, tables with merged cells.
+
 Exemption: `data-orrery-exempt="token-colors literal-values contrast"` plus `data-orrery-why` (15+ non-space chars, 3+ words) excludes that element and its descendants from the named rules (for user-supplied colors such as a swatch). Only those three rules are exemptable; inline styles only, never page-local `<style>`, never the `:root` token check. Max 5 hosts; html, body, main, article, `.os-doc/.os-front/.os-evidence` or any host over half the viewport is refused. A refused exemption is a failing item; accepted ones are listed as pass-true items with the reason.
 
-`core.js` is browser-only (`globalThis.orreryCheck(document, opts)`), so the Tuner can load it against an iframe document. `fixtures/build-*.py` regenerate the kitchen sink and mutations.
+`core.js` and `screen.js` are browser-only (`globalThis.orreryCheck(document, opts)`, `globalThis.orreryScreen(document, { phone })`), so the Tuner can load them against an iframe document. `fixtures/build-*.py` regenerate the kitchen sink and mutations.

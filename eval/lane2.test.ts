@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import "../artifact/check/screen.js";
 
 const axe = vi.hoisted(() => ({ tags: [] as string[][], violations: (_brand: string, _steps: number): object[] => [] }));
 vi.mock("@axe-core/playwright", () => ({
@@ -28,6 +29,7 @@ import { scoreLane2Cell } from "./lane2/score.mjs";
 
 // Some of these start a process; a busy runner must not turn that into a failure.
 vi.setConfig({ testTimeout: 120000 });
+const SCREEN = (globalThis as unknown as { orreryScreen: { CHECKS: string[] } }).orreryScreen;
 const tmp = mkdtempSync(join(tmpdir(), "lane2-unit-"));
 const ids: string[] = [];
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }); for (const id of ids) rmSync(join(WORK, id), { recursive: true, force: true }); });
@@ -77,7 +79,7 @@ describe("eval lane 2: hard-coded colors", () => {
 });
 
 // ---- A stand-in page. Its DOM is this file's jsdom document; brand, focus, steps and pixels come from the script.
-type Script = { html?: string; load?: (brand: string) => string | undefined; error?: (brand: string) => string | undefined; missing?: string[]; tabs?: string[]; ring?: (el: Element | null) => boolean; ratios?: [number, number]; overlay?: "stuck" | "lost"; changed?: number };
+type Script = { html?: string; load?: (brand: string) => string | undefined; error?: (brand: string) => string | undefined; missing?: string[]; tabs?: string[]; ring?: (el: Element | null) => boolean; ratios?: [number, number]; overlay?: "stuck" | "lost"; changed?: number; screen?: (at: { phone: boolean; steps: number }) => string[] };
 const box = (e: Element) => (e.getAttribute("data-box") ?? "0 0 100 44").split(" ").map(Number);
 Element.prototype.getBoundingClientRect = function () {
   const [x, y, w, h] = box(this);
@@ -121,7 +123,12 @@ function runner(script: Script = {}) {
       },
       waitForFunction: async () => {},
       waitForTimeout: async () => {},
-      evaluate: async (fn: (arg: unknown) => unknown, arg: unknown) => fn(arg),
+      evaluate: async (fn: string | ((arg: unknown) => unknown), arg: unknown) => {
+        if (typeof fn !== "string") return fn(arg);
+        // The finished-screen checks (screen.js, tested in screen.test.ts) say what the script tells them to.
+        const checks = (_: unknown, { phone }: { phone: boolean }) => (script.screen?.({ phone, steps: p.steps }) ?? []).map((check) => ({ check, selector: "p", detail: "seeded" }));
+        Object.assign(globalThis, { orreryScreen: Object.assign(checks, { CHECKS: SCREEN.CHECKS }) });
+      },
       screenshot: async () => Buffer.from(`${p.brand}|${document.activeElement === document.body ? "" : document.activeElement?.textContent}`),
       keyboard: {
         press: async (key: string) => {
@@ -177,7 +184,7 @@ describe("eval lane 2: browser scorers", () => {
 
   it("a good page passes them all, seen in every brand at both widths and by axe before and after the steps", async () => {
     const r = await look({}, { steps: [step] });
-    for (const s of ["axe", "keyboard", "hit-target", "brandVisual"]) expect(r[s], s).toMatchObject({ score: 1, pass: true, details: [] });
+    for (const s of ["axe", "keyboard", "hit-target", "screen", "brandVisual"]) expect(r[s], s).toMatchObject({ score: 1, pass: true, details: [] });
     for (const b of BRANDS) expect(r.opened.filter((x) => x === b).length, b).toBeGreaterThanOrEqual(2);
     expect(axe.tags).toHaveLength(6);
     for (const t of axe.tags) expect([...t].sort()).toEqual(["wcag21a", "wcag21aa", "wcag22aa", "wcag2a", "wcag2aa"]);
@@ -196,10 +203,22 @@ describe("eval lane 2: browser scorers", () => {
     expect((await look({ error: (b) => (b === "solar" ? "x is undefined" : undefined) })).axe).toMatchObject({ pass: false });
   });
 
+  it("screen: each check with a finding, at either width, before or after the steps, costs its share once", async () => {
+    const all = SCREEN.CHECKS.length;
+    for (const phone of [false, true]) for (const steps of [0, 1]) {
+      const r = (await look({ screen: (at) => (at.phone === phone && at.steps === steps ? ["dead-link"] : []) }, { steps: [step] })).screen;
+      expect(r).toMatchObject({ score: (all - 1) / all, pass: false, details: [`${phone ? 375 : 1280}px ${steps ? "after steps" : "page"}: dead-link: p seeded`] });
+    }
+    expect((await look({ screen: () => ["dead-link", "dead-link", "status-dot"] }, { steps: [step] })).screen).toMatchObject({ score: (all - 2) / all, pass: false });
+    // What an opened overlay moves is its library's own; what moves on the page itself is not.
+    expect((await look({ screen: ({ steps }) => (steps ? ["reduced-motion"] : []) }, { steps: [step] })).screen.pass).toBe(true);
+    expect((await look({ screen: () => ["reduced-motion"] })).screen.pass).toBe(false);
+  });
+
   it("a page that does not load in one brand scores zero everywhere", async () => {
     for (const bad of BRANDS) {
       const r = await look({ load: (b) => (b === bad ? "SyntaxError: bad" : undefined) });
-      for (const s of ["axe", "keyboard", "hit-target", "brandVisual"]) expect(r[s], `${bad} ${s}`).toMatchObject({ score: 0, pass: false });
+      for (const s of ["axe", "keyboard", "hit-target", "screen", "brandVisual"]) expect(r[s], `${bad} ${s}`).toMatchObject({ score: 0, pass: false });
     }
   });
 
@@ -334,11 +353,14 @@ describe("eval lane 2: a cell's score", () => {
     expect(pixels.build).toMatchObject({ score: 0, pass: false });
     expect(pixels.build.details[0]).toMatch(/^util\.ts.*error TS2322/);
     expect(pixels.total).toBeCloseTo(3.5 / 5);
+    // The finished-screen checks are shown beside the total, never in it.
+    const screen = await score(SOLUTION, { screen: () => ["dead-link"] });
+    expect([screen.screen.pass, screen.total]).toEqual([false, 1]);
   });
 
   it("a run that wrote no solution scores zero on every scorer", async () => {
     const r = await score({ "notes.md": "sorry" });
     expect(r.total).toBe(0);
-    for (const h of HEADLINE) expect(r[h]).toMatchObject({ score: 0, pass: false });
+    for (const h of [...HEADLINE, "screen"]) expect(r[h]).toMatchObject({ score: 0, pass: false });
   });
 });

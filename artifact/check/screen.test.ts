@@ -1,0 +1,340 @@
+// @vitest-environment jsdom
+// The finished-screen checks (screen.js), each on a page with the mistake and on the nearest page without it. jsdom applies the CSS
+// but lays nothing out, so a test gives the boxes it needs: data-box="left top width height" on an element, data-lines on a text.
+import fs from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import "./screen.js";
+
+type Finding = { check: string; selector: string; detail: string };
+type Screen = ((doc: Document, o?: { phone?: boolean }) => Finding[]) & {
+  CHECKS: string[];
+};
+const { orreryScreen } = globalThis as unknown as { orreryScreen: Screen };
+
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height }) as DOMRect;
+const boxOf = (el: Element) => {
+  const [l, t, w, h] = (el.getAttribute("data-box") ?? "0 0 100 20").split(" ").map(Number);
+  return rect(l, t, w, h);
+};
+
+beforeAll(() => {
+  Element.prototype.getBoundingClientRect = function () {
+    return boxOf(this);
+  };
+  Range.prototype.getClientRects = function () {
+    const el = (this.startContainer.nodeType === 1 ? this.startContainer : this.startContainer.parentElement) as Element;
+    const b = boxOf(el);
+    const lines = Number(el.getAttribute("data-lines") ?? 1);
+    // The words of a table cell are narrower than the cell and stand at its start; data-text="left width" puts them elsewhere.
+    if (el.closest("table") && this.startContainer.nodeType === 3) {
+      const [l, w] = (el.getAttribute("data-text") ?? `${b.left} ${Math.min(b.width, 7 * this.toString().trim().length)}`).split(" ").map(Number);
+      return [rect(l, b.top, w, 20)] as unknown as DOMRectList;
+    }
+    return Array.from({ length: lines }, (_, i) => rect(b.left, b.top + i * 20, b.width, 20)) as unknown as DOMRectList;
+  };
+});
+afterEach(() => {
+  document.head.innerHTML = "";
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+});
+afterAll(() => vi.restoreAllMocks());
+
+const TOKENS = ":root { --positive: rgb(0, 128, 0); --negative: rgb(200, 0, 0); --caution: rgb(180, 120, 0); }";
+function run(html: string, css = "", phone = false) {
+  document.head.innerHTML = `<style>${TOKENS}${css}</style>`;
+  document.body.innerHTML = html;
+  return orreryScreen(document, { phone });
+}
+const checks = (found: Finding[]) => found.map((f) => f.check);
+
+describe("sideways-scroll", () => {
+  const phone = (html: string, css = "", scrollWidth = window.innerWidth) => {
+    vi.spyOn(document.documentElement, "scrollWidth", "get").mockReturnValue(scrollWidth);
+    return run(html, css, true);
+  };
+  const W = window.innerWidth;
+  const wide = `data-box="0 0 ${W + 60} 20"`;
+  it("the page scrolls sideways", () => {
+    expect(phone(`<main><p ${wide}>A long line</p></main>`, "", W + 60)).toEqual([
+      expect.objectContaining({ check: "sideways-scroll", selector: "body > main > p" }),
+    ]);
+  });
+  it("content is cut off where the page hides its overflow", () => {
+    expect(checks(phone(`<main ${`data-box="0 0 ${W} 900"`} style="overflow-x: hidden"><p ${wide}>A long line</p></main>`))).toEqual(["sideways-scroll"]);
+  });
+  it("silent: a scroller of its own, a small clipped picture, a panel parked off screen, a page that fits", () => {
+    for (const html of [
+      `<div style="overflow-x: auto"><table><tr><td ${wide}>1</td></tr></table></div>`,
+      `<div style="overflow: hidden" data-box="0 0 200 20"><p ${wide}>A long line</p></div>`,
+      `<nav data-box="${W + 10} 0 280 600"><a href="/x" data-box="${W + 20} 0 200 20">People</a></nav>`,
+      `<p data-box="0 0 ${W} 20">A line</p>`,
+      `<main data-box="0 0 ${W} 900" style="overflow-x: hidden"><img alt="" ${wide}></main>`,
+      `<div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap" data-box="16 0 ${W - 32} 20"><a href="/x" ${wide}>A long line</a></div>`,
+    ])
+      expect(phone(html), html).toEqual([]);
+  });
+});
+
+describe("squeezed-text", () => {
+  const text = "Eleven of the 18 were back by lunch, which leaves seven to come before we close for the day.";
+  it("running text on lines too short to read", () => {
+    const found = run(`<p data-lines="9" data-box="0 0 96 180">${text}</p>`, "", true);
+    expect(checks(found)).toEqual(["squeezed-text"]);
+    expect(found[0].detail).toMatch(/9 lines of about 10 characters, in 96px/);
+  });
+  it("silent: a readable line, a short label that wraps, code, and a wide window", () => {
+    expect(run(`<p data-lines="3">${text}</p>`, "", true)).toEqual([]);
+    expect(run('<h2 data-lines="5">Overdue for more than two weeks</h2>', "", true)).toEqual([]);
+    expect(run(`<h1 data-lines="9" data-box="0 0 343 700">${text}</h1>`, "", true)).toEqual([]); // a large headline
+    expect(run(`<pre data-lines="9">${text}</pre>`, "", true)).toEqual([]);
+    expect(run(`<p data-lines="9" data-box="0 0 96 180">${text}</p>`)).toEqual([]);
+  });
+});
+
+describe("dead-link", () => {
+  it.each(["", "#", "#!", "#calls", "javascript:void(0)", "https://", "#two%20words"])("href=%j goes nowhere", (href) => {
+    expect(checks(run(`<h2 id="decisions">Calls</h2><a href="${href}">Back to your calls</a>`))).toEqual(["dead-link"]);
+  });
+  it.each(["#calls", "#top", "#/people", "#!people", "#:~:text=calls", "/people", "people.html#x", "https://example.com/#calls", "mailto:a@example.com", "#named", "#caf%C3%A9"])(
+    "href=%j is left alone",
+    (href) => {
+      expect(run(`<h2 id="calls">Calls</h2><a name="named"></a><p id="café">x</p><a href="${href}">Go</a>`)).toEqual([]);
+    },
+  );
+  it("a menu of views is left alone when it marks the current one, and a list of contents is not", () => {
+    const nav = (current: string) => `<nav><a href="#home" ${current}>Home</a><a href="#signals">Signals</a></nav>`;
+    expect(run(nav('aria-current="page"'))).toEqual([]);
+    expect(checks(run(nav("")))).toEqual(["dead-link", "dead-link"]);
+    expect(checks(run(nav('aria-current="false"')))).toEqual(["dead-link", "dead-link"]);
+  });
+  it("a link to this page by its full address is held to the same", () => {
+    const here = document.URL.split("#")[0];
+    expect(checks(run(`<a href="${here}#gone">Go</a>`))).toEqual(["dead-link"]);
+  });
+});
+
+describe("hidden-label", () => {
+  it.each([
+    ["a placeholder", '<input placeholder="Workspace name" value="Orbit Lab">'],
+    ["aria-label", '<input aria-label="Workspace name" value="Orbit Lab">'],
+    ["a hint below the field", '<div><input value="Orbit Lab"><p>Shown to everyone.</p></div>'],
+    ["title", '<form><select title="Role"><option>Editor</option></select></form>'],
+    ["a visually hidden label", '<label for="n" class="sr">Workspace name</label><input id="n">'],
+    ["a label that is not displayed", '<label for="n" style="display: none">Workspace name</label><input id="n">'],
+    ["a label with no text", '<label><input></label>'],
+    ["aria-label on a switch", '<span role="switch" aria-label="Weekly summary"></span>'],
+    ["aria-label on a textarea", '<form><textarea aria-label="Bio"></textarea><button>Save</button></form>'],
+  ])("%s is not a label a person can see", (_, html) => {
+    const sr = ".sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }";
+    expect(checks(run(`<main>${html}</main>`, sr))).toEqual(["hidden-label"]);
+  });
+  it.each([
+    ["label for", '<label for="n">Workspace name</label><input id="n">'],
+    ["a wrapping label", "<label>Workspace name <input></label>"],
+    ["aria-labelledby", '<h3 id="l">Role</h3><button role="combobox" aria-labelledby="l">Editor</button>'],
+    ["text beside a switch that says its name", '<div><span>Weekly summary</span><span role="switch" aria-label="Weekly summary"></span></div>'],
+    ["text beside a switch with no name at all, which axe reports", '<div><span>Weekly summary</span><button role="switch"></button></div>'],
+    ["a search box", '<input type="search" aria-label="Search people">'],
+    ["a filter box", '<input placeholder="Filter by name">'],
+    ["a cell under a column header", '<table><tr><td><input type="checkbox" aria-label="Pick Mars"></td></tr></table>'],
+    ["a toolbar", '<div role="toolbar"><select aria-label="Font"><option>Sans</option></select></div>'],
+    ["a message box with its Send button", '<form><textarea aria-label="Message"></textarea><button aria-label="Send">x</button></form>'],
+    ["a message box and its Send button in a plain box", '<div><div><textarea aria-label="Message"></textarea></div><div><button aria-label="Send">x</button></div></div>'],
+    ["a search box named by what it looks through", '<input aria-label="Email or name" placeholder="Search by email">'],
+    ["a checkbox beside the thing it is about", '<ul><li><input type="checkbox" aria-label="Mark Buy milk as done"> Buy milk</li></ul>'],
+    ["a one-line message box", '<form><input aria-label="Message" placeholder="Message Mars"><button>Send</button></form>'],
+    ["a code in several boxes under one title", '<fieldset><legend>Verification code</legend><input aria-label="Digit 1"><input aria-label="Digit 2"></fieldset>'],
+    ["a range under one title", '<div role="group" aria-labelledby="d"><h3 id="d">Dates</h3><input aria-label="Start"><input aria-label="End"></div>'],
+    ["a quantity between its buttons", '<div><button>-</button><input aria-label="Quantity" value="1"><button>+</button></div>'],
+    ["a checkbox in a row that says more than its title", '<ul><li><input type="checkbox" aria-label="Mark Buy milk as done"> Buy milk <span>Dec 24</span><button>Delete</button></li></ul>'],
+    ["a group of choices that are each labelled", '<div role="radiogroup" aria-label="Theme"><label><input type="radio"> Light</label><label><input type="radio"> Dark</label></div>'],
+    ["the unit beside an amount", '<form><label for="b">Budget</label><div><input id="b"><select aria-label="Currency"><option>USD</option></select></div></form>'],
+    ["a list that shows its own choice", '<select aria-label="Sort by"><option>Newest</option></select>'],
+    ["a hidden field, a submit button", '<input type="hidden" name="t"><input type="submit" value="Save">'],
+    ["a field in a closed panel", '<div style="display: none"><input aria-label="Name"></div>'],
+  ])("silent: %s", (_, html) => {
+    expect(run(`<main>${html}</main>`)).toEqual([]);
+  });
+});
+
+describe("hover-only", () => {
+  it("a title that is the only place to say something", () => {
+    expect(checks(run('<table><tr><td title="Borrowed by Owen Lindqvist">Tile saw</td></tr></table>'))).toEqual(["hover-only"]);
+    expect(checks(run('<a href="/t" title="Due Apr 7">Ladder</a>'))).toEqual(["hover-only"]);
+  });
+  it.each([
+    ["the title repeats the text it shortens", '<td title="Post-hole digger, large">Post-hole digger, large</td>'],
+    ["the page says it elsewhere", '<p title="Owen Lindqvist">Tile saw</p><p>Owen Lindqvist has it.</p>'],
+    ["it names an icon button", '<button title="Refresh"><svg></svg></button>'],
+    ["an abbreviation, a time, a frame", '<abbr title="World Health Organization">WHO</abbr><time title="2026-04-15T13:38">1:38 PM</time><iframe title="Map"></iframe>'],
+  ])("silent: %s", (_, html) => {
+    expect(run(html)).toEqual([]);
+  });
+  const row = '<li class="row">Tile saw <span class="who">Owen Lindqvist</span></li>';
+  it("content CSS shows on hover alone, by any property, in any wrapper", () => {
+    for (const [away, back] of [
+      ["opacity: 0", "opacity: 1"],
+      ["visibility: hidden", "visibility: visible"],
+      ["display: none", "display: inline"],
+      ["clip-path: inset(50%)", "clip-path: none"],
+    ])
+      for (const wrap of [(c: string) => c, (c: string) => `@layer x { @media (min-width: 0px) { ${c} } }`])
+        expect(checks(run(row, wrap(`.who { ${away}; } .row:hover .who { ${back}; }`))), away).toEqual(["hover-only"]);
+    expect(checks(run(row, ".who { opacity: 0; } .row { &:hover .who { opacity: 1; } }")), "nested").toEqual(["hover-only"]);
+    const button = '<li class="row">Mars <button class="who" aria-label="Remove"><svg></svg></button></li>';
+    expect(checks(run(button, ".who { opacity: 0; } .row:hover .who { opacity: 1; }"))).toEqual(["hover-only"]);
+  });
+  it("the state may sit on either side of a child or sibling sign", () => {
+    for (const sign of [" > ", " + ", " ~ ", " "]) {
+      const html = sign.trim() && sign !== " > " ? '<b class="row">Tile saw</b><span class="who">Owen Lindqvist</span>' : row;
+      const hide = `.who { opacity: 0; } .row:hover${sign}.who { opacity: 1; }`;
+      expect(checks(run(html, hide)), sign).toEqual(["hover-only"]);
+      expect(run(html, `${hide} .row:focus-within${sign}.who { opacity: 1; }`), sign).toEqual([]);
+    }
+    expect(run(row, ".who { opacity: 0; } .row:hover .who { opacity: 1; } .row:focus-within > .who { opacity: 1; }")).toEqual([]);
+  });
+  it("silent: focus shows it too, it is a tooltip, it is decoration, or something else hides it", () => {
+    const hide = ".who { opacity: 0; } .row:hover .who { opacity: 1; }";
+    expect(run(row, `${hide} .row:focus-within .who { opacity: 1; }`)).toEqual([]);
+    expect(run(row, hide.replace(".row:hover .who", ".row:hover .who, .who:focus-visible"))).toEqual([]);
+    expect(run(row.replace("<span", '<span role="tooltip"'), hide)).toEqual([]);
+    expect(run('<li class="row">Tile saw <span class="who"></span></li>', hide)).toEqual([]);
+    expect(run(`<div style="display: none">${row}</div>`, hide)).toEqual([]);
+    expect(run(row, ".who { opacity: 0.6; } .row:hover .who { opacity: 1; }")).toEqual([]);
+    expect(run(row, ".who { display: none; } .row:hover .who { opacity: 1; }"), "hidden by another property").toEqual([]);
+    expect(run(row, ".who { opacity: 0; } @media (max-width: 1px) { .row:hover .who { opacity: 1; } }"), "a rule that does not apply").toEqual([]);
+  });
+});
+
+describe("status-dot", () => {
+  const dot = (more = "") => `<span class="dot" data-box="0 0 8 8" ${more}></span>`;
+  const css = ".dot { background: var(--negative); } .plain { background: rgb(9, 9, 9); }";
+  it.each([
+    ["alone in a cell", `<table><tr><td>Tile saw</td><td>${dot('role="img" aria-label="No reply"')}</td></tr></table>`],
+    ["with no name at all, under a title that makes it the value", `<table><tr><th>Tool</th><th>Status</th></tr><tr><td>Tile saw</td><td>${dot()}</td></tr></table>`],
+    ["with no name and no word in the row", `<table><tr><td>${dot()}</td><td>31</td></tr></table>`],
+    ["named for a reader only, beside the row's name", `<ul><li>${dot('aria-label="Late"')} Tile saw</li></ul>`],
+    ["its word visually hidden", `<ul><li>${dot()}<span style="display: none">Late</span> Tile saw</li></ul>`],
+    ["the value of a titled column, before other words", `<table><thead><tr><th>Status</th><th>Tool</th></tr></thead><tbody><tr><td>${dot()}</td><td>Tile saw</td></tr></tbody></table>`],
+    ["alone in a row of boxes", `<main><h1>Tools</h1><div><div>${dot()}</div></div></main>`],
+    ["drawn as a circle", '<table><tr><td><svg data-box="0 0 8 8" aria-label="Late"><circle fill="var(--negative)" style="fill: var(--negative)"/></svg></td></tr></table>'],
+  ])("%s", (_, html) => {
+    expect(checks(run(html, css))).toEqual(["status-dot"]);
+  });
+  it.each([
+    ["the word is beside it", `<table><tr><td>${dot()} No reply</td></tr></table>`],
+    ["its name is the word beside it", `<p>${dot('aria-label="Late"')} Late by 3 days</p>`],
+    ["the word is in the next box", `<div><div>${dot()}</div><span>Healthy</span></div>`],
+    ["the word is in the next cell", `<table><tr><td>${dot()}</td><td>Healthy</td></tr></table>`],
+    ["the word is in the cell before", `<table><tr><td>Healthy</td><td>${dot()}</td></tr></table>`],
+    ["a key to a chart", `<table><thead><tr><th>Key</th><th>Series</th></tr></thead><tbody><tr><td>${dot()}</td><td>Gains</td></tr></tbody></table>`],
+    ["the word is the term's value", `<dl><dt>${dot()}</dt><dd>Healthy 12</dd></dl>`],
+    ["it is not in a status role", '<table><tr><td><span class="plain" data-box="0 0 8 8"></span></td></tr></table>'],
+    ["it is a bar", '<table><tr><td><span class="dot" data-box="0 0 90 8"></span></td></tr></table>'],
+    ["it is a sign", '<table><tr><td><svg data-box="0 0 16 16"><path d="M0 0" style="fill: var(--negative)"/></svg></td></tr></table>'],
+  ])("silent: %s", (_, html) => {
+    expect(run(html, css)).toEqual([]);
+  });
+});
+
+describe("number-align", () => {
+  const table = (head: string[], rows: string[][], cell = "", th = "") =>
+    `<table><thead><tr>${head.map((h) => `<th ${th}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td ${i ? cell : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const rows = [["Tile saw", "31"], ["Ladder", "8"], ["Sander", "1,204"]];
+  const END = 'style="text-align: end"';
+  const RIGHT = 'style="text-align: right"';
+  it("numbers from the start of the column, and numbers in the middle of it", () => {
+    expect(run(table(["Tool", "Loans"], rows))).toEqual([expect.objectContaining({ check: "number-align", detail: expect.stringMatching(/column "Loans"/) })]);
+    expect(checks(run(table(["Tool", "Loans"], rows, 'style="text-align: center"')))).toEqual(["number-align"]);
+  });
+  it.each([
+    ["money and signs", [["a", "$4.50"], ["b", "-$12.00"], ["c", "€1.200,50"]]],
+    ["money with its sign after, and sizes", [["a", "4 €"], ["b", "1 204 €"], ["c", "12 MB"]]],
+    ["percents, with a gap", [["a", "4%"], ["b", "12.5%"], ["c", "-"]]],
+  ])("%s are numbers too", (_, r) => {
+    expect(checks(run(table(["Tool", "Change"], r)))).toEqual(["number-align"]);
+  });
+  it("a header left behind by its numbers", () => {
+    expect(run(table(["Tool", "Loans"], rows, END))).toEqual([expect.objectContaining({ detail: expect.stringMatching(/header "Loans"/) })]);
+  });
+  it.each([
+    ["aligned to the end", table(["Tool", "Loans"], rows, END, END)],
+    ["aligned right", table(["Tool", "Loans"], rows, RIGHT, RIGHT)],
+    ["put at the end by a box inside the cell", table(["Tool", "Loans"], rows.map(([a, b]) => [a, `<div data-text="${100 - 7 * b.length} ${7 * b.length}">${b}</div>`]), "", END)],
+    ["dates in digits", table(["Tool", "Due"], [["a", "3.4.2026"], ["b", "13.4.2026"]])],
+    ["phone numbers", table(["Tool", "Owner"], [["a", "555 0134"], ["b", "+49 151 2345678"]])],
+    ["places in a list", table(["Tool", ""], [["a", "9"], ["b", "10"], ["c", "11"]])],
+    ["a sort mark after the title", table(["Tool", 'Loans <svg></svg>'], rows, END).replace("<th >Loans", '<th data-text="45 35">Loans')],
+    ["seats and ports", table(["Seat", "Port"], [["4", "80"], ["31", "8080"]])],
+    ["dates and times", table(["Tool", "Due"], [["a", "Apr 3"], ["b", "Apr 11"], ["c", "1:38 PM"]])],
+    ["numbers that name a thing", table(["Tool", "Order no."], [["a", "31"], ["b", "1042"]])],
+    ["numbers of one width", table(["Tool", "Copies"], [["a", "4"], ["b", "2"]])],
+    ["words and numbers mixed", table(["Tool", "Left"], [["a", "31"], ["b", "8 of 12"]])],
+    ["one row", table(["Tool", "Loans"], [["a", "31"]])],
+  ])("silent: %s", (_, html) => {
+    expect(run(html)).toEqual([]);
+  });
+});
+
+describe("reduced-motion", () => {
+  const reduced = (on: boolean) => vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduced-motion") ? on && !/no-preference/.test(q) : true }));
+  const rise = "@keyframes rise { from { opacity: 0; transform: translateY(24px); } }";
+  it("a section that still slides in", () => {
+    reduced(true);
+    expect(checks(run("<section>Loans</section>", `section { animation: rise 700ms both; } ${rise}`))).toEqual(["reduced-motion"]);
+  });
+  it("silent: a fade, an animation reduced motion switches off, and a person who did not ask", () => {
+    reduced(true);
+    expect(run("<section>Loans</section>", "section { animation: in 700ms; } @keyframes in { from { opacity: 0; } }")).toEqual([]);
+    for (const none of ["0s", "0.01ms", "0.001s"]) expect(run("<section>Loans</section>", `section { animation: rise ${none}; } ${rise}`), none).toEqual([]);
+    expect(checks(run("<section>Loans</section>", `section { animation: rise 80ms; } ${rise}`))).toEqual(["reduced-motion"]);
+    // Moves for those who did not ask, and only fades for those who did.
+    expect(run("<section>Loans</section>", `section { animation: rise 700ms; } @keyframes rise { from { opacity: 0; } } @media (prefers-reduced-motion: no-preference) { ${rise} }`)).toEqual([]);
+    expect(run("<section>Loans</section>", "section { animation: in 700ms; } @keyframes in { from { opacity: 0; transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); } }")).toEqual([]);
+    reduced(false);
+    expect(run("<section>Loans</section>", `section { animation: rise 700ms; } ${rise}`)).toEqual([]);
+  });
+});
+
+it("one mistake down a list is one finding with a count", () => {
+  const found = run('<ul><li title="Owen">Saw</li><li title="Dana">Ladder</li></ul>');
+  expect(found).toHaveLength(1);
+  expect(found[0].detail).toMatch(/\(2 times\)$/);
+});
+
+// The page checker's own pages, as their browser test (test.mjs) expects them. No layout here, so only what needs none.
+describe("the page checker's fixtures", () => {
+  const fixtures = path.join(import.meta.dirname, "fixtures");
+  const load = (f: string) => {
+    document.documentElement.innerHTML = fs.readFileSync(path.join(fixtures, f), "utf8").replace(/^[\s\S]*?<html[^>]*>/, "").replace(/<\/html>[\s\S]*$/, "");
+    return checks(orreryScreen(document));
+  };
+  it.each(["kitchen-sink.html", "kitchen-sink-branded.html"])("%s is clean", (f) => {
+    expect(load(f)).toEqual([]);
+  });
+  it.each([
+    ["dead-link", "dead-link"],
+    ["hidden-label", "hidden-label"],
+    ["hover-only-title", "hover-only"],
+    ["hover-only-css", "hover-only"],
+  ])("mutations/%s.html has one finding", (f, check) => {
+    expect(load(`mutations/${f}.html`)).toEqual([check]);
+  });
+  it("mutations/status-dot.html and reduced-motion.html, given a dot's box and a person who asked for less motion", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: !/no-preference|dark/.test(q) }));
+    const real = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      return this.matches('[aria-label="No reply"]') ? rect(0, 0, 8, 8) : boxOf(this);
+    };
+    try {
+      expect(load("mutations/status-dot.html")).toEqual(["status-dot"]);
+      expect(load("mutations/reduced-motion.html")).toEqual(["reduced-motion"]);
+      expect(load("kitchen-sink.html")).toEqual([]);
+    } finally {
+      Element.prototype.getBoundingClientRect = real;
+    }
+  });
+});

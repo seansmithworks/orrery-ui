@@ -8,8 +8,9 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain .mjs module with no types
 import { checkPages } from "./check.mjs";
 import "./core.js";
+import "./screen.js";
 
-const CORE = (globalThis as unknown as { orreryCheck: { RULES: string[] } }).orreryCheck;
+const { orreryCheck: CORE, orreryScreen: SCREEN } = globalThis as unknown as { orreryCheck: { RULES: string[] }; orreryScreen: { CHECKS: string[] } };
 
 // Some of these start a process; a busy runner must not turn that into a failure.
 vi.setConfig({ testTimeout: 120000 });
@@ -28,7 +29,7 @@ type Script = {
 function stub(script: Script, seen: string[] = []) {
   const newPage = (w: Window) => {
     const control = { seen: false, hasAttribute: () => control.seen, setAttribute: () => { control.seen = true; }, blur: () => { doc.activeElement = doc.body; } };
-    const body = {}, doc: { body: object; activeElement: object } = { body, activeElement: body };
+    const body = { textContent: 'A page' }, doc: { body: object; activeElement: object } = { body, activeElement: body };
     const orreryCheck = Object.assign((_: unknown, baseline: never) => {
       script.baseline?.(baseline);
       // The two rules the runner adds findings of its own to are always there, as they are in a real answer.
@@ -47,7 +48,7 @@ function stub(script: Script, seen: string[] = []) {
       // Four windows are open at once, so each call puts its own page in place and is done with it before it returns.
       evaluate: async (code: string | ((arg?: unknown) => unknown), arg?: unknown) => {
         if (typeof code === "string") return undefined;
-        Object.assign(globalThis, { document: doc, window: { scrollTo: () => {} }, orreryCheck });
+        Object.assign(globalThis, { document: doc, window: { scrollTo: () => {} }, orreryCheck, orreryScreen: () => [] });
         return code(arg);
       },
     };
@@ -79,7 +80,9 @@ describe("page checker runner", () => {
   });
 
   it("a verdict is given on every rule the page code has, and on no other", () => {
-    expect([...RULES].sort()).toEqual([...CORE.RULES].sort());
+    // screen.js looks for three more things that only a built screen is scored on: see check.mjs.
+    const notHere = ["number-align", "sideways-scroll", "squeezed-text"];
+    expect([...RULES].sort()).toEqual([...CORE.RULES, ...SCREEN.CHECKS.filter((c) => !notHere.includes(c))].sort());
   });
 
   it("a page that never loads fails and says why, though no rule had a result to fail on", async () => {
@@ -162,7 +165,7 @@ describe("page checker runner", () => {
     const cli = (goto: string, ...args: string[]) => {
       const pw = join(tmp, "playwright.cjs");
       const page = `{ goto: async (url) => { ${goto} }, url: () => 'x', keyboard: { press: async () => {} }, waitForTimeout: async () => {}, evaluate: async (code, arg) => (typeof code === 'function' ? code(arg) : undefined) }`;
-      const globals = `{ document: {}, window: { scrollTo() {} }, orreryCheck: Object.assign(() => ["contrast", "fits-window"].map((rule) => ({ rule, pass: true, count: 0, items: [] })), { popups: { visibleTriggers: () => [] } }) }`;
+      const globals = `{ document: { body: { textContent: 'A page' } }, orreryScreen: () => [], window: { scrollTo() {} }, orreryCheck: Object.assign(() => ["contrast", "fits-window"].map((rule) => ({ rule, pass: true, count: 0, items: [] })), { popups: { visibleTriggers: () => [] } }) }`;
       writeFileSync(pw, `Object.assign(globalThis, ${globals});\nmodule.exports = { chromium: { launch: async () => ({ close: async () => {}, newContext: async ({ viewport, colorScheme }) => ({ close: async () => {}, newPage: async () => (${page}) }) }) } };\n`);
       return spawnSync(process.execPath, [join(import.meta.dirname, "check.mjs"), ...args], { encoding: "utf8", env: { ...process.env, ORRERY_PLAYWRIGHT: pw } });
     };

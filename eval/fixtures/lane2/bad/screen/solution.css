@@ -1,0 +1,31 @@
+.page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: var(--space-16);
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  animation: rise 400ms both;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  gap: var(--space-32);
+}
+td,
+th {
+  min-width: 100px;
+  text-align: start;
+}
+.dot {
+  display: inline-block;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--negative);
+}
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+  }
+}

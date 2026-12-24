@@ -3803,7 +3803,10 @@
         },
         "Row": {
           "description": "A tr, in Table.Head or Table.Body.",
-          "inside": "Body",
+          "inside": [
+            "Head",
+            "Body"
+          ],
           "passthrough": "react#ComponentPropsWithRef<\"tr\">",
           "slots": [
             "default"
