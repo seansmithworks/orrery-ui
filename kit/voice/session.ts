@@ -76,9 +76,8 @@ export type VoiceState = {
    * said so with an event, so it will for the next one too. null: no question.
    *
    * Two refuse an answer whose id is not known yet, and each ends when a new question can be told from it. stopped,
-   * by Stop: at the next `thinking`. dropped, by muting in the middle of a phrase: when they are heard again. A
-   * change of mode ends both, since neither sign may come after it. Where the order cannot tell, the answer shows:
-   * losing one is worse than an engine breaking rule 3.
+   * by Stop: at the next `thinking` or press. It is only used once this engine has sent `thinking`, so one will come.
+   * dropped, by muting in the middle of a phrase: when they are heard again, by unmuting or a change of mode.
    */
   question: "asked" | "thinking" | "stopped" | "dropped" | null;
   /** The answer to that question, once it has begun. */
@@ -277,11 +276,7 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
       const next = { ...s, mode: a.mode, muted: false, note: null };
       // A question already asked is still answered.
       return s.open && !canStop(s)
-        ? {
-            ...dropPhrase(next),
-            // A new question may have been heard since Stop, with its `thinking` still to come.
-            question: kept === "stopped" ? "asked" : kept,
-          }
+        ? { ...dropPhrase(next), question: kept }
         : next;
     }
     case "speak": {

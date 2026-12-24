@@ -616,6 +616,17 @@ describe("the controller", () => {
     voice.discard();
     expect(stray("8")).toEqual(["interrupt"]);
     expect([statusOf(voice.getState()), voice.getState().turns.length]).toEqual(["idle", 0]);
+    // Held, and nothing said yet.
+    voice.press();
+    expect(stray("10")).toEqual([]);
+    voice.discard();
+    // Hands-free, after Stop, in the middle of the next phrase.
+    voice.setMode("hands-free");
+    send({ type: "thinking" });
+    voice.stop();
+    send({ type: "heard", id: "20", text: "And a", final: false });
+    expect(stray("11")).toEqual([]);
+    voice.setMode("push-to-talk");
     // An answer that is wanted is never the one interrupted.
     voice.press();
     voice.release();
