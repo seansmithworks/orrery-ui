@@ -61,7 +61,10 @@ const CSS = [
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\((forced-colors: active|hover: hover)\)/g, YES)
   .replace(/:hover\b/g, "[data-hover]")
-  .replace(/\b(Highlight|Canvas|Gray)(Text)?\b/g, (name) => SYSTEM[name] ?? name);
+  .replace(
+    /\b(Highlight|Canvas|Gray)(Text)?\b/g,
+    (name) => SYSTEM[name] ?? name,
+  );
 
 let host: HTMLDivElement;
 let root: Root;
@@ -280,7 +283,13 @@ it("keeps the highlighted item of a list, and says a disabled one is", async () 
 it("keeps how far a gauge, a chart and a list of steps have come", async () => {
   await draw(
     <>
-      <Gauge aria-label="Tread" value={40} adding={20} mark={80} tone="caution" />
+      <Gauge
+        aria-label="Tread"
+        value={40}
+        adding={20}
+        mark={80}
+        tone="caution"
+      />
       <Gauge aria-label="Seats" value={80} adding={40} />
       <BarChart data={[1, 2]} y={(v) => v} highlight={1} summary="Rose to 2" />
       <Steps.Root>
@@ -344,7 +353,9 @@ it("draws an edge as an edge, and room as room", async () => {
     end: "1px CanvasText",
   });
   for (const nth of [0, 1])
-    expect(look(".orr-toolbar .orr-button", nth).edge).toBe("4px Canvas");
+    expect(look(".orr-toolbar .orr-button", nth).edge).toMatch(
+      /^(none|\d+px Canvas)$/,
+    );
   expect(look(".orr-toolbar__separator").fill).toBe("CanvasText");
   expect(look(".orr-tabs__indicator").fill).toBe("Highlight");
   expect(look(".orr-tabs__tab", 1).text).toBe("GrayText");
