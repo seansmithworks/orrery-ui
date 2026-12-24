@@ -16,7 +16,7 @@
               "onSubmit": {
                 "x-type": "function",
                 "x-from": "ui-sdk",
-                "description": "Called when the browser's checks pass. Call event.preventDefault() to handle it yourself, then return a promise or set the button's loading."
+                "description": "Called when the browser's checks pass. Call event.preventDefault() to handle it yourself. Return a promise that settles when the server has answered, or set the button's loading. With neither, words that come back unchanged are not said again, and an error that arrives after other words may not take focus."
               }
             },
             "required": []

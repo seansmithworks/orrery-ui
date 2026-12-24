@@ -29,8 +29,9 @@ export type FormRootProps = ComponentProps<"form">;
  * The native form. While its submit button is loading, a second submit does nothing. A submit that fails, in the browser's
  * checks or in yours, moves focus to the first invalid field, unless the person has gone on to something else.
  *
- * Return a promise from onSubmit (an async function does) or set the button's loading: either one tells the form when the
- * submit is over, so words that come back the same are said again.
+ * Return a promise from onSubmit that settles when the server has answered, or set the button's loading: either one tells
+ * the form when the submit is over. With neither, words that come back the same are not said again, and an error that
+ * arrives after other words may not take focus.
  */
 function Root({ className, onSubmit, children, ...props }: FormRootProps) {
   const [again, setAgain] = useState(0);
