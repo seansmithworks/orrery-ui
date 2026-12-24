@@ -316,11 +316,11 @@
   .orr-number__step:not([disabled], [data-disabled])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
   }
-  .orr-number__control[data-preview~="focus"] ~ .orr-number__ring {
+  .orr-number__control[data-preview~="focus"] + .orr-number__ring {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
-  .orr-number__control:is([aria-invalid="true"], [data-invalid])[data-preview~="focus"] ~ .orr-number__ring {
+  .orr-number__control:is([aria-invalid="true"], [data-invalid])[data-preview~="focus"] + .orr-number__ring {
     outline-color: var(--negative);
   }
 }
