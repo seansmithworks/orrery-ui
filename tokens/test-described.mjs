@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO, TOKENS } from './lib/source.mjs';
+import { REPO, TOKENS, loadBrand } from './lib/source.mjs';
+import { resolve } from './lib/resolve.mjs';
+import { notesGate } from './lib/notes.mjs';
 import { colorWords, brandsGate, describedGate, navStrengthGate, originGate } from './lib/described.mjs';
 
 const srgb = (hex, alpha) => ({ colorSpace: 'srgb', components: [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hex, ...(alpha === undefined ? {} : { alpha }) });
@@ -133,6 +135,107 @@ export function describedTests() {
       assert.deepEqual(originGate(doc('a spine you read sideways', 'Headings turn ninety degrees along the left.'), 'x'), [], 'in words of its own');
       const example = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/signature.example.json'), 'utf8'));
       assert.deepEqual(originGate(example, 'x'), []);
+    },
+    'originGate: stock controls, app fashions and things of another trade fail, whatever the moves are called and whatever the product'() {
+      const moves = (...m) => m.map(([name, what, see = 'On both screens.']) => ({ name, what, see }));
+      const gate = (reference, signature, list, description) => originGate({ origin: { reference, signature }, moves: moves(...list) }, 'x', description);
+      for (const [reference, signature, list] of [
+        ['nautical-chart', 'a sounding grid: small numbers placed where they were measured', [['Soft gradient', 'The header fades from the accent into the page color.'], ['Glass panels', 'Side panels are translucent with a blurred background.']]],
+        ['switchboard', 'a jack row: each conversation a socket with a lamp', [['Bottom tab bar', 'Five icons with labels sit in a bar at the bottom of the screen.'], ['Unread badge', 'A small red dot marks anything unread.']]],
+        ['transit-map', 'a line badge: a coloured roundel with a short code', [['Line list', 'Appointments are plain rows with a chevron at the end.'], ['Stop button', 'Destructive actions are red outlined buttons.']]],
+        ['contact-sheet', 'a frame with edge-print numbers', [['Clean dashboard', 'The home screen shows revenue, costs and profit as three large numbers in cards.'], ['Line chart', 'A line chart with a soft gradient fill sits below them.']]],
+        ['blueprint', 'a revision cloud around what changed', [['Knitted ground', 'The background is a knitted pattern in two colors.'], ['Yarn progress', 'A ball of yarn unrolls as the job moves on.']]],
+        ['banknote', 'a denomination numeral in every corner', [['Collectors', 'Each plan is a tarot card with a drawing.'], ['Wall of fame', 'Rounded chips above the list filter it by type.']]],
+        // Written for another reference of the list.
+        ['tide-table', 'a moon phase glyph column', [['Notes', 'Notes appear in speech balloons with a tail.'], ['Pages', 'The page is cut into comic panels with a gutter between.']]],
+      ]) {
+        const [line, ...rest] = gate(reference, signature, list);
+        assert.equal(rest.length, 0);
+        assert.match(line ?? 'silent', /^signature without its origin: brand x: .* draw none of it and (?:come from|are what any product has)/, reference);
+      }
+      assert.match(gate('seed-packet', 'a planting-calendar strip of months', [['Reels', 'Progress is two tape reels, one shrinking as the other fills.'], ['Sides', 'Ingredients are on side A and the method on side B.'], ['Inlay', 'Titles sit on five ruled lines like the inlay of a cassette case.']])[0], /come from a cassette or a record/, 'two moves of one other thing');
+    },
+    'originGate: moves drawn from the origin pass in words of their own, beside stock controls and on them'() {
+      const gate = (reference, ...list) => originGate({ origin: { reference, signature: 'its own' }, moves: list.map(([what, see = 'On both screens.']) => ({ name: 'Layout', what, see })) }, 'x');
+      for (const list of [
+        ['ticket-stub', ['Buttons have a small bite out of their left and right sides.'], ['Cards have one notch in the middle of each side.']],
+        ['ticket-stub', ['Each card is in two parts with a broken line between them.'], ['After use only the smaller part of the card is left.']],
+        ['card-catalogue', ['The title of each list is the first and last name in it.'], ['Each card has a small round hole in the middle of its lower edge.']],
+        ['contact-sheet', ['A round glass shows part of a photo larger.'], ['At night the whole page turns red on black.']],
+        ['departure-board', ['The state is one plain word at the end of the line and has no box around it.'], ['The list is white on black and only what is next is yellow.']],
+        ['race-bib', ['Cards have four small holes and hang a little crooked.'], ['The rider\u2019s digits fill the header.']],
+        ['banknote', ['The header is a net of fine curves that cross.'], ['The balance is in each corner of the card, large in one and small in three.']],
+        ['shop-receipt', ['The panel with the price ends in a jagged edge.'], ['A search box sits above the trips.']],
+        ['tide-table', ['A disc shows how bright the night will be.'], ['Headings are large and bold.']],
+        ['message-pad', ['Six little boxes say why they called.'], ['A toast says it is saved.']],
+        ['pharmacy-label', ['A round sticker sits at an angle over the corner of the box.'], ['The main button is filled.']],
+        ['auction-catalogue', ['A number sits to the left of each item, larger than its name.'], ['Cards have rounded corners.']],
+        ['seed-packet', ['A row of twelve letters shows when it is gathered.', 'J J A in full color.'], ['Photos sit in a grid of equal squares.']],
+      ]) assert.deepEqual(gate(...list), [], list.join(' | '));
+    },
+    async 'notesGate: a value that breaks the note its token carries fails, also in a brand that overrides it'() {
+      const shadow = (hex, alpha, y, blur) => [{ color: srgb(hex, alpha), offsetX: { value: 0, unit: 'px' }, offsetY: { value: y, unit: 'px' }, blur: { value: blur, unit: 'px' }, spread: { value: 0, unit: 'px' } }];
+      const notes = async (brand, edit, own = {}) => {
+        const load = async (name, change) => { const { modes } = loadBrand(name); for (const m of modes) { change?.(m.doc, m.id); m.tokens = await resolve(name, m); } return modes; };
+        const read = (f) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', brand, f), 'utf8')).$description;
+        return notesGate({ description: read('brand.tokens.json'), elevation: read('elevation.tokens.json'), modes: await load(brand, edit), signature: null, ...own }, brand, load);
+      };
+      for (const brand of ['orrery', 'solar', 'console', 'launch', 'ledger', 'riot']) assert.deepEqual(await notes(brand), [], brand);
+      const at = (mode, group, values) => (doc, id) => { if (!mode || id === mode) for (const [k, v] of Object.entries(values)) doc[group][k].$value = v; };
+      const lift = (mode, value) => at(mode, 'shadow', { 'shadow-lift': value }), color = (mode, values) => at(mode, 'color', Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === 'string' ? srgb(v) : v])));
+      const label = (key, over) => (doc) => { Object.assign(doc.type.sans[key].$value = { ...doc.type.sans[key].$value }, over); };
+      for (const [brand, edit, why, own] of [
+        ['launch', lift('dark', shadow('#9d8bff', 0.3, 0, 40)), /mode dark: the note on shadow\.shadow-lift says "One faint shadow per page, never in dark"|"Dark theme: none \(no glows\)"/],
+        ['solar', lift('dark', shadow('#ffffff', 0.12, 0, 24)), /shadow\.shadow-lift/],
+        ['console', lift('dark', shadow('#000000', 0.6, 12, 24)), /shadow\.shadow-lift/],
+        ['orrery', lift('light', shadow('#000000', 0.25, 16, 48)), /fill plus hairline, never shadow/],
+        ['ledger', (doc) => { doc.elevation['level-1'].$extensions['com.orrery'].draw = 'fill'; }, /its level-1 is drawn as a fill alone/],
+        ['ledger', at(null, 'border', { 'line-width': { value: 0, unit: 'px' } }), /the line of its level-1 is 0px wide/],
+        ['orrery', color('light', { selected: '#0b5fff' }), /the note on color\.selected says "Equals `text` in brand orrery"/],
+        ['orrery', color('light', { floating: '#f1f1f4' }), /color\.floating/],
+        ['console', color('dark', { 'scale-2': '#a9b1bf', 'scale-4': '#2f3540' }), /light to dark ink weight.*a step back/],
+        ['ledger', color('dark', { 'scale-1': '#e6ebe9', 'scale-2': '#b9e8d3', 'scale-3': '#3ddc97', 'scale-4': '#0a6b4d', 'scale-5': '#0e1a16' }), /from the ink to the page/],
+        ['console', label('label', { letterSpacing: { value: 0.1, unit: 'em' } }), /never uppercase or tracked/],
+        ['launch', label('data', { fontFamily: '{font.mono}' }), /The brand's sans.*it is set in JetBrains Mono/],
+        ['ledger', at(null, 'kit', { 'icon-linecap': 'bevel' }), /round, square or butt.*"bevel"/],
+        ['ledger', (doc) => { doc.type.size.display.$value = '{type.size.28}'; }, /The hero step.*28px/],
+        ['ledger', at(null, 'grid', { 'grid-margin-desktop': { value: 40, unit: 'px' } }), /grid-margin-desktop.*less than the 56px/],
+        ['solar', color('dark', { 'layer-2': '#0f3a4a' }), /not as described: brand solar says its layer-2 takes brand orrery's dark value/],
+        ['launch', null, /while signature\.json calls the surface ruled/, { signature: { composition: { surface: 'ruled' } } }],
+      ]) {
+        const bad = await notes(brand, edit, own);
+        assert.equal(bad.length, 1, `${why}: ${bad}`);
+        assert.match(bad[0], why);
+      }
+      const noted = (doc, id) => { doc.shadow['shadow-lift'].$description = 'Under dialogs, deeper in dark.'; lift('dark', shadow('#000000', 0.6, 12, 24))(doc, id); };
+      for (const [name, brand, edit, own] of [
+        ['a brand that names its glow', 'launch', lift('dark', shadow('#9d8bff', 0.4, 0, 40)), { description: 'Brand launch (club nights): near-black page, violet accent with a neon glow' }],
+        ['a note of its own', 'console', noted],
+        ['a lift nobody sees', 'ledger', lift('dark', shadow('#000000', 0.05, 1, 2))],
+        ['a line drawn as a shadow', 'console', lift('dark', shadow('#ffffff', 0.1, 1, 0))],
+        ['a stronger light shadow, where the note bans none', 'ledger', lift('light', shadow('#000000', 0.18, 6, 20))],
+        ['another drawing, said', 'ledger', (doc) => { doc.elevation['level-2'].$extensions['com.orrery'].draw = 'fill'; }, { elevation: 'Brand ledger draws elevation as fill plus hairline on panels; insets are a fill alone.' }],
+        ['no lines, said', 'launch', at(null, 'border', { 'line-width': { value: 0, unit: 'px' } }), { description: 'Brand launch (portfolio site): lilac-white page; no lines anywhere' }],
+        ['a selected fill of its own', 'console', color('light', { selected: '#0c0e12' })],
+        ['a twin that moved along', 'orrery', color('light', { page: '#fdfdfd', field: '#fdfdfd', floating: '#fdfdfd', 'on-selected': '#fdfdfd' })],
+        ['a ramp in another hue', 'launch', color('light', { 'scale-1': '#ffe9f1', 'scale-2': '#ffbfd6', 'scale-3': '#f0659a' })],
+        ['a label a hair wider', 'console', label('label', { letterSpacing: { value: 0.02, unit: 'em' } })],
+        ['mono data, said', 'console', label('data', { fontFamily: '{font.mono}' }), { description: 'Brand console (dev tool): cool graphite; Plex Mono for data and labels' }],
+        ['a larger hero', 'launch', (doc) => { doc.type.size.display.$value = { value: 112, unit: 'px' }; }],
+        ['margins that stop growing', 'riot', at(null, 'grid', { 'grid-margin-wide': { value: 80, unit: 'px' } })],
+        ['a retune of a borrowed color', 'solar', color('dark', { 'layer-2': '#20242c', 'line-dashed': '#7d8290' })],
+        ['a flat surface', 'launch', null, { signature: { composition: { surface: 'flat' } } }],
+        ['a ruled one', 'ledger', null, { signature: { composition: { surface: 'ruled' } } }],
+      ]) assert.deepEqual(await notes(brand, edit, own), [], name);
+    },
+    async 'brandsGate: the notes are read on every brand, its elevation file and its signature with them'() {
+      const { modes } = loadBrand('solar');
+      for (const m of modes) m.tokens = await resolve('solar', m);
+      const run = (elevation) => brandsGate(['solar'], async () => ({ description: 'the site', elevation, modes, signature: null }));
+      assert.deepEqual(await run('Brand solar draws elevation as fill plus hairline.'), []);
+      modes[0].doc.elevation['level-1'].$extensions['com.orrery'].draw = 'fill';
+      assert.match((await run('Brand solar draws elevation as fill plus hairline.'))[0], /^not as noted: brand solar: the note on elevation/);
+      assert.match(fs.readFileSync(path.join(TOKENS, 'check.mjs'), 'utf8'), /elevation: read\('elevation\.tokens\.json'\)/);
     },
     async 'brandsGate: every brand goes through all three gates; no brands, no description or a file that does not load fails'() {
       const nav = (fill) => { const m = mode(); Object.assign(m.tokens, { 'kit.nav-active-fill': { value: fill }, 'kit.nav-active-underline': px(0), 'kit.nav-active-weight': { value: 500 }, 'kit.weight-label': { value: 500 } }); return m; };
