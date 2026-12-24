@@ -1,12 +1,18 @@
 // The notes on the tokens themselves. Every group and token in base/ and in a brand folder may carry a $description, and some of those say a plain
 // thing about the value: "never in dark", "Equals `page` in brand orrery", "light to dark ink weight". A brand that overrides the value keeps the note,
-// so the note is held against it; a brand that means something else gives the token a $description of its own, and that one is read instead.
+// so the note is held against it; a brand that means something else gives the token, or its group, a $description of its own, and that one is read instead.
 // Each promise below is one exact form of words with one reading, and a note in other words says nothing here. Contrast ("Reads at 3:1 against"),
 // steps of a scale and number ranges are the build's (checks.mjs, limits.mjs). A brand's own line (described.mjs) that speaks of the same thing wins.
+import fs from 'node:fs';
+import path from 'node:path';
 import { colorOklch, sameColor } from './checks.mjs';
+import { TOKENS } from './source.mjs';
 
 const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
 const leaves = (group) => Object.entries(group ?? {}).filter(([k, v]) => !k.startsWith('$') && v && typeof v === 'object');
+const base = Object.assign({}, ...['core', 'roles'].map((f) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'base', `${f}.tokens.json`), 'utf8'))));
+/** The note a token goes by: its own; the group's where the token still carries the one of base/ and the brand has written the group a new one. */
+const noteOf = (group, key, was) => (group.$description && group.$description !== was?.$description && group[key].$description === was?.[key]?.$description ? group.$description : group[key].$description ?? group.$description);
 /** A note as its sentences: "Fill of a control. Equals `page` in brand orrery." is two. A full stop inside a path or a number ends none. */
 const sentences = (note) => String(note ?? '').split(/[.;](?:\s+|$)/).map((s) => s.trim()).filter(Boolean);
 const sizeOf = (s) => px(s.blur) + Math.abs(px(s.offsetX)) + Math.abs(px(s.offsetY));
@@ -17,10 +23,19 @@ const name = (c) => c?.hex ?? 'a color';
 const drawn = (list) => list.map((s) => `${px(s.offsetX)}px ${px(s.offsetY)}px ${px(s.blur)}px ${name(s.color)} at ${Math.round(alphaOf(s) * 100)}%`).join(' and ');
 
 const NOT_IN_DARK = /^(?:.*, )?never in (?:the )?dark(?: mode| theme)?$|^(?:in )?dark(?: mode| theme)?: (?:none|no shadows?)(?: \(no glows?\))?$|^no (?:shadows?|glows?) in (?:the )?dark(?: mode| theme)?$/i;
-const FLAT = /\bdraws elevation (?:as|the way brand [\w-]+ does:) fill plus hairline(?<never>, never shadow)?(?: \([^()]*\))?(?:[.;]|$)/;
+const FLAT = /\bdraws elevation (?:as|the way brand [\w-]+ does:) fill plus hairline(?<never>, never shadow)?(?: \((?![^()]*\blevel-\d)[^()]*\))?(?:[.;]|$)/;
 const EQUALS = /^Equals `([\w-]+)`(?: in (?:brand ([\w-]+)|the default preset))?$/;
 const CHOICE = /^[^:]+: ((?:[a-z]+, )*[a-z]+ or [a-z]+)$/;
 const TAKES = /\(([^()]*)\) take brand ([\w-]+)'s (\w+) values?\b/;
+
+const CAPS_LABELS = /(?<!\b(?:no|never|not|without) )\b(?:upper-?case|capitals?|caps)\b[^;.,]*\blabels?\b|\blabels?\b(?![^;.,]*\b(?:no|never|not|without)\b)[^;.,]*\b(?:upper-?case|capitals?|caps)\b/i;
+const DATA = String.raw`(?:labels?|data|figures?|numerals|numbers?|codes?|ids?|dates?|times?|prices|fares|amounts|totals|cells|tables?)`;
+const quoted = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '\\$&');
+/** Does the brand's line set figures in its mono, called mono or by the name of its font: "Plex Mono for data", "Manrope with Courier Prime figures"? */
+function namesMono(line, mono, sans) {
+  const family = String(mono ?? '').replace(/ variable$/i, ''), called = `(?:mono(?:space)?d?${family && family !== sans ? `|${quoted(family)}` : ''})`;
+  return new RegExp(String.raw`(?<!\b(?:no|never|not|without) )\b${called}\b[^;.]*\b${DATA}\b|\b${DATA}\b[^;.,]*\b${called}\b`, 'i').test(line);
+}
 
 /**
  * What the notes promise and the values do not hold. `modes` are a brand's resolved modes, { id, tokens, doc }, `elevation` the note of its
@@ -40,7 +55,7 @@ export async function notesGate({ description = '', elevation = '', modes, signa
 
     // "Dark theme: none", on the shadow, or "never in dark" on the group when the shadow has no note.
     for (const [key] of shaded ? [] : leaves(doc.shadow)) {
-      const list = [value(`shadow.${key}`) ?? []].flat().filter(casts), says = sentences(doc.shadow[key].$description ?? doc.shadow.$description).find((s) => NOT_IN_DARK.test(s));
+      const list = [value(`shadow.${key}`) ?? []].flat().filter(casts), says = sentences(noteOf(doc.shadow, key, base.shadow)).find((s) => NOT_IN_DARK.test(s));
       if (id === 'dark' && says && list.length) fail(`shadow.${key}`, says, `it is ${drawn(list)} in dark`, id);
       else if (flat?.never && list.some((s) => alphaOf(s) >= 0.12 && px(s.blur) >= 8)) fail('elevation', 'fill plus hairline, never shadow', `its shadow.${key} is ${drawn(list)}`, id);
     }
@@ -68,11 +83,12 @@ export async function notesGate({ description = '', elevation = '', modes, signa
     if (m !== modes[0]) continue;
 
     // Type, choices, the grid and the surface are one for every mode.
-    const [sans, mono] = ['font.sans', 'font.mono'].map((f) => [value(f) ?? []].flat()[0]), ownMono = speaks(/\bmono\w*\b[^;.]*\b(?:labels?|data|figures?|numerals|numbers|codes?|ids?|dates|cells|tables?)\b|\b(?:labels?|data|figures|numbers|dates|cells|tables)\b[^;.,]*\bmono/i);
-    for (const [key, node] of leaves(doc.type?.sans)) {
-      const t = value(`type.sans.${key}`), track = t?.letterSpacing, says = sentences(node.$description);
+    const [sans, mono] = ['font.sans', 'font.mono'].map((f) => [value(f) ?? []].flat()[0]);
+    const ownMono = namesMono(description, mono, sans), ownCaps = speaks(/\b(?:tracked|tracking|letter-?spaced|spaced (?:caps|labels))\b/i) || speaks(CAPS_LABELS);
+    for (const [key] of leaves(doc.type?.sans)) {
+      const t = value(`type.sans.${key}`), track = t?.letterSpacing, says = sentences(noteOf(doc.type.sans, key, base.type.sans));
       const never = says.find((s) => /\bnever uppercase or tracked$/.test(s)), face = says.find((s) => /^The brand's sans\b.*, not mono\b/.test(s));
-      if (never && track && (track.unit === 'em' ? track.value : px(track) / px(t.fontSize)) > 0.03 && !speaks(/\b(?:tracked|letter-?spaced|spaced (?:caps|labels))\b/i)) fail(`type.sans.${key}`, never, `its letter spacing is ${track.value}${track.unit}`);
+      if (never && track && (track.unit === 'em' ? track.value : px(track) / px(t.fontSize)) > 0.03 && !ownCaps) fail(`type.sans.${key}`, never, `its letter spacing is ${track.value}${track.unit}`);
       if (face && mono && mono !== sans && [t?.fontFamily].flat()[0] === mono && !ownMono) fail(`type.sans.${key}`, face, `it is set in ${mono}`);
     }
     for (const [key, node] of leaves(doc.kit)) {

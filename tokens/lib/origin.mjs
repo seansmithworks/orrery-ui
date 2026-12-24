@@ -3,8 +3,8 @@
 // and on nothing less:
 //   1. no move shares a word with the origin, read as the whole entry in checks/references.json (its name, what it lends, all its signatures);
 //   2. what every move does draw is known: a stock control or a current fashion with the treatment it always gets ("a filled button in the accent",
-//      "the top bar blurs the page"), or a thing of another trade (film sprockets on a tide table). At least half are such; the rest may be plain
-//      interface furniture, told wholly in ordinary words. Two moves from one other thing (a cassette's reels and its inlay card) are enough alone.
+//      "the top bar blurs the page"), or a thing of another trade (film sprockets on a tide table). Two moves from one other thing (a cassette's
+//      reels and its inlay card) are enough alone. A trade the product itself is in is no other trade: a quilt on a quilting app is its content.
 // One move in words of its own ("two bites out of each side") passes the brand, whatever it means: whether it belongs is a reader's call.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,19 +80,21 @@ const STOCK = new RegExp([
   String.raw`\b(?:gradients?|blur(?:s|red|ry)?|glassy|glass (?:cards?|panels?|headers?|bars?)|frosted|translucent|sparkles?|confetti|emojis?|shimmer|skeleton|parallax|aurora|hover(?:s|ed|ing)?|pointer is|glow(?:s|ing)?)\b`,
   near('buttons?', 'filled|solid|outlined?|accent|primary|main|floats?|plus|load(?:s|ed)?|bottom|wide|rounded'),
   near('tabs?', 'switch(?:es|ed)?|underlined?|line under|active|current|chosen|along the top'),
-  near('badges?|pills?|chips|tags', 'rounded|round|colou?red|states?|status|count|new|earn|carry|filter|row|small'),
+  near('badges?|pills?|chips?|tags', 'rounded|round|colou?red|states?|status|count|new|earn|carry|filter|row|small'),
   near('labels', 'rounded'),
   near('menus?|sidebar|navigation', 'slides?|expands?|icons?|opens?|lists?|dark(?:er)?|light|left|sort'),
   near('dialogs?|popups?|forms?', 'opens? in|dimmed|middle of|two buttons|centered'),
   near('messages?|notifications?|panels?|details|drawer', 'slides?|fades?|corner after'),
   near('filters?|search', 'row|above|sits?|narrows?|panel|bar|fields?|box|top'),
   near('checkbox(?:es)?', 'rows?|bulk'),
+  near('columns', 'drag(?:s|ged)?'),
+  near('flames?', 'days|streak'),
   near('logos?', 'rows?|gr[ae]y|strip'),
   near('cards?|tiles|boxes|blocks|photos?|pictures?|images?|fields?|inputs?|panels?', 'content|rounded|borders?|bordered|shadows?|soft corners|equal|same size|sizes|spacing|spaced|gaps?|icons?|grid|change since|large numbers|(?:at|across) the top|full-width'),
   near('photos?|pictures?|images?', 'round|circular'),
   near('photos?|faces?|pictures?|people', 'overlap(?:s|ped|ping)?|covering|covers|video tiles'),
   near('titles?|headings?|headlines?', 'larger?|big|bigger|huge|bold|heavier|smaller'),
-  near('rows?|lists?|items', 'dividers?|shaded|gr[ae]y|spaced|evenly|darker|lighter|loads?|loaded|thin line|thumbnails?|small icons'),
+  near('rows?|lists?|items', 'dividers?|shaded|gr[ae]y|spaced|evenly|darker|lighter|loads?|loaded|thin line|thumbnails?|small icons?'),
   near('tables?', 'sortable|fill|gr[ae]y|small text'),
   near('header|sections?', 'stays?|fades?|scroll(?:s|ed)?|open and close|expand'),
   near('bar', 'loads|play|progress|five icons|how far|a button'),
@@ -109,27 +111,25 @@ const STOCK = new RegExp([
   near('play|skip', 'buttons?'),
   near('switch', 'settings?|theme|mode'),
 ].join('|'));
-/** The things such a move may be about without its usual treatment: enough beside a stock move, never alone. */
-const FURNITURE = /\b(?:cards?|tiles?|buttons?|headers?|bar|titles?|headings?|headlines?|messages?|photos?|pictures?|images?|icons?|links?|grid|tables?|rows|list|fields?|forms?|panels?|charts?)\b/;
-
-// Things with a look of their own, and the references they could also have come from. A move that draws one no other way leads to says where it is from.
+// Things with a look of their own, the references they could also have come from, and the products they are the content of, beside a product named in
+// a word of the thing itself (a rocket in space news). A move that draws one no other way leads to says where it is from.
 const TRADES = [
-  ['a cassette or a record', /\b(?:cassettes?|mixtapes?|tape (?:reels?|decks?)|vinyl|record (?:sleeves?|players?)|album (?:sleeves?|covers?)|turntables?|tone ?arms?|grooves?|jukebox)\b/, []],
-  ['film', /\b(?:film ?strips?|sprockets?|film reels?|clapper ?boards?|celluloid|projector)\b/, ['contact-sheet', 'ticket-stub']],
-  ['a scrapbook', /\b(?:polaroids?|instant photos?|photo booth|scrapbook|washi|patterned tape|masking tape|paper ?clips?|push ?pins?|thumb ?tacks?|cork ?board|sticky notes?|post-its?)\b/, ['contact-sheet', 'herbarium-sheet', 'lab-notebook', 'field-guide', 'message-pad', 'recipe-card', 'trading-card', 'race-bib']],
-  ['a sticker', /\b(?:stickers?|decals?)\b/, ['pharmacy-label', 'freight-manifest', 'airmail-letter', 'race-bib', 'auction-catalogue', 'shop-receipt', 'herbarium-sheet', 'trading-card', 'lab-notebook', 'seed-packet', 'signal-flags']],
-  ['a chalkboard', /\b(?:chalk(?:ed|y|boards?)?|blackboards?)\b/, ['scoreboard', 'recipe-card', 'court-transcript', 'lab-notebook', 'dispatch-log', 'departure-board']],
-  ['a neon sign', /\bneon\b/, ['ticket-stub', 'scoreboard']],
-  ['a video game', /\b(?:arcade|pixel(?:ated| art)|blocky pixels|joysticks?|8-bit|(?:video|arcade) games?|pinball|power-ups?)\b/, ['scoreboard']],
-  ['a painted wall', /\b(?:graffiti|spray(?:ed)?[- ]paint(?:ed)?|sprayed|paint (?:drips?|splashe?s?|splatters?)|brick wall|murals?)\b/, []],
-  ['playing cards', /\b(?:playing cards?|tarot|hearts and spades|poker|dominoe?s?|dice|dealt hand|jigsaw|chess ?board|puzzle pieces?)\b/, ['trading-card']],
-  ['needlework', /\b(?:knit(?:ted|ting)?|embroider(?:ed|y)|cross-stitch(?:ed)?|yarn|quilt(?:ed|s)?|crochet(?:ed)?|stitche[ds]|stitching)\b/, []],
-  ['a passport or a boarding pass', /\b(?:passport stamps?|passports?|boarding pass(?:es)?|luggage tags?|suitcases?)\b/, ['departure-board', 'ticket-stub', 'airmail-letter', 'transit-map', 'freight-manifest', 'railway-timetable']],
-  ['a cockpit', /\b(?:cockpits?|speedometers?|altimeters?|gauge needles?|dashboard dials?)\b/, ['weather-chart', 'nautical-chart', 'ships-logbook', 'dispatch-log']],
-  ['a letter with a seal', /\b(?:wax seals?|sealing wax|parchment|quills?|scrolls? of paper)\b/, ['airmail-letter', 'telegram-form', 'banknote', 'court-transcript', 'ships-logbook']],
-  ['space travel', /\b(?:rockets?|planets?|constellations?|orbits?|astronauts?|galax(?:y|ies))\b/, ['tide-table', 'nautical-chart', 'survey-map']],
-  ['a stage', /\b(?:stage curtains?|velvet curtains?|spotlights?|marquee bulbs?)\b/, ['ticket-stub', 'scoreboard']],
-  ['a coffee house', /\b(?:coffee (?:rings?|stains?|cups?|beans?)|latte)\b/, ['recipe-card', 'lab-notebook']],
+  ['a cassette or a record', /\b(?:cassettes?|mixtapes?|tape (?:reels?|decks?)|vinyl|record (?:sleeves?|players?)|album (?:sleeves?|covers?)|turntables?|tone ?arms?|grooves?|jukebox)\b/, [], /\b(?:vinyl|albums?|records? (?:shops?|stores?|labels?|fairs?|collect\w*|club)|cassettes?|mixtapes?|DJs?)\b/i],
+  ['film', /\b(?:film ?strips?|sprockets?|film reels?|clapper ?boards?|celluloid|projector)\b/, ['contact-sheet', 'ticket-stub'], /\b(?:films?|movies?|cinemas?|darkrooms?|video edit\w*|animation)\b/i],
+  ['a scrapbook', /\b(?:polaroids?|instant photos?|photo booth|scrapbook|washi|patterned tape|masking tape|paper ?clips?|push ?pins?|thumb ?tacks?|cork ?board|sticky notes?|post-its?)\b/, ['contact-sheet', 'herbarium-sheet', 'lab-notebook', 'field-guide', 'message-pad', 'recipe-card', 'trading-card', 'race-bib'], /\b(?:scrapbook\w*|stationery|photo ?booths?|instant photo\w*|craft\w*)\b/i],
+  ['a sticker', /\b(?:stickers?|decals?)\b/, ['pharmacy-label', 'freight-manifest', 'airmail-letter', 'race-bib', 'auction-catalogue', 'shop-receipt', 'herbarium-sheet', 'trading-card', 'lab-notebook', 'seed-packet', 'signal-flags'], /\b(?:stickers?|decals?|labels?)\b/i],
+  ['a chalkboard', /\b(?:chalk(?:ed|y|boards?)?|blackboards?)\b/, ['scoreboard', 'recipe-card', 'court-transcript', 'lab-notebook', 'dispatch-log', 'departure-board'], /\b(?:climb\w*|bouldering|billiards|snooker|chalk\w*)\b/i],
+  ['a neon sign', /\bneon\b/, ['ticket-stub', 'scoreboard'], /\b(?:neon|signs?|sign ?(?:makers?|writers?|shops?)|signage)\b/i],
+  ['a video game', /\b(?:arcade|pixel(?:ated| art)|blocky pixels|joysticks?|8-bit|(?:video|arcade) games?|pinball|power-ups?)\b/, ['scoreboard'], /\b(?:games?|gaming|gamers?|arcades?|esports|pinball)\b/i],
+  ['a painted wall', /\b(?:graffiti|spray(?:ed)?[- ]paint(?:ed)?|sprayed|paint (?:drips?|splashe?s?|splatters?)|brick wall|murals?)\b/, [], /\b(?:murals?|street art\w*|graffiti|paint\w*|decorat\w*|bricklay\w*)\b/i],
+  ['playing cards', /\b(?:playing cards?|tarot|hearts and spades|poker|dominoe?s?|dice|dealt hand|jigsaw|chess ?board|puzzle pieces?)\b/, ['trading-card'], /\b(?:chess|poker|tarot|jigsaws?|puzzles?|games?|casinos?|dominoe?s?|croupiers?)\b/i],
+  ['needlework', /\b(?:knit(?:ted|ting)?|embroider(?:ed|y)|cross-stitch(?:ed)?|yarn|quilt(?:ed|s)?|crochet(?:ed)?|stitche[ds]|stitching)\b/, [], /\b(?:sew\w*|craft\w*|textiles?|fabrics?|knit\w*|quilt\w*|yarns?|wool|haberdash\w*|tailor\w*|embroider\w*|crochet\w*|dressmak\w*|shoe\w*|cobblers?|wounds?|surg\w*)\b/i],
+  ['a passport or a boarding pass', /\b(?:passport stamps?|passports?|boarding pass(?:es)?|luggage tags?|suitcases?)\b/, ['departure-board', 'ticket-stub', 'airmail-letter', 'transit-map', 'freight-manifest', 'railway-timetable'], /\b(?:passports?|visas?|borders?|immigration|airlines?|airports?|flights?|luggage|travel\w*|trips?)\b/i],
+  ['a cockpit', /\b(?:cockpits?|speedometers?|altimeters?|gauge needles?|dashboard dials?)\b/, ['weather-chart', 'nautical-chart', 'ships-logbook', 'dispatch-log'], /\b(?:cockpits?|aviation|flights?|flying|pilots?|cars?|vehicles?|fleets?|driv\w*|motor\w*|racing|gliders?|aircraft)\b/i],
+  ['a letter with a seal', /\b(?:wax seals?|sealing wax|parchment|quills?|scrolls? of paper)\b/, ['airmail-letter', 'telegram-form', 'banknote', 'court-transcript', 'ships-logbook'], /\b(?:letters?|calligraphy|notar\w*|wax|candles?|archives?|manuscripts?)\b/i],
+  ['space travel', /\b(?:rockets?|planets?|constellations?|orbits?|astronauts?|galax(?:y|ies))\b/, ['tide-table', 'nautical-chart', 'survey-map'], /\b(?:space|astronom\w*|observator\w*|stars?|stargaz\w*|satellites?|rockets?|planet\w*|orbit\w*|astrolog\w*|telescopes?)\b/i],
+  ['a stage', /\b(?:stage curtains?|velvet curtains?|spotlights?|marquee bulbs?)\b/, ['ticket-stub', 'scoreboard'], /\b(?:theat\w*|stage\w*|concerts?|comedy|drama|opera|gigs?|plays|musicals?|lighting|cabaret|curtains?)\b/i],
+  ['a coffee house', /\b(?:coffee (?:rings?|stains?|cups?|beans?)|latte)\b/, ['recipe-card', 'lab-notebook'], /\b(?:coffees?|cafes?|caf\u00e9|barista\w*|espresso|roast\w*|latte)(?!\w)/i],
 ];
 
 const REFERENCES = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/references.json'), 'utf8')).references;
@@ -140,8 +140,8 @@ const forms = (w) => [w, one(w)].flatMap((x) => [x, ...[/ing$/, /ed$/, /er$/, /e
 const isIn = (...sets) => (w) => forms(w).some((f) => sets.some((s) => s.has(f)));
 const isCommon = isIn(GRAMMAR, COMMON), isOrdinary = isIn(GRAMMAR, COMMON, ORDINARY);
 const root = (w) => one(w).replace(/(?:ation|ing|led|ed|er|e|y)$/, '');
-/** Forms of one word: initials and initialled, postmark and postmarked. */
-const same = (a, b) => { const [x, y] = [root(a), root(b)].sort((p, q) => p.length - q.length); return x === y || (x.length >= 5 && y.startsWith(x)); };
+/** Forms of one word: initials and initialled, postmark and postmarked. A longer word of its own is none: a switch and a switchboard, a count and a counterfoil. */
+const same = (a, b) => { const [x, y] = [root(a), root(b)].sort((p, q) => p.length - q.length); return x === y || (x.length >= 5 && y.startsWith(x) && !/^(?:board|erfoil|ator|ur)$/.test(y.slice(x.length))); };
 const telling = (t) => words(t).filter((w) => w.length > 3 && !isCommon(w));
 const shapes = (t) => new Set(words(t).filter((w) => w.length > 3 && !GRAMMAR.has(w) && isCommon(w)).map(root));
 const phrases = (r) => [r.name, r.id.replace(/-/g, ' '), ...r.borrow.split(','), ...r.signature];
@@ -152,23 +152,24 @@ export function originGate(doc, brand, description = '') {
   if (!doc?.origin?.signature || !Array.isArray(doc.moves) || !doc.moves.length) return [];
   const { reference, signature } = doc.origin, entry = REFERENCES.find((r) => r.id === reference);
   const origin = [signature, String(reference).replace(/-/g, ' '), ...(entry ? phrases(entry) : []), /\bOrigin: ([^.]*)/i.exec(description)?.[1] ?? ''];
-  const own = origin.flatMap(telling), pairs = origin.map(shapes), product = words(/\(([^()]*)\)/.exec(description)?.[1] ?? '');
+  const own = origin.flatMap(telling), pairs = origin.map(shapes), line = /\(([^()]*)\)/.exec(description)?.[1], product = words(line ?? '');
+  // What the product is about is no other trade's. A line with no brackets is read whole.
+  const about = line ?? description.replace(/^Brand \S+/, ''), theirs = telling(about);
   const kinds = [];
   let strange = 0;
   for (const { name, what, see } of doc.moves) {
     const seen = `${what} ${see}`, shown = shapes(seen);
     if (meets(telling(seen), own).length || pairs.some((p) => [...p].filter((w) => shown.has(w)).length > 1)) return [];
-    // A product has nouns of its own ("revenue", "appointments"), so a stock move may hold two words that are not here; furniture may hold none.
-    const odd = words(what).filter((w) => !(isOrdinary(w) || product.some((p) => same(p, w)))).length, plain = odd === 0, text = String(what).toLowerCase();
+    // A product has nouns of its own ("revenue", "appointments"), so a stock move may hold two words that are not here.
+    const odd = words(what).filter((w) => !(isOrdinary(w) || product.some((p) => same(p, w)))).length;
     strange += odd;
-    const trade = TRADES.find(([, re, also]) => re.test(`${name} ${seen}`.toLowerCase()) && !also.includes(reference))?.[0];
+    const trade = TRADES.find(([, re, also, subject]) => { const hit = re.exec(`${name} ${seen}`.toLowerCase()); return hit && !also.includes(reference) && !subject.test(about) && !meets(words(hit[0]).filter((w) => w.length > 3), theirs).length; })?.[0];
     // Two telling words of another reference: the signature was written for that one.
-    const other = REFERENCES.find((r) => r !== entry && new Set(meets(phrases(r).flatMap(telling), telling(what)).map(root)).size > 1)?.name;
-    kinds.push(trade ?? other ?? (odd <= 2 && STOCK.test(text) ? 'stock' : plain && FURNITURE.test(text) ? 'furniture' : null));
+    const other = REFERENCES.find((r) => { const lent = phrases(r).flatMap(telling); return r !== entry && !meets(lent, theirs).length && new Set(meets(lent, telling(what)).map(root)).size > 1; })?.name;
+    kinds.push(trade ?? other ?? (odd <= 2 && STOCK.test(String(what).toLowerCase()) ? 'stock' : null));
   }
-  const things = kinds.filter((k) => k && k !== 'stock' && k !== 'furniture'), twice = things.find((k, i) => things.indexOf(k) < i);
-  const stock = kinds.filter((k) => k !== 'furniture').length * 2 >= kinds.length;
-  if (!twice && !(kinds.every(Boolean) && stock && (things.length || strange <= 3))) return [];
+  const things = kinds.filter((k) => k && k !== 'stock'), twice = things.find((k, i) => things.indexOf(k) < i);
+  if (!twice && !(kinds.every(Boolean) && (things.length || strange <= 3))) return [];
   const from = things.length ? `come from ${[...new Set(things)].join(' and ')}${things.length < kinds.length && !twice ? ' and from what any product has' : ''}` : 'are what any product has';
   return [`signature without its origin: brand ${brand}: signature.json comes from ${JSON.stringify(signature)} (${reference}), and its moves (${doc.moves.map((m) => m.name).join(', ')}) draw none of it and ${from}; write the move that does, or name the origin these come from`];
 }
