@@ -70,19 +70,19 @@
      shadow prop. Menu.tsx resolves the two into data-shadow, and a submenu follows its menu. Neutral in
      every brand, and heavier in dark mode, where a light one is lost; the hairline stays either way. */
   .orr-menu__positioner[data-shadow="soft"] .orr-menu__popup {
-    /* orrery-allow: literal-color a shadow is the absence of light, so it is black in every brand, never a role's hue */
-    --orr-menu-shadow-ink: black;
-    /* UN-DIALED: a tight layer that seats the edge, and a wide one that lifts the sheet. */
+    /* 1 on a dark fill, 0 on a light one. Not light-dark(): see kit/floating.css. Each layer is the fill
+       with its lightness and chroma taken to 0, so it is black in every brand and never a role's hue.
+       UN-DIALED: a tight layer that seats the edge, and a wide one that lifts the sheet. */
     --orr-floating-shadow:
       0 var(--line-width) var(--space-4)
-        light-dark(
-          color-mix(in srgb, var(--orr-menu-shadow-ink) 6%, transparent),
-          color-mix(in srgb, var(--orr-menu-shadow-ink) 30%, transparent)
+        oklch(
+          from var(--floating) 0 0 h /
+            calc(0.06 + 0.24 * clamp(0, (0.5 - l) * 1000, 1))
         ),
       0 var(--space-8) var(--space-24) calc(-1 * var(--space-4))
-        light-dark(
-          color-mix(in srgb, var(--orr-menu-shadow-ink) 14%, transparent),
-          color-mix(in srgb, var(--orr-menu-shadow-ink) 60%, transparent)
+        oklch(
+          from var(--floating) 0 0 h /
+            calc(0.14 + 0.46 * clamp(0, (0.5 - l) * 1000, 1))
         );
   }
   /* A submenu is as wide as its items, not as its trigger item. */
@@ -221,10 +221,11 @@
   }
   .orr-menu__separator {
     flex: none;
-    height: var(--line-width);
     /* No gap of its own: the rows' inset holds each highlight off the line as it does off the edge. */
     margin: 0;
-    background-color: var(--line);
+    /* A border, not a fill: forced colors drop a fill, and the groups would run together. */
+    border: 0;
+    border-block-start: var(--line-width) solid var(--line);
   }
 
   /* Forced colors paint a transparent border. Drop the inset; the highlight then fills its row. */
