@@ -1,6 +1,6 @@
 # What Orrery has, what it needs, and in what order
 
-**Answer.** The web kit covers the standard set, and web voice and web motion landed on 24 December (#126, #127). Three gaps are left. Swift has 7 styled controls and no list, navigation or chat. 3D is one demo and a placeholder page. And the new motion pieces are a separate package that no kit part uses yet. The next piece is the kit's combined draft, #128, because most of the rest sits on it.
+**Answer.** The web kit covers the standard set, and web voice, web motion and the kit's combined round landed on 24 December (#126, #127, #128). Three gaps are left. Swift has 7 styled controls and no list, navigation or chat. 3D is one demo and a placeholder page. And the new motion pieces are a separate package that no kit part uses yet. The next pieces are layout defaults and tuning the motion jobs, because most of the rest sits on them.
 
 This is an inventory and a reading list, not a design. It sets no values and draws nothing.
 
@@ -8,7 +8,7 @@ This is an inventory and a reading list, not a design. It sets no values and dra
 
 | Area | Web | Swift (iOS and macOS 26) |
 |---|---|---|
-| **Standard UI** | Buttons, fields, pickers, menus, dialog, tables, lists, charts, tabs, navigation, layout. 47 parts on `main`. #128 adds NumberInput, Bleed, Steps, Gauge. #129 adds Toast, EmptyState, Avatar | Button, Toggle, field, Picker, Menu, Sheet, Badge |
+| **Standard UI** | Buttons, fields, pickers, menus, dialog, tables, lists, charts, tabs, navigation, layout. 51 parts on `main`. #129 adds Toast, EmptyState, Avatar | Button, Toggle, field, Picker, Menu, Sheet, Badge |
 | **Chat and agent** | Composer, Message, Thread, CodeBlock. `gen/` checks and draws a screen written as data | None |
 | **Tokens** | Color roles, type, spacing, radius, elevation, grid, breakpoints, six brands in light and dark (Solar is dark only) | Generated from the same source |
 | **Motion** | `packages/motion`: the five tuned springs given jobs (enter, exit, shift, release, count, shared picture), with lists, dragging, numbers and page changes. Which spring does which job is untuned. The kit still uses one untuned 150ms | The five springs, used by nothing. Reduce Motion is not read |
@@ -26,7 +26,7 @@ This is an inventory and a reading list, not a design. It sets no values and dra
 | Showing more | Collapsible, accordion, drawer, pagination, tree | List, navigation, tab bar |
 | Files and people | File input. Avatar is in #129 | Avatar |
 | Chat | Forms that submit, carousel, streaming text | Composer, message, thread, charts |
-| Foundations | Layer order (one fixed `z-index` today), an 18 to 20px reading size, a 34px large title for iPhone (#128 brings 44 and 30px) | Haptics, Reduce Motion |
+| Foundations | Layer order (one fixed `z-index` today), an 18 to 20px reading size, a 34px large title for iPhone (44 and 30px exist) | Haptics, Reduce Motion |
 
 **Screens written as data.** `gen/` allows three actions: `send`, `copy`, `retry`. It can't collect a form's values and can't stream.
 - [ChatKit widgets](https://developers.openai.com/api/docs/guides/chatkit-widgets) include Form, DatePicker, Transition and streaming Markdown. Orrery has a match for most of the others.
@@ -103,7 +103,7 @@ This is an inventory and a reading list, not a design. It sets no values and dra
 
 ```mermaid
 flowchart LR
-  D[1 Kit draft 128] --> L[2 Layout defaults]
+  D[1 Kit round, landed] --> L[2 Layout defaults]
   D --> F[2 Layer order, icons, reading sizes]
   M[3 Tune the motion jobs, use them in the kit] --> S[4 Everyday parts]
   F --> S
@@ -122,7 +122,7 @@ flowchart LR
 
 | # | Piece | Needs | Why here |
 |---|---|---|---|
-| 1 | The kit's combined draft #128, then #129 | Its own review | Changes nearly every part's look |
+| 1 | The kit's combined round (#128), landed. #129 and the voice and motion fixes (#133) are next | Their own reviews | Changed nearly every part's look |
 | 2 | Layout defaults (space under the page header, gutters, phone form actions), layer order tokens, microphone icon, 18 to 20px and 34px sizes | 1 | Every screen inherits them |
 | 3 | Tune the motion jobs, then move the kit's 150ms onto them. One reduced-motion switch, web and Swift | 1, Tuner session | Every moving part after this uses them |
 | 4 | Progress, loading, collapsible, segmented control, slider, combobox, date, file, drawer | 2, 3 | Behavior exists already |
@@ -143,6 +143,6 @@ flowchart LR
 
 ## Checked and not checked
 
-- **Checked:** the parts, tokens, packages and Swift files on `main` at `0aefed2`, and the open drafts #128 and #129; UI SDK `0.1.0-beta.7`, which marks some behaviors as experimental.
+- **Checked:** the parts, tokens, packages and Swift files on `main` at `d34f010`, and the open drafts #129 and #133; UI SDK `0.1.0-beta.7`, which marks some behaviors as experimental.
 - **References** were read on 24 December 2026, some from stored copies. Recheck a browser or OS version before relying on it.
 - **Not read:** ChatGPT's voice help page, `<model-viewer>` attribute docs, Polaris motion tokens. The pages gave no usable text.
