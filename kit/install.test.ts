@@ -155,6 +155,14 @@ describe("nothing leaks out", () => {
     expect(read(at, "src/orrery/layers.css")).toContain("@layer properties, theme, base, clerk, components, utilities;");
     expect(read(copy, "layers.css")).toContain("@layer properties, theme, base, components, utilities;");
   });
+
+  it("asks for the brand's web fonts on the first line, the one place that works once files are joined", () => {
+    const at = folder({ "src/main.tsx": "", "package.json": "{}" });
+    runIn(at, "--brand", "launch");
+    const copied = tree(path.join(at, "src/orrery")).filter((f) => f.endsWith(".css") && read(at, "src/orrery", f).includes("@import url("));
+    expect(copied).toEqual(["orrery.css"]);
+    expect(read(at, "src/orrery/orrery.css")).toMatch(/^@import url\("https:\/\/fonts\.googleapis\.com[^\n]*Plus\+Jakarta\+Sans/);
+  });
 });
 
 describe("nothing leaks in", () => {

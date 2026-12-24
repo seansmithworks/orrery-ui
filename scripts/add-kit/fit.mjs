@@ -84,7 +84,11 @@ export const layersCss = (order) => `/* The order the layers go in, whichever fi
 @layer components.orrery.reset, components.orrery.kit;
 `;
 
-export const orreryCss = (brand) => `/* Orrery, brand ${brand}. The one stylesheet: index.ts imports it, so you don't have to.
+/** A brand's web fonts. Only the very top of a stylesheet may ask for another one, so a bundler that joins the files drops
+    this line anywhere lower, and the brand shows in a fallback font. */
+export const FONTS = /^@import url\([^)]*\);\n/gm;
+
+export const orreryCss = (brand, fonts = "") => `${fonts}/* Orrery, brand ${brand}. The one stylesheet: index.ts imports it, so you don't have to.
 
    How it shares a page with your CSS. The kit sits in Tailwind's components layer, so
      your resets and base styles  <  the kit  <  your utilities  <  your own classes

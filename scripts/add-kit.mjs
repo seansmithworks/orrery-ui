@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { brandCss, fitCss, kitCss, layerOrder, layersCss, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
+import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const KIT = path.join(REPO, "kit");
@@ -63,10 +63,10 @@ function copyOf({ brand, dark, layers, dir }) {
     const text = read(path.join(KIT, f));
     out.set(`kit/${f}`, prefix(f.endsWith(".css") ? kitCss(f, text) : text, names));
   }
-  for (const f of [`${brand}.css`, `${brand}.system.css`]) out.set(`brand/${f}`, prefix(brandCss(read(path.join(BRANDS, f)), dark), names));
+  for (const f of [`${brand}.css`, `${brand}.system.css`]) out.set(`brand/${f}`, prefix(brandCss(read(path.join(BRANDS, f)).replace(FONTS, ""), dark), names));
   out.set("fit.css", fitCss);
   out.set("layers.css", layersCss(layerOrder(layers)));
-  out.set("orrery.css", orreryCss(brand));
+  out.set("orrery.css", orreryCss(brand, (read(path.join(BRANDS, `${brand}.css`)).match(FONTS) ?? []).join("")));
   out.set("page.css", pageCss);
   out.set("index.ts", 'import "./orrery.css";\nexport * from "./kit";\n');
   out.set("AGENTS.md", prefix(say("guide.md"), names));
