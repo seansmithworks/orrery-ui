@@ -299,6 +299,8 @@ function main(args) {
   if (report.update) return;
   if (theirs.length) console.log(`\nYour app has ${theirs.join(" and ")} already, so nothing was installed. Orrery is tested on the versions below, and its parts may break on others.`);
   if (packages?.length && !install) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command.join(" ")}`);
+  if (fs.readdirSync(process.cwd()).some((f) => /^(eslint\.config|\.eslintrc)/.test(f)))
+    console.log(`Your app runs ESLint: add "${report.target}" to its ignores, as for any code you copy in. Its rules aren't the ones the kit is written to.`);
   console.log(`\nNothing else in your app changed. Use a part: import { Button } from the ${report.target} folder. The guide: ${report.target}/AGENTS.md`);
   console.log(
     report.agents

@@ -13,7 +13,7 @@ git clone --depth 1 https://github.com/seansmithworks/orrery-ui ../orrery-ui
 node ../orrery-ui/scripts/add-kit.mjs
 ```
 
-This makes `src/orrery` (or `orrery`, in an app with no `src`) and installs what the parts run on, `@ui-sdk/react@0.1.0-beta.7` and `@ui-sdk/core@0.1.0-beta.7`, exactly those. The pages you have keep their look, with Tailwind v4 and shadcn/ui too. `--brand launch` picks another brand, and `--help` lists them.
+This makes `src/orrery` (or `orrery`, in an app with no `src`) and installs what the parts run on, `@ui-sdk/react@0.1.0-beta.7` and `@ui-sdk/core@0.1.0-beta.7`, exactly those. The pages you have keep their look, with Tailwind v4 and shadcn/ui too. `--brand launch` picks another brand, and `--help` lists them. If your app runs ESLint, add the folder to its ignores.
 
 Now use a part. This is a whole `src/App.tsx`; in Next's `app/page.tsx` the folder is `"../orrery"`:
 
