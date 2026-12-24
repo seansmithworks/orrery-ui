@@ -48,9 +48,9 @@ async function server(condition) {
   return { url: `http://127.0.0.1:${s.httpServer.address().port}`, close: () => s.close() };
 }
 
-export async function startLane2() {
+export async function startLane2(conditions = ['orrery', 'bare', 'shadcn']) {
   const servers = {};
-  for (const c of ['orrery', 'bare', 'shadcn']) servers[c] = await server(c);
+  for (const c of conditions) servers[c] = await server(c);
   const browser = await chromium.launch();
   const toolCtx = await browser.newContext();
   const tool = await toolCtx.newPage();

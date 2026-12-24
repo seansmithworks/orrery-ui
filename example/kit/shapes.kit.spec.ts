@@ -24,7 +24,10 @@ for (const id of PANELS) {
         name: "Battery",
       });
       await expect(meter).toHaveAttribute("aria-valuenow", "68");
-      await expect(meter).toHaveAttribute("aria-valuetext", "68%, Leave at 85%");
+      await expect(meter).toHaveAttribute(
+        "aria-valuetext",
+        "68%, Leave at 85%",
+      );
       const over = cell(page, id, "Gauge", "negative").getByRole("meter");
       await expect(over).toHaveAttribute("aria-valuenow", "100");
     });
@@ -156,6 +159,69 @@ for (const id of PANELS) {
       for (const d of got) expect(Math.abs(d)).toBeLessThanOrEqual(1);
     });
 
+    test("Bleed: on the selected ground a button is a block that stands off it, with words that read", async ({
+      page,
+    }) => {
+      const got = await cell(
+        page,
+        id,
+        "Bleed",
+        "controls on the selected ground",
+      )
+        .locator(".orr-bleed")
+        .evaluate((el) => {
+          // A pixel of a canvas turns any CSS color into numbers.
+          const ctx = document.createElement("canvas").getContext("2d")!;
+          const lum = (color: string) => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data]
+              .slice(0, 3)
+              .map((v) => v / 255)
+              .map((v) =>
+                v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratio = (a: string, b: string) => {
+            const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+            return (x + 0.05) / (y + 0.05);
+          };
+          const css = (s: string) => getComputedStyle(el.querySelector(s)!);
+          const ground = css(".orr-bleed__picture").backgroundColor;
+          const button = css('.orr-button[data-variant="primary"]');
+          const input = css(".orr-input");
+          return {
+            block: ratio(button.backgroundColor, ground),
+            words: ratio(button.color, button.backgroundColor),
+            edge: ratio(input.borderTopColor, ground),
+            typed: ratio(input.color, input.backgroundColor),
+          };
+        });
+      expect(got.block).toBeGreaterThanOrEqual(3);
+      expect(got.words).toBeGreaterThanOrEqual(4.5);
+      expect(got.edge).toBeGreaterThanOrEqual(3);
+      expect(got.typed).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test("NumberInput: an invalid box keeps its edge read-only and under the pointer", async ({
+      page,
+    }) => {
+      const edge = (c: string) =>
+        cell(page, id, "NumberInput", c)
+          .locator(".orr-number__group")
+          .evaluate((el) => getComputedStyle(el).borderTopColor);
+      const red = await edge("invalid");
+      expect(red).not.toBe(await edge("rest"));
+      expect(await edge("invalid, read-only")).toBe(red);
+      await cell(page, id, "NumberInput", "invalid")
+        .locator(".orr-number__group")
+        .hover();
+      await page.waitForTimeout(300);
+      expect(await edge("invalid")).toBe(red);
+    });
+
     test("Gauge: what is being added follows the value, and past the end it reads negative", async ({
       page,
     }) => {
@@ -170,10 +236,7 @@ for (const id of PANELS) {
               a = el
                 .querySelector(".orr-gauge__adding")!
                 .getBoundingClientRect();
-            return [
-              (a.left - s.left) / s.width,
-              (a.right - s.left) / s.width,
-            ];
+            return [(a.left - s.left) / s.width, (a.right - s.left) / s.width];
           });
         expect(got[0]).toBeCloseTo(c === "adding" ? 0.4 : 0.8, 2);
         expect(got[1]).toBeCloseTo(to, 2);

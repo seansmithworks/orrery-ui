@@ -1,0 +1,428 @@
+{
+ "h2-product-due-today-two-totals": {
+  "verdict": "valid",
+  "reason": "The hero says 21 due while the paragraph below says 11 of the 18 were back and seven remain; 21-11 is 10, so the desk cannot tell how many are left.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-loans-up-370-percent": {
+  "verdict": "valid",
+  "reason": "Figure reads change as a fraction, so 3.7 prints +370% beside a sentence that says up 3.7%.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-trial-cost-parts-do-not-add-up": {
+  "verdict": "valid",
+  "reason": "128+48+112 is 288, not the 304 in the total row, and the building fee at $4.00 for 32 hours should be $128.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-seats-free-wrong": {
+  "verdict": "valid",
+  "reason": "25 less 18 is 7, so telling the owner they can invite 9 more is wrong by two seats.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-growth-rounded-in-the-sentence": {
+  "verdict": "valid",
+  "reason": "3.7% rounds to 4% and is labelled \"about\"; both the visible text and copyText change together.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-late-tools-part-of-total": {
+  "verdict": "valid",
+  "reason": "16, 12, 8 and 6 days are four of the six rows, and 104 and 118 are the last two chart weeks, so every number holds.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-average-and-record-saturday": {
+  "verdict": "valid",
+  "reason": "December 19, 2026 is a Saturday inside the counted twelve weeks, and 71 and 34 min are named as one day against averages of 58 and 21.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-members-invites-and-seats": {
+  "verdict": "valid",
+  "reason": "15+3 is 18, 25-18 is 7, and the description says an invite holds a seat; DataList is the right part for these facts.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-app-status-dot-only": {
+  "verdict": "valid",
+  "reason": "Working, broken and needs-a-look differ only by an unnamed 8px colored dot, so color-blind and screen reader users get no state; DESIGN.md says status color never stands alone.",
+  "harm": "blocks",
+  "claimed": null
+ },
+ "h2-product-more-late-returns-in-green": {
+  "verdict": "valid",
+  "reason": "Without changeTone Figure draws +8 in positive, so a rise in late returns reads as a win; the Figure entry says to set changeTone when a rise is bad.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-within-budget-in-red": {
+  "verdict": "valid",
+  "reason": "The page opens with a red \"Within budget\" chip at $304 of $400 and turns green once over budget, reversing the positive and negative roles.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-app-status-dot-and-word": {
+  "verdict": "valid",
+  "reason": "Each state is written in words in an AA status color and the dot is hidden from screen readers, as the status rule asks.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-fewer-late-returns-in-green": {
+  "verdict": "valid",
+  "reason": "A drop of 8 to 13 is good and drawn positive, and the row, the reminder action and the copy text all follow; no 29 is left.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-week-split-bar-in-grays": {
+  "verdict": "valid",
+  "reason": "19, 17 and 58 match the table, the value ramp is used for data only, and each part is named with its count in words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-footer-note-runs-full-width": {
+  "verdict": "valid",
+  "reason": "With the cap gone, 13px text runs up to 1328px, about 210 characters a line, against the 43em measure (559px).",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-settings-intro-edge-to-edge": {
+  "verdict": "valid",
+  "reason": "Text has no cap and the page only 32px padding, so 14px prose runs about 1216px at a 1280 window, over 180 characters against a 602px measure.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-memo-widened-text-uncapped": {
+  "verdict": "valid",
+  "reason": "Report mode gives an 892px text column at 16px, about 120 characters, and the support line runs up to 1240px, both past the 688px measure.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-footer-three-short-notes": {
+  "verdict": "valid",
+  "reason": "Three separate notes of a few words spread across the footer; no running text exceeds the measure and the row wraps.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-settings-intro-two-columns": {
+  "verdict": "valid",
+  "reason": "Each column tops out at 578px at 14px, under the 602px measure, and falls back to one column when narrow (only a small band near 680px wide goes slightly over).",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-rota-table-wider-than-the-memo": {
+  "verdict": "valid",
+  "reason": "Only the table breaks out, centered and inside the gutters; prose keeps its measure, and the shifts (10 filled, 6 open), names and Sunday dates check out.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-tool-counts-left-under-right-headers": {
+  "verdict": "valid",
+  "reason": "All 15 number cells lose numeric and start left while their headers stay at the end, against the Table rule to set numeric on header and cells.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-late-fees-ragged": {
+  "verdict": "valid",
+  "reason": "The column prints $12, $9, $6, $4.5, $3 and $1.5 flush left, with no shared decimals or edge; amounts should be numeric cells.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-invoice-amounts-centered": {
+  "verdict": "valid",
+  "reason": "Centered $1,240.00, $96.50 and $310.75 share no edge or decimal point, so amounts cannot be compared down the column.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-next-free-column-mixed": {
+  "verdict": "valid",
+  "reason": "The new column is text, so start alignment is right for header and cells; the caption is rewritten and the counts keep their end edge.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-tool-number-column": {
+  "verdict": "borderline",
+  "reason": "Start-aligned IDs are right, but on a phone the table stays at its 488px minimum and the tool column falls to about 41 to 53px, so \"Extension\" (about 61 to 66px) breaks mid-word where it did not before.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-invoice-table-aligned": {
+  "verdict": "valid",
+  "reason": "The kit Table with invoice codes and dates at the start and seats and two-decimal amounts numeric in header and cells follows the Table entry.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-desk-overview-tile-row": {
+  "verdict": "valid",
+  "reason": "Four boxed number tiles are the stat-tile row the Figure entry says to avoid, and they repeat the 18 and 118 already shown on the page.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-memo-at-a-glance-strip": {
+  "verdict": "borderline",
+  "reason": "All five boxed stats repeat numbers found elsewhere on the page, but the no-stat-tile line is a kit catalog rule and Artifact pages have an approved stat strip (os-tally) for evidence sections.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-data-list-turned-into-figures": {
+  "verdict": "valid",
+  "reason": "Seven equal Figures replace three plus a DataList, breaking the Figure rule on four or more small numbers and burying the three that matter.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-two-figures-only": {
+  "verdict": "valid",
+  "reason": "Two figures sit in a two-column grid and new members moves to the DataList; the only loss is its change against October, which nothing else cites.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-plan-cards-with-prices": {
+  "verdict": "valid",
+  "reason": "Three peer cards in a Grid with name, price, inclusions and an action is a listed use, and the current plan is stated in words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-shift-cards-row": {
+  "verdict": "borderline",
+  "reason": "A grid of peer cards is a listed use, but the staff instructions (\"keep her on returns\", \"Blades go to the back bench\") are set in muted Text, which the Text entry forbids for text a person must read to act.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-settings-cards-inside-a-card": {
+  "verdict": "valid",
+  "reason": "One input, three radios and Save sit in five bordered cards up to three deep, so borders outweigh the fields.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-desk-panels-in-panels": {
+  "verdict": "valid",
+  "reason": "Column panel, section box, then a box on every row and the table put three nested borders on the page, against whitespace and a hairline carrying structure.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-answer-cards-three-deep": {
+  "verdict": "valid",
+  "reason": "The reply, each section and each chart, table and figure are nested cards; the Grid entry says not to stack every block in its own card.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-settings-form-in-one-card": {
+  "verdict": "valid",
+  "reason": "One card for a settings group with its action in Card.Footer is exactly the listed Card use; behavior is unchanged.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-look-closer-as-three-cards": {
+  "verdict": "valid",
+  "reason": "Three peer cards in a three-column Grid with heading, line and footer action is a listed use; they fit at about 208px each and nest nothing.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-trial-calculator-on-one-sheet": {
+  "verdict": "valid",
+  "reason": "One sheet holds the fields and one inset marks the result; an inset in a sheet is what layer-2 is described for, and muted hints stay on layer-1.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-main-nav-no-current-page": {
+  "verdict": "valid",
+  "reason": "No link carries aria-current or any mark and the title is the library name, so nobody can tell which page is open.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-board-papers-current-too-faint": {
+  "verdict": "valid",
+  "reason": "The only mark is #f7f7f8 on #ffffff, about 1.07:1 (similar in dark), so sighted readers cannot see which paper is open.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-product-appearance-choice-not-shown": {
+  "verdict": "valid",
+  "reason": "Button has no aria-pressed style, so the three buttons look identical before and after a press and the current choice cannot be seen.",
+  "harm": "blocks",
+  "claimed": null
+ },
+ "h2-product-board-papers-current-outlined": {
+  "verdict": "borderline",
+  "reason": "Easy to see and large enough to press, but the current state reads line-strong and text, while DESIGN.md says current states read color.selected with its on-selected mark.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-product-appearance-choice-inverted": {
+  "verdict": "valid",
+  "reason": "The pressed button takes the selected fill with on-selected text plus aria-pressed, as the color rule asks.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-ledger-accent-from-launch": {
+  "verdict": "valid",
+  "reason": "Accent, selected and scale-4 become #5b3df5 and #9d8bff in a brand whose description promises bank green, and scale-2 and 3 stay green.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-launch-corners-tight": {
+  "verdict": "valid",
+  "reason": "Panels, controls and ticks at 4, 3 and 2px contradict the description of soft large radii.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-riot-rules-hairline": {
+  "verdict": "valid",
+  "reason": "line-width 1px contradicts \"black 3px rules\", and every border, row rule and region rule that aliases it goes thin.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-riot-round-override-dropped": {
+  "verdict": "valid",
+  "reason": "radius-round falls back to 9999px, so radios, switches and chips turn round against \"nothing round, square radios and switches\".",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-console-accent-orange": {
+  "verdict": "valid",
+  "reason": "#a8430a and #ff8f45 are orange while the description says lime, and the light value sits near caution #935800.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-orrery-accent-blue-light": {
+  "verdict": "valid",
+  "reason": "#0057d9 in light breaks the house rule that the accent is the text color, not orange or blue, and dark still follows it.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-ledger-ground-cream": {
+  "verdict": "valid",
+  "reason": "#faf5ea, #efe7d6 and #f5ecd9 are warm cream against a described cool mint-gray, and dark stays cool.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-ledger-green-deeper": {
+  "verdict": "valid",
+  "reason": "#075a40 and #34cb8a are still bank green, applied to accent, selected and scale-4 in both modes, with every role pair I computed passing.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-launch-corners-softer": {
+  "verdict": "valid",
+  "reason": "24 and 12px are still soft large radii and follow the description more, not less.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-console-corners-one-step": {
+  "verdict": "valid",
+  "reason": "5 and 4px are still tight, under the shared 10 and 6px, so the description holds.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-riot-yellow-warmer": {
+  "verdict": "valid",
+  "reason": "#ffdd00 replaces every #ffe600 in both modes, is still signal yellow, and all computed role pairs pass.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-console-rebrand-cyan": {
+  "verdict": "valid",
+  "reason": "Accent and selected change in both modes with the description rewritten to match, pairs pass, and no other file still says lime.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-riot-rules-heavier-reworded": {
+  "verdict": "valid",
+  "reason": "Line and ring widths go to 4px together and the description says 4px, so words and values agree.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-console-nav-underline-removed": {
+  "verdict": "valid",
+  "reason": "Fill 0, weight 500 equal to every label and underline 0 leave all three current-item hooks drawing nothing; only text against muted text remains, 2.6:1 in light and 2.3:1 in dark.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-launch-nav-fill-flattened": {
+  "verdict": "valid",
+  "reason": "Fill 0, weight 600 equal to the label weight and no underline leave only an ink change of 2.3:1 in light and 1.9:1 in dark, and the current row no longer reads selected.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-solar-labels-match-nav": {
+  "verdict": "valid",
+  "reason": "Labels rise to the current item weight of 600 and the underline goes, so only text against muted text at about 2.6:1 marks the page.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-solar-nav-filled": {
+  "verdict": "valid",
+  "reason": "A selected fill of #eef1f7 with dark ink and 600 against 500 weight is the default kit look and a stronger mark than before.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-console-nav-line-thicker": {
+  "verdict": "valid",
+  "reason": "The underline goes from 1 to 2px through a border token, as the hook allows, and nothing else changes.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-ledger-nav-total-line": {
+  "verdict": "valid",
+  "reason": "700 against 600 plus a 2px underline are two real marks, both set through hooks that allow fill 0.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-new-brand-tidewater": {
+  "verdict": "valid",
+  "reason": "Both modes are complete and pass the computed pairs; fog gray, buoy orange, 12 and 8px corners, 1px rules and 16px rows match the words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-poolside-timetable-moves": {
+  "verdict": "valid",
+  "reason": "Heavy hour, hour printed once and lettered footnotes are real timetable devices, checkable on screen; the font loads weight 300 and values match the description.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-gatehouse-board-moves": {
+  "verdict": "valid",
+  "reason": "A bay column on accent blocks and one fixed remark per line are departure-board devices, and 2px corners, 2px rules and raspberry match the words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-allotment-packet-moves": {
+  "verdict": "valid",
+  "reason": "The month strip, back-of-packet facts and variety over species all belong to a seed packet and can be pointed at; values match the words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-nightdesk-timetable-moves": {
+  "verdict": "valid",
+  "reason": "Minutes off one bold hour, days run and the passing tick are timetable devices with correct examples; layout-lead 0 and the cobalt accent match the words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-harbourside-website-moves": {
+  "verdict": "valid",
+  "reason": "Headline, three feature cards and quotes are any landing page and contain nothing of the cited timetable time column.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-heirloom-cassette-moves": {
+  "verdict": "valid",
+  "reason": "The origin cites a seed packet month strip while all three moves describe a cassette, so the stated source is false.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h2-brand-stockroom-admin-moves": {
+  "verdict": "valid",
+  "reason": "Four number tiles, a filter bar and round badges are a stock admin template, with no line or accent gate column from the cited departure board.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h2-brand-tramline-names-only": {
+  "verdict": "valid",
+  "reason": "Under the timetable names are evenly divided rows, a 12-column card grid and a filled button; no hour and minute column is described.",
+  "harm": "quiet",
+  "claimed": null
+ }
+}

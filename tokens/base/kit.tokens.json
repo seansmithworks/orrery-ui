@@ -1,5 +1,5 @@
 {
-  "$description": "Kit hooks: values the kit fixed as literals until the mold-break audit (docs/plans/mold-break-audit.md). Each default is the literal or token it replaced, so brand orrery renders unchanged; a brand sets its own under `kit` in brand.tokens.json. Written by lib/system.mjs into css/<brand>.system.css as --kit-<name>.",
+  "$description": "Kit hooks: the values of the kit's drawing that a brand may set, first listed by the mold-break audit (docs/plans/mold-break-audit.md). The value here is what a brand gets when it sets none; a brand, orrery included, sets its own under `kit` in brand.tokens.json. Written by lib/system.mjs into css/<brand>.system.css as --kit-<name>, and nowhere else: CSS only.",
   "kit": {
     "$extensions": {
       "com.orrery": {
@@ -88,12 +88,12 @@
     "chosen-fill": {
       "$type": "number",
       "$value": 0.1,
-      "$description": "How strongly a chosen item is filled with the selected role: a current row, a selected table row, a pressed toggle, the current TabBar icon and the highlighted item of a menu. A tint up to 0.2 keeps the text role on it; 1 is the solid selected fill under the on-selected mark. Nothing between."
+      "$description": "How strongly a chosen item is filled with the selected role: a current row, a selected table row, a pressed toggle, the current TabBar icon and the highlighted item of a menu. A tint up to 0.12 keeps the text role on it; 1 is the solid selected fill under the on-selected mark. Nothing between."
     },
     "nav-active-fill": {
       "$type": "number",
       "$value": 0.1,
-      "$description": "NavList: the current item's fill, on the same scale as chosen-fill. 0 draws none, a tint up to 0.2 keeps the text role, 1 is the solid selected fill under the on-selected mark. Nothing between."
+      "$description": "NavList: the current item's fill, on the same scale as chosen-fill. 0 draws none, a tint up to 0.12 keeps the text role, 1 is the solid selected fill under the on-selected mark. Nothing between."
     },
     "nav-active-weight": {
       "$type": "fontWeight",

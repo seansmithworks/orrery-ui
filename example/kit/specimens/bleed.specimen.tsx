@@ -1,4 +1,4 @@
-import { Bleed, Page, PageHeader, Text } from "../../../kit";
+import { Bleed, Button, Input, Page, PageHeader, Text } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "Bleed";
@@ -35,10 +35,7 @@ export default function BleedSpecimen(_: SpecimenProps) {
       </Cell>
       <Cell name="title and panel">
         <Page>
-          <Bleed
-            picture={<Hills />}
-            panel={<Text>Open until 17:00</Text>}
-          >
+          <Bleed picture={<Hills />} panel={<Text>Open until 17:00</Text>}>
             <PageHeader size="l" title="North ridge" description="Dry today" />
           </Bleed>
         </Page>
@@ -53,6 +50,24 @@ export default function BleedSpecimen(_: SpecimenProps) {
             ground="selected"
           >
             <PageHeader size="l" title="South ridge" description="Wet today" />
+          </Bleed>
+        </Page>
+      </Cell>
+      <Cell name="controls on the selected ground">
+        <Page>
+          <Bleed picture={<Hills />} ground="selected">
+            <PageHeader size="l" title="East ridge" description="Clear today" />
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "var(--space-12)",
+              }}
+            >
+              <Input aria-label="Your name" defaultValue="Ada" />
+              <Button variant="primary">Book</Button>
+              <Button>See the map</Button>
+            </div>
           </Bleed>
         </Page>
       </Cell>

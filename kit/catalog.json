@@ -518,7 +518,7 @@
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent, and the mark."
           },
           "table": {
             "x-type": "object",
@@ -549,12 +549,12 @@
             "description": "Writes each value over its point, in formatY, for a handful of points."
           },
           "xMark": {
-            "type": "number",
-            "description": "An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+            "x-type": "object",
+            "description": "An x, a number or Date, to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
           },
           "xTicks": {
             "x-type": "object",
-            "description": "Labels under the plot at their own x, [x, label], in place of xLabels: [[0, \"Sown\"], [4, \"4\"]]."
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels, which are then left out: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": [
@@ -584,11 +584,11 @@
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "BarChart": {
-      "description": "One value per x as bars from zero, full width, each named by x; the highlighted bar reads selected and shows its value. role img.",
+      "description": "One value per x as bars from zero, each named by x and, up to seven, showing its value; one can be highlighted. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -611,7 +611,7 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color with its value over it, such as this week."
+            "description": "The index of one bar to draw in the selected color, such as this week. Past seven bars it is the only one that shows its value."
           },
           "xLabels": {
             "x-type": "object",
@@ -619,7 +619,7 @@
           },
           "yLabels": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+            "description": "[min, max]: the y range drawn at the end, past seven bars; up to seven, the bars say their values. Pair it with yDomain."
           },
           "yDomain": {
             "x-type": "object",
@@ -635,7 +635,7 @@
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value, over the highlighted bar and in the hidden table."
+            "description": "Formats a value, over its bar and in the hidden table."
           }
         },
         "required": [
@@ -660,7 +660,7 @@
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "Sparkline": {
@@ -702,7 +702,7 @@
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "Checkbox": {
@@ -1728,13 +1728,21 @@
             "type": "string",
             "description": "What is measured, drawn under the start of the scale and read as its name."
           },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when the words are already beside it and label would say them twice."
+          },
+          "aria-labelledby": {
+            "type": "string",
+            "description": "The id of a visible element that names what is measured, instead of label."
+          },
           "valueText": {
             "type": "string",
             "description": "The amount in words, drawn under the end of the scale: 68% up."
           },
           "mark": {
             "type": "number",
-            "description": "An amount to reach or stay under, drawn as a line across the scale."
+            "description": "An amount to reach or stay under, drawn as a line across the scale. Pair it with markLabel, the only thing that says it to a screen reader."
           },
           "markLabel": {
             "type": "string",
@@ -1767,6 +1775,26 @@
         },
         "required": [
           "value"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "label",
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "aria-label",
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "aria-labelledby",
+              "value"
+            ]
+          }
         ]
       },
       "useWhen": [
@@ -4294,7 +4322,10 @@
         },
         "Row": {
           "description": "A tr, in Table.Head or Table.Body.",
-          "inside": "Body",
+          "inside": [
+            "Head",
+            "Body"
+          ],
           "passthrough": "react#ComponentPropsWithRef<\"tr\">",
           "slots": [
             "default"

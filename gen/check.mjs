@@ -31,8 +31,6 @@ const SIZE_LITERAL = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)$/i;
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\(/i;
 // One way to read a digit run, so a long run with no unit fails in linear time.
 const SIZE = /(?:^|[^\w.-])-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|rem|em|vh|vw|pt)\b/i;
-// kit/catalog.json says Table.Row sits inside Body only, but its description and golden example also put it in Head.
-const ALSO_INSIDE = { 'Table.Row': ['Head'] };
 const ACCESSORS = ['x', 'y'];
 const CHARTS = ['LineChart', 'BarChart'];
 // A prop with an enum (or an enum branch) is constrained, so a colour or size anywhere in it is a styling attempt.
@@ -186,7 +184,7 @@ export function checkTree(tree, catalog) {
       const hasContent = (Array.isArray(kids) && kids.length > 0) || typeof node.text === 'string';
 
       if (part && spec.inside) {
-        const parents = [...String(spec.inside).split(',').map((s) => s.trim()), ...(has(ALSO_INSIDE, type) ? ALSO_INSIDE[type] : [])];
+        const parents = String(spec.inside).split(',').map((s) => s.trim());
         if (!ancestors.some((a) => parents.some((q) => a === `${name}.${q}`))) err(`${p}.type`, 'R4', `"${type}" at ${p}.type must sit inside ${parents.map((q) => `${name}.${q}`).join(' or ')}.`);
       }
 

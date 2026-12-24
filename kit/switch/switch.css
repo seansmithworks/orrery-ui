@@ -68,7 +68,7 @@
   /* hover (only where the pointer can hover, so touch never sticks): off firms to the text color, on tints the
      track toward the thumb by the kit's hover share */
   @media (hover: hover) {
-    .orr-switch:not([data-disabled], [data-readonly]):hover {
+    .orr-switch:not([data-disabled], [data-readonly], [data-invalid]):hover {
       border-color: var(--text);
     }
     .orr-switch:not([data-disabled], [data-readonly]):hover
@@ -81,8 +81,14 @@
         var(--orr-selected-fill),
         var(--orr-selected-mark) var(--orr-hover-mix)
       );
-      border-color: var(--orr-switch-on-fill);
       background-color: var(--orr-switch-on-fill);
+    }
+    .orr-switch[data-checked]:not(
+        [data-disabled],
+        [data-readonly],
+        [data-invalid]
+      ):hover {
+      border-color: var(--orr-switch-on-fill);
     }
   }
 
@@ -98,7 +104,7 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Field's edge in the negative role, drawn twice as thick with an inset stroke so the track does not move */
+  /* invalid: Field's edge in the negative role */
   .orr-switch[data-invalid] {
     border-color: var(--negative);
   }

@@ -13,6 +13,9 @@ export type BleedPanelShape = "card" | "column";
 /** What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color. */
 export type BleedGround = "page" | "selected";
 
+/** Whether React draws anything for it: `cond && <X />` and null draw nothing, so no empty box goes around them. */
+const drawn = (node: ReactNode) => node != null && typeof node !== "boolean";
+
 export type BleedProps = Omit<ComponentPropsWithRef<"div">, "className"> & {
   /** The picture: an svg, an img or a canvas. It reaches every edge, so let it crop (preserveAspectRatio, object-fit). */
   picture: ReactNode;
@@ -62,18 +65,16 @@ export function Bleed({
     <div
       {...props}
       data-height={height}
-      data-panel={panel === undefined ? undefined : panelHeight}
-      data-shape={panel === undefined ? undefined : panelShape}
+      data-panel={drawn(panel) ? panelHeight : undefined}
+      data-shape={drawn(panel) ? panelShape : undefined}
       data-ground={ground}
       className={cx("orr-bleed", className)}
       style={{ "--orr-bleed-span": panelColumns, ...style } as CSSProperties}
     >
       <div className="orr-bleed__frame">
-        {children !== undefined && (
-          <div className="orr-bleed__over">{children}</div>
-        )}
+        {drawn(children) && <div className="orr-bleed__over">{children}</div>}
         <div className="orr-bleed__picture">{picture}</div>
-        {panel !== undefined && <div className="orr-bleed__panel">{panel}</div>}
+        {drawn(panel) && <div className="orr-bleed__panel">{panel}</div>}
       </div>
     </div>
   );
