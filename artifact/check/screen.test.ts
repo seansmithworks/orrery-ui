@@ -968,6 +968,14 @@ describe("current-mark", () => {
     expect(nav("color: rgb(29, 29, 31)")[0].detail).toMatch(/only a shade of its text says so \(2\.\d:1/);
     expect(checks(run(`<div role="tablist"><button role="tab" aria-selected="true">Day</button><button role="tab" aria-selected="false">Week</button></div>`))).toEqual(["current-mark"]);
   });
+  it("a style that draws nothing by itself is no mark: its place in the stack, a corner with nothing to shape", () => {
+    for (const style of ["z-index: 1", "position: relative; z-index: 1", "border-radius: 8px", "position: relative; z-index: 1; border-radius: 8px"])
+      expect(checks(nav(style)), style).toEqual(["current-mark"]);
+  });
+  it("silent: a corner on something painted, a place of its own", () => {
+    for (const style of ["border-radius: 8px; background: rgb(230, 230, 230)", "border-radius: 8px; border: 1px solid black", "border-radius: 8px; box-shadow: 0 1px 2px black", "position: relative; top: 4px", "position: absolute"])
+      expect(nav(style), style).toEqual([]);
+  });
   it("silent: a fill, a weight, a line, a strong change of color, a bar that sits under it, a sign beside it, nothing current", () => {
     for (const style of ["background: rgb(230, 230, 230)", "font-weight: 600", "border-bottom: 2px solid", "box-shadow: inset 0 -1px 0 black", "text-decoration: underline", "color: rgb(0, 0, 0); background: none; --x: 1; font-weight: 700"])
       expect(nav(style), style).toEqual([]);

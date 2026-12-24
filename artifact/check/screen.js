@@ -922,15 +922,19 @@
     // ---------- the current page, the chosen tab, the chosen option
     // Two items are alike when every computed style of theirs is the same, on each element in them and on what ::before and ::after draw: a mark
     // can be made with any property, so none is taken for the list of them. Left out: sizes that follow from the words, and what is not drawn.
-    const UNDRAWN = /^(--|border-(block|inline)-|(min-|max-)?(width|height|inline-size|block-size)$|perspective-origin|transform-origin|grid-template-(columns|rows)|color$|cursor|pointer-events|(-webkit-)?user-select|transition|will-change|view-transition|anchor-|scroll-|touch-action|(-webkit-)?locale)/;
+    const UNDRAWN = /^(--|border-(block|inline)-|(min-|max-)?(width|height|inline-size|block-size)$|perspective-origin|transform-origin|grid-template-(columns|rows)|color$|cursor|pointer-events|(-webkit-)?user-select|transition|will-change|view-transition|anchor-|scroll-|touch-action|(-webkit-)?locale|z-index$)/;
     const styleOf = (e, pseudo) => {
       const s = cs(e, pseudo), out = new Map([["color", s.color]]);
       if (pseudo && (!s.content || /^(none|normal)$/.test(s.content) || s.display === "none")) return new Map();
       // What ::after draws may be as wide as the item: its width counts as a part of it.
       if (pseudo) for (const [k, all] of [["width", box(e).width], ["height", box(e).height]]) out.set(k, Math.round((20 * (parseFloat(s[k]) || 0)) / (all || 1)) + (s[k] === "100%" ? 20 : 0));
       const line = (side) => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !/none|hidden/.test(s.getPropertyValue(`border-${side}-style`));
+      // A corner shapes only what is painted, and a place in the stack or a relative one with no offset moves nothing: alone they draw nothing.
+      const painted = !clear(s.backgroundColor) || (s.backgroundImage || "none") !== "none" || ["top", "right", "bottom", "left"].some(line) || !/^(none|)$/.test(s.getPropertyValue("box-shadow-offset") || s.getPropertyValue("box-shadow")) || !/^(none|)$/.test(s.outlineStyle || "") || !/^(visible|)$/.test(s.overflow || "") || /^(img|video|canvas)$/.test(e.localName);
+      const still = !/absolute|fixed|sticky/.test(s.position) && ["top", "right", "bottom", "left"].every((d) => /^(auto|0px|)$/.test(s.getPropertyValue(d)));
       for (let n = 0; n < s.length; n++) {
         const name = s[n];
+        if ((!painted && /radius$/.test(name)) || (still && /^(position|top|right|bottom|left|inset-.*)$/.test(name))) continue;
         const side = /^border-(top|right|bottom|left)-(color|style|width)$/.exec(name)?.[1];
         if (UNDRAWN.test(name) || (side && !line(side)) || (/^outline-(color|width|offset)$/.test(name) && /^(none|)$/.test(s.outlineStyle)) || (name === "text-decoration-color" && /^(none|)$/.test(s.textDecorationLine))) continue;
         out.set(name, s.getPropertyValue(name));
@@ -940,7 +944,8 @@
     /** The properties in which two styles differ. The color of the words is read apart, and a line or an icon in that color goes with it. */
     const differ = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((k) => {
       const [x, y] = [String(a.get(k) ?? ""), String(b.get(k) ?? "")], ink = (v, s) => v.replaceAll(s.get("color") || "\0", "ink");
-      return k !== "color" && x !== y && ink(x, a) !== ink(y, b);
+      // A corner left out on either side has nothing there to shape; the paint that makes it show differs by itself.
+      return k !== "color" && x !== y && ink(x, a) !== ink(y, b) && !(/radius$/.test(k) && !(a.has(k) && b.has(k)));
     });
     /** What is drawn in an item: its elements, the drawings and signs in it, and the size of what has no words. An outline icon counts as one, whatever it shows. */
     const shape = (el) => {
