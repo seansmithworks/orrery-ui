@@ -38,6 +38,10 @@ const write = (file, text) => {
 
 /** Every part's golden example, pointed at the copy, on one page. */
 const examples = (dir, orrery) => {
+  // The one picture an example shows, which is this repo's.
+  const picture = "media/orrery-iris-portrait.jpg";
+  fs.mkdirSync(path.join(app, "public/media"), { recursive: true });
+  fs.copyFileSync(path.join(REPO, "example/public", picture), path.join(app, "public", picture));
   const names = [];
   for (const file of fs.globSync("kit/*/*.example.tsx", { cwd: REPO }).sort()) {
     const name = path.basename(file, ".tsx");
@@ -127,7 +131,7 @@ const look = () => {
 for (const url of urls) {
   const tab = await browser.newPage({ colorScheme: "light" });
   // The browser asks for an icon of its own accord; a missing one is the app's, not the kit's.
-  tab.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && wrong.push(`${url} console: ${m.text().slice(0, 400)}`));
+  tab.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && wrong.push(`${url} console: ${m.text().slice(0, 400)} ${m.location().url}`));
   tab.on("pageerror", (e) => wrong.push(`${url} threw: ${e.message.slice(0, 400)}`));
   await tab.goto(base + url, { waitUntil: "networkidle" });
   const light = await tab.evaluate(look);

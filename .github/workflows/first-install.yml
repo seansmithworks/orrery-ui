@@ -11,6 +11,9 @@ on:
       - "scripts/first-install.mjs"
       - "package-lock.json"
       - ".github/workflows/first-install.yml"
+concurrency:
+  group: first-install-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
