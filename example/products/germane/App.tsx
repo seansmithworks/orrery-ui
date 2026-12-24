@@ -101,7 +101,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                   <Table.Root aria-label={v.label}>
                     <Table.Head>
                       <Table.Row>
-                        <Table.Header>Lot</Table.Header>
+                        <Table.Header className="gm-first">Lot</Table.Header>
                         <Table.Header className="gm-wide">Number</Table.Header>
                         <Table.Header numeric className="gm-wide">Day</Table.Header>
                         <Table.Header numeric sort={sort} onSort={() => setSort(sort === "descending" ? "ascending" : "descending")}>Up</Table.Header>

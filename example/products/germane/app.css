@@ -9,6 +9,7 @@
 .gm-open { --text: var(--on-selected); --text-muted: var(--on-selected); --accent: var(--on-selected); --line-strong: var(--on-selected); background-color: var(--selected); color: var(--on-selected); }
 .gm-lot { justify-content: flex-start; width: 100%; height: auto; min-height: var(--hit-target-min); padding-inline: var(--space-8); text-align: start; white-space: normal; }
 .gm-lot__name i { font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
+.gm-first { padding-inline-start: var(--space-8); }
 .gm-lot__name i { display: block; }
 .gm-lot__more { color: var(--text-muted); font-weight: 400; }
 .gm-up { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-12); }
@@ -51,7 +52,7 @@
 .gm-label__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
 /* Gap: a field's error reads in the text color, not --negative. */
 .gm-form .orr-field__error { color: var(--negative); }
-.gm-form .orr-input[data-invalid] { border-color: var(--negative); outline-color: var(--negative); }
+.gm-form .orr-input[data-invalid] { border-color: var(--negative); box-shadow: inset 0 0 0 var(--line-width) var(--negative); outline-color: var(--negative); }
 .gm-form .gm-dishes__row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
 
