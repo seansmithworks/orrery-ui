@@ -92,6 +92,8 @@ jobs:
           name: kit-baseline-actual
           path: test-results/kit-baseline-actual/
           if-no-files-found: ignore
+      # artifact/check/crowding.js in a real browser: what is hidden, wrapped or clipped is the browser's own answer.
+      - run: npx playwright test -c example/playwright.config.ts crowding.spec --project=chromium
       # The opt-in Iris bridge (example/role-bridge.spec.ts): light and bridge-alone equal bare, dark is its own baseline.
       - run: npm run test:bridge
       # DESIGN.md Foundations, rendered (example/kit-text.spec.ts): every kit golden example and the specimen at 375
