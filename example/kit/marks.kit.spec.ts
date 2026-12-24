@@ -227,6 +227,13 @@ test("NavList: a caller's own list in the Root has no marker, indent or margin",
   expect(lefts).toEqual([0, 0, 0, 0]);
   expect(gaps).toEqual([0, 0]);
   expect(marker).toBe("none");
+  await open(
+    page,
+    "orrery",
+    "light",
+    `<nav class="orr-navlist"><ul hidden>${row("li")}</ul></nav>`,
+  );
+  await expect(page.locator("ul")).toBeHidden();
 });
 
 test("Solar and Console draw a filled secondary button", async ({ page }) => {

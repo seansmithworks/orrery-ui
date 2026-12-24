@@ -78,6 +78,12 @@
       outline-offset: calc(-1 * var(--line-width));
     }
 
+    /* An edge falls back to the element's own color, which on a box is its mark's: an empty one has no mark, so it
+       takes the text color. */
+    :is(.orr-checkbox, .orr-radio):not([data-checked], [data-indeterminate]) {
+      color: CanvasText;
+    }
+
     /* A radio's dot, a switch's thumb and a lock on it. */
     .orr-radio__indicator {
       background-color: var(--orr-selected-mark);

@@ -11,6 +11,7 @@ on:
       - 'eval/faults/fresh/flaws/**'
       - 'eval/faults/*.mjs'
       - 'artifact/check/screen.js'
+      - 'artifact/check/crowding.js'
       - 'tokens/lib/described.mjs'
       - '!eval/faults/report.mjs'
       - '.github/workflows/faults.yml'
