@@ -1,0 +1,83 @@
+# Message
+**Web source:** `kit/message/Message.tsx`, `message.css`; the copy button in `kit/copy.tsx`. Checked by `example/kit/chat.kit.spec.ts`. **Native base:** none exists, so a plain container view holding the body, a `Text` for the time and `Button`s in `.orrery(.quiet, size: .s)`. **iPhone / Mac:** same parts and order. Hover and the Tab order are Mac and iPad pointer or keyboard only.
+
+## What it does
+One turn of a conversation: author, body, time and actions. It shows a caret while the reply arrives and an error line if the reply stops.
+
+## Inputs
+| Web prop | Swift (proposed) | Must do |
+|---|---|---|
+| `role` | `role: OrreryMessageRole = .assistant` | `.user` or `.assistant`; look is the brand's, never a parameter (`Message.tsx:55`) |
+| `author` | `author: String? = nil` | Falls back to You or Assistant (`:44`, `:146`); always spoken, even where the brand hides it |
+| `time` | `time: Date? = nil` | Hour and minute in the reader's locale (`:174`); nil draws nothing. The web also drops an unreadable date (`:49`); `Date` removes that case |
+| `status` | `status: OrreryMessageStatus = .done` | `.done`, `.streaming`, `.error` |
+| `error` | `error: String` | Default "This reply stopped before it finished." (`:72`); shown only in `.error` |
+| `onRetry` | `onRetry: (() -> Void)?` | Adds Retry to a done assistant message and Try again to the error line (`:100`, `:158`) |
+| `onFeedback` | `onFeedback: ((OrreryMessageFeedback?) -> Void)?` | Adds both feedback buttons; called with the pick, or nil when taken back (`:88`) |
+| `copyText` | `copyText: String?` | What Copy writes. See "Different from the web" for the default |
+| `actions` | trailing `actions:` view builder | After the kit's own, in the same row, any role, only when done (`:183`) |
+| `children` | `content:` view builder, plus a `String` form | The body |
+| `className`, article props | not needed | Use view modifiers |
+
+## States
+| State | Enters when | Leaves when | What must be true |
+|---|---|---|---|
+| done | `status` is `.done` | `status` changes | Assistant: Copy, then Retry, then Good reply, Bad reply, then the caller's (`:94-183`). User: only the caller's |
+| streaming | `.streaming` | `status` changes | Caret after the last word (`message.css:132`); no actions, the caller's included; time still shows |
+| error | `.error` | `status` changes | Body so far stays; error line under it; Try again with `onRetry`, for either role (`:154-163`); no other actions |
+| feedback picked | Press Good or Bad | Same button again, or the other one | At most one is on (`:89`). The message owns this state, not the caller (`:83`) |
+| copied (`OrreryCopyState`, shared with the code block) | The copy succeeded | Focus or pointer leaves the button (`copy.tsx:99`) | Label is "Copied"; no timer. A failed copy changes nothing (`copy.tsx:95`) |
+
+## Keyboard and pointer
+| Web | Native | From the system? |
+|---|---|---|
+| Tab through actions in reading order | Same | Yes, with full keyboard access on |
+| Enter or Space presses | Space (Mac), Space or Return (iPad) | Yes |
+| Hover strengthens an action's ink (`message.css:204`) | `onHover` or the style's hover state | Check the quiet style |
+
+Actions are always visible, never revealed on hover. The web sets no shortcuts; add none.
+
+## VoiceOver
+- **Container:** contains its children (Proposed: `.accessibilityElement(children: .contain)`), labeled with the author (`:139`). The author is not read a second time.
+- **Order:** author, body, error line, Try again, time, actions.
+- **Actions:** labels "Copy" / "Copied", "Retry", "Good reply", "Bad reply". Feedback uses the selected or toggle trait for its on state (web `aria-pressed`). The caller labels its own buttons.
+- **Streaming:** nothing is spoken word by word; the finished message is read once, whole (`:58`, `:140`). Thread owns that announcement. Hide the caret.
+- **Copied:** announce "Copied" once, politely (`copy.tsx:104`).
+- **Custom actions:** none needed: there is no swipe or drag, and every action is a button.
+
+## Dynamic Type
+- Body, author and error wrap; nothing truncates (`message.css:51`, `:101`). Long unbroken words break.
+- The error line and the time row wrap onto more lines when short of room (`message.css:164`, `:178`, `:195`).
+- Proposed at accessibility sizes: the author sits above the body, since a fixed label column leaves too little width.
+
+## Reduced motion
+| Movement | Reduced form |
+|---|---|
+| Caret blinks on a hard step, no fade (`message.css:150`) | Caret stays, held still and visible |
+
+## Touch size
+Every action gets at least `theme.hitTarget` on iPhone and iPad. The web draws 32 high with a 44 hit area and spaces them so areas never overlap (`message.css:13`). The small native button may be shorter than 44: not checked on a device.
+
+## Tokens
+| Role | Web | Swift |
+|---|---|---|
+| Body | `--text`, 16 | `theme.colors.text`, `theme.typography.body` |
+| Author, time | `--text-muted`, 13 | `theme.colors.textMuted`, `theme.typography.caption` |
+| Error line | `--negative`, 14 | `theme.colors.negative`, `theme.typography.bodySm` |
+| Action ink, then on or hover | `--text-muted`, `--text` | `theme.colors.textMuted`, `theme.colors.text` |
+| Bubble fill | `--layer-2` | `theme.colors.layer2` |
+| Inline code | `--layer-1`, `--radius-tick` | `theme.colors.layer1`, `theme.radius.tick` |
+| Gaps | `--space-4` to `--space-24`, `--space-72` | `theme.spacing.space4` to `space24`, `space72` |
+
+**No token yet:** `--kit-message-label-width`, `--kit-message-align-user`, `--kit-message-bubble`, `--kit-message-radius` (the brand's column, end-aligned or bubble style), `--font-mono`, `--layout-measure`, `--kit-weight-label`, `--orr-spin-dur` (the blink clock). The four `kit-message` values must reach `OrreryTheme` first, or brands can't differ.
+
+**Draft 128 changes:** `copyText: false` leaves Copy out (Swift: `showsCopy: Bool = true`); an explicit label replaces the author as the name; a brand can fill the bubble with `selected`, with `onSelected` text; an on feedback button takes a "chosen" ink with no Swift token yet.
+
+## Different from the web
+- **Copy's default text.** The web reads the drawn text at the press (`:98`). SwiftUI can't read text back from a view. The `String` form copies its string; with a custom body, `copyText` is needed, and without it Copy is left out.
+- **Leaving "Copied".** Touch has no pointer leave. Proposed: it also resets when another control is pressed or the message's status changes.
+- **Selecting text.** Free on the web. Proposed: `.textSelection(.enabled)` on the body.
+
+## Open for the design owner
+1. After Retry, the web keeps the old feedback pick, since only a press changes it (`:83`). Keep it, or clear it when a new reply starts? The tests assume keep.
+2. How the brand's three message styles hold up at iPhone width.
