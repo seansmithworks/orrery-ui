@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from "react";
 import { cx } from "../cx";
 
 type WithClass<P> = Omit<P, "className"> & { className?: string };
@@ -27,9 +33,12 @@ function Root({
   onScroll,
   onFocus,
   onBlur,
+  ref,
   ...props
 }: ThreadRootProps) {
   const scroller = useRef<HTMLDivElement>(null);
+  // The log itself, for a caller that scrolls it.
+  useImperativeHandle(ref, () => scroller.current!);
   const list = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   // What in the thread holds focus. React sends no blur for an element it removes, so it stays here once it is gone.

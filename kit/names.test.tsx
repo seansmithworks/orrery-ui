@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // The roles, names and states of the parts with no behavior of their own beyond a press: Steps, Gauge, DataList,
 // RowList, NavList, TabBar, Section, PageHeader, Panel, Callout, Figure.
-import { act, useState, type ReactNode } from "react";
+import { act, createRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Callout,
+  Chip,
   DataList,
   Figure,
   Gauge,
@@ -297,5 +298,22 @@ describe("the page's own parts", () => {
     draw(<Figure value={92} label="Orders" change={-0.12} />);
     expect(attrs("svg", "aria-hidden")).toEqual(["true"]);
     expect(said($(".orr-figure__change"))).toBe("-12%");
+  });
+});
+
+describe("what a caller passes is kept", () => {
+  it("gives a removable Chip's ref its element", () => {
+    const chip = createRef<HTMLElement>();
+    draw(
+      <Chip ref={chip as never} onRemove={() => {}}>
+        Overdue
+      </Chip>,
+    );
+    expect(chip.current).toBe($(".orr-chip"));
+  });
+
+  it("lets a Section's own aria-label name it", () => {
+    draw(<Section title="Signals" aria-label="Signals this week" />);
+    expect($("section").hasAttribute("aria-labelledby")).toBe(false);
   });
 });

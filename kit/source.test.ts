@@ -18,9 +18,7 @@ describe("the kit's source", () => {
       (f) =>
         /\.tsx?$/.test(f) &&
         // useId also runs on the server.
-        /\b(createContext|use(?!Id\b)[A-Z]\w*)\s*(<[^()]*>)?\(/.test(
-          read(f),
-        ) &&
+        /\b(createContext|use(?!Id\b)[A-Z]\w*)\s*(<[^()]*>)?\(/.test(read(f)) &&
         !/^\s*("use client"|'use client')/.test(read(f)) &&
         // A hook's own module is only reached from a client file.
         !/^use/.test(f.split("/").pop()!),
@@ -64,7 +62,8 @@ describe("the kit's source", () => {
     };
     const oneWay = (prop: string, value: string) => {
       const [first, end, , start] = parts(value.replace(/^inset /, ""));
-      if (/^(text-align|float)$/.test(prop)) return /^(left|right)$/.test(value);
+      if (/^(text-align|float)$/.test(prop))
+        return /^(left|right)$/.test(value);
       if (/^(padding|margin|inset|border-width)$/.test(prop))
         return start !== undefined && end !== start;
       if (/^(translate|box-shadow)$/.test(prop))

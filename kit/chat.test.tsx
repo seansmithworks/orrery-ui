@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What the chat parts say to a screen reader and where they put keyboard focus: Thread, Message, Composer, CodeBlock.
-import { act, useState, type ReactNode } from "react";
+import { act, createRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -67,6 +67,12 @@ const key = (el: HTMLElement, init: KeyboardEventInit) =>
   });
 
 describe("Thread", () => {
+  it("gives a caller's ref the log", () => {
+    const log = createRef<HTMLDivElement>();
+    draw(<Thread.Root ref={log}>{null}</Thread.Root>);
+    expect(log.current?.getAttribute("role")).toBe("log");
+  });
+
   it("is a polite log that takes focus, so it scrolls from the keyboard, with a name that can be replaced", () => {
     draw(
       <Thread.Root>
