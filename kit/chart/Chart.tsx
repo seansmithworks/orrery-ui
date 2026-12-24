@@ -317,12 +317,14 @@ export function BarChart<T>({
   const band = data.length ? 100 / data.length : 0;
   const marked = highlight !== undefined ? values[highlight] : undefined;
   const { yLabels } = props;
-  // The highlighted bar already says the top of the range when it reaches it.
+  // The highlighted bar says the top of the range when it reaches it. What is left would be a lone 0 beside the
+  // line the bars stand on, so the axis goes too.
   const said = marked !== undefined && yLabels?.[1] === formatY(marked);
+  const fromZero = extent[0] === 0 && yLabels?.[0] === formatY(0);
   return (
     <Frame
       {...props}
-      yLabels={said ? [yLabels[0], null] : yLabels}
+      yLabels={said ? (fromZero ? undefined : [yLabels[0], null]) : yLabels}
       kind="bar"
       axis={
         x && data.length <= NAMED ? (

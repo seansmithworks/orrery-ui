@@ -158,8 +158,8 @@ describe("BarChart names", () => {
     expect(texts(".orr-chart__names > span")).toHaveLength(12);
     expect(texts(".orr-chart__x")).toEqual([]);
     expect(texts(".orr-chart__bar-value")).toEqual(["12"]);
-    // Said once: the axis leaves its top to the bar that reaches it.
-    expect(texts(".orr-chart__y > span")).toEqual(["", "0"]);
+    // Said once: the bar that reaches the top says it, and no lone 0 stays behind.
+    expect(texts(".orr-chart__y > span")).toEqual([]);
   });
 
   it("fall back to the two ends past twelve", () => {

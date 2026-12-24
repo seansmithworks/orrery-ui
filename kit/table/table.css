@@ -109,11 +109,28 @@
     );
   }
 
-  /* The hairlines on either side of a chosen row give way to its fill. */
+  /* The hairlines on either side of a filled row give way to its fill, and the reach covers the one above it. */
   .orr-table__body
     .orr-table__row:is([data-selected], [data-selected] + .orr-table__row)
     > .orr-table__cell {
     border-block-start-color: transparent;
+  }
+  .orr-table__body
+    .orr-table__row
+    + .orr-table__row
+    > .orr-table__cell:first-child::before,
+  .orr-table__body
+    .orr-table__row
+    + .orr-table__row
+    > .orr-table__cell:last-child::after {
+    inset-block-start: calc(-1 * var(--kit-row-rule));
+  }
+  @media (hover: hover) {
+    .orr-table__body
+      .orr-table__row:is(:hover, :hover + .orr-table__row)
+      > .orr-table__cell {
+      border-block-start-color: transparent;
+    }
   }
 
   /* tone: a state word reads its status role, at the label weight */
