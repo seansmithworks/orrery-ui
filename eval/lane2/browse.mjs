@@ -218,7 +218,7 @@ async function hitTarget(rs, cell, condition, scenario) {
  * What a machine can judge about the finished screen without taste: artifact/check/screen.js at both widths, for a person who
  * asked for less motion, before and after the scenario's steps. Score: the share of its checks with no finding.
  */
-async function screen(rs, cell, condition, scenario) {
+export async function screen(rs, cell, condition, scenario) {
   const found = new Map(); // finding -> where it was seen
   const checks = new Set();
   let total = 1;

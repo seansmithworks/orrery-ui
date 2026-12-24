@@ -10,10 +10,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { HERE, LAYERS, REPO, apply, load, plan, problems, setHash } from './flaws.mjs';
+import { HERE, LAYERS, REPO, SET, apply, load, plan, problems, setHash } from './flaws.mjs';
 
 const args = process.argv.slice(2);
-const ACCIDENTS = fs.existsSync(path.join(HERE, 'accidents.json')) ? JSON.parse(fs.readFileSync(path.join(HERE, 'accidents.json'), 'utf8')) : {};
+const ACCIDENTS = fs.existsSync(path.join(SET, 'accidents.json')) ? JSON.parse(fs.readFileSync(path.join(SET, 'accidents.json'), 'utf8')) : {};
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i === -1 ? d : args[i + 1]; };
 const MODE = args.includes('--rendered') ? 'rendered' : args.includes('--swift') ? 'swift' : 'static';
 const IN_PLACE = MODE !== 'static';
@@ -65,7 +65,7 @@ export const BROWSER = [
   { id: 'Iris role gates', ci: true, pw: () => ['role-bridge', 'role-fallbacks'], when: (f) => touches(f, 'tokens/base/', 'tokens/brands/orrery/') },
   { id: 'kit look baseline', ci: true, lock: true, pw: () => ['kit-baseline', '--workers=1'], when: look },
   { id: 'kit browser tests', ci: true, slow: true, pw: (root, files) => [...specsFor(root, files), '--workers=3', '--max-failures=5'], when: look },
-  { id: 'build', scores: 'rendered', when: (f) => ['dashboard', 'settings', 'page'].includes(buildOf(f)) },
+  { id: 'build', scores: 'rendered', when: (f) => !!buildOf(f) },
   { id: 'page checker tests', ci: true, cmd: [NODE, 'artifact/check/test.mjs'], when: (f) => touches(f, 'artifact/', 'tokens/base/', 'tokens/brands/orrery/') },
   { id: 'eval self-test', cmd: [NODE, 'eval/selftest.mjs'], when: (f) => touches(f, 'eval/lib', 'eval/lane2', 'gen/', 'tokens/rules/check-source.mjs', 'kit/catalog/') },
   { id: 'logo-off self-test', cmd: [NODE, 'eval/logo-off/selftest.mjs'], when: (f) => touches(f, 'eval/logo-off') },
@@ -291,7 +291,7 @@ async function main() {
   }
   results.sort((a, b) => LAYERS.indexOf(a.layer) - LAYERS.indexOf(b.layer) || (a.id < b.id ? -1 : 1));
   const down = Object.entries(cleanBase.base).filter(([, r]) => r.down).map(([id]) => id);
-  const file = opt('out') ?? path.join(HERE, 'results', `${MODE}${shards > 1 ? `-${shard}` : ''}.json`);
+  const file = opt('out') ?? path.join(SET, 'results', `${MODE}${shards > 1 ? `-${shard}` : ''}.json`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // A run of part of the set updates those entries and keeps the rest, if the rest came from this commit.
   const earlierRun = (only || layer) && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;

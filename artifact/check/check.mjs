@@ -10,9 +10,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const coreSrc = fs.readFileSync(path.join(here, 'core.js'), 'utf8');
 const screenSrc = fs.readFileSync(path.join(here, 'screen.js'), 'utf8');
-const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons', 'dead-link', 'hidden-label', 'hover-only', 'status-dot', 'reduced-motion'];
-// The rules screen.js judges. Its number-align is left out: an Artifact table sets its numbers from the start of the column.
-const SCREEN_RULES = ['dead-link', 'hidden-label', 'hover-only', 'status-dot', 'reduced-motion'];
+const RULES = ['token-colors', 'literal-values', 'one-shadow', 'muted-on-layer2', 'contrast', 'fits-window', 'no-edge-bands', 'no-emoji-icons', 'dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'current-mark', 'reduced-motion'];
+// The rules screen.js judges. Three are left out, since an Artifact page does these by design: number-align (a table sets its numbers from the
+// start of the column), tile-row (the stat strip) and nested-cards (the options inside a decisions panel).
+const SCREEN_RULES = ['dead-link', 'hidden-label', 'hover-only', 'status-dot', 'status-swap', 'number-clash', 'long-lines', 'current-mark', 'reduced-motion'];
 
 // Resolve playwright in order: ORRERY_PLAYWRIGHT, then plain import. A copy whose browsers are not installed is skipped.
 async function launchBrowser(pw) {

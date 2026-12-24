@@ -35,6 +35,9 @@ if (mode === 'static') {
   const r = node('artifact/check/check.mjs', path.join(src, 'index.html'), '--json');
   const [page] = JSON.parse(r.stdout);
   out['page checker'] = page.loadError ? [`load error: ${page.loadError}`] : page.rules.filter((x) => !x.pass).flatMap((x) => x.items.filter((i) => !i.detail.startsWith('warning:')).map((i) => `${x.rule}: ${i.selector} ${i.detail}`));
+} else if (fs.existsSync(path.join(src, 'tree.json'))) {
+  const { screenTrees } = await import('../../gen/loop/screen.mjs');
+  [out['finished screen']] = await screenTrees([JSON.parse(fs.readFileSync(path.join(src, 'tree.json'), 'utf8'))]);
 } else if (fs.existsSync(path.join(src, 'solution.tsx'))) {
   const os = await import('node:os');
   const { browse } = await import('../lane2/browse.mjs');
