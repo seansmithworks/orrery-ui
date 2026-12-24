@@ -15,6 +15,8 @@ export const BRANDS = ['orrery-light', 'orrery-dark', 'solar'];
 export const BRAND_ATTRS = { 'orrery-light': ['orrery', 'light'], 'orrery-dark': ['orrery', 'dark'], solar: ['solar', 'dark'] };
 export const WIDTHS = [1280, 375];
 export const HEADLINE = ['build', 'axe', 'keyboard', 'hit-target', 'brand'];
+// Scored for every condition and shown beside the total, never in it: the committed runs were scored before it existed.
+export const BESIDE = ['screen'];
 export const SECONDARY = ['kit-only', 'literals', 'catalog']; // lane-1 scorers, orrery only
 
 export const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));

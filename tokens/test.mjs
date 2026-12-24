@@ -11,6 +11,8 @@ import { colorGate, snapshotGate, cssGate, headOutput, themeGate } from './lib/g
 import { irisBridgeGate } from './lib/bridge.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
+import { ciTests } from './test-ci.mjs';
+import { describedTests } from './test-described.mjs';
 
 const SNAPSHOT = path.join(REPO, 'artifact/snapshot');
 const BRAND = path.join(REPO, 'artifact/brands/example.tokens.json');
@@ -50,6 +52,10 @@ function seededBridge(name, change) {
   return src;
 }
 
+// The files the registry's checks point at, which its self-check looks for.
+const readRules = () => JSON.parse(fs.readFileSync(path.join(TOKENS, 'rules/rules.json'), 'utf8'));
+const readRefs = () => readRules().map((r) => r.check).filter((c) => c?.kind === 'test').map((c) => c.ref);
+
 const tests = {
   'real tree: tokens:check passes'() {
     const r = run('check.mjs');
@@ -64,11 +70,66 @@ const tests = {
     assert.doesNotMatch(r.stderr, /head\.py mismatch/);
   },
 
+  'snapshotGate: a key only one side has, a list of another length and a value of another type are each a difference, whichever side has it'() {
+    const says = (a, b) => snapshotGate(a, b, 'f') ?? null;
+    assert.equal(says({ a: 1, b: [1, 2] }, { a: 1, b: [1, 2] }), null);
+    assert.match(says({ a: 1 }, { a: 1, b: 2 }), /first difference at b: generated missing, snapshot 2$/);
+    assert.match(says({ a: 1, b: 2 }, { a: 1 }), /first difference at b: generated 2, snapshot missing$/);
+    assert.match(says({ a: [1] }, { a: [1, 2] }), /first difference at a\.1: generated missing, snapshot 2$/);
+    assert.match(says({ a: { 0: 1 } }, { a: [1] }), /first difference at a: /);
+    assert.match(says({ a: '1' }, { a: 1 }), /first difference at a: /);
+  },
+
   'head.py gate: a changed color fails with no brand and with the brand, naming the declaration'() {
     const r = run('check.mjs', '--snapshot', seededSnapshot('page', (tok) => { tok.color.tokens.find((t) => t.name === 'page').value.light = '#fffffe'; }));
     assert.equal(r.status, 1);
     assert.match(r.stderr, /^head\.py mismatch: tokens\/generated\/css\/orrery\.css vs artifact\/head\.py: first difference at :root \| --page: generated "#ffffff", head\.py "#fffffe"$/m);
     assert.match(r.stderr, /^head\.py mismatch: tokens\/generated\/css\/northwind-kiln\.css vs artifact\/head\.py --brand artifact\/brands\/example\.tokens\.json: first difference at :root \| --page: /m);
+  },
+
+  'tokens:check: a build that fails, a stale generated file, a broken registry and a bad DESIGN.md each fail the command itself, naming why, and nothing else passes in their place'() {
+    // The gates are tested on their own elsewhere. This runs the command in a copy of the repo, so a gate whose result it drops shows.
+    const root = path.join(tmp, 'check-root');
+    const copy = ['tokens', 'artifact', 'src', 'kit', 'scripts', 'DESIGN.md', 'README.md', ...new Set(readRefs())];
+    for (const p of copy) if (!fs.existsSync(path.join(root, p))) fs.cpSync(path.join(REPO, p), path.join(root, p), { recursive: true });
+    fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(root, 'node_modules'), 'dir');
+    const check = () => spawnSync(process.execPath, [path.join(root, 'tokens/check.mjs')], { encoding: 'utf8' });
+    const clean = check();
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /^tokens:check: /);
+    const seed = (file, change, expected) => {
+      const f = path.join(root, file), was = fs.readFileSync(f, 'utf8'), now = change(was);
+      assert.notEqual(now, was, `${file}: the seed changed nothing`);
+      fs.writeFileSync(f, now);
+      try {
+        const r = check();
+        assert.equal(r.status, 1, `${file}: exit ${r.status}, ${r.stdout}`);
+        assert.equal(r.stdout, '', `${file}: a failing run still printed its all clear`);
+        assert.match(r.stderr, expected);
+      } finally { fs.writeFileSync(f, was); }
+    };
+    const json = (change) => (t) => { const d = JSON.parse(t); change(d); return JSON.stringify(d, null, 2); };
+    // The build stops on a gate of its own, then crashes outright: both have to reach the exit code.
+    const mode = fs.readdirSync(path.join(TOKENS, 'brands/orrery/modes'))[0], color = (d) => Object.keys(d.color).find((k) => !k.startsWith('$'));
+    seed(`tokens/brands/orrery/modes/${mode}`, json((d) => { delete d.color[color(d)]; }), /^check failed: Command failed: .*build\.mjs/m);
+    seed('tokens/build.mjs', (t) => t.replace(/^(?:#!.*\n)?/, (first) => `${first}throw new Error("seeded");\n`), /^check failed: /m);
+    seed('tokens/generated/checks.md', (t) => `${t}\nedited by hand\n`, /^differs from source: tokens\/generated\/checks\.md$/m);
+    seed('artifact/snapshot/tokens.json', () => 'not json', /^check failed: /m);
+    seed('artifact/head.py', (t) => `raise SystemExit("seeded")\n${t}`, /^check failed: /m);
+    // Each fault is in a rule or a line of its own, or in whichever rule is there today, so no wording of either file is relied on.
+    const own = { id: 'seeded-rule', layer: 'floor', statement: 'Seeded.', applies: ['source'], check: null, reason: { kind: 'judgment', text: 'Seeded.' } };
+    const tested = readRules().find((r) => r.check?.test?.startsWith(`[${r.id}] `)).id;
+    const without = (d) => d.splice(d.findIndex((r) => r.id === tested), 1);
+    seed('tokens/rules/rules.json', json((d) => { d.push({ ...own, layer: 'neither', unnamed: 'Seeded.' }); }), /^rules registry: seeded-rule has layer "neither"/m);
+    seed('tokens/rules/rules.json', json(without), new RegExp(`^rules registry: a seeded test is titled \\[${tested}\\]`, 'm'));
+    seed('tokens/rules/rules.json', json((d) => { d.push(own); }), /^rules registry: seeded-rule is not named in DESIGN\.md/m);
+    seed('DESIGN.md', (t) => `${t}\n\nA \`--no-such-variable\`.\n`, /^DESIGN\.md:\d+: `--no-such-variable` is not defined/m);
+    seed('DESIGN.md', (t) => `${t}\n\nA line. Rule: \`no-such-rule\`.\n`, /^DESIGN\.md:\d+: rule `no-such-rule` is not in tokens\/rules\/rules\.json/m);
+    fs.renameSync(path.join(root, 'DESIGN.md'), path.join(root, 'moved.md'));
+    const gone = check();
+    assert.equal(gone.status, 1, gone.stdout);
+    assert.match(gone.stderr, /^DESIGN\.md is missing;/m);
+    for (const args of [['--snapshot'], ['--fast'], ['--snapshot', 'a', 'b']]) assert.equal(run('check.mjs', ...args).status, 2, args.join(' '));
   },
 
   '[head-py-matches] cssGate: head.py gate alone: generated CSS that drifts from head.py fails while the snapshot gate passes'() {
@@ -82,7 +143,11 @@ const tests = {
       assert.match(changed, /first difference at :root \| --space-8: generated "9px", head\.py "8px"$/);
       const dropped = cssGate(css.replace('  --radius-panel: 10px;\n', ''), head, `css/${name}.css`, 'head.py');
       assert.match(dropped, /first difference at :root \| --radius-panel: generated missing, head\.py "10px"$/);
+      const added = cssGate(css, head.replace('--space-8: 8px;', ''), `css/${name}.css`, 'head.py');
+      assert.match(added, /first difference at :root \| --space-8: generated "8px", head\.py missing$/);
     }
+    // Two empty files agree on nothing, and that is not a pass.
+    assert.match(cssGate('', '', 'css/x.css', 'head.py'), /: no token declarations found$/);
   },
 
   '[hex-matches-components] colorGate: color gate: hex and components that disagree fail, naming the token'() {
@@ -143,7 +208,7 @@ const tests = {
     assert.equal(fs.existsSync(path.join(TOKENS, 'base/core.tokens.json')), true);
   },
 
-  'motion: the promoted springs equal src/motion.ts, and a changed spring fails naming it'() {
+  '[springs-match-src] motion: the promoted springs equal src/motion.ts, and a changed spring fails naming it'() {
     const real = run('motion.test.mjs');
     assert.equal(real.status, 0, real.stdout + real.stderr);
     const r = run('motion.test.mjs', '--source', seededSource('spring', 'base/motion.tokens.json', '"damping": 42.5', '"damping": 43'));
@@ -168,6 +233,34 @@ const tests = {
     assert.equal(fs.existsSync(out), false);
   },
 
+  'kit hook: one that points outside font, spacing, radius and border, or holds a literal font stack, fails the build, naming the hook'() {
+    const build = (name, value) => {
+      const out = path.join(tmp, `${name}-out`), src = path.join(tmp, name);
+      for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+      const file = path.join(src, 'base/kit.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+      doc.kit['font-display'] = { ...doc.kit['font-display'], ...value };
+      fs.writeFileSync(file, JSON.stringify(doc));
+      const r = run('build.mjs', '--source', src, '--out', out);
+      assert.equal(fs.existsSync(out), false);
+      assert.equal(r.status, 1, r.stderr);
+      return r.stderr;
+    };
+    assert.match(build('kit-alias', { $type: 'dimension', $value: '{type.size.14}' }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) points at \{type\.size\.14\};/m);
+    assert.match(build('kit-font', { $type: 'fontFamily', $value: ['Georgia', 'serif'] }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) is a literal font stack;/m);
+  },
+
+  'elevation: a level with a drawing nobody builds fails the build, naming the level'() {
+    const src = path.join(tmp, 'elev-unknown');
+    for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+    const file = path.join(src, 'brands/orrery/elevation.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const [level, drawn] = Object.entries(doc.elevation).find(([, v]) => v.$extensions?.['com.orrery']?.draw);
+    drawn.$extensions['com.orrery'].draw = 'glow';
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const r = run('build.mjs', '--source', src, '--out', path.join(tmp, 'glow-out'));
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, new RegExp(`^elevation not drawn: elevation\\.${level} \\(brand orrery, mode \\w+\\) has draw "glow"; use fill, hairline or shadow$`, 'm'));
+  },
+
   'elevation: a level that chooses shadow fails the build, naming the level, and writes nothing'() {
     const out = path.join(tmp, 'shadow-out');
     const r = run('build.mjs', '--source', seededSource('elev-shadow', 'brands/orrery/elevation.tokens.json', '"draw": "fill"', '"draw": "shadow"'), '--out', out);
@@ -190,7 +283,7 @@ const tests = {
     // text-muted from 62% ink to 20%: unreadable on the page.
     const r = run('build.mjs', '--source', seededSource('solar-contrast', 'brands/solar/modes/dark.tokens.json', '"alpha": 0.62', '"alpha": 0.2'), '--out', out);
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^contrast: brand solar, mode dark: color\.text-muted on color\.page is \d+\.\d+:1, needs 4\.5:1 \(text\)$/m);
+    assert.match(r.stderr, /^contrast: brand solar, mode dark: color\.text-muted on color\.page is \d+\.\d+:1, needs 4\.5:1 \(text\), or opt out in /m);
     assert.equal(fs.existsSync(out), false);
   },
 
@@ -198,7 +291,7 @@ const tests = {
     const out = path.join(tmp, 'solar-role-out');
     const r = run('build.mjs', '--source', seededSource('solar-role', 'brands/solar/modes/dark.tokens.json', '"line-dashed": {', '"line-dotted": {'), '--out', out);
     assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^required role: brand solar, mode dark: color\.line-dashed is missing$/m);
+    assert.match(r.stderr, /^required role: brand solar, mode dark: color\.line-dashed is missing, or opt out in /m);
     assert.equal(fs.existsSync(out), false);
   },
 
@@ -264,13 +357,15 @@ const tests = {
 
   ...checkTests({ tmp, run }),
   ...ruleTests({ tmp, run }),
+  ...ciTests(),
+  ...describedTests(),
 };
 
 let failed = 0;
 try {
   for (const [name, fn] of Object.entries(tests)) {
     try {
-      fn();
+      await fn();
       console.log(`ok    ${name}`);
     } catch (e) {
       failed++;

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // npm run eval:lane2:score -- [--only <substring>] [--force]
 // Scores every cell under eval/results/lane-2/ that has a meta.json (skips cells with a scores.json unless --force).
-// Headline scorers, the same for every condition: build, axe, keyboard, hit-target, brand. Lane 1's kit-only, literals
+// Headline scorers, the same for every condition: build, axe, keyboard, hit-target, brand. screen (the finished-screen checks) is
+// scored for every condition too and stays out of the total. Lane 1's kit-only, literals
 // and catalog run as secondary columns for orrery only. Thumbnails go to <cell>/shots/, full-size shots to L2_FULL.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BRAND_CSS, HEADLINE, OUT, allScenarios, buildBrandCss, readJson } from './common.mjs';
+import { BESIDE, BRAND_CSS, HEADLINE, OUT, allScenarios, buildBrandCss, readJson } from './common.mjs';
 import { brandLiterals, build, workCell } from './cell.mjs';
 import { browse } from './browse.mjs';
 import { startLane2 } from './render.mjs';
@@ -20,7 +21,7 @@ export async function scoreLane2Cell(rs, { id, srcDir, condition, scenario, shot
   const out = { build: build(cell, condition) };
   if (!cell.src.includes('solution.tsx')) {
     const z = { score: 0, pass: false, details: ['no solution.tsx was written'] };
-    Object.assign(out, { axe: z, keyboard: z, 'hit-target': z, brand: z });
+    Object.assign(out, { axe: z, keyboard: z, 'hit-target': z, brand: z, screen: z });
   } else {
     const b = await browse(rs, cell, condition, scenario, shotsDir, fullDir);
     const lit = brandLiterals(cell, condition);
@@ -28,6 +29,7 @@ export async function scoreLane2Cell(rs, { id, srcDir, condition, scenario, shot
     out.axe = b.axe;
     out.keyboard = b.keyboard;
     out['hit-target'] = b['hit-target'];
+    out.screen = b.screen;
     out.brand = {
       score: (litScore + b.brandVisual.score) / 2,
       pass: lit.length === 0 && b.brandVisual.pass,
@@ -56,7 +58,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const t0 = Date.now();
       const s = await scoreLane2Cell(rs, { id: c, srcDir: path.join(OUT, c, 'src'), condition: meta.condition, scenario: byId[meta.scenario], shotsDir: path.join(OUT, c, 'shots'), fullDir: path.join(FULL, c) });
       fs.writeFileSync(path.join(OUT, c, 'scores.json'), JSON.stringify(s, null, 2) + '\n');
-      console.log(`${c.padEnd(40)} ${HEADLINE.map((n) => `${n} ${s[n].score.toFixed(2)}`).join('  ')}  total ${s.total.toFixed(2)}  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+      console.log(`${c.padEnd(40)} ${[...HEADLINE, ...BESIDE].map((n) => `${n} ${s[n].score.toFixed(2)}`).join('  ')}  total ${s.total.toFixed(2)}  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     }
   } finally {
     await rs.close();

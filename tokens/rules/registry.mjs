@@ -10,6 +10,7 @@ import * as gates from '../lib/gates.mjs';
 import * as bridge from '../lib/bridge.mjs';
 import * as designmd from '../lib/designmd.mjs';
 import * as signature from '../lib/signature.mjs';
+import * as limits from '../lib/limits.mjs';
 import * as grid from '../lib/grid.mjs';
 import { CHECKS } from './check-source.mjs';
 
@@ -19,9 +20,11 @@ const KINDS = ['token-gate', 'source-check', 'artifact-checker', 'test'];
 const LAYERS = ['floor', 'house'];
 const APPLIES = ['tokens', 'source', 'page'];
 // Token gates live in these modules. A ref is `<file>#<export>` or `<file>#<export>.<method>` (a method on what the export returns).
-const MODULES = { 'tokens/lib/system.mjs': system, 'tokens/lib/checks.mjs': checks, 'tokens/lib/gates.mjs': gates, 'tokens/lib/bridge.mjs': bridge, 'tokens/lib/designmd.mjs': designmd, 'tokens/lib/signature.mjs': signature, 'tokens/lib/grid.mjs': grid };
+const MODULES = { 'tokens/lib/system.mjs': system, 'tokens/lib/checks.mjs': checks, 'tokens/lib/gates.mjs': gates, 'tokens/lib/bridge.mjs': bridge, 'tokens/lib/designmd.mjs': designmd, 'tokens/lib/signature.mjs': signature, 'tokens/lib/limits.mjs': limits, 'tokens/lib/grid.mjs': grid };
 // Seeded-failure tests are found by name in these files.
 const TEST_FILES = ['tokens/test.mjs', 'tokens/test-checks.mjs', 'tokens/rules/test-rules.mjs'];
+// Files whose test titles may open with a rule id in brackets. A title whose rule is gone means the rule was dropped and its check left behind.
+const TAGGED_FILES = [...TEST_FILES, 'kit/catalog/test.mjs', 'artifact/check/core.test.ts'];
 const ARTIFACT_CHECK = 'artifact/check/check.mjs';
 const ARTIFACT_TEST = 'artifact/check/test.mjs';
 const SCOPES = ['enforcing', 'opt-in'];
@@ -137,9 +140,34 @@ export function registryProblems(rules, { root = REPO, names = testNames(root), 
   return bad;
 }
 
-/** The registry on disk. */
+/** Rule ids that open a seeded test's title, as [<rule-id>]. */
+export function taggedRules(root = REPO) {
+  const ids = new Set();
+  for (const f of TAGGED_FILES) if (exists(f, root)) for (const m of read(f, root).matchAll(/^\s*(?:it\()?(['"`])\[([a-z][a-z0-9-]*)\] /gm)) ids.add(m[2]);
+  return ids;
+}
+
+/**
+ * The other direction: failure lines for a check no rule claims, so a rule cannot be deleted, renamed or stripped of its check while the
+ * check and its test stay behind. Reads seeded test titles and the source checks; an artifact rule may stand without a registry entry.
+ */
+export function unclaimedProblems(rules, { tagged = taggedRules(), sourceChecks = Object.keys(CHECKS) } = {}) {
+  const bad = [], byId = new Map(rules.map((r) => [r?.id, r]));
+  for (const id of tagged) {
+    if (!byId.has(id)) bad.push(`rules registry: a seeded test is titled [${id}], but no rule has that id; restore the rule, or drop its check and its tests with it`);
+    else if (!byId.get(id).check) bad.push(`rules registry: ${id} has a seeded test titled [${id}] but names no check`);
+  }
+  const claimed = new Set(rules.filter((r) => r?.check?.kind === 'source-check').map((r) => r.check.ref));
+  for (const ref of sourceChecks) if (!claimed.has(ref)) bad.push(`rules registry: no rule names the source check ${ref} in tokens/rules/check-source.mjs`);
+  return bad;
+}
+
+/** The registry on disk: { rules } or { error }. */
+export function readRules() {
+  try { return { rules: JSON.parse(fs.readFileSync(RULES_FILE, 'utf8')) }; } catch (e) { return { error: e.message.split('\n')[0] }; }
+}
 export const ruleProblems = () => {
-  let rules;
-  try { rules = JSON.parse(fs.readFileSync(RULES_FILE, 'utf8')); } catch (e) { return [`rules registry: cannot read tokens/rules/rules.json: ${e.message.split('\n')[0]}`]; }
-  return registryProblems(rules);
+  const { rules, error } = readRules();
+  if (error) return [`rules registry: cannot read tokens/rules/rules.json: ${error}`];
+  return [...registryProblems(rules), ...(Array.isArray(rules) ? unclaimedProblems(rules) : [])];
 };
