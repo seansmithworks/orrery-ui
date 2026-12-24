@@ -1,17 +1,111 @@
-/* Toolbar. Every value is a token. No surface: layout only, the gap between items and a hairline separator.
-   Horizontal runs in a row, vertical in a column; the separator runs across the way the toolbar runs. */
+/* Toolbar. Every value is a token. One bar: a hairline holds the items together, so they read as one tool.
+   Horizontal runs in a row, vertical in a column; the separator runs across the way the toolbar runs.
+
+   Each item keeps its --hit-target-min box, a hairline's width from the next, so each owns its whole hit area. The fill
+   is drawn --orr-inset inside the box, which keeps the drawn squares apart and off the bar's edge.
+
+   Four looks, each its own: at rest a bare glyph, hovered a fill, on a fill with an edge and a heavier glyph, on and
+   hovered a deeper fill with a firmer edge. */
 
 @layer orrery.kit {
   .orr-toolbar {
+    /* How far inside its box an item draws: room for the focus ring and as much again between ring and fill. */
+    --orr-inset: max(var(--space-4), calc(2 * var(--ring-width)));
+    box-sizing: border-box;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--line-width);
+    width: fit-content;
+    max-width: 100%;
+    border: var(--line-width) solid var(--line);
+    border-radius: calc(var(--radius-control) + var(--orr-inset));
   }
   .orr-toolbar[data-orientation="vertical"] {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+  }
+
+  /* Every item, whatever its variant, draws inside its box and leaves the outline to the bar. Size s keeps its smaller
+     square, in the same box. Only Toolbar.Item carries the item class: a popup opened from the bar renders inside it,
+     and its buttons keep their own look. */
+  .orr-button.orr-toolbar__item[data-variant] {
+    border: var(--orr-inset) solid transparent;
+    border-radius: calc(var(--radius-control) + var(--orr-inset));
+    background-clip: padding-box;
+    min-width: var(--hit-target-min);
+    padding-inline: var(--space-12);
+  }
+  .orr-button.orr-toolbar__item[data-size="s"] {
+    --orr-inset: calc((var(--hit-target-min) - var(--space-32)) / 2);
+    height: var(--hit-target-min);
+  }
+  .orr-button.orr-toolbar__item[data-icon] {
+    width: var(--hit-target-min);
+    padding: 0;
+  }
+
+  /* off: a bare glyph, whatever the variant. A resting fill would read as on, and a primary one would outweigh it. */
+  .orr-button.orr-toolbar__item[aria-pressed="false"] {
+    --orr-fill: transparent;
+    color: var(--text);
+  }
+
+  /* on: the toggle's own soft fill, told from a hover by an edge of the same role. A brand whose chosen fill is solid
+     needs no edge, so it fades out there. */
+  .orr-button.orr-toolbar__item[aria-pressed="true"] {
+    --orr-edge-share: 45%;
+    box-shadow: inset 0 0 0 var(--line-width)
+      color-mix(
+        in srgb,
+        transparent var(--orr-chosen-solid),
+        color-mix(in srgb, var(--selected) var(--orr-edge-share), transparent)
+      );
+  }
+
+  /* disabled: a muted glyph and no fill, which would read as a hover. On and disabled keeps a trace of the fill, the
+     same in every brand, and no edge. */
+  .orr-button.orr-toolbar__item[data-variant][data-disabled]:not(
+      [data-loading]
+    ) {
+    --orr-fill: transparent;
+    color: var(--text-muted);
+  }
+  .orr-button.orr-toolbar__item[aria-pressed="true"][data-variant][data-disabled]:not(
+      [data-loading]
+    ) {
+    --orr-fill: color-mix(in srgb, var(--selected) 10%, transparent);
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .orr-button.orr-toolbar__item[aria-pressed="true"]:not([data-disabled]):hover {
+      --orr-edge-share: 75%;
+    }
+  }
+
+  /* The glyph stands as tall as the words' capitals, in a stroke that keeps up with them. */
+  .orr-button.orr-toolbar__item:not([data-size="l"]) svg {
+    width: var(--space-16);
+    height: var(--space-16);
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-small));
+  }
+  .orr-button.orr-toolbar__item[aria-pressed="true"]:not([data-size="l"]) svg {
+    stroke-width: calc(
+      var(--kit-icon-stroke) * var(--orr-icon-small) * var(--orr-icon-firm)
+    );
+  }
+  /* A word and its arrow read as one: the arrow sits close, and gives back the empty side of its own box. */
+  .orr-button.orr-toolbar__item:not([data-icon], [data-size="l"]) {
+    gap: var(--space-4);
+  }
+  .orr-button.orr-toolbar__item:not([data-icon]):has(.orr-icon[data-name="chevron-down"]) {
+    padding-inline-end: var(--space-8);
+  }
+
+  /* The ring runs just off the fill, inside the item's box, so it shows on a fill of its own color. */
+  .orr-button.orr-toolbar__item:focus-visible {
+    outline-offset: calc(var(--ring-width) - var(--orr-inset));
   }
 
   /* data-orientation on a separator is the way its line runs: vertical in a horizontal toolbar. */
@@ -22,9 +116,10 @@
   }
   .orr-toolbar__separator[data-orientation="vertical"] {
     width: var(--line-width);
+    margin: var(--space-12) var(--space-4);
   }
   .orr-toolbar__separator[data-orientation="horizontal"] {
-    align-self: stretch;
     height: var(--line-width);
+    margin: var(--space-4) var(--space-12);
   }
 }

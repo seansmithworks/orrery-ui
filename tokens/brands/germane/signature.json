@@ -1,0 +1,33 @@
+{
+  "origin": {
+    "reference": "herbarium-sheet",
+    "signature": "a typed label block in the lower corner"
+  },
+  "moves": [
+    {
+      "name": "Label block",
+      "what": "Each lot ends in a ruled label block in the lower corner of its sheet that gives the plant, the collector, the place and the date.",
+      "where": "product",
+      "see": "A ruled box at the foot of the open lot with the Latin name in italics over collector, place and date."
+    },
+    {
+      "name": "Dish counts",
+      "what": "A germination count is drawn as the round dishes on the bench, one mark for each seed.",
+      "where": "product",
+      "see": "Four round dishes of 25 marks each, where filled marks are the seeds that came up."
+    },
+    {
+      "name": "Struck corrections",
+      "what": "A corrected count stays readable with a line through it beside the new count.",
+      "where": "product",
+      "see": "A struck number next to its replacement in the count history."
+    }
+  ],
+  "composition": {
+    "density": "dense",
+    "hierarchy": "split",
+    "grid": "full-bleed",
+    "surface": "ruled",
+    "numbers": "diagram"
+  }
+}

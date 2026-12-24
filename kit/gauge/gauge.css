@@ -1,0 +1,125 @@
+/* Gauge. Every value is a role, a token or a property the component sets. No states: a gauge is not interactive.
+
+   The track and the fill are two pictures of one scale in one place, and the fill is cut at --orr-gauge-at, 0 to 1. A
+   brand's drawing is cut the same way as the bar, so it never redraws for a value. The mark's label leans with the mark
+   (its own width times the mark's place), so it stays inside the gauge at both ends. */
+
+@layer orrery.kit {
+  .orr-gauge {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+
+  .orr-gauge__scale {
+    position: relative;
+    display: grid;
+  }
+  .orr-gauge__track,
+  .orr-gauge__fill {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .orr-gauge__fill {
+    /* Open on the other three sides, so a drawing may reach past the scale. */
+    clip-path: inset(
+      calc(var(--space-16) * -1) calc((1 - var(--orr-gauge-at)) * 100%)
+        calc(var(--space-16) * -1) calc(var(--space-16) * -1)
+    );
+  }
+  .orr-gauge__scale[data-drawn] :is(.orr-gauge__track, .orr-gauge__fill) > * {
+    display: block;
+    width: 100%;
+  }
+
+  .orr-gauge__scale:not([data-drawn])
+    > :is(.orr-gauge__track, .orr-gauge__fill) {
+    height: var(--space-12);
+    border: var(--line-width) solid var(--line-strong);
+    border-radius: var(--radius-control);
+  }
+  .orr-gauge__scale:not([data-drawn]) > .orr-gauge__track {
+    background-color: var(--layer-2);
+  }
+  .orr-gauge__scale:not([data-drawn]) > .orr-gauge__fill {
+    border-color: var(--orr-gauge-ink);
+    background-color: var(--orr-gauge-ink);
+  }
+  /* About to be added: a paler run of the same ink from the value on, or the negative role when it is past the end. */
+  .orr-gauge__adding {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--orr-gauge-at) * 100%);
+    right: calc((1 - var(--orr-gauge-to)) * 100%);
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    background-color: color-mix(
+      in srgb,
+      var(--orr-gauge-ink) 50%,
+      var(--layer-1)
+    );
+  }
+  .orr-gauge__adding[data-over] {
+    background-color: var(--negative);
+  }
+
+  .orr-gauge {
+    --orr-gauge-ink: var(--selected);
+  }
+  .orr-gauge[data-tone="positive"] {
+    --orr-gauge-ink: var(--positive);
+  }
+  .orr-gauge[data-tone="caution"] {
+    --orr-gauge-ink: var(--caution);
+  }
+  .orr-gauge[data-tone="negative"] {
+    --orr-gauge-ink: var(--negative);
+  }
+
+  .orr-gauge__mark {
+    position: absolute;
+    inset-block: calc(var(--space-4) * -1);
+    left: calc(var(--orr-gauge-mark) * 100%);
+    width: calc(var(--line-width) * 2);
+    background-color: var(--text);
+    translate: -50%;
+  }
+  /* The scale runs left to right in every script, so its words are placed from the left too. */
+  .orr-gauge__mark-label {
+    direction: ltr;
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-gauge__mark-label > span {
+    unicode-bidi: plaintext;
+    position: relative;
+    left: calc(var(--orr-gauge-mark) * 100%);
+    display: inline-block;
+    max-width: 100%;
+    translate: calc(var(--orr-gauge-mark) * -100%);
+  }
+
+  .orr-gauge__words {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: var(--space-16);
+    color: var(--text-muted);
+  }
+  .orr-gauge__value {
+    margin-inline-start: auto;
+    color: var(--text);
+    font-weight: var(--kit-weight-label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-gauge__fill {
+      transition: clip-path calc(var(--orr-dur) * 2) var(--orr-ease);
+    }
+  }
+}

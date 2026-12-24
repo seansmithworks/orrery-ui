@@ -61,7 +61,10 @@ function measure() {
     const n = c.match(/[\d.]+/g)!.map(Number);
     const [r, g, b, a = 1] = c.startsWith("color(") ? n : n;
     const k = c.startsWith("color(") ? 255 : 1;
-    return [r, g, b].map((v) => Math.round(v * k)).concat(a).join(" ");
+    return [r, g, b]
+      .map((v) => Math.round(v * k))
+      .concat(a)
+      .join(" ");
   };
   const color = (value: string) => {
     const probe = document.createElement("div");
@@ -100,7 +103,9 @@ function measure() {
         .trim(),
       page: color("var(--page)"),
       layer1: color("var(--layer-1)"),
-      selected: color("var(--selected)"),
+      current: color(
+        "color-mix(in srgb, transparent, var(--selected) calc(var(--kit-nav-active-fill) * 100%))",
+      ),
     },
     pageWidth: page.width,
     columnLeft: header.left - page.left,
@@ -111,8 +116,9 @@ function measure() {
     stackGap: parseFloat(getComputedStyle(stack).rowGap),
     sidebarWidth: box(".orr-shell__sidebar").width,
     sidebarBg: norm(
-      getComputedStyle(document.querySelector(".orr-shell__sidebar .orr-sidebar")!)
-        .backgroundColor,
+      getComputedStyle(
+        document.querySelector(".orr-shell__sidebar .orr-sidebar")!,
+      ).backgroundColor,
     ),
     headerRule: parseFloat(
       getComputedStyle(document.querySelector(".orr-shell__header")!)
@@ -172,8 +178,7 @@ for (const [brand, themes] of BRANDS) {
         close(m.headerRule, t.rule, 0.01);
         // NavList: one current item, in the brand's fill and weight, no bar on any row's edge, 44px rows, plain headings.
         expect(m.currentCount).toBe(1);
-        if (t.fill === 1) expect(m.currentBg).toBe(t.selected);
-        else expect(m.currentBg.endsWith(" 0")).toBe(true);
+        expect(m.currentBg).toBe(t.current);
         expect(m.currentWeight).toBe(t.weight);
         expect(m.edgeBands).toBe(0);
         expect(m.shortestItem).toBeGreaterThanOrEqual(44);
@@ -207,11 +212,10 @@ for (const [brand, themes] of BRANDS) {
         await page.keyboard.press("Enter");
         const drawer = page.getByRole("dialog", { name: "Menu" });
         await expect(drawer).toBeVisible();
-        await page.waitForFunction(
-          () =>
-            ((s) => s.opacity === "1" && s.transform === "none")(
-              getComputedStyle(document.querySelector(".orr-shell__drawer")!),
-            ),
+        await page.waitForFunction(() =>
+          ((s) => s.opacity === "1" && s.transform === "none")(
+            getComputedStyle(document.querySelector(".orr-shell__drawer")!),
+          ),
         );
         const box = await drawer.boundingBox();
         expect(box!.x).toBe(0);

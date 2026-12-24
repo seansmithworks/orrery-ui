@@ -155,7 +155,13 @@ function Root({
 
 export type VoiceButtonProps = Omit<
   IconButtonProps,
-  "aria-label" | "aria-labelledby" | "children" | "icon" | "loading"
+  | "aria-label"
+  | "aria-labelledby"
+  | "children"
+  | "icon"
+  | "loading"
+  | "pressed"
+  | "tone"
 > & {
   /** Its name while no session is running. During one it is Talk or Mute. */
   label?: string;
@@ -217,7 +223,7 @@ function Button({
       size={size}
       variant={variant}
       aria-label={muting ? "Mute" : active ? "Talk" : label}
-      aria-pressed={muting ? session.muted : pushed ? talking : undefined}
+      pressed={muting ? session.muted : pushed ? talking : undefined}
       disabled={disabled || status === "asking"}
       focusableWhenDisabled
       data-voice-focus=""

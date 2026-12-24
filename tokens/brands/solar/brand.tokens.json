@@ -63,6 +63,9 @@
     },
     "nav-active-underline": {
       "$value": "{border.line-width}"
+    },
+    "secondary-fill": {
+      "$value": 1
     }
   }
 }

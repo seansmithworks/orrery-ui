@@ -1,0 +1,27 @@
+{
+  "origin": {
+    "reference": "comic-strip",
+    "signature": "a speech balloon with a tail toward its speaker"
+  },
+  "moves": [
+    {
+      "name": "Balloon at the end of the line",
+      "what": "What the rider says sits in a solid rounded balloon at the end of the line, while the replies run across the column with no balloon.",
+      "where": "product",
+      "see": "A filled bubble against the right end of the thread around each of the rider's messages, with no outline and no tail."
+    },
+    {
+      "name": "Answer panel",
+      "what": "Each answer that needs a decision is one ink-outlined comic panel that holds a drawing or one huge number and the reply buttons.",
+      "where": "product",
+      "see": "An outlined panel inside the reply with a large drawing or number over a row of buttons."
+    }
+  ],
+  "composition": {
+    "density": "regular",
+    "hierarchy": "single-hero",
+    "grid": "inset-column",
+    "surface": "layered",
+    "numbers": "big-number"
+  }
+}

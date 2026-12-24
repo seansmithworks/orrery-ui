@@ -2,7 +2,7 @@
   "example": "Callout.example.tsx",
   "components": {
     "Callout": {
-      "description": "A boxed note tinted by a status role, with a title line and a body; the whole box is tinted, never one edge.",
+      "description": "A boxed note tinted by a status role, with the role's sign, a title line and a body; the whole box is tinted, never one edge.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "slots": [
         "default"

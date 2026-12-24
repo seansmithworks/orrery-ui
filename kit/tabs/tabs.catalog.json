@@ -60,6 +60,10 @@
                 "x-from": "ui-sdk",
                 "description": "Names the tab; the Panel with the same value is the one it shows."
               },
+              "count": {
+                "type": "number",
+                "description": "How many things the panel holds, drawn a step smaller after the label. It is part of the tab's name."
+              },
               "disabled": {
                 "type": "boolean",
                 "x-from": "ui-sdk",

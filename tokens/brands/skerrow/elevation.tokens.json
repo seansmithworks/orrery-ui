@@ -1,0 +1,54 @@
+{
+  "$description": "Brand skerrow draws elevation as fill plus hairline; change it from seed.md if the reference calls for another.",
+  "elevation": {
+    "level-0": {
+      "$extensions": {
+        "com.orrery": {
+          "draw": "fill"
+        }
+      },
+      "fill": {
+        "$type": "color",
+        "$value": "{color.page}"
+      }
+    },
+    "level-1": {
+      "$extensions": {
+        "com.orrery": {
+          "draw": "hairline"
+        }
+      },
+      "fill": {
+        "$type": "color",
+        "$value": "{color.layer-1}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.line}"
+      },
+      "line-width": {
+        "$type": "dimension",
+        "$value": "{border.line-width}"
+      }
+    },
+    "level-2": {
+      "$extensions": {
+        "com.orrery": {
+          "draw": "hairline"
+        }
+      },
+      "fill": {
+        "$type": "color",
+        "$value": "{color.layer-2}"
+      },
+      "line": {
+        "$type": "color",
+        "$value": "{color.line}"
+      },
+      "line-width": {
+        "$type": "dimension",
+        "$value": "{border.line-width}"
+      }
+    }
+  }
+}

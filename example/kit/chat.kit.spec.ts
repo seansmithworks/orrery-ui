@@ -164,6 +164,23 @@ test.describe("behavior (orrery light)", () => {
     expect(capped.scrolls).toBe(true);
   });
 
+  test("Composer: Send and Stop pressed from the keyboard put focus back in the box, with no stray line", async ({
+    page,
+  }) => {
+    const box = composer(page);
+    await box.fill("Hello");
+    // Past the attach button, to Send, and then to Stop in its place.
+    for (const next of ["Stop", "Send"]) {
+      await box.press("Tab");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: next })).toBeVisible();
+      await expect(box).toBeFocused();
+      await expect(box).toHaveValue("");
+    }
+    await expect(page.locator('.orr-message[data-role="user"]')).toHaveCount(3);
+  });
+
   test("Composer: the hint describes the text box", async ({ page }) => {
     await expect(composer(page)).toHaveAccessibleDescription(
       "Enter sends. Shift+Enter starts a new line.",

@@ -1,0 +1,68 @@
+{
+  "example": "Bleed.example.tsx",
+  "components": {
+    "Bleed": {
+      "description": "A picture that runs edge to edge in a Page, with a title on it and a panel over its end, or under it when narrow.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": ["default", "picture", "panel"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "x-type": "node",
+            "description": "The picture: an svg, an img or a canvas. It reaches every edge, so let it crop."
+          },
+          "panel": {
+            "x-type": "node",
+            "description": "What to do with the picture: a surface over its end on a wide screen, under it on a narrow one."
+          },
+          "height": {
+            "type": "string",
+            "enum": ["auto", "fill"],
+            "default": "auto",
+            "description": "auto follows the picture's own shape; fill takes the rest of AppShell's main on a wide screen."
+          },
+          "panelHeight": {
+            "type": "string",
+            "enum": ["content", "fill"],
+            "default": "content",
+            "description": "content is as tall as what the panel holds; fill is the window's height, scrolling inside, for a chat."
+          },
+          "panelShape": {
+            "type": "string",
+            "enum": ["card", "column"],
+            "default": "card",
+            "description": "How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it."
+          },
+          "panelColumns": {
+            "type": "number",
+            "enum": [5, 6, 7],
+            "default": 5,
+            "description": "How many of the page's twelve columns the panel takes on a wide screen."
+          },
+          "ground": {
+            "type": "string",
+            "enum": ["page", "selected"],
+            "default": "page",
+            "description": "What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color."
+          }
+        },
+        "required": ["picture"]
+      },
+      "useWhen": [
+        "A screen whose picture is its subject: a map, a plan, a scene. Make it the first child of Page.",
+        "A cover photo that should reach the edges, with the page title on it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A picture that is one item among others in the page.",
+          "instead": "Image"
+        }
+      ],
+      "a11y": [
+        "Name the picture (alt, or role=\"img\" with aria-label), or hide it with aria-hidden when the words say it all.",
+        "Keep the part of the picture under the children calm enough for 4.5:1 text."
+      ]
+    }
+  }
+}

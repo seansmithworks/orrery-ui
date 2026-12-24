@@ -1,4 +1,4 @@
-import { IconButton, Toolbar, Tooltip } from "../../../kit";
+import { IconButton, Popover, Toolbar, Tooltip } from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "Toolbar";
@@ -57,6 +57,73 @@ const STATES: ToolbarState[] = [
   { name: "disabled item", disabled: true },
 ];
 
+const B = "M6 4h5a3 3 0 0 1 0 6H6zM6 10h6a3 3 0 0 1 0 6H6z";
+type Toggle = {
+  label: string;
+  variant?: "primary" | "secondary";
+  size?: "s";
+  pressed: boolean;
+  disabled?: boolean;
+  preview?: string;
+};
+const TOGGLES: Toggle[] = [
+  { label: "Off", pressed: false },
+  { label: "Off, hovered", pressed: false, preview: "hover" },
+  { label: "On", pressed: true },
+  { label: "On, hovered", pressed: true, preview: "hover" },
+  { label: "On, focused", pressed: true, preview: "focus" },
+  { label: "Off, disabled", pressed: false, disabled: true },
+  { label: "On, disabled", pressed: true, disabled: true },
+  { label: "Off, primary", pressed: false, variant: "primary" },
+  { label: "Off, secondary", pressed: false, variant: "secondary" },
+  { label: "On, size s", pressed: true, size: "s" },
+];
+
+function ToggleBar() {
+  return (
+    <Toolbar.Root aria-label="Toggle states">
+      {TOGGLES.map((t) => (
+        <Toolbar.Item
+          key={t.label}
+          disabled={t.disabled}
+          data-preview={t.preview}
+          render={
+            <IconButton
+              aria-label={t.label}
+              variant={t.variant ?? "quiet"}
+              size={t.size}
+              pressed={t.pressed}
+            >
+              <Glyph d={B} />
+            </IconButton>
+          }
+        />
+      ))}
+    </Toolbar.Root>
+  );
+}
+
+function VariantBar() {
+  return (
+    <Toolbar.Root aria-label="Item variants">
+      <Toolbar.Item variant="primary">Save</Toolbar.Item>
+      <Toolbar.Item variant="primary" disabled>
+        Publish
+      </Toolbar.Item>
+      <Toolbar.Item size="s">Copy</Toolbar.Item>
+      <Toolbar.Item>A</Toolbar.Item>
+      <Popover.Root>
+        <Toolbar.Item render={<Popover.Trigger variant="quiet" />}>
+          More
+        </Toolbar.Item>
+        <Popover.Popup>
+          <Popover.Close variant="secondary">Done</Popover.Close>
+        </Popover.Popup>
+      </Popover.Root>
+    </Toolbar.Root>
+  );
+}
+
 export default function ToolbarSpecimen(_: SpecimenProps) {
   return (
     <div className="spec-fields">
@@ -79,6 +146,18 @@ export default function ToolbarSpecimen(_: SpecimenProps) {
           </Toolbar.Root>
         </div>
       ))}
+      <div className="spec-cell" data-cell="toggles">
+        <span className="spec-label" aria-hidden="true">
+          toggles
+        </span>
+        <ToggleBar />
+      </div>
+      <div className="spec-cell" data-cell="variants">
+        <span className="spec-label" aria-hidden="true">
+          variants
+        </span>
+        <VariantBar />
+      </div>
     </div>
   );
 }

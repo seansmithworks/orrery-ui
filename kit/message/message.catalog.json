@@ -9,10 +9,7 @@
         "properties": {
           "role": {
             "type": "string",
-            "enum": [
-              "user",
-              "assistant"
-            ],
+            "enum": ["user", "assistant"],
             "default": "assistant",
             "description": "Who wrote it. Pass a chat SDK's message.role as it is. How the two look is the brand's, never a prop."
           },
@@ -33,11 +30,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "done",
-              "streaming",
-              "error"
-            ],
+            "enum": ["done", "streaming", "error"],
             "default": "done",
             "description": "streaming draws a caret and hides the actions; error shows the error line, with Try again given onRetry."
           },
@@ -55,8 +48,8 @@
             "description": "Adds Good reply and Bad reply (aria-pressed); called with good, bad, or null when taken back."
           },
           "copyText": {
-            "type": "string",
-            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text."
+            "anyOf": [{ "type": "string" }, { "type": "boolean" }],
+            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text; false leaves Copy out."
           },
           "actions": {
             "x-type": "node",

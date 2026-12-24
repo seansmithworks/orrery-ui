@@ -130,6 +130,9 @@
         "unit": "px"
       }
     },
+    "chosen-fill": {
+      "$value": 1
+    },
     "nav-active-fill": {
       "$value": 0
     },
@@ -210,6 +213,12 @@
     },
     "message-radius": {
       "$value": "{radius.radius-control}"
+    },
+    "secondary-fill": {
+      "$value": 1
+    },
+    "fill-edge": {
+      "$value": 1
     }
   }
 }

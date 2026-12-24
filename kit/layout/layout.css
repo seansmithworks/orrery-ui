@@ -61,12 +61,12 @@
 
   /* Page: three tracks. The first is the side margin plus the lead's share of the free width, the second the
      content column (never wider than the brand's cap), the third the rest (never under the margin). Percentages resolve
-     against the page's own width. */
+     against the page's own width. The tracks are a property so that a Bleed, as wide as the page, can repeat them. */
   .orr-page {
     --orr-page-margin: var(--grid-margin, var(--kit-layout-gutter));
     box-sizing: border-box;
     display: grid;
-    grid-template-columns:
+    --orr-page-columns:
       calc(
         var(--orr-page-margin) +
           max(
@@ -77,6 +77,7 @@
       )
       minmax(0, var(--kit-layout-max-width))
       minmax(var(--orr-page-margin), 1fr);
+    grid-template-columns: var(--orr-page-columns);
     align-content: start;
     row-gap: var(--kit-layout-section-gap);
     padding-block: var(--kit-layout-gutter) var(--kit-layout-section-gap);

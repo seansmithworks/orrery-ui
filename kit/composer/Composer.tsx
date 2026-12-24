@@ -1,5 +1,12 @@
 "use client";
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { IconButton } from "../button/Button";
 import { SendGlyph, StopGlyph } from "../copy";
 import { Textarea } from "../textarea/Textarea";
@@ -29,6 +36,8 @@ export type ComposerProps = Omit<
   hint?: string;
   /** Buttons at the start of the bar, such as attach: size s IconButtons, each with an aria-label. */
   tools?: ReactNode;
+  /** The text and Send on one line, for a chat in a narrow column or on a phone. The box still grows with its text. */
+  compact?: boolean;
   /** Blocks typing and sending. */
   disabled?: boolean;
   className?: string;
@@ -38,7 +47,8 @@ export type ComposerProps = Omit<
  * Where the person writes a message: a text box that grows with its text (up to eight lines, then it scrolls),
  * a bar with tools at the start and Send at the end, and a hint line under it. Enter sends, Shift+Enter starts a
  * new line, and an input method's Enter is left alone. Send is disabled while the draft is empty; while streaming
- * it becomes Stop. Styles: kit.css (.orr-composer).
+ * it becomes Stop. Either one, pressed from the keyboard, puts focus back in the text box. Styles: kit.css
+ * (.orr-composer).
  *
  * ```tsx
  * <Composer onSend={(text) => send(text)} streaming={busy} onStop={stop} />
@@ -55,11 +65,13 @@ export function Composer({
   placeholder = "Write a message",
   hint = "Enter sends. Shift+Enter starts a new line.",
   tools,
+  compact = false,
   disabled = false,
   className,
   ...rest
 }: ComposerProps) {
   const hintId = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
   const [own, setOwn] = useState(defaultValue);
   const draft = value ?? own;
   const empty = draft.trim() === "";
@@ -73,6 +85,11 @@ export function Composer({
     onSend?.(draft);
     if (value === undefined) change("");
   };
+  // Send turns off and Stop goes away once pressed, which would drop a keyboard's focus at the top of the page. Only
+  // where the button shows its ring: after a pointer, the box would draw one, and a phone would open its keyboard.
+  const toBox = (event: MouseEvent<HTMLElement>) => {
+    if (event.currentTarget.matches(":focus-visible")) box.current?.focus();
+  };
 
   return (
     <form
@@ -85,9 +102,11 @@ export function Composer({
     >
       <div
         className="orr-composer__box"
+        data-compact={compact ? "" : undefined}
         data-disabled={disabled ? "" : undefined}
       >
         <Textarea
+          ref={box}
           bare
           rows={1}
           autoResize
@@ -107,9 +126,12 @@ export function Composer({
             <IconButton
               key="stop"
               type="button"
-              size="s"
+              size={compact ? "m" : "s"}
               aria-label="Stop"
-              onClick={onStop}
+              onClick={(event) => {
+                toBox(event);
+                onStop();
+              }}
             >
               <StopGlyph />
             </IconButton>
@@ -117,10 +139,11 @@ export function Composer({
             <IconButton
               key="send"
               type="submit"
-              size="s"
+              size={compact ? "m" : "s"}
               variant="primary"
               aria-label="Send"
               disabled={empty || streaming || disabled}
+              onClick={toBox}
             >
               <SendGlyph />
             </IconButton>

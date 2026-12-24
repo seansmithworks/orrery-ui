@@ -5,7 +5,8 @@ import { cx } from "../cx";
 import { Icon, type IconName } from "../icon/Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet";
-export type ButtonSize = "s" | "m";
+export type ButtonSize = "s" | "m" | "l";
+export type ButtonTone = "neutral" | "negative";
 
 // children is a plain node: the kit wraps it in a label span, so UI SDK's state-function children do not apply.
 export type ButtonProps = Omit<
@@ -13,9 +14,14 @@ export type ButtonProps = Omit<
   "className" | "children"
 > &
   Pick<ComponentProps<"button">, "children"> & {
-    /** primary: accent fill. secondary: layer fill plus hairline. quiet: text only. */
+    /** primary: accent fill. secondary: an outline, or a layer fill where the brand sets one. quiet: text only. */
     variant?: ButtonVariant;
-    /** m is the hit target (44px); s draws 32px and keeps a 44px hit area. */
+    /**
+     * negative: the action destroys something. primary fills with the negative role, for the button that confirms it;
+     * secondary and quiet keep their fill and set the label in it, for the button that leads there.
+     */
+    tone?: ButtonTone;
+    /** m is the hit target (44px); s draws 32px and keeps a 44px hit area; l is the one act a phone screen is for. */
     size?: ButtonSize;
     /** Disabled for input, still focusable, announced as busy. */
     loading?: boolean;
@@ -25,6 +31,7 @@ export type ButtonProps = Omit<
 /** Button on UI SDK. Styles: kit.css (.orr-button). */
 export function Button({
   variant = "secondary",
+  tone = "neutral",
   size = "m",
   loading = false,
   disabled,
@@ -51,6 +58,7 @@ export function Button({
       focusableWhenDisabled={loading || focusableWhenDisabled}
       aria-busy={loading || undefined}
       data-variant={variant}
+      data-tone={tone === "negative" ? tone : undefined}
       data-size={size}
       data-loading={loading ? "" : undefined}
       className={cx("orr-button", className)}
@@ -82,14 +90,17 @@ export type IconButtonProps = Omit<
   "aria-label" | "aria-labelledby" | "children"
 > &
   Named &
-  Glyph;
+  Glyph & {
+    /** Makes it a toggle and says whether it is on (aria-pressed). An on toggle takes the chosen fill. */
+    pressed?: boolean;
+  };
 
 // The kit has no @types/node; the consumer's bundler replaces process.env.NODE_ENV (as Iris does).
 declare const process: { env: { NODE_ENV?: string } };
 let warnedNameless = false;
 
 /** A square Button holding one icon. It has no visible text, so it requires an accessible name. */
-export function IconButton(props: IconButtonProps) {
+export function IconButton({ pressed, ...props }: IconButtonProps) {
   const label = props["aria-label"]?.trim();
   const labelledBy = props["aria-labelledby"]?.trim();
   if (
@@ -106,10 +117,10 @@ export function IconButton(props: IconButtonProps) {
   if ("icon" in props && props.icon) {
     const { icon, ...button } = props;
     return (
-      <Button {...button} data-icon="">
+      <Button aria-pressed={pressed} {...button} data-icon="">
         <Icon name={icon} />
       </Button>
     );
   }
-  return <Button {...props} data-icon="" />;
+  return <Button aria-pressed={pressed} {...props} data-icon="" />;
 }
