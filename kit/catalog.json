@@ -4746,6 +4746,82 @@
         "code": "// Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under\n// it sends. A sent message joins the thread, and a streaming reply follows it until Stop finishes it. No timers:\n// the reply's words are fixed, so the example is the same every time. The page gives the thread its height.\nimport { useState } from \"react\";\nimport { CodeBlock, Composer, Message, Thread } from \"../index\";\n\ntype Turn = {\n  id: number;\n  role: \"user\" | \"assistant\";\n  text: string;\n  status?: \"done\" | \"streaming\";\n};\n\nexport default function SupportChat() {\n  const [turns, setTurns] = useState<Turn[]>([\n    { id: 1, role: \"user\", text: \"How do I rotate the API key for staging?\" },\n  ]);\n  const streaming = turns.some((t) => t.status === \"streaming\");\n\n  const send = (text: string) =>\n    setTurns((all) => [\n      ...all,\n      { id: all.length + 1, role: \"user\", text },\n      {\n        id: all.length + 2,\n        role: \"assistant\",\n        text: \"Checking the staging project for keys older than ninety days\",\n        status: \"streaming\",\n      },\n    ]);\n  const stop = () =>\n    setTurns((all) =>\n      all.map((t) => (t.status === \"streaming\" ? { ...t, status: \"done\" } : t)),\n    );\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 8)\",\n      }}\n    >\n      <Thread.Root style={{ flex: 1 }}>\n        <Thread.Day dateTime=\"2026-12-19\">Today</Thread.Day>\n        {turns.slice(0, 1).map((t) => (\n          <Message key={t.id} role={t.role} time=\"2026-12-19T09:12:00\">\n            {t.text}\n          </Message>\n        ))}\n        <Message role=\"assistant\" author=\"Orbit\" time=\"2026-12-19T09:12:30\" onFeedback={() => {}}>\n          <p>Create the new key first, then revoke the old one, so nothing is left without a key:</p>\n          <CodeBlock language=\"bash\">\n            {\"orbit keys create --project staging\\norbit keys revoke --project staging --older-than 90d\"}\n          </CodeBlock>\n        </Message>\n        {turns.slice(1).map((t) => (\n          <Message key={t.id} role={t.role} status={t.status}>\n            {t.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      <Composer onSend={send} streaming={streaming} onStop={stop} />\n    </div>\n  );\n}\n"
       }
     },
+    "Toast": {
+      "description": "A short message that something happened, on a floating sheet that leaves by itself and never takes focus.",
+      "parts": {
+        "Region": {
+          "description": "Where toasts show, above a TabBar and an open Dialog; placed once, near the app's root.",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "default": "Notifications",
+                "description": "What a screen reader calls the place toasts show, for a page in another language."
+              },
+              "closeLabel": {
+                "type": "string",
+                "default": "Dismiss",
+                "description": "The close button's name, for a page in another language."
+              },
+              "busyLabel": {
+                "type": "string",
+                "default": "Working",
+                "description": "What a screen reader hears when an action takes over a second."
+              }
+            },
+            "required": []
+          }
+        },
+        "show": {
+          "description": "Not a component: call Toast.show(message, options), or .success, .error, .promise and .dismiss, from an event handler.",
+          "className": false,
+          "passthrough": "@ui-sdk/react/toast#toast",
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          },
+          "useWhen": [
+            "Toast.show(\"Message archived\", { action: { label: \"Undo\", onAction } }): options are description, tone, action, id.",
+            "Toast.show.success or .error for how it went; tone \"caution\" for a thing to look at.",
+            "Toast.show.promise(save(), { loading, success, error }): one toast that waits, then says which.",
+            "The same id twice replaces the toast, so pressing Save five times shows one."
+          ]
+        }
+      },
+      "requiredParts": [
+        "Region"
+      ],
+      "useWhen": [
+        "Something the person did is done, and what they were looking at may not show it: saved, sent, removed.",
+        "A quick way back from it, such as Undo.",
+        "Work that goes on after they have moved on, such as an export."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The message must stay on the page beside what it is about.",
+          "instead": "Callout"
+        },
+        {
+          "text": "One field's value is wrong.",
+          "instead": "Field.Error"
+        },
+        {
+          "text": "They must answer before going on.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "It is read out once. Say what happened in the words: the sign and its color are not read.",
+        "Never the only place for an action: it leaves after 10 seconds, so Undo also needs a home on the page.",
+        "F6 goes to the newest toast and back; Escape dismisses it. Do not use F6 for anything else."
+      ],
+      "example": {
+        "file": "kit/toast/Toast.example.tsx",
+        "code": "// Golden example: a message view. Archiving offers Undo in a toast, and the page keeps its own way back once the toast\n// is gone. Saving is one toast that waits, then says how it went; a failure stays until it is dismissed. The Region is\n// placed once: in an app it sits near the root.\nimport { useState } from \"react\";\nimport { Button, Panel, Stack, Text, Toast } from \"../index\";\n\nconst wait = (ms: number) => new Promise((done) => setTimeout(done, ms));\n\nexport default function MessageActions() {\n  const [archived, setArchived] = useState(false);\n  const archive = () => {\n    setArchived(true);\n    Toast.show(\"Message archived\", {\n      id: \"archive\",\n      action: { label: \"Undo\", onAction: () => setArchived(false) },\n    });\n  };\n  const restore = () => {\n    setArchived(false);\n    Toast.show.dismiss(\"archive\");\n  };\n  const save = () =>\n    Toast.show.promise(() => wait(1500), {\n      id: \"save\",\n      loading: \"Saving draft\",\n      success: \"Draft saved\",\n      error: {\n        message: \"Draft was not saved\",\n        description: \"Check your connection.\",\n        action: { label: \"Try again\", onAction: () => void save() },\n      },\n    });\n  return (\n    <Panel>\n      <Stack>\n        <Text>{archived ? \"In your archive.\" : \"From Mae Jemison, today.\"}</Text>\n        <Stack direction=\"row\">\n          <Button onClick={archived ? restore : archive}>\n            {archived ? \"Move to inbox\" : \"Archive\"}\n          </Button>\n          <Button onClick={save}>Save draft</Button>\n        </Stack>\n      </Stack>\n      <Toast.Region />\n    </Panel>\n  );\n}\n"
+      }
+    },
     "Toolbar": {
       "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
       "parts": {

@@ -382,6 +382,14 @@
   }
 }
 
+/* kit/toast/toast.css */
+@layer orrery.kit {
+  .orr-toast[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
 /* kit/forced-colors.css */
 @layer orrery.kit {
   @media (forced-colors: active) {

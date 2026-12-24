@@ -1,0 +1,71 @@
+{
+  "example": "Toast.example.tsx",
+  "components": {
+    "Toast": {
+      "description": "A short message that something happened, on a floating sheet that leaves by itself and never takes focus.",
+      "parts": {
+        "Region": {
+          "description": "Where toasts show, above a TabBar and an open Dialog; placed once, near the app's root.",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "default": "Notifications",
+                "description": "What a screen reader calls the place toasts show, for a page in another language."
+              },
+              "closeLabel": {
+                "type": "string",
+                "default": "Dismiss",
+                "description": "The close button's name, for a page in another language."
+              },
+              "busyLabel": {
+                "type": "string",
+                "default": "Working",
+                "description": "What a screen reader hears when an action takes over a second."
+              }
+            },
+            "required": []
+          }
+        },
+        "show": {
+          "description": "Not a component: call Toast.show(message, options), or .success, .error, .promise and .dismiss, from an event handler.",
+          "className": false,
+          "passthrough": "@ui-sdk/react/toast#toast",
+          "props": { "type": "object", "properties": {}, "required": [] },
+          "useWhen": [
+            "Toast.show(\"Message archived\", { action: { label: \"Undo\", onAction } }): options are description, tone, action, id.",
+            "Toast.show.success or .error for how it went; tone \"caution\" for a thing to look at.",
+            "Toast.show.promise(save(), { loading, success, error }): one toast that waits, then says which.",
+            "The same id twice replaces the toast, so pressing Save five times shows one."
+          ]
+        }
+      },
+      "requiredParts": ["Region"],
+      "useWhen": [
+        "Something the person did is done, and what they were looking at may not show it: saved, sent, removed.",
+        "A quick way back from it, such as Undo.",
+        "Work that goes on after they have moved on, such as an export."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The message must stay on the page beside what it is about.",
+          "instead": "Callout"
+        },
+        {
+          "text": "One field's value is wrong.",
+          "instead": "Field.Error"
+        },
+        {
+          "text": "They must answer before going on.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "It is read out once. Say what happened in the words: the sign and its color are not read.",
+        "Never the only place for an action: it leaves after 10 seconds, so Undo also needs a home on the page.",
+        "F6 goes to the newest toast and back; Escape dismisses it. Do not use F6 for anything else."
+      ]
+    }
+  }
+}
