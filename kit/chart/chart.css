@@ -154,7 +154,7 @@
     position: absolute;
     left: var(--orr-x);
     top: var(--orr-y);
-    translate: calc(-100% + var(--space-4)) calc(-100% - var(--space-4));
+    translate: calc(-100% - var(--space-4)) calc(-100% - var(--space-4));
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     font-variant-numeric: tabular-nums;

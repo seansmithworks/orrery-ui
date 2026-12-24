@@ -39,8 +39,8 @@
 .sk-track[data-sailing] { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
 .sk-port { fill: var(--page); stroke: var(--accent); stroke-width: 3; }
 .sk-place { fill: var(--text); font-size: var(--type-size-14); line-height: var(--type-line-height-14); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 3; stroke-linejoin: round; }
-.sk-haze { stop-color: var(--page); }
-.sk-haze--clear { stop-opacity: 0; }
+.sk-haze { stop-color: var(--page); stop-opacity: 0.6; }
+.sk-haze.sk-haze--clear { stop-opacity: 0; }
 .sk-ship { offset-path: var(--sk-track); offset-rotate: 0deg; offset-distance: 52%; }
 .sk-ship__edge { fill: var(--page); }
 
