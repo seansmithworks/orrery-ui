@@ -426,43 +426,48 @@ const BROKEN = [
   ['Brand x: Borderless, shadowless.',{shadow:[[10,30,0.3]]}],
   ['Brand x: Tight rows, dense layout.',{pad:40,kit:{'row-pad':24,'layout-gap':32,'layout-section-gap':96}}],
 ];
-// Every promise in the real brands' descriptions, with values that break the token it speaks of. `in` names one mode; without it, both.
+// Every promise in the real brands' descriptions: the whole phrase that makes it, as written between commas and semicolons, and values that
+// break the token it speaks of. `in` names one mode; without it, both. Rewrite a description and update its phrase here, or skip it below.
 const REAL = {
   orrery: [
     ['Monochrome', { 'color.accent': color('#0057d9') }, 'light'], ['Monochrome', { 'color.page': color('#ba1c73') }, 'light'], ['accent equals text', { 'color.accent': color('#6e6e73') }, 'light'], ['accent equals text', { 'color.accent': color('#5aa2ff') }, 'dark'],
   ],
   ledger: [
-    ['cool mint-gray', { 'color.page': color('#faf5ea') }, 'light'], ['cool mint-gray', { 'color.page': color('#16110b') }, 'dark'], ['cool mint-gray', { 'color.layer-2': color('#efe7d6') }, 'light'],
-    ['bank green', { 'color.accent': color('#5b3df5'), 'color.selected': color('#5b3df5') }], ['Manrope', { 'font.sans': inter, 'kit.font-display': inter }], ['JetBrains Mono figures', { 'font.mono': F('IBM Plex Mono', 'monospace') }],
+    ['cool mint-gray and bank green', { 'color.page': color('#faf5ea') }, 'light'], ['cool mint-gray and bank green', { 'color.page': color('#16110b') }, 'dark'], ['cool mint-gray and bank green', { 'color.layer-2': color('#efe7d6') }, 'light'],
+    ['cool mint-gray and bank green', { 'color.accent': color('#5b3df5'), 'color.selected': color('#5b3df5') }], ['Manrope with JetBrains Mono figures', { 'font.sans': inter, 'kit.font-display': inter }], ['Manrope with JetBrains Mono figures', { 'font.mono': F('IBM Plex Mono', 'monospace') }],
     ['medium radii', { 'radius.radius-panel': px(4), 'radius.radius-control': px(3) }], ['medium radii', { 'radius.radius-panel': px(20), 'radius.radius-control': px(10) }], ['compact card padding', { 'kit.card-padding': px(24) }],
   ],
   launch: [
-    ['lilac-white', { 'color.page': color('#fffbeb') }, 'light'], ['lilac-white', { 'color.page': color('#f1f5f9') }, 'light'], ['violet accent', { 'color.accent': color('#0a6b4d') }, 'light'],
-    ['deep indigo', Object.fromEntries(['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'].map((r) => [`color.${r}`, color('#222222')]))],
-    ['Plus Jakarta Sans', { 'font.sans': F('Manrope'), 'kit.font-display': F('Manrope') }], ['Plus Jakarta Sans at heavy title weights', { 'kit.font-display': serif }], ['Plus Jakarta Sans at heavy title weights', { 'font.sans': serif }], ['heavy title weights', { 'kit.weight-title': 500 }],
+    ['lilac-white and deep indigo', { 'color.page': color('#fffbeb') }, 'light'], ['lilac-white and deep indigo', { 'color.page': color('#f1f5f9') }, 'light'], ['violet accent', { 'color.accent': color('#0a6b4d') }, 'light'],
+    ['lilac-white and deep indigo', Object.fromEntries(['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'].map((r) => [`color.${r}`, color('#222222')]))],
+    ['Plus Jakarta Sans at heavy title weights', { 'font.sans': F('Manrope'), 'kit.font-display': F('Manrope') }], ['Plus Jakarta Sans at heavy title weights', { 'kit.font-display': serif }], ['Plus Jakarta Sans at heavy title weights', { 'font.sans': serif }], ['Plus Jakarta Sans at heavy title weights', { 'kit.weight-title': 500 }],
     ['soft large radii', { 'radius.radius-panel': px(4), 'radius.radius-control': px(3) }], ['roomy card padding', { 'kit.card-padding': px(16) }], ['roomy card padding', { 'kit.card-padding': px(24) }],
   ],
   console: [
     ['cool graphite', { 'color.page': color('#faf7f0') }, 'light'], ['cool graphite', { 'color.page': color('#14100c') }, 'dark'], ['lime signal accent', { 'color.accent': color('#a8430a') }],
-    ['Plex Sans', { 'font.sans': inter }], ['Plex Mono titles', { 'kit.font-display': F('IBM Plex Sans') }], ['tight radius', { 'radius.radius-panel': px(20), 'radius.radius-control': px(10) }], ['tight card padding', { 'kit.card-padding': px(24) }],
+    ['Plex Sans with Plex Mono titles', { 'font.sans': inter }], ['Plex Sans with Plex Mono titles', { 'kit.font-display': F('IBM Plex Sans') }], ['tight radius', { 'radius.radius-panel': px(20), 'radius.radius-control': px(10) }], ['tight card padding', { 'kit.card-padding': px(24) }],
   ],
   riot: [
-    ['signal yellow ground', { 'color.page': color('#ffffff') }, 'light'], ['3px rules', { 'border.line-width': px(1) }], ['3px rules', { 'border.line-width': px(1) }, 'dark'], ['black 3px rules', { 'color.line': color('#d0d0d0') }, 'light'],
-    ['link blue', { 'color.accent': color('#0a6b4d') }, 'light'], ['Archivo Black display', { 'kit.font-display': F('Space Grotesk') }], ['Archivo Black display', { 'font.display': F('Space Grotesk') }], ['Space Grotesk', { 'font.sans': inter }], ['Space Mono', { 'font.mono': ['ui-monospace', 'monospace'] }],
+    ['signal yellow ground', { 'color.page': color('#ffffff') }, 'light'], ['black 3px rules', { 'border.line-width': px(1) }], ['black 3px rules', { 'border.line-width': px(1) }, 'dark'], ['black 3px rules', { 'color.line': color('#d0d0d0') }, 'light'],
+    ['link blue', { 'color.accent': color('#0a6b4d') }, 'light'], ['Archivo Black display over Space Grotesk and Space Mono', { 'kit.font-display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.sans': inter }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.mono': ['ui-monospace', 'monospace'] }],
     ['nothing round', { 'radius.radius-panel': px(8) }], ['nothing round', { 'kit.radius-chip': px(9999) }], ['square radios and switches', { 'radius.radius-round': px(9999) }],
   ],
-  solar: [['fixed dark', { 'color.page': color('#ffffff') }]],
+  solar: [['the fixed dark look of seansmithdesign.com/solar', { 'color.page': color('#ffffff') }]],
 };
 
-// A promise is broken only while its brand's description still says it. One whose words are gone sits out, and needs its reason here
-// ('console: lime signal accent': 'rebranded to cyan'); without one the test fails, so bring REAL up to date or say why.
+// Promises that do not run, each with why: 'console: lime signal accent': 'the accent is no longer named'. One is skipped when its phrase
+// is gone from the description, or is still there and the gate no longer reads it. Without a line here, either one fails.
 const SKIPPED = {};
-/** The promises of `name` that `description` still says, and the keys of those it does not. */
-function said(name, description) {
-  const all = REAL[name] ?? [];
-  return { held: all.filter(([promise]) => description.includes(promise)), gone: [...new Set(all.filter(([promise]) => !description.includes(promise)).map(([promise]) => `${name}: ${promise}`))] };
-}
+/** The phrases of a description: what follows the brand's name, parted at semicolons, commas and full stops. */
+const phrases = (description) => description.replace(/^Brand [^:]*:/, '').split(/[;,]|\.(?=\s|$)/).map((x) => x.trim()).filter(Boolean);
+const gone = (claims, description) => [...new Set(claims)].filter((claim) => !phrases(description).includes(claim));
 const describes = (name) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')).$description;
+/** The promises of `name` that run: said word for word, and not skipped. */
+const running = (name) => (REAL[name] ?? []).filter(([claim]) => phrases(describes(name)).includes(claim) && !SKIPPED[`${name}: ${claim}`]);
+/** What to edit for a promise that cannot run. */
+const edit = (name, claim, what) => `${name}: "${claim}" ${what}. In tokens/test-promises.mjs, either ${what.startsWith('is no longer')
+  ? `replace '${claim}' in REAL.${name} with the phrase that says it now (${phrases(describes(name)).map((x) => `'${x}'`).join(', ')})`
+  : `change the values of '${claim}' in REAL.${name} to ones that break what it says now (the gate may read none of it)`}, or add to SKIPPED: '${name}: ${claim}': 'why',`;
 
 // Tokens the gate reads, each with a phrase that reads it. A token gone from the resolved set is named, never passed over.
 const READS = {
@@ -474,28 +479,29 @@ const READS = {
 export function promiseTests() {
   return {
     async 'promisesGate: every promise in a real description is held, and breaking the token it speaks of is caught'() {
-      const skipped = [], unheld = [];
+      const open = new Map();
       for (const name of fs.readdirSync(path.join(TOKENS, 'brands')).filter((f) => !f.startsWith('.'))) {
-        const $description = describes(name), modes = await real(name), { held, gone } = said(name, $description);
+        const $description = describes(name), modes = await real(name);
         assert.deepEqual(describedGate($description, modes, name), [], name);
-        assert.ok(REAL[name], `brand ${name} has no promises listed in REAL`);
-        skipped.push(...gone);
-        for (const [promise, values, only] of held) {
-          assert.deepEqual(Object.keys(values).filter((k) => !modes[0].tokens[k]), [], `${name}: a token of ${promise} is gone`);
-          if (!describedGate($description, put(modes, values, only), name).length) unheld.push(`${name}: ${promise} broken by ${Object.keys(values)} in ${only ?? 'every mode'}`);
+        assert.ok(REAL[name], `brand ${name} has no promises listed in REAL (tokens/test-promises.mjs); add them`);
+        const missing = gone(REAL[name].map(([claim]) => claim), $description);
+        for (const claim of missing) open.set(`${name}: ${claim}`, edit(name, claim, `is no longer a phrase of brand ${name}'s $description`));
+        for (const [claim, values, only] of REAL[name].filter(([claim]) => !missing.includes(claim))) {
+          assert.deepEqual(Object.keys(values).filter((k) => !modes[0].tokens[k]), [], `${name}: a token of ${claim} is gone`);
+          if (!describedGate($description, put(modes, values, only), name).length) open.set(`${name}: ${claim}`, edit(name, claim, `is still written, and breaking ${Object.keys(values)} is not caught`));
         }
       }
-      for (const key of skipped) console.log(`skip  ${key}: ${SKIPPED[key] ?? 'no reason declared'}`);
-      assert.deepEqual(unheld, [], 'still said, and breaking the token is not caught');
-      assert.deepEqual(skipped.filter((key) => !SKIPPED[key]), [], 'skipped with no reason declared: these words are no longer in the description; bring REAL up to date, or say why in SKIPPED');
-      assert.deepEqual(Object.keys(SKIPPED).filter((key) => !skipped.includes(key)), [], 'SKIPPED gives a reason for a promise that is not skipped');
+      for (const key of open.keys()) console.log(`skip  ${key}: ${SKIPPED[key] ?? 'no reason declared'}`);
+      assert.deepEqual([...open].filter(([key]) => !SKIPPED[key]).map(([, line]) => line), [], 'promises that cannot run and have no reason declared');
+      assert.deepEqual(Object.keys(SKIPPED).filter((key) => !open.has(key)), [], 'delete these lines from SKIPPED in tokens/test-promises.mjs: their promises run');
     },
     'promisesGate: a description changed by one character names the promise that would sit out'() {
-      const written = describes('console');
-      assert.deepEqual(said('console', written).gone, []);
-      const changed = said('console', written.replace('lime signal accent', 'lime signal accnt'));
-      assert.deepEqual(changed.gone, ['console: lime signal accent']);
-      assert.equal(changed.held.length, REAL.console.length - 1);
+      // Fixed words, not a brand's own, so rewriting a brand does not reach this.
+      const written = 'Brand kite (a shop, open late): cool graphite, lime signal accent; Plex Sans with Plex Mono titles.', claims = ['cool graphite', 'lime signal accent', 'Plex Sans with Plex Mono titles'];
+      assert.deepEqual(gone(claims, written), []);
+      assert.deepEqual(gone(claims, written.replace('lime signal accent', 'lime signal accnt')), ['lime signal accent']);
+      // A word that also stands elsewhere is not the promise.
+      assert.deepEqual(gone(claims, written.replace('with Plex Mono titles', 'throughout, Plex Mono for code')), ['Plex Sans with Plex Mono titles']);
     },
     async 'promisesGate: an honest list passes, and prose is left alone, also behind a brand\'s name'() {
       const base = await real('orrery');
@@ -520,7 +526,9 @@ export function promiseTests() {
       for (const [, token] of gate.matchAll(/'((?:color|kit|font|radius|border|shadow)\.[a-z][a-z-]*)'/g)) assert.ok(token in READS || token === 'font.display', `${token} is read and has no phrase in READS`);
       for (const name of Object.keys(REAL)) {
         const $description = describes(name), modes = await real(name);
-        for (const token of new Set(said(name, $description).held.flatMap(([, values]) => Object.keys(values)).filter((k) => /^(?:kit|radius|border|font\.(?!display))/.test(k))))
+        // One the gate no longer reads is the first test's to report.
+        const read = running(name).filter(([, values, only]) => describedGate($description, put(modes, values, only), name).length);
+        for (const token of new Set(read.flatMap(([, values]) => Object.keys(values)).filter((k) => /^(?:kit|radius|border|font\.(?!display))/.test(k))))
           assert.ok(describedGate($description, without(modes, token), name).some((l) => l.includes(`has no `) && l.includes(token)), `${name}: ${token}`);
       }
     },
