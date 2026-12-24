@@ -238,8 +238,7 @@
   }
   /* With no time before them, the actions line up with the words: the first drawing starts where the text does, or
      the last one ends where the line does under a message set there. An icon button draws --space-16 in a
-     --space-32 box, so the row moves out by the room on one side, to where a Thread clips. Each hit area then takes
-     all its reach on the other side, where a full line leaves --space-8 for it. */
+     --space-32 box, so the row moves out by the room on one side. */
   .orr-message__actions:first-child {
     --orr-message-pull: calc((var(--space-32) - var(--space-16)) / 2);
     --orr-message-room: var(--space-8);
@@ -252,10 +251,33 @@
           var(--orr-message-align) * var(--orr-message-pull)
       );
   }
+  /* That puts the button's box where a Thread clips, unless the author's column stands before it. So a hit area is
+     centered on its button as far as the side it lines up with has room, and takes the rest on the other side, where
+     a full line leaves --space-8 for it. Outside a Thread nothing clips, and there is always room. */
   .orr-message__actions:first-child .orr-button::after {
     --orr-message-reach: min(0px, calc(100% - var(--hit-target-min)));
-    inset-inline: calc(var(--orr-message-reach) * var(--orr-message-align))
-      calc(var(--orr-message-reach) * (1 - var(--orr-message-align)));
+    --orr-message-start: max(
+      var(--orr-message-reach) / 2,
+      -1 *
+        (
+          var(--orr-message-spare, var(--hit-target-min)) +
+            var(--kit-message-label-width)
+        )
+    );
+    --orr-message-end: max(
+      var(--orr-message-reach) / 2,
+      -1 * var(--orr-message-spare, var(--hit-target-min))
+    );
+    inset-inline: calc(
+        (1 - var(--orr-message-align)) * var(--orr-message-start) +
+          var(--orr-message-align) *
+          (var(--orr-message-reach) - var(--orr-message-end))
+      )
+      calc(
+        var(--orr-message-align) * var(--orr-message-end) +
+          (1 - var(--orr-message-align)) *
+          (var(--orr-message-reach) - var(--orr-message-start))
+      );
   }
   .orr-message__actions .orr-button[data-variant="quiet"] {
     color: var(--text-muted);
