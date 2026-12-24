@@ -29,7 +29,7 @@ import { scoreLane2Cell } from "./lane2/score.mjs";
 
 // Some of these start a process; a busy runner must not turn that into a failure.
 vi.setConfig({ testTimeout: 120000 });
-const SCREEN = (globalThis as unknown as { orreryScreen: { CHECKS: string[] } }).orreryScreen;
+const SCREEN = (globalThis as unknown as { orreryScreen: { CHECKS: string[]; ARTIFACT: string[] } }).orreryScreen;
 const tmp = mkdtempSync(join(tmpdir(), "lane2-unit-"));
 const ids: string[] = [];
 afterAll(() => { rmSync(tmp, { recursive: true, force: true }); for (const id of ids) rmSync(join(WORK, id), { recursive: true, force: true }); });
@@ -127,7 +127,7 @@ function runner(script: Script = {}) {
         if (typeof fn !== "string") return fn(arg);
         // The finished-screen checks (screen.js, tested in screen.test.ts) say what the script tells them to.
         const checks = (_: unknown, { phone }: { phone: boolean }) => (script.screen?.({ phone, steps: p.steps }) ?? []).map((check) => ({ check, selector: "p", detail: "seeded" }));
-        Object.assign(globalThis, { orreryScreen: Object.assign(checks, { CHECKS: SCREEN.CHECKS }) });
+        Object.assign(globalThis, { orreryScreen: Object.assign(checks, { CHECKS: SCREEN.CHECKS, ARTIFACT: SCREEN.ARTIFACT }) });
       },
       screenshot: async () => Buffer.from(`${p.brand}|${document.activeElement === document.body ? "" : document.activeElement?.textContent}`),
       keyboard: {
@@ -204,7 +204,9 @@ describe("eval lane 2: browser scorers", () => {
   });
 
   it("screen: each check with a finding, at either width, before or after the steps, costs its share once", async () => {
-    const all = SCREEN.CHECKS.length;
+    // The checks that only an Artifact page can fail are no free passes here.
+    expect(SCREEN.ARTIFACT.filter((c) => SCREEN.CHECKS.includes(c))).toEqual(["number-center", "box-in-box"]);
+    const all = SCREEN.CHECKS.length - 2;
     for (const phone of [false, true]) for (const steps of [0, 1]) {
       const r = (await look({ screen: (at) => (at.phone === phone && at.steps === steps ? ["dead-link"] : []) }, { steps: [step] })).screen;
       expect(r).toMatchObject({ score: (all - 1) / all, pass: false, details: [`${phone ? 375 : 1280}px ${steps ? "after steps" : "page"}: dead-link: p seeded`] });

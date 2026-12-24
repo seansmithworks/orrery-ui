@@ -1700,3 +1700,145 @@ describe("figures that contradict each other on one screen", () => {
     expect(found(html)).toEqual([]);
   });
 });
+
+// Written by a second cold reader, and neighbours of what they found. A row is "name|value|good or bad"; "x" stands for a right page, silent.
+describe("values that say their own state, lines to copy, two things side by side, a reason on the page", () => {
+  const css =
+    ".good { color: var(--positive) } .bad { color: var(--negative) } .c { border: 1px solid rgb(220, 220, 224); padding: 16px } .n { font-size: 28px } .l { font-size: 13px } .m { font-family: ui-monospace, Menlo, monospace } td, th { text-align: center }";
+  const found = (html: string) => checks(run(html, css));
+  const of = (check: string, html: string) => found(html).filter((c) => c === check).length;
+  const list = (rows: string) => `<ul>${rows.split("; ").map((r) => r.split("|")).map(([a, b, c]) => `<li><span>${a}</span> <span class="${c}">${b}</span></li>`).join("")}</ul>`;
+  const marks = (all: string) => `<ul>${all.split(", ").map((t, i) => `<li class="${i % 2 ? "bad" : "good"}">${t}</li>`).join("")}</ul>`;
+  const p = (...t: string[]) => t.map((x) => `<p>${x}</p>`).join("");
+
+  it.each([
+    "Mill Lane|3-1|good; Old Forge|0-2|bad; Eastfield|2-0|good; Castle Park|1-4|bad; Harbour|2-1|good",
+    "Kitchen|5 of 5|good; Bar|3 of 5|bad; Patio|4 of 4|good; Cellar|1 of 6|bad",
+    "Birds|9/10|good; Trees|4/10|bad; Rocks|8/10|good; Stars|3/10|bad",
+    "auth|12/12|good; billing|9/14|bad; search|8/8|good; mail|3/7|bad",
+    "Ana|1h 5m|good; Bo|4h 20m|bad; Cy|0h 40m|good; Di|5h 10m|bad",
+    "Ana|1 hr 5 min|good; Bo|4 hr 20 min|bad; Cy|1 hr 40 min|good; Di|6 hr 1 min|bad",
+    "Ito|7:12|good; Kay|8:31|bad; Lam|7:20|good; Moe|8:44|bad; Ned|7:25|good",
+    "Lions|24:11|good; Bears|9:22|bad; Hawks|19:12|good; Seals|7:30|bad",
+    "Harbor Cafe|May 3|bad; Lind Bakery|June 12|good; Mill Shop|May 9|bad; Oak Dental|June 2|good",
+    "api.example|12/04/2026|bad; www.example|03/19/2027|good; mail.example|12/11/2026|bad; cdn.example|05/02/2027|good",
+    "Mill Lane|W 3-1|good; Old Forge|L 0-2|bad; Eastfield|W 2-0|good; Castle Park|L 1-4|bad",
+  ])("color-alone is silent: %s", (rows) => {
+    expect(of("color-alone", list(rows))).toBe(0);
+  });
+  it("color-alone is silent: a pressure and its limit, floors in red that say how far they are", () => {
+    expect(of("color-alone", p("Your doctor asked you to stay under 135/85.") + list("Monday|118/76|good; Tuesday|142/91|bad; Wednesday|121/79|good; Thursday|146/94|bad; Friday|119/78|good"))).toBe(0);
+    expect(of("color-alone", `<section>${p("Floors in red are behind.")}<ul>${["3 of 9", "8 of 8", "2 of 7", "9 of 9"].map((t, i) => `<li class="${i % 2 ? "" : "bad"}">${t}</li>`).join("")}</ul></section>`)).toBe(0);
+  });
+  it.each(["Bay 1, Bay 2, Bay 3, Bay 4, Bay 5", "Locker 11, Locker 12, Locker 13, Locker 14", "B4, B5, B6, B7", "May 3, May 10, May 17, May 24", "11/28, 12/5, 12/12, 12/19", "24/11, 1/12, 8/12, 15/12", "8:00, 8:20, 8:45, 9:10, 9:25", "1, 2, 3, 4, 5, 6"])("color-alone: %s", (all) => {
+    expect(of("color-alone", marks(all))).toBe(1);
+  });
+
+  const deep = (line: string, more = "", height = 36) => `<div class="c" data-box="0 0 600 300"><div class="c" data-box="0 0 560 160"><h3>Connect</h3><div class="c ${more}" data-box="0 0 526 ${height}">${line}</div></div></div>`;
+  it.each([
+    ["https://tide.example.com/join/harbor-7f2a", ""],
+    ["harbor-museum.tide.page/spring-2027/visit", ""],
+    ["npm install @tide/sdk --save", "m"],
+    ["pip install harbor-tools --upgrade", ""],
+    ["select name from boats limit 5", "m"],
+    ['<span class="m">npm create tide@latest my-shop</span>', ""],
+    ["Harbor House Guest 5G", ""],
+  ])("nested-cards is silent: a line to copy, %s", (line, more) => {
+    expect(of("nested-cards", deep(line, more)), "one line").toBe(0);
+    if (!/^Harbor/.test(line)) expect(of("nested-cards", deep(line, more, 60)), "a tall one").toBe(0);
+  });
+  it("nested-cards: a sentence in the innermost box, with an address or a code in it too", () => {
+    for (const line of ["Save your recovery codes before you travel", "See harbor.example/visit for the opening hours", 'Give the code <span class="m">9F27</span> at the desk']) expect(of("nested-cards", deep(line)), line).toBe(1);
+  });
+
+  const cards = (...all: string[][]) => `<div>${all.map((c) => `<div>${p(...c)}</div>`).join("")}</div>`;
+  it.each([
+    cards(["2 left", "Spin", "18 of 20 booked"], ["6 left", "Boxing", "10 of 16 booked"]),
+    cards(["Seats", "18 of 25 used"], ["40 left", "Exports"]),
+    cards(["12 GB left", "Phone", "116 of 128 GB used"], ["200 GB left", "Laptop", "312 of 512 GB used"]),
+    cards(["Level 1", "40 of 60 taken"], ["55 free", "Level 2"]),
+    cards(["Bikes", "30 of 44 rented"], ["18 of 20 booked", "Vans"], ["25 left", "Scooters"]),
+    `<div>${["Friday", "180 of 200 sold", "20 left", "Saturday", "120 of 200 sold", "80 left"].map((t) => `<div>${t}</div>`).join("")}</div>`,
+    `<ul><li>Spin: 18 of 20 booked</li><li>6 left: Boxing</li></ul>`,
+    `<section><p>120 of 200 tickets sold</p></section><section><p>95 left</p><p>Quiz night seats</p></section>`,
+    `<div>${["Yoga", "7 left"].map((t, i) => `<a href="/x"><span>${i ? t : "9 of 10 booked"}</span> <b>${i ? "Dance" : t}</b></a>`).join("")}</div>`,
+  ])("left-off is silent: %s", (html) => {
+    expect(of("left-off", `<main>${html}</main>`)).toBe(0);
+  });
+  it("left-off: one card, in a list of them too, and with a link under it", () => {
+    expect(of("left-off", cards(["Spin", "14 of 20 places taken", "8 left"]))).toBe(1);
+    expect(of("left-off", cards(["Pool", "7 of 10 visits used", "5 left"], ["Sauna", "1 of 5 visits used", "4 left"]))).toBe(1);
+    expect(of("left-off", '<div><p>12 of 16 desks booked</p><div><p>7 left</p><a href="/book">Book a desk</a></div></div>')).toBe(1);
+  });
+
+  it.each([
+    p("We emailed 548 members and 212 answered, a 46% reply rate. 87 addresses no longer work."),
+    p("Of 1,200 subscribers, 480 opened it, a 44% open rate.", "110 were sent back."),
+    p("Turnout was 60%: 540 of 1,000 members voted.", "100 joined after the roll closed."),
+    p("We emailed 500 people and 176 replied, a 44% reply rate. 60 mails were refused, and 40 people had left."),
+    p("We asked 400 members and 140 answered, a 45% reply rate.", "40 more told us by phone."),
+    p("We mailed 548 members and 212 answered, a 46% reply rate.", "461 letters got there."),
+    p("We asked sixty people and eighteen answered, a 45% reply rate.", "Twenty never got the letter."),
+    p("9 of 12 answered (90%).", "Two are away until May."),
+  ])("share-off is silent, the page gives the reason: %s", (html) => {
+    expect(of("share-off", html)).toBe(0);
+  });
+  it("share-off: another number on the page that explains nothing", () => {
+    expect(of("share-off", p("We asked 548 members and 212 answered, a 46% reply rate.", "The next one goes out on June 12."))).toBe(1);
+    expect(of("share-off", p("We invited 320 people and 96 replied, a 45% response rate.", "We ran 14 workshops and saw 1,204 visitors."))).toBe(1);
+  });
+
+  const tiles = (all: string, title = "") => `<section>${title && `<h2>${title}</h2>`}<div>${all.split("; ").map((x) => x.split("=")).map(([l, n], i) => `<div data-box="${(i % 3) * 200} ${Math.floor(i / 3) * 100} 180 80"><p class="n">${n}</p><p class="l">${l}</p></div>`).join("")}</div></section>`;
+  it.each([
+    ["Range=80 km; Weight=18 kg; Charge time=4 h; Gears=11; Load=120 kg; Hills=15%"],
+    ["Distance=10.2 km; Time=52 min; Climb=120 m; Calories=640; Heart rate=151; Steps=9,810"],
+    ["Rent=$1,450; Bedrooms=2; Baths=1; Square meters=64; Floor=3; Humidity=45%"],
+    ["You get=$8,000; Rate=6.1%; Months=36; A month=$244; Fee=$0; Payments a year=12"],
+    ["Limit=$5,000; Back=2%; Yearly fee=$95; Lounges=1,200; Foreign fee=0%"],
+    ["Pupils=412; Teachers=28; Class size=22; Go on to college=81%; Fees=$0"],
+    ["Length=4 m; Weight=22 kg; Load=140 kg; Hatches=2; Price=$890", "At a glance"],
+  ])("tile-grid is silent, facts of one thing: %s", (all, title = "") => {
+    expect(found(tiles(all, title))).toEqual([]);
+  });
+  it("tile-grid: three kinds of number, two of them of something that happens", () => {
+    expect(found(tiles("Loans=364; Late fees=$88; On time=94%; Tools out=57; Repairs=14"))).toEqual(["tile-grid"]);
+    expect(found(tiles("Seen=118; Paid in=$14,200; No-shows=6%; Wait=14 min; Calls=212"))).toEqual(["tile-grid"]);
+  });
+
+  const heat = (paint: (v: number, row: number, i: number) => string, mark = (v: number, s: string) => `<td style="${s}">${v}</td>`) =>
+    `<table><thead><tr><th></th><th>Early</th><th>Late</th><th>Night</th></tr></thead><tbody>${[["Mon", 112, 96, 4], ["Tue", 98, 101, 9], ["Wed", 7, 88, 12]].map(([d, ...v], k) => `<tr><th>${d}</th>${v.map((x, i) => mark(Number(x), paint(Number(x), k, i))).join("")}</tr>`).join("")}</tbody></table>`;
+  it("number-align: a heat map is read by its color, a painted column, row or best value is not one", () => {
+    const shade = (v: number) => `background: rgba(20, 60, 140, ${(v / 112).toFixed(2)})`;
+    expect(of("number-align", heat(shade))).toBe(0);
+    expect(of("number-align", heat((v) => `background: ${v < 20 ? "rgb(239, 246, 255)" : "rgb(147, 197, 253)"}`)), "two tones").toBe(0);
+    expect(of("number-align", heat(shade, (v, s) => `<td><div style="${s}">${v}</div></td>`)), "painted inside the cell").toBe(0);
+    for (const paint of [() => "", (_: number, __: number, i: number) => (i ? "" : "background: rgb(250, 250, 250)"), (_: number, row: number) => `background: rgb(${200 + row}, 240, 240)`, (v: number) => (v === 112 ? "background: rgb(200, 250, 200)" : v === 4 ? "background: rgb(250, 200, 200)" : "")])
+      expect(of("number-align", heat(paint)), String(paint)).toBeGreaterThan(0);
+  });
+
+  const months = `<table><thead><tr><th>Branch</th><th>Orders</th></tr></thead><tbody><tr><td>North</td><td>412</td></tr><tr><td>Creek</td><td>318</td></tr></tbody></table>`;
+  it.each([
+    `<h1>Branches</h1><h2>November</h2>${months}<h2>Right now</h2><p>North has 31 orders and two drivers out sick.</p>`,
+    `<h1>Branches</h1><h2>October</h2>${months}<h2>This week</h2><p>Creek has 290 orders and a new manager.</p>`,
+    `<h1>Branches</h1><p>Creek has 290 orders and a new manager.</p>${months.replace("<thead>", "<caption>November 2026</caption><thead>")}`,
+    `<h1>Branches</h1>${months}<p>North has three orders and a call with Halden on the list for the afternoon.</p>`,
+    `<h1>Branches</h1>${months}<p>North has 31 orders and two drivers out sick.</p>`,
+    `<section><div class="n">0.2%</div><div>Refund rate</div></section><p>About 20% of refunds are for lost parcels, and the rest are for damage.</p>`,
+    `<section><div class="n">0.9%</div><div>Return rate</div></section><p>Wrong size is behind 90% of our returns.</p>`,
+    `<section><div class="n">0.6%</div><div>Error rate</div></section><p>We page someone when the error rate is over 60% for an hour.</p>`,
+  ])("number-clash is silent: %s", (html) => {
+    expect(of("number-clash", `<main>${html}</main>`)).toBe(0);
+  });
+  it("number-clash: under the page's own title, a plain heading, and a rate said of something else", () => {
+    expect(of("number-clash", `<h1>November</h1><h2>Summary</h2><p>North has 389 orders and leads the rest.</p><h2>By branch</h2>${months}`)).toBe(1);
+    expect(of("number-clash", `<section><div class="n">0.2%</div><div>Refund rate</div></section><p>The refund rate is 20%, the lowest since May.</p>`)).toBe(1);
+    expect(of("number-clash", `<section><div class="n">0.04%</div><div>Refunds</div></section><p>Buyers asked for refunds on 4% of orders in May.</p>`)).toBe(1);
+  });
+
+  const fig = (l: string, v: string) => `<div class="orr-figure"><div>${l}</div><div class="n">${v}</div></div>`;
+  const desk = (...between: string[]) => `<main><h1>Front desk</h1>${fig("Overdue tools", "14")}${between.join("")}<ul><li><span>Overdue tools</span> <span>11</span></li><li><span>Holds waiting</span> <span>9</span></li></ul></main>`;
+  it("number-clash: a figure and a list under the page's own title", () => {
+    expect(of("number-clash", desk("<h2>Details</h2>"))).toBe(1);
+    for (const between of [["<h2>Riverside</h2>"], ["<h2>Riverside</h2>", "<h3>Details</h3>"], ["<h2>Details</h2>", "<p>Riverside branch</p>"], ["<h2>Details</h2>", '<img alt="Mara Quill" src="m.jpg">'], []]) expect(of("number-clash", desk(...between)), between.join("")).toBe(0);
+  });
+});

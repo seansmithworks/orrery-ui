@@ -27,6 +27,8 @@
     "current-mark",
     "reduced-motion",
   ];
+  // These two speak only about an Artifact page: on any other they always pass, so a score counts without them (eval/lane2/browse.mjs).
+  const ARTIFACT = ["number-center", "box-in-box"];
   // Running text squeezed past reading: lines this short, in a box this narrow, on text long enough for its lines to mean
   // something. The width keeps out a large headline, whose lines are short in characters and not in pixels.
   const SHORT_LINE = 14;
@@ -397,6 +399,12 @@
     // An Artifact page sets its numbers from the start of the column, by design. In the middle nothing lines up there either: judged on three amounts
     // or more that are money, have decimals, or are ten times one another.
     const uneven = (texts) => texts.length > 2 && (texts.some((t) => /[$€£¥]|\d[.,]\d{1,2}(?!\d)/.test(t)) || Math.max(...texts.map((t) => t.length)) - Math.min(...texts.map((t) => t.length)) > 1);
+    /** A heat map: most of its numbers stand on a ground of their own, and the grounds change along a row and not the same way in every row. It is read by its color, and across as much as down. */
+    const heated = (rows) => {
+      const paints = rows.map((r) => r.filter((c) => /\d/.test(readable(c))).map((c) => [c, ...c.children].slice(0, 2).map((e) => cs(e).backgroundColor).find((b) => !clear(b)) || ""));
+      const all = paints.flat(), tones = new Set(all.filter(Boolean));
+      return tones.size > 1 && 2 * all.filter(Boolean).length >= all.length && paints.some((r) => new Set(r).size > 1) && new Set(paints.map(String)).size > 1;
+    };
     const centered = (name, i, cell) => add("number-center", cell, `the amounts in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are centered, so no digit sits under its match: line them up on one side`);
     const loosened = (name, i, cell) => add("number-align", cell, `the numbers in ${name ? `the column ${quote(name)}` : `column ${i + 1}`} are not aligned to the end, so units do not sit under units`);
     for (const table of doc.querySelectorAll("table")) {
@@ -411,13 +419,14 @@
       if (cs(rows[0]).display === "block" || rows.some((r) => ![...r.cells].some((c) => /(?<![\p{L}\d])\p{L}/u.test(readable(c))))) continue;
       // Titles in two tiers: which one names a column is not known.
       if (head && head.cells.length !== cols && table.tHead?.rows.length > 1) continue;
+      const heat = heated(rows.map((r) => [...r.cells]));
       // The first column names the row, in digits too: a rank, a key, "2" of something.
       for (let i = 1; i < cols; i++) {
         const cells = rows.map((r) => r.cells[i]);
         const title = head && head.cells.length === cols ? head.cells[i] : null;
         const name = title ? readable(title) : "";
         const nums = cells.filter((c) => !BLANK.test(readable(c))), texts = nums.map(readable);
-        if (NAMES.test(name) || !compared(texts) || facts(name, texts)) continue;
+        if (NAMES.test(name) || !compared(texts) || facts(name, texts) || (heat && nums.every(inMiddle))) continue;
         if (artifact) { if (uneven(texts) && nums.every(inMiddle)) centered(name, i, nums[0]); continue; }
         const loose = nums.filter((c) => !atEnd(c));
         if (loose.length) loosened(name, i, loose[0]);
@@ -441,6 +450,7 @@
         const at = nums.map(textBox);
         if (at.includes(null) || level(at.map((r) => r.right))) continue;
         const middle = level(at.map((r) => r.left + r.right));
+        if (middle && heated(body)) continue;
         if (artifact ? middle && uneven(texts) : middle || level(at.map((r) => r.left))) (artifact ? centered : loosened)(names[i], i, nums[0]);
       }
     }
@@ -621,6 +631,11 @@
     // "Error rate 0.2%" beside "The error rate fell 20%": a rate and its change.
     const MOVED = /\b(fell|rose|grew|up|down|cut|slid|gain(ed)?|(drop|climb|jump|increas|decreas|improv|declin)\w*)\b/i;
     const PERCENT = /(\d[\d,]*(?:\.\d+)?)\s*%/;
+    /** Whether `v`% is of the thing itself, or a bound: "20% of refunds are for lost parcels" and "under 20%" say nothing of the refund rate. */
+    const shared = (t, v, topic) => {
+      const said = t.replace(/,(?=\d{3})/g, ""), at = said.search(new RegExp(`(?<![\\d.])${String(v).replace(".", "\\.")}\\s*%`)), of = /^[\d.]+\s*% of ((?:(?!(?:are|is|was|were|have|has|had|come|came|go|went)\b)[\p{L}'\u2019-]+ ?){1,4})/iu.exec(said.slice(at));
+      return !!(of && words(of[1]).map(stem).some((w) => topic.includes(w))) || /\b(?:over|under|above|below|up to|at least|at most|less than|more than|within) $/i.test(said.slice(0, at)) || /^[\d.]+\s*% or (?:less|more|lower|higher|under|over|above|below)\b/i.test(said.slice(at));
+    };
     for (const el of all) {
       const m = PERCENT.exec(ownText(el));
       if (!m || words(ownText(el)).filter((w) => /\p{L}/u.test(w)).length > 2 || el.closest("table") || !seen(el)) continue;
@@ -633,19 +648,28 @@
       for (const { el: at, t } of sentences) {
         if (about.contains(at)) continue;
         const said = [...t.matchAll(new RegExp(PERCENT, "g"))].map((x) => Number(x[1].replace(/,/g, "")));
-        const off = said.find((v) => v && v !== 100 && (Math.abs(v * 100 - drawn) < 1e-6 * drawn || ((!MOVED.test(t) || /^\s*[-+\u2212]/.test(ownText(el))) && Math.abs(drawn * 100 - v) < 1e-6 * v)));
+        const off = said.find((v) => v && !shared(t, v, topic) && v !== 100 && (Math.abs(v * 100 - drawn) < 1e-6 * drawn || ((!MOVED.test(t) || /^\s*[-+\u2212]/.test(ownText(el))) && Math.abs(drawn * 100 - v) < 1e-6 * v)));
         if (off === undefined || said.includes(drawn) || !words(t).map(stem).some((w) => topic.includes(w))) continue;
         add("number-clash", el, `${quote(ownText(el))} here, and ${off}% in ${quote(t)}: a hundred times apart`);
         break;
       }
     }
     // A sentence that names one row of a table and gives a plain count right before the name of a column: the cell has to agree.
-    const NOT_NOW = /\b(last|previous(ly)?|earlier|ago|was|were|had|yesterday|than|usually|normal(ly)?|typical(ly)?|average|expect(ed|s)?|would|will|could|if|goal|target|limit|before|until|per|each|every|today|tonight|this|since|so far|during|alone|of which)\b/i;
+    const NOT_NOW = /\b(last|previous(ly)?|earlier|ago|was|were|had|yesterday|than|usually|normal(ly)?|typical(ly)?|average|expect(ed|s)?|would|will|could|if|goal|target|limit|before|until|per|each|every|today|tonight|tomorrow|morning|afternoon|evening|this|since|so far|during|alone|of which)\b/i;
     // Only a statement of how many there are: "has 9", "with nine". "Completed 3 tasks", "needs 2 reviews" and "over 5" are something else.
     // And it is the row that has them: "the pressure washer, with fourteen", not "you have 1,320 orders and North needs a driver".
     const owns = (before, label) => { const b = before.join(" ").replace(/ now$/, ""), verb = / (has|have|with|holds?)$/.exec(b); return !!verb && new RegExp(`(^| )${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?( now)?$`).test(b.slice(0, verb.index)); };
     // The count has to be all that is said of it: "9 orders waiting", "4 seats left" and "12 seats used" are a part, in more words than a list can hold.
     const ends = (x, next, also) => !next || x.stop || /^(and|but|while|now|right|overall|altogether)$/.test(next.w) || (also && next.w === also);
+    // "Right now" over the sentence, and "November" over the table.
+    const DATED_PART = /\b(?:today|tonight|yesterday|tomorrow|now|current(?:ly)?|live|so far|morning|afternoon|evening|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weeks?|months?|quarter|year|days|hours|spring|summer|autumn|winter|ytd|mtd|q[1-4]|20\d\d|january|february|march|april|may|june|july|august|september|october|november|december|my|your)\b/i;
+    const heads = [...doc.querySelectorAll(HEADS)].filter(seen), overs = new Map();
+    const headOver = (el) => { if (!overs.has(el)) overs.set(el, heads.filter((h) => h.compareDocumentPosition(el) & 4 && !el.contains(h)).pop() || null); return overs.get(el); };
+    /** Whether the sentence and the table stand under two headings, and one of the two, or the table's caption, is about a time. The page's own title is over both. */
+    const otherPart = (el, table) => {
+      const [a, b] = [headOver(el), headOver(table)], first = heads.find((h) => h.localName === "h1");
+      return (a !== b && [a, b].some((h) => h && h !== first && DATED_PART.test(readable(h)))) || (!!table.caption && DATED_PART.test(readable(table.caption)) && !DATED_PART.test(a ? readable(a) : ""));
+    };
     const counted = sentences.filter(({ t }) => !NOT_NOW.test(t)).map((x) => ({ ...x, said: tokens(x.t) })).filter((x) => x.said.some((w) => w.n !== undefined)).map((x) => ({ ...x, text: ` ${words(x.t).join(" ")} ` }));
     if (counted.length)
       for (const table of doc.querySelectorAll("table")) {
@@ -660,12 +684,13 @@
           if (named.length !== 1 || /^\s*(on|in|at|for|among|with|by|across|from)\b/i.test(t)) continue;
           const cells = [...named[0].r.cells].slice(1).map((c) => (/^\d[\d,]*$/.test(readable(c)) ? Number(readable(c).replace(/,/g, "")) : null));
           said.forEach((x, i) => {
-            if (x.n === undefined || cells.includes(x.n) || !owns(said.slice(0, i).map((y) => y.w), named[0].label)) return;
+            if (x.n === undefined || cells.includes(x.n) || otherPart(el, table) || !owns(said.slice(0, i).map((y) => y.w), named[0].label)) return;
             // "nine orders", "40 open issues", or "nine people waiting" where the column is what they are doing.
             const after = said.slice(i + 1), is = (x, title) => x && stem(x.w) === stem(title);
             const col = cells.findIndex((v, k) => {
               const title = titles[k + 1];
-              if (v === null || !title.length || (title.length === 1 && title[0].length < 4)) return false;
+              // One three times the other is of something else: a queue beside a month.
+              if (v === null || Math.max(v, x.n) > 3 * Math.min(v, x.n) || !title.length || (title.length === 1 && title[0].length < 4)) return false;
               if (title.every((w, m) => is(after[m], w) && (m === title.length - 1 || !after[m].stop))) return ends(after[title.length - 1], after[title.length], /ing$/.test(title[title.length - 1]) && "for");
               return title.length === 1 && /ing$/.test(after[1]?.w) && /(people|s)$/.test(after[0].w) && is(after[1], title[0]) && ends(after[1], after[2], "for");
             });
@@ -957,13 +982,21 @@
     const OUT_OF = /\b(bounc\w*|exclud\w*|leav\w+ out|(?:not|n't) count\w*|undeliver\w*|delivered|unreach\w*|reached|reachable|invalid|valid|eligible|adjusted|weighted|without|of those|among)\b/i;
     let outOf = null;
     const rated = (part, whole, did, m, k) => rate(part, whole, did, m[k] || m[k + 3] || m[k + 4], m[k + 1] || m[k + 2] || "", m[k + 5]);
+    let counts = null;
+    /** Whether another count on the page gives the percent: 548 asked less the 87 whose address no longer works, the 461 who got the letter, or 40 more who answered by phone. */
+    const explained = (a, b, pct) => {
+      const near = 10 ** -(String(pct).split(".")[1] || "").length, fits = (n, of) => n <= of && of > 0 && Math.abs((100 * n) / of - pct) < near;
+      counts ??= [...new Set((digits(readable(doc.body)).match(/(?<![\d.,:])\d[\d,]*(?:\.\d+)?(?![\d:]| ?%)/g) || []).map((n) => Number(n.replace(/,/g, ""))))];
+      const more = counts.filter((n) => n && n !== a && n !== b && n < b);
+      return more.some((x, i) => fits(a, b - x) || fits(a, x) || fits(a + x, b) || (more.length < 30 && more.slice(i + 1).some((y) => fits(a, b - x - y))));
+    };
     const rate = (part, whole, did, pct, name, after = "") => {
       const [a, b] = [amount(part), amount(whole)];
       if (!a || !b?.v || a.unit || b.unit || a.v > b.v) return null;
       const [, called] = RATES.find(([x]) => new RegExp(`^(?:${x})$`).test(did)) || [];
       if (!called) return null;
       const is = (100 * a.v) / b.v;
-      if ((name && !new RegExp(`^(?:${called})$`).test(name)) || Math.abs(is - pct) < 3 || Math.abs(100 - is - pct) < 1) return null;
+      if ((name && !new RegExp(`^(?:${called})$`).test(name)) || Math.abs(is - pct) < 3 || Math.abs(100 - is - pct) < 1 || explained(a.v, b.v, pct)) return null;
       // Nothing after it but how it compares, and nobody on the page left out of the count.
       if (!/^(?:$|,? (?:up|down|better|worse|higher|lower|more|less|the (?:best|highest|lowest)|our|compared|against|well|and we|so)\b)/.test(after) || (outOf ??= OUT_OF.test(readable(doc.body)))) return null;
       return { check: "share-off", detail: `${part} of ${whole} is ${show(Math.round(is * 10) / 10, "")}%, not ${pct}%` };
@@ -979,6 +1012,9 @@
         const [w, u, l] = [whole, used, left].map((x) => amount(x));
         const measured = /^([kmgt]b|hours?|days?|miles?|km|kg)$/.test(words(noun).pop() || "") ? 1.5 : 0;
         const few = /\b(?:seat|licen[cs]e)s?$/.test(squash(noun)) && /\b(?:in use|uses?|used|assigned)\b/.test(m[0]) && /^ *[.)]? *(?:(?:before|until) [^.]*\.?)?$/.test(t.slice(m.index + m[0].length)) && tooFew(w, u, l) && timesSaid(w.v - u.v - l.v, readable(at.closest(OUTER))) <= timesSaid(w.v - u.v - l.v, m[0]);
+        // Read across two boxes, the two halves are of one thing only when nothing else there has a count or something left.
+        const phrase = m[0].replace(/^[\s|.;:!(]+/, "");
+        if (phrase.includes("|") && (LEFTS.some((re) => (t.match(re) || []).length > 1) || t[m.index + m[0].length] === ":" || namedApart(at, phrase))) return null;
         return same(own, noun) && ((tooMuch(w, u, l) && u.v + l.v - w.v > measured) || few) ? { check: "left-off", detail: `${used} of ${whole}${noun} leaves ${show(w.v - u.v, w.unit)}, not ${left}` } : null;
       };
       const tries = [
@@ -987,7 +1023,7 @@
         [COUNTED, (m) => {
           const [a, b] = [amount(m[1]), amount(m[2])], is = (100 * a?.v) / b?.v;
           // Only money, or with what was done: "3 of 5 (48%)" may be by size. "2 of 3 are sold (70%)" is rounded.
-          return a && b?.v && a.unit === b.unit && a.v <= b.v && (m[4] || a.unit) && Math.abs(is - m[5]) >= 4 && Math.abs(100 - is - m[5]) >= 1 ? { check: "share-off", detail: `${m[1]} of ${m[2]} is ${show(Math.round(is * 10) / 10, "")}%, not ${m[5]}%` } : null;
+          return a && b?.v && a.unit === b.unit && a.v <= b.v && (m[4] || a.unit) && Math.abs(is - m[5]) >= 4 && Math.abs(100 - is - m[5]) >= 1 && !explained(a.v, b.v, m[5]) ? { check: "share-off", detail: `${m[1]} of ${m[2]} is ${show(Math.round(is * 10) / 10, "")}%, not ${m[5]}%` } : null;
         }],
         ...RATED.map((re, i) => [re, (m) => (i ? rated(m[3], m[1], m[4], m, 5) : rated(m[1], m[2], m[4], m, 5))]),
         [RATE_FIRST, (m) => rate(m[3], m[4], m[6], m[2], m[1])],
@@ -1007,6 +1043,18 @@
         else if (n.nodeType === 1 && !/^(script|style|template|noscript|svg)$/i.test(n.localName) && seen(n)) t += n.localName === "br" || boxed || !/^(inline|contents)$/.test(cs(n).display) ? ` | ${spoken(n)} | ` : ` ${spoken(n)} `;
       }
       return squash(t).replace(/(\| ?)+/g, "| ").replace(/^\| |\| ?$/g, "").replace(/ ([),.;:%])/g, "$1").trim();
+    };
+    // "2 left | Spin | 18 of 20 booked | 6 left | Boxing": more than one of either.
+    const LEFTS = [/\d(?: [a-z]+){0,2} (?:left|remaining|free|available|to go|to come)\b/g, /\d(?: [a-z]+)? ?(?:\bof\b|\/)(?: [a-z]+)? ?[$€£¥]?\d/g];
+    /** Whether the box that holds the second half of `phrase` has a name of its own: "18 of 25 used" under Seats, and beside it "40 left" over Exports. */
+    const namedApart = (el, phrase) => {
+      const holds = (e, part) => digits(spoken(e)).includes(part);
+      for (let kid; (kid = [...el.children].find((e) => holds(e, phrase))); ) el = kid;
+      const half = phrase.split("|").pop().trim(), second = [...el.children].reverse().find((e) => holds(e, half));
+      return !!second && [second, ...second.querySelectorAll("*")].some((e) => {
+        const t = digits(ownText(e)), press = e.closest(CONTROLS);
+        return /\p{L}{2}/u.test(t) && seen(e) && !phrase.includes(t) && !(press && press !== second && second.contains(press));
+      });
     };
     const spokenFor = new Set(), told = new Set();
     for (const el of all) {
@@ -1064,25 +1112,29 @@
     const unlike = (a, b) => a.unit === b.unit && Math.abs(a.v - b.v) > (a.half < 0.5 || b.half < 0.5 ? a.half + b.half : 0) + 0.006;
     const NEUTRAL = /^(?:overview|summary|dashboard|at a glance|in numbers|(?:the |key |main |more |further |full |all the )?(?:numbers|figures|facts|metrics|details?)|(?:look|a) closer(?: look)?|what(?:'s| to do) next|next steps|see (?:more|also)|go to)$/i;
     const TIMES = new RegExp(`\\b(?:today|yesterday|tomorrow|now|since|until|week|month|quarter|year|days?|hours?|ytd|mtd|20\\d\\d|january|february|march|april|may|june|july|august|september|october|november|december)\\b`, "i");
+    const depth = (h) => Number(h.getAttribute("aria-level") || h.localName[1]) || 2;
     /**
      * Whether nothing between the top of `shared` and `x` says that its number is of a part: the heading over it is a plain one ("Overview", "Look closer")
      * or its own name, no box around it is named after a place or a time, and no short words stand loose before it ("Kitchen", "Last 30 days").
      */
     const wholeOf = (x, shared, first) => {
-      let head = null, loose = [];
+      let over = [], loose = [];
       for (let a = x.box; a !== shared; a = a.parentElement) {
         const named = squash(a.getAttribute("aria-label"));
-        if (named && a.matches("section, article, [role=region], [role=group]") && !NEUTRAL.test(named) && named.toLowerCase() !== x.label.toLowerCase()) return false;
+        if (named && a.matches("section, article, dialog, [role=region], [role=group], [role=dialog]") && !NEUTRAL.test(named) && named.toLowerCase() !== x.label.toLowerCase()) return false;
         if (named && (TIMES.test(named) || / (?:for|in|at|by|of|on) | \p{Lu}/u.test(named)) && named.toLowerCase() !== x.label.toLowerCase()) return false;
         if (a.matches("li, tr, td, article, details, [role=listitem], [role=tabpanel]") && a !== x.box && !(x.row && a.contains(x.box) && readable(a) === readable(x.box))) return false;
       }
       for (const e of shared.querySelectorAll("*")) {
         if (e === x.box || e.contains(x.el)) continue;
         if (!(e.compareDocumentPosition(x.box) & 4)) break;
-        if (e.matches(HEADING)) { head = e; loose = []; } else if (ownText(e) && !e.closest(HEADING) && seen(e) && !numbered.some((n) => n.box.contains(e)) && !e.closest("li, dl, .orr-figure")) loose.push(e);
+        if (e.matches(HEADING)) { over = [...over.filter((h) => depth(h) < depth(e)), e]; loose = []; } else if (ownText(e) && !e.closest(HEADING) && seen(e) && !numbered.some((n) => n.box.contains(e)) && !e.closest("li, dl, .orr-figure")) loose.push(e);
       }
-      if (!head && !first) return false;
-      if (head && !NEUTRAL.test(readable(head)) && readable(head).toLowerCase() !== x.label.toLowerCase()) return false;
+      // The page's own title is over both numbers. Every other one, up to the part that "Details" stands in, has to be plain.
+      const head = over[over.length - 1], plain = (h) => NEUTRAL.test(readable(h)) || readable(h).toLowerCase() === x.label.toLowerCase(), titles = over.filter((h) => h !== doc.querySelector("h1"));
+      if (!titles.every(plain) || (!first && !titles.length && !(head && plain(head)))) return false;
+      // A face or a badge over the second one says whose it is.
+      if (!first && [...shared.querySelectorAll("img[alt]:not([alt='']), [role=img]")].some((e) => !x.box.contains(e) && head.compareDocumentPosition(e) & 4 && e.compareDocumentPosition(x.box) & 4)) return false;
       // Whole sentences at the top are about the page. Over the second number they are about it.
       return loose.every((e) => { const t = readable(e.closest("p") || e); return e.closest(CONTROLS) ? !TIMES.test(t) : first && words(t).length > 4; });
     };
@@ -1168,13 +1220,20 @@
     // numbers, routes, rooms, prices and albums have none of these.
     const METRIC = /^(?:(?:average|avg\.?|median|total|net|gross|monthly|daily|weekly) )?(?:(?:net |gross )?(?:revenue|sales|profit|income|expenses|spend)|orders|customers|users|members|subscribers|visitors|visits|sessions|page ?views|impressions|clicks|downloads|sign-?ups|leads|bookings|returns|refunds|cancell?ations|no-shows|complaints|errors|incidents|deployments|deliveries|shipments|conversion|conversions|churn|retention|uptime|latency|occupancy|attendance|rating|nps|mrr|arr|aov|order value|average order|(?:conversion|bounce|churn|retention|error|open|click|click-through|win|response|renewal|refund) rate|(?:response|wait|load|session|delivery|handling) (?:time|duration)|(?:new|active|open|late|overdue|pending|missed|failed|completed|repeat|returning|unpaid) \p{L}+s|\p{L}+(?: \p{L}+)? (?:today|(?:this|last) (?:week|month|quarter|year)))$/iu;
     const METRICS = /^(?:(?:(?:key|main|top) ?)?(?:metrics|kpis|numbers|figures)|(?:key|quick) stats|(?:.{1,30} )?(?:at a glance|in numbers|by the numbers))$/i;
+    const TERM = /^(?:hours|days|nights|weeks|months|years)\b|\b(?:hours|days|nights|weeks|months|years)$|\ba (?:minute|day|week|month|year)$/i;
     const kit = (k) => k.matches(".orr-figure") || k.querySelectorAll(".orr-figure").length === 1;
-    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, three
-     * kinds of number side by side (money, a percent, a count: prices, routes and scores are of one kind), or all names but one on the list. */
+    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, all names but one on the list, or three
+     * kinds of number side by side (money, a percent, a time, a count), where two names are on the list or of something that happens (loans, calls), or
+     * begin with one word ("Extra cost", "Extra shifts"): a price, a percent and a count are also what a page says of a bank card or a school.
+     * A thing's own facts are none: a length or a weight, a year, "36 months" or "12 payments a year" among them. */
     const figures = (grid, kids, nums) => {
-      if (kids.every(kit) || METRICS.test(titleOf(grid)) || new Set(nums.map((n) => unitOf(n.replace(/\b(of|h|min)\b.*|\/.*/, (m) => (/^(h|min)/.test(m) ? "s" : ""))))).size > 2) return true;
-      const named = (k) => [k, ...k.querySelectorAll("*")].some((e) => METRIC.test(ownText(e)));
-      return kids.filter(named).length >= kids.length - 1;
+      if (kids.every(kit)) return true;
+      const names = kids.map((k) => [k, ...k.querySelectorAll("*")].map(ownText).filter((t) => /\p{L}{2}/u.test(t) && !/^\W*\d/.test(t))), named = names.filter((n) => n.some((t) => METRIC.test(t))).length;
+      if (named >= kids.length - 1) return true;
+      const units = nums.map((n) => unitOf(n.replace(/\b(of|h|min)\b.*|\/.*/, (m) => (/^(h|min)/.test(m) ? "s" : ""))));
+      if (nums.some((n) => /\d m$|^(?:19|20)\d\d$/.test(n)) || units.some((u) => !/^(?:|%|time|[$€£¥]|usd|eur|gbp)$/.test(u)) || names.flat().some((t) => TERM.test(t))) return false;
+      const said = names.map((n) => /^(\p{L}{4,}) \p{L}/u.exec(n[0] || "")?.[1].toLowerCase()).filter(Boolean);
+      return METRICS.test(titleOf(grid)) || (new Set(units).size > 2 && (names.filter((n) => n.some((t) => METRIC.test(t) || HAPPENS.test(t))).length > 1 || new Set(said).size < said.length));
     };
     for (const row of all) {
       // A table of one row is no table.
@@ -1213,6 +1272,13 @@
 
     // ---------- boxes inside boxes
     const NO_CARD = `${CONTROLS}, main, table, pre, code, blockquote, aside, details, figure, img, svg, ul, ol, label, fieldset, dialog, [role=menu], [role=listbox], [role=note], [role=status], [role=alert], [role=dialog], [role=group], [role=radiogroup], [role=tablist], [role=toolbar], [contenteditable]`;
+    // A line to copy and not to read: an address, a command, a key, set in a monospace font that is not the page's own or plain from what it says.
+    const MONO = /mono|courier|consolas|menlo|monaco/i, COPIED = /^\S*(?::\/\/|\.\w+\/|\w@\w)\S*$|^[$>] \S|^(?:npm|npx|pnpm|yarn|bun|pip3?|brew|git|curl|docker|sudo|cargo|apt|ssh) \S| --[a-z]/;
+    const literal = (el) => {
+      if (el.childElementCount > 3 || el.textContent.length > 400) return false;
+      const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e));
+      return leaves.length > 0 && leaves.every((e) => COPIED.test(ownText(e)) || (MONO.test(cs(e).fontFamily) && cs(e).fontFamily !== cs(doc.body).fontFamily));
+    };
     /** A box around content: lines on four sides or a shadow. `least` is its least height. */
     const boxed = (el, least) => {
       if (el.matches(NO_CARD) || !seen(el)) return false;
@@ -1222,7 +1288,7 @@
       // A framework's empty shadow is a list of transparent ones.
       const shadow = s.boxShadow && !/\bnone\b/.test(s.boxShadow) && s.boxShadow.split(/,(?![^(]*\))/).some((layer) => !clear((/rgba?\([^)]*\)|color\([^)]*\)|okl(ch|ab)\([^)]*\)/.exec(layer) || ["ink"])[0]));
       if (!(sides || shadow) || !(parseFloat(s.paddingLeft) >= 8 || [...el.children].some((c) => parseFloat(cs(c).paddingLeft) >= 8))) return false;
-      return !!readable(el) && !el.querySelector(":scope > input, :scope > pre") && !(el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) && !el.closest("table, pre, nav, dialog, [role=dialog]");
+      return !!readable(el) && !literal(el) && !el.querySelector(":scope > input, :scope > pre") && !(el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) && !el.closest("table, pre, nav, dialog, [role=dialog]");
     };
     // The surfaces an Artifact page is made of: a callout is a box by its fill. The decisions sheet holds insets by design, and the cells of a panel page
     // are parted by a line and not boxed.
@@ -1261,11 +1327,12 @@
       const outers = new Set(inside.values());
       if (inside.size >= NESTED && outers.size > 1) add("nested-cards", [...outers][0], `${outers.size} boxes hold ${inside.size} more boxes: let space and a line group things`);
     }
-    /** A box one line high that is no pill and no tag: four words or more, as wide as the room it has, and nothing to press in it. */
+    /** A box one line high that is no pill and no tag: a phrase of four words or more ("Harbor House Guest 5G" is a name), as wide as the room it has, and nothing to press in it. */
     function strip(el) {
       const s = cs(el), r = box(el), room = el.parentElement, p = cs(room);
       const wide = box(room).width - parseFloat(p.paddingLeft || 0) - parseFloat(p.paddingRight || 0) - 4;
-      return words(readable(el)).length > 3 && r.width >= 0.9 * wide && !(parseFloat(s.borderTopLeftRadius) >= r.height / 2) && !el.querySelector(`${CONTROLS}, code, kbd, progress, meter`);
+      const said = readable(el).split(" ");
+      return said.length > 3 && said.slice(1).some((w) => /^\p{Ll}{2}/u.test(w)) && !el.matches("[aria-haspopup], [tabindex]") && r.width >= 0.9 * wide && !(parseFloat(s.borderTopLeftRadius) >= r.height / 2) && !el.querySelector(`${CONTROLS}, code, kbd, progress, meter`);
     }
     /** Whether a box holds two or more filled boxes, one under another across its width, each with a title and a box of its own. */
     function titledFills(outer, kids) {
@@ -1632,8 +1699,17 @@
     const DATED = new RegExp(`^(?:${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?)|\\d{1,2}:\\d\\d(?: ?[ap]m)?),? (?!\\d{4}$)\\S`, "i"); // a date or a time and more
     const plainNumber = (t) => (/^[^\d]{0,20}\d[\d,]*(?:\.\d+)? ?[a-z%°]{0,5}$/i.test(t) ? parseFloat(t.replace(/[^\d.]/g, "")) : null);
     const turns = (flags) => flags.filter((f, i) => i && f !== flags[i - 1]).length;
+    /** How often the mark comes and goes along the values put in order: once where one limit explains it. */
+    const inOrder = (values, flags) => turns(values.map((v, i) => [v, flags[i]]).sort((a, b) => a[0] - b[0]).map((x) => x[1]));
     /** Whether no limit, and no span between two limits, puts the marked values on one side. */
-    const scattered = (values, flags) => turns(values.map((v, i) => [v, flags[i]]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) > 2;
+    const scattered = (values, flags) => inOrder(values, flags) > 2;
+    /** Whether "9/10, 4/10" are parts of a whole and not dates: dates go up from row to row, and stay in one month or have a day no month could be. */
+    const fractions = (texts) => {
+      const n = texts.map((t) => /^(\d+)\/(\d+)$/.exec(t)?.slice(1).map(Number));
+      if (n.includes(undefined)) return false;
+      const dates = [[0, 1], [1, 0]].some(([m, d]) => n.every((x, i) => x[m] > 0 && x[m] < 13 && x[d] > 0 && x[d] < 32 && (!i || 100 * x[m] + x[d] > 100 * n[i - 1][m] + n[i - 1][d])));
+      return !dates || (n.every(([a, b]) => a <= b) && new Set(n.map(([a]) => a)).size > 1);
+    };
     /** The rows of a list, a table or a box: three or more of one kind, each with the same number of texts. A grid of days or times gives its cells. */
     const rowsIn = (list) => {
       const rows = (list.localName === "table" ? [...list.rows].filter((r) => r.closest("table") === list) : [...list.children]).filter((r) => !(r.localName === "tr" && (!r.querySelector("td") || r.closest("thead, tfoot"))) && !r.matches(`script, style, ${HEADS}`));
@@ -1667,8 +1743,15 @@
         const flags = rows.map((r) => tone(r.leaves[k], r.row));
         if (!flags.some(Boolean) || new Set(flags).size < 2) continue;
         const mine = texts[k], kinds = [A_DATE, A_TIME, A_NUMBER].map((re) => mine.every((t) => re.test(t)));
-        // "Bay 1, Bay 2", "A-10, A-11": one name and a number.
-        if (/\d/.test(mine[0]) && new Set(mine.map((t) => t.replace(/\d+/g, "0"))).size === 1) kinds.push(true);
+        // "3 of 5", "1h 20m": a part of a whole and a length of time say how good they are.
+        if (mine.every((t) => /^\d+ of \d+$|^\d+ ?h(?:rs?|ours?)? ?\d+ ?m(?:ins?|inutes?)?$/i.test(t))) return null;
+        // "Bay 1, Bay 2", "A-10, A-11": one name and a number. With no sentence the number has to end it: "3-1" and "118/76" are values, and so is "4/10".
+        if (/\d/.test(mine[0]) && (named || /^\p{L}\D*\d+$/u.test(mine[0])) && new Set(mine.map((t) => t.replace(/\d+/g, "0"))).size === 1) kinds.push(true);
+        if (!named && kinds[0]) kinds[0] = !fractions(mine);
+        // One date or one time may part the two colors, whatever the order of the rows: what is past, what is slower than was promised.
+        // Times that go up and down from row to row are lengths or scores.
+        const when = named || !(kinds[0] || kinds[1]) ? [null] : mine.map((t) => Date.parse(kinds[1] ? `2001/1/1 ${t.replace(/[.](?=\d)/, ":").replace(/\./g, "").replace(/(\d)([ap]m)/i, "$1 $2")}` : t.replace(new RegExp(`^${DAY}`, "i"), "").replace(/\./g, "")));
+        if ((when.every((v) => v) && inOrder(when, flags) < 2) || (!named && kinds[1] && when.filter((v, i) => !v || (i && v < when[i - 1])).length > 1)) return null;
         if (new Set(mine).size < mine.length || mine.some((t) => words(t).length > 4 || STATE_WORD.test(t) || new RegExp(`\\b${HUE}\\b`, "i").test(t) || (!/\d/.test(t) && rows[0].leaves[k].closest("button, [role=button]")) || /^[-+\u2212]|[()[\]:;,\u2013\u2014]| - /.test(A_DATE.test(t) || A_TIME.test(t) || A_NUMBER.test(t) ? "" : t) || DATED.test(t))) return null;
         // "April 11 full", "April 18 open": a word that all of one color have, and none of the other.
         const sides = [true, false].map((on) => mine.filter((_, i) => Boolean(flags[i]) === on).map(words));
@@ -1966,6 +2049,7 @@
   }
 
   orreryScreen.CHECKS = CHECKS;
+  orreryScreen.ARTIFACT = ARTIFACT;
   orreryScreen.selector = (el) => {
     const parts = [];
     for (let e = el, i = 0; e && e.nodeType === 1 && i < 3; e = e.parentElement, i++) {
