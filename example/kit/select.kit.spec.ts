@@ -494,6 +494,142 @@ for (const id of PANELS) {
   });
 }
 
+/**
+ * The brand faces are not loaded in a test, so two local faces take the vertical metrics of the
+ * faces that sat furthest off: IBM Plex Sans (brand console) and Source Sans 3 (brand skerrow).
+ */
+const FACES = {
+  "the brand's own stack": "",
+  "IBM Plex Sans metrics":
+    "ascent-override: 102.5%; descent-override: 27.5%; line-gap-override: 0%",
+  "Source Sans 3 metrics":
+    "ascent-override: 102.4%; descent-override: 40%; line-gap-override: 0%",
+};
+
+test.describe("glyphs line up with the words' capitals", () => {
+  for (const [face, metrics] of Object.entries(FACES)) {
+    test(`${face}: the chevron, at both sizes, and the check center on the capitals within 0.75px; boxes stay 44px and a long value ends in an ellipsis`, async ({
+      page,
+    }) => {
+      const id = "orrery-light";
+      if (metrics)
+        await page.addStyleTag({
+          content: `@font-face { font-family: "Metrics"; src: local("Arial"), local("Liberation Sans"); ${metrics} }
+            [data-panel="${id}"] { --font-sans: "Metrics"; }`,
+        });
+      const { trigger, list } = live(page, id);
+      await trigger.click();
+      await settledOpen(list);
+      if (metrics)
+        expect(
+          await page.evaluate(
+            async () => (await document.fonts.load('14px "Metrics"')).length,
+          ),
+        ).toBe(1);
+      const m = await trigger.evaluate((t) => {
+        // The words' capitals: a box 1cap tall standing on their baseline.
+        const offCenter = (words: Element, glyph: Element) => {
+          words.textContent = "UTC";
+          const cap = document.createElement("span");
+          cap.style.cssText = "display: inline-block; width: 0; height: 1cap";
+          words.append(cap);
+          const [c, g] = [cap, glyph].map((e) => e.getBoundingClientRect());
+          return Math.abs((g.top + g.bottom) / 2 - (c.top + c.bottom) / 2);
+        };
+        const value = t.querySelector(".orr-select__value")!;
+        const chevron = t.querySelector("svg")!;
+        const item = t
+          .closest("[data-cell]")!
+          .querySelector(".orr-select__item[data-selected]")!;
+        const out = {
+          chevron: offCenter(value, chevron),
+          check: offCenter(
+            item.querySelector(".orr-select__item-text")!,
+            item.querySelector("svg")!,
+          ),
+          chevronS: 0,
+          triggerHeight: t.getBoundingClientRect().height,
+          itemHeight: item.getBoundingClientRect().height,
+          ellipsis: false,
+        };
+        t.setAttribute("data-size", "s");
+        out.chevronS = offCenter(value, chevron);
+        t.removeAttribute("data-size");
+        value.textContent = "A long value ".repeat(20);
+        const box = t.getBoundingClientRect();
+        out.ellipsis =
+          value.scrollWidth > value.clientWidth &&
+          getComputedStyle(value).textOverflow === "ellipsis" &&
+          chevron.getBoundingClientRect().right < box.right;
+        return out;
+      });
+      console.log(
+        `${face}: chevron ${m.chevron.toFixed(2)}px, size s ${m.chevronS.toFixed(2)}px, check ${m.check.toFixed(2)}px off the capitals`,
+      );
+      expect(m.chevron).toBeLessThanOrEqual(0.75);
+      expect(m.chevronS).toBeLessThanOrEqual(0.75);
+      expect(m.check).toBeLessThanOrEqual(0.75);
+      expect(m.triggerHeight).toBe(44);
+      expect(m.itemHeight).toBe(44);
+      expect(m.ellipsis).toBe(true);
+    });
+  }
+});
+
+/** How far each glyph's center is from its box's center: the trigger's chevron, the item's check. */
+const offBoxCenter = (trigger: Locator) =>
+  trigger.evaluate((t) => {
+    const item = t
+      .closest("[data-cell]")!
+      .querySelector(".orr-select__item[data-selected]");
+    const off = (box: Element) => {
+      const [b, g] = [box, box.querySelector("svg")!].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      return Math.abs((g.top + g.bottom) / 2 - (b.top + b.bottom) / 2);
+    };
+    return { chevron: off(t), check: item ? off(item) : 0 };
+  });
+
+test("without the cap unit, the chevron and the check fall back to the middle of their box", async ({
+  page,
+}) => {
+  const { trigger, list } = live(page, "orrery-light");
+  await trigger.click();
+  await settledOpen(list);
+  // An unknown unit in place of cap is what a browser without cap sees: @supports is false, and a
+  // declaration that also holds a var() is dropped only when it is computed.
+  const swapped = await page.evaluate(() => {
+    let n = 0;
+    for (const s of document.querySelectorAll("style"))
+      if (s.textContent!.includes("1cap")) {
+        s.textContent = s.textContent!.replaceAll("1cap", "1nocap");
+        n++;
+      }
+    return n;
+  });
+  expect(swapped).toBeGreaterThan(0);
+  const m = await offBoxCenter(trigger);
+  console.log(
+    `no cap unit: chevron ${m.chevron.toFixed(2)}px, check ${m.check.toFixed(2)}px off center`,
+  );
+  expect(m.chevron).toBeLessThanOrEqual(0.5);
+  expect(m.check).toBeLessThanOrEqual(0.5);
+});
+
+test("an empty trigger (no value, an empty placeholder) keeps its chevron in the middle", async ({
+  page,
+}) => {
+  const trigger = triggerIn(cell(page, "orrery-light", "placeholder"));
+  await trigger.evaluate((t) => {
+    t.querySelector(".orr-select__value")!.textContent = "";
+  });
+  const m = await offBoxCenter(trigger);
+  console.log(`empty: chevron ${m.chevron.toFixed(2)}px off center`);
+  // The capitals' center and the box's are up to 0.75px apart, by font.
+  expect(m.chevron).toBeLessThanOrEqual(0.75);
+});
+
 test.describe("reduced motion", () => {
   for (const [pref, transform] of [
     ["reduce", false],
