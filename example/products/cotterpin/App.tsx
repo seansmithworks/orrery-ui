@@ -49,7 +49,12 @@ function Chat({ onRestart }: { onRestart: () => void }) {
 
   // A reply with a panel can be taller than the thread, which follows its end: once it is whole, read it from its start.
   useEffect(() => {
-    if (!streaming && last.role === "assistant" && last.panel && last.id > 2) column.current?.querySelector('[role="log"] article:last-of-type')?.scrollIntoView({ block: "start" });
+    if (streaming || last.role !== "assistant" || !last.panel || last.id < 3) return;
+    // Two frames on: the thread has followed its end by then, and this has the last word.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => column.current?.querySelector('[role="log"] article:last-of-type')?.scrollIntoView({ block: "start" }));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [streaming, last.id, last.role, last.panel]);
 
   const say = (mine: string, reply: string, panel?: Panel) =>
