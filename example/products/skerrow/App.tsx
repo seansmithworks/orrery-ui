@@ -97,30 +97,32 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
   const [sailing, setSailing] = useState(SHIPS[0]!.id);
   return (
     <>
-      <PageHeader title={`${ROUTE.from} to ${ROUTE.to}`} description="Overnight, bed included" />
       <Split side={
-        <Section title={DAYS.find((d) => d.id === day)!.date}>
-          <Stack direction="row" gap={12} role="group" aria-label="Day">
-            {DAYS.map((d) => (
-              <Chip key={d.id} selected={d.id === day} onSelectedChange={() => onDay(d.id)}>{d.label}</Chip>
-            ))}
-          </Stack>
-          <RowList.Root aria-label="Crossings">
-            {SHIPS.map((s) => (
-              <RowList.Row
-                key={s.id}
-                leading={<Flag letter={s.letter} />}
-                title={<span className="sk-time">{`${s.departs} to ${s.arrives}`}</span>}
-                secondary={<>{s.name}<br />{s.note}</>}
-                trailing={`from ${euro(s.from)}`}
-                meta={`${20 - s.taken.length} cabins left`}
-                onPointerEnter={() => setSailing(s.id)}
-                onFocus={() => setSailing(s.id)}
-                onClick={() => onShip(s)}
-              />
-            ))}
-          </RowList.Root>
-        </Section>
+        <>
+          <PageHeader title={`${ROUTE.from} to ${ROUTE.to}`} description="Overnight, bed included" />
+          <Section title={DAYS.find((d) => d.id === day)!.date}>
+            <Stack direction="row" gap={12} role="group" aria-label="Day">
+              {DAYS.map((d) => (
+                <Chip key={d.id} selected={d.id === day} onSelectedChange={() => onDay(d.id)}>{d.label}</Chip>
+              ))}
+            </Stack>
+            <RowList.Root aria-label="Crossings">
+              {SHIPS.map((s) => (
+                <RowList.Row
+                  key={s.id}
+                  leading={<Flag letter={s.letter} />}
+                  title={<span className="sk-time">{`${s.departs} to ${s.arrives}`}</span>}
+                  secondary={<>{s.name}<br />{s.note}</>}
+                  trailing={`from ${euro(s.from)}`}
+                  meta={`${20 - s.taken.length} cabins left`}
+                  onPointerEnter={() => setSailing(s.id)}
+                  onFocus={() => setSailing(s.id)}
+                  onClick={() => onShip(s)}
+                />
+              ))}
+            </RowList.Root>
+          </Section>
+        </>
       }>
         <SeaChart sailing={sailing} />
       </Split>
@@ -139,7 +141,7 @@ const SOUNDINGS = [[90, 104, 18], [196, 34, 31], [132, 118, 74], [248, 52, 112],
 function SeaChart({ sailing }: { sailing: string }) {
   const last = SHIPS.find((s) => s.id === sailing)!;
   return (
-    <svg className="sk-chart" viewBox="0 0 370 250" role="img" aria-label="Three routes from Haldness to Sandrøy. Kittiwake goes north about, Fulmar straight across, Gannet south about.">
+    <svg className="sk-chart" viewBox="0 0 370 250" data-off-grid="The chart runs to the edges of a phone" role="img" aria-label="Three routes from Haldness to Sandrøy. Kittiwake goes north about, Fulmar straight across, Gannet south about.">
       {["sk-shoal sk-shoal--far", "sk-shoal", "sk-land"].map((c) => (
         <g key={c} className={c}><path d={WEST} /><path d={EAST} /><path d={SKERRIES} /></g>
       ))}
@@ -153,7 +155,7 @@ function SeaChart({ sailing }: { sailing: string }) {
       ))}
       <circle className="sk-port" cx="58" cy="158" r="5" />
       <circle className="sk-port" cx="318" cy="60" r="5" />
-      <text className="sk-place" x="68" y="150">{ROUTE.from}</text>
+      <text className="sk-place" x="8" y="184">{ROUTE.from}</text>
       <text className="sk-place" x="310" y="44" textAnchor="end">{ROUTE.to}</text>
       <g key={sailing} className="sk-ship" style={{ "--sk-track": `path("${TRACKS[sailing]}")` } as CSSProperties}>
         <rect className="sk-ship__edge" x="-15" y="-15" width="30" height="30" />
@@ -181,10 +183,8 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
           <Card.Body>
             <Text>{`${cabin.outside ? "Sea view" : "Inside"}, ${cabin.beds.toLowerCase()}`}</Text>
             <Text tone="muted">{cabin.where}</Text>
-          </Card.Body>
-          <Card.Footer>
             <Dialog.Root>
-              <Dialog.Trigger variant="primary">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
+              <Dialog.Trigger variant="primary" className="sk-book">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
               <Dialog.Popup>
                 <Dialog.Header>
                   <Dialog.Title>{`Book cabin ${cabin.letter} on ${ship.name}?`}</Dialog.Title>
@@ -202,7 +202,7 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
                 </Dialog.Actions>
               </Dialog.Popup>
             </Dialog.Root>
-          </Card.Footer>
+          </Card.Body>
         </Card.Root>
       }>
         <DeckPlan ship={ship} cabins={cabins} picked={picked} onPick={onPick} />

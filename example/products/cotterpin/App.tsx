@@ -127,7 +127,7 @@ function RulerPanel({ answer, onAnswer }: { answer?: Stretch; onAnswer: (id: Str
         <ChainOnRuler past={past} />
         <Heading level={2} id="ruler-title">How far past 12 is it?</Heading>
         {!answer && (
-          <Stack gap={12}>
+          <Stack gap={8}>
             {STRETCH.map((s) => (
               <Button key={s.id} onPointerEnter={() => setLook(s.id)} onPointerLeave={() => setLook(undefined)} onFocus={() => setLook(s.id)} onBlur={() => setLook(undefined)} onClick={() => onAnswer(s.id)}>
                 {s.label}
@@ -146,35 +146,39 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
   return (
     <Card.Root render={<section />} aria-labelledby="verdict-title">
       <Card.Body>
-        <Heading level={2} id="verdict-title">{result.title}</Heading>
-        <Figure className="ct-figure" size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} label={`Your limit is ${limit}%`} />
-        {result.parts.length > 0 && (
-          <>
-            <RowList.Root aria-label="Parts">
-              {result.parts.map((p) => (
-                <RowList.Row
-                  key={p.id}
-                  title={p.name}
-                  secondary={p.why}
-                  trailing={usd(p.price)}
-                  meta={
-                    <Field.Root>
-                      <Field.Label>
-                        <Checkbox
-                          checked={have.includes(p.id)}
-                          aria-label={`I have this: ${p.name}`}
-                          onCheckedChange={(on) => setHave((h) => (on ? [...h, p.id] : h.filter((id) => id !== p.id)))}
-                        />
-                        I have this
-                      </Field.Label>
-                    </Field.Root>
-                  }
-                />
-              ))}
-            </RowList.Root>
-            <Figure className="ct-figure" value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
-          </>
-        )}
+        <div className="ct-pair">
+          <Stack>
+            <Heading level={2} id="verdict-title">{result.title}</Heading>
+            <Figure className="ct-figure" size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} label={`Your limit is ${limit}%`} />
+          </Stack>
+          {result.parts.length > 0 && (
+            <Stack>
+              <RowList.Root aria-label="Parts">
+                {result.parts.map((p) => (
+                  <RowList.Row
+                    key={p.id}
+                    title={p.name}
+                    secondary={p.why}
+                    trailing={usd(p.price)}
+                    meta={
+                      <Field.Root>
+                        <Field.Label>
+                          <Checkbox
+                            checked={have.includes(p.id)}
+                            aria-label={`I have this: ${p.name}`}
+                            onCheckedChange={(on) => setHave((h) => (on ? [...h, p.id] : h.filter((id) => id !== p.id)))}
+                          />
+                          I have this
+                        </Field.Label>
+                      </Field.Root>
+                    }
+                  />
+                ))}
+              </RowList.Root>
+              <Figure className="ct-figure" value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
+            </Stack>
+          )}
+        </div>
       </Card.Body>
       {!started && <Card.Footer><Button variant="primary" onClick={onStart}>Start the repair</Button></Card.Footer>}
     </Card.Root>
@@ -187,20 +191,24 @@ function RepairPanel({ steps }: { steps: string[] }) {
   return (
     <Card.Root render={<section />} aria-labelledby="repair-title">
       <Card.Body>
-        <StepPanel step={now} />
-        <Heading level={2} id="repair-title" aria-live="polite">{`${done.length} of ${steps.length} done`}</Heading>
-        <ol className="ct-steps">
-          {steps.map((s, i) => (
-            <li key={s}>
-              <Field.Root>
-                <Field.Label>
-                  <Checkbox checked={done.includes(i)} onCheckedChange={(on) => setDone((d) => (on ? [...d, i] : d.filter((n) => n !== i)))} />
-                  <span className={done.includes(i) ? "ct-done" : undefined}>{s}</span>
-                </Field.Label>
-              </Field.Root>
-            </li>
-          ))}
-        </ol>
+        <div className="ct-pair">
+          <StepPanel step={now} />
+          <Stack>
+            <Heading level={2} id="repair-title" aria-live="polite">{`${done.length} of ${steps.length} done`}</Heading>
+            <ol className="ct-steps">
+              {steps.map((s, i) => (
+                <li key={s}>
+                  <Field.Root>
+                    <Field.Label>
+                      <Checkbox checked={done.includes(i)} onCheckedChange={(on) => setDone((d) => (on ? [...d, i] : d.filter((n) => n !== i)))} />
+                      <span className={done.includes(i) ? "ct-done" : undefined}>{s}</span>
+                    </Field.Label>
+                  </Field.Root>
+                </li>
+              ))}
+            </ol>
+          </Stack>
+        </div>
       </Card.Body>
     </Card.Root>
   );

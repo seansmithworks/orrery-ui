@@ -141,9 +141,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
 
 /** The run of counts against the pass mark, every lot on one scale of 0 to 100. */
 function Trend({ lot }: { lot: Lot }) {
-  let d = "M0 24";
-  for (const p of curve(lot)) d += `H${(p.day / 28) * 72}V${24 - (p.total / SEEDS) * 24}`;
-  d += `H${(lot.day / 28) * 72}`;
+  const d = `M${curve(lot).map((p) => `${(p.day / 28) * 72} ${24 - (p.total / SEEDS) * 24}`).join("L")}`;
   return (
     <svg className="gm-trend" viewBox="0 -1 72 26" aria-hidden="true">
       <path className="gm-trend__pass" d={`M0 ${24 - (PASS_MARK / SEEDS) * 24}H72`} />
@@ -185,7 +183,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
         <Dishes lot={lot} />
         <div className="gm-result">
           <Stack>
-          <Figure value={normal(lot) / SEEDS} format={{ style: "percent" }} size="l" label={`Up. Pass mark ${PASS_MARK}%`} />
+          <Figure value={normal(lot) / SEEDS} format={{ style: "percent" }} size="display" label={`Up. Pass mark ${PASS_MARK}%`} />
         <Table.Root aria-label="Counts so far">
           <Table.Head>
             <Table.Row>
@@ -249,6 +247,9 @@ function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnorma
   const upError = over ? `Only ${free} seeds are left in this tray` : tried && n === null ? "Type a whole number, 0 or more" : null;
   const badError = tried && a === null ? "Type a whole number, 0 or more" : null;
 
+  // The dishes fill in as the numbers are typed.
+  const seen = over ? lot : record(lot, n ?? 0, a ?? 0);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTried(true);
@@ -270,6 +271,7 @@ function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnorma
         <Input inputMode="numeric" autoComplete="off" value={bad} onChange={(e) => setBad(e.target.value)} />
         <Field.Error match={badError !== null}>{badError}</Field.Error>
       </Field.Root>
+      <Dishes lot={seen} />
       <Text tone="muted" role="status">{over ? "" : `${left} seeds left after this`}</Text>
       <Dialog.Actions>
         <Dialog.Close>Cancel</Dialog.Close>

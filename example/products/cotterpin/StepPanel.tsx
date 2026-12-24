@@ -56,7 +56,12 @@ export function StepPanel({ step }: { step: string }) {
           {chain !== "off" && wheels}
           {chain === "on" && <Chain d={`M372 ${top + 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L372 150`} />}
           {chain === "open" && <><Chain d={`M372 ${top + 22}L286 ${top + 16}`} /><Chain d={`M206 ${top - 6}L${HUB.x} ${top}A${r + 1} ${r + 1} 0 0 0 ${HUB.x} ${HUB.y + r + 1}C${HUB.x + 30} ${HUB.y + r + 1} 176 128 171 146A11 11 0 0 1 154 155L134 162A11 11 0 1 0 128 183L372 150`} /></>}
-          {mark === "link" && <path className="ct-chain ct-chain--mark" d={chain === "open" ? `M232 ${top - 6}l30 8` : `M232 ${top + 3}h30`} />}
+          {mark === "link" && (
+            <g transform={chain === "open" ? `translate(246 ${top - 2}) rotate(14)` : `translate(246 ${top + 3})`}>
+              <path className="ct-chain ct-chain--edge" d="M-17 0H17" /><path className="ct-chain ct-chain--mark" d="M-17 0H17" />
+              <circle className="ct-wheel" cx="-15" r="4" /><circle className="ct-wheel" cx="15" r="4" />
+            </g>
+          )}
         </>
       )}
     </svg>

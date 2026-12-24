@@ -87,7 +87,7 @@
   --kit-row-pad: var(--space-8);
   --kit-table-cell-pad: var(--space-8);
   --kit-chart-stroke: 2px;
-  --kit-chart-curve: 1;
+  --kit-chart-curve: 0;
   --kit-chart-area-opacity: 0.14;
   --kit-chart-grid: var(--line-width);
   --kit-chart-grid-dash: 0;

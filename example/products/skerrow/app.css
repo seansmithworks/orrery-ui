@@ -36,6 +36,11 @@
 .sk-ship { offset-path: var(--sk-track); offset-rotate: 0deg; offset-distance: 52%; }
 .sk-ship__edge { fill: var(--page); }
 
+/* On a phone the chart opens the screen, edge to edge. */
+@media (max-width: 767px) {
+  .sk-chart { width: calc(100% + var(--grid-margin) * 2); margin: calc(var(--kit-layout-gutter) * -1) calc(var(--grid-margin) * -1) 0; border-width: 0 0 var(--line-width); }
+}
+
 /* Deck */
 .sk-deck { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-8) var(--space-4); margin: 0; border: 0; padding: var(--space-72) var(--space-20) var(--space-20); min-width: 0; }
 .sk-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -45,9 +50,9 @@
 .sk-berth:nth-of-type(4n + 1) { margin-inline-end: var(--space-8); }
 .sk-berth:nth-of-type(4n) { margin-inline-start: var(--space-8); }
 .sk-berth input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-.sk-berth .sk-flag { width: var(--space-32); height: var(--space-32); }
+.sk-berth .sk-flag { width: var(--space-40); height: var(--space-40); }
 .sk-berth > span:last-child { width: var(--space-16); text-align: center; }
-.sk-berth__empty { box-sizing: border-box; width: var(--space-32); height: var(--space-32); border: var(--line-width) dashed var(--line-strong); }
+.sk-berth__empty { box-sizing: border-box; width: var(--space-40); height: var(--space-40); border: var(--line-width) dashed var(--line-strong); }
 .sk-berth[data-taken] { color: var(--text-muted); cursor: not-allowed; }
 .sk-berth:has(input:checked) { background: var(--selected); color: var(--on-selected); }
 .sk-berth:has(input:focus-visible) { outline: var(--ring-width) solid var(--accent); outline-offset: var(--ring-width); }
@@ -56,6 +61,7 @@
 .sk-berth[data-outside]:nth-of-type(4n)::after { inset-inline: auto calc(var(--space-20) * -1 - var(--line-width) * 2); }
 .sk-cabin { display: flex; align-items: center; gap: var(--space-12); }
 .sk-cabin .orr-figure { margin-inline-start: auto; }
+.sk-book { margin-block-start: var(--space-8); }
 .sk-spelled { display: flex; gap: var(--space-4); }
 .sk-time { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 500; }
 

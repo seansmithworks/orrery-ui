@@ -126,7 +126,7 @@
       }
     },
     "chart-curve": {
-      "$value": 1
+      "$value": 0
     },
     "chart-area-opacity": {
       "$value": 0.14
