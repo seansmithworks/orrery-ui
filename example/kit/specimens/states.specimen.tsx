@@ -31,7 +31,7 @@ export default function StatesSpecimen(_: SpecimenProps) {
   return (
     <div className="spec-fields">
       <Cell name="delete buttons">
-        <div style={ROW}>
+        <div className="spec-states__row" style={ROW}>
           {VARIANTS.map((v) => (
             <Button key={v} variant={v} tone="negative">
               Delete
@@ -43,7 +43,7 @@ export default function StatesSpecimen(_: SpecimenProps) {
         </div>
       </Cell>
       <Cell name="toggles">
-        <div style={ROW}>
+        <div className="spec-states__row" style={ROW}>
           <IconButton icon="star" aria-label="Star" variant="quiet" pressed />
           <IconButton
             icon="eye"
