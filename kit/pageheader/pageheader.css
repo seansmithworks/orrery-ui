@@ -78,7 +78,7 @@
   .orr-pageheader__row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-16);
   }
@@ -105,6 +105,9 @@
   /* size l: the title's step, and one step down where the header itself is narrow */
   .orr-pageheader[data-size="l"] {
     container: orr-pageheader / inline-size;
+  }
+  .orr-pageheader[data-size="l"] .orr-pageheader__row {
+    align-items: flex-end;
   }
   .orr-pageheader[data-size="l"] .orr-pageheader__title {
     font-size: var(--type-size-44);

@@ -20,8 +20,8 @@ export type ToolbarRootProps = WithClass<
   Named;
 
 /**
- * The row (or column) of controls: one Tab stop, arrow keys between the items, Home and End to the ends. It has no
- * surface of its own, only the gap between items. Name it with aria-label or aria-labelledby.
+ * The row (or column) of controls: one Tab stop, arrow keys between the items, Home and End to the ends. It draws
+ * one hairline bar around them. Name it with aria-label or aria-labelledby.
  */
 function Root({ className, orientation, ...props }: ToolbarRootProps) {
   return (

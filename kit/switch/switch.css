@@ -87,7 +87,8 @@
   }
 
   /* pressed: the thumb gives, as a pressed Button does */
-  .orr-switch:not([data-disabled], [data-readonly]):active > .orr-switch__thumb {
+  .orr-switch:not([data-disabled], [data-readonly]):active
+    > .orr-switch__thumb {
     scale: var(--orr-press-scale);
   }
 
@@ -100,7 +101,6 @@
   /* invalid: Field's edge in the negative role, drawn twice as thick with an inset stroke so the track does not move */
   .orr-switch[data-invalid] {
     border-color: var(--negative);
-    box-shadow: inset 0 0 0 var(--line-width) var(--negative);
   }
 
   /* disabled: the track steps back to the first layer, the thumb keeps --text-muted so it still reads */
@@ -145,6 +145,15 @@
   .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
     > :is(.orr-field__description, .orr-field__error) {
     margin-inline-start: 0;
+  }
+  .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
+    > .orr-field__error {
+    gap: var(--space-4);
+  }
+  .orr-field:has(> .orr-field__label > .orr-switch[data-placement="end"])
+    > .orr-field__error
+    > svg {
+    margin-inline-start: calc(-1 * var(--space-4) / 2);
   }
 
   /* The track's drawn size, for the shared row in control.css. */

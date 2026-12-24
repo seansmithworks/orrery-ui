@@ -3,7 +3,9 @@
    One box, tinted evenly, so every edge is the same width and color. Never a bar or stripe on one edge. The tone's sign
    reads its status role; the text stays the text role on every tone.
    The fill keeps the hue of the status role but not its depth: a role dark enough to read as text mixes into a muddy
-   beige, so the wash takes the role's hue at a set lightness. --kit-callout-tint sets how much color it holds.
+   beige, so the wash takes the role's hue at a set lightness. A status role is dark on a light page and light on a dark
+   one (it has to read as text on both), so its own lightness says which wash to draw. Not light-dark(): see
+   kit/floating.css. --kit-callout-tint sets how much color it holds.
    neutral (and any tone at a tint of 0) is layer-1 with the line role. */
 
 @layer orrery.kit {
@@ -11,16 +13,25 @@
     /* UN-DIALED: the wash's lightness in each mode, and the most color it can hold (at a tint of 1). */
     --orr-callout-light: 0.965;
     --orr-callout-dark: 0.25;
-    --orr-callout-chroma: 0.5;
+    --orr-callout-chroma: 0.26;
     --orr-callout-tone: var(--text-muted);
     --orr-callout-fill: var(--layer-1);
-    --orr-callout-edge: var(--line);
+    /* The tint is the box. A hairline joins it only when the brand outlines its fills, or draws no tint. */
+    --orr-callout-line: max(
+      var(--kit-fill-edge),
+      1 - min(1, var(--kit-callout-tint) * 1000)
+    );
+    --orr-callout-edge: color-mix(
+      in srgb,
+      var(--line) calc(var(--orr-callout-line) * 100%),
+      transparent
+    );
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
-    gap: var(--space-8);
+    gap: var(--space-12);
     min-width: 0;
-    padding: var(--space-12) var(--space-16);
+    padding: var(--space-16);
     border: var(--line-width) solid var(--orr-callout-edge);
     border-radius: var(--radius-panel);
     background: var(--orr-callout-fill);
@@ -35,23 +46,27 @@
     );
     --orr-callout-fill: color-mix(
       in oklab,
-      light-dark(
-          oklch(
-            from var(--orr-callout-tone) var(--orr-callout-light)
-              min(c, var(--orr-callout-hold)) h
-          ),
-          oklch(
-            from var(--orr-callout-tone) var(--orr-callout-dark)
-              min(c, var(--orr-callout-hold)) h
-          )
+      oklch(
+          from var(--orr-callout-tone)
+            calc(
+              var(--orr-callout-light) +
+                (var(--orr-callout-dark) - var(--orr-callout-light)) *
+                clamp(0, (l - 0.61) * 1000, 1)
+            )
+            min(c, var(--orr-callout-hold)) h
         )
         min(100%, calc(var(--kit-callout-tint) * 100000%)),
       var(--layer-1)
     );
     --orr-callout-edge: color-mix(
       in oklab,
-      var(--orr-callout-tone) calc(var(--kit-callout-tint) * 400%),
-      var(--line)
+      color-mix(
+          in oklab,
+          var(--orr-callout-tone) calc(var(--kit-callout-tint) * 400%),
+          var(--line)
+        )
+        calc(var(--orr-callout-line) * 100%),
+      transparent
     );
   }
   .orr-callout[data-tone="positive"] {
@@ -66,7 +81,9 @@
 
   .orr-callout__sign {
     flex: none;
-    margin-top: calc((1lh - var(--space-16)) / 2);
+    width: var(--space-20);
+    height: var(--space-20);
+    margin-top: calc((1lh - var(--space-20)) / 2);
     color: var(--orr-callout-tone);
   }
   .orr-callout__text {

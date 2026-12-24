@@ -24,6 +24,7 @@
   }
 
   .orr-icon[data-size="16"] {
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-small));
     width: var(--space-16);
     height: var(--space-16);
   }

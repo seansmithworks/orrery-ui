@@ -24,7 +24,6 @@
   .orr-chart__figure {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-8);
     row-gap: var(--space-8);
   }
 
@@ -87,6 +86,13 @@
   .orr-chart__bar {
     fill: var(--scale-2);
     rx: var(--radius-tick);
+  }
+  /* Bars that stand on the plot's foot are rounded at the top only: the round foot falls below it, and is cut. */
+  .orr-chart__bars[data-foot] {
+    overflow: hidden;
+  }
+  .orr-chart__bars[data-foot] > .orr-chart__bar {
+    height: calc(var(--orr-bar) + var(--radius-tick));
   }
   .orr-chart__bar[data-highlight] {
     fill: var(--selected);
@@ -179,6 +185,7 @@
   .orr-chart__y {
     grid-column: 2;
     grid-row: 1;
+    margin-inline-start: var(--space-8);
     flex-direction: column;
     align-items: flex-end;
   }
@@ -193,6 +200,7 @@
     grid-column: 1;
     grid-row: 2;
     display: flex;
+    justify-content: space-between;
     color: var(--text-muted);
     font-size: var(--type-size-12-5);
     line-height: var(--type-line-height-12-5);
@@ -200,16 +208,19 @@
     white-space: nowrap;
   }
   .orr-chart__names > span {
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: center;
+    display: flex;
+    flex: none;
+    justify-content: center;
+  }
+  .orr-chart__names > :only-child {
+    margin-inline: auto;
   }
   .orr-chart__names > [data-highlight] {
     color: var(--text);
-    font-weight: var(--kit-weight-label);
+    font-weight: var(--kit-weight-title);
   }
 
-  /* The highlighted bar's value, over its top. The figure steps down by the line it needs. */
+  /* A bar's value, over its top; the highlighted one is stronger. The figure steps down by the line it needs. */
   .orr-chart__figure:has(.orr-chart__bar-value) {
     padding-top: var(--space-24);
   }
@@ -218,12 +229,15 @@
     left: var(--orr-x);
     top: var(--orr-y);
     translate: -50% calc(-100% - var(--space-4));
-    color: var(--text);
+    color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
-    font-weight: var(--kit-weight-label);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  .orr-chart__bar-value[data-highlight] {
+    color: var(--text);
+    font-weight: var(--kit-weight-title);
   }
 
   /* The data table, for screen readers only. */

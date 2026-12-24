@@ -136,6 +136,12 @@
     },
     "chart-area-opacity": {
       "$value": 0.14
+    },
+    "secondary-fill": {
+      "$value": 1
+    },
+    "fill-edge": {
+      "$value": 1
     }
   },
   "radius": {

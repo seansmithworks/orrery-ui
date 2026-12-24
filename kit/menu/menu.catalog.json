@@ -72,6 +72,10 @@
                 "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
               },
+              "arrow": {
+                "type": "boolean",
+                "description": "An arrow after the label, which says that the button opens a menu. Unset, it shows when the label is only words."
+              },
               "disabled": {
                 "type": "boolean",
                 "x-from": "ui-sdk",

@@ -206,6 +206,13 @@
   }
 }
 
+/* kit/toolbar/toolbar.css */
+@layer orrery.kit {
+  .orr-toolbar .orr-button[data-preview~="focus"] {
+    outline-offset: calc(-1 * var(--space-4));
+  }
+}
+
 /* kit/tabbar/tabbar.css */
 @layer orrery.kit {
   @media (hover: hover) {

@@ -116,9 +116,9 @@
               },
               "tone": {
                 "type": "string",
-                "enum": ["neutral", "positive", "caution", "negative"],
+                "enum": ["neutral", "muted", "positive", "caution", "negative"],
                 "default": "neutral",
-                "description": "The status role the leading mark and trailing value read, for a state such as Failed. Set it only where someone should look."
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. muted steps back, for a row that is done."
               }
             },
             "required": ["title"]

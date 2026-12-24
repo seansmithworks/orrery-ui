@@ -137,7 +137,33 @@
     line-height: var(--type-line-height-14);
   }
 
+  /* A sign beside the value, such as a check before Done: put an Icon in trailing. */
+  .orr-row__trailing:has(> svg) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  /* The rows then share one end column, as wide as its widest value, so the signs stand in a line. */
+  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
+    :is(.orr-row, .orr-row__main) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
+    .orr-row__end {
+    grid-column: 2;
+    align-items: flex-start;
+  }
+
   /* tone: the leading mark and the trailing value read the status role */
+  .orr-row[data-tone="muted"] {
+    --orr-row-tone: var(--text-muted);
+  }
   .orr-row[data-tone="positive"] {
     --orr-row-tone: var(--positive);
   }

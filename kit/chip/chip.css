@@ -14,7 +14,7 @@
 @layer orrery.kit {
   .orr-chip {
     /* The fill, tinted toward the text color on hover and press, as Button's is. */
-    --orr-fill: var(--layer-1);
+    --orr-fill: transparent;
     --orr-mix: 0%;
     position: relative;
     box-sizing: border-box;
@@ -25,7 +25,8 @@
     height: var(--space-32);
     margin: 0;
     padding: 0 var(--space-12);
-    border: var(--line-width) solid var(--line);
+    border: var(--line-width) solid
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm));
     /* --kit-radius-chip defaults to --radius-round: a brand squares its chips apart from its radios and switches. */
     border-radius: var(--kit-radius-chip);
     background-color: color-mix(
@@ -79,6 +80,12 @@
   .orr-chip[data-removable] {
     padding-inline-end: 0;
     gap: 0;
+  }
+
+  /* Centered on the letters, not on the line: a font whose line sits high would float the word in a box this low. */
+  .orr-chip__label {
+    display: block;
+    text-box: trim-both cap alphabetic;
   }
 
   .orr-chip__remove {

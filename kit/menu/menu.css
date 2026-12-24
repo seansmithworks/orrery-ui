@@ -7,6 +7,14 @@
    One rule per state. No accent: a checked item is a mark in the text color. */
 
 @layer orrery.kit {
+  /* The trigger's arrow sits close to the word, and its drawing, not its box, keeps the button's inset. */
+  .orr-button > .orr-button__label > .orr-menu__arrow,
+  .orr-button > .orr-menu__arrow {
+    width: var(--space-16);
+    height: var(--space-16);
+    margin-inline-end: calc(-1 * var(--space-4));
+  }
+
   .orr-menu__positioner {
     /* UN-DIALED: the gap between the trigger and the popup, the same as Select's. */
     --orr-menu-offset: var(--space-4);
@@ -57,7 +65,7 @@
     align-items: center;
     gap: var(--space-8);
     min-height: var(--hit-target-min);
-    padding: 0 var(--space-8);
+    padding: 0 var(--space-12);
     border-radius: var(--radius-control);
     cursor: default;
     outline: 0;
@@ -76,7 +84,7 @@
     .orr-menu__item:not(.orr-menu__item--choice) {
     /* UN-DIALED: the item padding, the indicator column (the glyph size) and the item gap. */
     padding-inline-start: calc(
-      var(--space-8) + var(--space-20) + var(--space-8)
+      var(--space-12) + var(--space-20) + var(--space-8)
     );
   }
 
@@ -163,7 +171,7 @@
     flex-direction: column;
   }
   .orr-menu__group-label {
-    padding: var(--space-8) var(--space-8) var(--space-4); /* UN-DIALED */
+    padding: var(--space-8) var(--space-12) var(--space-4); /* UN-DIALED */
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);

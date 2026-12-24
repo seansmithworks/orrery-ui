@@ -88,7 +88,6 @@
   /* invalid: Input's edge in the negative role, drawn twice as thick with an inset stroke so the box does not move */
   .orr-select[data-invalid] {
     border-color: var(--negative);
-    box-shadow: inset 0 0 0 var(--line-width) var(--negative);
   }
 
   /* disabled */

@@ -72,6 +72,9 @@
     --orr-tone-share: 80%; /* how much of its status role a word keeps on a tint, the rest the text color */
     --orr-enter-scale: 0.96;
     --orr-spin-dur: 600ms;
+    --orr-edge-firm: 14%; /* how far an outlined control's hairline steps from line toward line-strong */
+    --orr-icon-small: 1.2; /* a size 16 icon draws its stroke heavier, to keep up with the words beside it */
+    --orr-icon-firm: 1.4; /* the icon of a pressed toggle */
     --orr-scrim-mix: 72%; /* the page color, in dark mode */
     --orr-scrim-dim: 28%; /* the text color, in light mode */
     --orr-scrim-light-dim: 12%; /* Dialog scrim="light", in light mode */

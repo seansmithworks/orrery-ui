@@ -90,17 +90,17 @@ const defaultY = (y: number) => y.toLocaleString(LOCALE);
 const at = ([x, y]: Point) =>
   ({ "--orr-x": `${x}%`, "--orr-y": `${y}%` }) as CSSProperties;
 
-function Gridlines() {
+function Gridlines({ at = [0, 50, 100] }: { at?: readonly number[] }) {
   return (
     <svg className="orr-chart__grid" aria-hidden="true">
-      {["0%", "50%", "100%"].map((y) => (
+      {at.map((y) => (
         <line
           key={y}
           className="orr-chart__gridline"
           x1="0"
           x2="100%"
-          y1={y}
-          y2={y}
+          y1={`${y}%`}
+          y2={`${y}%`}
         />
       ))}
     </svg>
@@ -290,15 +290,21 @@ export function LineChart<T>({
   );
 }
 
-/** The share of each band left empty between bars. */
-const BAR_GAP = 0.3;
+/** The space between two bars, as a share of a bar's width. */
+const BAR_GAP = 0.6;
+/** The widest a bar is drawn, in percent of the plot, so one or two bars stay bars. */
+const BAR_MAX = 22;
 /** The most bars that are each named; past it the names would touch, so xLabels marks the two ends. */
 const NAMED = 12;
+/** The most bars that each carry their value; past it only the highlighted one does, and the axis gives the scale. */
+const VALUED = 7;
 
 /**
  * BarChart: one value per x, as bars from zero, hand-drawn SVG. Styles: kit.css (.orr-chart).
- * Bars read the scale-2 role; the highlighted bar reads selected and carries its value. Every bar is named under its
- * middle by x, up to twelve; past that, xLabels names the two ends. Gridlines are the brand's (--kit-chart-*).
+ * Bars read the scale-2 role; the highlighted bar reads selected. Up to seven bars each carry their value, and then
+ * the gridlines and yLabels, which would say it again, are left out; past seven, only the highlighted bar does. Every
+ * bar is named under its middle by x, up to twelve; past that, xLabels names the two ends. Gridlines are the brand's
+ * (--kit-chart-*).
  *
  * ```tsx
  * <BarChart data={weeks} x={(w) => w.label} y={(w) => w.orders} highlight={weeks.length - 1}
@@ -314,8 +320,13 @@ export function BarChart<T>({
   const values = data.map((d, i) => y(d, i));
   const extent = yExtent(values, yDomain, true);
   const zero = yPosition(Math.min(Math.max(0, extent[0]), extent[1]), extent);
-  const band = data.length ? 100 / data.length : 0;
+  // The first bar starts at the plot's edge and the last ends at the other, so the bars line up with the title.
+  const n = data.length;
+  const width = Math.min(BAR_MAX, 100 / (n + (n - 1) * BAR_GAP));
+  const left = (i: number) =>
+    n > 1 ? (i * (100 - width)) / (n - 1) : (100 - width) / 2;
   const marked = highlight !== undefined ? values[highlight] : undefined;
+  const all = values.length <= VALUED;
   const { yLabels } = props;
   // The highlighted bar says the top of the range when it reaches it. What is left would be a lone 0 beside the
   // line the bars stand on, so the axis goes too.
@@ -324,13 +335,23 @@ export function BarChart<T>({
   return (
     <Frame
       {...props}
-      yLabels={said ? (fromZero ? undefined : [yLabels[0], null]) : yLabels}
+      yLabels={
+        all || (said && fromZero)
+          ? undefined
+          : said
+            ? [yLabels[0], null]
+            : yLabels
+      }
       kind="bar"
       axis={
         x && data.length <= NAMED ? (
           <div className="orr-chart__names">
             {data.map((d, i) => (
-              <span key={i} data-highlight={i === highlight ? "" : undefined}>
+              <span
+                key={i}
+                data-highlight={i === highlight ? "" : undefined}
+                style={{ width: `${width}%` }}
+              >
                 {formatX(x(d, i))}
               </span>
             ))}
@@ -339,8 +360,12 @@ export function BarChart<T>({
       }
       plot={
         <>
-          <Gridlines />
-          <svg className="orr-chart__bars" aria-hidden="true">
+          <Gridlines at={all ? [zero] : undefined} />
+          <svg
+            className="orr-chart__bars"
+            data-foot={zero === 100 ? "" : undefined}
+            aria-hidden="true"
+          >
             {values.map((v, i) => {
               const top = yPosition(v, extent);
               return (
@@ -348,24 +373,34 @@ export function BarChart<T>({
                   key={i}
                   className="orr-chart__bar"
                   data-highlight={i === highlight ? "" : undefined}
-                  x={`${i * band + (band * BAR_GAP) / 2}%`}
-                  width={`${band * (1 - BAR_GAP)}%`}
+                  x={`${left(i)}%`}
+                  width={`${width}%`}
                   y={`${Math.min(top, zero)}%`}
                   height={`${Math.abs(zero - top)}%`}
+                  style={
+                    {
+                      "--orr-bar": `${Math.abs(zero - top)}%`,
+                    } as CSSProperties
+                  }
                 />
               );
             })}
           </svg>
-          {marked !== undefined && (
-            <span
-              className="orr-chart__bar-value"
-              style={at([
-                (highlight! + 0.5) * band,
-                Math.min(yPosition(marked, extent), zero),
-              ])}
-            >
-              {formatY(marked)}
-            </span>
+          {values.map(
+            (v, i) =>
+              (all || i === highlight) && (
+                <span
+                  key={i}
+                  className="orr-chart__bar-value"
+                  data-highlight={i === highlight ? "" : undefined}
+                  style={at([
+                    left(i) + width / 2,
+                    Math.min(yPosition(v, extent), zero),
+                  ])}
+                >
+                  {formatY(v)}
+                </span>
+              ),
           )}
         </>
       }

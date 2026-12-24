@@ -24,21 +24,27 @@
     --orr-tabs-bar-weight: calc(2 * var(--line-width));
     /* Room for the focus ring inside the scroll area, which clips: the ring's offset and width. */
     --orr-tabs-ring-room: calc(2 * var(--ring-width));
+    /* A tab's box reaches this far past its word on each side. The list steps out by as much, so the first word
+       stands on the content's edge and the bar is as wide as the word. */
+    --orr-tabs-reach: var(--space-12);
     position: relative;
     display: flex;
     align-items: stretch;
     /* Tabs that do not fit scroll sideways; a focused tab scrolls itself into view. */
     overflow-x: auto;
+    scroll-padding-inline: var(--orr-tabs-ring-room);
     /* The padding gives the ring its room on every side; the top and side margins keep the tabs where they would
        sit without it. Below, the room stays, so the bar sits that far under the tab. */
     margin: calc(-1 * var(--orr-tabs-ring-room))
-      calc(-1 * var(--orr-tabs-ring-room)) 0;
+      calc(-1 * var(--orr-tabs-ring-room) - var(--orr-tabs-reach)) 0;
     padding: var(--orr-tabs-ring-room);
     /* The divider: the column's width at the bottom edge, drawn as a background so it stays put while the
        tabs scroll and the bar can sit on it inside the scroll area. */
     background-image: linear-gradient(var(--line), var(--line));
     background-position: center bottom;
-    background-size: calc(100% - 2 * var(--orr-tabs-ring-room))
+    background-size: calc(
+        100% - 2 * (var(--orr-tabs-ring-room) + var(--orr-tabs-reach))
+      )
       var(--line-width);
     background-repeat: no-repeat;
   }
@@ -51,7 +57,7 @@
     justify-content: center;
     height: var(--hit-target-min);
     margin: 0;
-    padding: 0 var(--space-12);
+    padding: 0 var(--orr-tabs-reach);
     border: 0;
     border-radius: var(--radius-control);
     background-color: transparent;
@@ -67,6 +73,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* A count after the label, a step smaller, so it never reads as part of the word. */
+  .orr-tabs__count {
+    margin-inline-start: var(--space-4);
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* The selected bar: as wide as everything the list scrolls (the selected tab's offset, width and the rest, as
      UI SDK measures them), sitting on the divider, clipped to the selected tab. It scrolls with the tabs. Until UI SDK
      has measured the tab the properties are unset, so the width is invalid, the bar is zero wide and never paints
@@ -80,7 +94,10 @@
     );
     height: var(--orr-tabs-bar-weight);
     background-color: var(--orr-selected-fill);
-    clip-path: inset(0 var(--active-tab-right) 0 var(--active-tab-left));
+    clip-path: inset(
+      0 calc(var(--active-tab-right) + var(--orr-tabs-reach)) 0
+        calc(var(--active-tab-left) + var(--orr-tabs-reach))
+    );
     pointer-events: none;
   }
 

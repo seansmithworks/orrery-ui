@@ -194,14 +194,14 @@ export function Chip({
         data-selectable=""
         className={cx("orr-chip", "orr-control", className)}
       >
-        {children}
+        <span className="orr-chip__label">{children}</span>
       </SdkToggle>
     );
   }
 
   return (
     <span {...rest} className={cx("orr-chip", "orr-control", className)}>
-      {children}
+      <span className="orr-chip__label">{children}</span>
     </span>
   );
 }

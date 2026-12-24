@@ -206,6 +206,9 @@
     },
     "message-radius": {
       "$value": "{radius.radius-panel}"
+    },
+    "secondary-fill": {
+      "$value": 1
     }
   }
 }
