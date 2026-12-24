@@ -22,6 +22,7 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - `accidents.json`: checks that failed on a flaw for a reason that has nothing to do with it. Written after, and never counted as a catch.
 
 - `fresh/`: a second set, 36 flaws and 35 clean look-alikes in the families of the last flaws that got through, with verdicts and results of its own (`FAULTS_SET=fresh` in front of any command here). The checks were finished before it was run once, so its count says how well they do on mistakes they were not written for. A check changed after reading its results makes it one more set to pass, not a fair count.
+- `unseen/`: a third set, 36 flaws and 35 clean look-alikes, written and judged the same way after the checks had been widened from what the second one showed (`FAULTS_SET=unseen`). Its results are of commit d3e7304, before anyone read them: 19 of 36 caught, against 14 with the checks below that change. Three look-alikes were flagged: one the judge had already ruled out (its text runs too long), one by a color word that was read too narrowly, one by a test that was tied to a brand's own words. The last two are fixed since, which makes this set, too, one more to pass.
 
 ## How it is kept fair
 
