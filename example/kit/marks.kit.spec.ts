@@ -10,6 +10,7 @@ import { test, expect, type Page } from "@playwright/test";
  *  - NumberInput at its end still firms its edge under the pointer; an error with no words leaves the hint in place;
  *  - Button: a disabled toggle that is on does not look like one that is off; a size l IconButton is square;
  *  - Chip: an icon and its word stand --space-4 apart, and the word at the height it has alone;
+ *  - NavList: a caller's own list in the Root sits as the kit's own does;
  *  - Solar and Console keep a filled secondary button.
  *
  * :hover is answered by [data-hover], so one page reads every cell without a pointer. No dev server is used.
@@ -197,6 +198,35 @@ test("Chip: an icon stands --space-4 from its word", async ({ page }) => {
       document.querySelector("svg")!.getBoundingClientRect().right,
   );
   expect(gap).toBeCloseTo(4, 1);
+});
+
+test("NavList: a caller's own list in the Root has no marker, indent or margin", async ({
+  page,
+}) => {
+  const row = (tag: string) =>
+    `<${tag} class="orr-navlist__entry"><a class="orr-navlist__item" href="#">Home</a></${tag}>`;
+  await open(
+    page,
+    "orrery",
+    "light",
+    `<nav class="orr-navlist">${row("div")}<ul>${row("li")}${row("li")}</ul>${row("div")}</nav>`,
+  );
+  const { lefts, gaps, marker } = await page.evaluate(() => {
+    const at = [...document.querySelectorAll("a")].map((a) =>
+      a.getBoundingClientRect(),
+    );
+    const nav = getComputedStyle(document.querySelector("nav")!);
+    return {
+      lefts: at.map((r) => r.left - at[0].left),
+      gaps: [at[1].top - at[0].bottom, at[3].top - at[2].bottom].map(
+        (gap) => gap - parseFloat(nav.rowGap),
+      ),
+      marker: getComputedStyle(document.querySelector("li")!).listStyleType,
+    };
+  });
+  expect(lefts).toEqual([0, 0, 0, 0]);
+  expect(gaps).toEqual([0, 0]);
+  expect(marker).toBe("none");
 });
 
 test("Solar and Console draw a filled secondary button", async ({ page }) => {

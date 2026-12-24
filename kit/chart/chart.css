@@ -216,6 +216,7 @@
   .orr-chart__names {
     grid-column: 1;
     grid-row: 2;
+    overflow-x: clip; /* a plot too narrow for its names never pushes one past the chart */
     display: flex;
     justify-content: space-between;
     color: var(--text-muted);
@@ -228,6 +229,18 @@
     display: flex;
     flex: none;
     justify-content: center;
+  }
+  /* The two end names stay on the plot: one wider than its bar grows inward. */
+  .orr-chart__names > :first-child {
+    justify-content: flex-start;
+  }
+  .orr-chart__names > :last-child:not(:first-child) {
+    justify-content: flex-end;
+  }
+  .orr-chart__names > :is(:first-child, :last-child)::before,
+  .orr-chart__names > :is(:first-child, :last-child)::after {
+    content: "";
+    flex: 1 1 0;
   }
   .orr-chart__names > :only-child {
     margin-inline: auto;
@@ -249,19 +262,19 @@
     inset: 0;
     pointer-events: none;
   }
-  /* The widest box around the bar's middle that keeps to the plot and --space-8 past it. A value centers in it; a wider
-     one starts at its edge, so it is moved in just enough. */
+  /* The widest box around the bar's middle that stays on the plot. A value centers in it; a wider one starts at the
+     plot's edge, so it is moved in just enough. */
   .orr-chart__bar-label {
     position: absolute;
     top: var(--orr-y);
-    left: calc(-1 * var(--space-8));
+    left: 0;
     display: flex;
-    width: calc(2 * var(--orr-x) + 2 * var(--space-8));
+    width: calc(2 * var(--orr-x));
     translate: 0 calc(-100% - var(--space-4));
   }
   .orr-chart__bar-label[data-end] {
-    left: calc(2 * var(--orr-x) - 100% - var(--space-8));
-    width: calc(200% - 2 * var(--orr-x) + 2 * var(--space-8));
+    left: calc(2 * var(--orr-x) - 100%);
+    width: calc(200% - 2 * var(--orr-x));
     justify-content: flex-end;
   }
   /* A loss hangs below zero, so its value goes under the bar. */
@@ -302,9 +315,7 @@
   .orr-chart__bar-rest:not([data-measured])::before {
     content: "";
     flex: none;
-    width: calc(
-      100% - min(var(--orr-apart), var(--orr-edge) + 1.5 * var(--space-4))
-    );
+    width: calc(100% - var(--orr-room));
     height: 100%;
   }
   .orr-chart__bar-try {
