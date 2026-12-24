@@ -11,9 +11,9 @@
 .gm-lot__name i { font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
 .gm-lot__name i { display: block; }
 .gm-lot__more { color: var(--text-muted); font-weight: 400; }
-.gm-up { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-12); }
+.gm-up { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: var(--space-12); }
 /* Gap: Sparkline fits each line to its own height, so 19% climbs as far as 94%, and it has no mark to compare with. */
-.gm-trend { display: block; width: var(--space-72); height: auto; fill: none; }
+.gm-trend { display: block; margin-block: calc(var(--space-4) * -1); width: var(--space-72); height: auto; fill: none; }
 .gm-trend__line { stroke: var(--accent); stroke-width: 2; }
 .gm-trend__pass { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 2; }
 .gm-status { white-space: nowrap; }

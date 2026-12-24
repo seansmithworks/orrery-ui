@@ -85,7 +85,7 @@ body { margin: 0; background: var(--page); }
 /* Header */
 .gm-main { display: flex; flex-direction: column; min-width: 0; background: var(--layer-1); border-left: var(--line-width) solid var(--line); }
 .gm-head {
-  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-24);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-24);
   padding: var(--space-24) 28px var(--space-24) var(--space-32);
   border-bottom: var(--line-width) solid var(--line);
 }
@@ -101,7 +101,7 @@ body { margin: 0; background: var(--page); }
 .gm-list { min-width: 0; }
 .gm-views { display: flex; flex-wrap: wrap; gap: 0 var(--space-24); padding: 0 var(--space-32); border-bottom: var(--line-width) solid var(--line); }
 .gm-views button {
-  min-width: 44px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-muted); font-weight: 500; white-space: nowrap;
+  min-width: 44px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--text-muted); font-weight: 500; text-align: left; white-space: nowrap;
   box-shadow: inset 0 0 0 transparent; transition: color 120ms;
 }
 .gm-views button span { margin-left: 2px; font-weight: 400; }
@@ -127,7 +127,7 @@ body { margin: 0; background: var(--page); }
 .gm-rows li { border-top: var(--line-width) solid var(--line); }
 .gm-rows li:last-child { border-bottom: var(--line-width) solid var(--line); }
 .gm-rows button {
-  position: relative; width: 100%; min-height: 58px; border: 0; border-radius: 0;
+  position: relative; width: 100%; min-height: 64px; border: 0; border-radius: 0;
   background: none; text-align: left; transition: background-color 120ms;
 }
 .gm-rows button:focus-visible { outline-offset: -4px; }
@@ -220,7 +220,7 @@ body { margin: 0; background: var(--page); }
 /* Counts so far */
 .gm-counts { width: 100%; align-self: start; border-collapse: collapse; }
 .gm-counts caption { padding-bottom: var(--space-4); font-weight: 600; text-align: left; }
-.gm-counts :is(th, td) { height: 33px; padding: 0; border-bottom: var(--line-width) solid var(--line); font-weight: 400; text-align: right; }
+.gm-counts :is(th, td) { height: 38px; padding: 0; border-bottom: var(--line-width) solid var(--line); font-weight: 400; text-align: right; }
 .gm-counts thead th { height: 28px; color: var(--text-muted); font-size: var(--type-size-12-5); }
 .gm-counts th:first-child { width: 20%; text-align: left; }
 .gm-counts tbody td:last-child { font-weight: 600; }
@@ -230,7 +230,7 @@ body { margin: 0; background: var(--page); }
 @media (hover: hover) { .gm-counts tbody tr:not(.gm-ahead):hover { background: var(--layer-2); } }
 
 /* The label that travels with the lot */
-.gm-label { align-self: start; padding: 4px; border: var(--line-width) solid var(--line-strong); background: var(--field); }
+.gm-label { display: grid; padding: 4px; border: var(--line-width) solid var(--line-strong); background: var(--field); }
 .gm-label > div { padding: 10px 11px 11px; border: var(--line-width) solid var(--line); }
 .gm-label-name { padding-bottom: 6px; border-bottom: var(--line-width) solid var(--line-strong); font: italic 600 var(--type-size-17) / var(--type-line-height-17) var(--font-display); }
 .gm-label dl { display: grid; gap: 6px; padding-top: var(--space-8); }
@@ -262,7 +262,10 @@ body { margin: 0; background: var(--page); }
 .gm-step svg { width: 16px; height: 16px; }
 .gm-step input { width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: none; font: 600 var(--type-size-28) / 1 var(--font-display); text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .gm-step input::placeholder { color: var(--text-muted); opacity: 0.6; }
-.gm-step :focus-visible { outline-offset: -3px; }
+.gm-step button:focus-visible { outline-offset: -3px; }
+.gm-step input:focus-visible { outline: none; }
+.gm-step:has(input:focus-visible) { outline: var(--ring-width) solid var(--accent); outline-offset: 2px; }
+.gm-step[data-bad]:has(input:focus-visible) { outline-color: var(--negative); }
 @media (hover: hover) { .gm-step button:hover { background: var(--layer-2); } }
 
 .gm-after { margin-top: var(--space-20); }
@@ -310,8 +313,8 @@ body { margin: 0; background: var(--page); }
   .gm-head { flex-direction: column; align-items: stretch; gap: var(--space-16); padding: var(--space-20) var(--space-16); }
   .gm-head h1 { font-size: var(--type-size-30); line-height: 1.1; }
   .gm-views { gap: 0 18px; padding: 0 var(--space-16); }
-  .gm-cols { display: flex; justify-content: flex-end; padding: 0 var(--space-16); }
-  .gm-cols > span { display: none; }
+  .gm-cols { display: flex; justify-content: space-between; padding: 0 var(--space-16); }
+  .gm-cols > span:not(:first-child) { display: none; }
   .gm-rows button {
     grid-template-columns: auto minmax(0, 1fr) 94px; grid-template-rows: auto auto; row-gap: var(--space-4);
     align-items: baseline; padding: var(--space-12) var(--space-16);

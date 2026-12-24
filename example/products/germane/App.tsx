@@ -120,8 +120,8 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                           <Table.Cell numeric className="gm-wide">{l.day}</Table.Cell>
                           <Table.Cell numeric>
                             <span className="gm-up">
+                              <span>{`${normal(l)}%`}</span>
                               <span className="gm-wide"><Trend lot={l} /></span>
-                              {`${normal(l)}%`}
                             </span>
                           </Table.Cell>
                           <Table.Cell><StatusWord status={status(l)} /></Table.Cell>
@@ -143,6 +143,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
 function Trend({ lot }: { lot: Lot }) {
   let d = "M0 24";
   for (const p of curve(lot)) d += `H${(p.day / 28) * 72}V${24 - (p.total / SEEDS) * 24}`;
+  d += `H${(lot.day / 28) * 72}`;
   return (
     <svg className="gm-trend" viewBox="0 -1 72 26" aria-hidden="true">
       <path className="gm-trend__pass" d={`M0 ${24 - (PASS_MARK / SEEDS) * 24}H72`} />

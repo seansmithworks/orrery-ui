@@ -21,7 +21,6 @@
 }
 
 html {
-  scrollbar-gutter: stable;
   scroll-padding: 104px 0 112px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -169,7 +168,7 @@ body {
   width: 100%;
   max-width: calc(var(--column) + 2 * var(--edge));
   margin: 0 auto;
-  padding: 30px var(--edge) var(--space-12);
+  padding: 30px var(--edge) var(--space-24);
 }
 .cp-thread > * {
   animation: cp-rise 0.35s var(--ease) backwards;
@@ -585,11 +584,11 @@ body {
   padding-left: var(--space-4);
 }
 .cp-steps li {
-  --w: 38px;
+  --w: 40px;
   position: relative;
 }
 .cp-steps li:nth-child(even) {
-  --w: 30px;
+  --w: 32px;
 }
 .cp-steps li:not(:last-child)::before {
   content: "";
@@ -600,7 +599,7 @@ body {
   height: calc(100% + var(--w));
   border: var(--line-width) solid var(--line);
   border-radius: var(--radius-round);
-  background: var(--layer-1);
+  background: var(--layer-2);
   transition: background-color 0.25s;
 }
 .cp-steps li[data-done="true"]::before {
@@ -621,10 +620,15 @@ body {
 }
 .cp-steps .cp-pin {
   justify-self: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
   border-color: var(--line);
   border-radius: var(--radius-round);
+}
+.cp-steps .cp-pin::after {
+  width: 6px;
+  height: 10px;
 }
 .cp-steps .cp-pin:checked {
   border-color: var(--selected);
@@ -760,6 +764,25 @@ body {
   .cp-edge {
     width: 96px;
   }
+  /* The number takes the left, its gauge the right. */
+  .cp-verdict .cp-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-32);
+  }
+  .cp-verdict .cp-body > :not(.cp-number, .cp-gauge) {
+    grid-column: 1 / -1;
+  }
+  .cp-number {
+    font-size: 124px;
+  }
+  .cp-gauge {
+    margin: var(--space-20) 0 0;
+  }
+  .cp-verdict h2 {
+    margin-top: var(--space-12);
+  }
   .cp-parts li {
     grid-template-columns: 56px minmax(0, 1fr) auto 56px;
     column-gap: var(--space-16);
@@ -847,7 +870,7 @@ body {
   .cp-thread {
     gap: var(--space-20);
     padding-top: var(--space-32);
-    padding-bottom: var(--space-20);
+    padding-bottom: var(--space-24);
   }
   .cp-rider {
     max-width: 75%;

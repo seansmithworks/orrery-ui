@@ -76,7 +76,7 @@ export default function App() {
     const bar = header.current;
     const line = riderEnd.current;
     if (!bar || !line) return;
-    const covered = bar.offsetWidth >= root.clientWidth ? bar.offsetHeight + 10 : 0;
+    const covered = window.matchMedia("(min-width: 1024px)").matches ? 0 : bar.offsetHeight + 10;
     const top = line.getBoundingClientRect().top + window.scrollY - covered - 20;
     window.scrollTo({ top: Math.min(top, root.scrollHeight - window.innerHeight), behavior: reducedMotion() ? "auto" : "smooth" });
   }, [turn]);
@@ -470,7 +470,7 @@ function RulerDrawing({ percent }: { percent: number }) {
       <line key={n} x1={x(n)} x2={x(n)} y1={RULER_TOP} y2={RULER_TOP + tickLength(n)} className="cp-tick" />
     ));
   return (
-    <svg viewBox="0 0 360 172" className="cp-ruler" role="img" aria-label="A chain laid along a ruler. The first pin sits on zero and the last pin sits past 12.">
+    <svg viewBox="0 10 360 156" className="cp-ruler" role="img" aria-label="A chain laid along a ruler. The first pin sits on zero and the last pin sits past 12.">
       <defs>
         <clipPath id="cp-cut-a">
           <path d="M0 0H81L74 21.5 81 43 74 64.5 81 86 74 107.5 81 129 74 150.5 81 172H0Z" />
