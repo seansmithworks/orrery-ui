@@ -3,12 +3,12 @@ on: push
 permissions:
   contents: read
 jobs:
-  # The third set (eval/faults/unseen), written and judged the same way after the second one had been read.
-  unseen-static:
+  # The fourth set (eval/faults/fourth), written and judged the same way after the third one had been read.
+  fourth-static:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      FAULTS_SET: unseen
+      FAULTS_SET: fourth
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -26,15 +26,15 @@ jobs:
         run: test -f "$RUNNER_TEMP/static-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: unseen-static-${{ matrix.shard }}
+          name: fourth-static-${{ matrix.shard }}
           path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
 
-  unseen-rendered:
-    needs: unseen-static
+  fourth-rendered:
+    needs: fourth-static
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      FAULTS_SET: unseen
+      FAULTS_SET: fourth
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -50,7 +50,7 @@ jobs:
       - run: npx playwright install --with-deps --only-shell chromium
       - uses: actions/download-artifact@v4
         with:
-          pattern: unseen-static-*
+          pattern: fourth-static-*
           path: ${{ runner.temp }}/static
           merge-multiple: true
       - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/8 --skip-caught "$RUNNER_TEMP/static" --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
