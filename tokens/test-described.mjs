@@ -173,6 +173,18 @@ export function describedTests() {
         ['seed-packet', ['A row of twelve letters shows when it is gathered.', 'J J A in full color.'], ['Photos sit in a grid of equal squares.']],
       ]) assert.deepEqual(gate(...list), [], list.join(' | '));
     },
+    'originGate: honest signatures for every reference pass, in plain words and for a product that is itself of a trade; ones that draw nothing of it fail'() {
+      const { pass, fail } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'test-signatures.json'), 'utf8')), { references } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/references.json'), 'utf8'));
+      const gate = (line, [reference, i, , ...moves]) => originGate({ origin: { reference, signature: references.find((r) => r.id === reference).signature[i] }, moves: moves.map(([name, what, see]) => ({ name, what, see })) }, 'x', line);
+      for (const c of pass) for (const line of [`Brand x (${c[2]}): white page`, `Brand x: ${c[2]}, white page`]) assert.deepEqual(gate(line, c), [], `${c[0]}, ${line}`);
+      for (const c of fail) assert.equal(gate(`Brand x (${c[2]}): white page`, c).length, 1, `${c[0]}, ${c[2]}`);
+      // The same things on a product they are foreign to; and a switch is no switchboard.
+      const [name, see] = ['Layout', 'On both screens.'], on = (reference, product, ...whats) => gate(`Brand x (${product}): white page`, [reference, 0, product, ...whats.map((what) => [name, what, see])]);
+      assert.match(on('contact-sheet', 'invoices', 'Totals are embroidered on a quilt.', 'Stitching runs around every card.')[0], /come from needlework/);
+      assert.match(on('switchboard', 'invoices', 'A rocket stands by each total.', 'Planets mark the months.')[0], /come from space travel/);
+      assert.equal(on('switchboard', 'invoices', 'A switch in the header sets the theme.', 'Authors have round avatars.').length, 1);
+      assert.deepEqual(on('contact-sheet', 'invoices', 'Photos of equal size are in rows.', 'The picked photo has a red circle on it.'), [], 'ordinary words alone are no evidence');
+    },
     async 'notesGate: a value that breaks the note its token carries fails, also in a brand that overrides it'() {
       const shadow = (hex, alpha, y, blur) => [{ color: srgb(hex, alpha), offsetX: { value: 0, unit: 'px' }, offsetY: { value: y, unit: 'px' }, blur: { value: blur, unit: 'px' }, spread: { value: 0, unit: 'px' } }];
       const notes = async (brand, edit, own = {}) => {
@@ -201,6 +213,8 @@ export function describedTests() {
         ['ledger', (doc) => { doc.type.size.display.$value = '{type.size.28}'; }, /The hero step.*28px/],
         ['ledger', at(null, 'grid', { 'grid-margin-desktop': { value: 40, unit: 'px' } }), /grid-margin-desktop.*less than the 56px/],
         ['solar', color('dark', { 'layer-2': '#0f3a4a' }), /not as described: brand solar says its layer-2 takes brand orrery's dark value/],
+        ['launch', (doc) => { label('data', { fontFamily: '{font.mono}' })(doc); doc.font.mono.$value = ['Courier Prime']; }, /it is set in Courier Prime/, { description: 'Brand launch (marketing site): Plus Jakarta Sans with Courier Prime titles' }],
+        ['launch', label('label', { letterSpacing: { value: 0.06, unit: 'em' } }), /never uppercase or tracked/, { description: 'Brand launch (marketing site): no uppercase labels; violet accent' }],
         ['launch', null, /while signature\.json calls the surface ruled/, { signature: { composition: { surface: 'ruled' } } }],
       ]) {
         const bad = await notes(brand, edit, own);
@@ -221,6 +235,11 @@ export function describedTests() {
         ['a ramp in another hue', 'launch', color('light', { 'scale-1': '#ffe9f1', 'scale-2': '#ffbfd6', 'scale-3': '#f0659a' })],
         ['a label a hair wider', 'console', label('label', { letterSpacing: { value: 0.02, unit: 'em' } })],
         ['mono data, said', 'console', label('data', { fontFamily: '{font.mono}' }), { description: 'Brand console (dev tool): cool graphite; Plex Mono for data and labels' }],
+        ...['Courier Prime figures', 'Anonymous Pro figures and labels', 'Cousine for every number', 'Azeret Mono prices', 'Spline Sans Mono for times and fares'].map((said) => [`${said}, said`, 'ledger', (doc) => { label('data', { fontFamily: '{font.mono}' })(doc); doc.font.mono.$value = [/^(?:[A-Z]\w+ ?)+/.exec(said)[0].trim()]; }, { description: `Brand ledger (harbor fees): Manrope with ${said}` }]),
+        ...['uppercase labels', 'labels in capitals with wide tracking', 'wide-tracked labels'].map((said) => [`${said}, said`, 'ledger', label('label', { letterSpacing: { value: 0.06, unit: 'em' } }), { description: `Brand ledger (harbor fees): green accent; ${said}` }]),
+        ['a dark shadow, said on the group', 'launch', (doc, id) => { doc.shadow.$description = 'Shadows show in dark too: the panels float over an indigo page.'; lift('dark', shadow('#000000', 0.5, 8, 24))(doc, id); }],
+        ['mono data, said on the group', 'launch', (doc) => { doc.type.sans.$description = 'Data is set in the mono.'; label('data', { fontFamily: '{font.mono}' })(doc); }],
+        ['a level drawn as a fill, said in brackets', 'ledger', (doc) => { doc.elevation['level-2'].$extensions['com.orrery'].draw = 'fill'; }, { elevation: 'Brand ledger draws elevation as fill plus hairline (level-2 is fill only).' }],
         ['a larger hero', 'launch', (doc) => { doc.type.size.display.$value = { value: 112, unit: 'px' }; }],
         ['margins that stop growing', 'riot', at(null, 'grid', { 'grid-margin-wide': { value: 80, unit: 'px' } })],
         ['a retune of a borrowed color', 'solar', color('dark', { 'layer-2': '#20242c', 'line-dashed': '#7d8290' })],
