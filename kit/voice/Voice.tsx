@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -51,6 +52,12 @@ function useVoiceContext(part: string) {
   return context;
 }
 
+/** An open popup, or the control that opened it. */
+const FLOATS = '[aria-expanded="true"], [popover], dialog, [role="dialog"]';
+
+const isPressKey = (event: KeyboardEvent) =>
+  event.key === " " || event.key === "Enter";
+
 export type VoiceRootProps = WithClass<ComponentProps<"div">> & {
   /** The session, from useVoice. */
   session: VoiceSession;
@@ -62,18 +69,23 @@ export type VoiceRootProps = WithClass<ComponentProps<"div">> & {
  */
 function Root({
   session,
+  ref,
   className,
   children,
   onFocus,
   onBlur,
   onKeyDown,
+  onKeyDownCapture,
   onClickCapture,
   ...props
 }: VoiceRootProps) {
   const root = useRef<HTMLDivElement>(null);
   const last = useRef<Element | null>(null);
   const wantsText = useRef(false);
+  /** Where the last key went down. */
+  const keyed = useRef<Element | null>(null);
   const { end } = session;
+  useImperativeHandle(ref, () => root.current!, []);
 
   // A pressed or focused control that this change removed (the Composer's microphone, Stop, End) must not drop focus
   // on the page: it goes to the control that took over. Someone who has left the part is left where they are. Child effects have run, so the new parts are in place.
@@ -81,12 +93,13 @@ function Root({
     const el = root.current;
     if (!el || !last.current || last.current.isConnected) return;
     last.current = null;
+    const toText = wantsText.current;
+    wantsText.current = false;
     const doc = el.ownerDocument;
     if (doc.activeElement && doc.activeElement !== doc.body) return;
     const text = () => el.querySelector<HTMLElement>("textarea:enabled");
     const voice = () => el.querySelector<HTMLElement>("[data-voice-focus]");
-    (wantsText.current ? (text() ?? voice()) : (voice() ?? text()))?.focus();
-    wantsText.current = false;
+    (toText ? (text() ?? voice()) : (voice() ?? text()))?.focus();
   });
 
   // Safari does not focus a pressed button, so leaving it with a press elsewhere fires no blur.
@@ -128,20 +141,56 @@ function Root({
         }}
         // Safari does not focus a pressed button, so a press counts as well.
         onClickCapture={(event) => {
-          last.current = (event.target as Element).closest("button");
+          // A switch is no button, but it has the focus. A press on plain text means neither.
+          const { activeElement } = event.currentTarget.ownerDocument;
+          last.current =
+            (event.target as Element).closest("button") ??
+            (event.currentTarget.contains(activeElement) ? activeElement : null);
           onClickCapture?.(event);
+        }}
+        // A key still held from a control that this very press removed must not also press the one that took over:
+        // End would open the microphone again, and Type instead would send the draft.
+        onKeyDownCapture={(event) => {
+          onKeyDownCapture?.(event);
+          if (!event.repeat) keyed.current = event.target as Element;
+          else if (isPressKey(event) && keyed.current?.isConnected === false) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
         }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (
             event.key !== "Escape" ||
             event.defaultPrevented ||
+            // It cancels the word an input method is composing. Safari says so only with this key code.
+            event.nativeEvent.isComposing ||
+            event.keyCode === 229 ||
             !session.active
           )
             return;
-          event.preventDefault();
-          if (session.talking) session.discard();
-          else end();
+          const act = (key: { preventDefault(): void }) => {
+            key.preventDefault();
+            // Held down it is one press: it drops the turn and does not go on to end the session.
+            if (event.repeat) return;
+            if (session.talking) session.discard();
+            else end();
+          };
+          const box = event.currentTarget;
+          const target = event.target as Element;
+          const floats = target.closest(FLOATS);
+          if (box.contains(target) && !(floats && box.contains(floats))) {
+            act(event);
+            return;
+          }
+          // Something that floats is open inside, and Escape is for that first. It listens on the document, after
+          // React, so what it leaves over is known at the window.
+          const native = event.nativeEvent;
+          const view = box.ownerDocument.defaultView!;
+          const left = (later: globalThis.KeyboardEvent) => {
+            if (later === native && !later.defaultPrevented) act(later);
+          };
+          view.addEventListener("keydown", left, { once: true });
         }}
       >
         {children}
@@ -185,29 +234,41 @@ function Button({
   const { status, active, open, talking } = session;
   const pushed = active && open && session.mode === "push-to-talk";
   const muting = active && open && session.mode === "hands-free";
-  // The press under way: when it began, and whether it is the second press of a tap, which sends.
-  const down = useRef<{ at: number; sends: boolean } | null>(null);
+  // The press under way: the pointer's id or the key that holds it, when it began, and whether it is the second press
+  // of a tap, which sends.
+  const down = useRef<{
+    by: number | string;
+    at: number;
+    sends: boolean;
+  } | null>(null);
+  // The pointer went down to talk, so the click it ends in is not another press, whatever the state is by then.
+  const pointed = useRef(false);
+  const latest = useRef(session);
+  useLayoutEffect(() => {
+    latest.current = session;
+  });
 
-  const begin = () => {
-    if (down.current) return;
-    down.current = { at: performance.now(), sends: talking };
+  const begin = (by: number | string) => {
+    down.current = { by, at: performance.now(), sends: talking };
     if (!talking) session.press();
   };
-  const finish = () => {
+  const finish = (by: number | string) => {
     const press = down.current;
+    if (press?.by !== by) return;
     down.current = null;
-    if (press && (press.sends || performance.now() - press.at >= HOLD_MS))
+    if (press.sends || performance.now() - press.at >= HOLD_MS)
       session.release();
   };
   // The hold was lost, not let go: never send what the person did not mean to.
   const lose = () => {
     const press = down.current;
     down.current = null;
-    if (press && !press.sends) session.discard();
+    if (press && !press.sends) latest.current.discard();
   };
 
-  const isKey = (event: KeyboardEvent) =>
-    event.key === " " || event.key === "Enter";
+  // A button that goes away in the middle of a hold gets no pointerup, keyup or blur.
+  useEffect(() => lose, []);
+
   // Muted shows during a reply too, when the state in words is Speaking.
   const off = session.muted || status === "offline" || status === "error";
 
@@ -225,6 +286,9 @@ function Button({
       className={cx("orr-voice-button", className)}
       onClick={(event, details) => {
         onClick?.(event, details);
+        const talked = pointed.current && event.nativeEvent.detail !== 0;
+        pointed.current = false;
+        if (event.defaultPrevented || talked) return;
         if (muting) session.setMuted(!session.muted);
         else if (!pushed) session.start();
         // Pointers and keys were handled as they went down and up. What is left is a click with neither, from a
@@ -236,18 +300,22 @@ function Button({
       }}
       onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
         onPointerDown?.(event);
-        if (!pushed || event.button !== 0) return;
+        if (event.button !== 0) return;
+        // A second finger is not a press of its own. A new first one is: the hold before it was lost.
+        if (typeof down.current?.by === "number" && !event.isPrimary) return;
+        pointed.current = pushed;
+        if (!pushed || disabled) return;
         // Keeps the hold when the pointer slides off the button.
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        begin();
+        begin(event.pointerId);
       }}
       onPointerUp={(event: PointerEvent<HTMLButtonElement>) => {
         onPointerUp?.(event);
-        finish();
+        finish(event.pointerId);
       }}
       onPointerCancel={(event: PointerEvent<HTMLButtonElement>) => {
         onPointerCancel?.(event);
-        lose();
+        if (down.current?.by === event.pointerId) lose();
       }}
       onContextMenu={(event) => {
         onContextMenu?.(event);
@@ -256,15 +324,21 @@ function Button({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (!pushed || !isKey(event)) return;
-        event.preventDefault();
-        if (!event.repeat) begin();
+        if (!isPressKey(event) || event.defaultPrevented) return;
+        // A button clicks again for as long as Enter is held, which would mute and unmute by turns.
+        if (pushed || (event.repeat && event.key === "Enter"))
+          event.preventDefault();
+        if (!pushed) return;
+        // While a pointer holds, a key changes nothing. A key takes over from a key, whose keyup can be lost.
+        if (!event.repeat && typeof down.current?.by !== "number")
+          begin(event.key);
       }}
       onKeyUp={(event) => {
         onKeyUp?.(event);
-        if (!pushed || !isKey(event)) return;
+        const held = down.current?.by === event.key;
+        if (!isPressKey(event) || !(pushed || held)) return;
         event.preventDefault();
-        finish();
+        finish(event.key);
       }}
       onBlur={(event) => {
         onBlur?.(event);
@@ -284,10 +358,11 @@ export type VoiceLevelProps = WithClass<Omit<ComponentProps<"span">, "children">
  * from where the bars are, and the loop ends once they are at rest. Under reduced motion the bars hold still and fade
  * between three opacities.
  */
-function Level({ className, ...props }: VoiceLevelProps) {
+function Level({ ref, className, ...props }: VoiceLevelProps) {
   const { session } = useVoiceContext("Level");
   const { status, level } = session;
   const root = useRef<HTMLSpanElement>(null);
+  useImperativeHandle(ref, () => root.current!, []);
   const bars = useRef<number[]>(BAR_REACH.map(() => 0));
   const who =
     status === "speaking"
