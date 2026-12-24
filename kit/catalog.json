@@ -530,6 +530,14 @@
           "values": {
             "type": "boolean",
             "description": "Writes each value over its point, in formatY, for a handful of points."
+          },
+          "xMark": {
+            "type": "number",
+            "description": "An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+          },
+          "xTicks": {
+            "x-type": "object",
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": [
@@ -1210,6 +1218,14 @@
                   "light"
                 ],
                 "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
+              },
+              "narrow": {
+                "type": "string",
+                "enum": [
+                  "center",
+                  "sheet"
+                ],
+                "description": "On a screen under 480px: sheet lays the dialog along the bottom edge with wide actions; unset, it stays centered."
               },
               "finalFocus": {
                 "x-type": "object",
@@ -2728,6 +2744,10 @@
           "aria-label": {
             "type": "string",
             "description": "The accessible name, when no Field.Label names it."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "What an empty box shows, muted, such as 0."
           },
           "decreaseLabel": {
             "type": "string",

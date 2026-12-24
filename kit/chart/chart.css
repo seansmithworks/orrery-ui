@@ -120,6 +120,35 @@
     pointer-events: none;
   }
 
+  /* An x to mark, such as today: a line up the plot. */
+  .orr-chart__now {
+    position: absolute;
+    inset-block: 0;
+    left: var(--orr-x);
+    border-inline-start: var(--line-width) solid var(--line-strong);
+    pointer-events: none;
+  }
+
+  /* Ticks: each label under its own x, leaning with it so the first and the last stay inside the plot. */
+  .orr-chart__ticks {
+    position: absolute;
+    inset: 100% 0 auto;
+    margin-block-start: var(--space-8);
+    color: var(--text-muted);
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .orr-chart__plot:has(> .orr-chart__ticks) {
+    margin-block-end: var(--space-24);
+  }
+  .orr-chart__ticks > span {
+    position: absolute;
+    left: var(--orr-x);
+    translate: calc(-1 * var(--orr-x));
+  }
+
   /* A value over its point, end-aligned to it, so the line climbing away never crosses it. */
   .orr-chart__value {
     position: absolute;

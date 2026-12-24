@@ -3,7 +3,7 @@
 // layout; the list, the charts, the numbers, the form and the frame are kit parts with no style of their own.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  AppShell, Button, Card, DataList, Dialog, Field, Figure, Gauge, Grid, Heading, Icon, LineChart, NavList, NumberInput, Page, PageHeader,
+  AppShell, Button, Card, Dialog, Field, Figure, Gauge, Grid, Heading, Icon, LineChart, NavList, NumberInput, Page, PageHeader,
   Sidebar, Split, Stack, Table, Tabs, Text, type TableSort,
 } from "../../../kit";
 import "../../../kit/kit.css";
@@ -193,7 +193,8 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
                 mark={PASS_MARK}
                 markLabel={`Pass mark ${PASS_MARK}%`}
                 highlight={points.length - 1}
-                xLabels={["Sown", `Today, day ${lot.day}`]}
+                xMark={lot.day}
+                xTicks={[...points.map((p) => [p.day, p.day === 0 ? "Sown" : p.day] as const), ...(points.at(-1)!.day < lot.day ? [[lot.day, `Today, ${lot.day}`] as const] : [])]}
                 summary={`${lot.latin}, seedlings up by day, ${up} by day ${points.at(-1)!.day}`}
                 table={{ x: "Day", y: "Up" }}
               />
@@ -205,6 +206,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
                     <Table.Header>Counted</Table.Header>
                     <Table.Header numeric>Normal</Table.Header>
                     <Table.Header numeric>Abnormal</Table.Header>
+                    <Table.Header numeric>Up</Table.Header>
                   </Table.Row>
                 </Table.Head>
                 <Table.Body>
@@ -213,17 +215,24 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
                       <Table.Cell>{`Day ${c.day}`}</Table.Cell>
                       <Table.Cell numeric>{c.was !== undefined && <><s className="gm-was">{c.was}</s> </>}{c.normal}</Table.Cell>
                       <Table.Cell numeric>{c.abnormal}</Table.Cell>
+                      <Table.Cell numeric><b className="gm-total">{points.find((p) => p.day === c.day)!.total}</b></Table.Cell>
                     </Table.Row>
                   ))}
+                  {s === "due" && (
+                    <Table.Row>
+                      <Table.Cell>{`Day ${lot.day}`}</Table.Cell>
+                      <Table.Cell numeric colSpan={3}><b className="gm-total">Count today</b></Table.Cell>
+                    </Table.Row>
+                  )}
                 </Table.Body>
               </Table.Root>
               {s === "running" && next && <Text tone="muted">{`Next count on day ${next}`}</Text>}
             </Stack>
-            <DataList.Root>
-              <DataList.Item label="Collector" value={lot.collector} />
-              <DataList.Item label="Place" value={lot.place} />
-              <DataList.Item label="Collected" value={lot.collected} />
-            </DataList.Root>
+            {/* The paper tag that travels with the lot. */}
+            <dl className="gm-tag">
+              <div><dt className="gm-tag__name"><i>{lot.latin}</i></dt></div>
+              {[["Collector", lot.collector], ["Place", lot.place], ["Collected", lot.collected]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            </dl>
           </Grid>
         </Stack>
       </Card.Body>
@@ -256,12 +265,12 @@ function CountForm({ lot, onSave }: { lot: Lot; onSave: (normal: number, abnorma
       <div className="gm-fields">
         <Field.Root invalid={upError !== null}>
           <Field.Label>Normal seedlings today</Field.Label>
-          <NumberInput min={0} value={up} onValueChange={setUp} />
+          <NumberInput min={0} placeholder="0" value={up} onValueChange={setUp} />
           <Field.Error match={upError !== null}>{upError}</Field.Error>
         </Field.Root>
         <Field.Root invalid={badError !== null}>
           <Field.Label>Abnormal today</Field.Label>
-          <NumberInput min={0} value={bad} onValueChange={setBad} />
+          <NumberInput min={0} placeholder="0" value={bad} onValueChange={setBad} />
           <Field.Error match={badError !== null}>{badError}</Field.Error>
         </Field.Root>
       </div>

@@ -80,6 +80,9 @@
     "layout-section-gap": {
       "$value": "{spacing.space-24}"
     },
+    "chart-grid": {
+      "$value": { "value": 0, "unit": "px" }
+    },
     "layout-rule": {
       "$value": { "value": 0, "unit": "px" }
     },

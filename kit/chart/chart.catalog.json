@@ -70,6 +70,14 @@
           "values": {
             "type": "boolean",
             "description": "Writes each value over its point, in formatY, for a handful of points."
+          },
+          "xMark": {
+            "type": "number",
+            "description": "An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+          },
+          "xTicks": {
+            "x-type": "object",
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": ["data", "y", "summary"]

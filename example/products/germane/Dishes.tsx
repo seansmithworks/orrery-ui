@@ -35,7 +35,7 @@ export function Dishes({ lot }: { lot: Lot }) {
               </g>
             ))}
           </svg>
-          <span>{`${state.slice(d * EACH, (d + 1) * EACH).filter((s) => s === "up").length} up`}</span>
+          <span><b>{d + 1}</b> {`${state.slice(d * EACH, (d + 1) * EACH).filter((s) => s === "up").length} up`}</span>
           </div>
         ))}
       </div>

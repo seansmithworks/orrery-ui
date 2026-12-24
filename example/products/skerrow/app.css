@@ -6,6 +6,8 @@
 .sk-page:focus-visible { outline: var(--ring-width) solid var(--accent); outline-offset: calc(var(--ring-width) * -1); }
 .sk-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
 
+.sk-glyph { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: miter; }
+
 /* Flags */
 .sk-flag { display: block; flex: none; overflow: visible; width: calc(var(--space-48) + var(--space-8)); height: calc(var(--space-48) + var(--space-8)); }
 .sk-flag[data-size="l"] { width: 100%; height: 100%; }
@@ -17,7 +19,7 @@
 .sk-cloth--5 { fill: var(--scale-5); }
 
 /* The hoist: three flags clipped to one halyard, which runs up out of the picture. */
-.sk-hoist { --sk-hoist-flag: calc(var(--space-48) * 2); position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--space-8); width: 100%; margin: 0; padding: calc(var(--space-72) * 1.4) var(--grid-margin) var(--space-16); list-style: none; }
+.sk-hoist { --sk-hoist-flag: calc(var(--space-40) * 2.9); position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--space-8); width: 100%; margin: 0; padding: calc(var(--space-72) * 1.4) var(--grid-margin) var(--space-16); list-style: none; }
 .sk-hoist__flag { position: relative; display: grid; grid-template-columns: var(--sk-hoist-flag) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--space-24); height: var(--sk-hoist-flag); padding-inline-start: var(--space-16); }
 .sk-hoist__flag > .sk-flag { grid-row: 1 / -1; }
 .sk-hoist__letter { grid-area: 2 / 2; font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); font-weight: 500; }
@@ -37,6 +39,10 @@
 .sk-track[data-sailing] { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
 .sk-port { fill: var(--page); stroke: var(--accent); stroke-width: 3; }
 .sk-place { fill: var(--text); font-size: var(--type-size-14); line-height: var(--type-line-height-14); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 3; stroke-linejoin: round; }
+.sk-haze { stop-color: var(--page); }
+.sk-haze--clear { stop-opacity: 0; }
+.sk-light { fill: var(--scale-2); }
+.sk-light--lamp { stroke: var(--page); stroke-width: 1; }
 .sk-ship { offset-path: var(--sk-track); offset-rotate: 0deg; offset-distance: 52%; }
 .sk-ship__edge { fill: var(--page); }
 
@@ -63,6 +69,8 @@
 .sk-berth:has(input:focus-visible) { box-shadow: 0 0 0 calc(var(--ring-width) * 2) var(--page), 0 0 0 calc(var(--ring-width) * 3) var(--accent); }
 .sk-cabin { display: flex; align-items: flex-start; gap: var(--space-12); }
 .sk-cabin .orr-figure { margin-inline-start: auto; }
+.sk-key { display: none; }
+.sk-times { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
 .sk-spelled { display: flex; gap: var(--space-4); }
 .sk-name { color: var(--text); font-size: var(--type-size-16); line-height: var(--type-line-height-16); font-weight: 600; }
 .sk-from { font-family: var(--font-sans); font-size: var(--type-size-13); line-height: var(--type-line-height-13); font-weight: 400; color: var(--text-muted); }
@@ -79,6 +87,7 @@
 @keyframes sk-hoist { from { transform: translateY(100%); } }
 
 @media (min-width: 1024px) {
+  .sk-key { display: flex; }
   .sk-chart { height: 100%; padding-block: var(--space-72) 0; }
   .sk-deck { --sk-berth: calc(var(--space-72) + var(--space-32)); --sk-bow: calc(var(--space-72) * 1.2); --sk-side: var(--space-32); margin-block-start: calc(var(--space-72) * 1.7); }
   .sk-hoist { --sk-hoist-flag: calc(var(--space-40) * 4.5); }

@@ -116,7 +116,7 @@
     font-size: var(--type-size-16);
     line-height: var(--type-line-height-16);
   }
-  @container orr-pageheader (width < 480px) {
+  @container orr-pageheader (width < 440px) {
     .orr-pageheader[data-size="l"] .orr-pageheader__title {
       font-size: var(--type-size-30);
       line-height: var(--type-line-height-30);

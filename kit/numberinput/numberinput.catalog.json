@@ -41,6 +41,10 @@
             "type": "string",
             "description": "The accessible name, when no Field.Label names it."
           },
+          "placeholder": {
+            "type": "string",
+            "description": "What an empty box shows, muted, such as 0."
+          },
           "decreaseLabel": {
             "type": "string",
             "default": "One less",

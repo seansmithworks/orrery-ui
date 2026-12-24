@@ -79,6 +79,11 @@
                 "enum": ["default", "light"],
                 "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
               },
+              "narrow": {
+                "type": "string",
+                "enum": ["center", "sheet"],
+                "description": "On a screen under 480px: sheet lays the dialog along the bottom edge with wide actions; unset, it stays centered."
+              },
               "finalFocus": {
                 "x-type": "object",
                 "description": "Leave unset: focus returns to the trigger. Set it (a ref, a function, or false) only for a close that removes the trigger."

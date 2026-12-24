@@ -16,6 +16,8 @@ export type NumberInputProps = Omit<
 > & {
   /** The accessible name, when no Field.Label names it. */
   "aria-label"?: string;
+  /** What an empty box shows, muted, such as 0. */
+  placeholder?: string;
   /** The accessible name of the button that steps down. */
   decreaseLabel?: string;
   /** The accessible name of the button that steps up. */
@@ -40,6 +42,7 @@ export function NumberInput({
   decreaseLabel = "One less",
   increaseLabel = "One more",
   "aria-label": label,
+  placeholder,
   className,
   ...props
 }: NumberInputProps) {
@@ -52,7 +55,11 @@ export function NumberInput({
         >
           <Icon name="minus" />
         </NumberInputDecrement>
-        <NumberInputControl className="orr-number__control" aria-label={label} />
+        <NumberInputControl
+          className="orr-number__control"
+          aria-label={label}
+          placeholder={placeholder}
+        />
         <NumberInputIncrement
           className="orr-number__step"
           aria-label={increaseLabel}

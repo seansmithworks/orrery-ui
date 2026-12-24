@@ -29,3 +29,21 @@ export function LinkMarker() {
 export function LinkPlate() {
   return <span className="ct-link" />;
 }
+
+/** A part to buy, drawn from the same chain: a run of it, one link of it, or the cogs it runs on. */
+export function PartPicture({ id }: { id: string }) {
+  const pins = (xs: number[]) => xs.map((x) => <circle key={x} className="ct-pin" cx={x} cy="20" r="5" />);
+  return (
+    <svg className="ct-partpic" viewBox="0 0 72 56" aria-hidden="true">
+      {id === "chain" && (
+        <g transform="translate(-10 26) rotate(-18)">
+          <path className="ct-plate ct-plate--inner" d={plate(PITCH, 12, 7)} />
+          <path className="ct-plate" d={plate(0, 15, 9)} /><path className="ct-plate" d={plate(2 * PITCH, 15, 9)} />
+          {pins([0, PITCH, 2 * PITCH, 3 * PITCH])}
+        </g>
+      )}
+      {id === "link" && <g transform="translate(14 8)"><path className="ct-plate ct-plate--mark" d={plate(2, 15, 9)} />{pins([2, 2 + PITCH])}</g>}
+      {id === "cassette" && [24, 17, 10, 4].map((r) => <circle key={r} className={r === 4 ? "ct-pin" : "ct-plate ct-plate--cog"} cx="36" cy="28" r={r} />)}
+    </svg>
+  );
+}

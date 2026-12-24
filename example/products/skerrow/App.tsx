@@ -3,8 +3,8 @@
 // and where they sit; every control, list, header and dialog is a kit part with no style of its own.
 import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
-  AppShell, Bleed, Button, Chip, DataList, Dialog, Figure, Heading, Icon, NavList, Page, PageHeader, RowList, Section, Sidebar,
-  Stack, TabBar, Text, type IconName,
+  AppShell, Bleed, Button, Chip, DataList, Dialog, Figure, Heading, NavList, Page, PageHeader, RowList, Section, Sidebar,
+  Stack, TabBar, Text,
 } from "../../../kit";
 import "../../../kit/kit.css";
 import "./app.css";
@@ -13,11 +13,18 @@ import { DAYS, ROUTE, SHIPS, cabinsFor, euro, isTaken, type Cabin, type Ship } f
 import { Flag, Hoist } from "./flags";
 
 type Screen = "crossings" | "cabin" | "pass";
-const SCREENS: { id: Screen; label: string; icon: IconName }[] = [
-  { id: "crossings", label: "Crossings", icon: "branch" },
-  { id: "cabin", label: "Cabin", icon: "sleep" },
-  { id: "pass", label: "Pass", icon: "wallet" },
+const SCREENS: { id: Screen; label: string }[] = [
+  { id: "crossings", label: "Crossings" },
+  { id: "cabin", label: "Cabin" },
+  { id: "pass", label: "Pass" },
 ];
+// The kit's icon set has no route, no berth and no hoist, so the bar takes Skerrow's own.
+const GLYPH: Record<Screen, string> = {
+  crossings: "M7 17h7a4 4 0 0 0 0-8h-2.500M4 15h3v4H4zM8.500 7h3v4h-3z",
+  cabin: "M5 21V9.500C5 6 8 4 12 2.500 16 4 19 6 19 9.500V21zM9 11h6v5H9z",
+  pass: "M5 2v20M5 3h13v5H5M5 9.500h13v5H5M5 16h13v5H5",
+};
+const Glyph = ({ of }: { of: Screen }) => <svg className="sk-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d={GLYPH[of]} /></svg>;
 type Booking = { ship: Ship; cabin: Cabin; day: string };
 
 export default function Skerrow() {
@@ -58,7 +65,7 @@ export default function Skerrow() {
       tabBar={
         <TabBar.Root aria-label="Main">
           {SCREENS.map((s) => (
-            <TabBar.Item key={s.id} icon={<Icon name={s.icon} size={20} />} {...link(s.id)}>{s.label}</TabBar.Item>
+            <TabBar.Item key={s.id} icon={<Glyph of={s.id} />} {...link(s.id)}>{s.label}</TabBar.Item>
           ))}
         </TabBar.Root>
       }
@@ -140,6 +147,8 @@ const TRACKS: Record<string, string> = {
 // The sea runs on past the chart's frame, so it reaches the edges of any window.
 const GRATICULE = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7].map((n) => `M-900 ${n * 62.5}H1600`).join("") + Array.from({ length: 28 }, (_, n) => `M${(n - 10) * 74} -320V620`).join("");
 const SOUNDINGS = [[90, 104, 18], [132, 118, 74], [248, 52, 112], [82, 216, 46], [168, 178, 140], [304, 172, 62], [118, 228, 27], [310, 206, 39], [214, 230, 88], [248, 128, 95], [70, 60, 22], [20, -60, 64], [132, 300, 51], [232, 292, 73], [286, 268, 44], [204, 366, 116]] as const;
+// Lights as a chart prints them: how they flash, and how far they reach.
+const LIGHTS = [[152, 178, "Fl 5s 12M"], [44, 214, "Iso 4s 9M"]] as const;
 function SeaChart({ sailing }: { sailing: string }) {
   const last = SHIPS.find((s) => s.id === sailing)!;
   return (
@@ -148,6 +157,15 @@ function SeaChart({ sailing }: { sailing: string }) {
         <g key={c} className={c}><path d={WEST} /><path d={EAST} /><path d={SKERRIES} /></g>
       ))}
       <path className="sk-graticule" d={GRATICULE} />
+      <defs><linearGradient id="sk-haze" x1="0" y1="0" x2="0" y2="1"><stop className="sk-haze" offset="0.700" /><stop className="sk-haze sk-haze--clear" offset="1" /></linearGradient></defs>
+      <rect x="-900" y="-320" width="2500" height="368" fill="url(#sk-haze)" />
+      {LIGHTS.map(([x, y, says]) => (
+        <g key={says} transform={`translate(${x} ${y})`}>
+          <path className="sk-light" d="M0 0C6 -4 12 -12 22 -16 17 -7 9 -1 0 0Z" />
+          <circle className="sk-light sk-light--lamp" r="2.500" />
+          <text className="sk-sounding" x="26" y="-10" textAnchor="start">{says}</text>
+        </g>
+      ))}
       {SOUNDINGS.map(([x, y, n]) => <text key={`${x}-${y}`} className="sk-sounding" x={x} y={y}>{n}</text>)}
       {SHIPS.map((s) => <path key={s.id} className="sk-track" data-sailing={s.id === sailing || undefined} d={TRACKS[s.id]} pathLength={100} />)}
       {SHIPS.filter((s) => s.id !== sailing).map((s) => (
@@ -188,7 +206,7 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
           </div>
           <Dialog.Root>
             <Dialog.Trigger variant="primary" size="l">{`Book cabin ${cabin.letter}`}</Dialog.Trigger>
-            <Dialog.Popup>
+            <Dialog.Popup narrow="sheet">
               <Dialog.Header>
                 <Dialog.Title>{`Book cabin ${cabin.letter} on ${ship.name}?`}</Dialog.Title>
                 <Dialog.CloseIcon />
@@ -205,6 +223,12 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
               </Dialog.Actions>
             </Dialog.Popup>
           </Dialog.Root>
+          <DataList.Root className="sk-key">
+            {[true, false].map((outside) => {
+              const free = cabins.filter((c) => c.outside === outside && !isTaken(ship, c));
+              return <DataList.Item key={String(outside)} label={`${outside ? "Sea view" : "Inside"}, ${free.length} free`} value={`from ${euro(Math.min(...free.map((c) => c.price)))}`} />;
+            })}
+          </DataList.Root>
         </>
       }
     >
@@ -260,9 +284,11 @@ function Pass({ booking, onChange }: { booking: Booking | null; onChange: () => 
       picture={<Hoist ship={ship.letter} shipName={ship.name} cabin={cabin.letter} />}
       panel={
         <>
-          <Figure size="display" value={ship.checkIn} label="Check-in closes" />
+          <div className="sk-times">
+            <div><Text>Check-in closes</Text><Figure size="display" value={ship.checkIn} /></div>
+            <div><Text tone="muted">Arrives</Text><Figure size="l" value={ship.arrives} /></div>
+          </div>
           <DataList.Root>
-            <DataList.Item label={`Arrives in ${ROUTE.to}`} value={`${ship.arrives}, ${ship.hours}`} />
             <DataList.Item label="Bed" value={`${cabin.beds}, ${cabin.outside ? "sea view" : "inside"}`} />
             <DataList.Item label="Paid" value={euro(cabin.price)} />
           </DataList.Root>

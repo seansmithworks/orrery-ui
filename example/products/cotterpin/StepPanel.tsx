@@ -18,10 +18,6 @@ const POSES: Record<string, Pose> = {
 const AT_REST: Pose = { chain: "on", cog: 1 };
 const HUB = { x: 118, y: 74 }, COGS = [54, 40, 27];
 
-const SPOKES = Array.from({ length: 18 }, (_, i) => {
-  const a = ((i + 0.5) / 18) * Math.PI * 2, b = a + (i % 2 ? 0.7 : -0.7);
-  return `M${(HUB.x + 18 * Math.cos(b)).toFixed(1)} ${(HUB.y + 18 * Math.sin(b)).toFixed(1)}L${(HUB.x + 350 * Math.cos(a)).toFixed(1)} ${(HUB.y + 350 * Math.sin(a)).toFixed(1)}`;
-}).join("");
 
 /** A toothed wheel: a circle whose edge steps out at every tooth. */
 const cog = (r: number) => {
@@ -54,7 +50,6 @@ export function StepPanel({ step, tall }: { step?: string; tall?: boolean }) {
         </>
       ) : (
         <>
-          <path className="ct-spoke" d={SPOKES} />
           <circle className="ct-tire" cx={HUB.x} cy={HUB.y} r="372" />
           <circle className="ct-rim" cx={HUB.x} cy={HUB.y} r="356" />
           {turning && <path className="ct-turn" d="M44 40A80 80 0 0 1 84 4M34 58A86 86 0 0 1 38 50M192 108A80 80 0 0 1 168 140" />}

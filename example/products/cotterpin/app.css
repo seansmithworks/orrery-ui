@@ -7,7 +7,6 @@
 .ct-picture > .ct-scene { display: none; }
 .ct-band { position: absolute; inset: auto calc(var(--space-20) * -1) calc(var(--space-12) * -1); }
 .ct-scene { box-sizing: border-box; height: auto; overflow: visible; }
-.ct-spoke { fill: none; stroke: color-mix(in srgb, var(--on-selected) 14%, var(--selected)); stroke-width: 2; }
 .ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
 .ct-rim { fill: none; stroke: var(--scale-2); stroke-width: 14; }
 .ct-part { background-color: var(--selected); }
@@ -54,6 +53,10 @@
 .ct-plate { fill: var(--layer-2); stroke: var(--line); stroke-width: 2; }
 .ct-plate--inner { fill: var(--layer-1); }
 .ct-pin { fill: var(--layer-1); stroke: var(--line); stroke-width: 2; }
+.ct-plate--mark { fill: var(--accent); }
+.ct-plate--cog { stroke-dasharray: 4 2; }
+.ct-partpic { display: block; width: var(--space-72); height: auto; overflow: hidden; }
+.ct-partpic .ct-plate:not(.ct-plate--inner, .ct-plate--mark, .ct-plate--cog) { fill: var(--scale-3); }
 .ct-scale[data-worn] .ct-plate { fill: var(--scale-3); }
 .ct-scale[data-worn] .ct-plate--inner { fill: var(--accent); }
 .ct-steps { --orr-steps-marker: var(--space-40); }

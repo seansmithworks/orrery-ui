@@ -7,7 +7,7 @@ import "../../../kit/kit.css";
 import "./app.css";
 import { GEARS, OPENING, SMALL_TALK, STRETCH, usd, verdict, type Gears, type Stretch, type Verdict } from "./data";
 import { ChainOnRuler } from "./ChainOnRuler";
-import { ChainScale, LinkMarker, LinkPlate } from "./Links";
+import { ChainScale, LinkMarker, LinkPlate, PartPicture } from "./Links";
 import { StepPanel } from "./StepPanel";
 
 type Panel = "ruler" | "gears" | "verdict" | "repair";
@@ -122,7 +122,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
         height="fill"
         panelHeight="fill"
         panelShape="column"
-        panelColumns={6}
+        panelColumns={7}
         ground="selected"
         picture={scene}
         panel={
@@ -199,6 +199,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
           {result.parts.map((p) => (
             <RowList.Row
               key={p.id}
+              leading={<PartPicture id={p.id} />}
               title={p.name}
               secondary={p.why}
               trailing={usd(p.price)}
