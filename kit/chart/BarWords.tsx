@@ -6,27 +6,35 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { roomForAll, valuesThatFit, type Bar } from "./geometry";
+import {
+  namesThatFit,
+  roomForAll,
+  valuesThatFit,
+  type Bar,
+} from "./geometry";
 
-export type ValuedBar = Bar & {
-  /** The value in words, for a bar that may have it written. */
+export type WordedBar = Bar & {
+  /** The words, for a bar that may have them written. */
   text?: string;
   highlight: boolean;
 };
 
 /**
- * The values over a BarChart's bars, each on its bar's middle. Which ones are drawn is valuesThatFit's to say, from the
- * size of the words themselves, again whenever the chart or the font changes. Before that, on the server, only what is
- * sure to stay is drawn: the first of `first`, and the rest too where every bar has a value and the widest fits beside
- * itself everywhere, which CSS can say (chart.css). Measuring adds values. It never takes one away or moves one.
+ * The words on a BarChart's bars, each on its bar's middle: a layer of values over them, or a row of names under them.
+ * Which ones are drawn is valuesThatFit's or namesThatFit's to say, from the size of the words themselves, again
+ * whenever the chart or the font changes. Before that, on the server, only what is sure to stay is drawn: the first of
+ * `first`, and the rest too where every bar has words and the widest fit beside themselves everywhere, which CSS can say
+ * (chart.css). Measuring adds words. It never takes any away or moves them.
  */
-export function BarValues({
+export function BarWords({
+  kind,
   bars,
   barWidth,
   zero,
   first,
 }: {
-  bars: readonly ValuedBar[];
+  kind: "value" | "name";
+  bars: readonly WordedBar[];
   /** A bar's width, in percent of the plot. */
   barWidth: number;
   /** Where the bars stand, 0..100 down the plot. */
@@ -40,9 +48,7 @@ export function BarValues({
   const key = JSON.stringify([bars, zero, first]);
   useLayoutEffect(() => {
     const plot = layer.current!;
-    const words = [
-      ...plot.querySelectorAll<HTMLElement>(".orr-chart__bar-value"),
-    ];
+    const words = [...plot.querySelectorAll<HTMLElement>("[data-index]")];
     const measure = () => {
       const size = plot.getBoundingClientRect();
       // Not laid out, such as in a closed panel: it is measured once it is.
@@ -51,7 +57,10 @@ export function BarValues({
       for (const el of words)
         sizes[Number(el.dataset.index)] = el.getBoundingClientRect();
       setShown(
-        valuesThatFit(bars, { barWidth, zero }, sizes, size, first).join(),
+        (kind === "name"
+          ? namesThatFit(bars, sizes, size, first)
+          : valuesThatFit(bars, { barWidth, zero }, sizes, size, first)
+        ).join(),
       );
     };
     measure();
@@ -62,10 +71,10 @@ export function BarValues({
   }, [key]); // key is bars, zero and first, by what they say.
 
   const drawn = shown?.split(",").map(Number);
-  const valued = [...bars.keys()].filter((i) => bars[i].text !== undefined);
-  const rest = valued.filter((i) => i !== first[0]);
-  // With values on some bars only, whether one clears the bars beside it is not known until it is measured.
-  const sure = drawn ?? (valued.length === bars.length ? valued : [first[0]]);
+  const worded = [...bars.keys()].filter((i) => bars[i].text !== undefined);
+  const rest = worded.filter((i) => i !== first[0]);
+  // With words on some bars only, whether they clear the bars beside them is not known until they are measured.
+  const sure = drawn ?? (worded.length === bars.length ? worded : [first[0]]);
   const draw = (i: number): ReactNode => {
     const { text, x, y, value, highlight } = bars[i];
     return (
@@ -77,7 +86,7 @@ export function BarValues({
         style={{ "--orr-x": `${x}%`, "--orr-y": `${y}%` } as CSSProperties}
       >
         <span
-          className="orr-chart__bar-value"
+          className={`orr-chart__bar-${kind}`}
           data-index={i}
           data-highlight={highlight ? "" : undefined}
           data-hidden={sure.includes(i) ? undefined : ""}
@@ -89,7 +98,7 @@ export function BarValues({
   };
   const room = roomForAll(bars.map((b) => b.x));
   return (
-    <div ref={layer} className="orr-chart__bar-values">
+    <div ref={layer} className={`orr-chart__bar-${kind}s`}>
       {draw(first[0])}
       {rest.length > 0 && (
         <div
@@ -100,7 +109,7 @@ export function BarValues({
           <div className="orr-chart__bar-try">
             <div className="orr-chart__bar-plot">{rest.map(draw)}</div>
             {!drawn &&
-              valued.map((i) => (
+              worded.map((i) => (
                 <span
                   key={i}
                   className="orr-chart__bar-need"

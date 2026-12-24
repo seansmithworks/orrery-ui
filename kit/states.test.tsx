@@ -261,7 +261,12 @@ describe("BarChart names", () => {
 
   it("name every bar up to twelve, and write the highlighted value first", () => {
     chart(12);
-    expect(texts(".orr-chart__names > span")).toHaveLength(12);
+    expect(texts(".orr-chart__bar-name")).toHaveLength(12);
+    // The names the width leaves out are still said.
+    expect(texts(".orr-chart__table > li").slice(0, 2)).toEqual([
+      "D1: 1",
+      "D2: 2",
+    ]);
     expect(texts(".orr-chart__x")).toEqual([]);
     expect(texts(".orr-chart__bar-value")).toHaveLength(12);
     expect(texts(".orr-chart__bar-value")[0]).toBe("12");
@@ -271,7 +276,7 @@ describe("BarChart names", () => {
 
   it("fall back to the two ends past twelve", () => {
     chart(13);
-    expect(texts(".orr-chart__names")).toEqual([]);
+    expect(texts(".orr-chart__bar-name")).toEqual([]);
     expect(texts(".orr-chart__x > span")).toEqual(["first", "last"]);
   });
 });

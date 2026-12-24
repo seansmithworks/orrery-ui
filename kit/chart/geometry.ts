@@ -99,19 +99,61 @@ export function areaPath(line: string, pts: readonly Point[]): string {
   return `${line}V100H${f(pts[0][0])}Z`;
 }
 
-/** The least space beside a bar's value, --space-4, and between it and its bar. */
-const VALUE_GAP = 4;
+/** The least space beside a bar's words, --space-4, and between a value and its bar. */
+const GAP = 4;
 
 /** A bar: its middle, 0..100 across the plot, its value, and the value's end of it, 0..100 down the plot. */
 export type Bar = { x: number; y: number; value: number };
 type Size = { width: number; height: number };
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Two boxes share some height and come within GAP of each other sideways. */
+const touch = (a: Box, b: Box) =>
+  a.left < b.right + GAP &&
+  b.left < a.right + GAP &&
+  a.top < b.bottom &&
+  b.top < a.bottom;
+
+/** Words on a bar's middle, moved in where they would leave the plot. */
+function onMiddle(
+  { x }: Bar,
+  { width, height }: Size,
+  top: number,
+  plot: Size,
+): Box {
+  const middle = (x / 100) * plot.width;
+  const left = Math.max(0, Math.min(middle - width / 2, plot.width - width));
+  return { left, right: left + width, top, bottom: top + height };
+}
 
 /**
- * Which values are written over the bars, given the size of each one's words (undefined where a bar has none to write).
- * A value is left out only where its box would come within VALUE_GAP of a written one, or of another bar. `first` (the
- * highlighted, the highest, the lowest) are written first, in that order, and the first of them always is.
- * Each bar is `barWidth` percent of the plot and stands on `zero`, 0..100 down it; words and the plot are in pixels. A
- * value sits past its bar's end, on its middle, moved in where it would leave the plot.
+ * Which words are written on the bars, given where each one's would stand (undefined where a bar has none). They are
+ * left out only where they would touch written ones, or one of the `blocks`, which are each bar's own by index. `first`
+ * are written first, in that order, then the rest from the start; the first of all always is.
+ */
+function wordsThatFit(
+  words: readonly (Box | undefined)[],
+  blocks: readonly Box[],
+  first: readonly number[],
+): number[] {
+  const written: number[] = [];
+  for (const i of [...first, ...words.keys()]) {
+    const box = words[i];
+    if (!box || written.includes(i)) continue;
+    if (
+      !written.length ||
+      (!written.some((j) => touch(box, words[j]!)) &&
+        !blocks.some((block, j) => j !== i && touch(box, block)))
+    )
+      written.push(i);
+  }
+  return written.sort((a, b) => a - b);
+}
+
+/**
+ * Which values are written, given the size of each one's words: each past its bar's end, clear of the other values and
+ * the other bars. Each bar is `barWidth` percent of the plot and stands on `zero`, 0..100 down it; words and the plot
+ * are in pixels.
  */
 export function valuesThatFit(
   bars: readonly Bar[],
@@ -120,50 +162,43 @@ export function valuesThatFit(
   plot: Size,
   first: readonly number[],
 ): number[] {
-  type Box = { left: number; right: number; top: number; bottom: number };
   const x = (percent: number) => (percent / 100) * plot.width;
   const y = (percent: number) => (percent / 100) * plot.height;
-  const value = (i: number): Box => {
-    const { width, height } = words[i]!;
-    const left = Math.max(
-      0,
-      Math.min(x(bars[i].x) - width / 2, plot.width - width),
-    );
-    const top =
-      bars[i].value < 0
-        ? y(bars[i].y) + VALUE_GAP
-        : y(bars[i].y) - VALUE_GAP - height;
-    return { left, right: left + width, top, bottom: top + height };
-  };
-  const bar = ({ x: middle, y: end }: Bar): Box => ({
-    left: x(middle - barWidth / 2),
-    right: x(middle + barWidth / 2),
-    top: y(Math.min(end, zero)),
-    bottom: y(Math.max(end, zero)),
-  });
-  const touch = (a: Box, b: Box) =>
-    a.left < b.right + VALUE_GAP &&
-    b.left < a.right + VALUE_GAP &&
-    a.top < b.bottom &&
-    b.top < a.bottom;
-  const written: number[] = [];
-  for (const i of [...first, ...bars.keys()]) {
-    if (words[i] === undefined || written.includes(i)) continue;
-    const box = value(i);
-    if (
-      !written.length ||
-      (!written.some((j) => touch(box, value(j))) &&
-        !bars.some((b, j) => j !== i && touch(box, bar(b))))
-    )
-      written.push(i);
-  }
-  return written.sort((a, b) => a - b);
+  return wordsThatFit(
+    bars.map((bar, i) => {
+      const size = words[i];
+      if (!size) return undefined;
+      const top =
+        bar.value < 0 ? y(bar.y) + GAP : y(bar.y) - GAP - size.height;
+      return onMiddle(bar, size, top, plot);
+    }),
+    bars.map((bar) => ({
+      left: x(bar.x - barWidth / 2),
+      right: x(bar.x + barWidth / 2),
+      top: y(Math.min(bar.y, zero)),
+      bottom: y(Math.max(bar.y, zero)),
+    })),
+    first,
+  );
 }
 
+/** Which names are written in the row under the bars, given the size of each one's words. */
+export const namesThatFit = (
+  bars: readonly Bar[],
+  words: readonly (Size | undefined)[],
+  row: Size,
+  first: readonly number[],
+) =>
+  wordsThatFit(
+    bars.map((bar, i) => words[i] && onMiddle(bar, words[i], 0, row)),
+    [],
+    first,
+  );
+
 /**
- * The share of the plot the widest value and its gap may take for every bar's value to stand clear side by side: what the
- * server can say before anything is measured. Values clear each other by the distance between their bars, or by less
- * where one was moved in from the plot's edge. Never more than valuesThatFit allows.
+ * The share of the plot the widest words and their gap may take for every bar's to stand clear side by side: what the
+ * server can say before anything is measured. They clear each other by the distance between their bars, or by less
+ * where one was moved in from the plot's edge. Never more than wordsThatFit allows.
  */
 export const roomForAll = (middles: readonly number[]) =>
   Math.min(

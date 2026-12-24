@@ -20,24 +20,31 @@ export type Case = {
   /** The parent's kind and width. */
   parent: "block" | "flex" | "column" | "inline-block" | "grid";
   width: number;
-  names: boolean;
+  /** What each bar is called, in order. */
+  names?: string[];
   yLabels?: [string, string];
   yDomain?: [number, number];
   highlight?: number;
 };
 type Box = { left: number; right: number; top: number; bottom: number };
+type Word = Box & { i: number; seen: boolean };
 export type Reading = {
   chart: Box;
   plot: Box;
   bars: Box[];
-  /** The values the chart may write: the bar's index, where the words are drawn, and whether a person can see them. */
-  values: (Box & { i: number; seen: boolean })[];
+  /** The values and the names the chart may write: the bar's index, where the words are, whether a person can see them. */
+  values: Word[];
+  names: Word[];
+  /** Where each line across the plot is, down the page. */
+  lines: number[];
+  /** What a screen reader is given beside the picture. */
+  said: string;
   /** The words of the y axis a person can see, top first. */
   axis: string[];
   /** Words a person can see outside the chart's own box. */
   outside: string[];
-  /** How far the parent and the page scroll sideways. */
-  scroll: number;
+  /** How far the parent or the page scrolls sideways, and the parent down. */
+  scroll: [number, number];
 };
 
 const usd = (v: number) =>
@@ -71,9 +78,26 @@ function onScreen(el: Element, at = boxOf(el)): Box | null {
   return at.right - at.left > 1 && at.bottom - at.top > 1 ? at : null;
 }
 
+/** The line the words stand on, as wide as they are: they can be wider or narrower than the element that holds them. */
+function wordsOf(el: Element): Box {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const { left, right } = range.getBoundingClientRect();
+  return { ...boxOf(el), left, right };
+}
+
 function read(host: Element, c: Case): Reading {
   const write = c.money ? usd : count;
   const all = (s: string) => [...host.querySelectorAll(s)];
+  /** The elements of the picture that say one of these and nothing else. The axis says its own. */
+  const words = (these: string[]): Word[] =>
+    all(".orr-chart__figure :not(.orr-chart__y, .orr-chart__y *)").flatMap(
+      (el) => {
+        const i = el.children.length ? -1 : these.indexOf(el.textContent!);
+        const at = wordsOf(el);
+        return i < 0 ? [] : [{ i, seen: !!onScreen(el, { ...at }), ...at }];
+      },
+    );
   const chart = boxOf(host.querySelector(".orr-chart")!);
   const parent = host.parentElement!;
   const page = document.scrollingElement!;
@@ -81,22 +105,16 @@ function read(host: Element, c: Case): Reading {
     chart,
     plot: boxOf(host.querySelector(".orr-chart__plot")!),
     bars: all(".orr-chart__bar").map(boxOf),
-    values: all(".orr-chart__bar-value").map((el) => ({
-      i: c.data.findIndex((v) => write(v) === el.textContent),
-      seen: !!onScreen(el),
-      ...boxOf(el),
-    })),
+    values: words(c.data.map(write)),
+    names: words(c.names ?? []),
+    lines: all(".orr-chart__gridline").map((el) => boxOf(el).top),
+    said: all(".orr-chart__table").map((el) => el.textContent).join(),
     axis: all(".orr-chart__y > span")
       .filter((el) => onScreen(el))
       .map((el) => el.textContent!),
     outside: all(".orr-chart *").flatMap((el) => {
-      // The words themselves, which can be wider than the element that holds them.
-      const words = [...el.childNodes].filter((n) => n.nodeType === 3);
-      if (!words.length) return [];
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const { left, right, top, bottom } = range.getBoundingClientRect();
-      const r = onScreen(el, { left, right, top, bottom });
+      if (![...el.childNodes].some((n) => n.nodeType === 3)) return [];
+      const r = onScreen(el, wordsOf(el));
       if (!r) return [];
       return r.left < chart.left - 0.5 ||
         r.right > chart.right + 0.5 ||
@@ -105,10 +123,13 @@ function read(host: Element, c: Case): Reading {
         ? [el.textContent!]
         : [];
     }),
-    scroll: Math.max(
-      parent.scrollWidth - parent.clientWidth,
-      page.scrollWidth - page.clientWidth,
-    ),
+    scroll: [
+      Math.max(
+        parent.scrollWidth - parent.clientWidth,
+        page.scrollWidth - page.clientWidth,
+      ),
+      parent.scrollHeight - parent.clientHeight,
+    ],
   };
 }
 
@@ -117,7 +138,7 @@ function check(c: Case) {
     <BarChart
       data={c.data}
       y={(v) => v}
-      x={c.names ? (_, i) => `W${i + 1}` : undefined}
+      x={c.names && ((_, i) => c.names![i])}
       formatY={c.money ? usd : count}
       highlight={c.highlight}
       yLabels={c.yLabels}

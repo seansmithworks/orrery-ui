@@ -603,7 +603,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x: (d) => d.week. It names each bar under its middle, up to twelve bars, and fills the hidden table."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar where the name fits, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -656,7 +656,7 @@
       ],
       "a11y": [
         "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
-        "Pass table when each bar's exact value matters."
+        "Named bars are listed with their values for a screen reader; pass table for a table with headers instead."
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
