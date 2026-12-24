@@ -60,7 +60,7 @@ const STATES: ToolbarState[] = [
 const B = "M6 4h5a3 3 0 0 1 0 6H6zM6 10h6a3 3 0 0 1 0 6H6z";
 type Toggle = {
   label: string;
-  variant?: "primary";
+  variant?: "primary" | "secondary";
   size?: "s";
   pressed: boolean;
   disabled?: boolean;
@@ -75,6 +75,7 @@ const TOGGLES: Toggle[] = [
   { label: "Off, disabled", pressed: false, disabled: true },
   { label: "On, disabled", pressed: true, disabled: true },
   { label: "Off, primary", pressed: false, variant: "primary" },
+  { label: "Off, secondary", pressed: false, variant: "secondary" },
   { label: "On, size s", pressed: true, size: "s" },
 ];
 
@@ -110,6 +111,7 @@ function VariantBar() {
         Publish
       </Toolbar.Item>
       <Toolbar.Item size="s">Copy</Toolbar.Item>
+      <Toolbar.Item>A</Toolbar.Item>
       <Popover.Root>
         <Toolbar.Item render={<Popover.Trigger variant="quiet" />}>
           More

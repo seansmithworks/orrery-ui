@@ -34,6 +34,7 @@
     border: var(--orr-inset) solid transparent;
     border-radius: calc(var(--radius-control) + var(--orr-inset));
     background-clip: padding-box;
+    min-width: var(--hit-target-min);
     padding-inline: var(--space-12);
   }
   .orr-button.orr-toolbar__item[data-size="s"] {
@@ -45,12 +46,10 @@
     padding: 0;
   }
 
-  /* off: a bare glyph. A primary toggle too, or off would be the solid one and on the soft one. */
+  /* off: a bare glyph, whatever the variant. A resting fill would read as on, and a primary one would outweigh it. */
   .orr-button.orr-toolbar__item[aria-pressed="false"] {
-    color: var(--text);
-  }
-  .orr-button.orr-toolbar__item[data-variant="primary"][aria-pressed="false"] {
     --orr-fill: transparent;
+    color: var(--text);
   }
 
   /* on: the toggle's own soft fill, told from a hover by an edge of the same role. A brand whose chosen fill is solid

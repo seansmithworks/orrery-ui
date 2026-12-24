@@ -74,6 +74,11 @@ const looksIn = (scope: Locator) =>
           fillStep: Math.max(...fill.map((v, i) => Math.abs(v - ground[i]))),
           text: s.color,
           shadow: s.boxShadow,
+          // The shadow's color comes first in the computed value, before its lengths.
+          shadowAlpha:
+            s.boxShadow === "none"
+              ? 0
+              : paint(s.boxShadow.replace(/ -?[\d.]+px.*$/, ""))[3],
           clip: s.backgroundClip,
           inset: parseFloat(s.borderTopWidth),
           edgeAlpha: paint(s.borderTopColor)[3],
@@ -85,18 +90,36 @@ const looksIn = (scope: Locator) =>
 
 /** Puts another brand's token CSS on one panel, scoped the way example/kit/scope.ts scopes its own. */
 async function wearBrand(page: Page, id: string, brand: string) {
-  for (const file of [`${brand}.css`, `${brand}.system.css`]) {
-    const css = readFileSync(
+  const [roles, system] = [`${brand}.css`, `${brand}.system.css`].map((file) =>
+    readFileSync(
       new URL(`../../tokens/generated/css/${file}`, import.meta.url),
       "utf8",
-    );
+    )
+      // The font import's URL holds semicolons, so match to its closing quote.
+      .replace(/@import url\("[^"]*"\);\n/g, ""),
+  );
+  for (const css of [roles, system]) {
+    expect(css, "no request leaves the test").not.toContain("@import");
     await page.addStyleTag({
       content: css
-        .replace(/@import [^;]+;\n/g, "")
         .replace(/@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g, "")
         .replaceAll(":root", `[data-panel="${id}"]`),
     });
   }
+  // The panel now holds the brand's own values, read from the same files.
+  const declared = (css: string, name: string) =>
+    css.match(new RegExp(`${name}: ([^;]+);`))![1];
+  const worn = await panel(page, id).evaluate((el) => {
+    const s = getComputedStyle(el);
+    return ["--page", "--accent", "--kit-chosen-fill"].map((n) =>
+      s.getPropertyValue(n),
+    );
+  });
+  expect(worn, brand).toEqual([
+    declared(roles, "--page"),
+    declared(roles, "--accent"),
+    declared(system, "--kit-chosen-fill"),
+  ]);
 }
 
 /** Focuses each item with the arrow keys and measures its ring against its fill and its box. */
@@ -296,7 +319,12 @@ for (const id of PANELS) {
       const looks = await looksIn(cell(page, id, "toggles"));
       const by = (name: string) => looks.find((l) => l.name === name)!;
       // Off has no fill and no edge, whatever its variant; on has both.
-      for (const name of ["Off", "Off, primary", "Off, disabled"]) {
+      for (const name of [
+        "Off",
+        "Off, primary",
+        "Off, secondary",
+        "Off, disabled",
+      ]) {
         expect(by(name).fillStep, name).toBe(0);
         expect(by(name).shadow, name).toBe("none");
       }
@@ -305,7 +333,9 @@ for (const id of PANELS) {
           by("Off, hovered").fillStep,
         );
         expect(by(name).shadow, name).toContain("inset");
+        expect(by(name).shadowAlpha, name).toBeGreaterThan(0);
       }
+      expect(by("Off, hovered").fillStep).toBeGreaterThan(by("Off").fillStep);
       expect(by("On, hovered").shadow).not.toBe(by("On").shadow);
       // On and disabled: told from off by a fill, quieter than on, with no edge and a muted glyph.
       const disabled = by("On, disabled");
@@ -399,7 +429,15 @@ test("Toolbar: a brand whose chosen fill is solid still tells on, on and disable
   await wearBrand(page, "orrery-light", "cotterpin");
   const looks = await looksIn(cell(page, "orrery-light", "toggles"));
   const step = (name: string) => looks.find((l) => l.name === name)!.fillStep;
-  expect(step("Off, disabled")).toBe(0);
+  for (const name of [
+    "Off",
+    "Off, primary",
+    "Off, secondary",
+    "Off, disabled",
+  ])
+    expect(step(name), name).toBe(0);
+  // The solid fill says on by itself: the soft fill's edge is gone.
+  for (const l of looks) expect(l.shadowAlpha, l.name).toBe(0);
   expect(step("On, disabled")).toBeGreaterThan(0);
   expect(step("On, disabled")).toBeLessThan(step("On"));
   for (const l of looks.filter((x) => !x.disabled))
@@ -418,6 +456,7 @@ test("Toolbar: in forced colors an off item has no frame, an on one has, and a d
     const frame = !l.name.startsWith("On") ? 0 : l.disabled ? 1 : 2;
     expect(l.inset, l.name).toBe(frame);
     if (frame) expect(l.edgeAlpha, l.name).toBe(255);
+    expect(l.width, l.name).toBeGreaterThanOrEqual(44);
   }
 });
 
