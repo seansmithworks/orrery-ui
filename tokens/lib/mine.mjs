@@ -31,6 +31,9 @@ const FLAGS = [...COLORS, ...COLORS.map((c) => `dark-${c}`), 'font', 'heading-fo
 const FONT_FILE = /\.(woff2?|ttf|otf)$/i;
 const WEIGHTS = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, heavy: 800, black: 900 };
 
+/** How much of the text color the highest dark surface carries. */
+const DARK_LIFT = 0.09;
+
 class Ask extends Error {}
 
 function parse(args) {
@@ -118,7 +121,7 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
   // A layer is the page with a little of the text in it, and no more than the text and the accent can still be read on.
   const layer = (most) => toward(page, text, most, (hex) => ratio(text, hex) >= 4.5 && ratio(accent, hex) >= 3);
   c['layer-1'] = layer(dark ? 0.05 : 0.03);
-  c['layer-2'] = layer(dark ? 0.09 : 0.06);
+  c['layer-2'] = layer(dark ? DARK_LIFT : 0.06);
   c.field = page;
   c.floating = dark ? layer(0.08) : page;
   const grounds = (...roles) => roles.map((r) => c[r]);
@@ -179,9 +182,11 @@ export function makeMine(folder, given) {
   if (!onlyDark) {
     const flip = turned(given.page, given.text);
     const page = given['dark-page'] ?? flip.page, text = given['dark-text'] ?? flip.text, onAccent = given['dark-on-accent'];
-    const accent = given['dark-accent'] ?? nearest(given.accent, (hex) => ratio(hex, page) >= 3 && (!onAccent || ratio(onAccent, hex) >= 4.5)) ?? given.accent;
+    // A worked-out accent reads on the lifted surfaces too, not only the page, or nothing could be lifted off the page.
+    const reads = (grounds) => (hex) => grounds.every((g) => ratio(hex, g) >= 3) && (!onAccent || ratio(onAccent, hex) >= 4.5);
+    const accent = given['dark-accent'] ?? nearest(given.accent, reads([page, mix(page, text, DARK_LIFT)])) ?? nearest(given.accent, reads([page])) ?? given.accent;
     modes.push({ id: 'dark', page, text, accent, onAccent });
-    if (!darkGiven) worked.push(`Dark mode was worked out: page ${page}, text ${text}, accent ${accent}${accent === given.accent ? ' (yours, unchanged)' : ` (yours is ${ratio(given.accent, page).toFixed(2)}:1 on the dark page, so this is a lighter shade)`}. Give --dark-page, --dark-text or --dark-accent to choose.`);
+    if (!darkGiven) worked.push(`Dark mode was worked out: page ${page}, text ${text}, accent ${accent}${accent === given.accent ? ' (yours, unchanged)' : ` (yours is ${ratio(given.accent, page).toFixed(2)}:1 on the dark page, too faint for dark panels, so this is a lighter shade)`}. Give --dark-page, --dark-text or --dark-accent to choose.`);
     else worked.push(`Dark mode: page ${page}, text ${text}, accent ${accent}.`);
   }
 

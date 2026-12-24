@@ -59,6 +59,7 @@ const shipped = (name) => {
  */
 function brandOf(asked, app) {
   if (brands().includes(asked)) return shipped(asked);
+  if (!asked.trim()) throw new Error("the brand's name is empty");
   const folder = path.resolve(app, asked);
   if (!/[\\/]|^\./.test(asked) && !fs.existsSync(folder)) throw new Error(`no brand "${asked}". Brands: ${brands().join(", ")}. Or name a folder holding your own, such as ./brand`);
   const source = path.relative(app, folder).split(path.sep).join("/") || ".";
@@ -153,7 +154,8 @@ export function addKit({ app = process.cwd(), target, brand, dark, force = false
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
   if (status && !record) throw new Error(`${given} has no ${RECORD}, so there is nothing to compare it with`);
   const found = readApp(app, given);
-  const asked = brand ?? record?.source ?? record?.brand ?? "orrery";
+  // A recorded folder stays a folder, even one called what a brand of this repo is.
+  const asked = brand ?? (record?.source ? `./${record.source}` : record?.brand) ?? "orrery";
   dark ??= record?.dark ?? found.dark;
   const built = brandOf(asked, app);
   if (!["system", "app"].includes(dark)) throw new Error(`--dark is "system" or "app", not "${dark}"`);

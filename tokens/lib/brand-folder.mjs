@@ -50,7 +50,7 @@ function resolve(doc) {
 
 /** Writes every color out in full, so the person may write "#rrggbb". Says which entry is not a color. */
 function readColors(node, where, id = '', type) {
-  type = node.$type ?? type;
+  type = node.$type ?? type ?? (id === 'color' ? 'color' : undefined);
   if (type === 'color' && node.$value !== undefined && !aliasOf(node.$value)) {
     const v = node.$value;
     if (typeof v === 'string' || (isObj(v) && !v.components)) {

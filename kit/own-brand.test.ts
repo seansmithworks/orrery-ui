@@ -120,6 +120,14 @@ describe("a brand from a few answers", () => {
     ).toEqual({ value: 10, unit: "px" });
   });
 
+  it("lifts panels and popups off a worked-out dark page", () => {
+    const at = app();
+    mine(at, { "--page": "#f3f6f1", "--text": "#1c2a23", "--accent": "#2f4fd0" });
+    const dark = json(at, "brand/modes/dark.tokens.json").color;
+    for (const role of ["layer-1", "layer-2", "floating"]) expect(dark[role].$value).not.toBe(dark.page.$value);
+    expect(ratio(dark.accent.$value, dark["layer-2"].$value)).toBeGreaterThanOrEqual(3);
+  });
+
   it("uses the dark colors a person gives, as given", () => {
     const at = app();
     expect(
@@ -239,6 +247,24 @@ describe("the source stays in the app", () => {
     expect(read(at, "src/orrery/brand/mine.css")).toContain(
       "--orrery-accent: #0a5a44;",
     );
+  });
+
+  it("stays the person's own when its folder is called what a brand of this repo is", () => {
+    const at = app();
+    mine(at, {}, "launch");
+    expect(add(at, "--brand", "./launch").stderr).toBe("");
+    expect(add(at).stderr).toBe("");
+    expect(json(at, "src/orrery/orrery.json")).toMatchObject({ brand: "mine", source: "launch" });
+  });
+
+  it("reads a color written by hand, with no type beside it", () => {
+    const at = app();
+    mine(at);
+    const file = path.join(at, "brand/modes/light.tokens.json");
+    const doc = json(file);
+    delete doc.color.$type;
+    fs.writeFileSync(file, JSON.stringify(doc));
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
   });
 
   it("takes a font file, and copies it beside the brand's CSS", () => {
