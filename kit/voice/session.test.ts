@@ -191,6 +191,12 @@ describe("the reducer", () => {
     expect(statusOf(reduceVoice(late, heard("No", false, "2")))).toBe("listening");
   });
 
+  it("a cut-off reply with no count of what was heard marks nothing as unheard", () => {
+    const cut = run(spoken, ev({ type: "interrupted", id: "1" }));
+    expect([statusOf(cut), cut.turns[1].status]).toEqual(["interrupted", "interrupted"]);
+    expect(splitHeard(cut.turns[1])).toEqual(["Yes, six places.", ""]);
+  });
+
   it("stopping while muted does not invite the person to talk", () => {
     expect(statusOf(run(spoken, { type: "mute", on: true }, { type: "stop" }))).toBe("muted");
   });
@@ -595,6 +601,27 @@ describe("the controller", () => {
     voice.press();
     expect(calls).toEqual(["interrupt", "press"]);
     expect(voice.getState().turns[0].status).toBe("interrupted");
+  });
+
+  it("a voice nobody asked for is stopped, unless something else is under way", async () => {
+    const { voice, calls, send } = await talking();
+    const stray = (id: string) => {
+      calls.length = 0;
+      send({ type: "speaking", id });
+      send({ type: "reply", id, text: "By the way", final: false });
+      return calls;
+    };
+    // While they talk it is left alone, so that no word is lost.
+    expect(stray("7")).toEqual([]);
+    voice.discard();
+    expect(stray("8")).toEqual(["interrupt"]);
+    expect([statusOf(voice.getState()), voice.getState().turns.length]).toEqual(["idle", 0]);
+    // An answer that is wanted is never the one interrupted.
+    voice.press();
+    voice.release();
+    expect(stray("9")).toEqual([]);
+    expect(statusOf(voice.getState())).toBe("speaking");
+    expect(stray("8")).toEqual([]);
   });
 
   it("a change of mode drops the turn being held", async () => {

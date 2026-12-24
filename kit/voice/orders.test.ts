@@ -88,16 +88,11 @@ const open = (e: Engine) =>
 /** Plays a live question to its end and checks that the person sees all of it. */
 function live(from: VoiceState, steps: Step[], n: number, where: string, all = steps) {
   let s = from;
+  const ends = steps.filter((step) => step.answers).at(-1);
   for (const step of steps) {
     s = reduceVoice(s, step);
-    if (step.type !== "engine") continue;
-    const { type } = step.event;
-    if (type === "speaking") expect(statusOf(s), where).toBe("speaking");
-    if (type === "reply" && s.phase !== "idle" && !s.muted && statusOf(s) !== "listening") {
-      expect(["thinking", "speaking"], where).toContain(statusOf(s));
-      const caption = captionOf(s);
-      expect(caption.kind === "speech" && caption.text, where).toBe(step.event.text);
-    }
+    // The answer's last event ends it, and the bar is at rest again: atRest() below.
+    if (step.type === "engine" && step.answers && step !== ends) underWay(s, step.event, where);
   }
   const asked = all.filter(isWords).length ? 1 : 0;
   const [answer] = turnOf(s, n, "assistant");
@@ -105,6 +100,14 @@ function live(from: VoiceState, steps: Step[], n: number, where: string, all = s
   if (asked) expect(s.turns.indexOf(turnOf(s, n, "user")[0]), where).toBeLessThan(s.turns.indexOf(answer));
   atRest(s, where);
   return s;
+}
+/** An answer the person wants has begun: its words show, whatever the mode or mute, and it can be stopped. */
+function underWay(s: VoiceState, event: VoiceEvent, where: string) {
+  expect(canStop(s), `${where}: Stop`).toBe(true);
+  if (event.type === "speaking") expect(statusOf(s), where).toBe("speaking");
+  if (event.type !== "reply") return;
+  const caption = captionOf(s);
+  expect(caption.kind === "speech" && caption.text, where).toBe(event.text);
 }
 function atRest(s: VoiceState, where: string) {
   expect([statusOf(s), s.partial], where).toEqual([
@@ -151,6 +154,10 @@ it("answers that were lost, or came back", () => {
 
   const silent = play(from(thinking, { type: "stop" }), [thinking, text("Two left.", true, "2")]);
   expect(last(silent), "after Stop, with no transcripts").toEqual(["Two left.", "done"]);
+
+  const muted = from(heard("Any", false, "1"), { type: "mute", on: true }, { type: "mode", mode: "push-to-talk" }, { type: "mode", mode: "hands-free" });
+  const again = play(muted, [heard("Two left?", true, "2"), text("Two left.", true, "2")]);
+  expect(last(again), "muted in a phrase, then hands-free off and on, with no thinking").toEqual(["Two left.", "done"]);
 });
 
 describe.each<[title: string, play: (e: Engine, first: Step[], at: number, where: string) => void]>([
@@ -237,3 +244,123 @@ function dropped(e: Engine, first: Step[], at: number, by: VoiceAction, where: s
     next(then ? reduceVoice(s, then) : s, e, here);
   }
 }
+
+// ---- Two disruptions, one after the other: of the same question, or of two in a row.
+
+/** Orders tried for each engine and pair. */
+const SAMPLES = 4;
+const DISRUPTIONS = {
+  stop: { type: "stop" },
+  discard: { type: "discard" },
+  mute: { type: "mute", on: true },
+  unmute: { type: "mute", on: false },
+  "mode change": { type: "mode" },
+} as const;
+type Disruption = keyof typeof DISRUPTIONS;
+
+/** The same numbers on every run. */
+function dice(seed: number) {
+  let n = seed;
+  return (sides: number) => {
+    n = (Math.imul(n ^ (n >>> 15), 2246822519) + 0x9e3779b9) | 0;
+    return (n >>> 8) % sides;
+  };
+}
+
+/** A session, and what the engine still has to send for the question being asked. */
+type Play = { s: VoiceState; engine: Engine; n: number; sent: Step[]; rest: Step[]; live: boolean };
+
+function send(p: Play, count: number, where: string) {
+  for (const step of p.rest.slice(0, count)) {
+    p.s = reduceVoice(p.s, step);
+    p.sent.push(step);
+    if (!p.live) expect(["idle", "listening", "interrupted", "muted"], where).toContain(statusOf(p.s));
+  }
+  p.rest = p.rest.slice(count);
+}
+
+/** What a disruption leaves the engine to send, by rules 3 and 4. False when the person cannot do it now. */
+function disrupt(p: Play, by: Disruption, late: boolean, where: string): boolean {
+  const { s, sent } = p;
+  const wordsLeft = p.rest.filter(isWords);
+  const partial = sent.length > 0 && sent.every((x) => name([x]) === "heard");
+  if (by === "stop" && !canStop(s)) return false;
+  if (by === "discard" && !s.talking) return false;
+  if ((by === "mute" || by === "unmute") && (s.mode !== "hands-free" || s.muted === (by === "mute"))) return false;
+  const phrase = s.talking || (s.mode === "hands-free" && !s.muted && p.live && partial);
+  p.s = reduceVoice(s, by === "mode change" ? { type: "mode", mode: other(s.mode) } : DISRUPTIONS[by]);
+  if (by === "stop") {
+    const begun = sent.some((x) => x.answers);
+    p.rest = p.rest.filter((x) => isWords(x) || (begun && x.type === "engine" && x.event.type === "reply"));
+    p.live = false;
+    expect(canStop(p.s), where).toBe(false);
+  } else if (by !== "unmute" && (phrase || !sent.length)) {
+    p.rest = sent.some(isWords) ? wordsLeft : [];
+    p.live = false;
+  }
+  if (!p.live && !late) p.rest = [];
+  return true;
+}
+
+function begin(from: VoiceState, engine: Engine, n: number, roll: (sides: number) => number): Play {
+  // A question can only be asked by someone who is heard.
+  const s = from.muted ? reduceVoice(from, { type: "mute", on: false }) : from;
+  const all = ask(engine, n, s.mode);
+  return { s, engine, n, sent: [], rest: all[roll(all.length)], live: true };
+}
+function finish(p: Play, where: string) {
+  if (p.live) p.s = live(p.s, p.rest, p.n, where, [...p.sent, ...p.rest]);
+  else {
+    send(p, p.rest.length, where);
+    const shown = p.s.turns.filter((t) => t.role === "assistant" && t.id.endsWith(`-a-${p.engine.sharedIds ? p.n : p.n + 40}`));
+    expect(shown.filter((t) => t.status !== "interrupted"), where).toEqual([]);
+  }
+  p.rest = [];
+}
+
+/** Some pairs need a step between them, such as a change of mode before a discard. It is one more disruption. */
+function prepare(p: Play, by: Disruption, late: boolean, where: string) {
+  const pushed = p.s.mode === "push-to-talk";
+  if (by === "discard" ? !pushed : pushed && by.endsWith("mute")) disrupt(p, "mode change", late, where);
+  if (by === "mute" && p.s.muted) disrupt(p, "unmute", late, where);
+  if (by === "unmute" && !p.s.muted) disrupt(p, "mute", late, where);
+}
+
+it("two disruptions in a row, then a question whose answer shows, in either mode", () => {
+  const roll = dice(7);
+  const names = Object.keys(DISRUPTIONS) as Disruption[];
+  const pairs = names.flatMap((a) => names.map((b) => [a, b]));
+  const seen = new Map(pairs.map((pair) => [pair.join(", "), 0]));
+  for (const engine of ENGINES)
+    for (const pair of pairs)
+      for (let i = 0; i < SAMPLES; i++) {
+        let where = `${JSON.stringify(engine)}:`;
+        let p = begin(open(engine), engine, 1, roll);
+        let did = 0;
+        for (let n = 2; did < 2 && n < 8; n++) {
+          do {
+            const count = roll(p.rest.length + 1);
+            const late = roll(2) === 0;
+            where += ` ${name(p.rest.slice(0, count))} [${pair[did]}]`;
+            send(p, count, where);
+            prepare(p, pair[did], late, where);
+            if (!disrupt(p, pair[did], late, where)) {
+              where += "(not now)";
+              break;
+            }
+            did++;
+            // The second one hits the same question, or a later one.
+          } while (did < 2 && roll(2));
+          where += ` ${name(p.rest)} |`;
+          finish(p, where);
+          if (did < 2) p = begin(p.s, engine, n, roll);
+        }
+        if (did < 2) continue;
+        seen.set(pair.join(", "), seen.get(pair.join(", "))! + 1);
+        for (const change of [false, true]) {
+          const last = begin(change ? reduceVoice(p.s, { type: "mode", mode: other(p.s.mode) }) : p.s, engine, 9, roll);
+          finish(last, `${where} ${change ? "(other mode) " : ""}${name(last.rest)}`);
+        }
+      }
+  expect([...seen].filter(([, times]) => times < 100)).toEqual([]);
+});

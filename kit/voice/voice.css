@@ -33,6 +33,7 @@
   /* Talk, Mute, Stop and End are pressed all day from the keyboard, so there they change at once. A pointer's press
      keeps the button's own small scale. */
   .orr-voice-button:focus-visible,
+  .orr-voice-button:focus-visible ~ .orr-voice-level,
   .orr-voice-bar .orr-button:focus-visible {
     transition: none;
   }
@@ -146,23 +147,18 @@
   .orr-voice-level__bar {
     width: var(--orr-voice-bar-width);
     height: 100%;
-    /* Taller than wide, so the corners come out round once scaled: exactly at rest, and at mid height while live. */
+    /* Taller than wide, so the corners stay soft once scaled, from a dot to the tallest bar. One radius in every
+       state: a switch would show for a frame. */
     border-radius: var(--orr-voice-bar-radius) /
-      calc(var(--orr-voice-bar-radius) * 8);
+      calc(var(--orr-voice-bar-radius) * 3);
     background-color: currentColor;
     transform: scaleY(0.125); /* BAR_REST in level.ts */
-  }
-  .orr-voice-level[data-live] .orr-voice-level__bar {
-    border-radius: var(--orr-voice-bar-radius) /
-      calc(var(--orr-voice-bar-radius) * 2);
   }
 
   /* reduced motion: the bars hold one shape in every state. The level is their opacity, which fades between three
      steps (UN-DIALED). */
   @media (prefers-reduced-motion: reduce) {
     .orr-voice-level__bar {
-      border-radius: var(--orr-voice-bar-radius) /
-        calc(var(--orr-voice-bar-radius) * 2);
       transform: scaleY(0.5);
       opacity: 0.4;
       transition: opacity var(--orr-dur) var(--orr-ease);

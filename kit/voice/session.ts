@@ -73,10 +73,14 @@ export type VoiceState = {
   run: number;
   /**
    * The question the person has asked, by the order engine.ts allows. asked: an answer may come. thinking: the engine
-   * said so with an event, so it will for the next one too. stopped: this answer is not wanted, and it had not begun,
-   * so its id is unknown; the next `thinking` belongs to a new question. null: no question.
+   * said so with an event, so it will for the next one too. null: no question.
+   *
+   * Two refuse an answer whose id is not known yet, and each ends when a new question can be told from it. stopped,
+   * by Stop: at the next `thinking`. dropped, by muting in the middle of a phrase: when they are heard again. A
+   * change of mode ends both, since neither sign may come after it. Where the order cannot tell, the answer shows:
+   * losing one is worse than an engine breaking rule 3.
    */
-  question: "asked" | "thinking" | "stopped" | null;
+  question: "asked" | "thinking" | "stopped" | "dropped" | null;
   /** The answer to that question, once it has begun. */
   replyId: string | null;
   /** The reply being spoken, and the one whose playback has ended. */
@@ -176,10 +180,12 @@ const drop = (s: VoiceState, id: string | null): VoiceState =>
 const dropPhrase = (s: VoiceState): VoiceState =>
   rest(s.partial === null ? s : drop(s, s.phraseId));
 
+const wanted = (s: VoiceState) =>
+  s.question === "asked" || s.question === "thinking";
 /** Whether a reply not seen before answers a question the person still wants answered. Hands-free, nobody presses
- * for a question and the engine need not say it heard one, so only a stopped one is refused. */
+ * for a question and the engine need not say it heard one, so it is awaited until a stop or a dropped phrase. */
 const awaited = (s: VoiceState) =>
-  s.question ? s.question !== "stopped" : s.mode === "hands-free";
+  wanted(s) || (!s.question && s.mode === "hands-free");
 
 /** Cuts off the answer in progress. One with words is marked; one with only a voice so far is dropped. */
 const cutReply = (
@@ -215,6 +221,8 @@ const ended = (s: VoiceState): VoiceState => ({
 });
 
 function step(s: VoiceState, a: VoiceAction): VoiceState {
+  /** The question, for someone who is heard again. */
+  const kept = s.question === "dropped" ? null : s.question;
   switch (a.type) {
     case "start":
       if (s.open || s.phase === "asking") return s;
@@ -258,16 +266,10 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
       if (!s.open || s.mode !== "hands-free" || s.muted === a.on) return s;
       const next = { ...s, muted: a.on };
       if (canStop(s)) return next;
-      // Muted, no new question can come: until then what arrives unasked belongs to the phrase dropped here.
-      const { question, partial } = s;
       return {
         ...dropPhrase(next),
-        question:
-          a.on && partial !== null
-            ? (question ?? "stopped")
-            : !a.on && question === "stopped"
-              ? null
-              : question,
+        // Muted in the middle of a phrase.
+        question: a.on && s.partial !== null && !wanted(s) ? "dropped" : kept,
       };
     }
     case "mode": {
@@ -275,7 +277,11 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
       const next = { ...s, mode: a.mode, muted: false, note: null };
       // A question already asked is still answered.
       return s.open && !canStop(s)
-        ? { ...dropPhrase(next), question: s.question }
+        ? {
+            ...dropPhrase(next),
+            // A new question may have been heard since Stop, with its `thinking` still to come.
+            question: kept === "stopped" ? "asked" : kept,
+          }
         : next;
     }
     case "speak": {
@@ -304,6 +310,9 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
   }
 }
 
+const keyOf = (s: VoiceState, e: VoiceEvent) =>
+  "id" in e ? `${s.run}-${e.type === "heard" ? "u" : "a"}-${e.id}` : "";
+
 const turnFor = (
   id: string,
   role: VoiceTurn["role"],
@@ -314,7 +323,7 @@ const turnFor = (
 
 /** What an event changes. The orders an engine may send them in are written down once, in engine.ts. */
 function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
-  const key = "id" in e ? `${s.run}-${e.type === "heard" ? "u" : "a"}-${e.id}` : "";
+  const key = keyOf(s, e);
   if (key && (!s.open || s.dropped.includes(key))) return s;
   const turn = s.turns.find((t) => t.id === key);
   const patch = (change: Partial<VoiceTurn>) =>
@@ -348,8 +357,8 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
           return s;
         return {
           ...s,
-          // Words of the question being thought about may lag behind it; another phrase is new speech.
-          phase: pushed || (own && s.phase === "thinking") ? s.phase : "listening",
+          // Words may lag behind their question, so they never take it out of "Thinking", where it can be stopped.
+          phase: pushed || s.phase === "thinking" ? s.phase : "listening",
           hearing: true,
           partial: e.text,
           phraseId: key,
@@ -381,7 +390,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
     case "thinking":
       if (!s.open || s.replyId) return s;
       if (pushed) return s.question ? { ...s, question: "thinking" } : s;
-      return s.muted && s.question === "stopped"
+      return s.question === "dropped"
         ? s
         : { ...s, question: "thinking", phase: "thinking", hearing: false };
 
@@ -429,7 +438,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       if (key === s.replyId) return halt(cutReply(s, e.heardChars));
       // An answer to stop() or press(), which already changed the turn, or news that the person talked over it.
       return turn?.status === "interrupted"
-        ? { ...s, turns: patch({ heardChars: e.heardChars }) }
+        ? { ...s, turns: patch({ heardChars: e.heardChars ?? null }) }
         : s;
     }
 
@@ -496,6 +505,15 @@ export function createVoiceController(
     if (!opening) return;
     set({ type: "engine", event });
     if (event.type === "problem" || event.type === "closed") shutEngine();
+    // A refused reply is being spoken all the same. With nothing else under way there is no Stop to press.
+    else if (
+      event.type === "speaking" &&
+      state.dropped.includes(keyOf(state, event)) &&
+      !canStop(state) &&
+      !state.talking &&
+      state.partial === null
+    )
+      engine.interrupt();
   };
 
   async function openEngine(current: AbortController) {

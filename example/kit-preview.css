@@ -219,6 +219,7 @@
 /* kit/voice/voice.css */
 @layer orrery.kit {
   .orr-voice-button[data-preview~="focus"],
+  .orr-voice-button[data-preview~="focus"] ~ .orr-voice-level,
   .orr-voice-bar .orr-button[data-preview~="focus"] {
     transition: none;
   }
