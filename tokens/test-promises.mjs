@@ -453,16 +453,15 @@ const REAL = {
   solar: [['fixed dark', { 'color.page': color('#ffffff') }]],
 };
 
-// The descriptions REAL was written from. A brand described anew is judged by tokens:check like any other, and sits out here until REAL is brought up to date.
-const SAID = {
-  orrery: "Brand orrery: the default Orrery look. Monochrome; accent equals text.",
-  ledger: "Brand ledger (mold-break world 2, fintech tool): cool mint-gray and bank green; Manrope with JetBrains Mono figures; medium radii; compact card padding.",
-  launch: "Brand launch (mold-break world 1, marketing site): lilac-white and deep indigo, violet accent; Plus Jakarta Sans at heavy title weights; soft large radii; roomy card padding.",
-  console: "Brand console (mold-break world 3, dev tool): cool graphite, lime signal accent; Plex Sans with Plex Mono titles; tight radius; tight card padding.",
-  riot: "Brand riot (mold-break world 4, loud brutalist): signal yellow ground, black 3px rules, link blue; Archivo Black display over Space Grotesk and Space Mono; nothing round, square radios and switches.",
-  solar: "Brand solar: the fixed dark look of seansmithdesign.com/solar. Values are read from that repo (src/solar/look/palette.ts SOLAR_CHROME_VARS, src/solar/look/base/colors.ts, src/solar/look/base/fonts.ts, src/solar/look/base/base.module.css). Roles the site has no value for (layer-2, line-dashed, the scale ramp and its inks, shadow-lift, the mono fallback chain) take brand orrery's dark value as gaps until the site defines them. Fixed dark: one mode.",
-};
-const asWritten = (name) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')).$description === SAID[name];
+// A promise is broken only while its brand's description still says it. One whose words are gone sits out, and needs its reason here
+// ('console: lime signal accent': 'rebranded to cyan'); without one the test fails, so bring REAL up to date or say why.
+const SKIPPED = {};
+/** The promises of `name` that `description` still says, and the keys of those it does not. */
+function said(name, description) {
+  const all = REAL[name] ?? [];
+  return { held: all.filter(([promise]) => description.includes(promise)), gone: [...new Set(all.filter(([promise]) => !description.includes(promise)).map(([promise]) => `${name}: ${promise}`))] };
+}
+const describes = (name) => JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')).$description;
 
 // Tokens the gate reads, each with a phrase that reads it. A token gone from the resolved set is named, never passed over.
 const READS = {
@@ -474,17 +473,28 @@ const READS = {
 export function promiseTests() {
   return {
     async 'promisesGate: every promise in a real description is held, and breaking the token it speaks of is caught'() {
-      let held = 0;
-      for (const name of Object.keys(REAL)) {
-        const { $description } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')), modes = await real(name);
+      const skipped = [], unheld = [];
+      for (const name of fs.readdirSync(path.join(TOKENS, 'brands')).filter((f) => !f.startsWith('.'))) {
+        const $description = describes(name), modes = await real(name), { held, gone } = said(name, $description);
         assert.deepEqual(describedGate($description, modes, name), [], name);
-        for (const [promise, values, only] of asWritten(name) ? REAL[name] : []) {
-          held++;
+        assert.ok(REAL[name], `brand ${name} has no promises listed in REAL`);
+        skipped.push(...gone);
+        for (const [promise, values, only] of held) {
           assert.deepEqual(Object.keys(values).filter((k) => !modes[0].tokens[k]), [], `${name}: a token of ${promise} is gone`);
-          assert.ok(describedGate($description, put(modes, values, only), name).length, `${name}: ${promise} broken by ${Object.keys(values)} in ${only ?? 'every mode'}`);
+          if (!describedGate($description, put(modes, values, only), name).length) unheld.push(`${name}: ${promise} broken by ${Object.keys(values)} in ${only ?? 'every mode'}`);
         }
       }
-      assert.ok(held >= 25, `only ${held} promises were found in the real descriptions; bring REAL and SAID up to date`);
+      for (const key of skipped) console.log(`skip  ${key}: ${SKIPPED[key] ?? 'no reason declared'}`);
+      assert.deepEqual(unheld, [], 'still said, and breaking the token is not caught');
+      assert.deepEqual(skipped.filter((key) => !SKIPPED[key]), [], 'skipped with no reason declared: these words are no longer in the description; bring REAL up to date, or say why in SKIPPED');
+      assert.deepEqual(Object.keys(SKIPPED).filter((key) => !skipped.includes(key)), [], 'SKIPPED gives a reason for a promise that is not skipped');
+    },
+    'promisesGate: a description changed by one character names the promise that would sit out'() {
+      const written = describes('console');
+      assert.deepEqual(said('console', written).gone, []);
+      const changed = said('console', written.replace('lime signal accent', 'lime signal accnt'));
+      assert.deepEqual(changed.gone, ['console: lime signal accent']);
+      assert.equal(changed.held.length, REAL.console.length - 1);
     },
     async 'promisesGate: an honest list passes, and prose is left alone, also behind a brand\'s name'() {
       const base = await real('orrery');
@@ -507,9 +517,9 @@ export function promiseTests() {
       for (const [token, phrase] of Object.entries(READS)) assert.match(describedGate(`Brand x (an app): ${phrase}.`, without(base, token), 'x').join('\n'), new RegExp(`description not checked: brand x has no [^;]*${token.replace('.', '\\.')}`), token);
       // Nothing the gate names is left out of the list above. A brand without a display face of its own has no font.display, and its titles' is read.
       for (const [, token] of gate.matchAll(/'((?:color|kit|font|radius|border|shadow)\.[a-z][a-z-]*)'/g)) assert.ok(token in READS || token === 'font.display', `${token} is read and has no phrase in READS`);
-      for (const name of Object.keys(REAL).filter(asWritten)) {
-        const { $description } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'brands', name, 'brand.tokens.json'), 'utf8')), modes = await real(name);
-        for (const token of new Set(REAL[name].flatMap(([, values]) => Object.keys(values)).filter((k) => /^(?:kit|radius|border|font\.(?!display))/.test(k))))
+      for (const name of Object.keys(REAL)) {
+        const $description = describes(name), modes = await real(name);
+        for (const token of new Set(said(name, $description).held.flatMap(([, values]) => Object.keys(values)).filter((k) => /^(?:kit|radius|border|font\.(?!display))/.test(k))))
           assert.ok(describedGate($description, without(modes, token), name).some((l) => l.includes(`has no `) && l.includes(token)), `${name}: ${token}`);
       }
     },
