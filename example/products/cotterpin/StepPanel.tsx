@@ -45,7 +45,7 @@ export function StepPanel({ step, tall }: { step?: string; tall?: boolean }) {
   const r = COGS[on ?? 2]!, top = HUB.y - r - 1;
   const wheels = <>{[[160, 146], [128, 172]].map(([x, y]) => <g key={x}><circle className="ct-wheel" cx={x} cy={y} r="10" /><circle className="ct-hub" cx={x} cy={y} r="3" /></g>)}</>;
   return (
-    <svg className="ct-scene" viewBox={tall ? "10 -20 260 230" : "0 14 330 148"} aria-hidden="true">
+    <svg className="ct-scene" viewBox={tall ? "10 -20 260 230" : "0 16 330 134"} aria-hidden="true">
       {chain === "pair" ? (
         <>
           <Chain d="M-900 70H300" />
