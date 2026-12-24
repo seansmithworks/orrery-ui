@@ -26,7 +26,7 @@ Then two changes, by framework.
 
 The template's own stylesheet has to go, or lose its reset. The kit's rules sit in a cascade layer, so your CSS always wins over them, and a rule like `* { padding: 0 }` takes the padding out of every part.
 
-Now use a part:
+Now use a part. This is a whole `src/App.tsx`; in Next's `app/page.tsx` the folder is `"../orrery"`:
 
 ```tsx
 "use client";
