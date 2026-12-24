@@ -1,0 +1,156 @@
+/* Form. Every value is a token, a brand hook or a kit-local property from kit.css.
+   States: rest, sending (the submit button's own loading), saved, failed, disabled group.
+
+   One column, at most --orr-form-width. The form is a grid whose column has that width as its upper limit, so a form
+   sized by its content (an inline block, a flex item, an auto column) asks for the full width and then takes what it is
+   given. That is also why the narrow layout is not a container query: containment would leave such a form with no width.
+
+   Narrow: when the form is under --orr-form-narrow, the buttons and a row's fields each take the whole line. The
+   min-width below is 0 at or over that width and 100% under it. */
+
+@layer orrery.kit {
+  .orr-form,
+  .orr-form__group,
+  .orr-form__row {
+    --orr-form-gap: calc(var(--kit-layout-gap) + var(--space-8));
+  }
+
+  .orr-form {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(auto, var(--orr-form-width));
+    align-content: start;
+    gap: var(--orr-form-gap);
+    min-width: 0;
+    max-width: var(--orr-form-width);
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  /* A dialog sets its parts --space-8 apart; a form needs more than that under a title. */
+  .orr-dialog > .orr-form {
+    margin-top: var(--space-8);
+  }
+
+  .orr-form__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--orr-form-gap);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .orr-form__legend {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 var(--space-16);
+    padding: 0;
+    color: var(--text);
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+    font-weight: var(--kit-weight-title);
+    overflow-wrap: anywhere;
+  }
+  .orr-form__description {
+    margin: 0;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  /* A description belongs to its legend: close under it, then the legend's own room. */
+  .orr-form__legend:has(+ .orr-form__description) {
+    margin-bottom: var(--space-4);
+  }
+  .orr-form__legend + .orr-form__description {
+    margin-bottom: calc(var(--space-16) - var(--orr-form-gap));
+  }
+  .orr-form__legend[data-disabled] {
+    color: var(--text-muted);
+  }
+
+  .orr-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--orr-form-gap) var(--kit-layout-gap);
+    min-width: 0;
+  }
+  .orr-form__row > * {
+    flex: 1 1 0;
+    min-width: clamp(0px, (var(--orr-form-narrow) - 100%) * 999, 100%);
+  }
+
+  .orr-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    min-width: 0;
+    margin-top: var(--space-8);
+  }
+  .orr-form__actions > * {
+    box-sizing: border-box;
+    min-width: clamp(0px, (var(--orr-form-narrow) - 100%) * 999, 100%);
+    max-width: 100%;
+  }
+  /* A label stays on one line while it fits the form. One longer than the form itself takes a second line rather than
+     run off the screen. */
+  .orr-form__actions > .orr-button {
+    height: auto;
+    min-height: var(--hit-target-min);
+    padding-block: var(--space-8);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .orr-form__actions > .orr-button[data-size="s"] {
+    min-height: var(--space-32);
+    padding-block: var(--space-4);
+  }
+  .orr-form__actions > .orr-button[data-size="l"] {
+    min-height: var(--space-48);
+  }
+  /* A destructive action that follows another goes to the far end, clear of it. */
+  .orr-form__actions
+    > .orr-button
+    ~ .orr-button[data-tone="negative"]:not([data-variant="primary"]) {
+    margin-inline-start: auto;
+  }
+
+  /* A group stands further from its neighbors than its own fields do from each other. */
+  .orr-form > .orr-form__group:not(:first-child),
+  .orr-form > .orr-form__group + * {
+    margin-top: var(--space-16);
+  }
+
+  .orr-form__status {
+    min-width: 0;
+  }
+  /* With nothing to say it takes no place, and stays in the page for the words to come. */
+  .orr-form__status:empty {
+    position: absolute;
+    min-width: 0;
+  }
+  .orr-form__actions + .orr-form__status {
+    margin-top: calc(var(--space-12) - var(--orr-form-gap));
+  }
+  .orr-form__said {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .orr-form__said > svg {
+    flex: none;
+    margin-top: calc((1lh - var(--space-16)) / 2);
+  }
+  .orr-form__status[data-tone="positive"] {
+    color: var(--positive);
+  }
+  .orr-form__status[data-tone="negative"] {
+    color: var(--negative);
+  }
+}

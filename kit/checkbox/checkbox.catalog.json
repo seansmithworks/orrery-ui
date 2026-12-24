@@ -50,7 +50,11 @@
       "avoidWhen": [
         {
           "text": "Exactly one option of a set may be picked.",
-          "instead": "fieldset"
+          "instead": "Radio"
+        },
+        {
+          "text": "Several options of one set may be picked.",
+          "instead": "CheckboxGroup"
         },
         {
           "text": "The choice runs an action the moment it is pressed.",
@@ -60,7 +64,7 @@
       "a11y": [
         "Wrap the Checkbox and its text in Field.Label inside Field.Root, so the text names it and a click on it toggles.",
         "For a required tick, set required and name, with Field.Error match=\"valueMissing\"; the form checks it on submit.",
-        "Use indeterminate only on a box that sums up a group of boxes, and keep it in step with them."
+        "Use indeterminate only on a box that sums up others, kept in step with them. CheckboxGroup.All does it for you."
       ]
     }
   }

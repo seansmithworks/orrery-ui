@@ -54,6 +54,8 @@
 @import "./steps/steps.css";
 @import "./gauge/gauge.css";
 @import "./numberinput/numberinput.css";
+@import "./form/form.css";
+@import "./checkboxgroup/checkboxgroup.css";
 @import "./searchfield/searchfield.css";
 @import "./forced-colors.css";
 
@@ -82,6 +84,8 @@
     --orr-scrim-light-dim: 12%; /* Dialog scrim="light", in light mode */
     --orr-scrim-light-mix: 30%; /* Dialog scrim="light": a scene behind stays readable */
     --orr-dialog-width: 440px; /* no width token fits a dialog */
+    --orr-form-width: 480px; /* nor a form: past it, a field reads wider than its answer */
+    --orr-form-narrow: 440px; /* a form narrower than this stacks its buttons and rows */
     /* No layer (z-index) scale in the tokens yet. */
     --orr-z-overlay: 100;
   }
