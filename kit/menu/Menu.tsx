@@ -133,6 +133,8 @@ export type MenuPopupProps = WithClass<
 > & {
   /** Extra gap from the trigger in px, added to the kit's offset. */
   sideOffset?: number;
+  /** The popup's depth, its submenus' too: none is the hairline alone, soft adds a neutral shadow. Default: the brand's, kit.menu-shadow (none unless it sets one). */
+  shadow?: "none" | "soft";
   /** Where the popup mounts, an element or a ref to one. Defaults to in place, in the top layer. */
   container?: HTMLElement | null | RefObject<HTMLElement | null>;
   /**
@@ -150,36 +152,48 @@ const focusTarget = (t: MenuPopupProps["finalFocus"]): Content["finalFocus"] =>
  * Popup in the kit's positioner element, which holds the kit's offset. UI SDK opens the popup in the
  * browser's top layer, wherever it sits in the DOM. By default it opens below the trigger, aligned
  * to its start, and keeps an 8px gutter from the window edge (the Dialog's and Select's gutter). The
- * gap to the trigger is the kit's --orr-menu-offset; sideOffset adds to it.
+ * gap to the trigger is the kit's --orr-menu-offset; sideOffset adds to it. The brand's
+ * --kit-menu-shadow says whether the popup draws the soft shadow; shadow overrides it.
  */
 function Popup({
   container,
   className,
   children,
   sideOffset,
+  shadow,
   collisionPadding = 8,
   finalFocus,
   ...props
 }: MenuPopupProps) {
   // UI SDK places the popup's border box itself and writes margin: 0 inline, so the kit's offset
   // cannot be a CSS margin. It is read from --orr-menu-offset on the positioner and passed on,
-  // before the popup first renders: a popup open from the start is placed once, with it.
+  // before the popup first renders: a popup open from the start is placed once, with it. The brand's
+  // shadow is read with it, so a popup without one computes box-shadow: none, not a transparent layer.
   const [offset, setOffset] = useState<number | null>(null);
+  const [brandShadow, setBrandShadow] = useState(false);
   const measure = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
-    const v = parseFloat(
-      el.ownerDocument
-        .defaultView!.getComputedStyle(el)
-        .getPropertyValue("--orr-menu-offset"),
-    );
+    const style = el.ownerDocument.defaultView!.getComputedStyle(el);
+    const v = parseFloat(style.getPropertyValue("--orr-menu-offset"));
     setOffset(Number.isFinite(v) ? v : 0);
+    setBrandShadow(
+      parseFloat(style.getPropertyValue("--kit-menu-shadow")) === 1,
+    );
   }, []);
   // A portal mounts after the container's own content, so a held-open popup never lands ahead of
   // the trigger it belongs to in the same container.
   const [mounted, setMounted] = useState(false);
   useLayoutEffect(() => setMounted(true), []);
   const positioner = (
-    <div className="orr-menu__positioner" ref={measure}>
+    <div
+      className="orr-menu__positioner"
+      ref={measure}
+      data-shadow={
+        (shadow ?? (brandShadow ? "soft" : "none")) === "soft"
+          ? "soft"
+          : undefined
+      }
+    >
       {offset !== null && (
         <SdkMenuContent
           {...props}

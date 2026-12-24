@@ -82,7 +82,7 @@
 @layer orrery.kit {
   .orr-menu__item[data-highlighted]:not([data-disabled])[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: calc(-1 * var(--ring-width));
+    outline-offset: calc(-1 * (var(--ring-width) + var(--orr-menu-inset)));
   }
 }
 
