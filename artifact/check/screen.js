@@ -985,13 +985,16 @@
       return all < 1.12 ? all : null;
     };
     /** 1 when two items look the same, the contrast between them when all that differs is one part drawn in fills nobody can tell apart, and null when they differ. */
-    const alike = (a, b) => {
+    const alike = (a, b, ends) => {
       const [x, y] = [shape(a), shape(b)];
-      if (x.said !== y.said || x.parts.length !== y.parts.length || Math.abs(box(a).height - box(b).height) > 1) return null;
+      if (x.said !== y.said || x.parts.length !== y.parts.length || Math.abs(box(a).height - box(b).height) > (ends ? 5 : 1)) return null;
       let tint = null;
       for (let i = 0; i < x.parts.length; i++)
         for (const pseudo of [null, "::before", "::after"]) {
-          const [p, q] = [styled(x.parts[i], pseudo), styled(y.parts[i], pseudo)], odd = differ(p, q);
+          const [p, q] = [styled(x.parts[i], pseudo), styled(y.parts[i], pseudo)];
+          // The rule between two rows, which the first or the last one goes without, is no mark.
+          const rule = (k) => ends && /^border-(top|right|bottom|left)-(color|style|width)$/.test(k) && ((ends.includes(a) && !p.has(k)) || (ends.includes(b) && !q.has(k)));
+          const odd = differ(p, q).filter((k) => !rule(k));
           if (!odd.length) continue;
           tint = tint || pseudo ? null : faintly(x.parts[i], p, q, odd);
           if (!tint) return null;
@@ -1015,12 +1018,12 @@
      * What is left to see of the mark on `mine`, or null when something may tell it from the others. `most`: how many of them have to look like it.
      * `around` is where a bar of its own may stand.
      */
-    const unmarked = (mine, others, group, around, shade, most) => {
+    const unmarked = (mine, others, group, around, shade, most, ends) => {
       const items = [mine, ...others], at = new Map(items.map((e) => [e, upTo(e, items, group)])), own = at.get(mine);
       const same = [];
       let tint = 1;
       for (const [i, o] of others.entries()) {
-        const how = alike(own, at.get(o));
+        const how = alike(own, at.get(o), ends?.map((e) => at.get(e)));
         if (how) { same.push(o); tint = Math.max(tint, how); }
         if (same.length + others.length - 1 - i < most) return null;
       }
@@ -1146,22 +1149,29 @@
     /** Whether the code says of `e`, or of the box around it that holds no other item, that it is the one that is on. */
     const isOn = (e, items, group) => { for (let a = e, top = upTo(e, items, group); a; a = a.parentElement) { if (saysOn(a)) return true; if (a === top || a === group) return false; } return false; };
     /** All of them look the same, and nothing with no words stands among them that could be the mark. */
-    const allAlike = (mine, items, group, around = group) => /^looks/.test(unmarked(mine, items.filter((e) => e !== mine), group, around, SAME_INK, items.length - 1) || "");
+    const allAlike = (mine, items, group, around = group) => /^looks/.test(unmarked(mine, items.filter((e) => e !== mine), group, around, SAME_INK, items.length - 1, items.length > 2 ? [items[0], items[items.length - 1]] : undefined) || "");
     const plainName = (s) => squash(s).toLowerCase().replace(/^(the|your|my|our|all|manage) (?=.)/, "");
     const wholeName = (s) => plainName(s).replace(/(?<=.) (settings|preferences|overview|details|page|dashboard)$/, "");
     const headingsNow = () => (headingsNow.all ||= [...doc.querySelectorAll(HEADS)].filter((h) => seen(h)).map((h) => plainName(readable(h))));
-    /** The one item the page is named after: by its only main heading, or by the first words of its title before a bar or a dash. */
+    /** The one item the page is named after: by its only main heading, or, where that is the name of the site or missing, by the title: "Stock | Bramble Farm". */
     const namedByPage = (items) => {
       const h1 = [...doc.querySelectorAll("h1")].filter(seen), names = items.map((e) => plainName(readable(e)));
       if (new Set(names).size < names.length || h1.length > 1) return null;
       // An index of the parts of this page has the names of several headings.
       if (names.filter((n) => headingsNow().includes(n)).length > 1) return null;
-      const title = /^(.+?) *(?:[|\u00b7\u2022\u2013\u2014]| - )/.exec(squash(doc.title))?.[1];
-      for (const [name, clean] of [[h1[0] && readable(h1[0]), plainName], [h1[0] && readable(h1[0]), wholeName], [title, plainName]]) {
+      const main = h1[0] && readable(h1[0]), title = squash(doc.title).split(/ *[|\u00b7\u2022\u2013\u2014] *| - /);
+      for (const [name, clean] of [[main, plainName], [main, wholeName], [title.length === 2 && (!main || title[1] === main) && title[0], plainName]]) {
         const hit = name ? items.filter((_, i) => names[i] === clean(name)) : [];
         if (hit.length === 1) return hit[0];
       }
       return null;
+    };
+    /** Or by the heading straight under the menu or the strip, where no other heading has the name of another item. */
+    const namedBelow = (items, group) => {
+      let next = group.nextElementSibling;
+      for (let i = 0; i < 2 && next && !next.matches(HEADS); i++) next = next.firstElementChild;
+      const names = items.map((e) => plainName(readable(e)));
+      return next?.matches(HEADS) && seen(next) && names.filter((n) => headingsNow().includes(n)).length === 1 ? items[names.indexOf(plainName(readable(next)))] || null : null;
     };
     // A site's own menu over a landing page often marks nothing. A menu inside the page or down its side belongs to a product, and is read.
     const OTHER_MENU = /\b(breadcrumbs?|related|see also|more|on this page|contents|pages|pagination|share|social|languages?|legal)\b/i;
@@ -1175,59 +1185,58 @@
       const lefts = items.map((e) => box(e).left), tops = items.map((e) => box(e).top);
       const side = win.innerWidth >= 1024 && lefts.every((l) => Math.abs(l - lefts[0]) <= 2) && tops.every((t, i) => !i || t > tops[i - 1]);
       if (group.closest("header, [role=banner]") || !(side || group.closest("main, aside, [role=main], [role=complementary]"))) continue;
-      const mine = namedByPage(items);
+      const mine = namedByPage(items) || namedBelow(items, group);
       // "Home / Tools / Saws" is the way here.
       if (!mine || (mine === items[items.length - 1] && /^home$/i.test(readable(items[0]))) || [group, ...group.querySelectorAll("*")].some((e) => ownText(e) && !/[\p{L}\p{N}]/u.test(ownText(e)))) continue;
-      if (allAlike(mine, items, group)) add("current-mark", mine, `the page is ${quote(readable(mine))} by its own title, and its link looks like every other: mark it (aria-current, and the selected look)`);
+      if (allAlike(mine, items, group)) add("current-mark", mine, `the page is ${quote(readable(mine))} by its heading or title, and its link looks like every other: mark it (aria-current, and the selected look)`);
     }
     // A strip of buttons one of which the code calls active, or one whose panel is the one on show.
+    const STRIP = /^(?:.*[-_])?(?:tabs|tab-?(?:list|bar|strip)|segments|segmented(?:-control)?|pills)$/i;
     const strips = new Set([...doc.querySelectorAll("[class*=active], [class*=current], [class*=selected], [data-active], [data-current], [data-selected], [data-state=active], [data-state=selected]")].filter((e) => e.matches("button, [role=tab]") && saysOn(e)).map((e) => e.parentElement));
-    for (const group of new Set([...strips, ...doc.querySelectorAll("[role=tablist], [class*=tabs i], [class*=segment i]")])) {
+    for (const group of new Set([...strips, ...doc.querySelectorAll("[role=tablist]"), ...[...doc.querySelectorAll("[class*=tab i], [class*=segment i], [class*=pills i]")].filter((e) => (e.getAttribute("class") || "").split(/\s+/).some((c) => STRIP.test(c)))])) {
       if (!seen(group) || group.closest("nav, footer") || group.querySelector(TOLD)) continue;
       const items = [...group.querySelectorAll(group.matches("[role=tablist]") ? "[role=tab]" : "button, a[href]")].filter(seen);
-      if (items.length < 2 || items.length > MANY || items.some((e) => off(e) || !readable(e) || e.localName !== items[0].localName)) continue;
+      if (items.length < 2 || items.length > MANY || items.some((e) => off(e) || !readable(e) || e.localName !== items[0].localName || e.matches("[aria-expanded], [aria-haspopup]")) || words(readable(group)).length !== items.reduce((n, e) => n + words(readable(e)).length, 0)) continue;
       const on = items.filter((e) => isOn(e, items, group));
       if (on.length === 1) { choice(items, (e) => e === on[0], group, "active"); continue; }
       const shown = items.filter((e) => [...byIds(e.getAttribute("aria-controls")), ...(e.id ? doc.querySelectorAll(`[role=tabpanel][aria-labelledby="${e.id.replace(/["\\]/g, "\\$&")}"]`) : [])].some((p) => seen(p) && readable(p)));
       let mine = !on.length && shown.length === 1 ? shown[0] : null;
-      if (!mine && !on.length && !shown.length) {
-        // Or the heading straight under the strip has the name of one, and no heading that of another.
-        let next = group.nextElementSibling;
-        for (let i = 0; i < 2 && next && !next.matches(HEADS); i++) next = next.firstElementChild;
-        const names = items.map((e) => plainName(readable(e)));
-        if (next?.matches(HEADS) && seen(next) && names.filter((n) => headingsNow().includes(n)).length === 1) mine = items[names.indexOf(plainName(readable(next)))] || null;
-      }
+      if (!mine && !on.length && !shown.length) mine = namedBelow(items, group);
       if (mine && allAlike(mine, items, group, group.parentElement)) add("current-mark", mine, `${quote(readable(mine))} is the one on show, and looks like every other`);
     }
     // The step of a list of steps.
     for (const mine of doc.querySelectorAll("li[aria-current=step]")) {
       const items = [...mine.parentElement.children].filter((e) => e.localName === "li" && seen(e) && readable(e));
-      if (items.length > 2 && items.includes(mine) && !mine.closest(`footer, [aria-label*=breadcrumb i]`)) choice(items, (e) => e === mine, mine.parentElement, "current");
+      if (items.length > 2 && items.includes(mine) && !mine.closest(`footer, [aria-label*=breadcrumb i]`) && !items.some((e) => /[^\p{L}\p{N}\s.,'&/-]/u.test(readable(e)) || e.querySelector("svg, img"))) choice(items, (e) => e === mine, mine.parentElement, "current");
     }
     // "You are looking at one of these three", or "The current week is highlighted", straight over a list whose rows all look alike.
     const COUNT_WORDS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
     const LOOKING = "(?:looking at|viewing|reading|seeing|editing|listening to|watching)";
     const ONE_OF = new RegExp(`^(?:you(?:['\u2019]re| are) (?:now |currently )?${LOOKING}|this (?:page|report|view|screen) (?:is|shows|covers)) one of (?:these|them|the)(?: (${COUNT_WORDS.join("|")}|\\d+))?(?: [a-z]+)?(?: below)?[.:]?$`, "i");
-    const IS_MARKED = new RegExp(`^(?:today|(?:the|your) (?:current|open|selected|chosen|active) [a-z]+|the (?:one|[a-z]+) (?:that )?you(?:['\u2019]re| are) (?:now |currently )?(?:on|in|${LOOKING})) is (?:highlighted|marked|outlined|underlined|shaded|(?:shown |set )?in bold)[.:]?$`, "i");
-    const SAID_IN_ROW = /\b(open|opened|shown|showing|viewing|current|currently|now|here|this|selected|today|active)\b/i;
+    const ONE_IS = new RegExp(`^one of (?:these|them|the)(?: (${COUNT_WORDS.join("|")}|\\d+))?(?: [a-z]+)?(?: below)? is (?:now |being |currently )?(?:shown|displayed|selected|on screen|on show)(?: (?:now|here|above|below|right now|on the (?:left|right)))?[.:]?$`, "i");
+    const IS_MARKED = new RegExp(`^(?:today|(?:the|your) (?:current|selected) [a-z]+|(?:the|your) (?:open|active) (?:one|report|page|file|document|tab|chat|version|draft|project|month)|the (?:one|[a-z]+) (?:that )?you(?:['\u2019]re| are) (?:now |currently )?(?:on|in|${LOOKING})) is (?:highlighted|marked|outlined|underlined|shaded|(?:shown |set )?in bold)(?: below| here)?[.:]?$`, "i");
+    const SAID_IN_ROW = /\b(open|opened|shown|showing|viewing|current|currently|now|here|this|selected|today|active|live|playing|yours?)\b/i;
     for (const el of all) {
       const own = ownText(el);
       if (own.length < 16 || own.length > 200 || !/\bone of\b|\bis (highlighted|marked|outlined|underlined|shaded|shown|set|in bold)\b/i.test(own) || !seen(el) || el.closest("nav, pre, code, blockquote, li, td")) continue;
-      const said = readable(el).split(/(?<=[.!?]) /).map((t) => ONE_OF.exec(t) || IS_MARKED.exec(t)).find(Boolean);
+      const said = readable(el).split(/(?<=[.!?]) /).map((t) => ONE_OF.exec(t) || ONE_IS.exec(t) || IS_MARKED.exec(t)).find(Boolean);
       if (!said) continue;
       let list = nextTo(el);
-      for (let i = 0; i < 3 && list && !list.matches("ul, ol, [role=list], [role=group], menu"); i++) list = [...list.children].find(seen);
+      for (let i = 0; i < 3 && list && !list.matches("ul, ol, [role=list], [role=group], menu") && [...list.children].filter(seen).length < 2; i++) list = [...list.children].find(seen);
       const rows = list ? [...list.children].filter(seen) : [], many = said[1] && (COUNT_WORDS.indexOf(said[1].toLowerCase()) + 2 || Number(said[1]));
-      if (rows.length < 2 || rows.length > MANY || (many > 1 && many !== rows.length) || list.querySelector(`${TOLD}, input, select`) || rows.some((r) => r.localName !== rows[0].localName || SAID_IN_ROW.test(readable(r)))) continue;
-      if (rows.some((r) => told.has(r)) || [...list.querySelectorAll("*")].some((e) => seen(e) && !rows.some((r) => r.contains(e)) && !readable(e))) continue;
+      if (rows.length < 2 || rows.length > MANY || (many > 1 && many !== rows.length) || list.querySelector(`${TOLD}, input, select`) || rows.some((r) => r.localName !== rows[0].localName || SAID_IN_ROW.test(readable(r)) || /[,:()\u2013\u2014]/.test(readable(r)) || [r, ...r.querySelectorAll("*")].some((e) => words(ownText(e)).length > 3))) continue;
+      // One row with a word the others do not have, where theirs is one and the same: "Manage" beside "Choose".
+      const inRows = rows.map((r) => [r, ...r.querySelectorAll("*")].filter((e) => ownText(e) && seen(e)).map(ownText));
+      if (rows.length > 2 && inRows[0].some((_, k) => new Set(inRows.map((t) => t[k])).size === 2)) continue;
+      if ([...list.querySelectorAll("*")].some((e) => seen(e) && !rows.some((r) => r.contains(e)) && !readable(e))) continue;
       if (allAlike(rows[0], rows, list)) add("current-mark", list, `${quote(said[0])} stands over ${rows.length} rows that all look alike: nothing shows which one it is`);
     }
-    /** What stands right after `el`: the next box with words in it, of its own or of the header it closes. */
+    /** What stands right after `el`: the next box, of its own or of the header it closes. A drawing in between may be what is meant: null. */
     function nextTo(el) {
       for (let a = el, i = 0; a && i < 3 && !a.matches("body, main, section, article"); i++, a = a.parentElement) {
         let next = a.nextElementSibling;
-        while (next && (!seen(next) || !readable(next))) next = next.nextElementSibling;
-        if (next) return next;
+        while (next && (!seen(next) || next.localName === "hr")) next = next.nextElementSibling;
+        if (next) return readable(next) ? next : null;
       }
       return null;
     }
@@ -1243,18 +1252,22 @@
       const hue = (60 * (at * 2 + (c[(at + 1) % 3] - c[(at + 2) % 3]) / span) + 360) % 360, [from, to] = HUES[name];
       return from > to ? hue >= from || hue <= to : hue >= from && hue <= to;
     };
+    const DRAWN = "(?:shown|marked|drawn|printed|written|set|colou?red)";
     // A sentence that gives a color a meaning: "Dates in red still need two people", "Red means late", "Closed days are marked in red".
     const BY_COLOR = [
-      new RegExp(`^(?:the |any |all |every )?[a-z]+(?: [a-z]+)? (?:(?:shown|marked|drawn|printed|written|set) )?in ${HUE} (?:is|are|has|have|had|was|were|need|needs|still|mean|means|did|do|does|will|must|can|cannot|wait|show)\\b`, "i"),
-      new RegExp(`^${HUE}(?: [a-z]+)? ?(?:means?|=|:|stands? for|marks?|shows?|is for)(?= )`, "i"),
-      new RegExp(`^${HUE} (?:is|[a-z]+ (?:are|have|need|still)) [a-z]`, "i"),
-      new RegExp(`^(?:the )?[a-z]+(?: [a-z]+){0,3} (?:is|are) (?:(?:shown|marked|drawn|printed|written|set) )?in ${HUE}[.!]?$`, "i"),
+      new RegExp(`^(?:the |any |all |every )?[a-z]+(?: [a-z]+)? (?:${DRAWN} (?:in )?|in )${HUE} (?:is|are|has|have|had|was|were|need|needs|still|mean|means|did|do|does|will|must|can|cannot|wait|show)\\b`, "i"),
+      new RegExp(`^${HUE}(?: [a-z]+)? ?(?:means?|=|:|\u2013|\u2014|stands? for|marks?|shows?|is for)(?= )`, "i"),
+      new RegExp(`^(?:the )?${HUE} [a-z]+ (?:are|have|need|still) [a-z]`, "i"),
+      new RegExp(`^(?:the )?[a-z]+(?: [a-z]+){0,3} (?:is|are) (?:${DRAWN} )?in ${HUE}(?: (?:when|if|until|while|once) .+|[.!,;]?$)`, "i"),
+      new RegExp(`^if (?:a|an|the) [a-z]+(?: [a-z]+)? is (?:${DRAWN} )?(?:in )?${HUE}\\b`, "i"),
+      new RegExp(`^(?:we|you(?:['\u2019]ll| will)?) (?:show|mark|list|print|see|find) (?:[a-z]+ ){1,4}in ${HUE}[.!,;]?$`, "i"),
     ];
+    const PAIRED = new RegExp(`^${HUE} is [a-z]`, "i"); // "Green is free, red is taken": only where the text names two colors
     const BY_DATE = /\b(late|overdue|past|passed|over|gone|expired|missed|due|before|after|soon|upcoming|over|under|above|below|more|less|high|low)\b/i;
     const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)", DAY = "(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,? )?";
-    const A_DATE = new RegExp(`^${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?|\\d{4}-\\d\\d-\\d\\d|\\d{1,2}[/.]\\d{1,2}(?:[/.]\\d{2,4})?)(?:,? \\d{4})?$`, "i"), A_TIME = /^\d{1,2}[:.]\d\d(?: ?[ap]\.?m\.?)?$/i, A_NUMBER = /^[$€£¥]?\d[\d,]*(?:\.\d+)?$/;
+    const A_DATE = new RegExp(`^${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?|\\d{4}-\\d\\d-\\d\\d|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{2,4})?)(?:,? \\d{4})?$`, "i"), A_TIME = /^\d{1,2}[:.]\d\d(?: ?[ap]\.?m\.?)?$/i, A_NUMBER = /^[$€£¥]?\d[\d,]*(?:\.\d+)?$/;
     const DATED = new RegExp(`^(?:${DAY}(?:${MONTH}\\.? \\d{1,2}|\\d{1,2}\\.? ${MONTH}\\.?)|\\d{1,2}:\\d\\d(?: ?[ap]m)?),? (?!\\d{4}$)\\S`, "i"); // a date or a time and more
-    const valueOf = (t) => (/^[^\d]{0,3}\d[\d,]*(?:\.\d+)? ?[a-z%°]{0,5}$/i.test(t) ? parseFloat(t.replace(/[^\d.]/g, "")) : null);
+    const valueOf = (t) => (/^[^\d]{0,20}\d[\d,]*(?:\.\d+)? ?[a-z%°]{0,5}$/i.test(t) ? parseFloat(t.replace(/[^\d.]/g, "")) : null);
     const turns = (flags) => flags.filter((f, i) => i && f !== flags[i - 1]).length;
     /** Whether no limit, and no span between two limits, puts the marked values on one side. */
     const scattered = (values, flags) => turns(values.map((v, i) => [v, flags[i]]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) > 2;
@@ -1273,9 +1286,9 @@
       if (x.said !== y.said || x.parts.length !== y.parts.length || [a, b].some((r) => r.querySelector("img, input, select, progress, meter"))) return false;
       return x.parts.every((e, i) => [null, "::before", "::after"].every((pseudo) => differ(styled(e, pseudo), styled(y.parts[i], pseudo)).every((k) => /^(background|border-(top|right|bottom|left)|text-decoration|outline|text-emphasis|caret|column-rule|accent)-color$|^(-webkit-text-(fill|stroke)-color|fill|stroke)$/.test(k))));
     };
-    /** What a row tells besides its looks: every attribute with words or a state in it and any text that is not seen, without the row's own texts. */
+    /** What a row tells besides its looks: every attribute with words or a state in it, what it points to, and any text that is not seen, without the row's own texts. */
     const toldBy = ({ row, leaves }) => {
-      let t = [row, ...row.querySelectorAll("*")].map((e) => [...e.attributes].filter((a) => /^(aria-(?!controls|labelledby|describedby|owns)|title$|alt$|disabled$|hidden$|role$|datetime$)/.test(a.name)).map((a) => `${a.name}=${a.value}`).join()).join("|") + squash(row.textContent);
+      let t = [row, ...row.querySelectorAll("*")].map((e) => [...e.attributes].filter((a) => /^(aria-(?!controls|owns)|title$|alt$|disabled$|hidden$|role$|datetime$)/.test(a.name)).map((a) => `${a.name}=${/by$|details$/.test(a.name) ? byIds(a.value).filter((x) => !row.contains(x)).map((x) => x.textContent).join() : a.value}`).join()).join("|") + squash(row.textContent);
       for (const l of leaves) t = t.replaceAll(ownText(l), "");
       return t.replace(/datetime=[\d:TZ.+-]*|\s+/g, "");
     };
@@ -1283,7 +1296,7 @@
      * The first text of each row that is told from its like in other rows by a color alone, or null when anything else may tell it. `tone` gives the
      * color that counts, `limit` whether a limit may explain it, `named` whether a sentence on the page says that the color means something.
      */
-    const byColorAlone = (rows, tone, { named, limit }) => {
+    const byColorAlone = (rows, tone, { named, limit, means = [] }) => {
       const width = rows[0].leaves.length;
       if (!width || width > 8 || rows.some((r) => r.leaves.length !== width)) return null;
       const texts = Array.from({ length: width }, (_, k) => rows.map((r) => ownText(r.leaves[k])));
@@ -1291,13 +1304,17 @@
         const flags = rows.map((r) => tone(r.leaves[k], r.row));
         if (!flags.some(Boolean) || new Set(flags).size < 2) continue;
         const mine = texts[k], kinds = [A_DATE, A_TIME, A_NUMBER].map((re) => mine.every((t) => re.test(t)));
-        if (new Set(mine).size < mine.length || mine.some((t) => words(t).length > 4 || STATE_WORD.test(t) || /^[-+\u2212]|[()[\]:;,\u2013\u2014]| - /.test(A_DATE.test(t) || A_TIME.test(t) || A_NUMBER.test(t) ? "" : t) || DATED.test(t))) return null;
+        // "Bay 1, Bay 2", "A-10, A-11": one name and a number.
+        if (/\d/.test(mine[0]) && new Set(mine.map((t) => t.replace(/\d+/g, "0"))).size === 1) kinds.push(true);
+        if (new Set(mine).size < mine.length || mine.some((t) => words(t).length > 4 || STATE_WORD.test(t) || new RegExp(`\\b${HUE}\\b`, "i").test(t) || (!/\d/.test(t) && rows[0].leaves[k].closest("button, [role=button]")) || /^[-+\u2212]|[()[\]:;,\u2013\u2014]| - /.test(A_DATE.test(t) || A_TIME.test(t) || A_NUMBER.test(t) ? "" : t) || DATED.test(t))) return null;
         // "April 11 full", "April 18 open": a word that all of one color have, and none of the other.
         const sides = [true, false].map((on) => mine.filter((_, i) => Boolean(flags[i]) === on).map(words));
         if (sides.some((side, i) => side.length > 1 && side[0].some((w) => side.every((t) => t.includes(w)) && !sides[1 - i].some((t) => t.includes(w))))) return null;
+        // "Red means hot", over "Hot tap": the row says it.
+        if (rows.some((r, i) => flags[i] && words(readable(r.row)).some((w) => means.includes(w)))) return null;
         // One column in one color: a weekend.
         if (rows[0].column !== undefined && [...new Set(rows.map((r) => r.column))].every((c) => new Set(flags.filter((_, i) => rows[i].column === c)).size === 1)) return null;
-        const values = mine.map(valueOf), numbers = values.every((v) => v !== null);
+        const values = mine.map(valueOf), numbers = (kinds[2] || (!kinds[0] && !kinds[1])) && !(named && !limit && mine.every((t) => /^\p{L}/u.test(t))) && values.every((v) => v !== null);
         if (numbers && !scattered(values, flags)) return null;
         if (!named && (!kinds.some(Boolean) || rows.length < 4 || (!numbers && turns(flags) < 3))) return null;
         if (named && limit && !numbers && kinds.some(Boolean) && turns(flags) < 3) return null;
@@ -1307,14 +1324,17 @@
         for (let j = 0; j < width; j++) {
           const other = texts[j];
           if (j === k || new Set(other).size === 1 || (head && WHOSE.test(titleIn(head, rows[0].leaves[j])))) continue;
-          if (kinds.some(Boolean) && other.some((t) => /\d/.test(t))) return null;
+          if ((kinds.some(Boolean) || limit || other.some((t) => A_DATE.test(t) || A_TIME.test(t))) && other.some((t) => /\d/.test(t))) return null;
           if (kinds.some(Boolean) && !names++ && new Set(other).size === other.length && other.every((t) => words(t).length <= 3 && !STATE_WORD.test(t))) continue;
           if (other.some((t, i) => other.some((u, n) => t === u && flags[i] !== flags[n]))) continue;
           const v = other.map(valueOf);
           if (!names++ && v.every((x) => x !== null) && scattered(v, flags)) continue;
           return null;
         }
-        if (new Set(rows.map(toldBy)).size > 1 || rows.some((r) => !seen(r.row) || !sameButColor(rows[0].row, r.row))) return null;
+        if (new Set(rows.map(toldBy)).size > 1 || new Set(rows.map((r) => shape(r.row).said)).size > 1 || rows.some((r) => !seen(r.row))) return null;
+        // The first and the last row may go without a line or be rounder: they are held to it only where the rows between are of one color.
+        const inner = rows.slice(1, -1), judged = new Set(inner.map((r) => flags[rows.indexOf(r)])).size > 1 ? inner : rows;
+        if (judged.some((r) => !sameButColor(judged[0].row, r.row))) return null;
         return rows[flags.findIndex(Boolean)].leaves[k];
       }
       return null;
@@ -1325,18 +1345,21 @@
       for (let a = leaf; a; a = a.parentElement) { const s = cs(a); found.push(s.backgroundColor); if (parseFloat(s.borderTopWidth) > 0) found.push(s.borderTopColor); if (a === row) break; }
       return found;
     };
-    const painted = new Set();
+    const painted = new Set(), ENOUGH = 20; // lists reported: past this the page has been told
     for (const el of all) {
+      if (painted.size >= ENOUGH) break;
       const own = ownText(el);
       if (!own || own.length > 300 || !new RegExp(`\\b${HUE}\\b`, "i").test(own) || el.closest("svg, pre, code, blockquote, button, a, [contenteditable]") || !seen(el)) continue;
       for (const sentence of readable(el).split(/(?<=[.!?;,]) (?:and |while )?/)) {
-        const name = BY_COLOR.map((re) => re.exec(sentence)?.[1]).find(Boolean)?.toLowerCase();
+        const two = new Set(own.toLowerCase().match(new RegExp(`\\b${HUE}\\b`, "g"))).size > 1;
+        const name = [...BY_COLOR, ...(two ? [PAIRED] : [])].map((re) => re.exec(sentence)?.[1]).find(Boolean)?.toLowerCase();
         if (!name) continue;
+        const means = words(sentence.slice(sentence.toLowerCase().indexOf(name) + name.length)).filter((w) => w.length > 2);
         for (let scope = el.parentElement, i = 0; scope && i < 3; scope = scope.parentElement, i++) {
-          const lists = [scope, ...scope.querySelectorAll("*")].filter((e) => e.childElementCount > 2 || e.localName === "table").filter((e) => !e.contains(el) && !e.closest("svg, tr") && !painted.has(e));
+          const lists = [scope, ...scope.querySelectorAll("*")].filter((e) => e.childElementCount > 2 || e.localName === "table").filter((e) => !e.contains(el) && !e.closest("svg, tr, pre, code") && !painted.has(e));
           let hit = null;
           for (const list of lists.slice(0, 60)) {
-            const rows = rowsIn(list), leaf = rows && byColorAlone(rows, (l, r) => colorsOf(l, r).some((c) => isHue(c, name)), { named: true, limit: BY_DATE.test(sentence) });
+            const rows = rowsIn(list), leaf = rows && byColorAlone(rows, (l, r) => colorsOf(l, r).some((c) => isHue(c, name)), { named: true, limit: BY_DATE.test(sentence), means });
             if (!leaf) continue;
             hit = list;
             painted.add(list);
@@ -1349,23 +1372,15 @@
     }
     // With no sentence: dates, times or bare numbers in a list, some in the positive color and the others in the negative one, and nothing that says why.
     for (const list of all) {
+      if (painted.size >= ENOUGH) break;
       if (list.childElementCount < 3 && list.localName !== "table" || painted.has(list) || list.closest("svg, nav, pre, code, [contenteditable]") || /^t(body|r|head|foot)$/.test(list.localName)) continue;
       const first = list.localName === "table" ? [...list.rows].find((r) => r.querySelector("td")) : list.children[0];
-      if (!first || first.textContent.length > 200 || ![first, ...first.querySelectorAll("*")].some((e) => { const t = ownText(e); return (A_DATE.test(t) || A_TIME.test(t) || A_NUMBER.test(t)) && colorsOf(e, first).some((c) => roleOf(c, e)); })) continue;
+      if (!first || first.textContent.length > 200 || ![first, ...first.querySelectorAll("*")].some((e) => { const t = ownText(e); return t.length < 25 && /\d/.test(t) && colorsOf(e, first).some((c) => roleOf(c, e)); })) continue;
       const rows = rowsIn(list), role = (l, r) => colorsOf(l, r).map((c) => roleOf(c, l)).find((x) => x === "positive" || x === "negative");
       const leaf = rows && byColorAlone(rows, (l, r) => (role(l, r) ? role(l, r) === "negative" : null), { named: false });
       if (!leaf || new Set(rows.map((r) => r.leaves.map((l) => role(l, r.row)).filter(Boolean).length)).size > 1) continue;
       painted.add(list);
       add("color-alone", leaf, `${quote(readable(leaf))} and the ones beside it are told apart by the positive and the negative color alone. Say it in a word or a sign too`);
-    }
-    // A field that is wrong, and only the color of its border says so.
-    for (const el of doc.querySelectorAll("input[aria-invalid=true], textarea[aria-invalid=true], select[aria-invalid=true]")) {
-      if (!seen(el) || el.closest("table, [role=grid]") || roleOf(cs(el).borderTopColor, el) !== "negative" || !(parseFloat(cs(el).borderTopWidth) > 0)) continue;
-      const near = el.closest("form, dialog, [role=dialog], section, main") || doc.body, field = [...(el.labels || [])];
-      if (byIds(`${el.getAttribute("aria-describedby") || ""} ${el.getAttribute("aria-errormessage") || ""}`).some((e) => seen(e) && readable(e)) || [...doc.querySelectorAll("[role=alert], [role=status], [aria-live]")].some((e) => seen(e) && readable(e))) continue;
-      if (/\b(errors?|invalid|wrong|missing|required|fix|correct|check|must|needs?|enter|please|try|use|taken|problem|complete)\b|n['\u2019]t\b|\bnot\b/i.test(readable(near)) || !field.some(seen)) continue;
-      if ([near, ...near.querySelectorAll("*")].some((e) => e !== el && !e.matches(CONTROLS) && seen(e) && (ownText(e) ? roleOf(cs(e).color, e) === "negative" : false)) || el.parentElement.querySelector("svg, img")) continue;
-      add("color-alone", el, `the field ${quote(readable(field[0]))} is marked wrong by the color of its border alone, and no words say what is wrong`);
     }
 
     // ---------- movement for someone who asked for less
