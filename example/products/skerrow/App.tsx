@@ -110,7 +110,7 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
               <RowList.Row
                 key={s.id}
                 leading={<Flag letter={s.letter} />}
-                title={`${s.departs} to ${s.arrives}`}
+                title={<span className="sk-time">{`${s.departs} to ${s.arrives}`}</span>}
                 secondary={<>{s.name}<br />{s.note}</>}
                 trailing={`from ${euro(s.from)}`}
                 meta={`${20 - s.taken.length} cabins left`}
@@ -146,6 +146,11 @@ function SeaChart({ sailing }: { sailing: string }) {
       <path className="sk-graticule" d="M0 62.5H370M0 125H370M0 187.5H370M74 0V250M148 0V250M222 0V250M296 0V250" />
       {SOUNDINGS.map(([x, y, n]) => <text key={`${x}-${y}`} className="sk-sounding" x={x} y={y}>{n}</text>)}
       {SHIPS.map((s) => <path key={s.id} className="sk-track" data-sailing={s.id === sailing || undefined} d={TRACKS[s.id]} pathLength={100} />)}
+      {SHIPS.filter((s) => s.id !== sailing).map((s) => (
+        <g key={s.id} className="sk-ship sk-ship--waiting" style={{ "--sk-track": `path("${TRACKS[s.id]}")` } as CSSProperties}>
+          <svg x="-8" y="-8" width="16" height="16" viewBox="0 0 24 24"><Flag letter={s.letter} /></svg>
+        </g>
+      ))}
       <circle className="sk-port" cx="58" cy="158" r="5" />
       <circle className="sk-port" cx="318" cy="60" r="5" />
       <text className="sk-place" x="68" y="150">{ROUTE.from}</text>
@@ -170,17 +175,12 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
             <div className="sk-cabin">
               <Flag letter={cabin.letter} />
               <Heading level={2} id="cabin-title">Cabin {cabin.letter}</Heading>
+              <Figure value={cabin.price} format={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
             </div>
           </Card.Header>
           <Card.Body>
-            <div className="sk-facts">
-              <Stack gap={4}>
-                <Text>{cabin.outside ? "Sea view" : "Inside"}</Text>
-                <Text>{cabin.beds}</Text>
-                <Text tone="muted">{cabin.where}</Text>
-              </Stack>
-              <Figure value={cabin.price} format={{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }} />
-            </div>
+            <Text>{`${cabin.outside ? "Sea view" : "Inside"}, ${cabin.beds.toLowerCase()}`}</Text>
+            <Text tone="muted">{cabin.where}</Text>
           </Card.Body>
           <Card.Footer>
             <Dialog.Root>
@@ -190,6 +190,7 @@ function CabinPicker({ ship, picked, onPick, onBook }: { ship: Ship; picked: str
                   <Dialog.Title>{`Book cabin ${cabin.letter} on ${ship.name}?`}</Dialog.Title>
                   <Dialog.CloseIcon />
                 </Dialog.Header>
+                <div className="sk-spelled"><Flag letter={ship.letter} /><Flag letter="D" /><Flag letter={cabin.letter} /></div>
                 <DataList.Root>
                   <DataList.Item label="Crossing" value={`${ship.departs} to ${ship.arrives}`} />
                   <DataList.Item label="Cabin" value={`${cabin.letter}, ${cabin.outside ? "sea view" : "inside"}`} />

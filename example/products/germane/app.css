@@ -1,18 +1,21 @@
 /* orrery-brand: germane
-   Germane's own drawings and where they sit: the dishes, the label block, the sheet's result row. Two rules stand in for
-   something the kit does not have yet: .gm-open marks the open row of a Table, and .gm-lot turns a quiet Button into the
-   name in a row. */
+   Germane's own drawings and where they sit: the dishes, the label block, the sheet's columns. Rules marked "Gap" stand in
+   for something the kit does not do yet. */
 
 .gm-wordmark { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 600; }
 
 /* Rows */
+/* Gap: a Table has no selected row, and no part that makes a row open something. */
 .gm-open { background-color: var(--layer-2); }
 .gm-lot { justify-content: flex-start; width: 100%; height: auto; min-height: var(--hit-target-min); padding-inline: var(--space-8); text-align: start; white-space: normal; }
 .gm-lot__name i { font-family: var(--font-display); font-size: var(--type-size-16); line-height: var(--type-line-height-16); }
 .gm-lot__name i { display: block; }
 .gm-lot__more { color: var(--text-muted); font-weight: 400; }
 .gm-up { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-12); }
-.gm-up svg { width: var(--space-72); }
+/* Gap: Sparkline fits each line to its own height, so 19% climbs as far as 94%, and it has no mark to compare with. */
+.gm-trend { display: block; width: var(--space-72); height: auto; fill: none; }
+.gm-trend__line { stroke: var(--accent); stroke-width: 2; }
+.gm-trend__pass { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 2; }
 .gm-status { white-space: nowrap; }
 .gm-status svg { display: inline; vertical-align: text-bottom; }
 .gm-was { color: var(--text-muted); margin-inline-end: var(--space-4); }
@@ -41,14 +44,21 @@
 .gm-sheet { scroll-margin-top: var(--space-16); }
 .gm-sheet__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
 .gm-result { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--space-24); }
-.gm-label { align-self: end; padding: var(--space-12) var(--space-16); border: var(--line-width) solid var(--line-strong); box-sizing: border-box; }
+/* Gap: LineChart cannot draw a mark to reach. This one lies over its plot, which is five --space-40 tall. */
+.gm-chart { position: relative; }
+.gm-chart__pass { position: absolute; inset-inline: 0; inset-block-start: calc(var(--space-40) * 5 * 0.15); border-block-start: var(--line-width) dashed var(--text); color: var(--text); font-size: var(--type-size-12-5); line-height: var(--type-line-height-12-5); font-weight: 600; text-align: end; pointer-events: none; }
+.gm-label { padding: var(--space-12) var(--space-16); border: var(--line-width) solid var(--line-strong); box-sizing: border-box; }
 .gm-label__name { font-family: var(--font-display); font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
+/* Gap: a field's error reads in the text color, not --negative. */
+.gm-form .orr-field__error { color: var(--negative); }
+.gm-form .orr-input[data-invalid] { border-color: var(--negative); }
 .gm-form { display: flex; flex-direction: column; gap: var(--space-20); }
 
 .gm-narrow { display: none; }
 @media (max-width: 767px) {
   .gm-narrow { display: inline; }
   .gm-wide { display: none; }
+  .gm-tab { padding-inline: var(--space-8); }
   .gm-result { grid-template-columns: minmax(0, 1fr); }
   .gm-dishes__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

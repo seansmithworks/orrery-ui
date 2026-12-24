@@ -7,6 +7,7 @@ import "../../../kit/kit.css";
 import "./app.css";
 import { GEARS, OPENING, SMALL_TALK, STRETCH, usd, verdict, type Gears, type Stretch, type Verdict } from "./data";
 import { ChainOnRuler } from "./ChainOnRuler";
+import { StepPanel } from "./StepPanel";
 
 type Panel = "ruler" | "gears" | "verdict" | "repair";
 type Item = { id: number; role: "user" | "assistant"; text: string; panel?: Panel; said: number; stopped?: boolean };
@@ -93,7 +94,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
   return (
     <Page ref={column} className="ct-page">
       <PageHeader title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart}>Start over</Button>} />
-      <Thread.Root>
+      <Thread.Root className="ct-thread">
         {items.map((m) => {
           const all = words(m.text), whole = m.said >= all.length;
           return (
@@ -146,7 +147,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
     <Card.Root render={<section />} aria-labelledby="verdict-title">
       <Card.Body>
         <Heading level={2} id="verdict-title">{result.title}</Heading>
-        <Figure size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} label={`Your limit is ${limit}%`} />
+        <Figure className="ct-figure" size="display" value={percent / 100} format={{ style: "percent", minimumFractionDigits: 2 }} label={`Your limit is ${limit}%`} />
         {result.parts.length > 0 && (
           <>
             <RowList.Root aria-label="Parts">
@@ -171,7 +172,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
                 />
               ))}
             </RowList.Root>
-            <Figure value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
+            <Figure className="ct-figure" value={total} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} label="To buy" aria-live="polite" />
           </>
         )}
       </Card.Body>
@@ -182,9 +183,11 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
 
 function RepairPanel({ steps }: { steps: string[] }) {
   const [done, setDone] = useState<number[]>([]);
+  const now = steps.find((_, i) => !done.includes(i)) ?? steps.at(-1)!;
   return (
     <Card.Root render={<section />} aria-labelledby="repair-title">
       <Card.Body>
+        <StepPanel step={now} />
         <Heading level={2} id="repair-title" aria-live="polite">{`${done.length} of ${steps.length} done`}</Heading>
         <ol className="ct-steps">
           {steps.map((s, i) => (

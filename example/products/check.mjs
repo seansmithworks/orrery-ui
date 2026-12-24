@@ -78,7 +78,7 @@ const findings = [];
 /** Every control a press can reach: 22px from its middle, each way, still hits it or its label. */
 const smallTargets = (page) =>
   page.evaluate(() => {
-    const seen = [];
+    const seen = [], put = [...document.querySelectorAll("*")].filter((e) => e.scrollLeft || e.scrollTop || e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight).map((e) => [e, e.scrollLeft, e.scrollTop]);
     const modal = [...document.querySelectorAll('[role="dialog"], dialog[open]')].at(-1);
     for (const el of (modal ?? document).querySelectorAll('button, a[href], input, textarea, [role="tab"], [role="checkbox"], summary')) {
       if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.closest("[inert]")) continue;
@@ -95,6 +95,7 @@ const smallTargets = (page) =>
       const w = Math.max(r.width, el.closest("label")?.getBoundingClientRect().width ?? 0, reach(-1, 0) + reach(1, 0)), h = reach(0, -1) + reach(0, 1);
       if (w < 43 || h < 43) seen.push(`${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40) || el.tagName} ${Math.round(w)}x${h}`);
     }
+    for (const [e, left, top] of put) e.scrollTo({ left, top, behavior: "instant" });
     return seen;
   });
 

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AppShell, Button, Card, DataList, Dialog, Field, Figure, Heading, Icon, Input, LineChart, NavList, Page, PageHeader,
-  Sidebar, Sparkline, Split, Stack, Table, Tabs, Text, type TableSort,
+  Sidebar, Split, Stack, Table, Tabs, Text, type TableSort,
 } from "../../../kit";
 import "../../../kit/kit.css";
 import "./app.css";
@@ -88,7 +88,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
         <Tabs.Root defaultValue="all">
           <Tabs.List aria-label="Trays">
             {VIEWS.map((v) => (
-              <Tabs.Tab key={v.id} value={v.id}>{`${v.label} ${lots.filter((l) => v.has(status(l))).length}`}</Tabs.Tab>
+              <Tabs.Tab className="gm-tab" key={v.id} value={v.id}>{`${v.label} ${lots.filter((l) => v.has(status(l))).length}`}</Tabs.Tab>
             ))}
           </Tabs.List>
           {VIEWS.map((v) => {
@@ -120,7 +120,7 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
                           <Table.Cell numeric className="gm-wide">{l.day}</Table.Cell>
                           <Table.Cell numeric>
                             <span className="gm-up">
-                              <span className="gm-wide"><Sparkline data={curve(l).map((p) => p.total)} summary={`${l.latin}, percent up by day`} /></span>
+                              <span className="gm-wide"><Trend lot={l} /></span>
                               {`${normal(l)}%`}
                             </span>
                           </Table.Cell>
@@ -136,6 +136,18 @@ function Lots({ lots, openId, onOpen }: { lots: Lot[]; openId: string; onOpen: (
         </Tabs.Root>
       </Card.Body>
     </Card.Root>
+  );
+}
+
+/** The run of counts against the pass mark, every lot on one scale of 0 to 100. */
+function Trend({ lot }: { lot: Lot }) {
+  let d = "M0 24";
+  for (const p of curve(lot)) d += `H${(p.day / 28) * 72}V${24 - (p.total / SEEDS) * 24}`;
+  return (
+    <svg className="gm-trend" viewBox="0 -1 72 26" aria-hidden="true">
+      <path className="gm-trend__pass" d={`M0 ${24 - (PASS_MARK / SEEDS) * 24}H72`} />
+      <path className="gm-trend__line" d={d} />
+    </svg>
   );
 }
 
@@ -171,20 +183,8 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
       <Card.Body>
         <Dishes lot={lot} />
         <div className="gm-result">
-          <Figure value={normal(lot) / SEEDS} format={{ style: "percent" }} size="l" label={`Up. Pass mark ${PASS_MARK}%`} />
-          <LineChart
-            data={points}
-            x={(p) => p.day}
-            y={(p) => p.total}
-            yDomain={[0, 100]}
-            area
-            highlight={points.length - 1}
-            xLabels={["Sown", `Day ${points.at(-1)!.day}`]}
-            yLabels={["0%", "100%"]}
-            summary={`${lot.latin}, seedlings up by day, ${normal(lot)} by day ${points.at(-1)!.day}`}
-            table={{ x: "Day", y: "Up" }}
-          />
           <Stack>
+          <Figure value={normal(lot) / SEEDS} format={{ style: "percent" }} size="l" label={`Up. Pass mark ${PASS_MARK}%`} />
         <Table.Root aria-label="Counts so far">
           <Table.Head>
             <Table.Row>
@@ -205,6 +205,22 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
         </Table.Root>
         {s === "running" && next && <Text tone="muted">{`Next count on day ${next}`}</Text>}
           </Stack>
+          <Stack>
+            <div className="gm-chart">
+          <LineChart
+            data={points}
+            x={(p) => p.day}
+            y={(p) => p.total}
+            yDomain={[0, 100]}
+            area
+            highlight={points.length - 1}
+            xLabels={["Sown", `Day ${points.at(-1)!.day}`]}
+            yLabels={["0%", "100%"]}
+            summary={`${lot.latin}, seedlings up by day, ${normal(lot)} by day ${points.at(-1)!.day}`}
+            table={{ x: "Day", y: "Up" }}
+          />
+              <span className="gm-chart__pass" aria-hidden="true">{`${PASS_MARK}%`}</span>
+            </div>
         <div className="gm-label">
           <i className="gm-label__name">{lot.latin}</i>
           <DataList.Root>
@@ -213,6 +229,7 @@ function Sheet({ lot, onCount }: { lot: Lot; onCount: () => void }) {
             <DataList.Item label="Collected" value={lot.collected} />
           </DataList.Root>
         </div>
+          </Stack>
         </div>
       </Card.Body>
     </Card.Root>
