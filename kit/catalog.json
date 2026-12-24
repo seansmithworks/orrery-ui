@@ -588,7 +588,7 @@
       }
     },
     "BarChart": {
-      "description": "One value per x as bars from zero, each named by x and showing its value where it fits, or read against an axis; one can be highlighted. role img.",
+      "description": "One value per x as bars from zero, named by x, with values where they fit or an axis; one can be highlighted. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -619,11 +619,11 @@
           },
           "yLabels": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn at the end, with yDomain or past twelve bars. Up to twelve without yDomain, the bars carry their values and it is left out."
+            "description": "[min, max]: the y range at the end, drawn with yDomain or past twelve bars; otherwise the bars carry their values."
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: a range to read the bars against, such as [0, 100]. Its axis is drawn at any count, labeled by yLabels or its own two ends, and only the highlighted value is written."
+            "description": "[min, max]: a range to read against, such as [0, 100]; its axis is drawn, and only the highlighted bar shows a value."
           },
           "table": {
             "x-type": "object",
