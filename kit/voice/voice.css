@@ -139,10 +139,14 @@
     gap: var(--orr-voice-bar-gap);
     height: var(--orr-voice-level-height);
     color: var(--text-muted);
-    transition: color var(--orr-dur) var(--orr-ease);
   }
   .orr-voice-level[data-live] {
     color: var(--text);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-voice-level {
+      transition: color var(--orr-dur) var(--orr-ease);
+    }
   }
   .orr-voice-level__bar {
     width: var(--orr-voice-bar-width);
