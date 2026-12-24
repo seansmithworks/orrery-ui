@@ -1,9 +1,10 @@
 // Fixture for the width table in example/kit/data-display.kit.spec.ts: one RowList row per value, bare, in a Card
 // and in a Panel, left to right and right to left, with and without a picture, a chevron and a sign.
-// Above them, three single cases: a sign after its words, a list sized by its content, and a card whose Remove is a
-// Dialog.Trigger (card.kit.spec.ts).
-// ?brand=<orrery|riot>. The lists are --w wide; the test sets it on the root. ?only=narrow shows a few, for a picture.
-import { Fragment } from "react";
+// Above them, two single cases: a sign after its words, and a card whose Remove is a Dialog.Trigger
+// (card.kit.spec.ts).
+// ?brand=<orrery|riot>. The lists are --w wide; the test sets it on the root. ?only=narrow shows a few, for a picture;
+// ?only=content, lists in parents sized by their content; ?only=signs, lists of several rows with signs.
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Button, Card, Chip, Dialog, Icon, Panel, RowList } from "../../kit";
 import "../../kit/kit.css";
@@ -14,7 +15,8 @@ import riotSystemCss from "../../tokens/generated/css/riot.system.css?raw";
 
 const params = new URLSearchParams(location.search);
 const riot = params.get("brand") === "riot";
-const narrow = params.get("only") === "narrow";
+const only = params.get("only");
+const narrow = only === "narrow";
 document.documentElement.dataset.brand = riot ? "riot" : "orrery";
 document.documentElement.dataset.theme = "light";
 const style = document.createElement("style");
@@ -47,6 +49,13 @@ const PARTS = [
 const HOSTS = { bare: Fragment, card: Card.Root, panel: Panel };
 const FLAGS = [false, true];
 
+const signed = (value: string) => (
+  <>
+    <Icon name="check" size={16} />
+    {value}
+  </>
+);
+
 const cases = FLAGS.flatMap((picture) =>
   FLAGS.flatMap((chevron) => [
     ...FLAGS.flatMap((sign) =>
@@ -56,14 +65,7 @@ const cases = FLAGS.flatMap((picture) =>
         picture,
         chevron,
         sign,
-        trailing: sign ? (
-          <>
-            <Icon name="check" size={16} />
-            {value}
-          </>
-        ) : (
-          value
-        ),
+        trailing: sign ? signed(value) : value,
       })),
     ),
     // A button cannot sit in a link, so these two come in static rows only.
@@ -83,10 +85,127 @@ const cases = FLAGS.flatMap((picture) =>
     c.name === "button",
 );
 
-createRoot(document.getElementById("root")!).render(
+/** Parents that take their width from the list. */
+const PARENTS: Record<string, CSSProperties> = {
+  "inline-block": { display: "inline-block" },
+  "flex-row item": { display: "flex" },
+  float: { float: "inline-start" },
+  "auto grid column": {
+    display: "grid",
+    gridTemplateColumns: "auto auto",
+    justifyContent: "start",
+  },
+  "align-items: flex-start": {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+  },
+};
+const TITLE = "Northwind Traders of Aberdeen";
+/** title, value, sign. */
+const CONTENT = [
+  [TITLE, "$1,280.00", false],
+  [TITLE, "$1,280.00", true],
+  ["Fuel", PHRASE, true],
+] as const;
+
+function ByContent() {
+  return (["ltr", "rtl"] as const).map((dir) =>
+    Object.entries(PARENTS).map(([parent, look]) =>
+      FLAGS.flatMap((picture) =>
+        FLAGS.flatMap((chevron) =>
+          CONTENT.map(([title, value, sign]) => {
+            const name = [
+              dir,
+              parent,
+              picture && "picture",
+              chevron && "chevron",
+              sign && "sign",
+              title,
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <div key={name} dir={dir} style={{ display: "flow-root" }}>
+                <div style={look}>
+                  <RowList.Root aria-label={name} data-content={name}>
+                    <RowList.Row
+                      title={title}
+                      leading={picture ? <Picture /> : undefined}
+                      trailing={sign ? signed(value) : value}
+                      meta="Due on Friday, January 8"
+                      href={chevron ? "#open" : undefined}
+                    />
+                  </RowList.Root>
+                </div>
+              </div>
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+}
+
+/** title, value, meta. */
+const SIGNS: Record<string, [string, string, string?][]> = {
+  statuses: [
+    ["Fuel line", "Done"],
+    ["Radio", "Needs a look", "46 min"],
+    ["Hull survey", "Waiting on customs"],
+    ["Northwind Traders", "Late", "Due Fri"],
+  ],
+  amounts: [
+    ["Northwind Traders", "$1,280.00"],
+    ["Harbor office", "-$1,280,000.00"],
+    ["Kiln & Co.", "$95.00", "Due Fri"],
+  ],
+};
+
+function Signs() {
+  return (["ltr", "rtl"] as const).map((dir) =>
+    FLAGS.flatMap((chevron) =>
+      Object.entries(SIGNS).map(([kind, rows]) => {
+        const name = [dir, chevron && "chevron", kind]
+          .filter(Boolean)
+          .join(" ");
+        return (
+          <RowList.Root
+            key={name}
+            dir={dir}
+            aria-label={name}
+            data-signs={name}
+            style={{ width: "var(--w, 320px)" }}
+          >
+            {rows.map(([title, value, meta]) => (
+              <RowList.Row
+                key={title}
+                title={title}
+                trailing={signed(value)}
+                meta={meta}
+                href={chevron ? "#open" : undefined}
+              />
+            ))}
+          </RowList.Root>
+        );
+      }),
+    ),
+  );
+}
+
+function Picture() {
+  return (
+    <svg width="32" height="32" aria-hidden="true">
+      <circle cx="16" cy="16" r="16" fill="var(--scale-3)" />
+    </svg>
+  );
+}
+
+const root = createRoot(document.getElementById("root")!);
+const sheet = (children: ReactNode, wrap = true) => (
   <main
     style={{
-      display: "flex",
+      display: wrap ? "flex" : "block",
       flexWrap: "wrap",
       alignItems: "flex-start",
       gap: "var(--space-24)",
@@ -98,6 +217,12 @@ createRoot(document.getElementById("root")!).render(
       lineHeight: "var(--type-line-height-14)",
     }}
   >
+    {children}
+  </main>
+);
+
+const widths = () => (
+  <>
     {!narrow && (
       <>
         <div data-extra="sign last" style={{ width: 200 }}>
@@ -111,11 +236,6 @@ createRoot(document.getElementById("root")!).render(
               }
               meta="46 min"
             />
-          </RowList.Root>
-        </div>
-        <div data-extra="by content">
-          <RowList.Root aria-label="By content">
-            <RowList.Row title="Northwind" trailing="$1,280.00" meta="Today" />
           </RowList.Root>
         </div>
         <Card.Root data-extra="footer" style={{ width: 440 }}>
@@ -157,18 +277,7 @@ createRoot(document.getElementById("root")!).render(
                     <RowList.Row
                       title="Northwind Traders"
                       secondary="Invoice 1042"
-                      leading={
-                        c.picture ? (
-                          <svg width="32" height="32" aria-hidden="true">
-                            <circle
-                              cx="16"
-                              cy="16"
-                              r="16"
-                              fill="var(--scale-3)"
-                            />
-                          </svg>
-                        ) : undefined
-                      }
+                      leading={c.picture ? <Picture /> : undefined}
                       trailing={c.trailing}
                       meta={c.meta}
                       href={c.chevron ? "#open" : undefined}
@@ -180,5 +289,11 @@ createRoot(document.getElementById("root")!).render(
           }),
         ),
     )}
-  </main>,
+  </>
+);
+
+root.render(
+  only === "content"
+    ? sheet(<ByContent />, false)
+    : sheet(only === "signs" ? <Signs /> : widths()),
 );

@@ -522,6 +522,8 @@ const THEMES = ["light", "dark"] as const;
 /**
  * In-page: what is wrong with each row at this width, by case. The value sits beside the title while it fits there
  * on one line with the title at its floor. Otherwise it goes under it, and only a word wider than the row breaks.
+ * Values with a sign, in a list without pictures, share a column instead: they stay in it and wrap at spaces, a word
+ * wider, with its sign, than half the row may break, and under 320px the title may go below its floor.
  */
 function rowFaults(list: Element) {
   const faults: string[] = [];
@@ -571,22 +573,26 @@ function rowFaults(list: Element) {
     (opens ? start(box(opens)) - gap : edge.width) - start(box(text));
 
   const title = natural(get("title")!.textContent!, get("title")!);
-  say(box(text).width < Math.min(floor, title) - 0.5, "title under its floor");
+  const sign = trailing.querySelector(":scope > svg");
+  const column = sign !== null && !get("leading");
+  const least = column && edge.width < 320 ? 56 : floor;
+  say(box(text).width < Math.min(least, title) - 0.5, "title under its floor");
 
   // Words beside a sign, or under them, have the row less the sign.
-  const sign = trailing.querySelector(":scope > svg");
   const lead = sign ? 16 + 8 : 0;
   for (const part of [trailing, meta])
     for (const n of part ? texts(part) : [])
       for (const word of n.data.matchAll(/\S+/g)) {
         const r = range(n, word.index, word.index + word[0].length);
         say(
-          lines(r) > 1 && natural(word[0], n.parentElement!) <= room - lead,
+          lines(r) > 1 &&
+            natural(word[0], n.parentElement!) <=
+              (column ? edge.width / 2 : room) - lead,
           `"${word[0]}" split`,
         );
       }
   const value = list.getAttribute("data-value")!;
-  if (/amount|time/.test(value))
+  if (/amount|time/.test(value) && !(column && edge.width < 240))
     for (const n of texts(trailing))
       say(lines(range(n, 0, n.length)) > 1, `"${n.data}" on two lines`);
 
@@ -613,22 +619,30 @@ function rowFaults(list: Element) {
     meta ? natural(meta.textContent!, meta) + lead : 0,
   );
   const fits = floor + gap + widest <= room + 0.5;
-  say(fits && under, "under the title though it fits beside it");
-  say(!fits && !under, "beside the title though it does not fit");
+  say(fits && under && !column, "under the title though it fits beside it");
+  say(!fits && !under && !column, "beside the title though it does not fit");
   const ink = (el: Element) => {
     const n = texts(el)[0];
     return Math.min(
       ...[...range(n, 0, n.length).getClientRects()].map((b) => start(b)),
     );
   };
-  if (under) {
+  say(column && under, "leaves its column");
+  if (under)
     say(
-      Math.abs(start(box(sign ?? part ?? trailing)) - start(box(text))) > 0.5,
+      Math.abs(start(box(valueEnd)) - start(box(text))) > 0.5,
       "does not start under the title",
     );
-    if (meta)
-      say(Math.abs(ink(meta) - ink(trailing)) > 0.5, "its second line is off");
-  }
+  // The two lines end together; in a column of signs, the second starts under the value's words.
+  if (meta)
+    say(
+      Math.abs(
+        column
+          ? ink(meta) - ink(trailing)
+          : end(box(meta)) - end(box(trailing)),
+      ) > 0.5,
+      "its second line is off",
+    );
   for (const el of [opens, get("leading")]) {
     if (!el) continue;
     const row = box(get("main")!);
@@ -691,21 +705,115 @@ test("RowList: under a value whose sign comes last, the second line starts with 
   expect(Math.abs(words - meta)).toBeLessThanOrEqual(0.5);
 });
 
-test("RowList: a list sized by its content still shows its titles and values", async ({
-  page,
-}) => {
-  await page.goto("/fixtures/kit-rows.html");
-  const list = page.locator('[data-extra="by content"] .orr-rows');
-  await expect(list).toBeVisible();
-  const [text, value, own] = await list.evaluate((el) =>
-    [".orr-row__text", ".orr-row__trailing", null].map(
-      (s) => (s ? el.querySelector(s)! : el).getBoundingClientRect().width,
-    ),
-  );
-  expect(text).toBeGreaterThanOrEqual(95.5);
-  expect(value).toBeGreaterThan(40);
-  expect(own).toBeGreaterThanOrEqual(text);
-});
+/** In-page: how far apart things are, from the list's start edge, and how many lines each run of words takes. */
+function measured(list: Element) {
+  const rtl = getComputedStyle(list).direction === "rtl";
+  const edge = list.getBoundingClientRect();
+  const at = (r: Element | Range) => {
+    const b = r.getBoundingClientRect();
+    const start = rtl ? edge.right - b.right : b.left - edge.left;
+    return { start, end: start + b.width, top: b.top, bottom: b.bottom };
+  };
+  const words = (el: Element) => {
+    const r = document.createRange();
+    r.selectNodeContents(
+      [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE) ?? el,
+    );
+    const tops = [...r.getClientRects()].map((b) => Math.round(b.top));
+    return { ...at(r), lines: new Set(tops).size };
+  };
+  return {
+    width: edge.width,
+    rows: [...list.querySelectorAll(".orr-row")].map((row) => {
+      const get = (s: string) => row.querySelector(`.orr-row__${s}`);
+      const sign = row.querySelector(".orr-row__trailing > svg");
+      const meta = get("meta");
+      return {
+        text: at(get("text")!),
+        title: words(get("title")!),
+        end: at(get("end")!),
+        sign: sign && at(sign),
+        value: words(get("trailing")!),
+        meta: meta && words(meta),
+        chevron: get("opens") && at(get("opens")!),
+      };
+    }),
+  };
+}
+
+for (const brand of ["orrery", "riot"]) {
+  test(`RowList, ${brand}: a list sized by its content shows every word on one line`, async ({
+    page,
+  }) => {
+    await page.goto(`/fixtures/kit-rows.html?only=content&brand=${brand}`);
+    const lists = page.locator("[data-content]");
+    // 2 directions, 5 parents, with and without picture and chevron, 3 rows.
+    await expect(lists).toHaveCount(2 * 5 * 4 * 3);
+    const faults: string[] = [];
+    for (const list of await lists.all()) {
+      const name = await list.getAttribute("data-content");
+      const { width, rows } = await list.evaluate(measured);
+      const [r] = rows;
+      for (const [part, w] of Object.entries({
+        title: r.title,
+        value: r.value,
+        meta: r.meta!,
+      }))
+        if (w.lines !== 1) faults.push(`${name}: ${part} on ${w.lines} lines`);
+      if (r.end.top >= r.text.bottom - 0.5) faults.push(`${name}: value under`);
+      if (Math.max(r.end.end, r.title.end) > width + 0.5)
+        faults.push(`${name}: leaves the list`);
+    }
+    expect(faults).toEqual([]);
+  });
+
+  test(`RowList, ${brand}: signs stand in one line, in a column that ends by the chevron`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/fixtures/kit-rows.html?only=signs&brand=${brand}`);
+    const lists = page.locator("[data-signs]");
+    await expect(lists).toHaveCount(8);
+    const faults: string[] = [];
+    for (const width of [240, 320, 560, 900]) {
+      await page.evaluate(
+        (w) => document.documentElement.style.setProperty("--w", `${w}px`),
+        width,
+      );
+      for (const list of await lists.all()) {
+        const name = `${width}px ${await list.getAttribute("data-signs")}`;
+        const { rows } = await list.evaluate(measured);
+        const say = (bad: boolean, what: string) =>
+          bad && faults.push(`${name}: ${what}`);
+        const signs = rows.map((r) => r.sign!.start);
+        say(Math.max(...signs) - Math.min(...signs) > 0.5, "signs off line");
+        // The column reaches the gap before the chevron, or the list's end; so do its widest words, while none wrap.
+        const stop = rows[0].chevron ? rows[0].chevron.start - 12 : width;
+        for (const r of rows)
+          say(Math.abs(r.end.end - stop) > 0.5, "column ends early or late");
+        if (rows.every((r) => r.value.lines === 1))
+          say(
+            Math.abs(Math.max(...rows.map((r) => r.value.end)) - stop) > 0.5,
+            "widest value ends early or late",
+          );
+        say(
+          rows.some((r) => r.end.top >= r.text.bottom - 0.5),
+          "value under the title",
+        );
+        say(
+          rows.some((r) => r.text.end > r.end.start + 0.5),
+          "title over the value",
+        );
+        if (name.includes("amounts") || width >= 320)
+          say(
+            rows.some((r) => r.value.lines > 1),
+            "value on two lines",
+          );
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+}
 
 test.describe("brands", () => {
   for (const brand of BRANDS) {

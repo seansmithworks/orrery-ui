@@ -64,12 +64,9 @@
     /* The narrowest a title gets beside a value. */
     --orr-row-text-min: calc(2 * var(--space-48));
     --orr-row-gap: var(--space-12);
-    /* The width a value with a sign takes at least, so that the signs stand in a line. */
-    --orr-row-sign-min: calc(3 * var(--space-48));
   }
   .orr-rows[data-size="l"] {
     --orr-row-gap: var(--space-16);
-    --orr-row-sign-min: calc(5 * var(--space-48));
   }
   .orr-row {
     --orr-row-muted: color-mix(
@@ -133,9 +130,16 @@
     min-width: 0;
   }
   .orr-row__text {
-    flex: 9999 1 var(--orr-row-text-min);
+    flex: 1 1 var(--orr-row-text-min);
     overflow-wrap: anywhere;
   }
+  /* A short title asks for the floor as well, so a list sized by its content has room for it and the value. */
+  .orr-row__text::after {
+    content: "";
+    width: var(--orr-row-text-min);
+    max-width: 100%;
+  }
+  /* As wide as its words: a value and its second line end together. */
   .orr-row__end {
     flex: 0 1 auto;
     align-items: flex-end;
@@ -144,24 +148,6 @@
   }
   .orr-row__end > * {
     max-width: 100%;
-  }
-  /* A value and its second line end together beside the title and start together under it. CSS cannot ask which
-     line the end is on, but only there is it as wide as the body (100cqi): each part then fills it. A list that
-     is sized by its content gives the body two floors, since a container's own content does not count. */
-  .orr-row__body:has(.orr-row__trailing + .orr-row__meta) {
-    container-type: inline-size;
-    contain-intrinsic-inline-size: calc(2 * var(--orr-row-text-min));
-  }
-  .orr-row__trailing:has(+ .orr-row__meta),
-  .orr-row__trailing + .orr-row__meta {
-    min-width: clamp(
-      0px,
-      (100% - 100cqi + var(--orr-row-text-min) / 2) * 9999,
-      100%
-    );
-  }
-  .orr-row__end:has(.orr-row__trailing + .orr-row__meta) {
-    flex-grow: 1;
   }
   .orr-row__title {
     font-weight: var(--kit-weight-label);
@@ -213,14 +199,39 @@
     gap: var(--space-8);
     overflow-wrap: anywhere; /* the words are a flex item here: only this lets one long word break */
   }
-  /* Values with a sign start together, at one width, so the signs stand in a line. A longer one takes its own. */
-  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
-    .orr-row__end {
-    align-items: flex-start;
-    min-width: min(
-      var(--orr-row-sign-min),
-      100% - var(--orr-row-text-min) - var(--orr-row-gap)
+  /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
+     in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
+     list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's. */
+  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading)) {
+    --orr-row-beside: calc(var(--orr-row-gap) / 2);
+    --orr-row-column: fit-content(
+      max(60%, 100% - var(--orr-row-text-min) - var(--orr-row-beside))
     );
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--orr-row-column);
+
+    .orr-row,
+    .orr-row__main {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .orr-row__body {
+      display: contents;
+    }
+    .orr-row__end {
+      grid-column: 2;
+      align-items: flex-start;
+    }
+    .orr-row__opens {
+      grid-column: 3;
+    }
+  }
+  .orr-rows:has(.orr-row__trailing > svg):has(.orr-row__opens):not(
+      :has(.orr-row__leading)
+    ) {
+    --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
+    grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
   }
   /* The line under a value that opens with a sign starts under the value's words. */
   .orr-row__trailing:not([data-words-first]):has(> svg:first-child)
