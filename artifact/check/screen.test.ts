@@ -482,8 +482,7 @@ describe("arithmetic that does not add up", () => {
   it("share-off: a percent in brackets after its counts, and two halves over 100%", () =>
     says([
       [p("72% used, 38% left"), "72% used and 38% left come to 110%"],
-      [p("12 of 40 (25%)"), "12 of 40 is 30%, not 25%"],
-      [p("9 of 12 checks passed (85%)"), "9 of 12 is 75%, not 85%"],
+      [p("9 of 12 answered (85%)"), "9 of 12 is 75%, not 85%"],
       [p("72 GB of 100 GB used (82%)"), "72 of 100 is 72%, not 82%"],
       [p("Goal reached: $4,500 of $6,000 (80%)"), "$4,500 of $6,000 is 75%, not 80%"],
     ], "share-off"));
@@ -1356,5 +1355,60 @@ describe("the page checker's fixtures", () => {
     } finally {
       Element.prototype.getBoundingClientRect = real;
     }
+  });
+});
+
+describe("marks, rows and changes a product draws well", () => {
+  const LOOKS = "body { color: #1d1d1f; background: #fff; font-size: 14px } a { color: inherit; text-decoration: none } button { background: transparent; border: 0; color: inherit; font: inherit } h2,h3 { font-size: 20px } ul { list-style: none } .up { color: var(--positive) } .down { color: var(--negative) } ";
+  const li = (rows: string[], f: (t: string, i: number, y: number) => string) => rows.map((t, i) => `<li data-box="16 ${60 + i * 40} 400 40">${f(t, i, 60 + i * 40)}</li>`).join("");
+  const SVC: [string, string][] = [["ok", "API"], ["bad", "Webhooks"], ["ok", "Dashboard"], ["ok", "Search"]];
+  const svc = (mark: (c: string, y: number) => string) => li(SVC.map((s) => s.join("|")), (t, i, y) => { const [c, n] = t.split("|"); return `${mark(c, y)}<span data-box="40 ${y + 10} 200 20">${n}</span>`; });
+  const dot = (c: string, y: number) => `<span class="dot ${c}" data-box="16 ${y + 16} 8 8"></span>`;
+  const DOT = ".dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block } .ok { background-color: var(--positive) } .bad { background-color: var(--negative) } ";
+  const opt = (a: string[], on: number, f: (t: string, i: number) => string, attr = 'role="radio" aria-checked') => a.map((t, i) => `<button ${attr}="${i === on}" data-box="${16 + i * 148} 16 140 40">${f(t, i)}</button>`).join("");
+  const nums = (rows: [string, string, string?][]) => li(rows.map((r) => r.join("|")), (t, _, y) => { const [n, v, c] = t.split("|"); return `<span data-box="16 ${y} 200 20">${n}</span> <span class="${c ?? ""}" data-box="300 ${y} 80 20">${v}</span>`; });
+  const radio = (x: number) => `<svg class="r" viewBox="0 0 16 16" data-box="${x} 28 16 16"><circle class="ring" cx="8" cy="8" r="7"/><circle class="in" cx="8" cy="8" r="3"/></svg>`;
+  const boxed = (x: number) => `<svg class="r" viewBox="0 0 16 16" data-box="${x} 28 16 16"><rect class="sq" width="16" height="16" rx="3"/><path class="tick" d="M4 8l3 3 5-6"/></svg>`;
+  it.each([
+    ["radio svg, inner circle blue when on", `<div role="radiogroup" aria-label="Delivery">${opt(["Standard", "Express", "Pickup"], 1, (t, i) => radio(24 + i * 148) + t)}</div>`, LOOKS + ".ring { fill: #fff; stroke: #888 } .in { fill: #fff } [aria-checked=true] .in { fill: #0a66c2 }"],
+    ["checkbox svg, tick by opacity", `<div role="group" aria-label="Toppings">${opt(["Olives", "Basil", "Onion"], 1, (t, i) => boxed(24 + i * 148) + t, 'role="checkbox" aria-checked')}</div>`, LOOKS + ".sq { fill: #fff; stroke: #888 } .tick { fill: none; stroke: #0a66c2; stroke-width: 2px; opacity: 0 } [aria-checked=true] .tick { opacity: 1 }"],
+    ["checkbox svg, square filled when on", `<div role="group" aria-label="Toppings">${opt(["Olives", "Basil", "Onion"], 1, (t, i) => boxed(24 + i * 148) + t, 'role="checkbox" aria-checked')}</div>`, LOOKS + ".sq { fill: #fff; stroke: #888 } .tick { fill: none; stroke: #fff } [aria-checked=true] .sq { fill: #0a66c2; stroke: #0a66c2 }"],
+    ["tab bar, icon path in the brand color", `<nav>${["Home", "Search", "Saved", "Profile"].map((t, i) => `<a href="/${t}" ${i ? "" : 'aria-current="page"'} data-box="${i * 90} 600 90 50"><svg data-box="${33 + i * 90} 606 24 24"><path d="M${i} 10l8-7 8 7v10H4z"/></svg><span data-box="${20 + i * 90} 632 50 14">${t}</span></a>`).join("")}</nav>`, LOOKS + "nav path { fill: #8e8e93 } nav [aria-current] path { fill: #007aff }"],
+    ["same, one icon for all (folders)", `<nav>${["Taxes", "House", "School"].map((t, i) => `<a href="/${t}" ${i ? "" : 'aria-current="page"'} data-box="0 ${i * 36} 200 36"><svg data-box="8 ${10 + i * 36} 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><span data-box="32 ${8 + i * 36} 150 20">${t}</span></a>`).join("")}</nav>`, LOOKS + "nav path { fill: #c7c7cc } nav [aria-current] path { fill: #007aff }"],
+    ["hidden radio with drawn svg radio", `<fieldset><legend>Size</legend>${["Small", "Medium", "Large"].map((t, i) => `<label data-box="16 ${40 + i * 40} 200 40"><input type="radio" name="s" ${i === 1 ? "checked" : ""} style="opacity:0" data-box="16 ${50 + i * 40} 1 1"><svg data-box="16 ${50 + i * 40} 16 16"><circle class="ring" cx="8" cy="8" r="7"/><circle class="in" cx="8" cy="8" r="3"/></svg><span data-box="40 ${50 + i * 40} 100 20">${t}</span></label>`).join("")}</fieldset>`, LOOKS + ".ring { fill: #fff; stroke: #888 } .in { fill: #fff } input:checked + svg .in { fill: #0a66c2 }"],
+    ["check kept in place, hidden", `<ul role="listbox" aria-label="Sort">${["Newest", "Oldest", "Price"].map((t, i) => `<li role="option" aria-selected="${i === 0}" data-box="16 ${40 + i * 36} 200 36"><svg style="visibility:${i ? "hidden" : "visible"}" data-box="20 ${50 + i * 36} 16 16"><path d="M2 8l4 4 8-8"/></svg><span data-box="44 ${46 + i * 36} 100 20">${t}</span></li>`).join("")}</ul>`, LOOKS],
+    ["pill at left percent", `<div class="seg" data-box="16 16 300 40"><span class="pill" data-box="116 18 100 36"></span>${["Day", "Week", "Month"].map((t, i) => `<button aria-pressed="${i === 1}" data-box="${16 + i * 100} 16 100 40">${t}</button>`).join("")}</div>`, LOOKS + ".seg { background: #eee; position: relative } .pill { position: absolute; background: #fff }"],
+    ["round and square marks", `<h2>Service status</h2><ul>${svc(dot)}</ul>`, LOOKS + DOT + ".bad { border-radius: 0 }"],
+    ["mask icons: check and cross", `<h2>Integrations</h2><ul>${svc((c, y) => `<span class="icon ${c === "ok" ? "i-check" : "i-x"}" data-box="16 ${y + 12} 16 16"></span>`)}</ul>`, LOOKS + ".icon { display: inline-block; width: 16px; height: 16px; background-color: currentColor } .i-check { color: var(--positive); -webkit-mask-image: url(check.svg); mask-image: url(check.svg) } .i-x { color: var(--negative); -webkit-mask-image: url(x.svg); mask-image: url(x.svg) }"],
+    ["key as a dl", `<h2>Service status</h2><ul>${svc(dot)}</ul><dl><dt>${dot("ok", 300)}</dt><dd>Operational</dd><dt>${dot("bad", 320)}</dt><dd>Outage</dd></dl>`, LOOKS + DOT],
+    ["key with the dot in a box of its own", `<h2>Service status</h2><p class="key"><span><span class="w">${dot("ok", 20)}</span>Operational</span> <span><span class="w">${dot("bad", 20)}</span>Outage</span></p><ul>${svc(dot)}</ul>`, LOOKS + DOT],
+    ["word written by css", `<h2>Service status</h2><ul>${svc(dot)}</ul>`, LOOKS + DOT + "li::after { content: 'Operational' } li:nth-child(2)::after { content: 'Outage' }"],
+    ["servers, retry on the failed one", `<h2>Servers</h2><ul>${li(["Atlas", "Borealis", "Cygnus"], (t, i, y) => `${dot(i === 1 ? "bad" : "ok", y)}<span data-box="40 ${y + 10} 200 20">${t}</span>${i === 1 ? `<button data-box="300 ${y} 80 32">Restart</button>` : ""}`)}</ul>`, LOOKS + DOT],
+    ["subscriber movement", `<h2>Subscribers in May</h2><ul>${nums([["Start of month", "1,204"], ["New subscribers", "+52", "up"], ["Cancellations", "\u221214", "down"], ["End of month", "1,242"]])}</ul>`, LOOKS],
+    ["customer movement table", `<h2>Customer movement</h2><table><thead><tr><th></th><th>Change</th></tr></thead><tbody><tr><td>New customers</td><td><span class="up">+48</span></td></tr><tr><td>Churn</td><td><span class="down">\u221212</span></td></tr></tbody></table>`, LOOKS],
+    ["class count after no-shows", `<h2>Tonight's class</h2><dl><dt>Booked</dt><dd>24</dd><dt>Walk-ins</dt><dd class="up">+2</dd><dt>No-shows</dt><dd class="down">\u22123</dd><dt>Attended</dt><dd>23</dd></dl>`, LOOKS],
+    ["credit score factors", `<h2>What moves your score</h2><ul>${nums([["Long account history", "+35 points", "up"], ["Low card use", "+20 points", "up"], ["Late payments", "\u221240 points", "down"]])}</ul>`, LOOKS],
+    ["sign-ups still needed", `<p data-box="16 16 500 20">You need <strong class="down">5 more sign-ups</strong> by Friday to run this class.</p>`, LOOKS],
+    ["revenue down", `<div data-box="16 16 200 90"><div>Revenue</div><strong>$48k</strong><span class="down">\u25bc 3%</span></div>`, LOOKS],
+  ])("silent: %s", (_, html, css) => {
+    expect(checks(run(html, css))).toEqual([]);
+  });
+});
+
+describe("sums a page explains", () => {
+  const list = (title: string, ...rows: string[]) => `<section><h2>${title}</h2><dl>${rows.map((r) => r.split("|")).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></section>`;
+  const cardOf = (title: string, ...rows: string[]) => `<div class="card"><h3>${title}</h3>${rows.map((r) => r.split("|")).map(([a, b]) => `<div class="row"><span>${a}</span><span>${b}</span></div>`).join("")}</div>`;
+  it.each([
+    "<p>12 MB of 15 GB used, 14.9 GB left</p>",
+    "<p>12 MB of 15 GB used (1%)</p>",
+    "<h3>Uploading photos</h3><p>3 of 5 (48%)</p>",
+    "<p>4 of 5 quizzes passed (88%)</p>",
+    "<div><p>9 GB of 10 GB used</p><p>6 GB left, including 5 GB bonus</p></div>",
+    "<div><p>18 of 20 days used</p><p>5 days left</p><p>3 days carried over from 2025</p></div>",
+    cardOf("Best sellers this week", "Mug|$4,120", "Kettle|$3,640", "Teapot|$2,215", "Total|$11,480"),
+    list("Earnings", "Today|$120", "This week|$640", "This month|$2,480", "Total|$3,980"),
+    "<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody><tr><td>Mug</td><td>2</td><td>$14</td></tr><tr><td>Kettle</td><td>1</td><td>$62</td></tr><tr><td>Teapot</td><td>1</td><td>$48</td></tr><tr><td>Filters</td><td>2</td><td>$6</td></tr><tr><td>Shipping</td><td></td><td>$8</td></tr><tr><td>Total</td><td></td><td>$158</td></tr></tbody></table>",
+  ])("silent: %s", (html) => {
+    expect(checks(run(html)).filter((c) => /-off$/.test(c))).toEqual([]);
   });
 });

@@ -338,11 +338,13 @@
         marks.push({ el: found[0], role: dotRole(found[0]) });
       }
       const roles = new Set(marks.map((m) => m.role));
-      if (marks.length < rows.length || roles.size < 2 || roles.size === marks.length || new Set(marks.map((m) => (m.el.localName === "svg" ? m.el.innerHTML : ""))).size > 1) continue;
+      if (marks.length < rows.length || roles.size < 2 || roles.size === marks.length || new Set(marks.map((m) => (m.el.localName === "svg" ? m.el.innerHTML : ["border-radius", "clip-path", "mask-image", "-webkit-mask-image", "transform"].map((k) => cs(m.el).getPropertyValue(k)).join()))).size > 1) continue;
       if (onlyNamed(list, rows, marks)) add("status-dot", marks[0].el, `${rows.length} rows are told apart by a ${[...roles].join(" or ")} mark, and no row says what it means: the color alone carries the status`);
     }
     /** Whether the rows hold a name each and nothing more that differs, seen or only told to a screen reader, and no key or sentence on the page says the rest. */
     function onlyNamed(list, rows, marks) {
+      // Words that the stylesheet writes are words on the screen.
+      if (rows.some((r) => [r, ...r.querySelectorAll("*")].some((e) => ["::before", "::after"].some((p) => /^["'].*\p{L}{2}/u.test(win.getComputedStyle(e, p).content))))) return false;
       const texts = rows.map((r, i) => drawn(r).filter((e) => ownText(e) && !marks[i].el.contains(e) || ownText(e) && marks[i].el === r).map((e) => ({ e, t: ownText(e) })));
       if (new Set(texts.map((t) => t.length)).size > 1) return false;
       const varies = (texts[0] || []).map((_, k) => k).filter((k) => new Set(texts.map((t) => t[k].t)).size > 1);
@@ -358,7 +360,7 @@
       if (art > 1 && art < rows.length) return false;
       const rest = readable(doc.body);
       if (/\b(green|red|amber|yellow|orange)\b/i.test(rest) || names.some((n) => rest.split(n).length > 2)) return false;
-      return !all.some((e) => !list.contains(e) && !e.contains(list) && !e.parentElement.closest("svg") && seen(e) && dotRole(e) && readable(e.parentElement));
+      return !all.some((e) => !list.contains(e) && !e.contains(list) && !e.parentElement.closest("svg") && seen(e) && dotRole(e));
     }
     function titleIn(head, el) {
       const cell = el.closest("td, th");
@@ -498,6 +500,11 @@
         if (!role) continue;
         const name = more ? more[2] : nameNear(el), kind = kindOf(name), up = Boolean((more || change)[1]);
         // A refund of $40 is good news to the one who gets it, and three days are no change in a number of customers.
+        if (more && readable(el.parentElement) !== text) continue;
+        if (change && kind === "bad" && !up && role === "negative") {
+          let a = el.closest("tr"); if (!a) { a = el; for (let i = 0; i < 5 && !a.parentElement.matches("body, main, dl") && !readable(a).includes(name); i++) a = a.parentElement; }
+          if (![a, ...a.querySelectorAll("*")].some((e) => !el.contains(e) && /^[$€£]?\d/.test(ownText(e)))) continue;
+        }
         if (!kind || (kind === "bad" && /[$€£]/.test(text)) || (change?.[3] && !new RegExp(TIMED, "i").test(name)) || (up === (kind === "good")) === (role === "positive")) continue;
         add("status-swap", el, `${quote(text)} is a ${up ? "rise" : "fall"} in something ${kind === "good" ? "good" : "bad"}, and is drawn in the ${role} color`);
       }
@@ -594,6 +601,8 @@
     const HEADING = "h1, h2, h3, h4, h5, h6, [role=heading]", OUTER = "section, article, aside, main, dialog, form, body, [role=dialog], [role=region]";
     const TOTAL = /^(grand total|totals?|sum|altogether):?$/i, SUBTOTAL = /^sub-?total:?$/i;
     const PERIOD = /^((mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?|(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*( \d{4})?|q[1-4]( \d{4})?|(19|20)\d\d|(week|day|month|year|quarter) \d{1,2})$/i;
+    // Today is in this week, and this week in this month.
+    const TO_DATE = /^(today|yesterday|(this|last|past) (week|month|quarter|year)|(week|month|quarter|year) to date|[wmqy]td)$/i;
     const SPAN = /^(an?|per|one|two|three|four|six|eight|ten|twelve|\d+) (hour|day|week|month|quarter|year)s?$/i;
     // A column of money that a total under it sums. Not a budget or a target, which are set, nor a monthly price, which is multiplied.
     const PAID_COLUMN = /^(|amount|costs?|price|spent|paid|charges?|(line )?total|sales|revenue|raised|expenses?)$/i;
@@ -601,7 +610,7 @@
     // What stands between a subtotal and its total.
     const ADDED = /^((standard |express )?(shipping|delivery)( fee)?|postage|handling|((sales|estimated) )?tax(es)?|vat|gst|hst|tip|gratuity|(service|booking|cleaning) (fee|charge))( \(?\d+(\.\d+)?%\)?)?:?$/i;
     const TAKEN = /^((member |loyalty )?discount|promo(tion| code)?|coupon|voucher|gift card|(store )?credit)( \(?\d+(\.\d+)?%\)?)?:?$/i;
-    const PART_OF = /\b(top|latest|recent|newest|largest|biggest|highest|main|some|selected|sample|examples?|popular|first|last|next|estimated?|bundle|deal|offer|split|share|deposit)\b/i;
+    const PART_OF = /\b(best[- ]?sell\w*|top|latest|recent|newest|largest|biggest|highest|main|some|selected|sample|examples?|popular|first|last|next|estimated?|bundle|deal|offer|split|share|deposit)\b/i;
     const show = (n, sign) => `${sign}${n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: sign && !Number.isInteger(Math.round(n * 100) / 100) ? 2 : 0 })}`;
 
     /**
@@ -609,6 +618,7 @@
      * `before` nothing ahead of it either. A line of text beside a sum may say why it is so.
      */
     const alone = (el, before) => {
+      if (before && [...el.querySelectorAll(HEADING)].some((h) => PART_OF.test(readable(h)))) return false;
       const says = (e) => [e, ...e.querySelectorAll("*")].some((x) => ownText(x) && seen(x) && (!x.closest(CONTROLS) || /\b(all|more|full|next|previous|page)\b|^\d+$/i.test(readable(x))));
       for (const way of before ? ["nextElementSibling", "previousElementSibling"] : ["nextElementSibling"]) {
         let at = el, head = null;
@@ -651,7 +661,7 @@
       const total = rows[rows.length - 1], at = rows.findIndex((r) => SUBTOTAL.test(r.label));
       if (!TOTAL.test(total.label) || !total.a?.unit || rows.slice(0, -1).some((r, i) => i !== at && /total/i.test(r.label))) return;
       const items = rows.slice(0, at === -1 ? -1 : at), end = at === -1 ? total : rows[at];
-      if (names && items.every((r) => PLAIN_NAME.test(r.label) || PERIOD.test(r.label)) && end.a) {
+      if (names && !items.some((r) => TO_DATE.test(r.label)) && items.every((r) => PLAIN_NAME.test(r.label) || PERIOD.test(r.label)) && end.a) {
         const off = wrongSum(items.map((r) => r.a), end.a);
         if (off && alone(box, true)) return tellTotal(end.at, end.label, off.sum, end.a.unit);
       }
@@ -687,12 +697,12 @@
       // The one column of amounts there is, or the last of a receipt whose other columns are numbers too.
       if (money.length === 1 && c === cols - 1 && (body.some((l) => SUBTOTAL.test(label(l))) || (body.every((l) => l.tr.cells.length === cols) && PAID_COLUMN.test(titles[c])))) {
         const beside = titles.map((_, k) => k).slice(1, c), item = body.map((l, i) => i).filter((i) => !SUBTOTAL.test(label(lines[i])) && !ADDED.test(label(lines[i])));
-        const plainRows = item.every((i) => beside.every((k) => read[i][k])) && !beside.some((k) => { const n = item.reduce((x, i) => x + read[i][k].v * (read[i][c]?.v ?? 0), 0); return read.some((r) => r[c] && Math.abs(r[c].v - n) < 0.006); });
+        const plainRows = item.every((i) => beside.every((k) => read[i][k])) && !beside.some((k) => { const n = body.reduce((x, l, i) => x + (item.includes(i) ? read[i][k].v : ADDED.test(label(l)) ? 1 : 0) * (read[i][c]?.v ?? 0), 0); return read.some((r) => r[c] && Math.abs(r[c].v - n) < 0.006); });
         judge(lines.map((l, i) => ({ label: label(l), a: read[i][c], at: cell(l, c) })), table, plainRows);
         continue;
       }
       // Several columns, one of which is off while another of the same kind adds up: the rows are the total's own.
-      if (body.some((l) => /total/i.test(label(l)) || l.tr.cells.length !== cols)) continue;
+      if (body.some((l) => /total/i.test(label(l)) || TO_DATE.test(label(l)) || l.tr.cells.length !== cols)) continue;
       const good = (k) => { const v = column(k), t = read[last][k]; return !!t && v.length > 2 && v.every((a) => a && a.unit === t.unit) && t.v > Math.max(...v.map((a) => a.v)) && Math.abs(v.reduce((n, a) => n + a.v, 0) - t.v) < 0.006; };
       // Counts only where the columns are parts of one thing: days, quarters, or parts that every row adds up in a last column called Total.
       const across = cols > 3 && TOTAL.test(titles[cols - 1]) && body.every((_, i) => { const v = read[i].slice(1); return v.every((a) => a && a.v >= 0) && Math.abs(v.slice(0, -1).reduce((n, a) => n + a.v, 0) - v[v.length - 1].v) < 0.006; });
@@ -760,7 +770,7 @@
       new RegExp(`${START}(?:your [a-z]+(?: [a-z]+)? (?:has|covers|includes) )?${NUM}${NOUN}[.;,] (?:(?:you|we)(?: have|'ve)? ${GONE} )?${NUM}(?: of them)?(?:${BE} ${GONE})?,? (?:and |so )?(?:you can (?:still )?[a-z]+ ${NUM} more${UNTIL}|${LEFT})`, "g"), // 25 seats. 18 are taken, so you can invite 9 more
     ];
     const LEFT_FIRST = new RegExp(`${START}${NUM}${NOUN} ${STAY} ?[(,;|\u00b7] ?${OF}${BE} ${GONE}${STOP}`, "g"); // 9 seats left (18 of 25 used)
-    const COUNTED = new RegExp(`${START}${OF}(${BE} (?:passed|failed|answered|replied|voted|attended|signed up|paid|sold|booked|used|taken|returned|filled|raised|spent))? \\((\\d+(?:\\.\\d+)?)%\\)${STOP}`, "g"); // 12 of 40 (25%)
+    const COUNTED = new RegExp(`${START}${OF}(${BE} (?:failed|answered|replied|voted|attended|signed up|sold|booked|used|taken|returned|filled|raised|spent))? \\((\\d+(?:\\.\\d+)?)%\\)${STOP}`, "g"); // 12 of 40 (25%)
     const BOTH = new RegExp(`${START}(\\d+)% ${GONE},? (?:and )?(\\d+)% ${STAY}${STOP}`, "g"); // 72% used, 38% left
     const NUMBER_WORD = new RegExp(`(?<![\\p{L}-])(${Object.keys({ ...UNITS, ...TENS }).sort((a, b) => b.length - a.length).join("|")})(?:-(${Object.keys(UNITS).slice(1, 10).join("|")}))?(?![\\p{L}-]| (?:hundred|thousand|million|dozen))`, "gu");
     const wrongIn = (text) => {
@@ -776,11 +786,13 @@
         [LEFT_FIRST, (m) => held(m[4], squash(m[5]) ? m[5] : m[2], m[3], m[1], m[2])],
         [COUNTED, (m) => {
           const [a, b] = [amount(m[1]), amount(m[2])], is = (100 * a?.v) / b?.v;
-          // Without what was done, only the two numbers and the percent. "2 of 3 (70%)" is rounded.
-          return a && b?.v && a.unit === b.unit && a.v <= b.v && (m[4] || !squash(m[3])) && Math.abs(is - m[5]) >= 4 && Math.abs(100 - is - m[5]) >= 1 ? { check: "share-off", detail: `${m[1]} of ${m[2]} is ${show(Math.round(is * 10) / 10, "")}%, not ${m[5]}%` } : null;
+          // Only money, or with what was done: "3 of 5 (48%)" may be by size. "2 of 3 are sold (70%)" is rounded.
+          return a && b?.v && a.unit === b.unit && a.v <= b.v && (m[4] || a.unit) && Math.abs(is - m[5]) >= 4 && Math.abs(100 - is - m[5]) >= 1 ? { check: "share-off", detail: `${m[1]} of ${m[2]} is ${show(Math.round(is * 10) / 10, "")}%, not ${m[5]}%` } : null;
         }],
         [BOTH, (m) => (Number(m[1]) + Number(m[2]) > 101 ? { check: "share-off", detail: `${m[1]}% used and ${m[2]}% left come to ${Number(m[1]) + Number(m[2])}%` } : null)],
       ];
+      // "12 MB of 15 GB" is two units, and what is left may count a bonus or days carried over.
+      if (/\d ?([kmgt]b)(?! ?(?:of|\/)[^|.;]* ?\d ?\1\b) ?(?:of|\/)[^|.;]* ?\d ?[kmgt]b\b|\b(?:bonus|roll(?:s|ed)?[- ]?over|carried|carry|bought|added|extra|including)\b/.test(t)) return null;
       for (const [re, make] of tries) for (const m of t.matchAll(re)) { const x = make(m); if (x) return x; }
       return null;
     };
@@ -929,9 +941,9 @@
     const shape = (el) => {
       const parts = [el, ...el.querySelectorAll("*")].filter((e) => !e.parentElement?.closest("svg") && seen(e));
       const filled = (svg) => [...svg.querySelectorAll("path[d], circle[r], ellipse, rect, polygon")].some((e) => { const f = cs(e).fill; return f && f !== "none" && !clear(f) && Number(cs(e).opacity || 1) > 0 && Number(cs(e.parentElement).opacity || 1) > 0; });
-      const strokes = (svg) => [...new Set([svg, ...svg.querySelectorAll("*")].map((e) => { const s = cs(e); return [s.fill, s.stroke, s.strokeWidth].map((v) => (v === s.color ? "ink" : v)).join(); }))].sort().join(" ");
+      const strokes = (svg) => [...new Set([svg, ...svg.querySelectorAll("*")].map((e) => { const s = cs(e); return [s.fill, s.stroke, s.strokeWidth, s.opacity, s.visibility, s.display].map((v) => (v === s.color ? "ink" : v)).join(); }))].sort().join(" ");
       const said = parts.map((e) => {
-        if (e.localName === "svg") return filled(e) ? e.innerHTML : strokes(e);
+        if (e.localName === "svg") return filled(e) ? e.innerHTML + strokes(e) : strokes(e);
         if (/^(img|video|canvas)$/.test(e.localName)) return `${e.localName} ${e.getAttribute("src")}`;
         // A font of icons draws with words.
         if (/icon|symbol|awesome|glyph/i.test(cs(e).fontFamily)) return ownText(e);

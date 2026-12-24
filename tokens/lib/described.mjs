@@ -163,7 +163,7 @@ const TYPE = [
 // "Swiss titles" and "Art Deco headlines" are a manner, not a font: a name counts when it is a listed family, a common one, or ends as fonts' names do.
 const COMMON = 'Alegreya Arial Avenir Barlow Bodoni Cabin Cascadia Calibri Caslon Caveat Didot Exo Fira Futura Garamond Georgia Gilroy Graphik Heebo Helvetica Inconsolata Josefin Lato Menlo Montserrat Mulish Neuton Oxygen Palatino Proxima Quattrocento Raleway Roboto Rubik Sora Söhne Syne Tahoma Tiempos Times Ubuntu Univers Verdana Vollkorn'.split(' ');
 const FAMILIES = Object.values(readClasses().type).flatMap((c) => c.families);
-const isFamily = (name) => COMMON.includes(name.split(' ')[0]) || FAMILIES.some((f) => ` ${f} `.includes(` ${name} `) || name.startsWith(`${f} `)) || / (?:Sans|Serif|Mono|Grotesk|Grotesque|Slab)(?: \d+)?$/.test(name);
+const isFamily = (name) => !/^(?:System|Swiss|Geometric|Humanist|Modern|Classic|Neutral|Industrial) /.test(name) && (COMMON.includes(name.split(' ')[0]) || FAMILIES.some((f) => ` ${f} `.includes(` ${name} `) || name.startsWith(`${f} `)) || / (?:Sans|Serif|Mono|Grotesk|Grotesque|Slab)(?: \d+)?$/.test(name));
 const typed = (part) => { for (const re of TYPE) { const m = re.exec(part); if (m && (!m.groups.family || isFamily(m.groups.family))) return { face: undefined, family: undefined, weight: undefined, ...m.groups, parts: m.groups.parts?.split(' and ') ?? [] }; } return null; };
 const FIXED = /^(?:the )?(?:(?:fixed|permanently)[ -](dark|light)|(dark|light)[ -]only)(?: look(?: of \S+)?)?$/;
 const SHAPES = { cards: 'radius.radius-panel', panels: 'radius.radius-panel', buttons: 'radius.radius-control', fields: 'radius.radius-control', controls: 'radius.radius-control', chips: 'kit.radius-chip', switches: 'radius.radius-round', radios: 'radius.radius-round', toggles: 'radius.radius-round' };
@@ -237,16 +237,18 @@ function colorPromises(parts, modes, fails) {
     const fixed = FIXED.exec(part.text), tone = new RegExp(`^(?:(?<temperature>warm|cool) (?:[a-z]+-)?${NEUTRAL}(?: neutrals)?|(?<hue>${any({ ...HUES, ...PALE })})-white)$`).exec(part.text);
     if (fixed && !besides(part, new RegExp(`\\b${(fixed[1] ?? fixed[2]) === 'dark' ? 'light' : 'dark'} (?:mode|theme|page|ground)|\\bboth\\b`))) {
       if (!roles(['page'])) fails.missing('color.page');
-      else wrong(part, modes, 'page', ([l]) => ((fixed[1] ?? fixed[2]) === 'dark' ? l <= 0.5 : l >= 0.8));
+      // "Light only" may just say that there is one mode, whatever its color.
+      else if (!(modes.length === 1 && modes[0].id === fixed[2])) wrong(part, modes, 'page', ([l]) => ((fixed[1] ?? fixed[2]) === 'dark' ? l <= 0.5 : l >= 0.8));
     }
     // A neutral on its own is the page's and its layers', when no other part names a ground, a panel or a temperature, or the color found there.
     if (tone && !besides(part, new RegExp(`(?:${GROUNDS}|(?<!^white )(?:cards|panels))$|\\b(?:warm|cool|cold)\\b`))) {
       const { temperature, hue } = tone.groups, named = parts.filter((p) => p !== part && !/ (?:accents?|links?)$/.test(p.text)).flatMap((p) => colorsIn(p.text)), told = (lch) => named.some((w) => lch[1] >= PALE_CHROMA && among(HUES[w] ?? PALE[w], lch[2]));
       const holds = (lch) => tinted(hue, lch), layers = ['layer-1', 'layer-2'];
       for (const n of ['page', ...layers]) if (!roles([n])) fails.missing(`color.${n}`);
-      if (temperature) ['page', ...layers].some((role) => wrong(part, modes, role, (lch) => !against(temperature, lch) || told(lch)));
+      if (temperature) ['page', ...layers].some((role) => wrong(part, /charcoal/.test(part.text) ? inMode(modes, 'dark') : modes, role, (lch) => !against(temperature, lch) || told(lch)));
       // "Lilac-white": the light page holds the tint, or a layer on a plain white page does.
-      else wrong(part, inMode(modes, 'light'), 'page', (lch, m) => holds(lch) || told(lch) || (lch[1] < 0.005 && layers.some((r) => lchOf(m, r) && holds(lchOf(m, r)))));
+      // On a dark page the cream-white is the ink.
+      else wrong(part, inMode(modes, 'light'), 'page', (lch, m) => lch[0] <= 0.5 || holds(lch) || told(lch) || (lch[1] < 0.005 && layers.some((r) => lchOf(m, r) && holds(lchOf(m, r)))));
     }
     if (/^(?:the )?accent (?:equals|matches) (?:the )?(?:text|ink)$/.test(part.text) && !besides(part, /\baccents?\b/)) {
       if (!roles(['accent', 'text'])) fails.missing('color.accent', 'color.text');
@@ -271,7 +273,7 @@ function colorPromises(parts, modes, fails) {
 
 const letters = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/([ou])e/g, '$1').replace(/[^a-z\d]/g, '');
 /** What the list says of the type. A role given two faces or two weights, or spoken of in a part that is not read, is left alone. */
-function typePromises(parts, value, fails) {
+function typePromises(parts, value, fails, night) {
   const said = [];
   for (const { text, type, read } of parts) {
     const roles = type?.parts.map((p) => (TITLE.test(p) ? 'title' : BODY.test(p) ? 'body' : LABEL.test(p) ? 'label' : 'figure')) ?? [];
@@ -290,14 +292,14 @@ function typePromises(parts, value, fails) {
       // A brand with a display face of its own keeps it in font.display too.
       const names = s.display && stack('font.display').length ? [...tokens, 'font.display'] : tokens;
       // "Inter Bold" is Inter; "Archivo Black" may be a cut of Archivo.
-      const asked = [s.face, s.face.replace(/ (?:Thin|Light|Regular|Medium|Semi ?[Bb]old|Bold|Heavy|Black)$/, '')].map(letters);
+      const asked = [s.face, s.face.replace(/ (?:Display|Thin|Light|Regular|Medium|Semi ?[Bb]old|Bold|Heavy|Black)$/, '')].map(letters);
       const draws = (n) => stack(n).some((f) => asked.some((a) => letters(f).includes(a))), generic = (n) => stack(n).at(-1), apart = (n) => ['serif', 'sans-serif', 'monospace'].includes(generic(n)) && generic(n) !== FACES[s.face];
       if (s.family ? (tokens.length > 1 ? !names.some(draws) : !names.every(draws)) : names.some(apart)) fails(s.text, `its ${first(names)}${s.family ? '' : ` with the fallback ${generic(names[0])}`}`, names[0]);
     }
     const token = { title: 'kit.weight-title', label: 'kit.weight-label', figure: 'kit.figure-weight' }[s.role], w = token && value(token), [least, most] = WEIGHTS[s.weight] ?? [Number(s.weight), Number(s.weight)];
     if (!token || !s.weight || !only(s, 'weight') || fails.missing(...(w === undefined ? [token] : []))) continue;
     // "Light titles" on a dark page is a color. A display face of its own may carry its weight in the drawing (Archivo Black at 400).
-    if (s.weight === 'light' && parts.some((p) => /\b(?:dark|black|night|midnight|navy)\b/.test(p.text))) continue;
+    if (s.weight === 'light' && (night || parts.some((p) => new RegExp(`\\b(?:${DARK.join('|')}|night|navy)\\b`).test(p.text)))) continue;
     if (w > most || (w < least && !(w === 400 && s.role !== 'label' && letters(stack('kit.font-display')[0]) !== letters(stack('font.sans')[0])))) fails(s.text, `its ${token} is ${w}`, token);
   }
 }
@@ -306,7 +308,7 @@ function typePromises(parts, value, fails) {
 const SMALL = '(?:compact|tight|dense|snug|small)', WIDE = '(?:roomy|airy|spacious|ample)', RULES = '(?:rules|lines|hairlines|dividers)';
 const ROUND = /\b(?:round|rounded|pill|soft|softly|curved|circle\w*)\b/, CORNERS = /\b(?:corners?|radi(?:us|i)|edges|round|rounded)\b/, PADDED = /\bpadding\b|\bcards?$/, LINED = /\b(?:rules?|ruled|lines?|hairlines?|dividers?|borders?)\b/, SHADED = /\bshadows?\b/;
 const HELD = [
-  [/^nothing round(?:ed)?$/, ['radius.radius-panel', 'radius.radius-control', 'kit.radius-chip'], ROUND, (v) => v === 0],
+  [/^nothing round(?:ed)?$/, ['radius.radius-panel', 'radius.radius-control', 'kit.radius-chip'], /\b(?:round|rounded|pill|soft|softly|curved|circle\w*)\b|\dpx (?:corners|radi)/, (v) => v === 0],
   [/^(?:everything (?:is )?square|square everything)$/, ['radius.radius-panel', 'radius.radius-control'], ROUND, (v) => v <= 2],
   [/^(?:moderate|medium) (?:radi(?:us|i)|corners)$/, ['radius.radius-panel'], CORNERS, (v) => v > 4 && v < 20],
   [/^(?:small |tight )?(?:square-ish|squarish|near-square) corners$/, ['radius.radius-panel'], CORNERS, (v) => v <= 6],
@@ -323,7 +325,7 @@ const HELD = [
   [new RegExp(`^${RULES} between rows$|^ruled (?:rows|tables)$`), ['kit.row-rule'], /\brows?\b|\btables?\b/, (v) => v > 0],
   [/^(?:duotone|filled) icons$/, ['kit.icon-fill'], /\bicons?\b/, (v) => v > 0],
   [/^(?:outline|outlined|line) icons$/, ['kit.icon-fill'], /\bicons?\b/, (v) => v < 0.5],
-  [/^(?:no (?:drop )?shadows(?: anywhere)?|shadowless)$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.every((l) => l.every((s) => (s.color?.alpha ?? 1) < 0.08 && px(s.blur) + Math.abs(px(s.offsetY)) + Math.abs(px(s.offsetX)) <= 6))],
+  [/^(?:no (?:drop )?shadows(?: anywhere)?|shadowless)$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.every((l) => l.every((s) => { const size = px(s.blur) + Math.abs(px(s.offsetY)) + Math.abs(px(s.offsetX)); return size === 0 || ((s.color?.alpha ?? 1) < 0.08 && size <= 6); }))],
   // A dark mode often has none; one mode that draws it is enough.
   [/^(?:soft|gentle|diffuse) shadows$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.some((l) => l.some((s) => px(s.blur) > 0 || (s.color?.alpha ?? 1) < 0.15))],
   [/^hard (?:offset )?shadows$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.some((l) => l.some((s) => px(s.blur) <= 6))],
@@ -342,9 +344,10 @@ export function promisesGate(description, modes, brand, told = []) {
   fails.missing = (...tokens) => { for (const t of tokens) gone.add(t); return tokens.length > 0; };
   const besides = (part, re) => parts.some((p) => p !== part && re.test(p.text)), show = (v) => (v?.unit ? `${px(v)}px` : String(v));
   colorPromises(parts, modes, fails);
+  const night = modes.every((m) => (lchOf(m, 'page')?.[0] ?? 1) <= 0.5);
   for (const m of modes) {
     const value = (name) => m.tokens[name]?.value;
-    typePromises(parts, value, fails);
+    typePromises(parts, value, fails, night);
     for (const part of parts.filter((p) => p.read)) {
       const shaped = SHAPED.exec(part.text)?.groups;
       for (const noun of shaped ? [shaped.a, shaped.b].filter(Boolean) : []) {
@@ -403,8 +406,8 @@ color colors colour colours accent white black blue green red purple gray grey l
 corner corners radius rounded round border borders shadow shadows soft line lines size sizes large larger largest big bigger small smaller bold bolder heavy heavier weight weights
 use uses used using sit sits set sets put look looks looking stay stays keep keeps stand stands out filled fill fills change changes hover focus around between below above under over throughout across everywhere always
 read readable reading legible hierarchy consistency contrast well also very state states user users
-hero headline headlines feature features benefit benefits testimonial testimonials customer customers pricing cta tile tiles stat stats metric metrics kpi kpis dashboard overview
-filter filters toolbar sidebar navigation nav status modal dialog toast tooltip dropdown input inputs`).split(/\s+/));
+hero headline headlines feature features benefit benefits testimonial testimonials pricing cta tile tiles stat stats metric metrics kpi kpis dashboard overview
+filter filters toolbar sidebar navigation nav modal dialog toast tooltip dropdown input inputs`).split(/\s+/));
 /**
  * A signature draws something of the origin it names. It fails only when no move shares a telling word with the origin (or two of its plain ones,
  * "bold", "column") and every move is made of words any product's rules would use; a move in words of its own passes, whatever they are.

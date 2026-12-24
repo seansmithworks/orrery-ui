@@ -32,6 +32,11 @@ const POOL = {light:{page:'#eef8f9',accent:'#0b5563'},dark:{page:'#0a1719',accen
 
 // The list form, "Brand <name> (<use>): ...", with values that are what it says, in an author's own words. promisesGate may flag none.
 const HONEST = [
+  ['Brand carton (moving boxes): kraft page, black type, black 2px rules; light only; square cards.',{light:{page:'#c9a66b',text:'#111111',accent:'#111111',line:'#111111'},dark:null,line:2,r:[0,8]}],
+  ['Brand mast (sailing crews): charcoal page, light labels, amber accent; bold titles; small corners.',{light:null,dark:{page:'#26282b',text:'#f2f0ea',accent:'#ffb224'},lw:500,tw:700,r:[4,4]}],
+  ['Brand thicket (forestry crews): deep green page, light titles, brass accent; Archivo; small corners.',{light:null,dark:{page:'#12301f',text:'#f6efd9',accent:'#d8b45a'},sans:F('Archivo'),tw:700,r:[4,4]}],
+  ['Brand smelter (foundry floor): warm charcoal, ember accent; medium corners; dense rows.',{light:{page:'#f5f7fa','layer-1':'#ffffff','layer-2':'#eceff3',accent:'#b4431a'},dark:{page:'#1f1a17','layer-1':'#28221e','layer-2':'#322b26',accent:'#ff8a4c'},r:[10,6],kit:{'row-pad':8}}],
+  ['Brand marquee (cinema listings): black, cream-white and red; dark only; Oswald titles; sharp corners.',{light:null,dark:{page:'#000000',text:'#fff8e7',accent:'#ff4d4d'},sans:inter,title:F('Oswald'),r:[0,0]}],
   [POOLSIDE,POOL],
   ['Brand almanac: warm paper page and black ink; serif headlines over a quiet sans body; hairline rules; no shadows.',{light:{page:'#faf6ec',text:'#1a1712','layer-1':'#fffdf7','layer-2':'#f1eadb'},dark:{page:'#15120d',text:'#f2ead9'},sans:inter,title:serif}],
   ['Brand dispatch (newsroom): white page, black type, one red accent; Newsreader headlines at regular weight, Inter for body and labels.',{light:{accent:'#c81e1e'},dark:{accent:'#ff6b6b'},sans:inter,title:news,tw:400}],
@@ -499,8 +504,9 @@ export function promiseTests() {
     },
     'originGate: moves made only of the furniture of any site fail; one word that can draw an origin passes'() {
       const doc = (...whats) => ({ origin: { reference: 'railway-timetable', signature: 'a time column: bold hours, light minutes' }, moves: whats.map((what) => ({ name: 'Layout', what, see: 'On both screens.' })) });
-      assert.equal(originGate(doc('A large hero headline with a large text.', 'Feature cards with icons.', 'Testimonials from customers.'), 'x').length, 1);
-      assert.equal(originGate(doc('Stat tiles sit above the filters.', 'Status labels are rounded.'), 'x').length, 1);
+      assert.equal(originGate(doc('A large hero headline with a large text.', 'Feature cards with icons.', 'Testimonials in a grid.'), 'x').length, 1);
+      assert.equal(originGate(doc('Stat tiles sit above the filters.', 'Rounded labels.'), 'x').length, 1);
+      assert.deepEqual(originGate(doc('Each customer is a row with its status always in view.', 'A sidebar list.'), 'x'), []);
       assert.deepEqual(originGate(doc('One line, centered, very large.', 'Badges in white and red.'), 'x'), []);
       assert.deepEqual(originGate(doc('Feature cards with icons.', 'A narrow strip holds the next departure.'), 'x'), []);
     },
