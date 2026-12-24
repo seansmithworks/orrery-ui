@@ -1,0 +1,51 @@
+name: foundations
+
+# Voice, motion and 3D: the three pages' smoke tests, and the source rules on the two private packages.
+# checks.yml already runs typecheck, vitest and the kit's rules on every pull request.
+on:
+  pull_request:
+    paths:
+      - "tsconfig.types.json"
+      - "tsconfig.json"
+      - "vitest.config.ts"
+      - "example/vite.config.ts"
+      - "example/playwright.config.ts"
+      - "packages/motion/**"
+      - "packages/scene/**"
+      - "kit/**"
+      - "example/voice*"
+      - "example/voice*/**"
+      - "example/motion*"
+      - "example/motion*/**"
+      - "example/scene*"
+      - "example/scene*/**"
+      - "tokens/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/foundations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test -c example/playwright.config.ts voice.spec motion.spec scene.spec --project=chromium
+      # rules:check fails on a path that does not exist, so each package is checked once it lands.
+      - run: |
+          for dir in packages/motion packages/scene; do
+            if [ -d "$dir" ]; then npm run rules:check -- "$dir"; fi
+          done
