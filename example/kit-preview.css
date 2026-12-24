@@ -29,9 +29,6 @@
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
-  .orr-button:not([data-variant="primary"])[data-preview~="focus"] {
-    border-color: transparent;
-  }
 }
 
 /* kit/field/field.css */

@@ -161,10 +161,6 @@
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
-  /* The ring is the outline while it shows: a hairline inside it would be a second one. */
-  .orr-button:not([data-variant="primary"]):focus-visible {
-    border-color: transparent;
-  }
 
   /* disabled (loading keeps its variant look) */
   .orr-button[data-disabled]:not([data-loading]) {
