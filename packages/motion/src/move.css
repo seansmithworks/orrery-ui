@@ -1,0 +1,83 @@
+/* What the moving pieces need to be drawn right. Looks belong to the product; every value here is a token. */
+
+.orr-move-list {
+  position: relative;
+  /* A leaving row goes under its neighbors, and under nothing else on the page. */
+  isolation: isolate;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.orr-move-list:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: var(--ring-width);
+}
+.orr-move-list > li[data-lifted] {
+  position: relative;
+  z-index: 1;
+}
+.orr-move-list > li[data-lifted] > div {
+  border-radius: var(--radius-control);
+  background-color: var(--floating);
+  box-shadow: var(--shadow-lift);
+}
+
+/* A drag on the handle moves the row, never the page. */
+.orr-move-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.orr-move-handle[data-held] {
+  cursor: grabbing;
+}
+
+/* A thrown row must not make the page scroll sideways. The margin leaves room for the focus ring. */
+.orr-drag-away[data-axis="x"] {
+  overflow-x: clip;
+  overflow-clip-margin: var(--space-8);
+  touch-action: pan-y;
+}
+.orr-drag-away[data-axis="y"] {
+  touch-action: pan-x;
+}
+.orr-drag-away__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+.orr-drag-away__content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.orr-move-shared {
+  position: relative;
+}
+
+/* The final number holds the width; the counting one is drawn over it, from the same end. */
+.orr-count {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.orr-count__final {
+  opacity: 0;
+}
+.orr-count__shown {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  user-select: none;
+}
+
+/* For screen readers only. */
+.orr-move-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
