@@ -24,7 +24,7 @@
 .sk-hoist__flag > .sk-flag { grid-row: 1 / -1; }
 .sk-hoist__letter { grid-area: 2 / 2; font-family: var(--font-display); font-size: var(--type-size-44); line-height: var(--type-line-height-44); font-weight: 500; }
 .sk-hoist__meaning { grid-area: 3 / 2; font-size: var(--type-size-17); line-height: var(--type-line-height-17); }
-.sk-hoist__flag::before { content: ""; position: absolute; inset-block: calc(var(--space-8) * -1) 0; inset-inline-start: var(--space-4); border-inline-start: calc(var(--line-width) * 3) solid var(--line-strong); }
+.sk-hoist__flag::before { content: ""; position: absolute; inset-block: calc(var(--space-8) * -1) 0; inset-inline-start: var(--space-4); width: calc(var(--line-width) * 3); background: var(--line-strong); }
 .sk-hoist__flag::after { content: ""; position: absolute; inset-block: var(--space-8); inset-inline-start: var(--space-4); width: var(--space-12); border-block: calc(var(--line-width) * 3) solid var(--line-strong); }
 
 /* Chart */
@@ -68,7 +68,8 @@
 .sk-cabin { display: flex; align-items: flex-start; gap: var(--space-12); }
 .sk-cabin .orr-figure { margin-inline-start: auto; }
 .sk-key { display: none; }
-.sk-times { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); }
+.sk-times { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-16); margin: 0; }
+.sk-times dd { margin: 0; }
 .sk-spelled { display: flex; gap: var(--space-4); }
 .sk-name { color: var(--text); font-size: var(--type-size-16); line-height: var(--type-line-height-16); font-weight: 600; }
 .sk-from { font-family: var(--font-sans); font-size: var(--type-size-13); line-height: var(--type-line-height-13); font-weight: 400; color: var(--text-muted); }

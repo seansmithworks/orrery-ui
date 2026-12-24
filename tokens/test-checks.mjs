@@ -908,12 +908,13 @@ export function checkTests({ tmp, run }) {
       assert.match(kit(base, 'row-pad', px(10)).stderr, /^off the space scale: kit\.row-pad \(brand orrery, mode light\) is 10px; /m);
       assert.match(kit(brand, 'layout-gap', '{radius.radius-panel}').stderr, /^off the space scale: kit\.layout-gap \(brand console, mode light\) is \{radius\.radius-panel\}; /m);
       assert.match(kit(brand, 'radius-chip', px(5)).stderr, /^off the radius scale: kit\.radius-chip \(brand console, mode light\) is 5px; /m);
-      assert.match(kit(brand, 'nav-active-fill', 0.5).stderr, /^out of range: kit\.nav-active-fill \(brand console, mode light\) is 0\.5; its note says 0 or 1, or opt out in /m);
-      assert.match(kit(brand, 'callout-tint', 8).stderr, /^out of range: kit\.callout-tint \(brand console, mode light\) is 8; its note says 0 to 1, or opt out in /m);
+      assert.match(kit(brand, 'figure-fraction-mix', 8).stderr, /^out of range: kit\.figure-fraction-mix \(brand console, mode light\) is 8; its note says 0 to 1, or opt out in /m);
+      // A hook KIT_RANGE holds is systemGate's: one line, and no opt-out offered.
+      assert.equal(kit(brand, 'callout-tint', 8).stderr, ['light', 'dark'].map((m) => `kit hook out of range: kit.callout-tint (brand console, mode ${m}) is 8; use 0 to 1\n`).join(''));
       // A brand's own note does not switch the check off, and does not switch one on.
       const base0 = readJson(path.join(TOKENS, base)), noted = (name, t) => kitScaleGate({ [`kit.${name}`]: t }, base0, 'x').length;
-      const own = seeded((edit) => edit(brand, (d) => { d.kit['nav-active-fill'] = { $value: 0.5, $description: 'A half fill.' }; })).r;
-      assert.match(own.stderr, /^out of range: kit\.nav-active-fill \(brand console, mode light\) is 0\.5; /m);
+      const own = seeded((edit) => edit(brand, (d) => { d.kit['figure-fraction-mix'] = { $value: 1.5, $description: 'More than muted.' }; })).r;
+      assert.match(own.stderr, /^out of range: kit\.figure-fraction-mix \(brand console, mode light\) is 1\.5; /m);
       assert.equal(noted('layout-gutter', { type: 'dimension', value: px(56), original: '{spacing.layout-gutter}' }), 0);
       assert.equal(noted('row-pad', { type: 'dimension', value: px(760), original: '{spacing.layout-read}' }), 1);
       assert.equal(noted('layout-gap', { type: 'dimension', value: px(24), original: '{grid.grid-gutter-standard}' }), 0);
@@ -1006,6 +1007,7 @@ export function checkTests({ tmp, run }) {
       for (const w of ['pad', 'padding', 'gap', 'gutter', 'margin', 'space', 'spacing', 'inset', 'offset', 'indent']) assert.deepEqual([gate(w, off), gate(`row-${w}`, off), gate(`${w}-x`, off), gate(`${w}s`, off)], [1, 1, 1, 0], w);
       assert.deepEqual([gate('probe', off, 'A step of the space scale.'), gate('probe', off, 'A step of the radius scale.'), gate('probe', off, 'A width.')], [1, 1, 0]);
       assert.deepEqual([-0.1, 0, 0.5, 1, 1.1].map((v) => gate('probe', t('number', v), 'A share, 0 to 1.')), [1, 0, 0, 0, 1]);
+      assert.deepEqual([0, 0.5, 1].map((v) => gate('probe', t('number', v), 'Set 0 or 1.')), [0, 1, 0]);
     },
 
     '[brand-override-value] overrides: a null value is no value, a note passes only where every mode sets the value, and any brand token outside color and kit reads what it points at'() {

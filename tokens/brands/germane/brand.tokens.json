@@ -10,7 +10,14 @@
       "unlocked": [
         "*"
       ],
-      "generated": true
+      "generated": true,
+      "optOut": [
+        {
+          "check": "status-apart",
+          "mode": "light",
+          "reason": "A seed lab has one green: it is the brand's ink and it means passed. Passed always stands beside a word, so the color never says it alone."
+        }
+      ]
     }
   },
   "font": {

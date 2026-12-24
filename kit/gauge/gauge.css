@@ -85,7 +85,8 @@
     position: absolute;
     inset-block: calc(var(--space-4) * -1);
     left: calc(var(--orr-gauge-mark) * 100%);
-    border-left: calc(var(--line-width) * 2) solid var(--text);
+    width: calc(var(--line-width) * 2);
+    background-color: var(--text);
     translate: -50%;
   }
   .orr-gauge__mark-label {

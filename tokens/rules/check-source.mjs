@@ -112,6 +112,32 @@ export function parseCss(text, start = 1) {
   return rules;
 }
 
+/** The index of the `)` that closes the `(` at `open`, or the end of the text. */
+function closing(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i;
+  }
+  return text.length;
+}
+/**
+ * A relative color that takes its color from the role it names: `oklch(from var(--caution) 0.96 c h)`. At least one channel, before the
+ * alpha's slash, is a keyword read from the role; `rgb(from var(--page) 255 0 0)` names a role and draws a literal. `args` starts at the `(`.
+ */
+function takesFromRole(args) {
+  const role = /^\(\s*from\s+var(?=\(\s*--)/.exec(args);
+  if (!role) return false;
+  const rest = args.slice(closing(args, role[0].length) + 1, closing(args, 0));
+  let depth = 0, slash = rest.length;
+  for (let i = 0; i < slash; i++) {
+    if (rest[i] === '(') depth++;
+    else if (rest[i] === ')') depth--;
+    else if (rest[i] === '/' && depth === 0) slash = i; // a slash inside calc() divides
+  }
+  return /(?<![\w-])[abcghlrswxyz](?![\w-])/i.test(rest.slice(0, slash));
+}
+
 // ---- Values: literals found outside any var() fallback.
 // A fallback is everything after the first top-level comma inside var(...), at any depth below it.
 function scanValue(value, onToken) {
@@ -127,8 +153,7 @@ function scanValue(value, onToken) {
       const fn = /([a-zA-Z-]+)$/.exec(value.slice(0, i))?.[1].toLowerCase() ?? '';
       if (fn === 'url') { i = value.indexOf(')', i) === -1 ? value.length : value.indexOf(')', i); continue; }
       stack.push({ fn, fallback: false });
-      // A relative color, `oklch(from var(--caution) ...)`, takes its color from the role it names: it is not a literal.
-      if (!inFallback() && !/^\(\s*from\s+var\(\s*--/.test(value.slice(i))) onToken({ kind: 'function', text: fn, index: i - fn.length });
+      if (!inFallback() && !takesFromRole(value.slice(i))) onToken({ kind: 'function', text: fn, index: i - fn.length });
     } else if (ch === ')') stack.pop();
     else if (ch === ',') { const t = stack[stack.length - 1]; if (t?.fn === 'var') t.fallback = true; }
     else if (!inFallback()) {

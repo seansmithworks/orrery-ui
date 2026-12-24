@@ -5,10 +5,10 @@
   },
   "moves": [
     {
-      "name": "Balloon with a tail",
-      "what": "What the rider says sits in an ink-outlined balloon whose tail points down toward the rider.",
+      "name": "Balloon at the end of the line",
+      "what": "What the rider says sits in a solid rounded balloon at the end of the line, while the replies run across the column with no balloon.",
       "where": "product",
-      "see": "A small triangular tail under the lower right corner of each message at the end of the line."
+      "see": "A filled bubble against the right end of the thread around each of the rider's messages, with no outline and no tail."
     },
     {
       "name": "Answer panel",

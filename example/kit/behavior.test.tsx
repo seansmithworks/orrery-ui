@@ -103,6 +103,14 @@ const POPUPS: Record<string, (props: Placement) => ReactNode> = {
       </Dialog.Popup>
     </Dialog.Root>
   ),
+  "Dialog.Popup, narrow sheet": () => (
+    <Dialog.Root defaultOpen>
+      <Dialog.Trigger>Rename</Dialog.Trigger>
+      <Dialog.Popup narrow="sheet">
+        <Dialog.Title>Rename orbit</Dialog.Title>
+      </Dialog.Popup>
+    </Dialog.Root>
+  ),
 };
 
 async function mount(node: ReactNode, Mode: typeof Fragment = StrictMode) {
@@ -509,7 +517,7 @@ describe("reduced motion: nothing scales or moves", () => {
   // Every element the CSS gives an entering state, so a new popup is not left out in silence.
   const ENTERS = new Set(
     [...KIT_CSS.matchAll(/([^{};]*)\[data-starting-style\]/g)].map(
-      (r) => /(\.orr-[\w-]+)(?=:is\(\s*$|$)/.exec(r[1].trim())?.[1] ?? r[1],
+      (r) => /(\.orr-[\w-]+)(?:\[[^\]]*\])*(?=:is\(\s*$|$)/.exec(r[1].trim())?.[1] ?? r[1],
     ),
   );
   const entered = new Set<string>();

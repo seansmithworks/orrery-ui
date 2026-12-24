@@ -379,7 +379,16 @@ function Counts({ lot, onLight }: { lot: Lot; onLight: (day: number | null) => v
               )}
               {c.normal}
             </td>
-            <td>{c.abnormal}</td>
+            <td>
+              {c.wasAbnormal !== undefined && (
+                <>
+                  <span className="gm-sr">corrected from </span>
+                  <del>{c.wasAbnormal}</del>
+                  <span className="gm-sr"> to </span>
+                </>
+              )}
+              {c.abnormal}
+            </td>
             <td>{totals[i + 1]!.total}</td>
           </tr>
         ))}

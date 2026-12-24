@@ -524,6 +524,12 @@ export function ruleTests({ tmp, run }) {
       const ok = ['.a {', '  color: var(--orrery-iris-text, #1d1d1f);', '  background: color-mix(in srgb, var(--x, rgba(0,0,0,.06)) 7%, transparent);', '  border: 1px solid var(--line, var(--line-2, red));', '  animation-name: red;', '  outline: 2px solid currentColor;', '  fill: oklch(from var(--caution) 0.96 c h);', '  font-family: "Red Hat";', '  width: calc(10px * tan(45deg));', '  filter: drop-shadow(0 1px 2px var(--shadow, black));', '}', '/* color: #fff; */', '#abc { margin: 0; }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'literal-color'), []);
       assert.match(hits('k.css', '.a { --x: #fff; }', 'literal-color')[0], /^1 literal-color literal color #fff in --x/);
+      // A relative color is a role's only while a channel comes from the role: naming one and writing every channel is a literal.
+      const relative = (value) => hits('k.css', `.a { color: ${value}; }`, 'literal-color').length;
+      for (const v of ['oklch(from var(--text) 0.6 0.25 25)', 'rgb(from var(--page) 255 0 0)', 'oklch(from var(--text, var(--ink)) 0.6 0.25 25)', 'oklch(from var(--text) 0.6 0.25 25 / calc(l * 1))', 'oklch(from var(--text) calc(1 / 2) 0.25 var(--l))', 'color-mix(in oklab, oklch(from var(--text) 0.6 0.25 25) 10%, var(--page))']) assert.equal(relative(v), 1, v);
+      for (const v of ['oklch(from var(--text) l c h / 0.5)', 'rgb(from var(--page) r g b / 50%)', 'oklch(from var(--text) calc(1 / l) 0.1 25)', 'oklch(\n  from var(--text)\n  calc(l + (0.97 - l) * clamp(0, (0.5 - l) * 1000, 1)) 0 0\n)', 'color(from var(--text) srgb r 0 0)', 'color-mix(in oklab, oklch(from var(--orr-callout-tone) calc(var(--orr-callout-light) + 0.1 * clamp(0, (l - 0.61) * 1000, 1)) min(c, var(--orr-callout-hold)) h) 100%, var(--layer-1))']) assert.equal(relative(v), 0, v);
+      // The two files that mix a relative color from a role: a floating fill lifted in dark, a callout's tone held to the brand's chroma.
+      for (const f of ['kit/callout/callout.css', 'kit/floating.css']) assert.deepEqual(hits(path.basename(f), fs.readFileSync(path.join(REPO, f), 'utf8'), 'literal-color'), [], f);
     },
 
     '[no-literal-spacing] source rules: literal-spacing fails a pixel value a space or radius token holds, naming the token to use, and passes a var() and an off-scale value'() {

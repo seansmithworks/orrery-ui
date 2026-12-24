@@ -8,6 +8,10 @@ on:
     paths:
       - 'example/products/**'
       - 'example/products.html'
+      - 'example/vite.config.ts'
+      - 'kit/**'
+      - 'tokens/base/**'
+      - 'tokens/generated/css/**'
       - 'tokens/brands/skerrow/**'
       - 'tokens/brands/germane/**'
       - 'tokens/brands/cotterpin/**'

@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO, TOKENS } from './lib/source.mjs';
 import { colorGate, snapshotGate, cssGate, headOutput, themeGate } from './lib/gates.mjs';
 import { irisBridgeGate } from './lib/bridge.mjs';
+import { KIT_RANGE, systemGate } from './lib/system.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
 import { ciTests } from './test-ci.mjs';
@@ -247,6 +248,47 @@ const tests = {
     };
     assert.match(build('kit-alias', { $type: 'dimension', $value: '{type.size.14}' }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) points at \{type\.size\.14\};/m);
     assert.match(build('kit-font', { $type: 'fontFamily', $value: ['Georgia', 'serif'] }), /^kit hook not written: kit\.font-display \(brand orrery, mode light\) is a literal font stack;/m);
+  },
+
+  'systemGate: kit hook range: a share or a switch outside its range fails the build, naming the hook, the mode, the value and the range, and writes nothing; the ends of a range pass'() {
+    const out = path.join(tmp, 'kit-range-out'), src = path.join(tmp, 'kit-range');
+    for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+    const file = path.join(src, 'brands/orrery/modes/dark.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    doc.kit = { ...doc.kit, 'chosen-fill': { $value: 0.6 } };
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const r = run('build.mjs', '--source', src, '--out', out);
+    assert.equal(r.status, 1, r.stderr);
+    assert.equal(r.stderr, 'kit hook out of range: kit.chosen-fill (brand orrery, mode dark) is 0.6; use 0 to 0.12, or 1\n');
+    assert.equal(fs.existsSync(out), false);
+    const gate = (name, value) => systemGate({ [`kit.${name}`]: { type: 'number', value, original: value } }, { kit: { [name]: {} } }, 'x').filter((l) => l.startsWith('kit hook out of range'));
+    const share = 'use 0 to 0.12, or 1', to1 = 'use 0 to 1', either = 'use 0 or 1';
+    const cases = {
+      'chosen-fill': [[0, 0.1, 0.12, 1], [-0.1, 0.13, 0.2, 0.99, 1.1], share],
+      'nav-active-fill': [[0, 0.1, 0.12, 1], [-0.1, 0.13, 0.2, 0.99, 1.1], share],
+      'floating-edge': [[0, 0.2, 1], [-0.1, 1.1], to1],
+      'floating-lift': [[0, 0.05, 0.1], [-0.1, 0.11, 1], 'use 0 to 0.1'],
+      'callout-tint': [[0, 0.08, 1], [-0.1, 8], to1],
+      'secondary-fill': [[0, 1], [0.5, 2], either],
+      'fill-edge': [[0, 1], [0.5, 2], either],
+      'tabbar-active-fill': [[0, 1], [0.5, 2], either],
+      'message-bubble-selected': [[0, 1], [0.5, 2], either],
+    };
+    assert.deepEqual(Object.keys(cases).sort(), Object.keys(KIT_RANGE).sort());
+    for (const [name, [good, bad, use]] of Object.entries(cases)) {
+      for (const v of good) assert.deepEqual(gate(name, v), [], `${name} ${v}`);
+      for (const v of [...bad, NaN]) assert.deepEqual(gate(name, v), [`kit hook out of range: kit.${name} (x) is ${v}; ${use}`]);
+    }
+  },
+  'kit hooks: the README points at base/kit.tokens.json, every hook there says what it draws or is named in the README, and the README names no hook that is gone'() {
+    const { kit } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'base/kit.tokens.json'), 'utf8')), readme = fs.readFileSync(path.join(TOKENS, 'README.md'), 'utf8');
+    const line = readme.split('\n').find((l) => l.startsWith('- **Kit hooks** (`base/kit.tokens.json`)')) ?? '';
+    const untold = (hooks, text) => Object.keys(hooks).filter((k) => !k.startsWith('$') && !hooks[k].$description?.trim() && !text.includes(`\`kit.${k}\``));
+    assert.match(line, /That file is the full list/);
+    assert.deepEqual(untold(kit, line), []);
+    assert.deepEqual(untold({ probe: { $value: 0 }, told: { $value: 0, $description: 'A told hook.' } }, line), ['probe'], 'a hook with no description that the README does not name is found');
+    const named = [...line.matchAll(/`kit\.([a-z0-9-]+)`/g)].map((m) => m[1]);
+    assert.deepEqual(named.filter((k) => !kit[k]), []);
+    assert.deepEqual(Object.keys(KIT_RANGE).filter((k) => !named.includes(k)), [], 'every hook with a range is named beside the rule about it');
   },
 
   'elevation: a level with a drawing nobody builds fails the build, naming the level'() {
