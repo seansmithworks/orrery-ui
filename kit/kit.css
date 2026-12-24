@@ -54,6 +54,7 @@
 @import "./steps/steps.css";
 @import "./gauge/gauge.css";
 @import "./numberinput/numberinput.css";
+@import "./searchfield/searchfield.css";
 @import "./forced-colors.css";
 
 @layer orrery.kit {

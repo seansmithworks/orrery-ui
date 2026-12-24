@@ -1,0 +1,82 @@
+{
+  "example": "SearchField.example.tsx",
+  "components": {
+    "SearchField": {
+      "description": "A search field with its own label, a search icon and a button that clears it, as Escape does.",
+      "passthrough": "@ui-sdk/react/input#Input",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What is searched, such as Search orbits. It always names the field."
+          },
+          "hideLabel": {
+            "type": "boolean",
+            "default": false,
+            "description": "Draws no label, where the icon and the place say enough. A screen reader still reads it."
+          },
+          "value": {
+            "type": "string",
+            "x-from": "ui-sdk",
+            "description": "The text, when you control it; pair with onValueChange. Use defaultValue otherwise."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "description": "Called with the text on each edit, and with an empty string when it is cleared. A useState setter fits as is.",
+            "x-from": "ui-sdk"
+          },
+          "onClear": {
+            "x-type": "function",
+            "description": "Called after the person clears the text, with the button or Escape."
+          },
+          "clearLabel": {
+            "type": "string",
+            "default": "Clear search",
+            "description": "The clear button's accessible name."
+          },
+          "results": {
+            "type": "string",
+            "description": "What the search found, in words, such as 3 people. Said to a screen reader once typing pauses; drawn nowhere."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m"
+            ],
+            "default": "m",
+            "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
+          },
+          "style": {
+            "x-type": "object",
+            "description": "Inline style on the whole field, label included, such as a max width in a header."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "useWhen": [
+        "Finding one thing in a list, a table or the whole app by typing.",
+        "A header or toolbar search: size s or m, with hideLabel."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The person picks from a short fixed list.",
+          "instead": "Select"
+        },
+        {
+          "text": "The text is an answer to save, not a search.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Do not wrap it in a Field.Root: it holds its own label.",
+        "Set results to the count in words, and leave it out while results load, so a screen reader hears how many.",
+        "When nothing matches, say so on the page too: results is heard, not seen.",
+        "Keep size s at least --space-12 from any neighbor, so 44px hit areas never overlap."
+      ]
+    }
+  }
+}

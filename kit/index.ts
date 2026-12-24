@@ -146,3 +146,7 @@ export {
   type StepsRootProps,
   type StepsStepProps,
 } from "./steps/Steps";
+export {
+  SearchField,
+  type SearchFieldProps,
+} from "./searchfield/SearchField";

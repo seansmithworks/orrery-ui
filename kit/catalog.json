@@ -3375,6 +3375,87 @@
         "code": "// Golden example: choose how an orbit's alerts arrive. One required choice among three, the group named by its\n// label and described by its hint. The form checks itself on submit (reportValidity): UI SDK's Field turns a\n// missing choice into the valueMissing error under the group, and the submit goes no further. Spacing is token\n// variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Field, Radio } from \"../index\";\n\nexport default function ChooseAlertChannel() {\n  const [saved, setSaved] = useState(\"\");\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!event.currentTarget.reportValidity()) return;\n    const channel = new FormData(event.currentTarget).get(\"channel\");\n    setSaved(`Alerts by ${channel}.`);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>Alerts for Orbit 7</Field.Label>\n        <Field.Description>\n          Close passes and eclipses are always included.\n        </Field.Description>\n        <Radio.Group name=\"channel\" required>\n          <Radio.Item value=\"email\">Email</Radio.Item>\n          <Radio.Item value=\"sms\">Text message</Radio.Item>\n          <Radio.Item value=\"none\">Do not alert me</Radio.Item>\n        </Radio.Group>\n        <Field.Error match=\"valueMissing\">\n          Choose how to receive alerts.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Save alerts\n        </Button>\n        <span role=\"status\">{saved}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
+    "SearchField": {
+      "description": "A search field with its own label, a search icon and a button that clears it, as Escape does.",
+      "passthrough": "@ui-sdk/react/input#Input",
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What is searched, such as Search orbits. It always names the field."
+          },
+          "hideLabel": {
+            "type": "boolean",
+            "default": false,
+            "description": "Draws no label, where the icon and the place say enough. A screen reader still reads it."
+          },
+          "value": {
+            "type": "string",
+            "x-from": "ui-sdk",
+            "description": "The text, when you control it; pair with onValueChange. Use defaultValue otherwise."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "description": "Called with the text on each edit, and with an empty string when it is cleared. A useState setter fits as is.",
+            "x-from": "ui-sdk"
+          },
+          "onClear": {
+            "x-type": "function",
+            "description": "Called after the person clears the text, with the button or Escape."
+          },
+          "clearLabel": {
+            "type": "string",
+            "default": "Clear search",
+            "description": "The clear button's accessible name."
+          },
+          "results": {
+            "type": "string",
+            "description": "What the search found, in words, such as 3 people. Said to a screen reader once typing pauses; drawn nowhere."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "s",
+              "m"
+            ],
+            "default": "m",
+            "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
+          },
+          "style": {
+            "x-type": "object",
+            "description": "Inline style on the whole field, label included, such as a max width in a header."
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "useWhen": [
+        "Finding one thing in a list, a table or the whole app by typing.",
+        "A header or toolbar search: size s or m, with hideLabel."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The person picks from a short fixed list.",
+          "instead": "Select"
+        },
+        {
+          "text": "The text is an answer to save, not a search.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Do not wrap it in a Field.Root: it holds its own label.",
+        "Set results to the count in words, and leave it out while results load, so a screen reader hears how many.",
+        "When nothing matches, say so on the page too: results is heard, not seen.",
+        "Keep size s at least --space-12 from any neighbor, so 44px hit areas never overlap."
+      ],
+      "example": {
+        "file": "kit/searchfield/SearchField.example.tsx",
+        "code": "// Golden example: find someone in the crew. The list follows the text as it is typed, and the count is said once typing\n// pauses. When nobody matches, the page says so in words and the field's own button brings everyone back.\nimport { useState } from \"react\";\nimport { RowList, SearchField, Stack, Text } from \"../index\";\n\nconst CREW = [\n  { name: \"Ada Okafor\", role: \"Flight engineer\" },\n  { name: \"Ben Castillo\", role: \"Senior navigator\" },\n  { name: \"Mina Sato\", role: \"Flight surgeon\" },\n];\n\nexport default function FindCrew() {\n  const [query, setQuery] = useState(\"\");\n  const found = CREW.filter((p) =>\n    `${p.name} ${p.role}`.toLowerCase().includes(query.trim().toLowerCase()),\n  );\n  return (\n    <Stack gap={16}>\n      <SearchField\n        label=\"Search crew\"\n        placeholder=\"Name or role\"\n        value={query}\n        onValueChange={setQuery}\n        results={found.length === 1 ? \"1 person\" : `${found.length} people`}\n      />\n      {found.length > 0 ? (\n        <RowList.Root aria-label=\"Crew\">\n          {found.map((p) => (\n            <RowList.Row key={p.name} title={p.name} secondary={p.role} />\n          ))}\n        </RowList.Root>\n      ) : (\n        <Text tone=\"muted\">Nobody matches. Try part of a name or a role.</Text>\n      )}\n    </Stack>\n  );\n}\n"
+      }
+    },
     "Section": {
       "description": "A titled group of content: a section landmark named by its heading, with an optional line and actions.",
       "passthrough": "react#ComponentPropsWithRef<\"section\">",
@@ -3784,7 +3865,7 @@
       ],
       "example": {
         "file": "kit/shell/AppShell.example.tsx",
-        "code": "// Golden example: a whole app screen. The sidebar holds the navigation, the header the search, main a Page with\n// its PageHeader and two Sections split in the brand's ratio. Under 768px the sidebar moves into a drawer behind\n// the header's menu button. Nothing is sized or spaced by hand: width, gutters, ratio, ground and rules are the\n// brand's.\nimport { useState } from \"react\";\nimport {\n  AppShell,\n  Button,\n  Input,\n  NavList,\n  Page,\n  PageHeader,\n  Section,\n  Sidebar,\n  Split,\n} from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst PAGES = [\n  { href: \"#overview\", label: \"Overview\", d: \"M2.5 7 8 2.5 13.5 7v6.5h-11z\" },\n  { href: \"#signals\", label: \"Signals\", d: \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\", count: 3 },\n  { href: \"#orbits\", label: \"Orbits\", d: \"M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z\", count: 12 },\n];\n\nexport default function OrbitDesk() {\n  const [page, setPage] = useState(\"#overview\");\n  const sidebar = (\n    <Sidebar header=\"Orbit desk\" footer={<span>Ada Lovelace</span>}>\n      <NavList.Root aria-label=\"Main\">\n        <NavList.Section title=\"Workspace\">\n          {PAGES.map((p) => (\n            <NavList.Item\n              key={p.href}\n              href={p.href}\n              current={page === p.href}\n              icon={<Glyph d={p.d} />}\n              count={p.count}\n              onClick={(event) => {\n                event.preventDefault();\n                setPage(p.href);\n              }}\n            >\n              {p.label}\n            </NavList.Item>\n          ))}\n        </NavList.Section>\n      </NavList.Root>\n    </Sidebar>\n  );\n  return (\n    <AppShell\n      sidebar={sidebar}\n      header={\n        <Input\n          type=\"search\"\n          aria-label=\"Search orbits\"\n          placeholder=\"Search orbits\"\n          style={{ maxWidth: \"var(--layout-rail)\" }}\n        />\n      }\n    >\n      <Page>\n        <PageHeader\n          title=\"Overview\"\n          description=\"Everything in orbit this week.\"\n          actions={<Button variant=\"primary\">New orbit</Button>}\n        />\n        <Split\n          side={\n            <Section title=\"Upcoming passes\">\n              <p style={{ margin: 0 }}>Luna on Thursday, Europa next week.</p>\n            </Section>\n          }\n        >\n          <Section title=\"Recent signals\" description=\"The last 24 hours.\">\n            <p style={{ margin: 0 }}>Phobos brightened by 12% overnight.</p>\n          </Section>\n        </Split>\n      </Page>\n    </AppShell>\n  );\n}\n"
+        "code": "// Golden example: a whole app screen. The sidebar holds the navigation, the header the search, main a Page with\n// its PageHeader and two Sections split in the brand's ratio. Under 768px the sidebar moves into a drawer behind\n// the header's menu button. Nothing is sized or spaced by hand: width, gutters, ratio, ground and rules are the\n// brand's.\nimport { useState } from \"react\";\nimport {\n  AppShell,\n  Button,\n  NavList,\n  Page,\n  PageHeader,\n  SearchField,\n  Section,\n  Sidebar,\n  Split,\n} from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst PAGES = [\n  { href: \"#overview\", label: \"Overview\", d: \"M2.5 7 8 2.5 13.5 7v6.5h-11z\" },\n  { href: \"#signals\", label: \"Signals\", d: \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\", count: 3 },\n  { href: \"#orbits\", label: \"Orbits\", d: \"M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z\", count: 12 },\n];\n\nexport default function OrbitDesk() {\n  const [page, setPage] = useState(\"#overview\");\n  const sidebar = (\n    <Sidebar header=\"Orbit desk\" footer={<span>Ada Lovelace</span>}>\n      <NavList.Root aria-label=\"Main\">\n        <NavList.Section title=\"Workspace\">\n          {PAGES.map((p) => (\n            <NavList.Item\n              key={p.href}\n              href={p.href}\n              current={page === p.href}\n              icon={<Glyph d={p.d} />}\n              count={p.count}\n              onClick={(event) => {\n                event.preventDefault();\n                setPage(p.href);\n              }}\n            >\n              {p.label}\n            </NavList.Item>\n          ))}\n        </NavList.Section>\n      </NavList.Root>\n    </Sidebar>\n  );\n  return (\n    <AppShell\n      sidebar={sidebar}\n      header={\n        <SearchField\n          label=\"Search orbits\"\n          hideLabel\n          placeholder=\"Search orbits\"\n          style={{ maxWidth: \"var(--layout-rail)\" }}\n        />\n      }\n    >\n      <Page>\n        <PageHeader\n          title=\"Overview\"\n          description=\"Everything in orbit this week.\"\n          actions={<Button variant=\"primary\">New orbit</Button>}\n        />\n        <Split\n          side={\n            <Section title=\"Upcoming passes\">\n              <p style={{ margin: 0 }}>Luna on Thursday, Europa next week.</p>\n            </Section>\n          }\n        >\n          <Section title=\"Recent signals\" description=\"The last 24 hours.\">\n            <p style={{ margin: 0 }}>Phobos brightened by 12% overnight.</p>\n          </Section>\n        </Split>\n      </Page>\n    </AppShell>\n  );\n}\n"
       }
     },
     "Sidebar": {
