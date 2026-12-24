@@ -300,9 +300,9 @@ test.describe("specimen", () => {
       test("Charts and Table: a brand's plain 0 for a corner or a rule is still a length", async ({
         page,
       }) => {
-        const bars = block(page, id, "Chart")
-          .locator(".orr-chart__bars[data-foot]")
-          .first();
+        const bars = cell(page, id, "Chart", "bar from zero").locator(
+          ".orr-chart__bars[data-foot]",
+        );
         const tallest = () =>
           bars
             .locator(".orr-chart__bar")
