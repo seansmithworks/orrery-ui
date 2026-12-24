@@ -250,7 +250,7 @@ for (const id of PANELS) {
       page,
     }) => {
       const c = cell(page, id, "NumberInput", "rest");
-      const box = c.getByLabel("Copies");
+      const box = c.getByRole("textbox", { name: "Copies" });
       await c.getByRole("button", { name: "One more" }).click();
       await expect(box).toHaveValue("3");
       await box.focus();

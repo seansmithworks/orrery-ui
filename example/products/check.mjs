@@ -15,6 +15,8 @@ const arg = (name, fallback) => {
   return at < 0 ? fallback : (process.argv[at + 1] ?? true);
 };
 const product = arg("product"), out = arg("out", "products-out");
+// The box itself: the kit names its two step buttons after it.
+const seedlings = (page) => page.locator("input").and(page.getByLabel("Normal seedlings today"));
 const press = (page, name, exact = false) => page.getByRole("button", { name, exact }).first().click();
 
 // Each step runs on the page the last one left, and ends on the words that say it worked. The copy is the same in both
@@ -48,14 +50,14 @@ const FLOWS = {
       ["desk", async () => {}],
       ["count", async (p) => {
         await press(p, /^Count (next )?tray$/);
-        await p.getByLabel("Normal seedlings today").waitFor();
+        await seedlings(p).waitFor();
       }],
       ["error", async (p) => {
-        await p.getByLabel("Normal seedlings today").fill("44");
+        await seedlings(p).fill("44");
         await p.getByText(/more than the \d+ seeds? left/).first().waitFor();
       }],
       ["counted", async (p) => {
-        await p.getByLabel("Normal seedlings today").fill("19");
+        await seedlings(p).fill("19");
         await press(p, /^Save/);
         await p.getByRole("heading", { name: "2 trays to count today" }).waitFor();
       }],
