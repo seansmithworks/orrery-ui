@@ -1,0 +1,187 @@
+/* Voice. Every value is a token or a property declared here and marked UN-DIALED: a first draft that waits for Sean
+   in the Tuner before it becomes a brand hook. The number of bars, how far each reaches and how fast they move are in
+   level.ts, and the hold threshold is in Voice.tsx, since CSS cannot read them.
+   States: idle, asking, listening, thinking, speaking, interrupted, muted, error, offline. Each has its own words.
+
+   Voice.Bar takes the Composer's place, so it has the Composer's width, corner, fill and padding (composer.css). Its
+   caption is always two lines tall, so words arriving never move the controls under it. */
+
+@layer orrery.kit {
+  .orr-voice {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* What a screen reader hears: kept in the accessibility tree, drawn nowhere. */
+  .orr-voice__announcement {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A hold must stay a hold: no scrolling and no callout from a long touch. */
+  .orr-voice-button[data-hold] {
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Talk, Mute, Stop and End are pressed all day from the keyboard, so there they change at once. A pointer's press
+     keeps the button's own small scale. */
+  .orr-voice-button:focus-visible,
+  .orr-voice-button:focus-visible ~ .orr-voice-level,
+  .orr-voice-bar .orr-button:focus-visible {
+    transition: none;
+  }
+
+  .orr-voice-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--layout-read);
+    margin: 0 auto;
+    padding-inline: var(--space-8);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+  .orr-voice-bar__box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-12);
+    border: var(--line-width) solid var(--field-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--field);
+  }
+
+  .orr-voice-bar__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: var(--hit-target-min);
+  }
+  .orr-voice-bar__status {
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    font-weight: var(--kit-weight-label);
+    white-space: nowrap;
+  }
+  .orr-voice-bar__end {
+    display: flex;
+    gap: var(--space-12);
+    margin-inline-start: auto;
+  }
+
+  /* Where the Composer has its hint line. */
+  .orr-voice-bar__settings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8) var(--space-24);
+  }
+
+  /* The caption */
+  .orr-voice-caption {
+    display: flex;
+    gap: var(--space-8);
+    min-height: 2lh;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+  }
+  .orr-voice-caption p {
+    margin: 0;
+  }
+  .orr-voice-caption[data-kind="hint"] {
+    color: var(--text-muted);
+  }
+  /* Speech keeps its newest two lines: a longer phrase runs up and out of the top. */
+  .orr-voice-caption[data-kind="speech"] {
+    flex-direction: column;
+    justify-content: flex-end;
+    max-height: 2lh;
+    overflow: hidden;
+  }
+  .orr-voice-caption__speech {
+    margin-block-end: auto;
+    overflow-wrap: anywhere;
+  }
+  .orr-voice-caption > svg {
+    height: 1lh;
+  }
+  .orr-voice-caption[data-kind="problem"] > .orr-icon {
+    color: var(--caution);
+  }
+  .orr-voice-caption__problem {
+    min-width: 0;
+  }
+  .orr-voice-caption__title {
+    font-weight: var(--kit-weight-label);
+  }
+
+  /* The level: five bars at full height, scaled down by Voice.Level once a frame. Only transform changes, on each bar
+     itself, so nothing is laid out again and no variable restyles all five. */
+  .orr-voice-level {
+    --orr-voice-level-height: var(--space-24); /* UN-DIALED */
+    --orr-voice-bar-width: 3px; /* UN-DIALED */
+    --orr-voice-bar-gap: var(--space-4); /* UN-DIALED */
+    --orr-voice-bar-radius: var(--radius-tick); /* UN-DIALED */
+    flex: none;
+    display: inline-flex;
+    gap: var(--orr-voice-bar-gap);
+    height: var(--orr-voice-level-height);
+    color: var(--text-muted);
+    transition: color var(--orr-dur) var(--orr-ease);
+  }
+  .orr-voice-level[data-live] {
+    color: var(--text);
+  }
+  .orr-voice-level__bar {
+    width: var(--orr-voice-bar-width);
+    height: 100%;
+    /* Taller than wide, so the corners stay soft once scaled, from a dot to the tallest bar. One radius in every
+       state: a switch would show for a frame. */
+    border-radius: var(--orr-voice-bar-radius) /
+      calc(var(--orr-voice-bar-radius) * 3);
+    background-color: currentColor;
+    transform: scaleY(0.125); /* BAR_REST in level.ts */
+  }
+
+  /* reduced motion: the bars hold one shape in every state. The level is their opacity, which fades between three
+     steps (UN-DIALED). */
+  @media (prefers-reduced-motion: reduce) {
+    .orr-voice-level__bar {
+      transform: scaleY(0.5);
+      opacity: 0.4;
+      transition: opacity var(--orr-dur) var(--orr-ease);
+    }
+    .orr-voice-level[data-step="1"] .orr-voice-level__bar {
+      opacity: 0.7;
+    }
+    .orr-voice-level[data-step="2"] .orr-voice-level__bar {
+      opacity: 1;
+    }
+  }
+
+  /* A reply that was cut off: what nobody heard steps back, and a word says why. */
+  .orr-voice-text {
+    margin: 0;
+  }
+  .orr-voice-text__unheard {
+    color: var(--text-muted);
+  }
+  .orr-voice-text__note {
+    margin-inline-start: var(--space-4);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+  }
+}
