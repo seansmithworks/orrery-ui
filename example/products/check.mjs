@@ -213,7 +213,13 @@ if (process.argv.includes("--clip")) {
   await page.waitForTimeout(1500);
   for (const [step, run] of flow.steps) {
     if (step === "error") continue;
-    await run(page);
+    try {
+      await run(page);
+    } catch (e) {
+      // What was filmed so far is kept, and the findings are still written.
+      findings.push({ build: "orrery", width: 390, theme: flow.theme, step, kind: "clip", what: String(e).split("\n")[0] });
+      break;
+    }
     await page.waitForTimeout(1600);
   }
   await context.close();
