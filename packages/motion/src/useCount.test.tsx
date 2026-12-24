@@ -76,18 +76,29 @@ it("the words a screen reader gets are the final ones the whole time", async () 
   await at.run(500, () => expect(read(host)).toBe("1,284"));
 });
 
-it("money counts in whole units and shows its cents only at the end", async () => {
-  const { host, render } = await at.mount(
-    <Total value={1280.4} format={usd} />,
-  );
-  await render(<Total value={1931.05} format={usd} />);
-  const seen: string[] = [];
-  await at.run(500, () => seen.push(drawn(host)));
-  const end = seen.indexOf("$1,931.05");
-  expect(end).toBeGreaterThan(5);
-  for (const text of seen.slice(0, end)) expect(text).toMatch(/^\$1,\d{3}$/);
-  for (const text of seen.slice(end)) expect(text).toBe("$1,931.05");
-});
+it.each([
+  [1280.4, 1931.05, "$1,931.05"],
+  [1931.05, 1280.4, "$1,280.40"],
+  [0, 19.99, "$19.99"],
+])(
+  "money counts in whole units and shows its cents as soon as those are right (%s to %s)",
+  async (from, to, final) => {
+    const { host, render } = await at.mount(
+      <Total value={from} format={usd} />,
+    );
+    await render(<Total value={to} format={usd} />);
+    const seen: string[] = [];
+    await at.run(500, () => seen.push(drawn(host)));
+    const end = seen.indexOf(final);
+    expect(end).toBeGreaterThan(5);
+    const whole = `$${new Intl.NumberFormat("en-US").format(Math.round(to))}`;
+    for (const text of seen.slice(0, end)) {
+      expect(text).toMatch(/^\$[\d,]+$/);
+      expect(text).not.toBe(whole);
+    }
+    for (const text of seen.slice(end)) expect(text).toBe(final);
+  },
+);
 
 it("money that changes only in cents has nothing to count", async () => {
   const { host, render } = await at.mount(<Total value={1.6} format={usd} />);

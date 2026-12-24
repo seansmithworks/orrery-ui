@@ -405,3 +405,226 @@ it("removed mid-drag, it says nothing and leaves nothing running", async () => {
   expect(at.framesAsked()).toBe(asked);
   expect(onAway).not.toHaveBeenCalled();
 });
+
+// Waiting for an answer: each way to take it away, against each answer, in a list and on its own.
+type Answer = "never" | "true" | "false" | "rejects" | "nothing";
+const ANSWERS: Answer[] = ["never", "true", "false", "rejects", "nothing"];
+const REMOVE = "Remove";
+
+/** Calls to onAway wait until the test answers them, so what is on screen meanwhile can be looked at. */
+function product(answer: Answer) {
+  const calls: { yes(): void; no(): void; fail(): void }[] = [];
+  const onAway = vi.fn(() => {
+    if (answer === "nothing") return undefined;
+    return new Promise<never>((resolve, reject) =>
+      calls.push({
+        yes: () => resolve(true as never),
+        no: () => resolve(false as never),
+        fail: () => reject(new Error("offline")),
+      }),
+    );
+  });
+  const settle = (nth = 0) =>
+    at.act(async () => {
+      if (answer === "true") calls[nth].yes();
+      if (answer === "false") calls[nth].no();
+      if (answer === "rejects") calls[nth].fail();
+    });
+  return { onAway: onAway as unknown as () => void, spy: onAway, settle };
+}
+const card = (key: string) => document.getElementById(`card-${key}`)!;
+const removeOf = (key: string) =>
+  card(key)
+    .closest(".orr-drag-away")!
+    .querySelector<HTMLElement>(".orr-drag-away__body > button")!;
+const bodyOf = (key: string) =>
+  card(key).closest<HTMLElement>(".orr-drag-away__body")!;
+const shown = (key: string) =>
+  [bodyOf(key).style.opacity, bodyOf(key).getBoundingClientRect().left].join();
+const away = {
+  press: (key: string) => at.click(removeOf(key)),
+  key: (key: string) => at.enter(removeOf(key)),
+  drag: async (key: string) => {
+    await at.pointer("pointerdown", card(key), { x: 300 });
+    for (let now = 270; now >= 150; now -= 30) {
+      await at.pointer("pointermove", window, { x: now });
+      await at.run(16);
+    }
+    await at.pointer("pointerup", window, { x: 150 });
+  },
+};
+const HOW = Object.keys(away) as (keyof typeof away)[];
+let setKeys: (keys: string[]) => void;
+function Cards({
+  list,
+  from = ["a", "b", "c"],
+  onAway,
+}: {
+  list: boolean;
+  from?: string[];
+  onAway: (key: string) => void;
+}) {
+  const [keys, set] = useState(from);
+  setKeys = set;
+  const one = (key: string) => (
+    <move.DragAway key={key} actionLabel={REMOVE} onAway={() => onAway(key)}>
+      <span id={`card-${key}`}>{key}</span>
+    </move.DragAway>
+  );
+  if (!list) return keys.map(one);
+  return (
+    <move.MoveList items={keys} getKey={(k) => k} label="Rows">
+      {one}
+    </move.MoveList>
+  );
+}
+const ignoreRejections = () => {
+  const failed = () => {};
+  process.on("unhandledRejection", failed);
+  return () => process.off("unhandledRejection", failed);
+};
+
+for (const list of [true, false])
+  for (const how of HOW)
+    it.each(ANSWERS)(
+      `waiting, ${list ? "in a list" : "alone"}, by ${how}: asked once, out of sight and reach until the answer (%s)`,
+      async (answer) => {
+        const done = ignoreRejections();
+        const { onAway, spy, settle } = product(answer);
+        await at.mount(<Cards list={list} onAway={onAway} />);
+        removeOf("b").focus();
+        await away[how]("b");
+        await at.run(600);
+        // Every other way to ask, while the first is not answered. jsdom ignores inert, so these do arrive.
+        for (const again of HOW) await away[again]("b");
+        await at.run(300);
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(bodyOf("b").style.opacity).toBe("0");
+        expect(card("b").closest("[inert]")).not.toBeNull();
+        expect(document.activeElement).toBe(removeOf("c"));
+
+        await settle();
+        await at.run(800);
+        const kept = answer === "false" || answer === "rejects";
+        expect(card("b").closest("[inert]") === null).toBe(kept);
+        expect(bodyOf("b").style.opacity).toBe(kept ? "1" : "0");
+        if (kept) {
+          expect(shown("b")).toBe("1,0");
+          expect(document.activeElement).toBe(removeOf("b"));
+          // And it can be asked for again.
+          await away[how]("b");
+          await at.run(600);
+          expect(spy).toHaveBeenCalledTimes(2);
+        } else {
+          await at.act(async () => setKeys(["a", "c"]));
+          await at.run(800);
+          expect(document.getElementById("card-b")).toBeNull();
+          expect(document.activeElement).toBe(removeOf("c"));
+        }
+        done();
+      },
+    );
+
+for (const how of HOW)
+  it.each(ANSWERS)(
+    `undone while waiting, then taken away again by ${how}: a late answer to the first call changes nothing (%s)`,
+    async (answer) => {
+      const done = ignoreRejections();
+      // Undone while the row is still on its way out, and once it has gone.
+      for (const wait of [32, 800]) {
+        const first = product(answer);
+        const second = product("never");
+        let asked = 0;
+        const { unmount } = await at.mount(
+          <Cards
+            list
+            onAway={() => {
+              if (asked++) return second.onAway();
+              setKeys(["a", "c"]);
+              return first.onAway();
+            }}
+          />,
+        );
+        await away[how]("b");
+        await at.run(wait);
+        await at.act(async () => setKeys(["a", "b", "c"]));
+        await at.run(800);
+        expect(shown("b")).toBe("1,0");
+        expect(card("b").closest("[inert]")).toBeNull();
+        await away[how]("b");
+        await at.run(600);
+        expect(second.spy).toHaveBeenCalledTimes(1);
+        await first.settle();
+        await at.run(800);
+        expect(bodyOf("b").style.opacity).toBe("0");
+        expect(card("b").closest("[inert]")).not.toBeNull();
+        await unmount();
+      }
+      done();
+    },
+  );
+
+it("focus skips a row that is waiting too, and falls back to the list, or to the control before", async () => {
+  const { onAway } = product("never");
+  const { unmount } = await at.mount(<Cards list onAway={onAway} />);
+  await away.key("b");
+  removeOf("a").focus();
+  await away.key("a");
+  expect(document.activeElement).toBe(removeOf("c"));
+  await away.key("c");
+  expect(document.activeElement!.tagName).toBe("UL");
+  await unmount();
+  await at.mount(<Cards list={false} onAway={onAway} />);
+  removeOf("c").focus();
+  await away.key("c");
+  expect(document.activeElement).toBe(removeOf("b"));
+});
+
+it("it comes back without taking focus from where the person has put it since", async () => {
+  const { onAway, settle } = product("false");
+  await at.mount(<Cards list onAway={onAway} />);
+  removeOf("b").focus();
+  await away.press("b");
+  removeOf("a").focus();
+  await settle();
+  await at.run(300);
+  expect(document.activeElement).toBe(removeOf("a"));
+});
+
+it("its button pressed while a finger has it: it goes once, and stops following", async () => {
+  const { onAway, spy } = product("never");
+  await at.mount(<Cards list onAway={onAway} />);
+  await at.pointer("pointerdown", card("b"), { x: 300 });
+  await at.pointer("pointermove", window, { x: 280 });
+  await at.pointer("pointermove", window, { x: 260 });
+  await away.key("b");
+  await at.pointer("pointermove", window, { x: 100 });
+  await at.run(16);
+  expect(bodyOf("b").getBoundingClientRect().left).toBeGreaterThan(-60);
+  await at.pointer("pointerup", window, { x: 100 });
+  await at.run(300);
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+for (const how of HOW)
+  it.each(ANSWERS)(
+    `taken off the page while waiting, by ${how}: the answer starts nothing (%s)`,
+    async (answer) => {
+      const done = ignoreRejections();
+      for (const list of [true, false]) {
+        const { onAway, settle } = product(answer);
+        const { unmount } = await at.mount(
+          <Cards list={list} onAway={onAway} />,
+        );
+        await away[how]("b");
+        await at.run(600);
+        await unmount();
+        await at.run(48);
+        const asked = at.framesAsked();
+        await settle();
+        await at.run(200);
+        expect(at.framesAsked()).toBe(asked);
+      }
+      done();
+    },
+  );

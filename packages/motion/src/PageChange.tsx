@@ -21,11 +21,16 @@ export type PageChangeProps = {
   className?: string;
 };
 
-/** Changes the page with the dissolve. From the keyboard, or without view transitions, the page changes at once. */
+/**
+ * Changes the page with the dissolve. From the keyboard, or without view transitions, the page changes at once. Either
+ * way the old page stays until the new one has loaded, if the Suspense around both is outside the PageChange.
+ */
 export function changePage(update: () => void) {
-  if (byKey()) return update();
+  const still = byKey();
+  // React holds the next page back until the dissolve that is running ends. A key press does not wait for it.
+  if (still) document.activeViewTransition?.skipTransition();
   startTransition(() => {
-    addTransitionType("orr-page");
+    addTransitionType(still ? "orr-page-still" : "orr-page");
     update();
   });
 }
@@ -83,7 +88,13 @@ class Turn extends Component<PageChangeProps & { name: string }> {
   render() {
     const { id, name, className, children } = this.props;
     return (
-      <ViewTransition key={id} name={name} default="none" share="orr-page">
+      <ViewTransition
+        key={id}
+        name={name}
+        default="none"
+        // "none" wins over any other type in the same change.
+        share={{ "orr-page-still": "none", default: "orr-page" }}
+      >
         <div
           ref={this.page}
           tabIndex={-1}

@@ -26,11 +26,13 @@
   outline: var(--line-width) solid var(--line);
 }
 
-/* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. Muted words
-   are too faint on this layer in brand Orrery (4.41:1), so they take the full text color with it. */
+/* Added or put back with the keyboard, so it did not move: this says where it is, until the next press. A line,
+   not a fill: a fill would hide the gray of the buttons in the row. Muted, so it is not taken for the focus ring, and
+   drawn inside, so neighbors do not cover it. */
 .orr-move-list > li[data-landed] > div {
-  --text-muted: var(--text);
-  background-color: var(--layer-2);
+  border-radius: var(--radius-control);
+  outline: var(--line-width) solid var(--text-muted);
+  outline-offset: calc(-1 * var(--line-width));
 }
 
 /* A drag on the handle moves the row, never the page. */

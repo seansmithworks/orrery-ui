@@ -39,7 +39,7 @@ const WHOLE = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
 /**
  * The number to draw this frame, on its way to `total`: `<Figure {...useCount(total, format)} label="Fares taken" />`.
  * It starts at `total` (nothing counts on first load), never goes past it, and ends on it exactly. On the way it is
- * rounded to the decimals `format` shows; money counts in whole units, and its cents appear with the final number.
+ * rounded to the decimals `format` shows; money counts in whole units, and its cents appear as soon as the whole units are right.
  *
  * It renders its component every frame, so give each counting number a small component of its own. Never put it in a
  * live region. In a sentence use Count, which reads as the final number.
@@ -82,15 +82,16 @@ export function useCount(
       fits?.(drawn(from)) === false
     )
       return land();
+    // The total as it looks on the way. Once that is reached there is nothing left to count, only the cents to add.
+    const goal = round(total);
     // A number that turns around mid-count carries on past `from` first, as anything with speed does.
     const rising = total > from;
     setPassing(round(from));
     glide.go(total, roles.count, { onRest: land });
     unwatch.current = glide.value.on("change", (latest) => {
       if (fits?.(drawn(latest)) === false) return land();
-      // Rounded, it may reach the total before it is there: -19.6 on the way to -19.99 would draw as -20.
       const next = round(latest);
-      setPassing((rising ? next >= total : next <= total) ? null : next);
+      setPassing((rising ? next >= goal : next <= goal) ? null : next);
     });
   });
 

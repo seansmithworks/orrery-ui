@@ -1,8 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
-  DataList,
-  Figure,
   Grid,
   Page,
   PageHeader,
@@ -21,12 +19,13 @@ import {
   MoveShared,
   PageChange,
   ROLES,
-  useCount,
   type Roles,
 } from "../../packages/motion/src";
 import { fares, HARBOR, passengers, QUEUE, USD, type Ship } from "./ships";
 import { speed, SPEEDS } from "./speed";
+import { Total } from "./Total";
 
+const Sailing = lazy(() => import("./Sailing"));
 const Tune = lazy(() => import("./Tune"));
 
 type Removed = { ship: Ship; index: number };
@@ -89,38 +88,41 @@ export function App({ tuning }: { tuning: boolean }) {
   return (
     <MoveRoot roles={roles}>
       <Page render={<main />}>
-        <PageChange id={opened?.id ?? "queue"}>
-          {opened ? (
-            <Sailing
-              ship={opened}
-              onBook={(by) => book(opened.id, by)}
-              onBack={() => changePage(() => setOpen(null))}
-            />
-          ) : (
-            <Queue
-              queue={queue}
-              berth={berth}
-              back={back.current}
-              canAdd={harbor.length > 0}
-              onAdd={() => {
-                setQueue([harbor[0], ...queue]);
-                setHarbor(harbor.slice(1));
-              }}
-              onMove={move}
-              onRemove={remove}
-              onBoard={(ship) => setBerth({ ship, sailed: false })}
-              onSendBack={() => {
-                if (berth) focusAfter(`board-${berth.ship.id}`);
-                setBerth(null);
-              }}
-              onCastOff={castOff}
-              onOpen={(id) => {
-                back.current = { id, scroll: window.scrollY };
-                changePage(() => setOpen(id));
-              }}
-            />
-          )}
-        </PageChange>
+        {/* Outside the pages, so the queue stays on screen until the ship's own page has loaded. */}
+        <Suspense fallback={<Text>Loading</Text>}>
+          <PageChange id={opened?.id ?? "queue"}>
+            {opened ? (
+              <Sailing
+                ship={opened}
+                onBook={(by) => book(opened.id, by)}
+                onBack={() => changePage(() => setOpen(null))}
+              />
+            ) : (
+              <Queue
+                queue={queue}
+                berth={berth}
+                back={back.current}
+                canAdd={harbor.length > 0}
+                onAdd={() => {
+                  setQueue([harbor[0], ...queue]);
+                  setHarbor(harbor.slice(1));
+                }}
+                onMove={move}
+                onRemove={remove}
+                onBoard={(ship) => setBerth({ ship, sailed: false })}
+                onSendBack={() => {
+                  if (berth) focusAfter(`board-${berth.ship.id}`);
+                  setBerth(null);
+                }}
+                onCastOff={castOff}
+                onOpen={(id) => {
+                  back.current = { id, scroll: window.scrollY };
+                  changePage(() => setOpen(id));
+                }}
+              />
+            )}
+          </PageChange>
+        </Suspense>
         <Speeds />
       </Page>
       <div className="notice" data-open={undoing ? "" : undefined}>
@@ -152,19 +154,6 @@ export function App({ tuning }: { tuning: boolean }) {
       )}
     </MoveRoot>
   );
-}
-
-/** Its own component, because it draws again on every frame of a count and the queue should not. */
-function Total({
-  value,
-  format,
-  label,
-}: {
-  value: number;
-  format?: Intl.NumberFormatOptions;
-  label: string;
-}) {
-  return <Figure {...useCount(value, format)} label={label} />;
 }
 
 function Badge() {
@@ -317,53 +306,6 @@ function Queue({
             </DragAway>
           )}
         </MoveList>
-      </Section>
-    </Stack>
-  );
-}
-
-function Sailing({
-  ship,
-  onBook,
-  onBack,
-}: {
-  ship: Ship;
-  onBook: (by: number) => void;
-  onBack: () => void;
-}) {
-  const heading = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
-  }, []);
-  return (
-    <Stack gap={48}>
-      <div ref={heading} tabIndex={-1} className="sailing">
-        <PageHeader
-          title={ship.id}
-          description={`Sailing to ${ship.to}`}
-          actions={<Button onClick={onBack}>Back to the queue</Button>}
-        />
-      </div>
-      <Grid columns={2}>
-        <Total value={ship.booked} label="Passengers booked" />
-        <Total value={fares([ship])} format={USD} label="Fares taken" />
-      </Grid>
-      <Stack direction="row" gap={12}>
-        <Button onClick={() => onBook(25)}>Add 25 passengers</Button>
-        <Button onClick={() => onBook(-25)} disabled={ship.booked === 0}>
-          Remove 25
-        </Button>
-      </Stack>
-      <Section title="Details">
-        <DataList.Root>
-          <DataList.Item label="Destination" value={ship.to} />
-          <DataList.Item
-            label="Fare"
-            value={new Intl.NumberFormat("en-US", USD).format(ship.fare)}
-          />
-          <DataList.Item label="Pier" value="North" />
-        </DataList.Root>
       </Section>
     </Stack>
   );

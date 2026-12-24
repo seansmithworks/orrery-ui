@@ -13,6 +13,7 @@ import {
 import { Button } from "../../../kit/button/Button";
 import { SWIPE_OFFSET_PX, SWIPE_VELOCITY_PX_S } from "../../../src/motion.ts";
 import { followFinger } from "./finger.ts";
+import { focusBeside } from "./focus.ts";
 import { createGlide } from "./glide.ts";
 import { RowLifeContext } from "./MoveList.tsx";
 import { useMove } from "./MoveRoot.tsx";
@@ -31,8 +32,9 @@ export type DragAwayProps = {
   /** What the button acts on, added for screen readers: Remove, Orcas Island. */
   actionTarget?: string;
   /**
-   * Take it away. It stays out of sight until you do, however long that takes. To keep it, return false, or a promise
-   * of false (a promise that fails keeps it too), and it comes back.
+   * Take it away. Called once: from then on it is out of sight and out of reach, however long you take, whether it was
+   * thrown or its button was pressed. To keep it, return false, or a promise of false (a promise that fails keeps it
+   * too), and it comes back.
    */
   onAway: (() => void) | (() => Kept | Promise<Kept>);
   children: ReactNode;
@@ -54,6 +56,9 @@ function isOn(element: Element, target: EventTarget) {
  * own swipe distance or speed; short of that it springs back. Inside a MoveList it calls onAway as it leaves, so the
  * gap closes at once, and if the row is put back later it comes in from the side it left by; anywhere else it calls
  * onAway once it is out of sight, and catching it before then keeps it. By keyboard it goes, or returns, at once.
+ *
+ * Focus inside it moves on when onAway is called: in a MoveList as if the row were removed, anywhere else to the next
+ * control on the page, then the previous. If it comes back and focus has not moved since, it gets it back.
  */
 export function DragAway({
   axis = "x",
@@ -73,9 +78,12 @@ export function DragAway({
   const press = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
   const leaving = useRef(false);
-  /** onAway has been called and has not said to keep it: too late to catch. */
-  const told = useRef(false);
-  const mounted = useRef(false);
+  /** The call to onAway that took it away. Null while it is here. An answer to any other call is too late to count. */
+  const call = useRef<object | null>(null);
+  /** The same, for drawing. */
+  const [gone, setGone] = useState(false);
+  /** Where focus was inside it, and where it went. */
+  const lent = useRef<{ from: HTMLElement; to: Element } | null>(null);
   const [side] = useState(() =>
     axis === "x" && !reduced && !byKey() ? (row?.thrown() ?? 0) : 0,
   );
@@ -86,9 +94,9 @@ export function DragAway({
   });
 
   const comeBack = () => {
-    if (!mounted.current || !leaving.current || !latest.current.present) return;
     leaving.current = false;
-    told.current = false;
+    call.current = null;
+    setGone(false);
     row?.setThrown(0);
     if (byKey()) {
       at.put(0);
@@ -118,38 +126,70 @@ export function DragAway({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the row's own coming and going
   }, [present]);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
+  useLayoutEffect(() => {
+    if (!gone) {
+      if (lent.current && document.activeElement === lent.current.to)
+        lent.current.from.focus();
+      lent.current = null;
+      return;
+    }
+    // Still here after onAway, so it is not leaving with its row. Hide it until the answer, or until it is removed.
+    if (!latest.current.present) return;
+    if (byKey()) fade.put(0);
+    else fade.go(0, reduced ? "fade" : roles.exit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a role dialed mid-move applies to the next one
+  }, [gone]);
+
+  useEffect(
+    () => () => {
+      call.current = null;
       press.current?.();
       at.stop();
       fade.stop();
-    };
-  }, [at, fade]);
+    },
+    [at, fade],
+  );
+
+  const passFocus = () => {
+    const from = document.activeElement;
+    const el = element.current;
+    if (!(from instanceof HTMLElement) || !el?.contains(from)) return;
+    const to = row ? row.heir(from) : focusBeside(el);
+    if (row) to?.focus();
+    lent.current = { from, to: to ?? document.body };
+  };
 
   /** direction 0 is the button: it leaves by fading where it is. */
   const goAway = (direction: number, velocity: number) => {
     if (leaving.current) return;
     leaving.current = true;
+    // Its button was pressed while a finger still had it.
+    press.current?.();
     const el = element.current!;
     const size = axis === "x" ? el.offsetWidth : el.offsetHeight;
     if (direction && !reduced)
       at.go(direction * size, roles.release, { velocity });
     const tell = async () => {
-      told.current = leaving.current;
+      const mine = (call.current = {});
+      const keep = () => {
+        // Undone, called again or taken off the page since: this answer is about something that is over.
+        if (call.current === mine && latest.current.present) comeBack();
+      };
       try {
-        if ((await latest.current.onAway()) === false) comeBack();
+        const answer = latest.current.onAway();
+        if (answer !== false) {
+          passFocus();
+          setGone(true);
+        }
+        if ((await answer) === false) keep();
       } catch (error) {
-        comeBack();
+        keep();
         throw error;
       }
     };
     if (row) {
       // The row fades itself, and is told at once so its neighbors can start to move.
       row.setThrown(axis === "x" && !reduced ? direction : 0);
-      // Pressed, not thrown: nothing has moved, so there is nothing to come back from and it can be pressed again.
-      if (!direction) leaving.current = false;
       void tell();
     } else if (byKey()) {
       fade.put(0);
@@ -163,7 +203,7 @@ export function DragAway({
     dragged.current = false;
     if (down.button !== 0 || !down.isPrimary || press.current || !present)
       return;
-    if (told.current) return;
+    if (call.current) return;
     const from = down.target as Element;
     if (from.closest("input, textarea, select, [contenteditable]")) return;
     const el = element.current!;
@@ -239,6 +279,7 @@ export function DragAway({
     <div
       ref={element}
       data-axis={axis}
+      inert={gone}
       className={["orr-drag-away", className].filter(Boolean).join(" ")}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}

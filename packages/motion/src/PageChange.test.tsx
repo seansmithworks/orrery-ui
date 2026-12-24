@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // jsdom has no view transitions, so these cover the page without them. example/motion.spec.ts covers the dissolve.
-import { useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { stage } from "../test/stage.ts";
 
@@ -52,3 +52,48 @@ it("an object with the same id on the next page does not fly there", async () =>
     ).toMatch(/^(none)?$/),
   );
 });
+
+it.each(["mouse", "key"])(
+  "the old page and its focus stay until the next page has loaded (by %s)",
+  async (how) => {
+    let load: () => void = () => {};
+    const Detail = lazy(
+      () =>
+        new Promise<{ default: () => ReactNode }>((done) => {
+          load = () =>
+            done({ default: () => <button id="detail">Back</button> });
+        }),
+    );
+    function Pages() {
+      const [page, setPage] = useState("list");
+      return (
+        <Suspense fallback={<p id="loading">Loading</p>}>
+          <move.PageChange id={page}>
+            {page === "list" ? (
+              <button
+                id="list"
+                onClick={() => move.changePage(() => setPage("detail"))}
+              >
+                Open
+              </button>
+            ) : (
+              <Detail />
+            )}
+          </move.PageChange>
+        </Suspense>
+      );
+    }
+    await at.mount(<Pages />);
+    const open = document.getElementById("list")!;
+    open.focus();
+    await (how === "key" ? at.enter(open) : at.click(open));
+    await at.run(100);
+    expect(document.getElementById("loading")).toBeNull();
+    expect(open.isConnected).toBe(true);
+    expect(document.activeElement).toBe(open);
+    await at.act(async () => load());
+    await at.run(100);
+    expect(document.getElementById("detail")).not.toBeNull();
+    expect(document.activeElement!.className).toContain("orr-page-change");
+  },
+);

@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { focusables } from "./focus.ts";
 import { createGlide, type Glide } from "./glide.ts";
 import { useMove } from "./MoveRoot.tsx";
 import { byKey, onNextPress } from "./press.ts";
@@ -56,6 +57,8 @@ export type RowLife = {
   /** The side it was thrown off, -1 or 1, kept while it is gone so that it can come back the same way. */
   thrown(): number;
   setThrown(side: number): void;
+  /** The row is still in the list but out of sight: where focus goes from `element`, as if the row had been removed. */
+  heir(element: Element): HTMLElement | null;
 };
 export const RowLifeContext = createContext<RowLife | null>(null);
 
@@ -74,12 +77,6 @@ export type MoveListProps<T> = {
   getName?: (item: T) => string;
   className?: string;
 };
-
-const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
-const focusables = (el: Element) => [
-  ...el.querySelectorAll<HTMLElement>(FOCUSABLE),
-];
 
 type Before = {
   tops: Map<string, number>;
@@ -215,17 +212,34 @@ export function MoveList<T>({
         element.focus({ preventScroll: true });
       return;
     }
-    const at = order.current.indexOf(key);
-    const heir =
-      order.current.slice(at + 1).find((k) => here.has(k)) ??
-      order.current
-        .slice(0, Math.max(at, 0))
-        .reverse()
-        .find((k) => here.has(k));
-    const li = heir === undefined ? null : rows.current.get(heir)?.li;
-    const controls = li ? focusables(li) : [];
-    (controls[Math.min(nth, controls.length - 1)] ?? list.current)?.focus();
+    heirOf(key, nth, (other) => here.has(other))?.focus();
   };
+
+  /** The same control in the next row that has any, then in the previous one, then the list. */
+  const heirOf = useCallback(
+    (key: string, nth: number, here: (other: string) => boolean) => {
+      const at = order.current.indexOf(key);
+      for (const other of [
+        ...order.current.slice(at + 1),
+        ...order.current.slice(0, Math.max(at, 0)).reverse(),
+      ]) {
+        const li = here(other) ? rows.current.get(other)?.li : undefined;
+        const controls = li ? focusables(li) : [];
+        if (controls.length)
+          return controls[Math.min(nth, controls.length - 1)];
+      }
+      return list.current;
+    },
+    [],
+  );
+  const heir = useCallback(
+    (key: string, element: Element) => {
+      const li = rows.current.get(key)!.li;
+      const nth = focusables(li).indexOf(element as HTMLElement);
+      return heirOf(key, Math.max(nth, 0), (other) => other !== key);
+    },
+    [heirOf],
+  );
 
   const seat = (item: T, index: number): RowSeat | null => {
     if (!onMove) return null;
@@ -269,6 +283,7 @@ export function MoveList<T>({
                 id={keys[index]}
                 loaded={loaded}
                 thrown={thrown}
+                heir={heir}
                 register={register}
               >
                 <RowContext value={seat(item, index)}>
@@ -297,12 +312,14 @@ function Row({
   id,
   loaded,
   thrown,
+  heir,
   register,
   children,
 }: {
   id: string;
   loaded: RefObject<boolean>;
   thrown: Map<string, number>;
+  heir: (key: string, element: Element) => HTMLElement | null;
   register: (key: string, row: RowHandle) => () => void;
   children: ReactNode;
 }) {
@@ -378,8 +395,9 @@ function Row({
       thrown: () => thrown.get(id) ?? 0,
       setThrown: (side) =>
         side ? void thrown.set(id, side) : void thrown.delete(id),
+      heir: (element) => heir(id, element),
     }),
-    [present, thrown, id],
+    [present, thrown, heir, id],
   );
   return (
     <li ref={li} inert={!present}>

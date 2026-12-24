@@ -358,34 +358,87 @@ test("by keyboard every change is in place on the next frame", async ({
   expect(await lifted()).toBe("none");
 });
 
+/** Counts frames in which a page picture is being faded or moved. */
+const watchPictures = (page: Page) =>
+  page.addInitScript(() => {
+    const seen = window as unknown as { pictures: number };
+    seen.pictures = 0;
+    const look = () => {
+      for (const { effect } of document.getAnimations())
+        if (
+          (effect as KeyframeEffect).pseudoElement?.includes(
+            "view-transition",
+          ) &&
+          Number(effect!.getTiming().duration) > 0
+        ) {
+          seen.pictures++;
+          break;
+        }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+const pictures = (page: Page) =>
+  page.evaluate(() => (window as unknown as { pictures: number }).pictures);
+
 test("by keyboard the page changes at once, during a dissolve too", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const start = Document.prototype.startViewTransition;
-    Object.assign(window, { dissolves: 0 });
-    Document.prototype.startViewTransition = function (...args) {
-      (window as unknown as { dissolves: number }).dissolves++;
-      return start.apply(this, args);
-    };
-  });
-  const dissolves = () =>
-    page.evaluate(() => (window as unknown as { dissolves: number }).dissolves);
+  await watchPictures(page);
   await page.goto("/motion.html");
-  await page.locator("#open-Tern").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Tern" })).toBeVisible();
-  await button(page, "Back to the queue").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#open-Tern")).toBeFocused();
-  expect(await dissolves()).toBe(0);
+  // Slowed right down, so that anything that waited for a dissolve to end would be seen to wait.
+  await page.addStyleTag({
+    content: ":root { --orr-move-page-dur: 20s !important }",
+  });
+  const enter = async (name: string) => {
+    await button(page, name).focus();
+    await page.keyboard.press("Enter");
+  };
+  await enter("Tern");
+  await expect(page.locator(".sailing")).toBeFocused({ timeout: 2000 });
+  await enter("Back to the queue");
+  await expect(page.locator("#open-Tern")).toBeFocused({ timeout: 2000 });
+  expect(await pictures(page)).toBe(0);
   await page.locator("#open-Tern").click();
-  await expect.poll(dissolves).toBe(1);
-  await button(page, "Back to the queue").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#open-Tern")).toBeFocused();
-  expect(await dissolves()).toBe(1);
+  await expect.poll(() => pictures(page)).toBeGreaterThan(3);
+  await enter("Back to the queue");
+  await expect(page.locator("#open-Tern")).toBeFocused({ timeout: 2000 });
+  const before = await pictures(page);
+  await page.waitForTimeout(200);
+  expect(await pictures(page)).toBe(before);
 });
+
+for (const how of ["mouse", "keyboard"])
+  test(`the queue stays, with focus, until a slow page has loaded (${how})`, async ({
+    page,
+  }) => {
+    await watchPictures(page);
+    let load = () => {};
+    const loaded = new Promise<void>((done) => (load = done));
+    await page.route(/motion\/Sailing/, async (route) => {
+      await loaded;
+      await route.continue();
+    });
+    await page.goto("/motion.html");
+    const open = page.locator("#open-Tern");
+    if (how === "mouse") await open.click();
+    else {
+      await open.focus();
+      await page.keyboard.press("Enter");
+    }
+    await page.waitForTimeout(500);
+    await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
+    await expect(open).toBeVisible();
+    await expect(open).toBeFocused();
+    expect(await pictures(page)).toBe(0);
+    load();
+    await expect(page.getByRole("heading", { name: "Tern" })).toBeVisible();
+    await expect(page.locator(".sailing")).toBeFocused();
+    await page.waitForTimeout(300);
+    // The mouse gets its dissolve once the page is ready. The key press never gets one.
+    if (how === "mouse") expect(await pictures(page)).toBeGreaterThan(3);
+    else expect(await pictures(page)).toBe(0);
+  });
 
 test("dragging across the menu of a row does not remove the row, and a shaky press still picks", async ({
   page,

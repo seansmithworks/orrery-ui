@@ -25,3 +25,15 @@ html:active-view-transition-type(orr-page)::view-transition-new(root) {
 html:active-view-transition-type(orr-page)::view-transition {
   pointer-events: none;
 }
+
+/* From the keyboard. React starts a view transition for every new page, so this one is told to show only the new page. */
+html:active-view-transition-type(orr-page-still)::view-transition {
+  pointer-events: none;
+}
+html:active-view-transition-type(orr-page-still)::view-transition-group(*),
+html:active-view-transition-type(orr-page-still)::view-transition-new(*) {
+  animation: none;
+}
+html:active-view-transition-type(orr-page-still)::view-transition-old(*) {
+  display: none;
+}
