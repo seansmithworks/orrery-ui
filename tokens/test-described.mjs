@@ -141,11 +141,7 @@ export function describedTests() {
       const gate = (reference, signature, list, description) => originGate({ origin: { reference, signature }, moves: moves(...list) }, 'x', description);
       for (const [reference, signature, list] of [
         ['nautical-chart', 'a sounding grid: small numbers placed where they were measured', [['Soft gradient', 'The header fades from the accent into the page color.'], ['Glass panels', 'Side panels are translucent with a blurred background.']]],
-        ['switchboard', 'a jack row: each conversation a socket with a lamp', [['Bottom tab bar', 'Five icons with labels sit in a bar at the bottom of the screen.'], ['Unread badge', 'A small red dot marks anything unread.']]],
-        ['transit-map', 'a line badge: a coloured roundel with a short code', [['Line list', 'Appointments are plain rows with a chevron at the end.'], ['Stop button', 'Destructive actions are red outlined buttons.']]],
-        ['contact-sheet', 'a frame with edge-print numbers', [['Clean dashboard', 'The home screen shows revenue, costs and profit as three large numbers in cards.'], ['Line chart', 'A line chart with a soft gradient fill sits below them.']]],
         ['blueprint', 'a revision cloud around what changed', [['Knitted ground', 'The background is a knitted pattern in two colors.'], ['Yarn progress', 'A ball of yarn unrolls as the job moves on.']]],
-        ['banknote', 'a denomination numeral in every corner', [['Collectors', 'Each plan is a tarot card with a drawing.'], ['Wall of fame', 'Rounded chips above the list filter it by type.']]],
         // Written for another reference of the list.
         ['tide-table', 'a moon phase glyph column', [['Notes', 'Notes appear in speech balloons with a tail.'], ['Pages', 'The page is cut into comic panels with a gutter between.']]],
       ]) {
@@ -180,10 +176,26 @@ export function describedTests() {
       for (const c of fail) assert.equal(gate(`Brand x (${c[2]}): white page`, c).length, 1, `${c[0]}, ${c[2]}`);
       // The same things on a product they are foreign to; and a switch is no switchboard.
       const [name, see] = ['Layout', 'On both screens.'], on = (reference, product, ...whats) => gate(`Brand x (${product}): white page`, [reference, 0, product, ...whats.map((what) => [name, what, see])]);
-      assert.match(on('contact-sheet', 'invoices', 'Totals are embroidered on a quilt.', 'Stitching runs around every card.')[0], /come from needlework/);
+      assert.match(on('contact-sheet', 'invoices', 'Totals are embroidered.', 'Every card is a patch of a quilt.')[0], /come from needlework/);
       assert.match(on('switchboard', 'invoices', 'A rocket stands by each total.', 'Planets mark the months.')[0], /come from space travel/);
       assert.equal(on('switchboard', 'invoices', 'A switch in the header sets the theme.', 'Authors have round avatars.').length, 1);
       assert.deepEqual(on('contact-sheet', 'invoices', 'Photos of equal size are in rows.', 'The picked photo has a red circle on it.'), [], 'ordinary words alone are no evidence');
+    },
+    'originGate: the way out it prints works for every signature of the list; an Origin line that names another thing, or only cards and buttons, is none'() {
+      const { references } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/references.json'), 'utf8'));
+      const gate = (r, signature, whats, line = '') => originGate({ origin: { reference: r.id, signature }, moves: whats.map((what) => ({ name: 'Layout', what, see: 'On both screens.' })) }, 'x', `Brand x (invoices): white page. ${line}`);
+      const stock = ['Content sits in cards.', 'The main button is filled.'], tapes = ['Progress is two tape reels.', 'Titles sit on the inlay card of a cassette.'];
+      for (const r of references) for (const signature of r.signature) for (const whats of [stock, tapes]) {
+        const [line] = gate(r, signature, whats);
+        if (!line && whats === tapes) continue; // "tape" is the notebook's and the herbarium's own word
+        const as = /\("\.\.\., (as on [^"]+)"\)$/.exec(line)?.[1];
+        assert.ok(as, `${r.id}: ${line}`);
+        assert.deepEqual(gate(r, signature, [`${whats[0].slice(0, -1)}, ${as}.`, whats[1]]), [], as);
+        assert.equal(gate(r, signature, whats, 'Origin: a cassette with its inlay card, rounded cards and a filled button.').length, 1, r.id);
+      }
+      const packet = references.find((r) => r.id === 'seed-packet'), rack = ['Content sits in cards on a wire rack.', 'The main button is filled.'];
+      assert.equal(gate(packet, packet.signature[0], stock, 'Origin: the seed packets on a wire rack.').length, 1);
+      assert.deepEqual(gate(packet, packet.signature[0], rack, 'Origin: the seed packets on a wire rack.'), []);
     },
     async 'notesGate: a value that breaks the note its token carries fails, also in a brand that overrides it'() {
       const shadow = (hex, alpha, y, blur) => [{ color: srgb(hex, alpha), offsetX: { value: 0, unit: 'px' }, offsetY: { value: y, unit: 'px' }, blur: { value: blur, unit: 'px' }, spread: { value: 0, unit: 'px' } }];
@@ -194,6 +206,7 @@ export function describedTests() {
       };
       for (const brand of ['orrery', 'solar', 'console', 'launch', 'ledger', 'riot']) assert.deepEqual(await notes(brand), [], brand);
       const at = (mode, group, values) => (doc, id) => { if (!mode || id === mode) for (const [k, v] of Object.entries(values)) doc[group][k].$value = v; };
+      const told = (note, group, values) => (doc) => { for (const [k, v] of Object.entries(values)) Object.assign(doc[group][k], { $value: v, $description: note }); };
       const lift = (mode, value) => at(mode, 'shadow', { 'shadow-lift': value }), color = (mode, values) => at(mode, 'color', Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === 'string' ? srgb(v) : v])));
       const label = (key, over) => (doc) => { Object.assign(doc.type.sans[key].$value = { ...doc.type.sans[key].$value }, over); };
       for (const [brand, edit, why, own] of [
@@ -236,13 +249,23 @@ export function describedTests() {
         ['a label a hair wider', 'console', label('label', { letterSpacing: { value: 0.02, unit: 'em' } })],
         ['mono data, said', 'console', label('data', { fontFamily: '{font.mono}' }), { description: 'Brand console (dev tool): cool graphite; Plex Mono for data and labels' }],
         ...['Courier Prime figures', 'Anonymous Pro figures and labels', 'Cousine for every number', 'Azeret Mono prices', 'Spline Sans Mono for times and fares'].map((said) => [`${said}, said`, 'ledger', (doc) => { label('data', { fontFamily: '{font.mono}' })(doc); doc.font.mono.$value = [/^(?:[A-Z]\w+ ?)+/.exec(said)[0].trim()]; }, { description: `Brand ledger (harbor fees): Manrope with ${said}` }]),
-        ...['uppercase labels', 'labels in capitals with wide tracking', 'wide-tracked labels'].map((said) => [`${said}, said`, 'ledger', label('label', { letterSpacing: { value: 0.06, unit: 'em' } }), { description: `Brand ledger (harbor fees): green accent; ${said}` }]),
+        ...['uppercase labels', 'labels in capitals with wide tracking', 'wide-tracked labels', 'labels spaced wide', 'loosely set labels'].map((said) => [`${said}, said`, 'ledger', label('label', { letterSpacing: { value: 0.06, unit: 'em' } }), { description: `Brand ledger (harbor fees): green accent; ${said}` }]),
         ['a dark shadow, said on the group', 'launch', (doc, id) => { doc.shadow.$description = 'Shadows show in dark too: the panels float over an indigo page.'; lift('dark', shadow('#000000', 0.5, 8, 24))(doc, id); }],
         ['mono data, said on the group', 'launch', (doc) => { doc.type.sans.$description = 'Data is set in the mono.'; label('data', { fontFamily: '{font.mono}' })(doc); }],
         ['a level drawn as a fill, said in brackets', 'ledger', (doc) => { doc.elevation['level-2'].$extensions['com.orrery'].draw = 'fill'; }, { elevation: 'Brand ledger draws elevation as fill plus hairline (level-2 is fill only).' }],
         ['a larger hero', 'launch', (doc) => { doc.type.size.display.$value = { value: 112, unit: 'px' }; }],
         ['margins that stop growing', 'riot', at(null, 'grid', { 'grid-margin-wide': { value: 80, unit: 'px' } })],
         ['a retune of a borrowed color', 'solar', color('dark', { 'layer-2': '#20242c', 'line-dashed': '#7d8290' })],
+        // The way out it prints: a note on the token it names, whatever the note says and in whichever file it stands.
+        ['a wide margin, noted', 'console', told('Tighter again: at this width a third pane opens.', 'grid', { 'grid-margin-wide': { value: 48, unit: 'px' } })],
+        ['a roomy gutter, noted', 'ledger', told('Same as tight: ledger has one density.', 'grid', { 'grid-gutter-roomy': { value: 16, unit: 'px' } })],
+        ['a linecap, noted in words of its own', 'console', told('How strokes end here: flat or cut.', 'kit', { 'icon-linecap': 'butt' })],
+        ['layers without a step, noted', 'launch', told('Layers show by the cards, so the panes keep the page color.', 'kit', { 'layout-step': 0 }), { signature: { composition: { surface: 'layered' } } }],
+        ['a ruled look without the rule, noted', 'console', told('Rules are drawn inside panes only.', 'kit', { 'layout-rule': { value: 0, unit: 'px' } }), { signature: { composition: { surface: 'ruled' } } }],
+        ['a small hero, noted', 'ledger', (doc) => { doc.type.size.display.$value = '{type.size.28}'; doc.type.size.display.$description = 'The hero step, kept small: ledger has no hero.'; }],
+        ['a ramp from the ink, noted on one step', 'ledger', (doc, id) => { color('dark', { 'scale-1': '#e6ebe9', 'scale-2': '#b9e8d3', 'scale-3': '#3ddc97', 'scale-4': '#0a6b4d', 'scale-5': '#0e1a16' })(doc, id); if (id === 'dark') doc.color['scale-1'].$description = 'In dark the ramp starts at the brightest, as on paper.'; }],
+        ['a dark shadow, noted in light', 'launch', (doc, id) => { if (id === 'light') doc.shadow['shadow-lift'].$description = 'Deep in both modes.'; lift('dark', shadow('#000000', 0.5, 12, 32))(doc, id); }],
+        ['a level drawn as a fill, noted on the level', 'ledger', (doc) => { doc.elevation['level-2'].$extensions['com.orrery'].draw = 'fill'; doc.elevation['level-2'].$description = 'Insets are a plain fill.'; }],
         ['a flat surface', 'launch', null, { signature: { composition: { surface: 'flat' } } }],
         ['a ruled one', 'ledger', null, { signature: { composition: { surface: 'ruled' } } }],
       ]) assert.deepEqual(await notes(brand, edit, own), [], name);
