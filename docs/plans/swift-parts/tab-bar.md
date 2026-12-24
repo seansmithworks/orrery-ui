@@ -47,14 +47,14 @@ At least `theme.hitTarget` high, each item an equal share of the width with no g
 |---|---|---|
 | Bar ground, top line | `--layer-1`, `--line`, `--line-width` | `colors.layer1`, `colors.line`, `border.lineWidth` |
 | Label at rest, current | `--text-muted`, `--text` | `colors.textMuted`, `colors.text` |
-| Current fill, icon on it | `--selected`, `--on-selected` | `colors.selected`, `colors.onSelected` |
+| Current fill, icon on it | `--selected` at `--kit-chosen-fill`, `--on-selected` when solid | `colors.selected`, `colors.onSelected` |
 | Icon shape, item corner | `--radius-round`, `--radius-control` | `radius.round`, `radius.control` |
 | Gap, padding | `--space-4`, `--space-8` | `spacing.space4`, `spacing.space8` |
 | Icon box, glyph | `--space-48`, `--space-32`, `--space-20` | `spacing.space48`, `.space32`, `.space20` |
 | Label type | `--type-size-11`, `--kit-weight-label` | `typography.label` |
 | Focus ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 
-**No token yet:** `--orr-hover-mix`, `--orr-press-mix`, `--orr-dur`, `--orr-ease`. Draft 128 adds `--orr-chosen-fill`, `--orr-chosen-text` and `--kit-tabbar-active-fill`, also absent in Swift.
+**No token yet:** `--orr-hover-mix`, `--orr-press-mix`, `--orr-dur`, `--orr-ease`. `--kit-chosen-fill` (how strong the current fill is) and `--kit-tabbar-active-fill` (0: no fill, a `selected` line along the bar's edge).
 ## Different from the web
 | Web | Here | Why |
 |---|---|---|

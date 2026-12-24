@@ -11,7 +11,7 @@ Lets someone talk to an app, with captions always on and typing one press away. 
 | `useVoice.announceReplies` | `announceReplies: .auto / .always` | auto: a reply spoken aloud is not also read by VoiceOver. always: it is, for braille (`useVoice.ts:21`) |
 | `Root.session` | observable session passed to the parts | Announces, moves focus, handles Escape. Also proposed: ends when its view goes away, as `useVoice` does (`:536-541`) |
 | `Button.label`; `Bar.aria-label` | `label: String = "Talk"`; `= "Voice"` | Button: its name before a session; during one it is Talk or Mute (`Voice.tsx:225`). Bar: names the group |
-| `Button.size`, `variant`; class and div props | the `.orrery` style's own; view modifiers | Draft 128 adds size `l`, which the Swift style lacks |
+| `Button.size`, `variant`; class and div props | the `.orrery` style's own; view modifiers | The web has size `l`, which the Swift style lacks |
 | `Text.turn` | `turn: OrreryVoiceTurn` | Whole text; the unheard part marked, then the word "Interrupted" (`Voice.tsx:530-541`) |
 ## States
 The state shown is the first that applies: offline, error, muted (only while listening), then whose turn it is (`:145-150`).
@@ -84,12 +84,12 @@ Focus: a control that vanishes hands focus to the microphone, Try again (error) 
 | Order | Caption, microphone, state in words, Stop, End or Cancel, Hands-free, Speak replies, in a "Voice" group. The level is hidden |
 | Microphone | Button, "Talk" or "Mute". Value on/off: talking, or muted. Activating it is a tap: once to talk, again to send (`Voice.tsx:236-241`). Hint, proposed: "Double tap to talk, again to send" |
 | Caption | Readable, never announced by itself; a finished turn is read once, by the conversation list (`Voice.tsx:383-388`) |
-| Announce | Changes of state only, never partial words, thinking or speaking (`words.ts:147`). When a reply ends, hands-free says "Listening." and push to talk is silent (`words.ts:165-177`). Proposed priority: high for error and offline, default otherwise |
+| Announce | Changes of state only, never partial words, thinking or speaking (`words.ts:147`). When a reply ends, hands-free says "Listening." and push to talk is silent (`words.ts:165-177`). Every announcement is low priority, errors and offline included: the web's are polite (`Voice.tsx:148`, `role="status"`) |
 | Actions, proposed | Escape gesture does what Escape does. Magic Tap: talk, send or stop |
 ## Dynamic Type
 Caption: always at least two lines tall so controls don't move; speech keeps its newest two lines, hints and problems are never cut (`voice.css:94, 107-112`). The row wraps; the state word never breaks (`voice.css:63-75`). Proposed at accessibility sizes: controls stack, everything scrolls, nothing is clipped. A two-line limit that cuts the *start* is not a stock `Text` option as far as known; not checked.
 ## Reduced motion
-Five level bars follow the voice, then settle (`level.ts:19-35`). Reduced: they hold still and their opacity takes one of three steps, at most twice a second (`Voice.tsx:39-40`). The level's color fade goes too (draft 128). Read the level once a frame in the drawing only; it must not redraw the rest of the bar.
+Five level bars follow the voice, then settle (`level.ts:19-35`). Reduced: they hold still and their opacity takes one of three steps, at most twice a second (`Voice.tsx:39-40`). The level's color fade goes too. Read the level once a frame in the drawing only; it must not redraw the rest of the bar.
 ## Touch size
 Every control is at least `theme.hitTarget` both ways, the switches' whole rows included. The web draws small buttons smaller and extends the hit area (`button.css:44-48`). A hold must not scroll or open a menu (`voice.css:28-31`).
 ## Tokens

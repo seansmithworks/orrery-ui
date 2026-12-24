@@ -4,10 +4,15 @@ import Testing
 
 #if ORRERY_PLANNED_TOOLBAR
 // Expects:
+//   enum OrreryToolbarLook: Sendable { case plain, off, on, disabled, onDisabled }
 //   struct OrreryToolbarState: Sendable {
 //       struct Item: Sendable, Equatable {
-//           init(id: String, isDisabled: Bool = false, focusableWhenDisabled: Bool = false, isLoading: Bool = false)
+//           init(id: String, isDisabled: Bool = false, focusableWhenDisabled: Bool = false, isLoading: Bool = false,
+//                isOn: Bool? = nil)                      // nil: a plain button
 //       }
+//       mutating func press(_ id: String)               // flips an on/off item that can be pressed
+//       func isOn(_ id: String) -> Bool?
+//       func look(_ id: String) -> OrreryToolbarLook
 //       enum Key: Sendable { case left, right, up, down, home, end }
 //       init(items: [Item], axis: Axis = .horizontal, loops: Bool = true, isDisabled: Bool = false,
 //            layoutDirection: LayoutDirection = .leftToRight)
@@ -22,6 +27,8 @@ import Testing
 //   }
 
 /// Waits for toolbar; spec in docs/plans/swift-parts/toolbar.md. Not run until the flag is removed.
+///
+/// The state cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct ToolbarTests {
     typealias Item = OrreryToolbarState.Item
     static let items = ["pause", "zoomIn", "zoomOut", "share"].map { Item(id: $0) }
@@ -151,6 +158,30 @@ import Testing
         #expect(!state.canPress("pause") && !state.canPress("share"))
     }
 
+    /// toolbar.css:50, 57: a plain button, an off item and an on item each look their own; a press flips the two last.
+    @Test func aPressTurnsAnItemOnAndOff() {
+        var state = OrreryToolbarState(items: [Item(id: "pause"), Item(id: "grid", isOn: false)])
+        #expect(state.look("pause") == .plain)
+        #expect(state.look("grid") == .off)
+        state.press("grid")
+        #expect(state.isOn("grid") == true)
+        #expect(state.look("grid") == .on)
+        state.press("grid")
+        #expect(state.isOn("grid") == false)
+        state.press("pause")
+        #expect(state.isOn("pause") == nil)
+    }
+
+    /// toolbar.css:69, 75: a disabled item keeps its on state, shows it, and does not flip.
+    @Test func aDisabledItemKeepsItsState() {
+        var state = OrreryToolbarState(items: [Item(id: "grid", isDisabled: true, isOn: true),
+                                               Item(id: "ruler", isDisabled: true, isOn: false)])
+        state.press("grid")
+        #expect(state.isOn("grid") == true)
+        #expect(state.look("grid") == .onDisabled)
+        #expect(state.look("ruler") == .disabled)
+    }
+
     /// Catches crashes, not looks. Narrow and at the largest type, where a row has to wrap (toolbar.css:17).
     @Test(arguments: OrreryTheme.all.map(\.id))
     func rendersInEveryBrandAtTheLargestType(_ id: String) throws {
@@ -160,6 +191,7 @@ import Testing
                 Button("Pause") {}.buttonStyle(.orrery(.secondary))
                 Divider()
                 Button("Zoom in", systemImage: "plus") {}.labelStyle(.iconOnly).buttonStyle(.orrery(.quiet))
+                Toggle("Grid", isOn: .constant(true)).toggleStyle(.button)
                 Button("Reset") {}.buttonStyle(.orrery(.quiet)).disabled(true)
             }
             .frame(width: 320)

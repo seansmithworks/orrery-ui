@@ -51,6 +51,7 @@ import Testing
 /// Waits for voice; spec in docs/plans/swift-parts/voice.md. Not run until the flag is removed.
 ///
 /// The rules of `kit/voice/session.ts`, mirrored from `session.test.ts`, `orders.test.ts` and `Voice.test.tsx`.
+/// Nearly all cases test a proposed model: a bar that ignored it would still pass them.
 @MainActor @Suite struct VoiceTests {
     private func run(_ from: OrreryVoiceState, _ actions: OrreryVoiceAction...) -> OrreryVoiceState {
         var state = from

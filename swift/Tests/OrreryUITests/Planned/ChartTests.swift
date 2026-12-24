@@ -7,6 +7,8 @@ import Testing
 #if ORRERY_PLANNED_CHART
 /// Waits for chart; spec in docs/plans/swift-parts/chart.md. Not run until the flag is removed.
 ///
+/// Most cases test a proposed model: a view that ignored it would still pass them, and `chartsRender` only catches crashes.
+///
 /// Expects:
 /// ```
 /// enum OrreryChartX: Hashable, Sendable { case number(Double), date(Date), label(String) }
@@ -18,6 +20,7 @@ import Testing
 ///     let points: [OrreryChartPoint]
 ///     let yDomain: ClosedRange<Double>
 ///     let barBase: Double
+///     let showsYAxis: Bool        // y labels and full gridlines; false means only a line at zero
 ///     let highlighted: OrreryChartPoint?
 ///     func rows(locale: Locale = .autoupdatingCurrent, timeZone: TimeZone = .gmt,
 ///               formatX: ((OrreryChartX) -> String)? = nil, formatY: ((Double) -> String)? = nil) -> [OrreryChartRow]
@@ -69,12 +72,28 @@ import Testing
         #expect(OrreryChartModel(kind, y: [1204, 1688], yDomain: 1000...1800).yDomain == 1000...1800)
     }
 
-    /// geometry.ts:31, 34: no data and flat data still have a range to draw in, so nothing divides by zero.
+    /// geometry.ts:31, 38: no data and flat data still have a range to draw in, so nothing divides by zero.
     @Test func emptyAndFlatDataKeepASpan() {
         let empty = OrreryChartModel(.line, y: [])
         #expect(empty.yDomain == 0...1)
         #expect(empty.points.isEmpty)
         #expect(OrreryChartModel(.line, y: [7, 7, 7]).yDomain == 6...8)
+    }
+
+    /// geometry.ts:38: bars that are all zero run 0 to 1, so nothing hangs below the zero line.
+    @Test func allZeroBarsUseZeroToOne() {
+        let model = OrreryChartModel(.bar, y: [0, 0, 0])
+        #expect(model.yDomain == 0...1)
+        #expect(model.barBase == 0)
+    }
+
+    /// Chart.tsx:348-376: up to twelve bars with no given range have no y axis; a line, a range or a thirteenth bar do.
+    @Test func shortBarChartsHaveNoYAxis() {
+        let twelve = [Double](repeating: 3, count: 12)
+        #expect(!OrreryChartModel(.bar, y: twelve).showsYAxis)
+        #expect(OrreryChartModel(.bar, y: twelve + [3]).showsYAxis)
+        #expect(OrreryChartModel(.bar, y: twelve, yDomain: 0...10).showsYAxis)
+        #expect(OrreryChartModel(.line, y: twelve).showsYAxis)
     }
 
     /// Chart.tsx:341: bars start at zero, or at the end of the range nearest it.
