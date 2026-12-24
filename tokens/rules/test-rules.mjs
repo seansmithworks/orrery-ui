@@ -75,12 +75,16 @@ export function ruleTests({ tmp, run }) {
         '.d { --orr-selected-fill: var(--text); --orr-highlight-text: var(--page); }',
         '.os-button { background: var(--accent); }',
         '.os-button-ish { border-color: var(--accent); }',
+        '.e { --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent); }',
+        '.f { --orr-chosen-fill: color-mix(in srgb, var(--selected) 10%, transparent); --orr-highlight-fill: var(--orr-chosen-fill); --orr-highlight-text: var(--orr-chosen-text); }',
       ].join('\n');
       assert.deepEqual(hits(ORRERY_SRC, bad, 'accent-use'), [
         '3 accent-use background-color: var(--accent) in .c[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
         '4 accent-use --orr-selected-fill: var(--text) in .d: use var(--selected)',
         '4 accent-use --orr-highlight-text: var(--page) in .d: use var(--on-selected)',
         '6 accent-use border-color: var(--accent) in .os-button-ish: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
+        '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
+        '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: mix it from var(--selected)',
       ]);
       const r = spawnSync(process.execPath, [CLI, '--only', 'accent-use', path.join(REPO, 'kit'), path.join(REPO, 'artifact/snapshot/bundle.css')], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);
@@ -317,6 +321,11 @@ export function ruleTests({ tmp, run }) {
       const quiet = [...names, 'rebeccapurple', ...system].filter((c) => !hits('k.css', `.a { color: ${c}; }`, 'literal-color').length);
       assert.deepEqual(quiet, []);
       for (const c of ['transparent', 'currentColor', 'inherit', 'none', 'auto']) assert.deepEqual(hits('k.css', `.a { color: ${c}; }`, 'literal-color'), [], c);
+      // In forced colors they are the person's own palette; a color of ours is still a literal there, and so is one of theirs elsewhere.
+      const within = (media, c) => hits('k.css', `@media ${media} { @media (hover: hover) { .a { color: ${c}; } } }`, 'literal-color').length;
+      for (const c of system) assert.equal(within('(forced-colors: active)', c), 0, c);
+      assert.equal(within('(forced-colors: active)', 'red'), 1);
+      for (const media of ['(forced-colors: none)', 'not (forced-colors: active)', '(forced-colors: active), print']) assert.equal(within(media, 'Highlight'), 1, media);
     },
 
     '[no-literal-color] [no-literal-spacing] every side and corner a property can name is read'() {
@@ -506,7 +515,7 @@ export function ruleTests({ tmp, run }) {
     },
 
     '[no-literal-color] source rules: literal-color fails a bare hex, color function, named color and system color, naming file, line and property, and passes a var() fallback'() {
-      const bad = ['.a {', '  color: #1d1d1f;', '  background: rgba(0, 0, 0, .06);', '  border: 1px solid red;', '  outline-color: ButtonText;', '  filter: drop-shadow(0 1px 2px black);', '  mask-image: linear-gradient(#000, transparent);', '}'].join('\n');
+      const bad = ['.a {', '  color: #1d1d1f;', '  background: rgba(0, 0, 0, .06);', '  border: 1px solid red;', '  outline-color: ButtonText;', '  filter: drop-shadow(0 1px 2px black);', '  mask-image: linear-gradient(#000, transparent);', '  fill: oklch(from #f00 l c h);', '}'].join('\n');
       assert.deepEqual(hits('k.css', bad, 'literal-color'), [
         '2 literal-color literal color #1d1d1f in color: use a color role, with a hex only as a var() fallback',
         '3 literal-color literal color rgba() in background: use a color role, with a literal only as a var() fallback',
@@ -514,10 +523,18 @@ export function ruleTests({ tmp, run }) {
         '5 literal-color literal color ButtonText in outline-color: use a color role, with a literal only as a var() fallback',
         '6 literal-color literal color black in filter: use a color role, with a literal only as a var() fallback',
         '7 literal-color literal color #000 in mask-image: use a color role, with a hex only as a var() fallback',
+        '8 literal-color literal color oklch() in fill: use a color role, with a literal only as a var() fallback',
+        '8 literal-color literal color #f00 in fill: use a color role, with a hex only as a var() fallback',
       ]);
-      const ok = ['.a {', '  color: var(--orrery-iris-text, #1d1d1f);', '  background: color-mix(in srgb, var(--x, rgba(0,0,0,.06)) 7%, transparent);', '  border: 1px solid var(--line, var(--line-2, red));', '  animation-name: red;', '  outline: 2px solid currentColor;', '  font-family: "Red Hat";', '  width: calc(10px * tan(45deg));', '  filter: drop-shadow(0 1px 2px var(--shadow, black));', '}', '/* color: #fff; */', '#abc { margin: 0; }'].join('\n');
+      const ok = ['.a {', '  color: var(--orrery-iris-text, #1d1d1f);', '  background: color-mix(in srgb, var(--x, rgba(0,0,0,.06)) 7%, transparent);', '  border: 1px solid var(--line, var(--line-2, red));', '  animation-name: red;', '  outline: 2px solid currentColor;', '  fill: oklch(from var(--caution) 0.96 c h);', '  font-family: "Red Hat";', '  width: calc(10px * tan(45deg));', '  filter: drop-shadow(0 1px 2px var(--shadow, black));', '}', '/* color: #fff; */', '#abc { margin: 0; }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'literal-color'), []);
       assert.match(hits('k.css', '.a { --x: #fff; }', 'literal-color')[0], /^1 literal-color literal color #fff in --x/);
+      // A relative color is a role's only while a channel comes from the role: naming one and writing every channel is a literal.
+      const relative = (value) => hits('k.css', `.a { color: ${value}; }`, 'literal-color').length;
+      for (const v of ['oklch(from var(--text) 0.6 0.25 25)', 'rgb(from var(--page) 255 0 0)', 'oklch(from var(--text, var(--ink)) 0.6 0.25 25)', 'oklch(from var(--text) 0.6 0.25 25 / calc(l * 1))', 'oklch(from var(--text) calc(1 / 2) 0.25 var(--l))', 'color-mix(in oklab, oklch(from var(--text) 0.6 0.25 25) 10%, var(--page))']) assert.equal(relative(v), 1, v);
+      for (const v of ['oklch(from var(--text) l c h / 0.5)', 'rgb(from var(--page) r g b / 50%)', 'oklch(from var(--text) calc(1 / l) 0.1 25)', 'oklch(\n  from var(--text)\n  calc(l + (0.97 - l) * clamp(0, (0.5 - l) * 1000, 1)) 0 0\n)', 'color(from var(--text) srgb r 0 0)', 'color-mix(in oklab, oklch(from var(--orr-callout-tone) calc(var(--orr-callout-light) + 0.1 * clamp(0, (l - 0.61) * 1000, 1)) min(c, var(--orr-callout-hold)) h) 100%, var(--layer-1))']) assert.equal(relative(v), 0, v);
+      // The two files that mix a relative color from a role: a floating fill lifted in dark, a callout's tone held to the brand's chroma.
+      for (const f of ['kit/callout/callout.css', 'kit/floating.css']) assert.deepEqual(hits(path.basename(f), fs.readFileSync(path.join(REPO, f), 'utf8'), 'literal-color'), [], f);
     },
 
     '[no-literal-spacing] source rules: literal-spacing fails a pixel value a space or radius token holds, naming the token to use, and passes a var() and an off-scale value'() {

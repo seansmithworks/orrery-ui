@@ -1,0 +1,175 @@
+{
+  "$description": "Brand skerrow (example product: a phone app for night ferries), from a maritime signal flag chart: square, ruled, flag blue on pale water or night water; Jost over Source Sans 3; the five scale fills are the five flag cloths.",
+  "$extensions": {
+    "com.orrery": {
+      "name": "skerrow",
+      "modes": [
+        "light",
+        "dark"
+      ],
+      "unlocked": [
+        "*"
+      ],
+      "generated": true
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$extensions": {
+      "com.orrery": {
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Ubuntu+Mono&display=swap"
+        ]
+      }
+    },
+    "sans": {
+      "$value": [
+        "Source Sans 3",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "Ubuntu Mono",
+        "ui-monospace",
+        "monospace"
+      ]
+    },
+    "display": {
+      "$value": [
+        "Jost",
+        "ui-sans-serif",
+        "sans-serif"
+      ]
+    }
+  },
+  "kit": {
+    "$description": "The base grid, even-grid and regular (signature.json, composition). Change it here and there together.",
+    "chosen-fill": {
+      "$value": 1
+    },
+    "layout-max-width": {
+      "$value": "{spacing.layout-report}"
+    },
+    "layout-lead": {
+      "$value": 0.5
+    },
+    "layout-split": {
+      "$value": 1
+    },
+    "layout-gap": {
+      "$value": "{grid.grid-gutter-tight}"
+    },
+    "layout-gutter": {
+      "$value": "{spacing.space-40}"
+    },
+    "font-display": {
+      "$value": "{font.display}"
+    },
+    "weight-title": {
+      "$value": 500
+    },
+    "weight-label": {
+      "$value": 600
+    },
+    "card-padding": {
+      "$value": "{spacing.space-16}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-control}"
+    },
+    "layout-section-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "layout-rule": {
+      "$value": "{border.line-width}"
+    },
+    "tabbar-active-fill": {
+      "$value": 0
+    },
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 700
+    },
+    "sidebar-width": {
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      }
+    },
+    "layout-step": {
+      "$value": 0
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "icon-linecap": {
+      "$value": "butt"
+    },
+    "icon-linejoin": {
+      "$value": "miter"
+    },
+    "icon-corner": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "figure-weight": {
+      "$value": 500
+    },
+    "row-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "chart-curve": {
+      "$value": 0
+    },
+    "secondary-fill": {
+      "$value": 1
+    },
+    "fill-edge": {
+      "$value": 1
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "radius-tick": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "line-width": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "ring-width": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      }
+    }
+  }
+}

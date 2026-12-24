@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     // The default 5s is near what src/naming.test.ts takes on a busy machine, now that example/kit/behavior.test.tsx runs beside it.
     testTimeout: 30_000,
+    // A test that asks for a stylesheet's text (?raw) gets it; vitest hands over an empty string otherwise.
+    css: { include: /\.css\?raw$/ },
     include: [
       "src/**/*.test.ts",
       "src/**/*.test.tsx",

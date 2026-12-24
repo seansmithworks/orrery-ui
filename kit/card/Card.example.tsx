@@ -30,8 +30,10 @@ export default function CrewMemberCard() {
         </Field.Root>
       </Card.Body>
       <Card.Footer>
-        <Button variant="quiet">Remove from crew</Button>
         <Button variant="primary">Save changes</Button>
+        <Button variant="quiet" tone="negative">
+          Remove from crew
+        </Button>
       </Card.Footer>
     </Card.Root>
   );

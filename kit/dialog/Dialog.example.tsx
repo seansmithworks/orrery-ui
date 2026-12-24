@@ -44,7 +44,7 @@ export default function DeleteOrbit() {
             <span>{orbit.name}</span>
             <Dialog.Root>
               <Dialog.Trigger
-                variant="secondary"
+                tone="negative"
                 aria-label={`Delete ${orbit.name}`}
               >
                 Delete
@@ -67,6 +67,7 @@ export default function DeleteOrbit() {
                   <Dialog.Close variant="secondary">Keep orbit</Dialog.Close>
                   <Dialog.Close
                     variant="primary"
+                    tone="negative"
                     onClick={() => {
                       deleting.current = orbit.id;
                       setOrbits((all) => all.filter((o) => o.id !== orbit.id));

@@ -18,15 +18,16 @@
   /* trigger: the Input's look, laid out as a button */
   .orr-select {
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-8);
     width: 100%;
     min-width: 0;
     height: var(--hit-target-min);
     margin: 0;
-    padding: 0 var(--space-8) 0 var(--space-12);
+    padding-block: 0;
+    padding-inline: var(--space-12) var(--space-8);
     border: var(--line-width) solid var(--field-border);
     border-radius: var(--radius-control);
     background-color: var(--field);
@@ -50,16 +51,24 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .orr-select__icon {
+  /* An empty value still has a line, so a baseline for the chevron. */
+  .orr-select__value:empty::before {
+    content: "\200b";
+  }
+  .orr-select__icon,
+  .orr-select__check {
+    /* UN-DIALED: a spacing token used as the glyph size (no icon-size role exists); the same as the
+       Button's icon size. */
+    --orr-select-glyph: var(--space-20);
     display: flex;
-    flex: none;
+  }
+  .orr-select__icon {
     color: var(--text-muted);
   }
-  /* UN-DIALED: a spacing token used as the glyph size (no icon-size role exists); the same as the
-     Button's icon size. */
-  .orr-select__icon svg {
-    width: var(--space-20);
-    height: var(--space-20);
+  .orr-select__icon svg,
+  .orr-select__check svg {
+    width: var(--orr-select-glyph);
+    height: var(--orr-select-glyph);
   }
 
   /* placeholder: nothing chosen yet, muted like an input's placeholder */
@@ -69,13 +78,13 @@
 
   /* hover (only where the pointer can hover) */
   @media (hover: hover) {
-    .orr-select:not([data-disabled]):hover {
+    .orr-select:not([data-disabled], [data-invalid]):hover {
       border-color: var(--text);
     }
   }
 
   /* open: the hover line stays while the list is showing */
-  .orr-select[data-open] {
+  .orr-select[data-open]:not([data-invalid]) {
     border-color: var(--text);
   }
 
@@ -85,10 +94,9 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Input's heavy line, drawn twice as thick with an inset stroke so the box does not move */
+  /* invalid: Input's edge in the negative role */
   .orr-select[data-invalid] {
-    border-color: var(--line-strong);
-    box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
+    border-color: var(--negative);
   }
 
   /* disabled */
@@ -104,7 +112,7 @@
   .orr-select[data-size="s"] {
     position: relative;
     height: var(--space-32);
-    padding: 0 var(--space-4) 0 var(--space-12);
+    padding-inline: var(--space-12) var(--space-4);
     gap: var(--space-4);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
@@ -120,9 +128,8 @@
     position: absolute;
     inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
   }
-  .orr-select[data-size="s"] .orr-select__icon svg {
-    width: var(--space-16);
-    height: var(--space-16);
+  .orr-select[data-size="s"] .orr-select__icon {
+    --orr-select-glyph: var(--space-16);
   }
 
   /* popup: below the trigger, never narrower than it. UI SDK opens it in the browser's top layer,
@@ -177,7 +184,7 @@
     gap: var(--space-8);
     min-height: var(--hit-target-min);
     /* UN-DIALED: with the list padding, puts the item text in line with the trigger's value. */
-    padding: 0 var(--space-4) 0 var(--space-8);
+    padding-inline: var(--space-8) var(--space-4);
     border-radius: var(--radius-control);
     cursor: default;
     outline: 0;
@@ -192,13 +199,27 @@
   }
   /* The check takes the item's text color: --text at rest, the highlight's text when highlighted. */
   .orr-select__check {
-    display: flex;
     grid-column: 2;
   }
-  /* UN-DIALED: a spacing token used as the glyph size, as on the trigger's chevron. */
-  .orr-select__check svg {
-    width: var(--space-20);
-    height: var(--space-20);
+
+  /* The chevron and the check center on the words' capitals, whatever the font's own metrics, as a
+     Radio's ring does (radio.css): the glyph stands on the baseline, adds no height to the line, and
+     drops by half of what it is taller than a capital. Without the cap unit they stay centered on the
+     line box, as set above. */
+  @supports (top: 1cap) {
+    .orr-select,
+    .orr-select__item {
+      align-content: center;
+      align-items: baseline;
+    }
+    .orr-select__icon,
+    .orr-select__check {
+      contain: layout;
+      position: relative;
+      top: calc((var(--orr-select-glyph) - 1cap) / 2);
+      height: var(--orr-select-glyph);
+      margin-top: calc(-1 * var(--orr-select-glyph));
+    }
   }
 
   /* item highlighted: keyboard or pointer is on it. The floating level's highlight (kit/floating.css),
@@ -206,6 +227,11 @@
   .orr-select__item[data-highlighted] {
     background-color: var(--orr-highlight-fill);
     color: var(--orr-highlight-text);
+  }
+  /* highlighted from the keyboard: the one ring too, inside the item, since a tint alone is faint */
+  .orr-select__item[data-highlighted]:not([data-disabled]):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
   }
 
   /* item selected: the check alone marks it, in --text on the popup fill. Select.ItemIndicator renders

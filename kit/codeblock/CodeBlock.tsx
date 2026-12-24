@@ -52,7 +52,7 @@ const labelOf = (language?: string) => {
 /**
  * A block of code: the one place the kit sets mono. A label in the sans and a Copy button over the code, which
  * scrolls sideways when a line is longer than the block; then the code takes focus, so it scrolls from the
- * keyboard. Colors are the brand's roles. Styles: kit.css (.orr-codeblock).
+ * keyboard, and has a name. Colors are the brand's roles. Styles: kit.css (.orr-codeblock).
  *
  * ```tsx
  * <CodeBlock language="bash">npm install @orrery-ui/iris</CodeBlock>
@@ -66,6 +66,8 @@ export function CodeBlock({
   ...rest
 }: CodeBlockProps) {
   const name = label ?? labelOf(language);
+  // "Copy TSX code"; with neither a language nor a label, "Copy code".
+  const what = label || language ? `${name} code` : "code";
   const pre = useRef<HTMLPreElement>(null);
   const [scrolls, setScrolls] = useState(false);
 
@@ -87,11 +89,12 @@ export function CodeBlock({
     >
       <div className="orr-codeblock__bar">
         <span className="orr-codeblock__label">{name}</span>
-        <CopyButton label={`Copy ${name} code`} text={children} />
+        <CopyButton label={`Copy ${what}`} text={children} />
       </div>
       <pre
         ref={pre}
-        tabIndex={scrolls ? 0 : undefined}
+        // A tab stop needs a role and a name; a group, since a page of code would be a page of landmarks.
+        {...(scrolls && { tabIndex: 0, role: "group", "aria-label": what })}
         className="orr-codeblock__pre"
       >
         <code className={language ? `language-${language}` : undefined}>

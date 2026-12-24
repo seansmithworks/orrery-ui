@@ -1,5 +1,5 @@
 /* Button and IconButton. Every value is a token or a kit-local property from kit.css.
-   States: rest, hover, pressed, focus-visible, disabled, loading.
+   States: rest, hover, pressed, focus-visible, disabled, loading; a toggle: on, off. Tone negative: a destructive action.
 
    One rule per state.
 
@@ -53,8 +53,37 @@
     color: var(--on-accent);
   }
   .orr-button[data-variant="secondary"] {
-    --orr-fill: var(--layer-2);
-    border-color: var(--line);
+    /* An outline or a fill, never both: a gray fill inside a gray line reads as switched off. */
+    --orr-fill: color-mix(
+      in srgb,
+      var(--layer-2) calc(var(--kit-secondary-fill) * 100%),
+      transparent
+    );
+    border-color: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm))
+        calc(max(1 - var(--kit-secondary-fill), var(--kit-fill-edge)) * 100%),
+      transparent
+    );
+  }
+
+  /* negative: the label takes the negative role; on the primary button the fill does, under its ink */
+  .orr-button[data-tone="negative"] {
+    color: var(--negative);
+  }
+  .orr-button[data-variant="primary"][data-tone="negative"] {
+    --orr-fill: var(--negative);
+    color: var(--on-negative);
+  }
+
+  /* a toggle: off steps back to the muted text color, on takes the chosen fill */
+  .orr-button[data-variant="quiet"][aria-pressed="false"] {
+    color: var(--text-muted);
+  }
+  .orr-button[aria-pressed="true"] {
+    --orr-fill: var(--orr-toggle-fill);
+    border-color: transparent;
+    color: var(--orr-chosen-text);
   }
 
   .orr-button[data-size="s"] {
@@ -65,12 +94,25 @@
     line-height: var(--type-line-height-13);
   }
 
+  .orr-button[data-size="l"] {
+    height: var(--space-48);
+    padding: 0 var(--space-24);
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+  }
+
   .orr-button[data-icon] {
     width: var(--hit-target-min);
     padding: 0;
   }
   .orr-button[data-icon][data-size="s"] {
     width: var(--space-32);
+  }
+  .orr-button[data-icon][data-size="l"] {
+    width: var(--space-48);
+  }
+  .orr-button[aria-pressed="true"] svg {
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-firm));
   }
   .orr-button svg {
     flex: none;
@@ -87,6 +129,28 @@
     .orr-button:not([data-disabled]):hover {
       --orr-mix: var(--orr-hover-mix);
     }
+    /* a negative label on a tint firms toward the text role under the pointer, so it still meets AA */
+    .orr-button[data-tone="negative"]:not(
+        [data-variant="primary"],
+        [data-disabled]
+      ):hover {
+      color: color-mix(
+        in srgb,
+        var(--negative) var(--orr-tone-share),
+        var(--text)
+      );
+    }
+    .orr-button[data-variant="quiet"][aria-pressed="false"]:not(
+        [data-disabled]
+      ):hover {
+      --orr-mix: var(--orr-row-hover-mix);
+      color: var(--text);
+    }
+  }
+
+  /* open: the button that opened a menu, popover or dialog stays marked while it shows */
+  .orr-button[aria-haspopup][aria-expanded="true"] {
+    --orr-mix: var(--orr-hover-mix);
   }
 
   /* pressed */
@@ -110,6 +174,11 @@
   }
   .orr-button[data-variant="quiet"][data-disabled]:not([data-loading]) {
     --orr-fill: transparent;
+    border-color: transparent;
+  }
+  /* disabled and on: a tint of the muted text color, so it still reads as on */
+  .orr-button[aria-pressed="true"][data-disabled]:not([data-loading]) {
+    --orr-fill: color-mix(in srgb, var(--text-muted) 25%, transparent);
     border-color: transparent;
   }
 

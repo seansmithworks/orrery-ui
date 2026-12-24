@@ -189,7 +189,7 @@ for (const id of PANELS) {
           const cs = getComputedStyle(p);
           const probe = document.createElement("span");
           probe.style.cssText =
-            "background: var(--page); border-color: var(--line-strong); border-radius: var(--radius-panel); padding: var(--space-16); border-style: solid; border-width: var(--line-width)";
+            "background: var(--orr-floating-fill); border-color: color-mix(in srgb, var(--line-strong) calc(var(--kit-floating-edge) * 100%), var(--orr-floating-fill)); border-radius: var(--radius-panel); padding: var(--space-16); border-style: solid; border-width: var(--line-width)";
           p.append(probe);
           const want = getComputedStyle(probe);
           const got = {
@@ -211,6 +211,55 @@ for (const id of PANELS) {
         padding: true,
         shadow: "none",
       });
+    });
+
+    test("spacing: the sentence sits 8px under its title, the button 16px under the sentence", async ({
+      page,
+    }) => {
+      const { trigger, popup } = live(page, id);
+      await trigger.click();
+      await settledOpen(popup);
+      const title = await rectOf(popup.locator(".orr-popover__title"));
+      const sentence = await rectOf(
+        popup.locator(".orr-popover__description"),
+      );
+      const button = await rectOf(popup.getByRole("button", { name: "Done" }));
+      expect(sentence.top - title.bottom).toBeCloseTo(8, 1);
+      expect(button.top - sentence.bottom).toBeCloseTo(16, 1);
+    });
+
+    test("spacing without a sentence: the button sits 16px under the title", async ({
+      page,
+    }) => {
+      const popup = cell(page, id, "open compact")
+        .locator("iframe")
+        .contentFrame()
+        .locator(".orr-popover");
+      const title = await rectOf(popup.locator(".orr-popover__title"));
+      const button = await rectOf(popup.locator(".orr-button"));
+      expect(button.top - title.bottom).toBeCloseTo(16, 1);
+    });
+
+    test("spacing without a button: the sentence sits 8px under its title and ends at the panel's padding", async ({
+      page,
+    }) => {
+      const { trigger, popup } = live(page, id);
+      await trigger.click();
+      await settledOpen(popup);
+      const m = await popup.evaluate((p) => {
+        p.querySelector<HTMLElement>(".orr-button")!.style.display = "none";
+        const rect = (e: Element) => e.getBoundingClientRect();
+        const title = rect(p.querySelector(".orr-popover__title")!);
+        const sentence = rect(p.querySelector(".orr-popover__description")!);
+        const cs = getComputedStyle(p);
+        return {
+          under: sentence.top - title.bottom,
+          end: rect(p).bottom - parseFloat(cs.borderBottomWidth) - sentence.bottom,
+          padding: parseFloat(cs.paddingBottom),
+        };
+      });
+      expect(m.under).toBeCloseTo(8, 1);
+      expect(m.end).toBeCloseTo(m.padding, 1);
     });
 
     test("focus ring: --ring-width solid --accent on the keyboard-focused trigger", async ({

@@ -14,6 +14,14 @@ public extension View {
     }
 }
 
+extension OrreryTheme.Colors {
+    /// The color of an edge the package draws itself: its own role, or `text` under Increase Contrast. System controls
+    /// answer that setting on their own; a hand-drawn edge has to ask.
+    func edge(_ role: Color, _ contrast: ColorSchemeContrast) -> Color {
+        contrast == .increased ? text : role
+    }
+}
+
 private struct OrreryThemeModifier: ViewModifier {
     let theme: OrreryTheme
 

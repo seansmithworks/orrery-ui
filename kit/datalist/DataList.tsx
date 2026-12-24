@@ -1,9 +1,13 @@
-import type {
-  ComponentPropsWithRef,
-  MouseEventHandler,
-  ReactNode,
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  type ComponentPropsWithRef,
+  type MouseEventHandler,
+  type ReactNode,
 } from "react";
 import { cx } from "../cx";
+import { Icon } from "../icon/Icon";
 
 type Own<T extends keyof React.JSX.IntrinsicElements> = Omit<
   ComponentPropsWithRef<T>,
@@ -21,16 +25,23 @@ export type DataListItemProps = Omit<Own<"div">, "children"> & {
   label: ReactNode;
   /** The value, aligned to the end with tabular numerals. */
   value: ReactNode;
+  /** The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item. */
+  total?: boolean;
 };
 
 function DataListItem({
   label,
   value,
+  total,
   className,
   ...props
 }: DataListItemProps) {
   return (
-    <div {...props} className={cx("orr-datalist__item", className)}>
+    <div
+      {...props}
+      data-total={total ? "" : undefined}
+      className={cx("orr-datalist__item", className)}
+    >
       <dt className="orr-datalist__term">{label}</dt>
       <dd className="orr-datalist__value">{value}</dd>
     </div>
@@ -39,12 +50,13 @@ function DataListItem({
 
 /**
  * DataList: label and value pairs as a description list. Styles: kit.css (.orr-datalist).
- * Rows are ruled or spaced by the brand (--kit-row-rule, --kit-row-pad), never by a prop.
+ * The pairs are one fact sheet, parted by space (--kit-row-pad); only a total is ruled off (--kit-row-rule).
  *
  * ```tsx
  * <DataList.Root>
  *   <DataList.Item label="Plan" value="Team" />
  *   <DataList.Item label="Seats" value="12 of 20" />
+ *   <DataList.Item label="Total" value="$240.00" total />
  * </DataList.Root>
  * ```
  */
@@ -52,8 +64,21 @@ export const DataList = { Root: DataListRoot, Item: DataListItem };
 
 // ---- RowList: rich rows, a <ul>.
 
-function RowListRoot({ className, ...props }: Own<"ul">) {
-  return <ul {...props} className={cx("orr-rows", className)} />;
+export type RowListRootProps = Own<"ul"> & {
+  /** The type step of the rows: m for a working list, l for a few rows that are the screen's own subject. */
+  size?: "m" | "l";
+};
+
+function RowListRoot({ size = "m", className, ...props }: RowListRootProps) {
+  return (
+    // The role is said outright: Safari drops a list's when its CSS takes the markers away.
+    <ul
+      role="list"
+      {...props}
+      data-size={size === "l" ? "l" : undefined}
+      className={cx("orr-rows", className)}
+    />
+  );
 }
 
 export type RowListRowProps = Omit<
@@ -70,13 +95,32 @@ export type RowListRowProps = Omit<
   trailing?: ReactNode;
   /** A muted line under the trailing value, such as a time. */
   meta?: ReactNode;
+  /**
+   * The status role its leading mark and trailing value read. The words still carry the meaning. muted steps back:
+   * a row that is done, beside rows that still want something.
+   */
+  tone?: "neutral" | "muted" | "positive" | "caution" | "negative";
   /** Makes the whole row one link. */
   href?: string;
   /** Makes the whole row one button. Ignored when href is set. */
   onClick?: MouseEventHandler<HTMLButtonElement>;
   /** Marks the row as the current one (aria-current) and fills it with the selected role. */
   current?: boolean;
+  /**
+   * Ends the row in a chevron, the sign that it opens something. On by default for a link; off where current is
+   * passed, whatever its value (undefined too), since that list shows its choice beside it. A row with onClick may
+   * act in place, so it asks for the sign. Ignored on a static row.
+   */
+  opens?: boolean;
 };
+
+/** True when a value opens with bare words, which CSS cannot see: in Done and a check, the check is its first child. */
+function wordsFirst(node: ReactNode): boolean {
+  const first = Children.toArray(node)[0];
+  if (isValidElement<{ children?: ReactNode }>(first))
+    return first.type === Fragment && wordsFirst(first.props.children);
+  return first !== undefined;
+}
 
 function RowListRow({
   title,
@@ -86,35 +130,60 @@ function RowListRow({
   meta,
   href,
   onClick,
-  current,
+  opens,
+  tone = "neutral",
   className,
-  ...props
+  ...rest
 }: RowListRowProps) {
+  const { current, ...props } = rest;
+  const interactive = href !== undefined || onClick !== undefined;
+  // A link opens a page, unless its list marks the current row: that list shows its choice beside it. Passed is
+  // enough: current={isOpen || undefined} is undefined on every row but one.
+  const chevron =
+    interactive && (opens ?? (href !== undefined && !("current" in rest)));
   // Spans only: a row that is a button may hold phrasing content alone.
   const content = (
     <>
       {leading !== undefined && (
         <span className="orr-row__leading">{leading}</span>
       )}
-      <span className="orr-row__text">
-        <span className="orr-row__title">{title}</span>
-        {secondary !== undefined && (
-          <span className="orr-row__secondary">{secondary}</span>
+      <span className="orr-row__body">
+        <span className="orr-row__text">
+          <span className="orr-row__title">{title}</span>
+          {secondary !== undefined && (
+            <span className="orr-row__secondary">{secondary}</span>
+          )}
+        </span>
+        {(trailing !== undefined || meta !== undefined) && (
+          <span className="orr-row__end">
+            {trailing !== undefined && (
+              <span
+                className="orr-row__trailing"
+                data-words-first={wordsFirst(trailing) ? "" : undefined}
+              >
+                {trailing}
+              </span>
+            )}
+            {meta !== undefined && (
+              <span className="orr-row__meta">{meta}</span>
+            )}
+          </span>
         )}
       </span>
-      {(trailing !== undefined || meta !== undefined) && (
-        <span className="orr-row__end">
-          {trailing !== undefined && (
-            <span className="orr-row__trailing">{trailing}</span>
-          )}
-          {meta !== undefined && <span className="orr-row__meta">{meta}</span>}
+      {chevron && (
+        <span className="orr-row__opens">
+          <Icon name="chevron-right" size={16} />
         </span>
       )}
     </>
   );
   const aria = current ? ({ "aria-current": "true" } as const) : {};
   return (
-    <li {...props} className={cx("orr-row", className)}>
+    <li
+      {...props}
+      data-tone={tone === "neutral" ? undefined : tone}
+      className={cx("orr-row", className)}
+    >
       {href !== undefined ? (
         <a
           {...aria}
@@ -146,6 +215,7 @@ function RowListRow({
 /**
  * RowList: rich rows with a leading mark, a title and a secondary line, and a trailing value and meta.
  * Styles: kit.css (.orr-rows). Given href a row is one link; given onClick, one button; otherwise static.
+ * A link row ends in a chevron, the sign that it opens; see opens.
  *
  * ```tsx
  * <RowList.Root aria-label="Recent payments">

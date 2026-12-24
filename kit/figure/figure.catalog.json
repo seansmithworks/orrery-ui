@@ -2,7 +2,7 @@
   "example": "Figure.example.tsx",
   "components": {
     "Figure": {
-      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign, arrow and color.",
+      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign and color.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -31,7 +31,7 @@
           },
           "change": {
             "type": "number",
-            "description": "The change, read as changeAs says. Always drawn with its sign and an arrow."
+            "description": "The change, read as changeAs says. Always drawn with its sign."
           },
           "changeAs": {
             "type": "string",
@@ -57,7 +57,7 @@
       },
       "useWhen": [
         "The one number a screen exists to show: a balance, a score, a count of open incidents.",
-        "A key number with its trend, where the sign and arrow say which way it moved.",
+        "A key number with its trend, where the sign says which way it moved.",
         "A balance whose cents the brand fades: the split comes from the brand, never from a prop."
       ],
       "avoidWhen": [

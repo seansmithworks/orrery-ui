@@ -274,8 +274,10 @@ function focusedRing(args: { sentinel: string }) {
   if (first) el.dataset.tabStop = String(Math.random()).slice(2);
   const win = el.ownerDocument.defaultView!;
   const cs = win.getComputedStyle(el);
-  const scope = (el.closest("[data-brand]") ??
-    el.ownerDocument.documentElement) as HTMLElement;
+  // The nearest scope that sets the roles: the brand, or a Bleed's selected ground, where the ring is the mark's color.
+  const scope = (el.closest(
+    '[data-ground="selected"] .orr-bleed__over, [data-brand]',
+  ) ?? el.ownerDocument.documentElement) as HTMLElement;
   const probe = el.ownerDocument.createElement("span");
   probe.style.color = "var(--accent)";
   scope.append(probe);
@@ -388,7 +390,7 @@ test.describe("detectors", () => {
 for (const target of TARGETS) {
   for (const width of target.widths) {
     test.describe(`${target.name} at ${width}`, () => {
-      // The specimen's hit-area pass probes about 400 elements; it takes 13s on a Mac and passed 30s on CI's runner.
+      // The specimen's hit-area pass probes several hundred elements, which passed 30s on CI's runner.
       test.describe.configure({ timeout: 120_000 });
       test.use({ viewport: { width, height: 900 } });
       test.beforeEach(({ page }) => target.open(page));

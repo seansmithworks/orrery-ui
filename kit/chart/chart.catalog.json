@@ -41,7 +41,7 @@
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent, and the mark."
           },
           "table": {
             "x-type": "object",
@@ -54,6 +54,30 @@
           "formatY": {
             "x-type": "function",
             "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          },
+          "mark": {
+            "type": "number",
+            "description": "A value to reach or stay under, drawn as a dashed line across the plot."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, written on it at the start: Pass mark 85%."
+          },
+          "xDomain": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn when the data stops short of it, such as a test with days to run."
+          },
+          "values": {
+            "type": "boolean",
+            "description": "Writes each value over its point, in formatY, for a handful of points."
+          },
+          "xMark": {
+            "x-type": "object",
+            "description": "An x, a number or Date, to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+          },
+          "xTicks": {
+            "x-type": "object",
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels, which are then left out: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": ["data", "y", "summary"]
@@ -79,7 +103,7 @@
       ]
     },
     "BarChart": {
-      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "description": "One value per x as bars from zero, named by x, with values where they fit or an axis; one can be highlighted. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -94,7 +118,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar where the name fits, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -102,19 +126,19 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color, such as this week."
+            "description": "The index of one bar to draw in the selected color, such as this week. Its value is always written."
           },
           "xLabels": {
             "x-type": "object",
-            "description": "[first, last]: the x range drawn under the bars."
+            "description": "[first, last]: the x range drawn under the bars when there are more than twelve, or no x."
           },
           "yLabels": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+            "description": "[min, max]: the y range at the end, drawn with yDomain or past twelve bars; otherwise the bars carry their values."
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent and zero."
+            "description": "[min, max]: a range to read against, such as [0, 100]; its axis is drawn, and only the highlighted bar shows a value."
           },
           "table": {
             "x-type": "object",
@@ -122,11 +146,11 @@
           },
           "formatX": {
             "x-type": "function",
-            "description": "Formats an x value in the hidden table."
+            "description": "Formats an x value, under its bar and in the hidden table."
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value in the hidden table."
+            "description": "Formats a value, over its bar and in the hidden table."
           }
         },
         "required": ["data", "y", "summary"]
@@ -143,7 +167,7 @@
       ],
       "a11y": [
         "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
-        "Pass table when each bar's exact value matters."
+        "Named bars are listed with their values for a screen reader; pass table for a table with headers instead."
       ]
     },
     "Sparkline": {

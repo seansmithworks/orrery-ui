@@ -40,7 +40,7 @@
       "description": "Side navigation: sentence-case sections of links with icon, label and count, nested groups, the open page current.",
       "parts": {
         "Root": {
-          "description": "The nav landmark; holds Sections, or Items and Groups directly.",
+          "description": "The nav landmark; holds Sections, or Items and Groups directly or in a <ul> of your own straight inside it, never deeper.",
           "passthrough": "react#ComponentProps<\"nav\">",
           "slots": ["default"],
           "props": {

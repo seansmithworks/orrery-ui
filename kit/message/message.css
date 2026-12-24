@@ -36,6 +36,30 @@
   .orr-message[data-role="user"] {
     --orr-message-align: var(--kit-message-align-user);
     --orr-message-bubble: var(--kit-message-bubble);
+    /* How far the bubble is the solid fill, and the roles what stands on it reads: muted words and inline code too. */
+    --orr-message-solid: calc(
+      var(--kit-message-bubble) * var(--kit-message-bubble-selected) * 100%
+    );
+    --orr-message-text: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-message-solid),
+      var(--text)
+    );
+    --orr-message-muted: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-message-solid),
+      var(--text-muted)
+    );
+    --orr-message-layer: color-mix(
+      in srgb,
+      var(--selected) var(--orr-message-solid),
+      var(--layer-1)
+    );
+  }
+  .orr-message[data-role="user"] .orr-message__body {
+    --text: var(--orr-message-text);
+    --text-muted: var(--orr-message-muted);
+    --layer-1: var(--orr-message-layer);
   }
 
   /* The author: a muted caption in its own column, clipped to nothing when the column is 0 wide. */
@@ -95,9 +119,15 @@
     border-radius: var(--kit-message-radius);
     background-color: color-mix(
       in srgb,
-      var(--layer-2) calc(var(--orr-message-bubble) * 100%),
+      color-mix(
+          in srgb,
+          var(--selected) calc(var(--kit-message-bubble-selected) * 100%),
+          var(--layer-2)
+        )
+        calc(var(--orr-message-bubble) * 100%),
       transparent
     );
+    color: var(--text);
     overflow-wrap: break-word;
   }
 
@@ -199,11 +229,14 @@
     color: var(--text-muted);
   }
   .orr-message__actions .orr-button[data-variant="quiet"][aria-pressed="true"] {
-    color: var(--text);
+    color: var(--orr-chosen-text);
   }
   @media (hover: hover) {
     .orr-message__actions
-      .orr-button[data-variant="quiet"]:not([data-disabled]):hover {
+      .orr-button[data-variant="quiet"]:not(
+        [data-disabled],
+        [aria-pressed="true"]
+      ):hover {
       color: var(--text);
     }
   }

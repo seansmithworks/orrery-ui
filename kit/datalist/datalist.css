@@ -1,9 +1,10 @@
 /* DataList and RowList. Every value is a role, a token or a kit hook.
    States (interactive rows only): rest, hover, pressed, focus-visible, current.
 
-   Ruled or spaced is the brand's: rows are parted by a --kit-row-rule hairline in --line (0 draws none) and
-   padded by --kit-row-pad. An interactive row reaches --space-8 past the list on each side, so its hover fill
-   has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
+   Rows are separate records. Ruled or spaced is the brand's: they are parted by a --kit-row-rule hairline in
+   --line (0 draws none) and padded by --kit-row-pad. Pairs are one fact sheet: they sit --kit-row-pad apart with
+   no rule, but for the one above a total. An interactive row reaches --space-8 past the list on each side, so its
+   hover fill has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
 
 @layer orrery.kit {
   .orr-datalist,
@@ -21,7 +22,7 @@
     list-style: none;
   }
 
-  .orr-datalist__item + .orr-datalist__item,
+  .orr-datalist__item + .orr-datalist__item[data-total],
   .orr-row + .orr-row {
     border-block-start: var(--kit-row-rule) solid var(--line);
   }
@@ -33,7 +34,7 @@
     align-items: baseline;
     justify-content: space-between;
     column-gap: var(--space-16);
-    padding-block: var(--kit-row-pad);
+    padding-block: calc(var(--kit-row-pad) / 2);
   }
   .orr-datalist__term {
     margin: 0;
@@ -47,8 +48,32 @@
     overflow-wrap: anywhere;
   }
 
+  /* total: bold in every brand, since a brand's title weight may be regular, and as far from its rule as the
+     pairs above are */
+  .orr-datalist__item + .orr-datalist__item[data-total] {
+    margin-block-start: calc(var(--kit-row-pad) / 2);
+    padding-block-start: var(--kit-row-pad);
+  }
+  .orr-datalist__item[data-total] > * {
+    color: var(--text);
+    font-weight: max(600, var(--kit-weight-title));
+  }
+
   /* RowList */
+  .orr-rows {
+    /* The narrowest a title gets beside a value. */
+    --orr-row-text-min: calc(2 * var(--space-48));
+    --orr-row-gap: var(--space-12);
+  }
+  .orr-rows[data-size="l"] {
+    --orr-row-gap: var(--space-16);
+  }
   .orr-row {
+    --orr-row-muted: color-mix(
+      in srgb,
+      var(--text-muted) var(--orr-tone-share),
+      var(--text)
+    );
     min-width: 0;
   }
   .orr-row__main {
@@ -57,7 +82,7 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: var(--space-12);
+    gap: var(--orr-row-gap);
     width: 100%;
     margin: 0;
     padding: var(--kit-row-pad) 0;
@@ -88,6 +113,16 @@
     flex: none;
     align-items: center;
   }
+  /* The value sits beside the title while it fits there on one line and leaves the title its floor. Otherwise it
+     goes under the title, where it wraps at its spaces; only a word wider than the row breaks. */
+  .orr-row__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--orr-row-gap);
+    min-width: 0;
+  }
   .orr-row__text,
   .orr-row__end {
     display: flex;
@@ -95,20 +130,30 @@
     min-width: 0;
   }
   .orr-row__text {
-    flex: 1 1 auto;
+    flex: 1 1 var(--orr-row-text-min);
     overflow-wrap: anywhere;
   }
+  /* A short title asks for the floor as well, so a list sized by its content has room for it and the value. */
+  .orr-row__text::after {
+    content: "";
+    width: var(--orr-row-text-min);
+    max-width: 100%;
+  }
+  /* As wide as its words: a value and its second line end together. */
   .orr-row__end {
-    flex: none;
+    flex: 0 1 auto;
     align-items: flex-end;
-    text-align: end;
+    max-width: 100%;
+    overflow-wrap: break-word; /* not anywhere, which a Card or a Panel hands down */
+  }
+  .orr-row__end > * {
+    max-width: 100%;
   }
   .orr-row__title {
     font-weight: var(--kit-weight-label);
   }
   .orr-row__trailing {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .orr-row__secondary,
   .orr-row__meta {
@@ -118,28 +163,178 @@
   }
   .orr-row__meta {
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
-  /* current: the selected fill with its mark color */
-  .orr-row__main[data-current] {
-    background-color: var(--selected);
-    color: var(--on-selected);
+  /* opens: the chevron, pulled out by the air inside its box, so its ink meets the edge */
+  .orr-row__opens {
+    display: inline-flex;
+    flex: none;
+    margin-inline-end: calc(-1 * var(--space-4));
+    color: var(--text-muted);
   }
-  .orr-row__main[data-current] :is(.orr-row__secondary, .orr-row__meta) {
+  /* It points toward the end side. */
+  [dir="rtl"] .orr-row__opens {
+    transform: scaleX(-1);
+  }
+
+  /* size l: the name and the amount take the display face, one step under a section's title */
+  .orr-rows[data-size="l"] .orr-row__main {
+    padding-block: var(--space-16);
+  }
+  .orr-rows[data-size="l"] :is(.orr-row__title, .orr-row__trailing) {
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-22);
+    line-height: var(--type-line-height-22);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-rows[data-size="l"] :is(.orr-row__secondary, .orr-row__meta) {
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  /* A sign beside the value, such as a check before Done: put an Icon in trailing. */
+  .orr-row__trailing:has(> svg) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    overflow-wrap: anywhere; /* the words are a flex item here: only this lets one long word break */
+  }
+  /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
+     in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
+     list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's.
+     Size l has no such column: its amounts are too wide for one in a narrow list. */
+  .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):not(
+      :has(.orr-row__leading)
+    ) {
+    --orr-row-beside: calc(var(--orr-row-gap) / 2);
+    --orr-row-column: fit-content(
+      max(60%, 100% - var(--orr-row-text-min) - var(--orr-row-beside))
+    );
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--orr-row-column);
+
+    .orr-row,
+    .orr-row__main {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    .orr-row__body {
+      display: contents;
+    }
+    .orr-row__end {
+      grid-column: 2;
+      align-items: flex-start;
+    }
+    .orr-row__opens {
+      grid-column: 3;
+    }
+  }
+  .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):has(
+      .orr-row__opens
+    ):not(:has(.orr-row__leading)) {
+    --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
+    grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
+  }
+  /* The line under a value that opens with a sign starts under the value's words. */
+  .orr-row__trailing:not([data-words-first]):has(> svg:first-child)
+    + .orr-row__meta {
+    box-sizing: border-box;
+    padding-inline-start: calc(var(--orr-row-sign) + var(--space-8));
+  }
+  .orr-row__end {
+    --orr-row-sign: var(--space-20);
+  }
+  .orr-row__end:has(> .orr-row__trailing > svg[data-size="16"]) {
+    --orr-row-sign: var(--space-16);
+  }
+  .orr-row__end:has(> .orr-row__trailing > svg[data-size="24"]) {
+    --orr-row-sign: var(--space-24);
+  }
+
+  /* tone: the leading mark and the trailing value read the status role */
+  .orr-row[data-tone="muted"] {
+    --orr-row-tone: var(--text-muted);
+  }
+  .orr-row[data-tone="positive"] {
+    --orr-row-tone: var(--positive);
+  }
+  .orr-row[data-tone="caution"] {
+    --orr-row-tone: var(--caution);
+  }
+  .orr-row[data-tone="negative"] {
+    --orr-row-tone: var(--negative);
+  }
+  .orr-row[data-tone] {
+    --orr-row-firm: color-mix(
+      in srgb,
+      var(--orr-row-tone) var(--orr-tone-share),
+      var(--text)
+    );
+  }
+  .orr-row[data-tone] :is(.orr-row__leading, .orr-row__trailing) {
+    color: var(--orr-row-tone);
+  }
+
+  /* current: the chosen fill (control.css) */
+  .orr-row__main[data-current] {
+    background-color: var(--orr-chosen-fill);
+    color: var(--orr-chosen-text);
+  }
+  .orr-row__main[data-current]
+    :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
     color: inherit;
   }
+  /* The rules on either side of a filled row give way to its fill. */
+  .orr-row:has(> .orr-row__main[data-current]),
+  .orr-row:has(> .orr-row__main[data-current]) + .orr-row {
+    border-block-start-color: transparent;
+  }
 
-  /* hover (only where the pointer can hover, so touch never sticks) */
+  /* On a current row the tone firms toward the text role, so it still meets AA on the tint. */
+  .orr-row[data-tone]
+    > .orr-row__main[data-current]
+    :is(.orr-row__leading, .orr-row__trailing) {
+    color: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-chosen-solid),
+      var(--orr-row-firm)
+    );
+  }
+
+  /* hover (only where the pointer can hover, so touch never sticks): on the tint, muted and status words firm toward
+     the text role, so they still meet AA */
   @media (hover: hover) {
     .orr-row__main[data-interactive]:not([data-current]):hover {
       --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-row__main[data-interactive]:not([data-current]):hover
+      :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
+      color: var(--orr-row-muted);
+    }
+    .orr-row[data-tone]
+      > .orr-row__main[data-interactive]:not([data-current]):hover
+      :is(.orr-row__leading, .orr-row__trailing) {
+      color: var(--orr-row-firm);
+    }
+    .orr-row:has(> [data-interactive]):hover,
+    .orr-row:has(> [data-interactive]):hover + .orr-row {
+      border-block-start-color: transparent;
     }
   }
 
   /* pressed */
   .orr-row__main[data-interactive]:not([data-current]):active {
     --orr-mix: var(--orr-press-mix);
+  }
+  .orr-row__main[data-interactive]:not([data-current]):active
+    :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
+    color: var(--orr-row-muted);
+  }
+  .orr-row[data-tone]
+    > .orr-row__main[data-interactive]:not([data-current]):active
+    :is(.orr-row__leading, .orr-row__trailing) {
+    color: var(--orr-row-firm);
   }
 
   /* focus: the one ring */

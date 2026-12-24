@@ -10,9 +10,14 @@
    reaching past its box on each side, as Button size s does. */
 
 @layer orrery.kit {
-  .orr-switch {
+  /* On the field too, whose description and error start past the track. */
+  .orr-switch,
+  .orr-field:has(> .orr-field__label > .orr-switch) {
     /* UN-DIALED: the track's width. */
     --orr-switch-width: 36px;
+  }
+
+  .orr-switch {
     /* UN-DIALED: the gap between the thumb and the inside of the track's border. */
     --orr-switch-thumb-inset: 2px;
     /* The thumb fills the track's height inside the border and the inset. */
@@ -64,11 +69,14 @@
     background-color: var(--orr-selected-mark);
     translate: var(--orr-switch-travel) 0;
   }
+  [dir="rtl"] .orr-switch__thumb[data-checked] {
+    translate: calc(-1 * var(--orr-switch-travel)) 0;
+  }
 
   /* hover (only where the pointer can hover, so touch never sticks): off firms to the text color, on tints the
      track toward the thumb by the kit's hover share */
   @media (hover: hover) {
-    .orr-switch:not([data-disabled], [data-readonly]):hover {
+    .orr-switch:not([data-disabled], [data-readonly], [data-invalid]):hover {
       border-color: var(--text);
     }
     .orr-switch:not([data-disabled], [data-readonly]):hover
@@ -81,13 +89,20 @@
         var(--orr-selected-fill),
         var(--orr-selected-mark) var(--orr-hover-mix)
       );
-      border-color: var(--orr-switch-on-fill);
       background-color: var(--orr-switch-on-fill);
+    }
+    .orr-switch[data-checked]:not(
+        [data-disabled],
+        [data-readonly],
+        [data-invalid]
+      ):hover {
+      border-color: var(--orr-switch-on-fill);
     }
   }
 
   /* pressed: the thumb gives, as a pressed Button does */
-  .orr-switch:not([data-disabled], [data-readonly]):active > .orr-switch__thumb {
+  .orr-switch:not([data-disabled], [data-readonly]):active
+    > .orr-switch__thumb {
     scale: var(--orr-press-scale);
   }
 
@@ -97,10 +112,9 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Field's heavy line, drawn twice as thick with an inset stroke so the track does not move */
+  /* invalid: Field's edge in the negative role */
   .orr-switch[data-invalid] {
-    border-color: var(--line-strong);
-    box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
+    border-color: var(--negative);
   }
 
   /* disabled: the track steps back to the first layer, the thumb keeps --text-muted so it still reads */

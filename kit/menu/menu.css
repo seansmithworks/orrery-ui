@@ -1,33 +1,62 @@
 /* Menu. Every value is a token, a kit-local property from kit.css, or one of the UN-DIALED
    properties below. The trigger is a kit Button (kit/button/button.css); the popup has the floating
    level's drawing and highlight (the .orr-floating class in kit/floating.css, which Menu.tsx adds to
-   the popup). Items are drawn as Select's items are.
+   the popup), drawn quieter: a menu sits right under its trigger and holds only words, so its edge and
+   its highlight each take a share of the floating level's.
+   A row is --hit-target-min tall and the rows touch, so there is no dead strip between them. Its
+   highlight is drawn --orr-menu-inset smaller on every side, by a transparent border.
    States: item highlighted, disabled, disabled and highlighted, checked (a mark in the leading column).
 
    One rule per state. No accent: a checked item is a mark in the text color. */
 
 @layer orrery.kit {
+  /* The trigger's arrow sits close to the word, and its drawing, not its box, keeps the button's inset. */
+  .orr-button > .orr-button__label > .orr-menu__arrow,
+  .orr-button > .orr-menu__arrow {
+    width: var(--space-16);
+    height: var(--space-16);
+    margin-inline-end: calc(-1 * var(--space-4));
+  }
+
   .orr-menu__positioner {
-    /* UN-DIALED: the gap between the trigger and the popup, the same as Select's. */
-    --orr-menu-offset: var(--space-4);
+    /* UN-DIALED: the gap between the trigger and the popup: two objects, not one box split in two. */
+    --orr-menu-offset: var(--space-8);
     /* UN-DIALED: the popup's tallest size before it scrolls, about nine items. */
     --orr-menu-max-height: calc(var(--hit-target-min) * 9);
+    /* UN-DIALED: the narrowest a popup draws, so a short trigger does not squeeze its items. */
+    --orr-menu-min-width: calc(var(--space-48) * 4);
     /* No box of its own: it only holds the properties above, as Select's does. */
     display: contents;
   }
 
   .orr-menu__popup {
+    /* UN-DIALED: how far a row's highlight is drawn inside the row, on every side. */
+    --orr-menu-inset: var(--space-4);
+    /* UN-DIALED: the menu's share of the floating level's hairline (kit/floating.css). */
+    --orr-floating-border: var(--line-width) solid
+      color-mix(
+        in srgb,
+        var(--line-strong) calc(var(--kit-floating-edge) * 65%),
+        var(--orr-floating-fill)
+      );
+    /* UN-DIALED: the menu's share of the chosen tint, which its highlight reads. A brand with a solid chosen fill keeps it solid. */
+    --orr-chosen-fill: color-mix(
+      in srgb,
+      var(--selected)
+        max(var(--orr-chosen-solid), calc(var(--kit-chosen-fill) * 70%)),
+      transparent
+    );
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    min-width: var(--anchor-width);
+    min-width: max(var(--anchor-width), var(--orr-menu-min-width));
     max-width: var(--available-width);
     max-height: min(
       var(--orr-menu-max-height),
       calc(var(--available-height) - var(--orr-menu-offset))
     );
-    /* UN-DIALED: the inset of the items from the popup edge. */
-    padding: var(--space-4);
+    /* No padding: the rows reach the edge, and their own inset keeps the highlight off it. */
+    padding: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     color: var(--text);
@@ -36,6 +65,25 @@
     line-height: var(--type-line-height-14);
     transform-origin: var(--transform-origin);
     outline: 0;
+  }
+  /* The soft shadow, off by default: a brand turns it on with kit.menu-shadow, one menu with Popup's
+     shadow prop. Menu.tsx resolves the two into data-shadow, and a submenu follows its menu. Neutral in
+     every brand, and heavier in dark mode, where a light one is lost; the hairline stays either way. */
+  .orr-menu__positioner[data-shadow="soft"] .orr-menu__popup {
+    /* 1 on a dark fill, 0 on a light one. Not light-dark(): see kit/floating.css. Each layer is the fill
+       with its lightness and chroma taken to 0, so it is black in every brand and never a role's hue.
+       UN-DIALED: a tight layer that seats the edge, and a wide one that lifts the sheet. */
+    --orr-floating-shadow:
+      0 var(--line-width) var(--space-4)
+        oklch(
+          from var(--floating) 0 0 h /
+            calc(0.06 + 0.24 * clamp(0, (0.5 - l) * 1000, 1))
+        ),
+      0 var(--space-8) var(--space-24) calc(-1 * var(--space-4))
+        oklch(
+          from var(--floating) 0 0 h /
+            calc(0.14 + 0.46 * clamp(0, (0.5 - l) * 1000, 1))
+        );
   }
   /* A submenu is as wide as its items, not as its trigger item. */
   .orr-menu__popup[data-nested] {
@@ -55,8 +103,12 @@
     align-items: center;
     gap: var(--space-8);
     min-height: var(--hit-target-min);
-    padding: 0 var(--space-8);
-    border-radius: var(--radius-control);
+    padding: 0 var(--space-12);
+    /* The inset: part of the row's hit area, never painted. The radius adds it, so the drawn corner is
+       --radius-control. */
+    border: var(--orr-menu-inset) solid transparent;
+    border-radius: calc(var(--radius-control) + var(--orr-menu-inset));
+    background-clip: padding-box;
     cursor: default;
     outline: 0;
     user-select: none;
@@ -74,7 +126,7 @@
     .orr-menu__item:not(.orr-menu__item--choice) {
     /* UN-DIALED: the item padding, the indicator column (the glyph size) and the item gap. */
     padding-inline-start: calc(
-      var(--space-8) + var(--space-20) + var(--space-8)
+      var(--space-12) + var(--space-20) + var(--space-8)
     );
   }
 
@@ -118,6 +170,28 @@
   .orr-menu__item[data-highlighted] > [data-slot="shortcut"] {
     color: inherit;
   }
+  /* highlighted from the keyboard: the one ring too, on the highlight's edge, since a tint alone is faint */
+  .orr-menu__item[data-highlighted]:not([data-disabled]):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * (var(--ring-width) + var(--orr-menu-inset)));
+  }
+
+  /* a destructive action: its words read the negative role, and its highlight is a tint of it */
+  .orr-menu__item[data-tone="negative"] {
+    color: var(--negative);
+  }
+  .orr-menu__item[data-tone="negative"][data-highlighted] {
+    background-color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-hover-mix),
+      transparent
+    );
+    color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-tone-share),
+      var(--text)
+    );
+  }
 
   /* item disabled: UI SDK keeps it focusable, so the highlight reaches it. */
   .orr-menu__item[data-disabled] {
@@ -139,7 +213,7 @@
     flex-direction: column;
   }
   .orr-menu__group-label {
-    padding: var(--space-8) var(--space-8) var(--space-4); /* UN-DIALED */
+    padding: var(--space-12) var(--space-16) var(--space-4); /* UN-DIALED */
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
@@ -147,10 +221,18 @@
   }
   .orr-menu__separator {
     flex: none;
-    height: var(--line-width);
-    /* UN-DIALED: the vertical gap; the negative inline margin runs the line across the popup padding. */
-    margin: var(--space-4) calc(-1 * var(--space-4));
-    background-color: var(--line);
+    /* No gap of its own: the rows' inset holds each highlight off the line as it does off the edge. */
+    margin: 0;
+    /* A border, not a fill: forced colors drop a fill, and the groups would run together. */
+    border: 0;
+    border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* Forced colors paint a transparent border. Drop the inset; the highlight then fills its row. */
+  @media (forced-colors: active) {
+    .orr-menu__popup {
+      --orr-menu-inset: 0px;
+    }
   }
 
   /* Motion, Select's pattern. Enter and exit fade; with motion allowed the popup also grows from

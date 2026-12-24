@@ -12,6 +12,7 @@ const STATES = [
   { name: "streaming", props: { streaming: true, onStop: noop } },
   { name: "disabled", props: { disabled: true } },
   { name: "no hint", props: { hint: "" } },
+  { name: "compact", props: { hint: "", compact: true } },
 ];
 
 export default function ComposerSpecimen({ panel }: SpecimenProps) {

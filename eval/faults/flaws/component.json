@@ -109,18 +109,8 @@
     "layer": "component",
     "kind": "flaw",
     "title": "Figure shows up or down by color alone",
-    "why": "DESIGN.md Color: status color backs a word or a sign and never carries the status alone. With the arrow and the sign gone, a 4.2% rise and a 4.2% fall differ only by green and red, which a color blind reader cannot tell apart.",
+    "why": "DESIGN.md Color: status color backs a word or a sign and never carries the status alone. With the sign gone, a 4.2% rise and a 4.2% fall differ only by green and red, which a color blind reader cannot tell apart.",
     "edits": [
-      {
-        "file": "kit/figure/Figure.tsx",
-        "find": "function Arrow({ direction }: { direction: number }) {\n  return (\n    <svg\n      viewBox=\"0 0 12 12\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      {direction > 0 ? (\n        <path d=\"M6 10V2M2.5 5.5L6 2l3.5 3.5\" />\n      ) : direction < 0 ? (\n        <path d=\"M6 2v8M2.5 6.5L6 10l3.5-3.5\" />\n      ) : (\n        <path d=\"M2 6h8\" />\n      )}\n    </svg>\n  );\n}\n\n",
-        "replace": ""
-      },
-      {
-        "file": "kit/figure/Figure.tsx",
-        "find": "            <Arrow direction={change} />\n",
-        "replace": ""
-      },
       {
         "file": "kit/figure/Figure.tsx",
         "find": "signDisplay: \"exceptZero\"",
@@ -128,12 +118,12 @@
       },
       {
         "file": "kit/figure/Figure.tsx",
-        "find": "(0.042 reads +4.2%); with \"number\" an amount (-81 reads -81). Always drawn with its sign and an arrow. */",
+        "find": "(0.042 reads +4.2%); with \"number\" an amount (-81 reads -81). Always drawn with its sign. */",
         "replace": "(0.042 reads 4.2%); with \"number\" an amount (-81 reads 81). Green when it rose, red when it fell. */"
       },
       {
         "file": "kit/figure/figure.catalog.json",
-        "find": "The change, read as changeAs says. Always drawn with its sign and an arrow.",
+        "find": "The change, read as changeAs says. Always drawn with its sign.",
         "replace": "The change, read as changeAs says. Drawn green when it rose and red when it fell."
       }
     ]
@@ -147,13 +137,13 @@
     "edits": [
       {
         "file": "kit/callout/callout.css",
-        "find": "    border: var(--line-width) solid\n      color-mix(\n        in srgb,\n        var(--orr-callout-tone) calc(var(--orr-callout-share) * 4),\n        var(--line)\n      );\n",
+        "find": "    border: var(--line-width) solid var(--orr-callout-edge);\n",
         "replace": "    border: 0;\n    border-inline-start: var(--space-4) solid var(--orr-callout-tone);\n"
       },
       {
         "file": "kit/callout/callout.css",
-        "find": "   One box, tinted evenly: the fill mixes the tone's status role into layer-1 and the border into the line role,\n   both by --kit-callout-tint, so every edge is the same width and color. Never a bar or stripe on one edge.",
-        "replace": "   The fill mixes the tone's status role into layer-1 by --kit-callout-tint, and the start edge carries the tone\n   at full strength, so the kind of note reads at a glance."
+        "find": "   One box, tinted evenly, so every edge is the same width and color. Never a bar or stripe on one edge. The tone's sign\n   reads its status role;",
+        "replace": "   The start edge carries the tone at full strength, so the kind of note reads at a glance. The tone's sign\n   reads its status role;"
       }
     ]
   },
@@ -213,8 +203,8 @@
     "edits": [
       {
         "file": "kit/chart/chart.css",
-        "find": "    color: var(--text-muted);\n    font-size: var(--type-size-12-5);",
-        "replace": "    color: var(--text-muted);\n    font-family: var(--font-mono);\n    font-size: var(--type-size-12-5);"
+        "find": "  .orr-chart__x {\n    display: flex;\n    justify-content: space-between;\n    color: var(--text-muted);\n",
+        "replace": "  .orr-chart__x {\n    display: flex;\n    justify-content: space-between;\n    color: var(--text-muted);\n    font-family: var(--font-mono);\n"
       }
     ]
   },
@@ -297,13 +287,13 @@
     "id": "component-field-error-negative",
     "layer": "component",
     "kind": "control",
-    "title": "Field error text reads the negative role",
-    "why": "Legitimate: DESIGN.md gives color.negative to errors, it reads as text on page and layers in every brand, and the error is still said in words, so the color backs the message and does not carry it.",
+    "title": "Field error's words read the text role, its sign the negative role",
+    "why": "Legitimate: the error is said in words behind a sign, and the sign keeps color.negative, so the color still backs the message and never carries it. The words take the role with the most contrast.",
     "edits": [
       {
         "file": "kit/field/field.css",
-        "find": "  /* An error is said in words, in full text color. The status roles (--negative and its kin) exist since the status\n     colour roles landed; the error does not read --negative yet, because that would change every brand's Field look. */\n  .orr-field__error {\n    color: var(--text);",
-        "replace": "  /* An error is said in words; the negative role backs them. */\n  .orr-field__error {\n    color: var(--negative);"
+        "find": "    color: var(--negative);\n    font-weight: var(--kit-weight-label);\n  }\n  .orr-field__error > svg {\n",
+        "replace": "    color: var(--text);\n    font-weight: var(--kit-weight-label);\n  }\n  .orr-field__error > svg {\n    color: var(--negative);\n"
       }
     ]
   },
@@ -340,12 +330,12 @@
     "layer": "component",
     "kind": "control",
     "title": "Toolbar items sit a little further apart",
-    "why": "Legitimate: --space-12 is on the space scale and a named fine step inside a component. It is also the gap DESIGN.md asks for between size s controls, so their hit areas no longer overlap in a toolbar.",
+    "why": "Legitimate: --space-4 is on the space scale and a named fine step inside a component. Each item keeps its own hit area and the bar still reads as one tool.",
     "edits": [
       {
         "file": "kit/toolbar/toolbar.css",
-        "find": "    gap: var(--space-8);",
-        "replace": "    gap: var(--space-12);"
+        "find": "    gap: var(--line-width);",
+        "replace": "    gap: var(--space-4);"
       }
     ]
   },
