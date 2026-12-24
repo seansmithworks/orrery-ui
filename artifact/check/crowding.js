@@ -54,6 +54,31 @@
     /** The nearest thing round `el` that lies over the page: what is in one is not beside what is in another. */
     const floats = (el) => { for (let a = el; a && a !== doc.body; a = a.parentElement) if (a.matches(FLOATS) || (!boxless(a) && /fixed|absolute|sticky/.test(cs(a).position))) return a; return null; };
 
+    /** The boxes round `el` that cut it off: an absolute or fixed one escapes those that do not hold it. */
+    const clips = (el) => {
+      const found = [];
+      let position = cs(el).position;
+      for (let a = up(el); a && a !== doc.body && a !== doc.documentElement; a = up(a)) {
+        const s = cs(a), turned = !!s.transform && s.transform !== "none";
+        if (position === "fixed" ? !turned : position === "absolute" && !turned && (!s.position || s.position === "static")) continue;
+        position = s.position;
+        if (/auto|scroll|hidden|clip/.test(`${s.overflow} ${s.overflowX} ${s.overflowY}`)) found.push(a);
+      }
+      return found;
+    };
+    /** The part of `el` in view beside `other`, or null. What one scroller holds moves together, so it cuts neither of the two. */
+    const view = (el, other) => {
+      let { left, top, right, bottom } = box(el);
+      for (const a of clips(el)) {
+        const s = cs(a), r = box(a), x = s.overflowX || s.overflow, y = s.overflowY || s.overflow;
+        if (a.contains(other) && /auto|scroll/.test(`${x} ${y}`)) break;
+        const edge = (side) => parseFloat(s[`border${side}Width`]) || 0;
+        if (x && x !== "visible") { left = Math.max(left, r.left + edge("Left")); right = Math.min(right, r.right - edge("Right")); }
+        if (y && y !== "visible") { top = Math.max(top, r.top + edge("Top")); bottom = Math.min(bottom, r.bottom - edge("Bottom")); }
+      }
+      return right > left && bottom > top ? { left, top, right, bottom } : null;
+    };
+
     // ---------- frames that hold nothing apart
     const CONTROLS = `${FIELD}, ${PICKS}, ${PRESS}, summary, [role=tab], [role=option], [role=menuitem], progress, meter, [role=progressbar], [role=slider]`;
     const isFrame = (el) => {
@@ -123,8 +148,9 @@
     const rows = shells.map((el) => [el, box(el)]).sort((a, b) => a[1].top - b[1].top);
     rows.forEach(([a, p], i) => {
       for (let j = i + 1; j < rows.length && rows[j][1].top < p.bottom + TOUCH; j++) {
-        const [b, q] = rows[j];
-        const dx = Math.max(p.left, q.left) - Math.min(p.right, q.right), dy = Math.max(p.top, q.top) - Math.min(p.bottom, q.bottom);
+        const b = rows[j][0], m = view(a, b), n = view(b, a);
+        if (!m || !n) continue;
+        const dx = Math.max(m.left, n.left) - Math.min(m.right, n.right), dy = Math.max(m.top, n.top) - Math.min(m.bottom, n.bottom);
         // Side by side or one over the other, with a real length in common. Overlap is a layer, or a button set in a field.
         if (Math.max(dx, dy) < -0.5 || Math.max(dx, dy) >= TOUCH || Math.min(dx, dy) > -12) continue;
         if (hit.has(a) || hit.has(b) || a.contains(b) || b.contains(a) || floats(a) !== floats(b)) continue;
@@ -152,7 +178,7 @@
       if (!own || !own.matches(FIELD) || !seen(label) || !seen(own)) continue;
       const mine = shell(own) ?? own, f = box(mine), l = words(label, mine, f.top);
       if (!l) continue;
-      const above = Math.min(...fields.filter((e) => e !== mine && !e.contains(own) && floats(e) === floats(own)).map(box).filter((r) => r.bottom <= l.top + 1 && r.left < f.right && r.right > f.left).map((r) => l.top - r.bottom));
+      const above = Math.min(...fields.filter((e) => e !== mine && !e.contains(own) && floats(e) === floats(own)).map((e) => view(e, label)).filter((r) => r && r.bottom <= l.top + 1 && r.left < f.right && r.right > f.left).map((r) => l.top - r.bottom));
       if (above > f.top - l.bottom) continue;
       // A hint between the two belongs to the label.
       const hint = label.parentElement.contains(mine) ? words(label.parentElement, mine, f.top) : l;
