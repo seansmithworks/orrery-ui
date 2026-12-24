@@ -1,5 +1,6 @@
 "use client";
 import {
+  Children,
   useEffect,
   useId,
   useImperativeHandle,
@@ -85,6 +86,34 @@ function focusAfterRemoval(chip: HTMLElement): HTMLElement | null {
   return (before.at(-1) as HTMLElement | undefined) ?? null;
 }
 
+/** Words beside an icon, in a box of their own: a box with an icon in it cannot center on its letters (chip.css). */
+function boxed(children: ReactNode): ReactNode {
+  const parts = Children.toArray(children);
+  const isWords = (part: ReactNode) =>
+    typeof part === "string" || typeof part === "number";
+  if (parts.every(isWords)) return children;
+  const runs: ReactNode[] = [];
+  let words = "";
+  const end = () => {
+    if (words.trim())
+      runs.push(
+        <span key={`words-${runs.length}`} className="orr-chip__word">
+          {words}
+        </span>,
+      );
+    words = "";
+  };
+  for (const part of parts) {
+    if (isWords(part)) words += part;
+    else {
+      end();
+      runs.push(part);
+    }
+  }
+  end();
+  return runs;
+}
+
 /**
  * Chip on UI SDK: a compact token for a filter or a tag. Styles: kit.css (.orr-chip).
  * Static by default. Given selected, defaultSelected or onSelectedChange it is a toggle button (UI SDK Toggle,
@@ -109,6 +138,7 @@ export function Chip({
   removeLabel = "Remove",
   ...rest
 }: ChipProps) {
+  const label = boxed(children);
   const labelId = useId();
   const removeId = useId();
   const root = useRef<HTMLSpanElement>(null);
@@ -116,6 +146,7 @@ export function Chip({
   useImperativeHandle(
     onRemove ? (rest.ref as Ref<HTMLSpanElement>) : undefined,
     () => root.current!,
+    [],
   );
   // Set when this chip is removed while its remove button holds focus; read when the chip unmounts.
   const refocus = useRef<HTMLElement | null>(null);
@@ -155,7 +186,7 @@ export function Chip({
         className={cx("orr-chip", "orr-control", className)}
       >
         <span id={labelId} className="orr-chip__label">
-          {children}
+          {label}
         </span>
         {/* Named "Remove <text>": the button reads its own aria-label, then the chip's text. */}
         <SdkButton
@@ -201,14 +232,14 @@ export function Chip({
         data-selectable=""
         className={cx("orr-chip", "orr-control", className)}
       >
-        <span className="orr-chip__label">{children}</span>
+        <span className="orr-chip__label">{label}</span>
       </SdkToggle>
     );
   }
 
   return (
     <span {...rest} className={cx("orr-chip", "orr-control", className)}>
-      <span className="orr-chip__label">{children}</span>
+      <span className="orr-chip__label">{label}</span>
     </span>
   );
 }

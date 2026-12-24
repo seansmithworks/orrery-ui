@@ -70,11 +70,19 @@ export type NavListRootProps = WithClass<
 const InList = createContext(false);
 const useEntry = () => (useContext(InList) ? "li" : ("div" as "li"));
 
-/** The nav landmark. Holds NavList.Section blocks, or Items and Groups directly. */
+/** A list of the caller's own, straight in the Root: what it holds is in a list. */
+const inTheirList = (child: ReactNode) =>
+  isValidElement(child) && (child.type === "ul" || child.type === "ol") ? (
+    <InList value={true}>{child}</InList>
+  ) : (
+    child
+  );
+
+/** The nav landmark. Holds NavList.Section blocks, or Items and Groups directly or in a <ul> of your own. */
 function Root({ className, children, ...props }: NavListRootProps) {
   return (
     <nav {...props} className={cx("orr-navlist", className)}>
-      {children}
+      {Children.map(children, inTheirList)}
     </nav>
   );
 }

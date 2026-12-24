@@ -98,3 +98,73 @@ export function areaPath(line: string, pts: readonly Point[]): string {
   if (pts.length === 0) return "";
   return `${line}V100H${f(pts[0][0])}Z`;
 }
+
+/** The least space between two bars' values, --space-4, and how far one may hang past the plot's edge, --space-8. */
+const VALUE_GAP = 4;
+const VALUE_OVERHANG = 8;
+
+/** A bar: its middle, 0..100 across the plot, and its value. */
+export type Bar = { x: number; value: number };
+
+/**
+ * Which values are written over the bars, given how wide each one's words are (undefined where a bar has none to
+ * write). A value is left out only where it would touch one that is written or run into a longer bar beside it, and
+ * `first` (the highlighted, the highest, the lowest) are written first, in that order. So they all are where they all
+ * fit, and the first always is: a chart never says no number. Bars run left to right, each `barWidth` percent of the
+ * plot; words and the plot are in pixels. A value sits on its bar's middle, moved in where it would hang too far past
+ * the plot.
+ */
+export function valuesThatFit(
+  bars: readonly Bar[],
+  barWidth: number,
+  words: readonly (number | undefined)[],
+  plot: number,
+  first: readonly number[],
+): number[] {
+  const px = (percent: number) => (percent / 100) * plot;
+  const place = (i: number) => {
+    const width = words[i]!;
+    const left = Math.max(
+      -VALUE_OVERHANG,
+      Math.min(px(bars[i].x) - width / 2, plot + VALUE_OVERHANG - width),
+    );
+    return [left, left + width];
+  };
+  const clear = ([a, b]: number[], [c, d]: number[]) =>
+    b + VALUE_GAP <= c || d + VALUE_GAP <= a;
+  /** Beside the end of bar i, bar j goes on: the same way from zero, and further. */
+  const longer = (i: number, j: number) =>
+    bars[i].value < 0 === bars[j].value < 0 &&
+    Math.abs(bars[j].value) > Math.abs(bars[i].value);
+  const written: number[] = [];
+  for (const i of [...first, ...bars.keys()]) {
+    if (words[i] === undefined || written.includes(i)) continue;
+    const at = place(i);
+    const free =
+      written.every((j) => clear(at, place(j))) &&
+      bars.every(
+        ({ x }, j) =>
+          !longer(i, j) ||
+          clear(at, [px(x - barWidth / 2), px(x + barWidth / 2)]),
+      );
+    if (!written.length || free) written.push(i);
+  }
+  return written.sort((a, b) => a - b);
+}
+
+/**
+ * The shares of the plot the widest value and its gap may take for every value to fit: what the server can say before
+ * anything is measured. Two values clear each other by the distance between their bars (`apart`), or by less where one
+ * was moved in from the plot's edge (`edge`, to which chart.css adds what the overhang gives back). Never more than
+ * valuesThatFit allows.
+ */
+export function roomForAll(middles: readonly number[]) {
+  const next = middles.slice(1);
+  return {
+    apart: Math.min(...next.map((m, i) => m - middles[i])),
+    edge: Math.min(
+      50,
+      ...next.flatMap((m, i) => [m / 1.5, (100 - middles[i]) / 1.5]),
+    ),
+  };
+}

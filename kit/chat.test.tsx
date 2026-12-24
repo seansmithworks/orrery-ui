@@ -67,6 +67,18 @@ const key = (el: HTMLElement, init: KeyboardEventInit) =>
   });
 
 describe("Thread", () => {
+  it("attaches a caller's stable ref once, not on every render", () => {
+    const seen: string[] = [];
+    const ref = (el: HTMLDivElement | null) => {
+      seen.push(el ? "attached" : "let go");
+    };
+    for (const words of ["One", "One more", "One more word"])
+      draw(<Thread.Root ref={ref}>{words}</Thread.Root>);
+    expect(seen).toEqual(["attached"]);
+    draw(null);
+    expect(seen).toEqual(["attached", "let go"]);
+  });
+
   it("gives a caller's ref the log", () => {
     const log = createRef<HTMLDivElement>();
     draw(<Thread.Root ref={log}>{null}</Thread.Root>);

@@ -37,8 +37,8 @@ function Root({
   ...props
 }: ThreadRootProps) {
   const scroller = useRef<HTMLDivElement>(null);
-  // The log itself, for a caller that scrolls it.
-  useImperativeHandle(ref, () => scroller.current!);
+  // The log itself, for a caller that scrolls it. Attached once: a ref that scrolls would do so on every render.
+  useImperativeHandle(ref, () => scroller.current!, []);
   const list = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   // What in the thread holds focus. React sends no blur for an element it removes, so it stays here once it is gone.

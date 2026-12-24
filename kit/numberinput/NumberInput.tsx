@@ -27,15 +27,23 @@ type ControlProps = Pick<
   | "enterKeyHint"
   | keyof AriaAttributes
 >;
+const text = (els: readonly Element[]) =>
+  els
+    .map((el) => el.textContent?.trim())
+    .join(" ")
+    .trim();
+/** The elements that name the input, by its aria-labelledby or its <label>. */
+const namers = (input: HTMLInputElement) => {
+  const by = (input.getAttribute("aria-labelledby")?.split(/\s+/) ?? [])
+    .map((id) => input.ownerDocument.getElementById(id))
+    .filter((el) => el !== null);
+  return { by, labels: [...(input.labels ?? [])] };
+};
 /** What the input is called: its aria-labelledby, its aria-label, or its <label>. */
 const nameOf = (input: HTMLInputElement) => {
-  const by = input.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
-  const text = (els: Iterable<Element | null>) =>
-    [...els].map((el) => el?.textContent?.trim()).join(" ").trim();
+  const { by, labels } = namers(input);
   return (
-    text(by.map((id) => input.ownerDocument.getElementById(id))) ||
-    input.getAttribute("aria-label")?.trim() ||
-    text(input.labels ?? [])
+    text(by) || input.getAttribute("aria-label")?.trim() || text(labels)
   );
 };
 const CONTROL = /^(id|autoFocus|tabIndex|inputMode|enterKeyHint|aria-.+)$/;
@@ -88,7 +96,15 @@ export function NumberInput({
   const [name, setName] = useState("");
   useEffect(() => {
     const input = box.current?.querySelector("input");
-    if (input) setName(nameOf(input));
+    if (!input) return;
+    const read = () => setName(nameOf(input));
+    read();
+    // A label outside can change its words with no render here.
+    const words = new MutationObserver(read);
+    const { by, labels } = namers(input);
+    for (const el of [...by, ...labels])
+      words.observe(el, { characterData: true, childList: true, subtree: true });
+    return () => words.disconnect();
   });
   const step = (words: string) => (name ? `${words}, ${name}` : words);
   return (

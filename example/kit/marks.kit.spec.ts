@@ -9,8 +9,7 @@ import { test, expect, type Page } from "@playwright/test";
  *  - Field and Checkbox: an invalid edge stays negative under the pointer and read-only;
  *  - NumberInput at its end still firms its edge under the pointer; an error with no words leaves the hint in place;
  *  - Button: a disabled toggle that is on does not look like one that is off; a size l IconButton is square;
- *  - Chip: an icon and its word stand --space-4 apart;
- *  - BarChart: values that do not fit give way to the gridlines and the y range, the highlighted one stays inside;
+ *  - Chip: an icon and its word stand --space-4 apart, and the word at the height it has alone;
  *  - Solar and Console keep a filled secondary button.
  *
  * :hover is answered by [data-hover], so one page reads every cell without a pointer. No dev server is used.
@@ -159,6 +158,32 @@ test("Button: a disabled toggle still says it is on, and a size l IconButton is 
   expect(large.box).toEqual([48, 48]);
 });
 
+test("Chip: a word sits at the same height with an icon as without", async ({
+  page,
+}) => {
+  const svg = `<svg width="16" height="16"></svg>`;
+  // Chip.tsx's own markup; kit/states.test.tsx holds it to it.
+  const chip = (inner: string) =>
+    `<span class="orr-chip orr-control"><span class="orr-chip__label">${inner}</span></span>`;
+  const word = `<span class="orr-chip__word">Moon</span>`;
+  for (const brand of BRANDS) {
+    await open(page, brand, "light", chip("Moon") + chip(svg + word));
+    const [alone, beside] = await page
+      .locator(".orr-chip")
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const range = document.createRange();
+          const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          range.selectNode(walk.nextNode()!);
+          return (
+            range.getBoundingClientRect().top - el.getBoundingClientRect().top
+          );
+        }),
+      );
+    expect(beside, brand).toBeCloseTo(alone, 1);
+  }
+});
+
 test("Chip: an icon stands --space-4 from its word", async ({ page }) => {
   await open(
     page,
@@ -172,53 +197,6 @@ test("Chip: an icon stands --space-4 from its word", async ({ page }) => {
       document.querySelector("svg")!.getBoundingClientRect().right,
   );
   expect(gap).toBeCloseTo(4, 1);
-});
-
-test("BarChart: values too long for the width give way to the scale, and none leaves the plot or meets another", async ({
-  page,
-}) => {
-  // Chart.tsx's own markup and numbers for seven bars.
-  const n = 7,
-    width = 100 / (n + (n - 1) * 0.6),
-    step = (100 - width) / (n - 1);
-  const chart = (value: string, px: number) =>
-    `<div style="width: ${px}px"><div class="orr-chart" data-values style="--orr-longest: ${value.length}; --orr-room: ${step + width / 2}">
-      <div class="orr-chart__figure"><div class="orr-chart__plot">
-        <svg class="orr-chart__grid"><line class="orr-chart__gridline" data-scale x2="100%" y1="50%" y2="50%"></line></svg>
-        ${Array.from({ length: n }, (_, i) => `<span class="orr-chart__bar-value" ${i === n - 1 ? "data-highlight" : ""} style="--orr-x: ${i * step + width / 2}%; --orr-y: 50%; --orr-chars: ${value.length}">${value}</span>`).join("")}
-      </div><div class="orr-chart__y"><span>top</span><span>0</span></div></div></div></div>`;
-  for (const [value, px, fits] of [
-    ["$1,250,000", 343, false],
-    ["1,204", 343, true],
-    ["$1,250,000", 1000, true],
-    ["12", 240, true],
-  ] as const) {
-    await open(page, "orrery", "light", chart(value, px));
-    const got = await page.evaluate(() => {
-      const box = (s: string) =>
-        document.querySelector(s)!.getBoundingClientRect();
-      const plot = box(".orr-chart__plot");
-      const seen = [...document.querySelectorAll(".orr-chart__bar-value")]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0);
-      return {
-        values: seen.length,
-        apart: seen.every((r, i) => !i || r.left >= seen[i - 1].right),
-        inside: seen.every(
-          (r) => r.left >= plot.left - 1 && r.right <= plot.right + 1,
-        ),
-        grid: getComputedStyle(document.querySelector("line")!).strokeWidth,
-        range: box(".orr-chart__y").width > 0,
-      };
-    });
-    expect(got, `${value} at ${px}px`).toEqual({
-      values: fits ? n : 1,
-      apart: true,
-      inside: true,
-      grid: fits ? "0px" : "1px",
-      range: !fits,
-    });
-  }
 });
 
 test("Solar and Console draw a filled secondary button", async ({ page }) => {

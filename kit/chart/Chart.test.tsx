@@ -3,7 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BarChart, LineChart } from "./Chart";
-import { xPositions, yExtent } from "./geometry";
+import { valuesThatFit, xPositions, yExtent } from "./geometry";
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -103,36 +103,87 @@ describe("BarChart", () => {
       <BarChart data={[0, 0]} x={String} y={(d) => d} summary="None sold" />,
     );
     expect(host.querySelector(".orr-chart__bars[data-foot]")).not.toBeNull();
-    expect(at(".orr-chart__bar-value", "y")).toEqual([100, 100]);
+    expect(at(".orr-chart__bar-label", "y")).toEqual([100, 100]);
   });
 
   it("writes a loss under its bar and a gain over it", () => {
     draw(<BarChart data={[10, -10]} y={(d) => d} summary="Up, then down" />);
-    const values = [...host.querySelectorAll(".orr-chart__bar-value")];
+    const values = [...host.querySelectorAll(".orr-chart__bar-label")];
     expect(values.map((v) => v.hasAttribute("data-below"))).toEqual([
       false,
       true,
     ]);
-    expect(at(".orr-chart__bar-value", "y")).toEqual([0, 100]);
+    expect(at(".orr-chart__bar-label", "y")).toEqual([0, 100]);
   });
 
-  it("up to seven bars, every value is written, over a scale for when they do not fit", () => {
-    const chart = (n: number) =>
-      draw(
-        <BarChart
-          data={Array.from({ length: n }, (_, i) => i + 1)}
-          y={(d) => d}
-          yLabels={["0", "9"]}
-          summary="Up"
-        />,
-      );
-    chart(7);
-    expect(host.querySelectorAll(".orr-chart__bar-value")).toHaveLength(7);
-    expect(host.querySelector(".orr-chart[data-values]")).not.toBeNull();
-    chart(8);
-    expect(host.querySelectorAll(".orr-chart__bar-value")).toHaveLength(0);
-    expect(host.querySelector(".orr-chart[data-values]")).toBeNull();
+  /** The values a chart may write, by what they say, in the order they are written in. */
+  const chart = (n: number, more: object = {}) => {
+    draw(
+      <BarChart
+        data={Array.from({ length: n }, (_, i) => i + 1)}
+        y={(d) => d}
+        summary="Up"
+        {...more}
+      />,
+    );
+    return [...host.querySelectorAll(".orr-chart__bar-value")].map(
+      (v) => v.textContent,
+    );
+  };
+  const range = () =>
+    [...host.querySelectorAll(".orr-chart__y > span")].map(
+      (v) => v.textContent,
+    );
+
+  it("up to twelve bars, any value may be written, so the range is not said again", () => {
+    expect(chart(12, { yLabels: ["0", "12"] })).toHaveLength(12);
+    expect(range()).toEqual([]);
+    expect(host.querySelectorAll(".orr-chart__gridline")).toHaveLength(1);
+  });
+
+  it("past twelve, the range is on the axis, or on the highest and the lowest bar where there is none", () => {
+    expect(chart(13, { yLabels: ["0", "15"], highlight: 4 })).toEqual(["5"]);
+    expect(range()).toEqual(["15", "0"]);
     expect(host.querySelectorAll(".orr-chart__gridline")).toHaveLength(3);
+    expect(chart(13)).toEqual(["13", "1"]);
+    expect(chart(13, { highlight: 4 })).toEqual(["5", "1", "13"]);
+  });
+
+  it("draws bars with no known value, and none at all", () => {
+    expect(chart(3, { y: () => NaN })).toHaveLength(0);
+    expect(chart(0)).toEqual([]);
+  });
+});
+
+describe("valuesThatFit", () => {
+  // Three bars of 20px in 100px of plot.
+  const fit = (
+    values: number[],
+    words: (number | undefined)[],
+    first: number[],
+  ) =>
+    valuesThatFit(
+      values.map((value, i) => ({ value, x: 10 + i * 40 })),
+      20,
+      words,
+      100,
+      first,
+    );
+  it("writes all of them where each stands clear", () => {
+    expect(fit([3, 2, 1], [36, 36, 36], [0])).toEqual([0, 1, 2]);
+  });
+  it("writes the first ones, then whatever still stands clear", () => {
+    expect(fit([1, 1, 1], [50, 50, 50], [1])).toEqual([1]);
+    expect(fit([1, 1, 1], [50, 50, 50], [2])).toEqual([0, 2]);
+  });
+  it("keeps a value off a longer bar beside it, unless it is the first", () => {
+    expect(fit([1, 9, 1], [60, undefined, 20], [2])).toEqual([2]);
+    expect(fit([1, 9, 1], [60, undefined, 20], [0])).toEqual([0, 2]);
+    // A loss goes the other way from zero.
+    expect(fit([1, -9, 1], [44, undefined, 20], [2])).toEqual([0, 2]);
+  });
+  it("writes the first even where it is wider than the plot", () => {
+    expect(fit([1, 2, 3], [300, 300, 300], [2])).toEqual([2]);
   });
 });
 
