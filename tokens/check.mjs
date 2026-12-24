@@ -6,7 +6,7 @@
 //   4. rules: tokens/rules/rules.json is sound (every rule has a check that resolves and is tested, or a stated reason).
 //   5. DESIGN.md: every variable, token path and export it names exists, and it states no literal color, px or ms value (tokens/lib/designmd.mjs).
 //   6. DESIGN.md and the registry name the same rules, in the same layer (designRulesGate, same file).
-//   7. every brand folder is what its own files say: its description, a current page that shows, a signature that carries its origin (tokens/lib/described.mjs).
+//   7. every brand folder is what its own files say: its description, the notes on its tokens (tokens/lib/notes.mjs), a current page that shows, a signature that carries its origin (tokens/lib/described.mjs).
 // --snapshot defaults to artifact/snapshot, the folder head.py reads.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -61,7 +61,7 @@ const described = await brandsGate(brands, async (name) => {
   const read = (file) => { const f = path.join(TOKENS, 'brands', name, file); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; };
   const { modes } = loadBrand(name);
   for (const m of modes) m.tokens = await resolve(name, m);
-  return { description: read('brand.tokens.json').$description, modes, signature: read('signature.json') };
+  return { description: read('brand.tokens.json').$description, elevation: read('elevation.tokens.json')?.$description, modes, signature: read('signature.json') };
 });
 
 const registry = readRules();
