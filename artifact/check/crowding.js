@@ -24,12 +24,18 @@
     const add = (check, el, detail) => out.push({ check, selector: globalThis.orreryScreen?.selector(el) ?? el.localName, detail });
     const all = [...doc.body.querySelectorAll("*")].filter((e) => !/^(script|style|template|noscript|link|meta|br)$/i.test(e.localName) && !e.closest("svg *"));
 
+    // display: contents draws no box: it hides nothing, frames nothing, and what it holds sits in the box around it.
+    const boxless = (el) => cs(el).display === "contents";
+    const up = (el) => { let p = el.parentElement; while (p && boxless(p)) p = p.parentElement; return p; };
+    const kids = (el) => [...el.children].flatMap((c) => (boxless(c) ? kids(c) : [c]));
     const known = new Set(all), memo = new Map();
     const seen = (el) => {
       if (!el || el === doc.documentElement || el === doc.body) return true;
       if (memo.has(el)) return memo.get(el);
       const s = cs(el), r = box(el);
-      const ok = (!el.checkVisibility || el.checkVisibility()) && s.display !== "none" && !/hidden|collapse/.test(s.visibility) && Number(s.opacity || 1) >= 0.1 &&
+      // checkVisibility answers no for any element without a box, so a boxless one is as seen as what is around it.
+      const ok = boxless(el) ? !/hidden|collapse/.test(s.visibility) && seen(el.parentElement) :
+        (!el.checkVisibility || el.checkVisibility()) && s.display !== "none" && !/hidden|collapse/.test(s.visibility) && Number(s.opacity || 1) >= 0.1 &&
         !((r.width <= 2 || r.height <= 2) && s.overflow !== "visible") && !/inset\(\s*(50|100)%/.test(s.clipPath || "") && seen(el.parentElement);
       memo.set(el, ok);
       return ok;
@@ -41,12 +47,12 @@
     const layers = (el) => (cs(el).boxShadow || "").split(/,(?![^(]*\))/).map((l) => ({ ink: (/(rgba?|color|okl(?:ch|ab))\([^)]*\)|#\w+/.exec(l) || [""])[0], n: (l.replace(/(rgba?|color|okl(?:ch|ab))\([^)]*\)/, "").match(/-?[\d.]+(?=px)/g) || []).map(Number), inset: /inset/.test(l) })).filter((l) => l.n.length > 2 && !clear(l.ink));
     const lifted = (el) => layers(el).some((l) => !l.inset && l.n[2] > 0);
     const ringed = (el) => layers(el).some((l) => l.n[0] === 0 && l.n[1] === 0 && l.n[2] === 0 && l.n[3] > 0);
-    const ground = (el) => { for (let a = el.parentElement; a; a = a.parentElement) if (!clear(cs(a).backgroundColor)) return cs(a).backgroundColor; return "rgb(255, 255, 255)"; };
+    const ground = (el) => { for (let a = up(el); a; a = up(a)) if (!clear(cs(a).backgroundColor)) return cs(a).backgroundColor; return "rgb(255, 255, 255)"; };
     const filled = (el) => /gradient\(/.test(cs(el).backgroundImage || "") || !clear(cs(el).backgroundColor) && cs(el).backgroundColor !== ground(el);
     const edged = (el) => line(el) || ringed(el);
-    const framed = (el) => edged(el) || lifted(el) || filled(el);
+    const framed = (el) => !boxless(el) && (edged(el) || lifted(el) || filled(el));
     /** The nearest thing round `el` that lies over the page: what is in one is not beside what is in another. */
-    const floats = (el) => { for (let a = el; a && a !== doc.body; a = a.parentElement) if (a.matches(FLOATS) || /fixed|absolute|sticky/.test(cs(a).position)) return a; return null; };
+    const floats = (el) => { for (let a = el; a && a !== doc.body; a = a.parentElement) if (a.matches(FLOATS) || (!boxless(a) && /fixed|absolute|sticky/.test(cs(a).position))) return a; return null; };
 
     // ---------- frames that hold nothing apart
     const CONTROLS = `${FIELD}, ${PICKS}, ${PRESS}, summary, [role=tab], [role=option], [role=menuitem], progress, meter, [role=progressbar], [role=slider]`;
@@ -62,7 +68,7 @@
         if (n.nodeType === 3 && squash(n.nodeValue)) found.push(el);
         if (n.nodeType !== 1 || !known.has(n) || !seen(n)) continue;
         const r = box(n);
-        if (n.matches(`svg, ${MEDIA}, table, ${CONTROLS}`) || (r.width > 0 && r.height > 0 && (framed(n) || ["Top", "Right", "Bottom", "Left"].some((d) => parseFloat(cs(n)[`border${d}Width`]) > 0 && !clear(cs(n)[`border${d}Color`]))))) found.push(n);
+        if (!boxless(n) && n.matches(`svg, ${MEDIA}, table, ${CONTROLS}`) || (r.width > 0 && r.height > 0 && (framed(n) || ["Top", "Right", "Bottom", "Left"].some((d) => parseFloat(cs(n)[`border${d}Width`]) > 0 && !clear(cs(n)[`border${d}Color`]))))) found.push(n);
         else drawn(n, found);
       }
       return found;
@@ -71,7 +77,7 @@
     const told = new Set(), ids = new Map(), kinds = new Map();
     const idOf = (o) => ids.get(o) ?? ids.set(o, ids.size + 1).get(o);
     // Frames of one kind: the same class anywhere on the page, or with no class, the same tag in the same place.
-    const kindOf = (el) => (el.className ? `${el.localName}.${el.className}` : `${el.localName} ${idOf(el.closest("ul, ol") ?? el.parentElement)}`);
+    const kindOf = (el) => (el.className ? `${el.localName}.${el.className}` : `${el.localName} ${idOf(el.closest("ul, ol") ?? up(el))}`);
     for (const p of doc.querySelectorAll(PICKS)) for (let a = p.parentElement; a && a !== doc.body; a = a.parentElement) kinds.set(kindOf(a), (kinds.get(kindOf(a)) ?? new Set()).add(a));
     for (const outer of frames) {
       if (/auto|scroll/.test(cs(outer).overflowY) || outer.querySelector(MEDIA) || floats(outer)) continue;
@@ -98,7 +104,7 @@
     // The drawn box of a control: a field often draws its edge on a wrapper.
     const shell = (el) => {
       if (framed(el)) return el;
-      const p = el.parentElement;
+      const p = up(el);
       return p && framed(p) && box(p).height <= box(el).height + 24 && [...p.querySelectorAll(FIELD)].filter(seen).length === 1 ? p : null;
     };
     const shells = [...new Set(press.map(shell).filter(Boolean))].filter((e) => box(e).height >= 24);
@@ -106,11 +112,11 @@
     const radii = (el) => ["TopLeft", "TopRight", "BottomLeft", "BottomRight"].map((c) => parseFloat(cs(el)[`border${c}Radius`]) || 0);
     const end = (el) => radii(el).includes(0) && radii(el).some((n) => n > 0);
     const ended = new Map();
-    const byEnd = (p) => ended.get(p) ?? ended.set(p, [...p.children].some(end)).get(p);
-    const joined = (el) => end(el) || (radii(el).every((n) => !n) && ((/hidden|clip/.test(cs(el.parentElement).overflow) && radii(el.parentElement).some((n) => n > 0)) || byEnd(el.parentElement)));
+    const byEnd = (p) => ended.get(p) ?? ended.set(p, kids(p).some(end)).get(p);
+    const joined = (el) => end(el) || (radii(el).every((n) => !n) && ((/hidden|clip/.test(cs(up(el)).overflow) && radii(up(el)).some((n) => n > 0)) || byEnd(up(el))));
     // Three or more of one size in one box are a set: the days of a month, the keys of a pad, the photos of a grid.
     const sizes = new Map();
-    const kind = (el) => { const p = el.closest("ul, ol") ?? el.parentElement, m = sizes.get(p) ?? sizes.set(p, new Map()).get(p), k = `${Math.round(box(el).width)} ${Math.round(box(el).height)}`; return [m, k]; };
+    const kind = (el) => { const p = el.closest("ul, ol") ?? up(el), m = sizes.get(p) ?? sizes.set(p, new Map()).get(p), k = `${Math.round(box(el).width)} ${Math.round(box(el).height)}`; return [m, k]; };
     for (const e of shells) { const [m, k] = kind(e); m.set(k, (m.get(k) ?? 0) + 1); }
     const ofSet = (el) => { const [m, k] = kind(el); return m.get(k) > 2; };
     const hit = new Set();
