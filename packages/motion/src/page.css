@@ -1,0 +1,39 @@
+/* The page dissolve. Its time and curve come from generated/springs.css, which also holds the shorter reduced one.
+   Opacity only: the browser's own keyframes fade the two pictures over each other with no dip between them. */
+
+.orr-page-change {
+  outline: none;
+}
+
+/* The browser would also move and resize the old picture into the new one's box. A page stays where it is. Only the
+   name goes: the pictures inherit their fill mode from here, and without it both flash back at the end. */
+::view-transition-group(.orr-page) {
+  animation-name: none;
+}
+::view-transition-old(.orr-page),
+::view-transition-new(.orr-page),
+/* Whatever is around the page and changed with it, on the same clock. */
+html:active-view-transition-type(orr-page)::view-transition-old(root),
+html:active-view-transition-type(orr-page)::view-transition-new(root) {
+  animation-duration: var(--orr-move-page-dur);
+  animation-timing-function: var(--orr-move-page-ease);
+}
+::view-transition-old(.orr-page) {
+  inset-block-start: var(--orr-page-from, 0);
+}
+/* The pictures lie over the page. Let presses through to it. */
+html:active-view-transition-type(orr-page)::view-transition {
+  pointer-events: none;
+}
+
+/* From the keyboard. React starts a view transition for every new page, so this one is told to show only the new page. */
+html:active-view-transition-type(orr-page-still)::view-transition {
+  pointer-events: none;
+}
+html:active-view-transition-type(orr-page-still)::view-transition-group(*),
+html:active-view-transition-type(orr-page-still)::view-transition-new(*) {
+  animation: none;
+}
+html:active-view-transition-type(orr-page-still)::view-transition-old(*) {
+  display: none;
+}
