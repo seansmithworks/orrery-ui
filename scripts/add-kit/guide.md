@@ -35,9 +35,18 @@ A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/
 - Put `<Toast.Region />` in the app once, at its root.
 - What you put inside an Orrery part takes that part's text color and font, as in any container.
 
-## The brand
+## Your brand
 
-The look is in `brand/`. To change to another brand, or bring the copy up to date, run the command that made it: `node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand <name>`. It leaves alone every file you changed, and `--status` lists them. To make the brand your own, edit the values in `brand/{{brand}}.css`: the names stay, and light and dark are set apart.
+The look is in `brand/`. {{edit}}
+
+To give the app its own brand, from the app's folder:
+
+```bash
+node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" --accent "#0f6b52" --font "Karla" --corners 10
+node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
+```
+
+Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from `brand/`, and leaves alone every file of the copy you changed; `--status` lists them.
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 
