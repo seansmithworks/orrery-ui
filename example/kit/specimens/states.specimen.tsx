@@ -8,6 +8,12 @@ export const block = "Danger and chosen";
 export const note = "strawman";
 
 const WIDE = { gridColumn: "1 / -1" } as const;
+const ROW = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "var(--space-12)",
+} as const;
 const VARIANTS = ["primary", "secondary", "quiet"] as const;
 
 function Cell({ name, children }: { name: string; children: ReactNode }) {
@@ -25,7 +31,7 @@ export default function StatesSpecimen(_: SpecimenProps) {
   return (
     <div className="spec-fields">
       <Cell name="delete buttons">
-        <div className="spec-dense">
+        <div style={ROW}>
           {VARIANTS.map((v) => (
             <Button key={v} variant={v} tone="negative">
               Delete
@@ -37,7 +43,7 @@ export default function StatesSpecimen(_: SpecimenProps) {
         </div>
       </Cell>
       <Cell name="toggles">
-        <div className="spec-dense">
+        <div style={ROW}>
           <IconButton icon="star" aria-label="Star" variant="quiet" pressed />
           <IconButton
             icon="eye"

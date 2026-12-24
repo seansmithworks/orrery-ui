@@ -74,6 +74,7 @@
     --orr-spin-dur: 600ms;
     --orr-scrim-mix: 72%; /* the page color, in dark mode */
     --orr-scrim-dim: 28%; /* the text color, in light mode */
+    --orr-scrim-light-dim: 12%; /* Dialog scrim="light", in light mode */
     --orr-scrim-light-mix: 30%; /* Dialog scrim="light": a scene behind stays readable */
     --orr-dialog-width: 440px; /* no width token fits a dialog */
     /* No layer (z-index) scale in the tokens yet. */
