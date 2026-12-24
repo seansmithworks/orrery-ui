@@ -8,12 +8,15 @@
 
 @layer orrery.kit {
   .orr-voice {
+    position: relative;
     min-width: 0;
   }
 
   /* What a screen reader hears: kept in the accessibility tree, drawn nowhere. */
   .orr-voice__announcement {
     position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: 1px;
     height: 1px;
     overflow: hidden;
@@ -137,10 +140,13 @@
     height: 100%;
     background-color: currentColor;
     clip-path: inset(
-      min(
-          (1 - var(--orr-voice-level, 0)) * var(--orr-voice-level-height),
-          var(--orr-voice-level-height) - var(--orr-voice-bar-width)
-        ) / 2 0 round var(--orr-voice-bar-radius)
+      calc(
+          min(
+              (1 - var(--orr-voice-level, 0)) * var(--orr-voice-level-height),
+              var(--orr-voice-level-height) - var(--orr-voice-bar-width)
+            ) / 2
+        )
+        0 round var(--orr-voice-bar-radius)
     );
   }
 
@@ -166,6 +172,7 @@
     color: var(--text-muted);
   }
   .orr-voice-text__note {
+    margin-inline-start: var(--space-4);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     font-weight: var(--kit-weight-label);

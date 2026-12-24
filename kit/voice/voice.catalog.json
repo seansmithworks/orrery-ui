@@ -1,0 +1,127 @@
+{
+  "example": "Voice.example.tsx",
+  "components": {
+    "Voice": {
+      "description": "Talks to an app: a microphone, a level, captions that are always on, and a bar that takes the Composer's place.",
+      "parts": {
+        "Root": {
+          "description": "Holds the session: announces each state politely, keeps focus when parts swap, and lets Escape stop the microphone.",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "x-type": "object",
+                "description": "The session, from Voice.useVoice."
+              }
+            },
+            "required": ["session"]
+          }
+        },
+        "Button": {
+          "description": "The microphone: starts a session, then is hold or tap to talk, or Mute when hands-free.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/button#Button",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "default": "Talk",
+                "description": "Its accessible name while no session runs. During one it is Talk or Mute."
+              },
+              "size": {
+                "type": "string",
+                "enum": ["s", "m"],
+                "default": "s",
+                "description": "s for the Composer's tools, m where it stands alone."
+              },
+              "variant": {
+                "type": "string",
+                "enum": ["primary", "secondary", "quiet"],
+                "default": "quiet",
+                "description": "The look, as on Button: quiet among tools, primary where talking is the main action."
+              }
+            },
+            "required": []
+          }
+        },
+        "Level": {
+          "description": "Five bars that follow the voice being heard or spoken; hidden from screen readers, still under reduced motion.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"span\">",
+          "props": { "type": "object", "properties": {}, "required": [] }
+        },
+        "Caption": {
+          "description": "The words being heard or spoken now, or what to do next, or what went wrong and the way forward.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": { "type": "object", "properties": {}, "required": [] }
+        },
+        "Bar": {
+          "description": "The whole control in the Composer's shape: caption, microphone, level, state, Stop, End and two switches.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "default": "Voice",
+                "description": "Names the group of controls."
+              }
+            },
+            "required": []
+          }
+        },
+        "useVoice": {
+          "description": "Not a component: the hook Voice.useVoice({ engine }) makes the session for Root from any speech engine.",
+          "className": false,
+          "props": {
+            "type": "object",
+            "properties": {
+              "engine": {
+                "x-type": "object",
+                "description": "What listens and speaks: a VoiceEngine. Make it once and keep it, such as in useState."
+              },
+              "mode": {
+                "type": "string",
+                "enum": ["hands-free", "push-to-talk"],
+                "default": "push-to-talk",
+                "description": "The mode it starts in. The person switches it in the bar."
+              },
+              "speakReplies": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether replies are spoken from the start. Captions show either way, and the bar has the switch."
+              },
+              "announceReplies": {
+                "type": "string",
+                "enum": ["auto", "always"],
+                "default": "auto",
+                "description": "auto: a reply heard aloud is not also read by a screen reader. always: it is, for braille users."
+              }
+            },
+            "required": ["engine"]
+          }
+        }
+      },
+      "requiredParts": ["Root", "Button", "Bar"],
+      "useWhen": [
+        "Talking to an assistant in a chat: Voice.Button in the Composer's tools, Voice.Bar while a session runs.",
+        "Dictating a message with hands busy, on a phone or away from the keyboard."
+      ],
+      "avoidWhen": [
+        "The only way to do something: keep typing one press away.",
+        { "text": "Confirming a deletion or a payment, which needs a press.", "instead": "Dialog" }
+      ],
+      "a11y": [
+        "Put finished turns in a Thread inside Root: it reads each once, and Escape works from there too.",
+        "Spread session.messageProps(turn) on each Message, so a reply heard aloud is not read twice.",
+        "Start the session only from a press, never on load.",
+        "Keep the draft in state while the bar replaces the Composer, so nothing typed is lost."
+      ]
+    }
+  }
+}

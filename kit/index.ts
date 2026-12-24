@@ -81,6 +81,7 @@ export {
   type VoiceBarProps,
   type VoiceButtonProps,
   type VoiceCaptionProps,
+  type VoiceEngine,
   type VoiceLevelProps,
   type VoiceRootProps,
 } from "./voice/Voice";

@@ -24,6 +24,8 @@ import type { VoiceTurn } from "./session";
 import { useVoice, type VoiceSession } from "./useVoice";
 import { captionOf, splitHeard, statusWords } from "./words";
 
+export type { VoiceEngine } from "./engine";
+
 type WithClass<P> = Omit<P, "className"> & { className?: string };
 
 /** UN-DIALED: a press shorter than this is a tap, which keeps the turn open until the next press. */
@@ -379,7 +381,12 @@ function Caption({ className, ...props }: VoiceCaptionProps) {
   );
 }
 
-export type VoiceBarProps = WithClass<Omit<ComponentProps<"div">, "children">>;
+export type VoiceBarProps = WithClass<
+  Omit<ComponentProps<"div">, "children" | "aria-label">
+> & {
+  /** Names the group of controls. */
+  "aria-label"?: string;
+};
 
 /**
  * The whole voice control, in the Composer's shape and place while a session runs: the caption, the microphone, the
