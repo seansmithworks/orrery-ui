@@ -1110,6 +1110,10 @@
                 "type": "boolean",
                 "description": "Marks the row as the open one with aria-current and the chosen fill."
               },
+              "opens": {
+                "type": "boolean",
+                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
+              },
               "tone": {
                 "type": "string",
                 "enum": [

@@ -4,6 +4,7 @@ import type {
   ReactNode,
 } from "react";
 import { cx } from "../cx";
+import { Icon } from "../icon/Icon";
 
 type Own<T extends keyof React.JSX.IntrinsicElements> = Omit<
   ComponentPropsWithRef<T>,
@@ -100,6 +101,12 @@ export type RowListRowProps = Omit<
   onClick?: MouseEventHandler<HTMLButtonElement>;
   /** Marks the row as the current one (aria-current) and fills it with the selected role. */
   current?: boolean;
+  /**
+   * Ends the row in a chevron, the sign that it opens something. On by default for a link; off where current is
+   * passed, true or false, since that list shows its choice beside it. A row with onClick may act in place, so it
+   * asks for the sign. Ignored on a static row.
+   */
+  opens?: boolean;
 };
 
 function RowListRow({
@@ -111,10 +118,15 @@ function RowListRow({
   href,
   onClick,
   current,
+  opens,
   tone = "neutral",
   className,
   ...props
 }: RowListRowProps) {
+  const interactive = href !== undefined || onClick !== undefined;
+  // A link opens a page, unless its list marks the current row: that list shows its choice beside it.
+  const chevron =
+    interactive && (opens ?? (href !== undefined && current === undefined));
   // Spans only: a row that is a button may hold phrasing content alone.
   const content = (
     <>
@@ -133,6 +145,11 @@ function RowListRow({
             <span className="orr-row__trailing">{trailing}</span>
           )}
           {meta !== undefined && <span className="orr-row__meta">{meta}</span>}
+        </span>
+      )}
+      {chevron && (
+        <span className="orr-row__opens">
+          <Icon name="chevron-right" size={16} />
         </span>
       )}
     </>
@@ -175,6 +192,7 @@ function RowListRow({
 /**
  * RowList: rich rows with a leading mark, a title and a secondary line, and a trailing value and meta.
  * Styles: kit.css (.orr-rows). Given href a row is one link; given onClick, one button; otherwise static.
+ * A link row ends in a chevron, the sign that it opens; see opens.
  *
  * ```tsx
  * <RowList.Root aria-label="Recent payments">

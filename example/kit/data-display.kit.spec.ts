@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   PANELS,
   openSpecimen,
@@ -136,6 +136,31 @@ test.describe("specimen", () => {
         expect(four.map((i) => i.rule)).toEqual(["0px", "0px", "0px", want]);
         for (const w of four[3].weights) expect(w).toBeGreaterThanOrEqual(600);
         for (const w of four[2].weights) expect(w).toBeLessThan(600);
+      });
+
+      test("RowList: a row that opens ends in one chevron, on one line, and its name is only its words", async ({
+        page,
+      }) => {
+        const list = cell(page, id, "DataList", "rows that open");
+        const rows = list.locator(".orr-row__main");
+        await expect(rows).toHaveCount(2);
+        const marks = list.locator(
+          ".orr-row__main > .orr-row__opens:last-child > svg[aria-hidden='true']",
+        );
+        await expect(marks).toHaveCount(2);
+        const xs = (l: Locator) =>
+          l.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().x));
+        const [a, b] = await xs(marks);
+        expect(Math.abs(a - b)).toBeLessThanOrEqual(0.5);
+        // The signs beside the values still share their own line.
+        const [c, d] = await xs(list.locator(".orr-row__trailing > svg"));
+        expect(Math.abs(c - d)).toBeLessThanOrEqual(0.5);
+        await expect(rows.nth(0)).toHaveAccessibleName(/^Fuel line\s*Done$/);
+        // A list that marks its current row shows its choice beside it; a button may act in place.
+        for (const c of ["link rows", "button rows", "static rows"])
+          await expect(
+            cell(page, id, "DataList", c).locator(".orr-row__opens"),
+          ).toHaveCount(0);
       });
 
       test("RowList: static rows are text, link rows are links, button rows are buttons, current is announced", async ({
@@ -362,6 +387,13 @@ test.describe("brands", () => {
           .first()
           .evaluate((el) => getComputedStyle(el).borderTopWidth);
         expect(rowBorder).toBe(rule === "0" ? "0px" : rule);
+
+        // Every payment opens its invoice: one chevron each, on one line.
+        const chevrons = await page
+          .locator(".orr-row__opens > svg")
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().x));
+        expect(chevrons).toHaveLength(3);
+        expect(new Set(chevrons).size).toBe(1);
 
         const want = await hook("--kit-chart-curve");
         const shown = await page

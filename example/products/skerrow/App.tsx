@@ -126,6 +126,7 @@ function Crossings({ day, onDay, onShip }: { day: string; onDay: (id: string) =>
                 onPointerEnter={() => setSailing(s.id)}
                 onFocus={() => setSailing(s.id)}
                 onClick={() => onShip(s)}
+                opens
               />
             ))}
           </RowList.Root>

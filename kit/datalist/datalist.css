@@ -133,6 +133,14 @@
     white-space: nowrap;
   }
 
+  /* opens: the chevron, pulled out by the air inside its box, so its ink meets the edge */
+  .orr-row__opens {
+    display: inline-flex;
+    flex: none;
+    margin-inline-end: calc(-1 * var(--space-4));
+    color: var(--text-muted);
+  }
+
   /* size l: the name and the amount take the display face, one step under a section's title */
   .orr-rows[data-size="l"] .orr-row__main {
     gap: var(--space-16);
@@ -171,6 +179,16 @@
     grid-column: 2;
     align-items: flex-start;
   }
+  /* The chevrons take a third column, past the widest value. */
+  .orr-rows:has(.orr-row__trailing > svg):has(.orr-row__opens):not(
+      :has(.orr-row__leading)
+    ) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .orr-rows:has(.orr-row__trailing > svg):not(:has(.orr-row__leading))
+    .orr-row__opens {
+    grid-column: 3;
+  }
 
   /* tone: the leading mark and the trailing value read the status role */
   .orr-row[data-tone="muted"] {
@@ -194,7 +212,8 @@
     background-color: var(--orr-chosen-fill);
     color: var(--orr-chosen-text);
   }
-  .orr-row__main[data-current] :is(.orr-row__secondary, .orr-row__meta) {
+  .orr-row__main[data-current]
+    :is(.orr-row__secondary, .orr-row__meta, .orr-row__opens) {
     color: inherit;
   }
 
