@@ -12,6 +12,8 @@ import { irisBridgeGate } from './lib/bridge.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
 import { ciTests } from './test-ci.mjs';
+import { describedTests } from './test-described.mjs';
+import { promiseTests } from './test-promises.mjs';
 
 const SNAPSHOT = path.join(REPO, 'artifact/snapshot');
 const BRAND = path.join(REPO, 'artifact/brands/example.tokens.json');
@@ -357,13 +359,15 @@ const tests = {
   ...checkTests({ tmp, run }),
   ...ruleTests({ tmp, run }),
   ...ciTests(),
+  ...describedTests(),
+  ...promiseTests(),
 };
 
 let failed = 0;
 try {
   for (const [name, fn] of Object.entries(tests)) {
     try {
-      fn();
+      await fn();
       console.log(`ok    ${name}`);
     } catch (e) {
       failed++;

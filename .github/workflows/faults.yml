@@ -3,14 +3,13 @@ on: push
 permissions:
   contents: read
 jobs:
-  # The second set (eval/faults/fresh), written and judged by agents who had not seen the checks: the code checks, then the browser ones.
-  fresh-static:
+  # The finished-screen checks on work nobody planted anything in: what they say there is a real mistake or a false alarm.
+  clean:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    env:
-      FAULTS_SET: fresh
+    timeout-minutes: 45
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         shard: [1, 2, 3, 4]
     steps:
@@ -20,24 +19,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node eval/faults/run.mjs --jobs 3 --shard ${{ matrix.shard }}/4 --out "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm ci --legacy-peer-deps
+        working-directory: eval/fixtures/conditions/shadcn
+      - run: node eval/faults/clean.mjs --shard ${{ matrix.shard }}/4 --out "$RUNNER_TEMP/clean.json"
       - if: always()
-        run: test -f "$RUNNER_TEMP/static-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/static-${{ matrix.shard }}.json"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fresh-static-${{ matrix.shard }}
-          path: ${{ runner.temp }}/static-${{ matrix.shard }}.json
+        run: test -f "$RUNNER_TEMP/clean.json" && node -e 'process.stdout.write("CLEAN "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/clean.json"
 
-  fresh-rendered:
-    needs: fresh-static
+
+  page-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    env:
-      FAULTS_SET: fresh
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,12 +37,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: fresh-static-*
-          path: ${{ runner.temp }}/static
-          merge-multiple: true
-      - run: node eval/faults/run.mjs --rendered --shard ${{ matrix.shard }}/8 --skip-caught "$RUNNER_TEMP/static" --out "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
-      - if: always()
-        run: test -f "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json" && node -e 'process.stdout.write("RESULT "+JSON.stringify(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")))+"\n")' "$RUNNER_TEMP/rendered-${{ matrix.shard }}.json"
+      - run: node artifact/check/test.mjs
 

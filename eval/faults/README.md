@@ -10,6 +10,7 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - `npm run eval:faults -- --rendered`: the browser checks. It plants flaws in this checkout and puts it back with git, so it refuses to start on a tree with changes; do not edit files there while it runs (a separate `git worktree` is safest). A full run is hours of browser time on one machine.
 - `npm run eval:faults -- --swift`: the Swift package's tests, on a Mac, in place too.
 - The `planted flaws` workflow runs all three in shards. Start it by hand, or change the flaw set or its runner in a pull request.
+- `node eval/faults/clean.mjs`: the finished-screen checks on work nobody planted anything in: the 54 saved lane 2 builds, the example trees, the kit's own pages. It prints what they say; a person has to say whether each is a real mistake or a false alarm. Needs a browser.
 - `npm run eval:faults:report`: joins the runs into `results/`. Give it a folder to read results downloaded from the workflow.
 - `npm run eval:faults -- --materialize <id> <dir>`: one flaw's finished files with no answer in them, for testing a reviewer (a person or an agent) on the same flaws.
 
@@ -19,6 +20,8 @@ Which mistakes do Orrery's checks catch, and which get through? This plants know
 - `builds/`: four finished screens the product flaws are planted in. Not spotless: two checks report something on the unplanted dashboard (a small sort button, and a catalog false alarm), and a flaw is only credited with what is new. `settings` is an unedited lane 2 build; `dashboard`, `page` and `screen` were made for this.
 - `verdicts.json`: for each entry, whether it is a fair flaw, who it hurts, and which check's own written statement says it covers that case. Written before any check ran.
 - `accidents.json`: checks that failed on a flaw for a reason that has nothing to do with it. Written after, and never counted as a catch.
+
+- `fresh/`: a second set, 36 flaws and 35 clean look-alikes in the families of the last flaws that got through, with verdicts and results of its own (`FAULTS_SET=fresh` in front of any command here). The checks were finished before it was run once, so its count says how well they do on mistakes they were not written for. A check changed after reading its results makes it one more set to pass, not a fair count.
 
 ## How it is kept fair
 
