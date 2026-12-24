@@ -1,5 +1,15 @@
 "use client";
-import type { ComponentProps, KeyboardEvent, PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import {
   createToaster,
   Toast as SdkToast,
@@ -14,16 +24,26 @@ import {
 import { Button, IconButton } from "../button/Button";
 import { cx } from "../cx";
 import { Icon, type IconName } from "../icon/Icon";
+import { keepClear } from "./place";
+
+// The kit has no @types/node; the consumer's bundler replaces process.env.NODE_ENV (as Iris does).
+declare const process: { env: { NODE_ENV?: string } };
 
 /** The status role of the sign: neutral no judgment, positive done, caution needs a look, negative failed. */
 export type ToastTone = "neutral" | "positive" | "caution" | "negative";
+
+/** What Toast.show takes first: plain words. (The catalog names it, so show is not taken for UI SDK's own toast.) */
+export type ToastText = string;
 
 export type ToastOptions = {
   /** One more line, when the message needs it. */
   description?: string;
   /** The sign and its color. The words still say what happened. negative stays until dismissed. */
   tone?: ToastTone;
-  /** One thing to do about it, such as Undo. A returned promise keeps the toast open, busy, until it settles. */
+  /**
+   * One thing to do about it, such as Undo. A returned promise keeps the toast open, busy, until it settles; if it
+   * fails, the toast says so and stays.
+   */
   action?: { label: string; onAction: () => unknown };
   /** A name of your own: showing the same one again replaces the toast in place of adding another. */
   id?: string;
@@ -81,8 +101,12 @@ const stage = (said: ToastMessage, tone: ToastTone) =>
 
 /** The kit's rules over one queue of toasts. The kit has one queue; the specimen page makes its own. */
 export function createShow(queue: Toaster<string>) {
-  const show = (message: string, options: ToastOptions = {}) =>
-    queue({ ...contents(message, options), id: options.id });
+  // Which promise each id waits for: the last one started, until something else is shown under that id.
+  const waits = new Map<string, object>();
+  const show = (message: ToastText, options: ToastOptions = {}) => {
+    if (options.id) waits.delete(options.id);
+    return queue({ ...contents(message, options), id: options.id });
+  };
   type Rest = Omit<ToastOptions, "tone">;
   return Object.assign(show, {
     /** It worked: the check sign. */
@@ -91,7 +115,11 @@ export function createShow(queue: Toaster<string>) {
     /** It failed: the alert sign. Announced at once, and it stays until dismissed. */
     error: (message: string, options?: Rest) =>
       show(message, { ...options, tone: "negative" }),
-    /** One toast that waits for a promise, then says how it went. Dismissed while it waits, it stays closed. */
+    /**
+     * One toast that waits for a promise, then says how it went. Dismissed while it waits, a success stays closed.
+     * With the same id twice, the toast is the last promise's. A failure is always shown, that of an earlier promise
+     * in a toast of its own.
+     */
     promise: <T,>(
       promise: Promise<T> | (() => Promise<T>),
       said: {
@@ -100,27 +128,50 @@ export function createShow(queue: Toaster<string>) {
         success: ToastMessage | ((value: T) => ToastMessage);
         error: ToastMessage | ((error: unknown) => ToastMessage);
       },
-    ) =>
-      queue.promise(promise, {
-        // A toast that waits has no time of its own, so it stays until the promise settles.
-        loading: {
-          ...contents(said.loading, {}),
-          duration: Infinity,
-          id: said.id,
-        },
-        success: (value: T) =>
-          stage(
+    ) => {
+      const run = {};
+      // A toast that waits has no time of its own, so it stays until the promise settles.
+      const id = queue({
+        ...contents(said.loading, {}),
+        type: "loading",
+        duration: Infinity,
+        id: said.id,
+      });
+      waits.set(id, run);
+      const isLast = () => waits.get(id) === run && waits.delete(id);
+      new Promise<T>((settle) =>
+        settle(typeof promise === "function" ? promise() : promise),
+      ).then(
+        (value) => {
+          if (!isLast()) return;
+          const message =
             typeof said.success === "function"
               ? said.success(value)
-              : said.success,
-            "positive",
-          ),
-        error: (error: unknown) =>
-          stage(
+              : said.success;
+          queue.update(id, stage(message, "positive"));
+        },
+        (error: unknown) => {
+          const failure = stage(
             typeof said.error === "function" ? said.error(error) : said.error,
             "negative",
-          ),
-      }),
+          );
+          const last = isLast();
+          // Two failures that say the same are one.
+          const same = queue
+            .toasts()
+            .find(
+              (t) =>
+                t.type === "error" &&
+                t.title === failure.title &&
+                t.description === failure.description,
+            );
+          if (!last) return void (same ?? queue(failure));
+          if (same && same.id !== id) queue.dismiss(same.id);
+          queue({ ...failure, id });
+        },
+      );
+      return id;
+    },
     /** Closes the toast with this id, or every toast. */
     dismiss: (id?: string) => queue.dismiss(id),
   });
@@ -133,6 +184,8 @@ export type ToastRegionProps = {
   closeLabel?: string;
   /** What a screen reader hears when an action takes over a second. */
   busyLabel?: string;
+  /** What the toast says when its action fails. */
+  failedLabel?: string;
   className?: string;
 };
 
@@ -205,24 +258,66 @@ function still(event: KeyboardEvent<HTMLElement>) {
 const FLIES = `translate(var(--orr-toast-fly-x, var(--toast-swipe-x, 0px)), var(--orr-toast-fly-y, var(--toast-swipe-y, 0px)))`;
 
 function Item({
-  type,
+  toast,
+  queue,
   closeLabel,
-  dismiss,
+  failedLabel,
 }: {
-  type: ToastType;
+  toast: ToastData<string>;
+  queue: Toaster<string>;
   closeLabel: string;
-  dismiss: () => void;
+  failedLabel: string;
 }) {
+  const { type } = toast;
   const sign = SIGN[type];
+  const ref = useRef<HTMLLIElement>(null);
+  // Shown again, by its id, while it was flying off: it comes back to its place.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el?.hasAttribute("data-swipe-direction")) return;
+    el.removeAttribute("data-swipe-direction");
+    el.style.removeProperty("--toast-swipe-x");
+    el.style.removeProperty("--toast-swipe-y");
+  }, [toast]);
+
+  /** Runs the action, then closes the toast it was pressed in: not one shown since under the same id. */
+  const act = (): unknown => {
+    const isSame = () => queue.toasts().find((t) => t.id === toast.id) === toast;
+    const done = () => {
+      if (isSame()) queue.dismiss(toast.id);
+    };
+    const failed = (error: unknown): never => {
+      const { title, action } = toast;
+      const said = {
+        title,
+        description: failedLabel,
+        action,
+        type: "error" as const,
+        duration: Infinity,
+      };
+      if (isSame()) queue.update(toast.id, said);
+      else queue(said);
+      throw error;
+    };
+    try {
+      const result: unknown = (toast.action as ToastOptions["action"])?.onAction();
+      if (result instanceof Object && "then" in result)
+        return Promise.resolve(result).then(done, failed);
+      return done();
+    } catch (error) {
+      return failed(error);
+    }
+  };
   return (
     <SdkToast
+      ref={ref}
       data-tone={TONE[type]}
       // Component class first, orr-floating second: the kit baseline keys an element by its first orr- class.
       className="orr-toast orr-floating"
       style={{ transform: FLIES }}
       onPointerDown={(event) => {
         // A second finger does not start over.
-        if (event.isPrimary) flick(event, dismiss);
+        if (event.isPrimary) flick(event, () => queue.dismiss(toast.id));
       }}
       onKeyDownCapture={still}
       onKeyUpCapture={still}
@@ -239,15 +334,20 @@ function Item({
           <ToastTitle className="orr-toast__title" />
           <ToastDescription className="orr-toast__description" />
         </div>
-        <ToastAction
-          render={(props, { pending }) => (
-            <Button
-              {...(props as ComponentProps<typeof Button>)}
-              size="s"
-              loading={pending}
-            />
-          )}
-        />
+        {toast.action && (
+          <ToastAction
+            onAction={act}
+            // act closes it.
+            dismiss={false}
+            render={(props, { pending }) => (
+              <Button
+                {...(props as ComponentProps<typeof Button>)}
+                size="s"
+                loading={pending}
+              />
+            )}
+          />
+        )}
       </div>
       <ToastClose
         render={
@@ -263,28 +363,80 @@ function Item({
   );
 }
 
+/**
+ * Focus that came from nowhere, a press on a button in an unfocused page, goes back to nowhere. UI SDK would send it
+ * to whatever F6 last left, so it is given a place that is not on the page, which it skips.
+ */
+function useCameFrom() {
+  const away = useRef(false);
+  return {
+    onFocusCapture: (event: FocusEvent<HTMLElement>) => {
+      const region = event.currentTarget;
+      const back = away.current;
+      away.current = false;
+      if (event.relatedTarget || back) return;
+      const nowhere = region.ownerDocument.createElement("span");
+      region.dispatchEvent(
+        new window.FocusEvent("focusin", { relatedTarget: nowhere }),
+      );
+    },
+    // The window went away with focus in here: coming back to it is not coming in.
+    onBlurCapture: (event: FocusEvent<HTMLElement>) => {
+      away.current =
+        !event.relatedTarget && !event.currentTarget.ownerDocument.hasFocus();
+    },
+  };
+}
+
 /** A region over a queue of its own: Toast.Region is this over the kit's. */
 export function ToastRegion({
   queue,
   label,
   closeLabel = "Dismiss",
   busyLabel,
+  failedLabel = "That did not work.",
   className,
 }: ToastRegionProps & { queue: Toaster<string> }) {
+  const [region, setRegion] = useState<HTMLElement | null>(null);
+  const showing = useSyncExternalStore(
+    queue.subscribe,
+    () => queue.toasts().length > 0,
+    () => false,
+  );
+  useEffect(
+    () => (region && showing ? keepClear(region) : undefined),
+    [region, showing],
+  );
+  // The last one closed with focus on it and nowhere to send it: it lets go while it is still on the page. Taken away
+  // with focus on it, no event tells UI SDK that focus left, and the next toast's time would never run.
+  useEffect(
+    () =>
+      region
+        ? queue.subscribe(() => {
+            const at = region.ownerDocument.activeElement;
+            if (!queue.toasts().length && region.contains(at))
+              (at as HTMLElement).blur();
+          })
+        : undefined,
+    [region, queue],
+  );
   return (
     <SdkRegion
+      ref={setRegion}
       toaster={queue as Toaster}
       aria-label={label}
       pendingAnnouncement={busyLabel}
       // All of them open, always: a stack that opens on hover hides its words on a phone.
       expanded
       className={cx("orr-toasts", className)}
+      {...useCameFrom()}
     >
       {(toast) => (
         <Item
-          type={toast.type}
+          toast={toast as ToastData<string>}
+          queue={queue}
           closeLabel={closeLabel}
-          dismiss={() => queue.dismiss(toast.id)}
+          failedLabel={failedLabel}
         />
       )}
     </SdkRegion>
@@ -292,6 +444,18 @@ export function ToastRegion({
 }
 
 const queue = createToaster<string>({ duration: READ_MS });
+
+// The regions on the page, in the order they came. Only the first draws, or every toast would be there twice.
+let regions: object[] = [];
+const watchers = new Set<() => void>();
+const setRegions = (next: object[]) => {
+  regions = next;
+  watchers.forEach((watch) => watch());
+};
+const watchRegions = (watch: () => void) => {
+  watchers.add(watch);
+  return () => void watchers.delete(watch);
+};
 
 /**
  * Where toasts show: place it once, near the app's root. It sits at the bottom end of the window, above a TabBar and
@@ -301,14 +465,31 @@ function Region({
   label = "Notifications",
   closeLabel = "Dismiss",
   busyLabel = "Working",
+  failedLabel = "That did not work.",
   className,
 }: ToastRegionProps) {
+  const [self] = useState(() => ({}));
+  useLayoutEffect(() => {
+    if (regions.length && process.env.NODE_ENV !== "production")
+      console.warn(
+        "Toast.Region is on the page twice. Only the first draws toasts: place it once, near the app's root.",
+      );
+    setRegions([...regions, self]);
+    return () => setRegions(regions.filter((region) => region !== self));
+  }, [self]);
+  const draws = useSyncExternalStore(
+    watchRegions,
+    () => regions[0] === self,
+    () => false,
+  );
+  if (!draws) return null;
   return (
     <ToastRegion
       queue={queue}
       label={label}
       closeLabel={closeLabel}
       busyLabel={busyLabel}
+      failedLabel={failedLabel}
       className={className}
     />
   );

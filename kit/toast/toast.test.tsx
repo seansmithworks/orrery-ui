@@ -172,11 +172,92 @@ describe("what a toast says", () => {
     await settle(60_000);
     expect(titles()).toEqual(["Sending"]);
     expect(toasts()[0].dataset.tone).toBe("neutral");
+    // No action, no button but the one that closes it.
+    expect(toasts()[0].querySelectorAll("button")).toHaveLength(1);
     await act(async () => done(3));
     expect(titles()).toEqual(["3 sent"]);
     expect(toasts()[0].dataset.tone).toBe("positive");
     await settle(5_500);
     expect(toasts()).toHaveLength(0);
+  });
+
+  describe("two promises under one id", () => {
+    type End = "saved" | "failed";
+    const run = () => {
+      let end!: (how: End) => void;
+      const promise = new Promise<void>((ok, no) => {
+        end = (how) => (how === "saved" ? ok() : no(new Error("x")));
+      });
+      return { promise, end: (how: End) => act(async () => end(how)) };
+    };
+    const start = (name: string, promise: Promise<void>) =>
+      act(
+        () =>
+          void Toast.show.promise(promise, {
+            id: "save",
+            loading: `Saving ${name}`,
+            success: `${name} saved`,
+            error: `${name} not saved`,
+          }),
+      );
+    it.each<[string, ["one" | "two", End][], string[], string[]]>([
+      // what settles, in order; what shows after the first; what is left a minute after both
+      ["one saves, two saves", [["one", "saved"], ["two", "saved"]], ["Saving two"], []],
+      ["two saves, one saves", [["two", "saved"], ["one", "saved"]], ["two saved"], []],
+      ["one saves, two fails", [["one", "saved"], ["two", "failed"]], ["Saving two"], ["two not saved"]],
+      ["two fails, one saves", [["two", "failed"], ["one", "saved"]], ["two not saved"], ["two not saved"]],
+      ["one fails, two saves", [["one", "failed"], ["two", "saved"]], ["one not saved", "Saving two"], ["one not saved"]],
+      ["two saves, one fails", [["two", "saved"], ["one", "failed"]], ["two saved"], ["one not saved"]],
+      ["one fails, two fails", [["one", "failed"], ["two", "failed"]], ["one not saved", "Saving two"], ["one not saved", "two not saved"]],
+      ["two fails, one fails", [["two", "failed"], ["one", "failed"]], ["two not saved"], ["one not saved", "two not saved"]],
+    ])("%s", async (_, order, between, left) => {
+      const runs = { one: run(), two: run() };
+      start("one", runs.one.promise);
+      start("two", runs.two.promise);
+      expect(titles()).toEqual(["Saving two"]);
+      await runs[order[0][0]].end(order[0][1]);
+      expect(titles()).toEqual(between);
+      // Longer than a success stays: one that settled must not take the other with it.
+      if (between.includes("Saving two")) await settle(20_000);
+      await runs[order[1][0]].end(order[1][1]);
+      await settle(60_000);
+      expect(titles()).toEqual(left);
+    });
+  });
+
+  it("two failures in the same words are one toast", async () => {
+    const said = { id: "save", loading: "Saving", success: "Saved", error: "Not saved" };
+    act(() => {
+      Toast.show.promise(Promise.reject(new Error("x")), said);
+      Toast.show.promise(Promise.reject(new Error("x")), said);
+    });
+    await settle(1_000);
+    expect(titles()).toEqual(["Not saved"]);
+  });
+
+  it("a failure shows after its waiting toast was dismissed, and when the work throws at once; a success stays closed", async () => {
+    const said = { loading: "Saving", success: "Saved", error: "Not saved" };
+    let fail!: (e: Error) => void;
+    act(() => {
+      Toast.show.promise(new Promise((_, no) => (fail = no)), said);
+      Toast.show.dismiss();
+    });
+    await act(async () => fail(new Error("x")));
+    expect(titles()).toEqual(["Not saved"]);
+    act(() => {
+      Toast.show.dismiss();
+      Toast.show.promise(Promise.resolve(), said);
+      Toast.show.dismiss();
+    });
+    await settle(1_000);
+    expect(titles()).toEqual([]);
+    act(() => {
+      Toast.show.promise(() => {
+        throw new Error("x");
+      }, said);
+    });
+    await settle(100);
+    expect(titles()).toEqual(["Not saved"]);
   });
 
   it("the same id replaces the toast, its line and action too", () => {
@@ -219,5 +300,101 @@ describe("an action", () => {
     expect(toasts()).toHaveLength(1);
     await act(async () => done());
     expect(toasts()).toHaveLength(0);
+  });
+
+  it("one that fails says so, at once, and stays with its button", async () => {
+    const heard = hears("assertive");
+    let fail!: () => void;
+    const onAction = () => new Promise((_, no) => (fail = () => no(new Error("x"))));
+    act(() => void Toast.show("Archived", { action: { label: "Undo", onAction } }));
+    act(() => button("Undo").click());
+    await act(async () => fail());
+    await settle(3_600_000);
+    expect(titles()).toEqual(["Archived"]);
+    expect(toasts()[0].dataset.tone).toBe("negative");
+    expect(toasts()[0].textContent).toContain("That did not work.");
+    expect(heard).toEqual(["Archived. That did not work."]);
+    expect(button("Undo").getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("one that fails after its toast was dismissed still says so", async () => {
+    let fail!: () => void;
+    const onAction = () => new Promise((_, no) => (fail = () => no(new Error("x"))));
+    act(() => void Toast.show("Archived", { action: { label: "Undo", onAction } }));
+    act(() => button("Undo").click());
+    act(() => button("Dismiss").click());
+    await settle(1_000);
+    expect(titles()).toEqual([]);
+    await act(async () => fail());
+    expect(titles()).toEqual(["Archived"]);
+  });
+
+  it("one that shows its own id again leaves that toast open", async () => {
+    const save = () =>
+      Toast.show.promise(new Promise(() => {}), {
+        id: "save",
+        loading: "Saving",
+        success: "",
+        error: "",
+      });
+    act(
+      () =>
+        void Toast.show.error("Not saved", {
+          id: "save",
+          action: { label: "Try again", onAction: () => void save() },
+        }),
+    );
+    act(() => button("Try again").click());
+    await settle(60_000);
+    expect(titles()).toEqual(["Saving"]);
+  });
+});
+
+describe("two regions", () => {
+  it("draw one, warn, and the second takes over when the first goes", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const both = (first: boolean) =>
+      act(() =>
+        root.render(
+          <>
+            {first && <Toast.Region key="a" label="One" />}
+            <Toast.Region key="b" label="Two" />
+          </>,
+        ),
+      );
+    both(true);
+    act(() => void Toast.show.error("Not saved"));
+    expect(titles()).toEqual(["Not saved"]);
+    expect(document.querySelectorAll(".orr-toasts")).toHaveLength(1);
+    expect(warn.mock.calls.flat().join()).toContain("Toast.Region is on the page twice");
+    both(false);
+    expect(document.querySelectorAll(".orr-toasts")).toHaveLength(1);
+    expect(titles()).toEqual(["Not saved"]);
+    warn.mockRestore();
+  });
+});
+
+describe("focus after the last one closes", () => {
+  it("goes back only to where it came from, not to a field F6 left long ago", async () => {
+    const field = document.createElement("input");
+    host.before(field);
+    field.focus();
+    act(() => void Toast.show.error("One"));
+    act(() => toasts()[0].focus());
+    act(() => button("Dismiss").click());
+    expect(document.activeElement).toBe(field);
+    pass(1_000);
+
+    act(() => void Toast.show.error("Two"));
+    act(() => field.blur());
+    act(() => button("Dismiss").focus());
+    act(() => button("Dismiss").click());
+    await settle(1_000);
+    expect(document.activeElement).toBe(document.body);
+    // Focus left with it, so the next one's time runs.
+    act(() => void Toast.show("Three"));
+    await settle(5_200);
+    expect(titles()).toEqual([]);
+    field.remove();
   });
 });

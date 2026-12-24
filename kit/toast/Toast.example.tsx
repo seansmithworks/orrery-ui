@@ -1,12 +1,12 @@
 // Golden example: a message view. Archiving offers Undo in a toast, and the page keeps its own way back once the toast
 // is gone. Saving is one toast that waits, then says how it went; a failure stays until it is dismissed. The Region is
-// placed once: in an app it sits near the root.
+// placed once, at the app's root, beside the page and not in it.
 import { useState } from "react";
 import { Button, Panel, Stack, Text, Toast } from "../index";
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-export default function MessageActions() {
+function MessageActions() {
   const [archived, setArchived] = useState(false);
   const archive = () => {
     setArchived(true);
@@ -41,7 +41,15 @@ export default function MessageActions() {
           <Button onClick={save}>Save draft</Button>
         </Stack>
       </Stack>
-      <Toast.Region />
     </Panel>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <MessageActions />
+      <Toast.Region />
+    </>
   );
 }

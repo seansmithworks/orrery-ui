@@ -1,6 +1,7 @@
 // Fixture for example/kit/toast.kit.spec.ts, emptystate.kit.spec.ts and avatar.kit.spec.ts: the three parts on a page
 // with a TabBar and a Dialog, in one brand and mode. ?brand=<name>&theme=<light|dark>&dir=<ltr|rtl>. The brand's
 // generated token CSS loads alone, with its prefers-color-scheme block dropped so data-theme picks the mode.
+// &nobar drops the TabBar; &tall fills the dialog past a phone's height.
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../kit/kit.css";
@@ -150,6 +151,10 @@ function App() {
           <Dialog.Trigger>Rename</Dialog.Trigger>
           <Dialog.Popup narrow="sheet">
             <Dialog.Title>Rename orbit</Dialog.Title>
+            {params.has("tall") &&
+              Array.from({ length: 14 }, (_, i) => (
+                <Input key={i} aria-label={`Name ${i + 1}`} />
+              ))}
             <Dialog.Actions>
               <Button
                 variant="primary"
@@ -174,6 +179,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppShell
       tabBar={
+        params.has("nobar") ? undefined : (
         <TabBar.Root aria-label="Main">
           <TabBar.Item href="#home" current icon={<Icon name="home" />}>
             Home
@@ -185,6 +191,7 @@ createRoot(document.getElementById("root")!).render(
             You
           </TabBar.Item>
         </TabBar.Root>
+        )
       }
     >
       {params.has("states") ? <States /> : <App />}

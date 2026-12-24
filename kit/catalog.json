@@ -4949,6 +4949,11 @@
                 "type": "string",
                 "default": "Working",
                 "description": "What a screen reader hears when an action takes over a second."
+              },
+              "failedLabel": {
+                "type": "string",
+                "default": "That did not work.",
+                "description": "What a toast says when its action fails, for a page in another language."
               }
             },
             "required": []
@@ -4957,7 +4962,7 @@
         "show": {
           "description": "Not a component: call Toast.show(message, options), or .success, .error, .promise and .dismiss, from an event handler.",
           "className": false,
-          "passthrough": "@ui-sdk/react/toast#toast",
+          "passthrough": "./toast/Toast#ToastText",
           "props": {
             "type": "object",
             "properties": {},
@@ -4967,7 +4972,7 @@
             "Toast.show(\"Message archived\", { action: { label: \"Undo\", onAction } }): options are description, tone, action, id.",
             "Toast.show.success or .error for how it went; tone \"caution\" for a thing to look at.",
             "Toast.show.promise(save(), { loading, success, error }): one toast that waits, then says which.",
-            "The same id twice replaces the toast, so pressing Save five times shows one."
+            "The same id twice replaces the toast, so pressing Save five times shows one: the last. A failure is always shown."
           ]
         }
       },
@@ -4996,11 +5001,12 @@
       "a11y": [
         "It is read out once. Say what happened in the words: the sign and its color are not read.",
         "Never the only place for an action: it leaves after 10 seconds, so Undo also needs a home on the page.",
+        "An action that can fail returns its promise: the toast then says it did not work, and stays.",
         "F6 goes to the newest toast and back; Escape dismisses it. Do not use F6 for anything else."
       ],
       "example": {
         "file": "kit/toast/Toast.example.tsx",
-        "code": "// Golden example: a message view. Archiving offers Undo in a toast, and the page keeps its own way back once the toast\n// is gone. Saving is one toast that waits, then says how it went; a failure stays until it is dismissed. The Region is\n// placed once: in an app it sits near the root.\nimport { useState } from \"react\";\nimport { Button, Panel, Stack, Text, Toast } from \"../index\";\n\nconst wait = (ms: number) => new Promise((done) => setTimeout(done, ms));\n\nexport default function MessageActions() {\n  const [archived, setArchived] = useState(false);\n  const archive = () => {\n    setArchived(true);\n    Toast.show(\"Message archived\", {\n      id: \"archive\",\n      action: { label: \"Undo\", onAction: () => setArchived(false) },\n    });\n  };\n  const restore = () => {\n    setArchived(false);\n    Toast.show.dismiss(\"archive\");\n  };\n  const save = () =>\n    Toast.show.promise(() => wait(1500), {\n      id: \"save\",\n      loading: \"Saving draft\",\n      success: \"Draft saved\",\n      error: {\n        message: \"Draft was not saved\",\n        description: \"Check your connection.\",\n        action: { label: \"Try again\", onAction: () => void save() },\n      },\n    });\n  return (\n    <Panel>\n      <Stack>\n        <Text>{archived ? \"In your archive.\" : \"From Mae Jemison, today.\"}</Text>\n        <Stack direction=\"row\">\n          <Button onClick={archived ? restore : archive}>\n            {archived ? \"Move to inbox\" : \"Archive\"}\n          </Button>\n          <Button onClick={save}>Save draft</Button>\n        </Stack>\n      </Stack>\n      <Toast.Region />\n    </Panel>\n  );\n}\n"
+        "code": "// Golden example: a message view. Archiving offers Undo in a toast, and the page keeps its own way back once the toast\n// is gone. Saving is one toast that waits, then says how it went; a failure stays until it is dismissed. The Region is\n// placed once, at the app's root, beside the page and not in it.\nimport { useState } from \"react\";\nimport { Button, Panel, Stack, Text, Toast } from \"../index\";\n\nconst wait = (ms: number) => new Promise((done) => setTimeout(done, ms));\n\nfunction MessageActions() {\n  const [archived, setArchived] = useState(false);\n  const archive = () => {\n    setArchived(true);\n    Toast.show(\"Message archived\", {\n      id: \"archive\",\n      action: { label: \"Undo\", onAction: () => setArchived(false) },\n    });\n  };\n  const restore = () => {\n    setArchived(false);\n    Toast.show.dismiss(\"archive\");\n  };\n  const save = () =>\n    Toast.show.promise(() => wait(1500), {\n      id: \"save\",\n      loading: \"Saving draft\",\n      success: \"Draft saved\",\n      error: {\n        message: \"Draft was not saved\",\n        description: \"Check your connection.\",\n        action: { label: \"Try again\", onAction: () => void save() },\n      },\n    });\n  return (\n    <Panel>\n      <Stack>\n        <Text>{archived ? \"In your archive.\" : \"From Mae Jemison, today.\"}</Text>\n        <Stack direction=\"row\">\n          <Button onClick={archived ? restore : archive}>\n            {archived ? \"Move to inbox\" : \"Archive\"}\n          </Button>\n          <Button onClick={save}>Save draft</Button>\n        </Stack>\n      </Stack>\n    </Panel>\n  );\n}\n\nexport default function App() {\n  return (\n    <>\n      <MessageActions />\n      <Toast.Region />\n    </>\n  );\n}\n"
       }
     },
     "Toolbar": {

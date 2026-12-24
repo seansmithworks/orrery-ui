@@ -23,6 +23,11 @@
                 "type": "string",
                 "default": "Working",
                 "description": "What a screen reader hears when an action takes over a second."
+              },
+              "failedLabel": {
+                "type": "string",
+                "default": "That did not work.",
+                "description": "What a toast says when its action fails, for a page in another language."
               }
             },
             "required": []
@@ -31,13 +36,13 @@
         "show": {
           "description": "Not a component: call Toast.show(message, options), or .success, .error, .promise and .dismiss, from an event handler.",
           "className": false,
-          "passthrough": "@ui-sdk/react/toast#toast",
+          "passthrough": "./toast/Toast#ToastText",
           "props": { "type": "object", "properties": {}, "required": [] },
           "useWhen": [
             "Toast.show(\"Message archived\", { action: { label: \"Undo\", onAction } }): options are description, tone, action, id.",
             "Toast.show.success or .error for how it went; tone \"caution\" for a thing to look at.",
             "Toast.show.promise(save(), { loading, success, error }): one toast that waits, then says which.",
-            "The same id twice replaces the toast, so pressing Save five times shows one."
+            "The same id twice replaces the toast, so pressing Save five times shows one: the last. A failure is always shown."
           ]
         }
       },
@@ -64,6 +69,7 @@
       "a11y": [
         "It is read out once. Say what happened in the words: the sign and its color are not read.",
         "Never the only place for an action: it leaves after 10 seconds, so Undo also needs a home on the page.",
+        "An action that can fail returns its promise: the toast then says it did not work, and stays.",
         "F6 goes to the newest toast and back; Escape dismisses it. Do not use F6 for anything else."
       ]
     }

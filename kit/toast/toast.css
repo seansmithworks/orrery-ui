@@ -19,12 +19,19 @@
       env(safe-area-inset-right)
     );
     --orr-toast-edge: var(--space-24);
+    --orr-toast-over: calc(var(--space-16) + env(safe-area-inset-top));
+    /* The same, as a length place.ts can read. */
+    scroll-padding-top: var(--orr-toast-over);
     --orr-toast-under: calc(
-      var(--orr-toast-edge) + var(--orr-toast-lift, 0px) +
-        max(env(safe-area-inset-bottom), var(--keyboard-inset, 0px))
+      var(--orr-toast-edge) +
+        max(
+          var(--orr-toast-lift, 0px) + env(safe-area-inset-bottom),
+          var(--keyboard-inset, 0px)
+        )
     );
     position: fixed;
-    inset-block: auto var(--orr-toast-under);
+    /* place.ts sets --orr-toast-bottom and --orr-toast-room while a dialog's title or buttons are in the way. */
+    inset-block: auto var(--orr-toast-bottom, var(--orr-toast-under));
     inset-inline: auto var(--orr-toast-side);
     box-sizing: border-box;
     width: min(
@@ -33,6 +40,14 @@
     );
     max-width: none;
     height: auto;
+    /* No taller than the room over it, so the newest is always on screen. */
+    max-height: max(
+      var(--space-72),
+      var(
+        --orr-toast-room,
+        calc(100% - var(--orr-toast-under) - var(--orr-toast-over))
+      )
+    );
     margin: 0;
     padding: 0;
     border: 0;
@@ -161,32 +176,33 @@
       );
       --orr-toast-edge: var(--space-16);
     }
-    /* A dialog's buttons are along its bottom, the screen's too when it is a sheet: the toasts go to the top. */
-    :root:has(.orr-dialog[data-open]) .orr-toasts {
-      inset-block: calc(var(--space-16) + env(safe-area-inset-top)) auto;
-    }
   }
 
-  /* A phone on its side: a stack taller than the screen scrolls, with room for the ring at its edges. */
-  @media (max-height: 479px) {
-    .orr-toasts {
-      max-height: calc(
-        100% - var(--orr-toast-under) - var(--space-16) -
-          env(safe-area-inset-top)
-      );
-      margin: calc(-1 * var(--space-4));
-      padding: var(--space-4);
-      box-sizing: content-box;
-      overflow-y: auto;
-    }
+  /* A stack taller than its room scrolls, with space for the ring at its edges. A finger going up or down then
+     scrolls it and sideways still dismisses; !important because UI SDK writes touch-action on the toast itself. */
+  .orr-toasts[data-scrolls] {
+    margin: calc(-1 * var(--space-4));
+    padding: var(--space-4);
+    box-sizing: content-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .orr-toasts[data-scrolls] .orr-toast {
+    touch-action: pan-y !important;
   }
 
   /* Motion, all of it transitions, so toasts that come fast retarget and never restart. One comes up from the bottom
      by its own height, from behind those already there. It goes back down the same way with no rule of its own: the
      stack stops counting it, which puts its place one toast and one gap lower, and those over it follow.
      Reduced motion is opacity only. */
+  .orr-toasts,
   .orr-toast {
     transition: opacity var(--orr-dur) var(--orr-ease);
+  }
+  /* Moved out of a dialog's way: they fade in at the new place (place.ts). */
+  .orr-toasts[data-arriving] {
+    transition: none;
+    opacity: 0;
   }
   .orr-toast[data-ending-style] {
     opacity: 0;
