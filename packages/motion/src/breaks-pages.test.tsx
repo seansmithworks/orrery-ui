@@ -553,6 +553,18 @@ it("an update that throws leaves the page as it was, and the next change works",
 
 // MoveRoot
 
+it("a job given as undefined keeps its own spring", async () => {
+  const page = (value: number) => (
+    <move.MoveRoot roles={{ count: undefined }}>
+      <move.Count value={value} />
+    </move.MoveRoot>
+  );
+  const { host, render } = await at.mount(page(0));
+  await render(page(500));
+  await at.run(800);
+  expect(drawn(host)).toBe("500");
+});
+
 const everything = () => (
   <move.MoveRoot>
     <move.PageChange id="list">
