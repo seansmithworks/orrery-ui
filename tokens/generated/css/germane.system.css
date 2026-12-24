@@ -73,7 +73,7 @@
   --kit-layout-rule: var(--line-width);
   --kit-layout-step: 1;
   --kit-sidebar-width: 208px;
-  --kit-nav-active-fill: 1;
+  --kit-nav-active-fill: 0;
   --kit-nav-active-weight: 600;
   --kit-nav-active-underline: 0;
   --kit-icon-stroke: 1.5px;
