@@ -603,7 +603,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x: (d) => d.week. It names each bar under its middle, up to twelve bars, and fills the hidden table."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar where the name fits, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -656,7 +656,7 @@
       ],
       "a11y": [
         "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
-        "Pass table when each bar's exact value matters."
+        "Named bars are listed with their values for a screen reader; pass table for a table with headers instead."
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
@@ -5437,6 +5437,183 @@
       "example": {
         "file": "kit/tooltip/Tooltip.example.tsx",
         "code": "// Golden example: a chart toolbar. The icon button has no visible text, so its tooltip is its name\n// (type=\"label\"); the Export button has text, so its tooltip only adds a hint. Spacing is token variables only.\nimport { IconButton, Tooltip } from \"../index\";\n\nfunction SaveGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      width=\"20\"\n      height=\"20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M4 4h9l3 3v9H4zM7 4v4h5V4M7 16v-5h6v5\" />\n    </svg>\n  );\n}\n\nexport default function ChartToolbar() {\n  return (\n    <div\n      role=\"toolbar\"\n      aria-label=\"Chart\"\n      style={{\n        display: \"flex\",\n        alignItems: \"center\",\n        gap: \"var(--space-12)\",\n      }}\n    >\n      <Tooltip.Root type=\"label\">\n        <Tooltip.Trigger\n          render={\n            <IconButton aria-label=\"Save chart\" variant=\"quiet\">\n              <SaveGlyph />\n            </IconButton>\n          }\n        />\n        <Tooltip.Popup>Save chart</Tooltip.Popup>\n      </Tooltip.Root>\n      <Tooltip.Root>\n        <Tooltip.Trigger variant=\"secondary\">Export</Tooltip.Trigger>\n        <Tooltip.Popup>Downloads the chart as an SVG file.</Tooltip.Popup>\n      </Tooltip.Root>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Voice": {
+      "description": "Talks to an app: a microphone, a level, captions that are always on, and a bar that takes the Composer's place.",
+      "parts": {
+        "Root": {
+          "description": "Holds the session: announces each state politely, keeps focus when parts swap, and lets Escape stop the microphone.",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "x-type": "object",
+                "description": "The session, from Voice.useVoice."
+              }
+            },
+            "required": [
+              "session"
+            ]
+          }
+        },
+        "Button": {
+          "description": "The microphone: starts a session, then is hold or tap to talk, or Mute when hands-free.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/button#Button",
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "default": "Talk",
+                "description": "Its accessible name while no session runs. During one it is Talk or Mute."
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "default": "s",
+                "description": "s for the Composer's tools, m where it stands alone, l where talking is what the screen is for."
+              },
+              "variant": {
+                "type": "string",
+                "enum": [
+                  "primary",
+                  "secondary",
+                  "quiet"
+                ],
+                "default": "quiet",
+                "description": "The look, as on Button: quiet among tools, primary where talking is the main action."
+              }
+            },
+            "required": []
+          }
+        },
+        "Level": {
+          "description": "Five bars that follow the voice being heard or spoken; hidden from screen readers, still under reduced motion.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"span\">",
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Caption": {
+          "description": "The words being heard, or spoken as far as the engine reports, or what to do next, or what went wrong.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Bar": {
+          "description": "The whole control in the Composer's shape: caption, microphone, level, state, Stop, End and two switches.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "aria-label": {
+                "type": "string",
+                "default": "Voice",
+                "description": "Names the group of controls."
+              }
+            },
+            "required": []
+          }
+        },
+        "Text": {
+          "description": "A turn's words, for its Message: a reply that was cut off mutes the unheard part and says Interrupted.",
+          "passthrough": "react#ComponentProps<\"p\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "turn": {
+                "x-type": "object",
+                "description": "One of session.turns."
+              }
+            },
+            "required": [
+              "turn"
+            ]
+          }
+        },
+        "useVoice": {
+          "description": "Not a component: the hook Voice.useVoice({ engine }) makes the session for Root from any speech engine.",
+          "className": false,
+          "props": {
+            "type": "object",
+            "properties": {
+              "engine": {
+                "x-type": "object",
+                "description": "What listens and speaks: a VoiceEngine. Make it once and keep it, such as in useState."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "hands-free",
+                  "push-to-talk"
+                ],
+                "default": "push-to-talk",
+                "description": "The mode it starts in. The person switches it in the bar."
+              },
+              "speakReplies": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether replies are spoken from the start. Captions show either way, and the bar has the switch."
+              },
+              "announceReplies": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "always"
+                ],
+                "default": "auto",
+                "description": "auto: a reply heard aloud is not also read by a screen reader. always: it is, for braille users."
+              }
+            },
+            "required": [
+              "engine"
+            ]
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Button",
+        "Bar"
+      ],
+      "useWhen": [
+        "Talking to an assistant in a chat: Voice.Button in the Composer's tools, Voice.Bar while a session runs.",
+        "Dictating a message with hands busy, on a phone or away from the keyboard."
+      ],
+      "avoidWhen": [
+        "The only way to do something: keep typing one press away.",
+        {
+          "text": "Confirming a deletion or a payment, which needs a press.",
+          "instead": "Dialog"
+        }
+      ],
+      "a11y": [
+        "Put turns in a Thread inside Root with session.messageProps(turn) on each Message, so each is read or heard once.",
+        "Start the session only from a press, never on load. Starting one ends any other on the page.",
+        "A held turn is dropped when focus leaves the microphone; one started with a tap stays open until the next tap.",
+        "Keep the draft in state while the bar replaces the Composer, so nothing typed is lost."
+      ],
+      "example": {
+        "file": "kit/voice/Voice.example.tsx",
+        "code": "// Golden example: ask about a crossing by voice. The microphone sits in the Composer's tools; a press starts a\n// session and Voice.Bar takes the Composer's place until End. The engine here is a stand-in that hears one fixed\n// question, so no microphone opens: a real one implements the same VoiceEngine. Typing works at any time, and a typed\n// draft is kept. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Composer, Message, Thread, Voice, type VoiceEngine } from \"../index\";\n\nconst QUESTION = \"Is there room on the Friday ferry?\";\nconst ANSWER = \"Yes, six places are left on the 9:40 crossing.\";\n\ntype Listener = Parameters<VoiceEngine[\"subscribe\"]>[0];\n\nfunction createFerryEngine(): VoiceEngine {\n  let send: Listener = () => {};\n  let asked = 0;\n  return {\n    needsNetwork: false,\n    open: async () => {},\n    close() {},\n    setMode() {},\n    setMuted() {},\n    setSpeakReplies() {},\n    press() {\n      send({ type: \"heard\", id: `${asked}`, text: QUESTION, final: false });\n    },\n    release() {\n      const id = `${asked++}`;\n      send({ type: \"heard\", id, text: QUESTION, final: true });\n      send({ type: \"thinking\" });\n      send({ type: \"reply\", id, text: ANSWER, final: true });\n    },\n    discard() {\n      asked++;\n    },\n    interrupt() {},\n    subscribe(listener) {\n      send = listener;\n      return () => {\n        send = () => {};\n      };\n    },\n    level: () => 0.5,\n  };\n}\n\nexport default function FerryQuestion() {\n  const [engine] = useState(createFerryEngine);\n  const session = Voice.useVoice({ engine });\n  const [draft, setDraft] = useState(\"\");\n\n  return (\n    <Voice.Root\n      session={session}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 6)\",\n      }}\n    >\n      <Thread.Root aria-label=\"Ferry questions\" style={{ flex: 1 }}>\n        <Message role=\"assistant\">\n          Ask about crossings, by voice or by typing.\n        </Message>\n        {session.turns.map((turn) => (\n          <Message key={turn.id} {...session.messageProps(turn)}>\n            <Voice.Text turn={turn} />\n          </Message>\n        ))}\n      </Thread.Root>\n      {session.active ? (\n        <Voice.Bar />\n      ) : (\n        <Composer\n          label=\"Ferry question\"\n          value={draft}\n          onValueChange={setDraft}\n          onSend={() => setDraft(\"\")}\n          tools={<Voice.Button />}\n        />\n      )}\n    </Voice.Root>\n  );\n}\n"
       }
     }
   }

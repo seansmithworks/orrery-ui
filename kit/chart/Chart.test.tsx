@@ -3,7 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BarChart, LineChart } from "./Chart";
-import { valuesThatFit, xPositions, yExtent } from "./geometry";
+import { namesThatFit, valuesThatFit, xPositions, yExtent } from "./geometry";
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -103,7 +103,7 @@ describe("BarChart", () => {
       <BarChart data={[0, 0]} x={String} y={(d) => d} summary="None sold" />,
     );
     expect(host.querySelector(".orr-chart__bars[data-foot]")).not.toBeNull();
-    expect(at(".orr-chart__bar-label", "y")).toEqual([100, 100]);
+    expect(at(".orr-chart__bar-values .orr-chart__bar-label", "y")).toEqual([100, 100]);
   });
 
   it("writes a loss under its bar and a gain over it", () => {
@@ -113,7 +113,7 @@ describe("BarChart", () => {
       false,
       true,
     ]);
-    expect(at(".orr-chart__bar-label", "y")).toEqual([0, 100]);
+    expect(at(".orr-chart__bar-values .orr-chart__bar-label", "y")).toEqual([0, 100]);
   });
 
   /** The values a chart may write, by what they say, in the order they are written in. */
@@ -164,6 +164,17 @@ describe("BarChart", () => {
     }
   });
 
+  it("draws a line at zero wherever it falls in the range", () => {
+    const lines = () =>
+      [...host.querySelectorAll(".orr-chart__gridline")].map((l) =>
+        l.getAttribute("y1"),
+      );
+    chart(3, { yDomain: [-10, 30] });
+    expect(lines()).toEqual(["0%", "50%", "100%", "75%"]);
+    chart(3, { yDomain: [0, 30] });
+    expect(lines()).toEqual(["0%", "50%", "100%"]);
+  });
+
   it("draws bars with no known value, and none at all", () => {
     expect(chart(3, { y: () => NaN })).toHaveLength(0);
     expect(chart(0)).toEqual([]);
@@ -206,8 +217,26 @@ describe("valuesThatFit", () => {
     // A loss goes the other way from zero.
     expect(fit([1, -9, 1], [44, undefined, 20], [2])).toEqual([0, 2]);
   });
-  it("writes the first even where it is wider than the plot", () => {
-    expect(fit([1, 2, 3], [300, 300, 300], [2])).toEqual([2]);
+  it("leaves out words wider than the plot, the first ones too", () => {
+    expect(fit([1, 2, 3], [300, 300, 300], [2])).toEqual([]);
+    expect(fit([1, 2, 3], [10, 10, 300], [2])).toEqual([0, 1]);
+  });
+});
+
+describe("namesThatFit", () => {
+  it("writes the first ones, then the rest from the start where they stand clear", () => {
+    const names = (width: number, first: number[]) =>
+      namesThatFit(
+        [10, 30, 50, 70, 90].map((x) => ({ x, y: 0, value: 1 })),
+        Array(5).fill({ width, height: 10 }),
+        { width: 100, height: 10 },
+        first,
+      );
+    expect(names(16, [0, 4])).toEqual([0, 1, 2, 3, 4]);
+    expect(names(17, [0, 4])).toEqual([0, 2, 4]);
+    expect(names(17, [1, 0, 4])).toEqual([1, 4]);
+    // Wider than the row.
+    expect(names(101, [0, 4])).toEqual([]);
   });
 });
 

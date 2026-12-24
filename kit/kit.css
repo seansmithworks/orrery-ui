@@ -32,6 +32,7 @@
 @import "./message/message.css";
 @import "./thread/thread.css";
 @import "./composer/composer.css";
+@import "./voice/voice.css";
 @import "./codeblock/codeblock.css";
 @import "./figure/figure.css";
 @import "./datalist/datalist.css";
