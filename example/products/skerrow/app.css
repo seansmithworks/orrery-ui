@@ -75,3 +75,8 @@
 }
 @keyframes sk-sail { from { offset-distance: 0%; } }
 @keyframes sk-hoist { from { transform: translateY(100%); } }
+@media (max-width: 374px) {
+  .sk-berth { gap: var(--space-4); }
+  .sk-berth .sk-flag,
+  .sk-berth__empty { width: var(--space-32); height: var(--space-32); }
+}
