@@ -145,19 +145,23 @@ jobs:
   # The Swift package (Package.swift, swift/): build and test on macOS, build for the iOS Simulator, then capture the
   # gallery on a headless simulator. Pinned to the newest Xcode 26.x so the iOS 26 / macOS 26 floor is what compiles.
   # The captures are evidence, not a gate (no pixel baselines: glass renders differently across Xcode versions).
+  # On Intel because GitHub drops many Apple silicon jobs unrun: on Dec 23 2026 (UTC) Intel ran 13 of 13 Swift jobs and
+  # Apple silicon 7 of 18. It is slower, about 26 minutes against 10, 8 of them Homebrew building xcodegen from source.
+  # The library is still compiled for arm64, for macOS and the simulator; the tests and captures run on x86_64.
+  # GitHub's Intel Macs end in 2027: go back to macos-26, or its successor, by then.
   swift:
     needs: swift-changes
     if: needs.swift-changes.outputs.swift == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       # Newest installed Xcode 26.x; the job fails if the image has none.
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: xcodebuild -version && swift --version && xcrun simctl list runtimes
-      - run: swift build
+      - run: swift build --arch arm64
       - run: swift test
-      - run: xcodebuild build -quiet -scheme OrreryUI -destination 'generic/platform=iOS Simulator'
+      - run: xcodebuild build -quiet -scheme OrreryUI -destination 'generic/platform=iOS Simulator' ARCHS=arm64
       - run: brew install xcodegen
       - run: scripts/swift-sim.sh capture swift-snapshots
       - if: always()
