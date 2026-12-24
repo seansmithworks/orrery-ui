@@ -1,0 +1,19 @@
+name: kit look
+on: { push: { branches: [tmp/products-look] } }
+permissions: { contents: read }
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:kit-baseline -- --reporter=line
+      - if: always()
+        run: |
+          mkdir -p test-results; for p in test-results/kit-baseline-actual/*.json; do f=$(basename $p .json); cmp -s $p example/kit-baseline/$f.json || gzip -9c $p | base64 -w 60000 | awk -v f=$f '{print "PART baseline/" f ".json.gz " NR-1 " " $0}'; done
+      - if: always()
+        run: npx playwright test -c example/playwright.config.ts forced-colors shapes.kit.spec.ts data-display.kit.spec.ts chat.kit.spec.ts shell.kit.spec.ts --project=chromium --reporter=line
