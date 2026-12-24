@@ -342,10 +342,14 @@ for (const id of PANELS) {
     test("words sit level with the button beside them", async ({ page }) => {
       const card = noteCard(page);
       await laidOut(card, 480);
-      const middle = async (l: Locator) => {
-        const b = (await l.boundingBox())!;
-        return b.y + b.height / 2;
-      };
+      // The words' own line, not their box, which a stretched item fills top to bottom.
+      const middle = (l: Locator) =>
+        l.evaluate((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const b = r.getBoundingClientRect();
+          return b.top + b.height / 2;
+        });
       const words = await middle(card.getByText("Last saved today"));
       const remove = await middle(card.getByRole("button"));
       expect(Math.abs(words - remove)).toBeLessThanOrEqual(1);
