@@ -278,6 +278,12 @@
     }
   }
   @media (hover: hover) {
+    .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell,
+    .orr-table__body .orr-table__row[data-preview~="hover"] + .orr-table__row > .orr-table__cell {
+      border-block-start-color: transparent;
+    }
+  }
+  @media (hover: hover) {
     .orr-table__sort[data-preview~="hover"] {
       color: var(--text);
     }

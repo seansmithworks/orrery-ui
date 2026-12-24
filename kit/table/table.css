@@ -126,8 +126,10 @@
     inset-block-start: calc(-1 * var(--kit-row-rule));
   }
   @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover > .orr-table__cell,
     .orr-table__body
-      .orr-table__row:is(:hover, :hover + .orr-table__row)
+      .orr-table__row:hover
+      + .orr-table__row
       > .orr-table__cell {
       border-block-start-color: transparent;
     }
