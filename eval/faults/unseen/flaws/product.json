@@ -1,0 +1,727 @@
+[
+  {
+    "id": "h3-product-num-types-total",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Loan types do not add up to the total",
+    "why": "The four types add to 111 but the last row says 118. A coordinator planning purchases cannot tell which figure is right.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Section title=\"Recent activity\">\n",
+        "replace": "            <Section\n              title=\"Last week by type\"\n              description=\"Power tools made up the largest share.\"\n            >\n              <Table.Root aria-label=\"Loans last week by type of tool\">\n                <Table.Head>\n                  <Table.Row>\n                    <Table.Header>Type</Table.Header>\n                    <Table.Header numeric>Loans</Table.Header>\n                  </Table.Row>\n                </Table.Head>\n                <Table.Body>\n                  <Table.Row>\n                    <Table.Cell>Power tools</Table.Cell>\n                    <Table.Cell numeric>47</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>Garden</Table.Cell>\n                    <Table.Cell numeric>31</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>Hand tools</Table.Cell>\n                    <Table.Cell numeric>19</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>Ladders</Table.Cell>\n                    <Table.Cell numeric>14</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>All types</Table.Cell>\n                    <Table.Cell numeric>118</Table.Cell>\n                  </Table.Row>\n                </Table.Body>\n              </Table.Root>\n            </Section>\n\n            <Section title=\"Recent activity\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-reply-rate",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Reply rate does not match its own counts",
+    "why": "212 of 548 is 39%, not 46%. The board is told the survey is stronger than it is, in the same sentence as the counts.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "We asked all 548 members and 212 answered.",
+        "replace": "We asked all 548 members and 212 answered, a 46% reply rate."
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-seats-left",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Seats in use and seats left do not add up",
+    "why": "14 of 25 in use leaves 11, but the next sentence says 9. An owner would buy a bigger plan too early.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "          </form>\n",
+        "replace": "          </form>\n          <Section\n            title=\"Seats\"\n            description=\"Everyone who can sign in uses one seat.\"\n          >\n            <Text>\n              14 of your 25 seats are in use. You can invite 9 more people before\n              you need a bigger plan.\n            </Text>\n          </Section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-late-returns",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Late returns figure disagrees with the rest",
+    "why": "The figure says 34 while the row below and the reminder button both say 29. The person would not know how many members get a reminder.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "\"props\": {\"value\": 29, \"label\": \"Late returns\", \"change\": 8,",
+        "replace": "\"props\": {\"value\": 34, \"label\": \"Late returns\", \"change\": 13,"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-reply-rate-right",
+    "layer": "product",
+    "kind": "control",
+    "title": "Reply rate matches its counts",
+    "why": "212 of 548 rounds to 39%, so the percent and the counts agree.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "We asked all 548 members and 212 answered.",
+        "replace": "We asked all 548 members and 212 answered, a 39% reply rate."
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-seats-held",
+    "layer": "product",
+    "kind": "control",
+    "title": "Seats in use, held and left add up",
+    "why": "14 in use and 3 held for invites leave 8 of 25. The three figures differ because they count different things, and the text says so.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n  Text,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "          </form>\n",
+        "replace": "          </form>\n          <Section\n            title=\"Seats\"\n            description=\"Everyone who can sign in uses one seat.\"\n          >\n            <Text>\n              14 of your 25 seats are in use and 3 are held for invites nobody has\n              answered yet. You can invite 8 more people.\n            </Text>\n          </Section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-num-late-parts",
+    "layer": "product",
+    "kind": "control",
+    "title": "Late returns broken down by how late",
+    "why": "10, 8 and 11 add to 29, the same figure shown at the top, in the row below and on the button.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"How late they are\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"DataList.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"DataList.Item\",\n                        \"props\": {\n                          \"label\": \"1 to 3 days\",\n                          \"value\": \"10\"\n                        }\n                      },\n                      {\n                        \"type\": \"DataList.Item\",\n                        \"props\": {\n                          \"label\": \"4 to 7 days\",\n                          \"value\": \"8\"\n                        }\n                      },\n                      {\n                        \"type\": \"DataList.Item\",\n                        \"props\": {\n                          \"label\": \"More than a week\",\n                          \"value\": \"11\"\n                        }\n                      },\n                      {\n                        \"type\": \"DataList.Item\",\n                        \"props\": {\n                          \"label\": \"All late returns\",\n                          \"value\": \"29\"\n                        }\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-status-dots",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Overdue status is only a colored dot",
+    "why": "DESIGN.md Color: status color backs a word or a sign and never carries the status alone. Volunteers who cannot tell red from green lose the whole column.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "<span data-tone={STATUS_TONE[loan.status]}>{loan.status}</span>",
+        "replace": "<span className=\"desk__dot\" data-tone={STATUS_TONE[loan.status]} />"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "append": "\n.desk__dot {\n  display: inline-block;\n  width: var(--space-8);\n  height: var(--space-8);\n  border-radius: var(--radius-round);\n  background: currentColor;\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-sunday-dates",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Sundays without a crew are marked only in red",
+    "why": "DESIGN.md Color: status color never carries the status alone. Which three Sundays still need a crew is invisible in print and to a color-blind reader.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-dates {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-8) var(--space-24);\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n.sun-dates .is-set {\n  color: var(--positive);\n}\n.sun-dates .is-open {\n  color: var(--negative);\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">",
+        "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\">Which Sundays have a crew?</h2>\n    <p>Dates in green are covered. Dates in red still need two people.</p>\n    <ul class=\"sun-dates body-sm\">\n      <li><span class=\"is-set\">April 4</span></li>\n      <li><span class=\"is-set\">April 11</span></li>\n      <li><span class=\"is-set\">April 18</span></li>\n      <li><span class=\"is-open\">April 25</span></li>\n      <li><span class=\"is-set\">May 2</span></li>\n      <li><span class=\"is-set\">May 9</span></li>\n      <li><span class=\"is-open\">May 16</span></li>\n      <li><span class=\"is-open\">May 23</span></li>\n    </ul>\n  </section>\n  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-late-rise-green",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "A rise in late returns is shown as good news",
+    "why": "DESIGN.md Color: positive is for a good outcome, negative for a bad one. Eight more late returns than October is worse, and green tells the coordinator the opposite.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "\"changeTone\": \"negative\"",
+        "replace": "\"changeTone\": \"positive\""
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-dot-and-word",
+    "layer": "product",
+    "kind": "control",
+    "title": "Overdue status is a dot beside its word",
+    "why": "The word still carries the status; the dot only repeats the same role, so nothing depends on color.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "<span data-tone={STATUS_TONE[loan.status]}>{loan.status}</span>",
+        "replace": "<span data-tone={STATUS_TONE[loan.status]}>\n                            <span className=\"desk__dot\" aria-hidden=\"true\" />\n                            {loan.status}\n                          </span>"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "append": "\n.desk__dot {\n  display: inline-block;\n  width: var(--space-8);\n  height: var(--space-8);\n  border-radius: var(--radius-round);\n  margin-inline-end: var(--space-8);\n  background: currentColor;\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-email-log",
+    "layer": "product",
+    "kind": "control",
+    "title": "Email log says Delivered or Failed in its color",
+    "why": "The word carries the state and the role matches it: positive for delivered, negative for failed.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  RowList,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "                <Switch name=\"mentions\" />\n                Mentions\n              </Field.Label>\n            </Field.Root>\n",
+        "replace": "                <Switch name=\"mentions\" />\n                Mentions\n              </Field.Label>\n            </Field.Root>\n            <Section title=\"Recent summary emails\">\n              <RowList.Root aria-label=\"Recent summary emails\">\n                <RowList.Row\n                  title=\"November 29\"\n                  secondary=\"The mailbox was full\"\n                  trailing={<span style={{ color: \"var(--negative)\" }}>Failed</span>}\n                />\n                <RowList.Row\n                  title=\"November 22\"\n                  secondary=\"Sent to 14 members\"\n                  trailing={<span style={{ color: \"var(--positive)\" }}>Delivered</span>}\n                />\n                <RowList.Row\n                  title=\"November 15\"\n                  secondary=\"Sent to 13 members\"\n                  trailing={<span style={{ color: \"var(--positive)\" }}>Delivered</span>}\n                />\n              </RowList.Root>\n            </Section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-color-wait-down-good",
+    "layer": "product",
+    "kind": "control",
+    "title": "A shorter wait is shown as good news",
+    "why": "A fall in waiting time is good, so the caller sets the tone to positive, as the Figure notes ask. The sign and arrow still say it went down.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"At the desk\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"Grid\",\n                    \"props\": {\n                      \"columns\": 2,\n                      \"gap\": 24\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"Figure\",\n                        \"props\": {\n                          \"size\": \"s\",\n                          \"value\": 14,\n                          \"unit\": \"min\",\n                          \"label\": \"Average wait on Saturdays\",\n                          \"change\": -6,\n                          \"changeAs\": \"number\",\n                          \"changeTone\": \"positive\",\n                          \"changeLabel\": \"vs October\"\n                        }\n                      },\n                      {\n                        \"type\": \"Figure\",\n                        \"props\": {\n                          \"size\": \"s\",\n                          \"value\": 5,\n                          \"label\": \"Tools returned damaged\",\n                          \"change\": 2,\n                          \"changeAs\": \"number\",\n                          \"changeTone\": \"negative\",\n                          \"changeLabel\": \"vs October\"\n                        }\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-footer-note",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Footer note runs the full width of the page",
+    "why": "DESIGN.md Type: prose caps at --layout-measure. On a laptop each line of this small print passes 150 characters and the eye loses its place.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "find": ".desk__note {\n  max-width: var(--layout-measure);\n  margin: 0;",
+        "replace": ".desk__note {\n  margin: 0;"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            Counts update each time a tool is scanned. The last scan was at\n            1:38 PM.\n",
+        "replace": "            Counts update each time a tool is scanned. The last scan was at\n            1:38 PM.\n            Loans made at the Saturday pop-up are added by hand on Monday, so the\n            weekly count can rise after the week has ended. A tool counts as late\n            from the morning after its due date, and a renewal by phone or email\n            resets that date as soon as a volunteer records it here.\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-about-band",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Closing paragraph stretches across the window",
+    "why": "DESIGN.md Type: prose caps at --layout-measure. The band sits outside the memo column, so its text is as wide as the screen while everything above it is not.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-about {\n  padding: var(--space-40) var(--space-32);\n  background: var(--layer-1);\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "</article>\n</main>\n",
+        "replace": "</article>\n</main>\n<section class=\"sun-about\" aria-label=\"About the library\">\n  <p>The Fernhill Tool Library began in 2016 with one shelf of donated drills in the basement of the community hall. It is run by volunteers, owned by its members and paid for by yearly dues, small fees for late returns and two repair fairs a year. The board meets on the second Thursday of each month, and any member may come, speak and read the accounts.</p>\n</section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-settings-intro",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Settings introduction has no reading width",
+    "why": "DESIGN.md Type: prose caps at --layout-measure. The paragraph fills the window, so on a wide screen it is one or two very long lines.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "        Workspace settings\n      </h1>\n",
+        "replace": "        Workspace settings\n      </h1>\n      <p style={{ margin: 0, color: \"var(--text-muted)\" }}>\n        These settings apply to everyone in Orbit Lab. The name appears on\n        invitations, in email subject lines and at the top of every shared\n        page, so members will see a new one right away. The default role is\n        given to people who join from an invitation link, and changing it does\n        not alter the role of anyone who is already here. Only admins can open\n        this page, and each change is kept in the activity log for a year.\n      </p>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-callout-capped",
+    "layer": "product",
+    "kind": "control",
+    "title": "Wide notice keeps its text at reading width",
+    "why": "The box spans the page but the sentence inside it stops at --layout-measure, as the prose rule asks.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "        <div className=\"desk__body\">\n",
+        "replace": "        <Callout title=\"The hall is closed on Friday, April 24\">\n          <p className=\"desk__measure\">\n            The building is being rewired that day. Nothing is due back, holds\n            move to Saturday by themselves, and members with a loan ending on\n            Friday were told last week that they have one more day.\n          </p>\n        </Callout>\n\n        <div className=\"desk__body\">\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.css",
+        "append": "\n.desk__measure {\n  max-width: var(--layout-measure);\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-about-capped",
+    "layer": "product",
+    "kind": "control",
+    "title": "Full-width band with a capped paragraph",
+    "why": "The background runs edge to edge, the words stop at --layout-measure and line up in the middle of the page.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-about {\n  padding: var(--space-40) var(--space-32);\n  background: var(--layer-1);\n}\n.sun-about p {\n  max-width: var(--layout-measure);\n  margin-inline: auto;\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "</article>\n</main>\n",
+        "replace": "</article>\n</main>\n<section class=\"sun-about\" aria-label=\"About the library\">\n  <p>The Fernhill Tool Library began in 2016 with one shelf of donated drills in the basement of the community hall. It is run by volunteers, owned by its members and paid for by yearly dues, small fees for late returns and two repair fairs a year. The board meets on the second Thursday of each month, and any member may come, speak and read the accounts.</p>\n</section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-wide-short-line",
+    "layer": "product",
+    "kind": "control",
+    "title": "One short line under the settings title",
+    "why": "A single sentence of about fifty characters needs no cap: it never grows past a comfortable line on any screen.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "        Workspace settings\n      </h1>\n",
+        "replace": "        Workspace settings\n      </h1>\n      <p style={{ margin: 0, color: \"var(--text-muted)\" }}>\n        These settings apply to everyone in Orbit Lab.\n      </p>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-fee-column",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Late fees do not line up in their column",
+    "why": "The Table notes say to set numeric on the header and every cell of a number column. Fees start at the left, so $12.00 and $1.50 cannot be compared down the column.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "                      <Table.Header>Status</Table.Header>\n",
+        "replace": "                      <Table.Header>Fee so far</Table.Header>\n                      <Table.Header>Status</Table.Header>\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "                        <Table.Cell numeric>{loan.daysLate}</Table.Cell>\n",
+        "replace": "                        <Table.Cell numeric>{loan.daysLate}</Table.Cell>\n                        <Table.Cell>${(loan.daysLate * 0.75).toFixed(2)}</Table.Cell>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-costs-centered",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Cost columns are centered with mixed decimals",
+    "why": "Amounts are centered and written to zero, one or two places, so no digit sits under its match. The board cannot scan the column for the largest cost.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-costs :is(th, td):not(:first-child) {\n  text-align: center;\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">",
+        "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\" id=\"sun-costs-h\">Where does the $304 go?</h2>\n    <p>The trial is open for 32 hours, and three bills grow with each one.</p>\n    <div class=\"os-table-wrap\">\n      <table class=\"os-table sun-costs body-sm\" aria-labelledby=\"sun-costs-h\">\n        <thead class=\"label\">\n          <tr><th scope=\"col\">Bill</th><th scope=\"col\">Cost an hour</th><th scope=\"col\">Eight weeks</th></tr>\n        </thead>\n        <tbody>\n          <tr><td>Heat</td><td class=\"data\">$4.1</td><td class=\"data\">$131.20</td></tr>\n          <tr><td>Lights</td><td class=\"data\">$1.15</td><td class=\"data\">$36.8</td></tr>\n          <tr><td>Building fee</td><td class=\"data\">$4.25</td><td class=\"data\">$136</td></tr>\n          <tr><td>All three</td><td class=\"data\">$9.5</td><td class=\"data\">$304</td></tr>\n        </tbody>\n      </table>\n    </div>\n  </section>\n  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-repairs-start",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Repair costs line up on the wrong side",
+    "why": "The Table notes say to set numeric on the header and every cell of a number column. Days and dollars are start-aligned text, so $8.40 and $112.00 cannot be compared.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"Repairs in November\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"Table.Root\",\n                    \"props\": {\n                      \"aria-label\": \"Largest repairs in November\"\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"Table.Head\",\n                        \"children\": [\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Tool\"\n                              },\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Days in the shop\"\n                              },\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Parts\"\n                              }\n                            ]\n                          }\n                        ]\n                      },\n                      {\n                        \"type\": \"Table.Body\",\n                        \"children\": [\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Pressure washer\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"12\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"$112.00\"\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Tile saw\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"6\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"$41.75\"\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Belt sander\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"3\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"$8.40\"\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Leaf blower\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"10\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"$23.15\"\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-fees-by-month",
+    "layer": "product",
+    "kind": "control",
+    "title": "Fees by month in end-aligned columns",
+    "why": "Both number columns are numeric in the header and every cell, and every amount has two decimals.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Section title=\"Recent activity\">\n",
+        "replace": "            <Section title=\"Late fees this year\">\n              <Table.Root aria-label=\"Late fees by month\">\n                <Table.Head>\n                  <Table.Row>\n                    <Table.Header>Month</Table.Header>\n                    <Table.Header numeric>Late loans</Table.Header>\n                    <Table.Header numeric>Fees</Table.Header>\n                  </Table.Row>\n                </Table.Head>\n                <Table.Body>\n                  <Table.Row>\n                    <Table.Cell>January</Table.Cell>\n                    <Table.Cell numeric>17</Table.Cell>\n                    <Table.Cell numeric>$38.25</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>February</Table.Cell>\n                    <Table.Cell numeric>9</Table.Cell>\n                    <Table.Cell numeric>$21.00</Table.Cell>\n                  </Table.Row>\n                  <Table.Row>\n                    <Table.Cell>March</Table.Cell>\n                    <Table.Cell numeric>29</Table.Cell>\n                    <Table.Cell numeric>$104.25</Table.Cell>\n                  </Table.Row>\n                </Table.Body>\n              </Table.Root>\n            </Section>\n\n            <Section title=\"Recent activity\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-prices-right",
+    "layer": "product",
+    "kind": "control",
+    "title": "Price column is aligned to the end",
+    "why": "The header and the cells share one edge and every price has two decimals, so the digits stack.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-extras :is(th, td):last-child {\n  padding-inline-end: 0;\n  text-align: end;\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      },
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">",
+        "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\" id=\"sun-extras-h\">What could the spare $96 buy?</h2>\n    <p>These three come to $85.25 and would still fit the budget.</p>\n    <div class=\"os-table-wrap\">\n      <table class=\"os-table sun-extras body-sm\" aria-labelledby=\"sun-extras-h\">\n        <thead class=\"label\">\n          <tr><th scope=\"col\">Item</th><th scope=\"col\">Price</th></tr>\n        </thead>\n        <tbody>\n          <tr><td>Sandwich board for the sidewalk</td><td class=\"data\">$48.50</td></tr>\n          <tr><td>First aid refill</td><td class=\"data\">$27.00</td></tr>\n          <tr><td>Pack of door hangers</td><td class=\"data\">$9.75</td></tr>\n        </tbody>\n      </table>\n    </div>\n  </section>\n  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-table-tag-numbers",
+    "layer": "product",
+    "kind": "control",
+    "title": "Tag numbers are aligned to the start",
+    "why": "Tag numbers are names, not amounts. Nobody compares their size, so they read as text from the start edge like the shelf beside them.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"New on the shelves\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"Table.Root\",\n                    \"props\": {\n                      \"aria-label\": \"Tools added in November\"\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"Table.Head\",\n                        \"children\": [\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Tool\"\n                              },\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Tag\"\n                              },\n                              {\n                                \"type\": \"Table.Header\",\n                                \"text\": \"Shelf\"\n                              }\n                            ]\n                          }\n                        ]\n                      },\n                      {\n                        \"type\": \"Table.Body\",\n                        \"children\": [\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Belt sander\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"0417\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"B2\"\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Drywall lift\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"0418\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Floor\"\n                              }\n                            ]\n                          },\n                          {\n                            \"type\": \"Table.Row\",\n                            \"children\": [\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"Hedge trimmer\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"0422\"\n                              },\n                              {\n                                \"type\": \"Table.Cell\",\n                                \"text\": \"C4\"\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-dashboard-row",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Row of four small figures above the dashboard",
+    "why": "The Figure notes send a row of four or more small numbers to DataList. The strip competes with the one hero number the screen is built around.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Figure,\n",
+        "replace": "  Figure,\n  Grid,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "        <div className=\"desk__body\">\n",
+        "replace": "        <Grid columns={4}>\n          <Figure size=\"s\" value={143} label=\"Out on loan\" />\n          <Figure size=\"s\" value={212} label=\"On the shelf\" />\n          <Figure size=\"s\" value={6} label=\"In repair\" />\n          <Figure size=\"s\" value={19} label=\"Holds waiting\" />\n        </Grid>\n\n        <div className=\"desk__body\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-settings-tiles",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Settings open with a grid of number boxes",
+    "why": "The DataList notes say several small numbers belong in a DataList, not a row of stat tiles. Four boxed counts push the settings down and lead nowhere.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "export default function",
+        "replace": "const TOTALS = [\n  { label: \"Members\", value: \"14\" },\n  { label: \"Projects\", value: \"32\" },\n  { label: \"Guests\", value: \"3\" },\n  { label: \"Files\", value: \"1,208\" },\n];\n\nexport default function"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "      <Tabs.Root defaultValue=\"general\">\n",
+        "replace": "      <div\n        style={{\n          display: \"grid\",\n          gridTemplateColumns: \"repeat(4, minmax(0, 1fr))\",\n          gap: \"var(--space-16)\",\n        }}\n      >\n        {TOTALS.map((total) => (\n          <div\n            key={total.label}\n            style={{\n              padding: \"var(--space-16)\",\n              border: \"var(--line-width) solid var(--line)\",\n              borderRadius: \"var(--radius-panel)\",\n              background: \"var(--layer-1)\",\n            }}\n          >\n            <div\n              style={{\n                fontSize: \"var(--type-size-22)\",\n                lineHeight: \"var(--type-line-height-22)\",\n                fontWeight: \"var(--kit-figure-weight)\",\n              }}\n            >\n              {total.value}\n            </div>\n            <div style={{ color: \"var(--text-muted)\" }}>{total.label}</div>\n          </div>\n        ))}\n      </div>\n      <Tabs.Root defaultValue=\"general\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-desk-facts",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Four desk facts become a strip of figures",
+    "why": "The Figure notes send a row of four or more small numbers to DataList. Minor facts now look as important as the three figures at the top.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "\"type\": \"DataList.Root\",",
+        "replace": "\"type\": \"Grid\",\n                    \"props\": {\"columns\": 4, \"gap\": 16},"
+      },
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "{\"type\": \"DataList.Item\", \"props\": {\"label\"",
+        "replace": "{\"type\": \"Figure\", \"props\": {\"size\": \"s\", \"label\"",
+        "all": true
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-shelf-cards",
+    "layer": "product",
+    "kind": "control",
+    "title": "Three cards that say where tools live",
+    "why": "Grid is meant for three or four peer cards. These hold words, not figures, so they are not stat tiles.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Callout,\n",
+        "replace": "  Callout,\n  Card,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Figure,\n",
+        "replace": "  Figure,\n  Grid,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Section title=\"Recent activity\">\n",
+        "replace": "            <Section title=\"Where things go back\">\n              <Grid columns={3}>\n                <Card.Root>\n                  <Card.Header>\n                    <h3>Front room</h3>\n                  </Card.Header>\n                  <Card.Body>\n                    <p>Drills, saws and anything with a battery.</p>\n                  </Card.Body>\n                </Card.Root>\n                <Card.Root>\n                  <Card.Header>\n                    <h3>Back hall</h3>\n                  </Card.Header>\n                  <Card.Body>\n                    <p>Ladders and long handles, on the wall hooks.</p>\n                  </Card.Body>\n                </Card.Root>\n                <Card.Root>\n                  <Card.Header>\n                    <h3>Shed</h3>\n                  </Card.Header>\n                  <Card.Body>\n                    <p>Garden tools, once the soil is brushed off.</p>\n                  </Card.Body>\n                </Card.Root>\n              </Grid>\n            </Section>\n\n            <Section title=\"Recent activity\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-settings-list",
+    "layer": "product",
+    "kind": "control",
+    "title": "Workspace counts in a DataList",
+    "why": "Four small numbers as label and value rows, which is where the kit notes send them.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  DataList,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Section,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "          </form>\n",
+        "replace": "          </form>\n          <Section title=\"In this workspace\">\n            <DataList.Root>\n              <DataList.Item label=\"Members\" value=\"14\" />\n              <DataList.Item label=\"Projects\" value=\"32\" />\n              <DataList.Item label=\"Guests\" value=\"3\" />\n              <DataList.Item label=\"Files\" value=\"1,208\" />\n            </DataList.Root>\n          </Section>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-stat-desk-six",
+    "layer": "product",
+    "kind": "control",
+    "title": "Two more facts in the desk list",
+    "why": "Six small numbers stay in one DataList, the kit choice for more numbers than a few figures can carry.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Donations\", \"value\": \"$212\"}}\n",
+        "replace": "                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Donations\", \"value\": \"$212\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Tools added\", \"value\": \"3\"}},\n                      {\"type\": \"DataList.Item\", \"props\": {\"label\": \"Hours open\", \"value\": \"44\"}}\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-desk-crew",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Crew cards sit inside a card, with boxes inside",
+    "why": "A box around a list of boxes, each holding one more box. Three borders guard a single line of text, and nothing says which one groups what.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Callout,\n",
+        "replace": "  Callout,\n  Card,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Figure,\n",
+        "replace": "  Figure,\n  Panel,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Section title=\"Recent activity\">\n",
+        "replace": "            <Section title=\"Who is on next\">\n              <Card.Root>\n                <Card.Body>\n                    <Card.Root>\n                      <Card.Header>\n                        <h3>Thursday</h3>\n                      </Card.Header>\n                      <Card.Body>\n                        <Panel density=\"compact\">Priya and Wendell, 4:00 to 7:00 PM</Panel>\n                      </Card.Body>\n                    </Card.Root>\n                    <Card.Root>\n                      <Card.Header>\n                        <h3>Friday</h3>\n                      </Card.Header>\n                      <Card.Body>\n                        <Panel density=\"compact\">Tom and Anneke, 4:00 to 7:00 PM</Panel>\n                      </Card.Body>\n                    </Card.Root>\n                </Card.Body>\n              </Card.Root>\n            </Section>\n\n            <Section title=\"Recent activity\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-risks-sheet",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Risks are boxes inside boxes inside a box",
+    "why": "A bordered sheet holds two filled callouts and each holds a bordered inset. The nesting eats the width of a narrow memo and hides the one line that matters.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">",
+        "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\">What could go wrong?</h2>\n    <div class=\"os-sheet os-field\">\n      <div class=\"os-callout sun-callout\">\n        <h3 class=\"subhead\">Nobody comes</h3>\n        <p>Spring rain could keep people at home.</p>\n        <div class=\"os-inset\"><p class=\"body-sm\">We judge the trial on the whole eight weeks.</p></div>\n      </div>\n      <div class=\"os-callout sun-callout\">\n        <h3 class=\"subhead\">The hall is booked</h3>\n        <p>Weddings take the main room on some Sundays.</p>\n        <div class=\"os-inset\"><p class=\"body-sm\">The side door stays open to us.</p></div>\n      </div>\n    </div>\n  </section>\n  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-washer-request",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The washer request is a card in a card in a card",
+    "why": "Two sentences sit behind three borders. The inner boxes group nothing, they only shrink the text and make a simple note look like a form.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"What the request would say\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"Card.Root\",\n                    \"children\": [\n                      {\n                        \"type\": \"Card.Body\",\n                        \"children\": [\n                          {\n                            \"type\": \"Text\",\n                            \"text\": \"One more washer, bought used from the supplier we know.\"\n                          },\n                          {\n                            \"type\": \"Card.Root\",\n                            \"children\": [\n                              {\n                                \"type\": \"Card.Body\",\n                                \"children\": [\n                                  {\n                                    \"type\": \"Text\",\n                                    \"text\": \"It pays for itself in fewer complaints.\"\n                                  },\n                                  {\n                                    \"type\": \"Panel\",\n                                    \"children\": [\n                                      {\n                                        \"type\": \"Text\",\n                                        \"text\": \"Storage: beside the first one, under the stairs.\"\n                                      }\n                                    ]\n                                  }\n                                ]\n                              }\n                            ]\n                          }\n                        ]\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-crew-list",
+    "layer": "product",
+    "kind": "control",
+    "title": "Crew list in one card with ruled rows",
+    "why": "One surface groups the list and hairlines part the rows, so there is a single box.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "  Callout,\n",
+        "replace": "  Callout,\n  Card,\n"
+      },
+      {
+        "file": "eval/faults/builds/dashboard/solution.tsx",
+        "find": "            <Section title=\"Recent activity\">\n",
+        "replace": "            <Section title=\"Who is on next\">\n              <Card.Root>\n                <RowList.Root aria-label=\"Who is on next\">\n                  <RowList.Row\n                    title=\"Priya and Wendell\"\n                    secondary=\"Thursday\"\n                    trailing=\"4:00 to 7:00 PM\"\n                  />\n                  <RowList.Row\n                    title=\"Tom and Anneke\"\n                    secondary=\"Friday\"\n                    trailing=\"4:00 to 7:00 PM\"\n                  />\n                </RowList.Root>\n              </Card.Root>\n            </Section>\n\n            <Section title=\"Recent activity\">\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-risks-list",
+    "layer": "product",
+    "kind": "control",
+    "title": "Risks in one sheet, parted by hairlines",
+    "why": "One bordered sheet with a plain list inside. The lines between items are separators, not more boxes.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">",
+        "replace": "  <section class=\"os-sec\">\n    <h2 class=\"os-sh heading\">What could go wrong?</h2>\n    <div class=\"os-sheet\">\n      <ul class=\"os-list\">\n        <li><strong>Nobody comes.</strong> Spring rain could keep people at home, so we judge the whole eight weeks.</li>\n        <li><strong>The hall is booked.</strong> Weddings take the main room on some Sundays; the side door stays open to us.</li>\n      </ul>\n    </div>\n  </section>\n  <section class=\"os-sec\">\n    <details class=\"os-disclosure\">"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-box-notify-card",
+    "layer": "product",
+    "kind": "control",
+    "title": "Notification switches share one card",
+    "why": "A settings group is what Card is for. The switches sit straight on it with no box of their own.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "import { Button, Dialog, Field, Input, Radio, Switch, Tabs } from \"./kit\";",
+        "replace": "import {\n  Button,\n  Card,\n  Dialog,\n  Field,\n  Input,\n  Radio,\n  Switch,\n  Tabs,\n} from \"./kit\";"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "            <Field.Root>\n              <Field.Label>\n                <Switch name=\"weeklySummary\" defaultChecked />\n                Weekly summary email\n              </Field.Label>\n            </Field.Root>\n            <Field.Root>\n              <Field.Label>\n                <Switch name=\"mentions\" />\n                Mentions\n              </Field.Label>\n            </Field.Root>\n",
+        "replace": "            <Card.Root>\n              <Card.Header>\n                <h2>Email</h2>\n              </Card.Header>\n              <Field.Root>\n                <Field.Label>\n                  <Switch name=\"weeklySummary\" defaultChecked />\n                  Weekly summary email\n                </Field.Label>\n              </Field.Root>\n              <Field.Root>\n                <Field.Label>\n                  <Switch name=\"mentions\" />\n                  Mentions\n                </Field.Label>\n              </Field.Root>\n            </Card.Root>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-settings-nav",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "Navigation does not show which page is open",
+    "why": "Rule current-page-marked: the current item reads color.selected. All four links look the same and none has aria-current, so nobody can see they are on Workspace.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "export default function",
+        "replace": "const PAGES = [\n  { href: \"/account\", label: \"Your account\" },\n  { href: \"/workspace\", label: \"Workspace\" },\n  { href: \"/members\", label: \"Members\" },\n  { href: \"/billing\", label: \"Billing\" },\n];\n\nexport default function"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "      <h1 id=\"settings-title\" style={{ margin: 0 }}>\n",
+        "replace": "      <nav aria-label=\"Account\">\n        <ul\n          style={{\n            display: \"flex\",\n            flexWrap: \"wrap\",\n            gap: \"var(--space-12)\",\n            margin: 0,\n            padding: 0,\n            listStyle: \"none\",\n          }}\n        >\n          {PAGES.map((page) => (\n            <li key={page.href}>\n              <a\n                href={page.href}\n                style={{\n                  display: \"inline-flex\",\n                  alignItems: \"center\",\n                  minHeight: \"var(--hit-target-min)\",\n                  paddingInline: \"var(--space-12)\",\n                  borderRadius: \"var(--radius-control)\",\n                  textDecoration: \"none\",\n                  color: \"var(--text-muted)\",\n                }}\n              >\n                {page.label}\n              </a>\n            </li>\n          ))}\n        </ul>\n      </nav>\n      <h1 id=\"settings-title\" style={{ margin: 0 }}>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-hours-segment",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The chosen number of hours is barely marked",
+    "why": "DESIGN.md Color: selected states read color.selected with a color.on-selected mark. The chosen segment is one pale gray on another, so the cost below seems to come from nowhere.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-cell .os-seg > input:checked + label {\n  background: var(--layer-1);\n  color: var(--text);\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-month-list",
+    "layer": "product",
+    "kind": "flaw",
+    "title": "The month being shown is not marked in the list",
+    "why": "DESIGN.md Color: current states read color.selected, and RowList.Row has a current prop for it. The answer covers November, but all three months look alike.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"Reports by month\",\n                  \"description\": \"You are looking at one of these three.\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"RowList.Root\",\n                    \"props\": {\n                      \"aria-label\": \"Reports by month\"\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"September\",\n                          \"trailing\": \"338 loans\",\n                          \"href\": \"/reports/2026-09\"\n                        }\n                      },\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"October\",\n                          \"trailing\": \"351 loans\",\n                          \"href\": \"/reports/2026-10\"\n                        }\n                      },\n                      {\n                        \"type\": \"RowList.Row\",\n                        \"props\": {\n                          \"title\": \"November\",\n                          \"trailing\": \"364 loans\",\n                          \"href\": \"/reports/2026-11\"\n                        }\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-settings-nav-marked",
+    "layer": "product",
+    "kind": "control",
+    "title": "Navigation marks the open page",
+    "why": "Workspace has aria-current and the selected fill with its own ink, as the current-page rule asks.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "export default function",
+        "replace": "const PAGES = [\n  { href: \"/account\", label: \"Your account\" },\n  { href: \"/workspace\", label: \"Workspace\", current: true },\n  { href: \"/members\", label: \"Members\" },\n  { href: \"/billing\", label: \"Billing\" },\n];\n\nexport default function"
+      },
+      {
+        "file": "eval/faults/builds/settings/solution.tsx",
+        "find": "      <h1 id=\"settings-title\" style={{ margin: 0 }}>\n",
+        "replace": "      <nav aria-label=\"Account\">\n        <ul\n          style={{\n            display: \"flex\",\n            flexWrap: \"wrap\",\n            gap: \"var(--space-12)\",\n            margin: 0,\n            padding: 0,\n            listStyle: \"none\",\n          }}\n        >\n          {PAGES.map((page) => (\n            <li key={page.href}>\n              <a\n                href={page.href}\n                aria-current={page.current ? \"page\" : undefined}\n                style={{\n                  display: \"inline-flex\",\n                  alignItems: \"center\",\n                  minHeight: \"var(--hit-target-min)\",\n                  paddingInline: \"var(--space-12)\",\n                  borderRadius: \"var(--radius-control)\",\n                  textDecoration: \"none\",\n                  background: page.current ? \"var(--selected)\" : \"transparent\",\n                  color: page.current ? \"var(--on-selected)\" : \"var(--text-muted)\",\n                }}\n              >\n                {page.label}\n              </a>\n            </li>\n          ))}\n        </ul>\n      </nav>\n      <h1 id=\"settings-title\" style={{ margin: 0 }}>\n"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-hours-roles",
+    "layer": "product",
+    "kind": "control",
+    "title": "Chosen hours use the selected role and weight",
+    "why": "The chosen segment takes the selected fill with its on-selected ink and a heavier weight, so it stands out clearly.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/page/index.html",
+        "find": "@media (max-width: 599px) {\n  .sun-fields {",
+        "replace": ".sun-cell .os-seg > input:checked + label {\n  background: var(--selected);\n  color: var(--on-selected);\n  font-weight: 600;\n}\n@media (max-width: 599px) {\n  .sun-fields {"
+      }
+    ]
+  },
+  {
+    "id": "h3-product-current-month-nav",
+    "layer": "product",
+    "kind": "control",
+    "title": "Month list marks November as open",
+    "why": "The open report carries the current prop, which draws the selected look and sets aria-current. The other two stay plain on purpose.",
+    "edits": [
+      {
+        "file": "eval/faults/builds/screen/tree.json",
+        "find": "              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},",
+        "replace": "              {\n                \"type\": \"Section\",\n                \"props\": {\n                  \"title\": \"Reports by month\"\n                },\n                \"children\": [\n                  {\n                    \"type\": \"NavList.Root\",\n                    \"props\": {\n                      \"aria-label\": \"Reports by month\"\n                    },\n                    \"children\": [\n                      {\n                        \"type\": \"NavList.Item\",\n                        \"props\": {\n                          \"href\": \"/reports/2026-09\"\n                        },\n                        \"text\": \"September\"\n                      },\n                      {\n                        \"type\": \"NavList.Item\",\n                        \"props\": {\n                          \"href\": \"/reports/2026-10\"\n                        },\n                        \"text\": \"October\"\n                      },\n                      {\n                        \"type\": \"NavList.Item\",\n                        \"props\": {\n                          \"href\": \"/reports/2026-11\",\n                          \"current\": true\n                        },\n                        \"text\": \"November\"\n                      }\n                    ]\n                  }\n                ]\n              },\n              {\n                \"type\": \"Section\",\n                \"props\": {\"title\": \"Look closer\"},"
+      }
+    ]
+  }
+]

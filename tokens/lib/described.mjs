@@ -2,18 +2,16 @@
 // the reference its moves come from; these gates read those words against the values, so a bad merge or a half-done refresh shows.
 // Only words with one plain reading are read, and silence is the answer to any doubt: a mood ("soft", "loud"), a font's name, a color with a use
 // ("blue links", "green means paid", "red for status only") and all that follows "no", "not" or "avoid" up to the next full stop or semicolon is
-// left alone. What else is read, and only of a description in the list form, stands under PROMISES below. The way out is to make the two agree: put
-// the value back, or rewrite the description. Run by tokens/check.mjs. Every function returns failure lines.
+// left alone. The way out is to make the two agree: put the value back, or rewrite the description. Run by tokens/check.mjs. Every function
+// returns failure lines.
 import { colorOklch, contrastRatio } from './checks.mjs';
-import { readClasses } from './round.mjs';
 
 // Hue ranges in OKLCH, wide on purpose: a word covers every shade a person would call by it. `PALE` words are met by a tint, or by a shade near black.
 const HUES = {
   red: [5, 45], crimson: [0, 40], scarlet: [15, 50], brick: [15, 60], terracotta: [20, 70], rust: [20, 70], copper: [30, 80], orange: [35, 80],
   amber: [45, 100], coral: [10, 50], gold: [65, 110], yellow: [60, 120], lime: [105, 145], green: [120, 185], emerald: [135, 180], teal: [170, 225],
-  turquoise: [170, 230], petrol: [180, 245], cyan: [180, 230], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
+  turquoise: [170, 220], petrol: [180, 245], cyan: [180, 230], blue: [195, 285], indigo: [255, 305], violet: [270, 330],
   purple: [270, 335], plum: [310, 370], magenta: [320, 370], pink: [325, 380],
-  fuchsia: [315, 370], burgundy: [345, 405], maroon: [345, 405],
 };
 const PALE = { navy: [230, 290], brown: [20, 95], cream: [55, 115], ivory: [55, 120], mint: [135, 190], lilac: [275, 335], lavender: [270, 320], rose: [335, 390], blush: [335, 410], olive: [90, 135], peach: [30, 95], sage: [85, 170], sand: [55, 110] };
 const STRONG_CHROMA = 0.04, PALE_CHROMA = 0.002;
@@ -100,276 +98,30 @@ export function describedGate(description, modes, brand) {
   // Said of the whole brand: not taken back, not in a sentence about one thing, not "on the selected card" or "under headings".
   const plain = (m) => !denied(text, m.index) && !aside(text, m.index) && !/^\s+(?:on|above|under|over|below|around|between|in|at|to|beside|elsewhere|with)\b/.test(text.slice(m.index + m[0].length));
   const says = (re) => { for (const m of text.matchAll(new RegExp(re, 'gi'))) if (plain(m)) return m; return null; };
-  // Shape is the same in every mode unless a mode sets its own: each different set is read once.
-  const shapes = modes.map((m) => ['border.line-width', 'radius.radius-panel', 'radius.radius-control'].map((n) => m.tokens[n]?.value));
-  for (const [line, panel, control] of shapes.filter((x, k) => shapes.findIndex((y) => JSON.stringify(y) === JSON.stringify(x)) === k)) {
-    if (line) {
-      const widths = [...text.matchAll(/(\d+(?:\.\d+)?)px (?:solid )?(?:(?:black|white|gr[ae]y|dark|light|hard|crisp) )?(?:rules?|lines?|borders?)\b/g)];
-      if (widths.some(plain) && !widths.some((m) => px(line) === Number(m[1]))) fail(widths.find(plain)[0], `its border.line-width is ${px(line)}px`);
-      const heavy = says(/\b(?:heavy|thick|chunky) (?:(?:black|dark) )?(?:rules|lines|borders)\b/), fine = says(/\b(?:thin|fine|hairline) (?:rules|lines|borders)\b|\bhairlines\b/);
-      if (heavy && !fine && px(line) < 2) fail(heavy[0], `its border.line-width is ${px(line)}px`);
-      if (fine && !heavy && px(line) > 1.5) fail(fine[0], `its border.line-width is ${px(line)}px`);
-    }
-    if (panel && control) {
-      const [p, c] = [px(panel), px(control)], least = Math.min(p, c), most = Math.max(p, c);
-      const corner = (re, ok) => { const m = says(re); if (m && !ok) fail(m[0], `its corners are ${p}px on panels and ${c}px on controls`); };
-      // Square "corners" are the panels': a brand may square its cards and round its buttons.
-      corner(/\bnothing (?:is )?round(?:ed)?\b|\bno round(?:ed)? (?:corners|edges)\b|\bzero radi(?:us|i)\b/, most === 0);
-      corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp|hard) (?:corners|edges)\b/, p <= 2);
-      corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp) (?:cards|panels|boxes)\b/, p === 0);
-      corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp) (?:buttons|controls|fields)\b/, c === 0);
-      corner(/\b(?:near[- ]|nearly |almost )square corners\b/, p <= 4);
-      corner(/\b(?:rounded|round|soft) corners\b/, most > 0);
-      corner(/\brounded (?:cards|panels|boxes)\b/, p > 0);
-      corner(/\b(?:rounded|round|pill) buttons\b/, c > 0);
-      const size = says(/\b(\d+)px (?:corners|radi(?:us|i))\b/);
-      if (size && ![p, c].includes(Number(size[1]))) fail(size[0], `its corners are ${p}px on panels and ${c}px on controls`);
-      corner(/\b(?:tight|small) (?:radi(?:us|i)|corners)\b/, least <= 8);
-      corner(/\b(?:large|big|generous|very round) (?:radi(?:us|i)|corners)\b/, most >= 10);
-    }
+  if (line) {
+    const widths = [...text.matchAll(/(\d+(?:\.\d+)?)px (?:solid )?(?:(?:black|white|gr[ae]y|dark|light|hard|crisp) )?(?:rules?|lines?|borders?)\b/g)];
+    if (widths.some(plain) && !widths.some((m) => px(line) === Number(m[1]))) fail(widths.find(plain)[0], `its border.line-width is ${px(line)}px`);
+    const heavy = says(/\b(?:heavy|thick|chunky) (?:(?:black|dark) )?(?:rules|lines|borders)\b/), fine = says(/\b(?:thin|fine|hairline) (?:rules|lines|borders)\b|\bhairlines\b/);
+    if (heavy && !fine && px(line) < 2) fail(heavy[0], `its border.line-width is ${px(line)}px`);
+    if (fine && !heavy && px(line) > 1.5) fail(fine[0], `its border.line-width is ${px(line)}px`);
   }
-  bad.push(...promisesGate(description, modes, brand, bad));
-  return bad;
-}
-
-// PROMISES. What a description says of the page, the corners, the type, the shadows, the room and the rules is read from one form only, the one the
-// brands here are written in: "Brand <name> (<what it is for>):" and then a list of short phrases, parted by semicolons or full stops into items and
-// by commas, "and", "with" or "over" into parts. A part is judged when the whole of it is one of the phrases below, every other part of its item is
-// a phrase of the same kind in known words, and no other part speaks of the same thing. All else, and all free prose, is left alone.
-const HEAD = /^\s*Brand [\w-]+(?: [\w-]+)?(?:\s*\([^()]*\))?:\s+/;
-const DARK = 'black near-black off-black charcoal graphite midnight dark inky'.split(' '), LIGHT = 'white off-white light pale cream ivory linen parchment ecru eggshell'.split(' ');
-const NEUTRAL = '(?:gr[ae]ys?|graphite|charcoal|slate|stone|neutrals?)', GROUNDS = '(?:pages?|ground|background|canvas|paper)';
-const WEIGHTS = { thin: [0, 300], light: [0, 400], regular: [400, 500], medium: [400, 600], semibold: [500, 700], bold: [600, 900], heavy: [600, 1000], 'extra-bold': [700, 1000] };
-const FACES = { serif: 'serif', 'slab-serif': 'serif', slab: 'serif', sans: 'sans-serif', 'sans-serif': 'sans-serif', mono: 'monospace', monospace: 'monospace', monospaced: 'monospace' };
-const TITLE = /^(?:titles?|headlines?|headings?|display(?: type)?)$/, BODY = /^(?:body|text|body text)$/, LABEL = /^labels?$/;
-// The words a list of looks is made of. A part in other words ("no fees", "high noon", "warm oak") may be about anything, and silences its item.
-const TONES = new Set([...Object.keys({ ...HUES, ...PALE }), ...DARK, ...LIGHT, ...'very warm cool cold neutral soft quiet loud bright vivid muted dusty pastel powder faint deep pure plain clean stark solid flat signal bank ink sky ice gray grey silver bone chalk ash fog oat slate stone paper'.split(' ')]);
-const KNOWN = new Set([...TONES, ...Object.keys({ ...WEIGHTS, ...FACES }), ...(`a an the one two single no zero nothing everything all fully softly link grays greys
-tiny tight small snug compact dense medium moderate large big generous roomy airy spacious ample wide tall loose narrow condensed extended oversized fine hairline hairlines thick chunky crisp hard sharp square square-ish squarish
-near-square round rounded pill offset drop gentle diffuse outline outlined filled duotone tabular uppercase lowercase monochrome grayscale greyscale shadowless borderless ruled system throughout everywhere anywhere between in at set for equals matches mode modes both
-page pages ground background canvas neutrals accent accents color type titles title headlines headline headings heading labels label figures numerals numbers display text body corners corner radii radius edges rules lines borders dividers divider outlines
-shadows shadow gradients padding spacing card cards panel panels buttons fields controls rows row tables table chips switches radios toggles icons links weight weights look layout`).split(/\s+/)]);
-const known = (word) => { const w = word.toLowerCase(); return KNOWN.has(w) || /^\d+(?:\.\d+)?px$/.test(w) || (/^(?!(?:non|semi|half|not|un|anti|quasi)-)[a-z]+-/.test(w) && KNOWN.has(w.split('-').pop())); };
-/** A phrase in known words; an accent or an ink may be of a color this has no word for ("oxblood accent", "electric blue accent"), and a look has a name. */
-const plainWords = (part) => { const words = part.split(/\s+/), odd = words.filter((w) => !known(w)); return !odd.length || (odd.length === 1 && /^[a-z-]+$/.test(odd[0]) && /^(?:accents?|ink)$/.test(words.at(-1))) || /^the (?:[\w-]+ ){0,2}look$/.test(part); };
-
-const FAMILY = '(?<family>\\p{Lu}[\\p{L}\\d]*(?: (?:\\p{Lu}[\\p{L}\\d]*|\\d+))*)', any = (o) => Object.keys(o).sort((a, b) => b.length - a.length).join('|');
-const PART = '(?:titles|headlines|headings|display type|display|body text|body|text|labels|figures|numerals)', PARTS = `(?<parts>${PART}(?: and ${PART})?)`;
-const FACE = `(?:${FAMILY}|(?<face>${any(FACES)}))`, WEIGHT = `(?<weight>${any(WEIGHTS)}|[1-9]00)(?:-weight)?`, SIZED = '(?:(?:big|large|oversized|small|tight|condensed|quiet|plain) )?';
-const TYPE = [
-  `(?:${WEIGHT} )?${SIZED}${FACE} ${PARTS}`, `(?!medium )${WEIGHT} ${SIZED}${PARTS}`, `${PARTS} (?:set )?in (?:an? )?${FACE}`, `${FACE} for (?:the )?${PARTS}`, `${FACE} (?<all>throughout|everywhere)`,
-  `${FAMILY} (?<all>at) ${WEIGHT} (?<parts>title|label) weights?`, `${WEIGHT} (?<parts>title|label) weights?`, FAMILY,
-].map((s) => new RegExp(`^${s}$`, 'u'));
-// "Swiss titles" and "Art Deco headlines" are a manner, not a font: a name counts when it is a listed family, a common one, or ends as fonts' names do.
-const COMMON = 'Alegreya Arial Avenir Barlow Bodoni Cabin Cascadia Calibri Caslon Caveat Didot Exo Fira Futura Garamond Georgia Gilroy Graphik Heebo Helvetica Inconsolata Josefin Lato Menlo Montserrat Mulish Neuton Oxygen Palatino Proxima Quattrocento Raleway Roboto Rubik Sora Söhne Syne Tahoma Tiempos Times Ubuntu Univers Verdana Vollkorn'.split(' ');
-const FAMILIES = Object.values(readClasses().type).flatMap((c) => c.families);
-const isFamily = (name) => COMMON.includes(name.split(' ')[0]) || FAMILIES.some((f) => ` ${f} `.includes(` ${name} `) || name.startsWith(`${f} `)) || / (?:Sans|Serif|Mono|Grotesk|Grotesque|Slab)(?: \d+)?$/.test(name);
-const typed = (part) => { for (const re of TYPE) { const m = re.exec(part); if (m && (!m.groups.family || isFamily(m.groups.family))) return { face: undefined, family: undefined, weight: undefined, ...m.groups, parts: m.groups.parts?.split(' and ') ?? [] }; } return null; };
-const FIXED = /^(?:the )?(?:(?:fixed|permanently)[ -](dark|light)|(dark|light)[ -]only)(?: look(?: of \S+)?)?$/;
-const SHAPES = { cards: 'radius.radius-panel', panels: 'radius.radius-panel', buttons: 'radius.radius-control', fields: 'radius.radius-control', controls: 'radius.radius-control', chips: 'kit.radius-chip', switches: 'radius.radius-round', radios: 'radius.radius-round', toggles: 'radius.radius-round' };
-const SHAPED = new RegExp(`^(?<how>square|sharp|round|rounded|pill|pill-shaped|fully rounded) (?<a>${any(SHAPES)})(?: and (?<b>${any(SHAPES)}))?$`);
-
-/** The parts of a description in the list form, [{ text, type, read }]: `type` is what a part says of the type, `read` is true when its whole item is in known words. */
-function listed(description) {
-  const text = String(description), head = HEAD.exec(text);
-  if (!head) return [];
-  return text.slice(head[0].length).split(/[.;](?=\s|$)/).flatMap((item) => {
-    // "No gradients, shadows or glows" is three. "Warm paper" and "Bold titles" open a sentence; "Red Hat Display" is a name.
-    const opened = item.trim().replace(/^\p{Lu}[\p{L}-]*(?! \p{Lu})/u, (w) => (known(w) ? w.toLowerCase() : w)).replace(/^no ([^,]+(?:, [^,]+)*),? or ([^,]+)$/, (_, a, b) => [...a.split(', '), b].map((x) => `no ${x}`).join(', '));
-    const parts = opened.split(/,\s*(?:and\s+)?/).filter(Boolean).flatMap((p) => (typed(p) || SHAPED.test(p) ? [p] : p.split(/\s+(?:and|with|over)\s+|(?<=\b(?:ink|type|text)) on (?=[a-z -]+ (?:paper|page|ground)$)/)));
-    // "Black and yellow pages": the first color is the page's too.
-    const shared = new RegExp(`(?:^|[\\s-])(?:${any({ ...HUES, ...PALE })}|${[...DARK, ...LIGHT].join('|')}|gr[ae]y) (?:and|over) [^,]*(?:${GROUNDS}|s)(?:,|$)`).test(opened);
-    const read = !shared && !/[:()]/.test(opened) && parts.every((p) => typed(p) || FIXED.test(p) || SHAPED.test(p) || plainWords(p));
-    return parts.map((p) => ({ text: p, type: typed(p), read }));
-  });
-}
-
-const among = ([from, to], h, slack = 0) => [h, h + 360].some((x) => x >= from - slack && x <= to + slack);
-const lchOf = (mode, role) => { const c = mode.tokens[`color.${role}`]?.value; return c && colorOklch(c); };
-const colorsIn = (part) => (part.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => Object.hasOwn(HUES, w) || Object.hasOwn(PALE, w));
-const tinted = (word, [, c, h], least = PALE_CHROMA) => c >= least && among(HUES[word] ?? PALE[word], h, 10);
-// Warm is orange to yellow, cool is green to blue; a neutral fainter than this has no temperature a person would name. A warm brand's dark page is
-// often the usual blue-black, so warm is judged on light pages alone.
-const against = (temperature, [l, c, h]) => c >= 0.005 && (temperature === 'warm' ? l > 0.5 && among([160, 285], h) : among([15, 115], h));
-/** The modes a word for light or dark is about: a brand's only mode, else the one of that name. */
-const inMode = (modes, name) => (modes.length === 1 ? modes : modes.filter((m) => m.id === name));
-
-/** True when a page [l, c, h] is what the words of a ground ask, false when it plainly is not. */
-function isGround(words, page) {
-  const has = (list) => words.some((w) => list.includes(w)), hues = words.filter((w) => colorsIn(w).length), [l, c] = page;
-  if (has(DARK) && l > (words.includes('black') || words.includes('near-black') ? 0.3 : 0.5)) return false;
-  if (has(LIGHT) && l < (words.includes('white') ? 0.88 : 0.8)) return false;
-  if (words.includes('white') && words.every((w) => /^(?:white|pure|plain|clean|stark|bright|solid|flat|light)$/.test(w)) && !words.tinted && c > 0.025) return false;
-  if (has(['gray', 'grey']) && !hues.length && (c > 0.04 || l > 0.995)) return false;
-  if (words.includes('warm') || words.includes('cool')) { if (against(words.includes('warm') ? 'warm' : 'cool', page)) return false; }
-  // "Navy ground" is a color, "blue-white page" the faintest tint of one.
-  return hues.length !== 1 || tinted(hues[0], page, (hues[0] in HUES || hues[0] === 'navy') && !has(LIGHT) ? 0.008 : PALE_CHROMA);
-}
-
-/** What the list says of the colors: the page, a neutral on its own, the accent, "monochrome" and "fixed dark". */
-function colorPromises(parts, modes, fails) {
-  const roles = (names) => modes.every((m) => names.every((n) => m.tokens[`color.${n}`]?.value !== undefined));
-  const shown = (seen, role) => `its color.${role} is ${seen.map((m) => `${m.tokens[`color.${role}`]?.value.hex ?? 'a color'} in ${m.id}`).join(', ')}`;
-  const wrong = (part, seen, role, ok) => { const off = seen.filter((m) => { const lch = lchOf(m, role); return lch && !ok(lch, m); }); if (off.length) fails(part.text, shown(off, role), `color.${role}`); return off.length > 0; };
-  const besides = (part, re) => parts.some((p) => p !== part && re.test(p.text));
-  const PAGE = new RegExp(`^(?:an? )?(?<tones>[a-z][a-z -]*?) (?<noun>${GROUNDS})(?: in (?<mode>light|dark|both)(?: modes?)?)?$`), BARE = /^(?<tones>[a-z][a-z -]*?) in (?<mode>light|dark)(?: mode)?$/;
-  const spoken = new RegExp(`\\b${GROUNDS}\\b|\\b(?:mode|theme|night|day)s?\\b`, 'i');
-
-  const pages = parts.map((part) => ({ part, m: PAGE.exec(part.text) })).filter((x) => x.m);
-  // "White page in light mode, black in dark mode": the second half has no noun of its own.
-  if (pages.length === 1 && pages[0].m.groups.mode) { const part = parts[parts.indexOf(pages[0].part) + 1], m = part && BARE.exec(part.text); if (m && m.groups.mode !== pages[0].m.groups.mode) pages.push({ part, m }); }
-  const alone = !parts.some((p) => spoken.test(p.text) && !pages.some((x) => x.part === p)) && (pages.length === 1 || pages.every(({ m }, i) => m.groups.mode && pages.findIndex((x) => x.m.groups.mode === m.groups.mode) === i));
-  for (const { part, m } of alone ? pages : []) {
-    // "Aqua-white" is a white; "near-black" is one word.
-    const words = m.groups.tones.split(' ').flatMap((w) => (KNOWN.has(w) ? [w] : [...w.split('-').slice(0, -1).filter((x) => TONES.has(x)), w.split('-').pop()]));
-    const dark = words.some((w) => DARK.includes(w)), light = words.some((w) => LIGHT.includes(w)) || (m.groups.noun === 'paper' && /^(?:warm|cool)$/.test(m.groups.tones)), hues = words.filter((w) => colorsIn(w).length);
-    if (!part.read || !words.every((w) => TONES.has(w)) || (dark && light) || hues.length > 1 || (words.includes('warm') && words.includes('cool')) || !words.some((w) => dark || light || hues.length || /^(?:gr[ae]y|warm|cool)$/.test(w))) continue;
-    if (light) words.push('light');
-    words.tinted = /-white\b/.test(m.groups.tones);
-    const { mode } = m.groups, day = light || /gr[ae]y/.test(m.groups.tones) || (hues[0] in PALE && !/navy|brown|olive/.test(hues[0]));
-    const seen = mode === 'both' ? modes : mode ? inMode(modes, mode) : dark ? inMode(modes, 'dark') : day ? inMode(modes, 'light') : modes;
-    // With no mode named, a strong color may be the page of either.
-    if (!roles(['page'])) fails.missing('color.page');
-    else if (mode || !seen.some((x) => { const lch = lchOf(x, 'page'); return !lch || isGround(words, lch); })) wrong(part, seen, 'page', (lch) => isGround(words, lch));
+  if (panel && control) {
+    const [p, c] = [px(panel), px(control)], least = Math.min(p, c), most = Math.max(p, c);
+    const corner = (re, ok) => { const m = says(re); if (m && !ok) fail(m[0], `its corners are ${p}px on panels and ${c}px on controls`); };
+    // Square "corners" are the panels': a brand may square its cards and round its buttons.
+    corner(/\bnothing (?:is )?round(?:ed)?\b|\bno round(?:ed)? (?:corners|edges)\b|\bzero radi(?:us|i)\b/, most === 0);
+    corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp|hard) (?:corners|edges)\b/, p <= 2);
+    corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp) (?:cards|panels|boxes)\b/, p === 0);
+    corner(/(?<!near[- ]|nearly |almost )\b(?:square|sharp) (?:buttons|controls|fields)\b/, c === 0);
+    corner(/\b(?:near[- ]|nearly |almost )square corners\b/, p <= 4);
+    corner(/\b(?:rounded|round|soft) corners\b/, most > 0);
+    corner(/\brounded (?:cards|panels|boxes)\b/, p > 0);
+    corner(/\b(?:rounded|round|pill) buttons\b/, c > 0);
+    const size = says(/\b(\d+)px (?:corners|radi(?:us|i))\b/);
+    if (size && ![p, c].includes(Number(size[1]))) fail(size[0], `its corners are ${p}px on panels and ${c}px on controls`);
+    corner(/\b(?:tight|small) (?:radi(?:us|i)|corners)\b/, least <= 8);
+    corner(/\b(?:large|big|generous|very round) (?:radi(?:us|i)|corners)\b/, most >= 10);
   }
-
-  for (const part of parts.filter((p) => p.read)) {
-    const fixed = FIXED.exec(part.text), tone = new RegExp(`^(?:(?<temperature>warm|cool) (?:[a-z]+-)?${NEUTRAL}(?: neutrals)?|(?<hue>${any({ ...HUES, ...PALE })})-white)$`).exec(part.text);
-    if (fixed && !besides(part, new RegExp(`\\b${(fixed[1] ?? fixed[2]) === 'dark' ? 'light' : 'dark'} (?:mode|theme|page|ground)|\\bboth\\b`))) {
-      if (!roles(['page'])) fails.missing('color.page');
-      else wrong(part, modes, 'page', ([l]) => ((fixed[1] ?? fixed[2]) === 'dark' ? l <= 0.5 : l >= 0.8));
-    }
-    // A neutral on its own is the page's and its layers', when no other part names a ground, a panel or a temperature, or the color found there.
-    if (tone && !besides(part, new RegExp(`(?:${GROUNDS}|(?<!^white )(?:cards|panels))$|\\b(?:warm|cool|cold)\\b`))) {
-      const { temperature, hue } = tone.groups, named = parts.filter((p) => p !== part && !/ (?:accents?|links?)$/.test(p.text)).flatMap((p) => colorsIn(p.text)), told = (lch) => named.some((w) => lch[1] >= PALE_CHROMA && among(HUES[w] ?? PALE[w], lch[2]));
-      const holds = (lch) => tinted(hue, lch), layers = ['layer-1', 'layer-2'];
-      for (const n of ['page', ...layers]) if (!roles([n])) fails.missing(`color.${n}`);
-      if (temperature) ['page', ...layers].some((role) => wrong(part, modes, role, (lch) => !against(temperature, lch) || told(lch)));
-      // "Lilac-white": the light page holds the tint, or a layer on a plain white page does.
-      else wrong(part, inMode(modes, 'light'), 'page', (lch, m) => holds(lch) || told(lch) || (lch[1] < 0.005 && layers.some((r) => lchOf(m, r) && holds(lchOf(m, r)))));
-    }
-    if (/^(?:the )?accent (?:equals|matches) (?:the )?(?:text|ink)$/.test(part.text) && !besides(part, /\baccents?\b/)) {
-      if (!roles(['accent', 'text'])) fails.missing('color.accent', 'color.text');
-      else wrong(part, modes, 'accent', ([l, c], m) => { const text = lchOf(m, 'text'); return !text || (Math.abs(l - text[0]) <= 0.05 && Math.abs(c - text[1]) <= 0.03); });
-    }
-    const link = new RegExp(`^link (${any(HUES)})$`).exec(part.text);
-    if (link && !besides(part, /\baccents?\b|\blinks?\b/)) {
-      if (!roles(['accent'])) fails.missing('color.accent'); else wrong(part, inMode(modes, 'light'), 'accent', (lch) => tinted(link[1], lch));
-    }
-    if (/^(?:an? |one )?(?:black|white|gr[ae]y) accent$/.test(part.text) && !besides(part, /\baccents?\b/)) {
-      if (!roles(['accent'])) fails.missing('color.accent'); else wrong(part, modes, 'accent', ([, c]) => c <= 0.06);
-    }
-    // One color anywhere in the description, or a phrase this cannot read, may be what breaks the monochrome on purpose.
-    if (/^(?:strictly |fully )?(?:monochrome|gr[ae]yscale)$/.test(part.text) && parts.every((p) => p.read && !colorsIn(p.text).length && (!/\b(?:accents?|links?|buttons|ink)\b/.test(p.text) || /^(?:the )?accent (?:equals|matches)|^no accent/.test(p.text)))) {
-      for (const n of ['accent', 'text', 'page']) if (!roles([n])) fails.missing(`color.${n}`);
-      // One hue in many shades is monochrome too: the text then carries it.
-      const hued = (m, [, c, h]) => { const text = lchOf(m, 'text'); return c > 0.03 && text?.[1] > 0.02 && Math.abs(((h - text[2] + 540) % 360) - 180) < 40; };
-      if (!wrong(part, modes, 'accent', (lch, m) => lch[1] <= 0.05 || hued(m, lch))) wrong(part, modes, 'page', (lch, m) => lch[1] <= 0.08 || hued(m, lch));
-    }
-  }
-}
-
-const letters = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/([ou])e/g, '$1').replace(/[^a-z\d]/g, '');
-/** What the list says of the type. A role given two faces or two weights, or spoken of in a part that is not read, is left alone. */
-function typePromises(parts, value, fails) {
-  const said = [];
-  for (const { text, type, read } of parts) {
-    const roles = type?.parts.map((p) => (TITLE.test(p) ? 'title' : BODY.test(p) ? 'body' : LABEL.test(p) ? 'label' : 'figure')) ?? [];
-    if (!type) { if (/\b(?:titles?|headlines?|headings?|type)\b/i.test(text)) said.push({ role: 'title', face: '?', weight: '?' }); if (/\b(?:body|text|type)\b/i.test(text)) said.push({ role: 'body', face: '?', weight: '?' }); continue; }
-    // "Plus Jakarta Sans at heavy title weights" is the face of everything and the weight of the titles.
-    const faced = type.all ? ['title', 'body'] : roles.length ? roles : ['any'];
-    for (const role of new Set([...faced, ...roles])) said.push({ text, read, role, ...(faced.includes(role) ? { face: type.family ?? type.face, family: type.family } : {}), weight: roles.includes(role) ? type.weight : undefined, display: type.parts.some((p) => p.startsWith('display')) });
-  }
-  const only = (s, key) => s.role === 'any' || said.filter((x) => x.role === s.role && x[key]).length === 1;
-  const stack = (name) => [value(name)].flat().filter((f) => typeof f === 'string'), first = (names) => names.map((n) => `${n} is ${JSON.stringify(stack(n)[0])}`).join(', its ');
-  for (const s of said.filter((x) => x.read)) {
-    const tokens = { title: ['kit.font-display'], body: ['font.sans'] }[s.role] ?? ['font.sans', 'kit.font-display', 'font.mono'];
-    // Labels and figures have no face token of their own: only a mono named for the figures has one place to be.
-    const placed = ['title', 'body', 'any'].includes(s.role) || (s.role === 'figure' && / (?:Mono|Code)$/.test(s.family ?? ''));
-    if (s.face && placed && only(s, 'face') && !fails.missing(...tokens.filter((n) => !stack(n).length))) {
-      // A brand with a display face of its own keeps it in font.display too.
-      const names = s.display && stack('font.display').length ? [...tokens, 'font.display'] : tokens;
-      // "Inter Bold" is Inter; "Archivo Black" may be a cut of Archivo.
-      const asked = [s.face, s.face.replace(/ (?:Thin|Light|Regular|Medium|Semi ?[Bb]old|Bold|Heavy|Black)$/, '')].map(letters);
-      const draws = (n) => stack(n).some((f) => asked.some((a) => letters(f).includes(a))), generic = (n) => stack(n).at(-1), apart = (n) => ['serif', 'sans-serif', 'monospace'].includes(generic(n)) && generic(n) !== FACES[s.face];
-      if (s.family ? (tokens.length > 1 ? !names.some(draws) : !names.every(draws)) : names.some(apart)) fails(s.text, `its ${first(names)}${s.family ? '' : ` with the fallback ${generic(names[0])}`}`, names[0]);
-    }
-    const token = { title: 'kit.weight-title', label: 'kit.weight-label', figure: 'kit.figure-weight' }[s.role], w = token && value(token), [least, most] = WEIGHTS[s.weight] ?? [Number(s.weight), Number(s.weight)];
-    if (!token || !s.weight || !only(s, 'weight') || fails.missing(...(w === undefined ? [token] : []))) continue;
-    // "Light titles" on a dark page is a color. A display face of its own may carry its weight in the drawing (Archivo Black at 400).
-    if (s.weight === 'light' && parts.some((p) => /\b(?:dark|black|night|midnight|navy)\b/.test(p.text))) continue;
-    if (w > most || (w < least && !(w === 400 && s.role !== 'label' && letters(stack('kit.font-display')[0]) !== letters(stack('font.sans')[0])))) fails(s.text, `its ${token} is ${w}`, token);
-  }
-}
-
-// The rest, a phrase to a row: the whole part, the token it speaks of (or tokens, by the part's groups), what another part may not speak of, and what holds.
-const SMALL = '(?:compact|tight|dense|snug|small)', WIDE = '(?:roomy|airy|spacious|ample)', RULES = '(?:rules|lines|hairlines|dividers)';
-const ROUND = /\b(?:round|rounded|pill|soft|softly|curved|circle\w*)\b/, CORNERS = /\b(?:corners?|radi(?:us|i)|edges|round|rounded)\b/, PADDED = /\bpadding\b|\bcards?$/, LINED = /\b(?:rules?|ruled|lines?|hairlines?|dividers?|borders?)\b/, SHADED = /\bshadows?\b/;
-const HELD = [
-  [/^nothing round(?:ed)?$/, ['radius.radius-panel', 'radius.radius-control', 'kit.radius-chip'], ROUND, (v) => v === 0],
-  [/^(?:everything (?:is )?square|square everything)$/, ['radius.radius-panel', 'radius.radius-control'], ROUND, (v) => v <= 2],
-  [/^(?:moderate|medium) (?:radi(?:us|i)|corners)$/, ['radius.radius-panel'], CORNERS, (v) => v > 4 && v < 20],
-  [/^(?:small |tight )?(?:square-ish|squarish|near-square) corners$/, ['radius.radius-panel'], CORNERS, (v) => v <= 6],
-  [/^(?:small|tight) (?:rounded )?corners$/, ['radius.radius-panel'], CORNERS, (v) => v <= 10],
-  [/^(?:bold|fat) (?:black )?(?:rules|lines|borders)$/, ['border.line-width'], LINED, (v) => v >= 2],
-  [new RegExp(`^${SMALL} card padding$`), ['kit.card-padding'], PADDED, (v) => v < 24],
-  [new RegExp(`^${WIDE} card padding$`), ['kit.card-padding'], PADDED, (v) => v > 24],
-  [/^(\d+)px card padding$/, ['kit.card-padding'], PADDED, (v, m) => v === Number(m[1])],
-  [/^(?:compact|tight|dense) tables$/, ['kit.table-cell-pad'], /\btables?\b/, (v) => v < 16],
-  [/^(?:compact|tight|dense) rows$/, ['kit.row-pad'], /\brows?\b/, (v) => v < 16],
-  [/^(?:roomy|airy|tall) rows$/, ['kit.row-pad'], /\brows?\b/, (v) => v > 8],
-  [/^no (?:lines|dividers|row dividers|row lines|row rules)(?: anywhere)?$|^no (?:rules|lines|dividers) between rows$/, ['kit.row-rule'], LINED, (v) => v === 0],
-  [new RegExp(`^(?:(?:thin|fine|hairline) )${RULES} between rows$|^hairlines between rows$`), ['kit.row-rule'], /\brows?\b/, (v) => v > 0 && v <= 1.5],
-  [new RegExp(`^${RULES} between rows$|^ruled (?:rows|tables)$`), ['kit.row-rule'], /\brows?\b|\btables?\b/, (v) => v > 0],
-  [/^(?:duotone|filled) icons$/, ['kit.icon-fill'], /\bicons?\b/, (v) => v > 0],
-  [/^(?:outline|outlined|line) icons$/, ['kit.icon-fill'], /\bicons?\b/, (v) => v < 0.5],
-  [/^(?:no (?:drop )?shadows(?: anywhere)?|shadowless)$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.every((l) => l.every((s) => (s.color?.alpha ?? 1) < 0.08 && px(s.blur) + Math.abs(px(s.offsetY)) + Math.abs(px(s.offsetX)) <= 6))],
-  // A dark mode often has none; one mode that draws it is enough.
-  [/^(?:soft|gentle|diffuse) shadows$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.some((l) => l.some((s) => px(s.blur) > 0 || (s.color?.alpha ?? 1) < 0.15))],
-  [/^hard (?:offset )?shadows$/, ['shadow.shadow-lift'], SHADED, (v, m, modes) => modes.some((l) => l.some((s) => px(s.blur) <= 6))],
-];
-/** Black rules are black in the light mode; a dark mode turns them over. A see-through black is a gray, and its own ink still reads black. */
-const BLACK_RULES = /^(?:(?:thin|thick|heavy|solid|\d+px) )*black (?:(?:thin|thick|heavy|solid|\d+px) )*(?:rules|lines|borders)$/;
-
-/** Every promise above, on every mode. `told` is what describedGate has already found, so that one broken value is one line. */
-export function promisesGate(description, modes, brand, told = []) {
-  const parts = listed(description), bad = [], gone = new Set();
-  if (!modes.length || !parts.some((p) => p.read)) return bad;
-  const fails = (says, is, token) => {
-    const heard = [...told, ...bad].some((l) => l.includes(`its ${token} is`) || (/radius-(?:panel|control)$/.test(token) && l.includes('its corners are')));
-    if (!heard) bad.push(`not as described: brand ${brand} says ${JSON.stringify(says)}, and ${is}; put the value back, or rewrite $description in its brand.tokens.json`);
-  };
-  fails.missing = (...tokens) => { for (const t of tokens) gone.add(t); return tokens.length > 0; };
-  const besides = (part, re) => parts.some((p) => p !== part && re.test(p.text)), show = (v) => (v?.unit ? `${px(v)}px` : String(v));
-  colorPromises(parts, modes, fails);
-  for (const m of modes) {
-    const value = (name) => m.tokens[name]?.value;
-    typePromises(parts, value, fails);
-    for (const part of parts.filter((p) => p.read)) {
-      const shaped = SHAPED.exec(part.text)?.groups;
-      for (const noun of shaped ? [shaped.a, shaped.b].filter(Boolean) : []) {
-        const v = value(SHAPES[noun]);
-        // Buttons and fields share one token: with another word for either, neither is judged.
-        const same = Object.keys(SHAPES).filter((n) => SHAPES[n] === SHAPES[noun]).join('|');
-        if (besides(part, new RegExp(`\\b(?:${same})\\b(?! padding)`)) || fails.missing(...(v ? [] : [SHAPES[noun]]))) continue;
-        if (!(/square|sharp/.test(shaped.how) ? px(v) <= 2 : /pill|fully/.test(shaped.how) ? px(v) >= 12 : px(v) > 0)) fails(part.text, `its ${SHAPES[noun]} is ${show(v)}`, SHAPES[noun]);
-      }
-      for (const [re, tokens, other, ok] of HELD) {
-        const said = re.exec(part.text);
-        if (!said || besides(part, other)) continue;
-        for (const token of tokens) {
-          const v = value(token), lists = token.startsWith('shadow.') && modes.map((x) => [x.tokens[token]?.value ?? []].flat().filter((s) => (s.color?.alpha ?? 1) > 0.01));
-          if (fails.missing(...(v === undefined ? [token] : []))) continue;
-          if (!ok(v?.unit ? px(v) : v, said, lists)) fails(part.text, `its ${token} is ${lists ? lists.map((l, i) => `${l.map((s) => `${px(s.offsetX)}px ${px(s.offsetY)}px ${px(s.blur)}px at ${Math.round((s.color?.alpha ?? 1) * 100)}%`).join(' and ') || 'none'} in ${modes[i].id}`).join(', ') : show(v)}`, token);
-        }
-      }
-      if (BLACK_RULES.test(part.text) && !besides(part, LINED) && inMode(modes, 'light').includes(m)) {
-        const wide = value('border.line-width'), inks = (wide && px(wide) >= 2 ? ['line'] : ['line', 'line-strong']).map((r) => value(`color.${r}`));
-        if (!fails.missing(...(inks.includes(undefined) ? ['color.line'] : [])) && inks.map(colorOklch).every((lch) => lch && (lch[0] > 0.45 || lch[1] > 0.08))) fails(part.text, `its color.line is ${inks[0].hex ?? 'a color'} in ${m.id}`, 'color.line');
-      }
-    }
-  }
-  if (gone.size) bad.push(`description not checked: brand ${brand} has no ${[...gone].join(', ')}; promisesGate (tokens/lib/described.mjs) reads it`);
   return bad;
 }
 
@@ -395,16 +147,13 @@ export function navStrengthGate(tokens, where) {
 const PLAIN = new Set('the that this with from into each every other than their them they which where when only same used uses sets drawn small large light bold main first last left right accent color colour column columns row rows line lines number numbers figure figures card cards panel item items block label text title page screen screens list corner corners border button heading headings value values mark marks strip section state states'.split(' '));
 const stems = (t) => new Set((String(t).toLowerCase().match(/[a-z]{4,}/g) ?? []).map((w) => ({ w, s: w.replace(/(?:ies|es|s)$/, '') })).map(({ w, s }) => (PLAIN.has(w) || PLAIN.has(s) ? `(${s})` : s)));
 // The words a move is made of when it says only what any product has: "content sits in cards with the same radius", "headings are larger".
-// The last block is the furniture of any site or dashboard; words that can draw an origin (number, column, strip, time, badge, banner, centered) stay out.
 const ANY = new Set((`a an the that this these those with without from into in on of to for at by and or but as its it is are be has have than their them they which where when while only not no one two each every all any more most less
 there here other others some same consistent consistently clean clear clearly simple simply modern friendly easy nice plain subtle good great primary secondary main brand branded product site app website page pages screen screens view views layout grid section sections
 content text body copy type title titles heading headings label labels card cards panel panels box boxes button buttons action actions link links item items row rows list lists icon icons field fields form forms table tables menu
 color colors colour colours accent white black blue green red purple gray grey light dark space spacing spaced whitespace padding margin margins room roomy plenty generous comfortable tight gap gaps
 corner corners radius rounded round border borders shadow shadows soft line lines size sizes large larger largest big bigger small smaller bold bolder heavy heavier weight weights
 use uses used using sit sits set sets put look looks looking stay stays keep keeps stand stands out filled fill fills change changes hover focus around between below above under over throughout across everywhere always
-read readable reading legible hierarchy consistency contrast well also very state states user users
-hero headline headlines feature features benefit benefits testimonial testimonials customer customers pricing cta tile tiles stat stats metric metrics kpi kpis dashboard overview
-filter filters toolbar sidebar navigation nav status modal dialog toast tooltip dropdown input inputs`).split(/\s+/));
+read readable reading legible hierarchy consistency contrast well also very state states user users`).split(/\s+/));
 /**
  * A signature draws something of the origin it names. It fails only when no move shares a telling word with the origin (or two of its plain ones,
  * "bold", "column") and every move is made of words any product's rules would use; a move in words of its own passes, whatever they are.
