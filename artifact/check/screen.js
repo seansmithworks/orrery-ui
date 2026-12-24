@@ -254,7 +254,7 @@
       probe.remove();
       return c;
     };
-    const told = new Set(); // marks reported here, so that a list of them is not reported again below
+    const reported = new Set(); // marks reported here, so that a list of them is not reported again below
     for (const el of all) {
       if (el.namespaceURI === "http://www.w3.org/2000/svg" && el.localName !== "svg") continue;
       if (!seen(el) || readable(el)) continue;
@@ -282,7 +282,7 @@
           }
       }
       if (beside && !(hidden && words(hidden).some((w) => !words(beside).includes(w)))) continue;
-      told.add(el);
+      reported.add(el);
       add("status-dot", el, `a ${role} dot${hidden ? ` for ${quote(hidden)}` : ""} with no word beside it: the color alone carries the status`);
     }
 
@@ -297,7 +297,7 @@
     const WHOLE = /^(is |very |too )?(up|down|on|off|in|out|now|live|new|old|low|high|medium|normal|moderate|good|bad|poor|fair|great|full|empty|slow|fast|safe|unsafe|clear|open|closed|shut|stable|steady|yes|pass|won|weak|strong|fresh|stale|gains?|loss|losses|wins?)$/i;
     const listed = new Set(), markOf = new Map(), resolved = new Map();
     for (const el of all) {
-      if ((el.namespaceURI === "http://www.w3.org/2000/svg" && el.localName !== "svg") || told.has(el) || !statusMark(el)) continue;
+      if ((el.namespaceURI === "http://www.w3.org/2000/svg" && el.localName !== "svg") || reported.has(el) || !statusMark(el)) continue;
       // The rows: the first boxes on the way up that have two or more like them, each with a mark of its own.
       let row = el, rows = [];
       for (let i = 0; i < 6 && rows.length < 3 && row.parentElement && !row.matches("body, main"); i++) {
@@ -474,14 +474,14 @@
     // A change in the color of its opposite: "+8" late returns in green, revenue "-4%" in green. The label has to be the name of the thing and
     // nothing more, from these lists: "Errors fixed", "Refunds avoided" and "Crash-free sessions" are other things, and a name on neither list
     // (costs, returns, visits) can go either way.
-    const COUNTED = "(?:returns|payments|calls|orders|jobs|builds|log-?ins|deliveries|shipments|arrivals|invoices|bills|tasks|tickets|tools|items|loans|books|visits|appointments|bookings|requests|uploads|tests|checks|runs|deploys|deployments|deadlines|carts|checkouts|parcels|packages|emails|messages|customers|members|users|accounts|subscriptions|days|shifts|trains|flights|trips|pickups|doses|classes|syncs|imports|charges|transactions|reports|milestones|projects|units|goods)";
-    const OF = "(?:(?:total|new|open|all|average|avg\\.?|median|mean|typical|daily|weekly|monthly|yearly|annual|quarterly|overall|net|gross|peak|longest|customer|user|member|guest|patient|support|server|page|app|api|site|web|website|network|checkout|payment|delivery|shipping|order|build|login|data|sync|import|subscriber|revenue|reported|serious|production|desk|phone|p\\d\\d|unique|recurring|online) ){0,3}";
+    const COUNTS = "(?:returns|payments|calls|orders|jobs|builds|log-?ins|deliveries|shipments|arrivals|invoices|bills|tasks|tickets|tools|items|loans|books|visits|appointments|bookings|requests|uploads|tests|checks|runs|deploys|deployments|deadlines|carts|checkouts|parcels|packages|emails|messages|customers|members|users|accounts|subscriptions|days|shifts|trains|flights|trips|pickups|doses|classes|syncs|imports|charges|transactions|reports|milestones|projects|units|goods)";
+    const WHICH = "(?:(?:total|new|open|all|average|avg\\.?|median|mean|typical|daily|weekly|monthly|yearly|annual|quarterly|overall|net|gross|peak|longest|customer|user|member|guest|patient|support|server|page|app|api|site|web|website|network|checkout|payment|delivery|shipping|order|build|login|data|sync|import|subscriber|revenue|reported|serious|production|desk|phone|p\\d\\d|unique|recurring|online) ){0,3}";
     const WHEN = "(?:,? (?:\\d+th percentile|p\\d\\d))?(?:,? (?:(?:vs\\.?|versus|compared (?:to|with)|than|since|over|in|on|from|for|per|a) (?:the |a )?)?(?:(?:last|this|previous|prior|past) )?(?:\\d+ )?(?:year|quarter|month|week|weekend|day|night|hour|today|yesterday|days|weeks|months|q[1-4]|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\\d{4})(?: ago)?){0,2}";
-    const WORSE = new RegExp(`^${OF}(?:${COUNTED} (?:late|overdue|missed|failed|abandoned|dropped|unpaid|broken|damaged|cancell?ed|delayed|unresolved|unanswered|lost)|(?:late|overdue|missed|failed|abandoned|dropped|unpaid|past due|broken|damaged|cancell?ed|delayed|disputed|bounced|unresolved|unanswered|lost) ${COUNTED}|lost (?:revenue|sales)|(?:errors|bugs|crashes|incidents|outages|injuries|accidents|failures|defects|complaints|no-shows) (?:reported|logged|raised|recorded)|complaints received|errors?|bugs|mistakes|crashes|complaints|refunds|refund requests|cancell?ations|chargebacks|disputes|no-shows|outages|incidents|downtime|churn|unsubscribes|defects|failures|timeouts|delays|overdue|injuries|accidents|breakages|error count|(?:error|failure|churn|bounce|crash|refund|cancell?ation|abandonment|cart abandonment|defect|no-show|complaint|unsubscribe) rate|(?:wait|waiting|response|load|loading|queue|handling|resolution|turnaround) times?|wait|time to (?:first (?:response|reply|byte)|resolution|resolve|respond|reply)|latency)${WHEN}$`, "i");
-    const BETTER = new RegExp(`^${OF}(?:revenue|sales|profit|net income|mrr|arr|sign-?ups|donations|subscribers|followers|retention|uptime|active (?:users|members|subscribers|customers)|(?:new )?(?:customers|members|subscribers)|on-time (?:returns|deliveries|arrivals|payments)|(?:conversion|retention|renewal|success|on-time|pass) rate|(?:customer|guest|patient) satisfaction|nps|net promoter score)${WHEN}$`, "i");
+    const WORSE = new RegExp(`^${WHICH}(?:${COUNTS} (?:late|overdue|missed|failed|abandoned|dropped|unpaid|broken|damaged|cancell?ed|delayed|unresolved|unanswered|lost)|(?:late|overdue|missed|failed|abandoned|dropped|unpaid|past due|broken|damaged|cancell?ed|delayed|disputed|bounced|unresolved|unanswered|lost) ${COUNTS}|lost (?:revenue|sales)|(?:errors|bugs|crashes|incidents|outages|injuries|accidents|failures|defects|complaints|no-shows) (?:reported|logged|raised|recorded)|complaints received|errors?|bugs|mistakes|crashes|complaints|refunds|refund requests|cancell?ations|chargebacks|disputes|no-shows|outages|incidents|downtime|churn|unsubscribes|defects|failures|timeouts|delays|overdue|injuries|accidents|breakages|error count|(?:error|failure|churn|bounce|crash|refund|cancell?ation|abandonment|cart abandonment|defect|no-show|complaint|unsubscribe) rate|(?:wait|waiting|response|load|loading|queue|handling|resolution|turnaround) times?|wait|time to (?:first (?:response|reply|byte)|resolution|resolve|respond|reply)|latency)${WHEN}$`, "i");
+    const BETTER = new RegExp(`^${WHICH}(?:revenue|sales|profit|net income|mrr|arr|sign-?ups|donations|subscribers|followers|retention|uptime|active (?:users|members|subscribers|customers)|(?:new )?(?:customers|members|subscribers)|on-time (?:returns|deliveries|arrivals|payments)|(?:conversion|retention|renewal|success|on-time|pass) rate|(?:customer|guest|patient) satisfaction|nps|net promoter score)${WHEN}$`, "i");
     // The change itself, whole: "+8", "-4.2%", "\u25b2 12 ms", "Up 8", "up 12% from last month". A bare number says no direction.
     const AMOUNT = "[$€£¥]?\\s?\\d[\\d,.]*\\s?(?:%|[kmb]|ms|s|sec|min|h|pts?|pp|points?|days?|hours?|minutes?|seconds?)?";
-    const CHANGE = new RegExp(`^(?:([+\\u2191\\u25b2\\u2197]|up(?: by)?)|([-\\u2212\\u2013\\u2193\\u25bc\\u2198]|down(?: by)?))\\s?[+\\-\\u2212]?${AMOUNT}(?: ${COUNTED})?${WHEN}$`, "i");
+    const CHANGE = new RegExp(`^(?:([+\\u2191\\u25b2\\u2197]|up(?: by)?)|([-\\u2212\\u2013\\u2193\\u25bc\\u2198]|down(?: by)?))\\s?[+\\-\\u2212]?${AMOUNT}(?: ${COUNTS})?${WHEN}$`, "i");
     const MORE = new RegExp(`^(?:${AMOUNT} )(more|fewer|less) (.+)$`, "i");
     // Words that turn it round: "12% faster", "8 fewer", "3 below target".
     const TURNED = /\b(better|worse|faster|slower|quicker|shorter|longer|improv\w*|sav(ed|ings?)|reduc\w*|fewer|less|below|under|within|left|remaining|ahead|behind|goal|target|budget|limit|avoided|prevented|resolved|fixed|recovered)\b/i;
