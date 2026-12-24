@@ -139,6 +139,10 @@
     .orr-bleed[data-shape="column"] .orr-bleed__picture {
       padding-inline-end: var(--orr-bleed-clear);
     }
+    /* The ground starts where the children's last column ends, so they keep a gutter from it. */
+    .orr-bleed[data-shape="column"] .orr-bleed__over {
+      padding-inline-end: var(--grid-gutter, var(--kit-layout-gap));
+    }
     .orr-bleed[data-shape="column"] .orr-bleed__panel {
       position: relative;
       align-self: stretch;

@@ -7,7 +7,7 @@
 .ct-picture > .ct-scene { display: none; }
 .ct-band { position: absolute; inset: auto calc(var(--space-20) * -1) calc(var(--space-12) * -1); }
 .ct-scene { box-sizing: border-box; height: auto; overflow: visible; }
-.ct-spoke { fill: none; stroke: color-mix(in srgb, var(--on-selected) 24%, var(--selected)); stroke-width: 2; }
+.ct-spoke { fill: none; stroke: color-mix(in srgb, var(--on-selected) 14%, var(--selected)); stroke-width: 2; }
 .ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
 .ct-rim { fill: none; stroke: var(--scale-2); stroke-width: 14; }
 .ct-part { background-color: var(--selected); }
@@ -70,6 +70,7 @@
 .ct-answers { flex-flow: row wrap; }
 .ct-answers > *,
 .ct-two > * { flex: 1 1 var(--layout-label); }
+@media (max-width: 767px) { .ct-answers > * { flex-basis: 100%; } }
 .ct-wear { display: grid; gap: var(--space-8) var(--space-24); align-items: center; }
 @media (min-width: 1024px) { .ct-wear { grid-template-columns: auto minmax(0, 1fr); } }
 
@@ -77,6 +78,7 @@
 /* Gap: a Thread takes no height of its own in a column, and is not a containing block, so a checkbox's hidden input inside it
    stretches the page. */
 .ct-thread { position: relative; flex: 1; }
+.ct-thread article { scroll-margin-block-start: var(--space-16); }
 /* Gap: Figure keeps tabular digits at display sizes, which leaves holes in this face. */
 .ct-total { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 800; }
 .ct-figure { font-variant-numeric: proportional-nums; letter-spacing: var(--tracking-tight); }
