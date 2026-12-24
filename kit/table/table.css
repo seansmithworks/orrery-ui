@@ -107,6 +107,15 @@
       var(--selected) calc(min(var(--kit-chosen-fill), 0.1) * 100%),
       transparent
     );
+    /* Muted words firm toward the text role, so they still meet AA on the tint. */
+    --orr-row-muted: color-mix(
+      in srgb,
+      var(--text-muted) var(--orr-tone-share),
+      var(--text)
+    );
+  }
+  .orr-table__row[data-selected] > .orr-table__cell {
+    --text-muted: var(--orr-row-muted);
   }
 
   /* The hairlines on either side of a filled row give way to its fill, and the reach covers the one above it. */
@@ -169,6 +178,7 @@
      --hit-target-min on each axis through a pseudo-element. */
   .orr-table__sort {
     position: relative;
+    z-index: 1; /* its hit area reaches over the first row's cells, which paint a fill of their own */
     display: inline-flex;
     align-items: center;
     gap: var(--space-4);
