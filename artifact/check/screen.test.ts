@@ -1418,3 +1418,121 @@ describe("sums a page explains", () => {
     expect(checks(run(html)).filter((c) => /-off$/.test(c))).toEqual([]);
   });
 });
+
+describe("figures that contradict each other on one screen", () => {
+  const table = (head: string, ...rows: string[]) => `<table><thead><tr>${head.split("|").map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.split("|").map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const sec = (title: string, body: string, text = "") => `<section><div><h2>${title}</h2>${text && `<p>${text}</p>`}</div><div>${body}</div></section>`;
+  const two = (rows: string[], f: (a: string, b: string, c: string) => string) => rows.map((r) => r.split("|")).map(([a, b, c]) => f(a, b, c)).join("");
+  const dl = (...rows: string[]) => `<dl>${two(rows, (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>`;
+  // The kit's own row: a title, a line under it, and a count at the end.
+  const rows = (...r: string[]) => `<ul aria-label="Records behind this answer">${two(r, (a, b, c) => `<li><a href="/x"><span><span>${a}</span>${b && `<span>${b}</span>`}</span><span><span>${c}</span></span></a></li>`)}</ul>`;
+  const fig = (v: string, label: string, change = "", since = "") => `<div class="orr-figure"><div><data>${v}</data></div><div>${label}</div>${change && `<div><span><svg></svg>${change}</span><span>${since}</span></div>`}</div>`;
+  const big = (v: string, label: string) => `<div><div style="font-size:28px">${v}</div><div style="font-size:12px">${label}</div></div>`;
+  const page = (...x: string[]) => `<main>${x.join("")}</main>`;
+  const p = (t: string) => `<p>${t}</p>`;
+  const found = (html: string) => run(html).filter((f) => /-off$|^number-clash$/.test(f.check)).map((f) => `${f.check}: ${f.detail}`);
+  const april = "April was strong: 512 orders, up 6.1% on March.";
+
+  it.each([
+    // The last row says that it is all of them.
+    [sec("Trips by vehicle", table("Type|Trips", "Vans|64", "Bikes|38", "Trucks|21", "All types|131")), "total-off", "come to 123"],
+    [sec("Repairs in March", table("Size|Repairs", "Small|22", "Medium|31", "Large|9", "All sizes|70"), "Medium took most of the bench."), "total-off", "come to 62"],
+    [sec("Bookings by room", table("Room|Bookings", "Oak|18", "Elm|25", "Birch|14", "All three|63")), "total-off", "come to 57"],
+    [sec("Calls by shift", table("Shift|Calls", "Morning|112", "Afternoon|96", "Night|41", "All shifts|239")), "total-off", "come to 249"],
+    [sec("Hours by day", table("Day|Hours", "Monday|8", "Tuesday|7.5", "Wednesday|8", "Thursday|6", "Friday|7", "All days|34.5")), "total-off", "come to 36.5"],
+    [sec("Invoices", table("Days late|Invoices", "1 to 30|24", "31 to 60|11", "61 or more|6", "Total|45")), "total-off", "come to 41"],
+    [sec("How long people waited", dl("Under 5 minutes|41", "5 to 10 minutes|28", "More than 10 minutes|12", "All patients|88")), "total-off", "come to 81"],
+    // A rate in the sentence that has its counts.
+    [p("We invited 320 people and 96 replied, a 45% response rate."), "share-off", "96 of 320 is 30%, not 45%"],
+    [p("118 of 240 customers answered, a 62% reply rate, up from last year."), "share-off", "is 49.2%, not 62%"],
+    [p("Of the 64 applicants, 48 passed, a pass rate of 85%."), "share-off", "is 75%, not 85%"],
+    [p("86 of 140 households voted, or 71%."), "share-off", "is 61.4%, not 71%"],
+    [p("Turnout was 58%: 1,300 of 2,600 members voted."), "share-off", "is 50%, not 58%"],
+    [sec("Survey", dl("Invited|400", "Answered|120", "Response rate|42%")), "share-off", "is 30%, not 42%"],
+    [sec("Campaigns", table("Campaign|Sent|Opened|Open rate", "Spring|400|100|25%", "Summer|500|150|30%", "Autumn|800|160|20%", "Winter|600|240|52%")), "share-off", "240 of 600 is 40%, as the other rows count it"],
+    [sec("Sources", table("Source|Visits|Share", "Search|500|50%", "Email|250|25%", "Social|150|28%", "Direct|100|10%")), "share-off", "150 of 1,000 is 15%, as the other rows count it"],
+    // Less left than there is.
+    [sec("Licenses", p("31 of your 40 licenses are in use. You can add 5 more people before you need a bigger plan.")), "left-off", "leaves 9, not 5"],
+    [page(p("You have used 6 of your 10 seats. 2 seats left.")), "left-off", "leaves 4, not 2"],
+    [sec("Licenses", dl("Total licenses|30", "In use|18", "Available|9")), "left-off", "30 less 18 is 12"],
+    [p("Your team uses 14 of 25 seats. 13 seats left."), "left-off", "leaves 11, not 13"],
+    // One name, two numbers.
+    [page(p("Here is how the clinic did in June."), fig("46", "Missed visits", "+9", "vs May"), sec("Look closer", rows("Missed visits|Twelve are from new patients|38", "Rota|Two gaps next week|2 open"))), "number-clash", "say how the two differ"],
+    [page(sec("At a glance", big("9", "Failed payments") + big("412", "Payments")), sec("More details", dl("Failed payments|12", "Payments|412"))), "number-clash", "say how the two differ"],
+    [page(fig("27", "Loads due out today"), p("Nine of the 31 have left the yard, and the rest go before 6:00 PM.")), "number-clash", "the words under it count 31"],
+    [page(p(april), fig("521", "Orders", "+6.1%", "vs March")), "number-clash", april],
+    [page(p(april), fig("512", "Orders", "+9.4%", "vs March")), "number-clash", april],
+    [page(big("14", "Overdue invoices"), p("There are 11 overdue invoices.")), "number-clash", 'beside it says "14"'],
+  ].map(([html, check, end]) => ({ html, check, end })))("$check: $html", ({ html, check, end }) => {
+    const [one, ...more] = found(html);
+    expect(more).toEqual([]);
+    expect(one).toMatch(new RegExp(`^${check}: `));
+    expect(one).toContain(end.slice(-40));
+  });
+
+  it.each([
+    // Overlap, a list that is cut off, rows that are not counts of one thing.
+    sec("Trips by vehicle", table("Type|Trips", "Vans|64", "Bikes|38", "Trucks|21", "All types|123")),
+    sec("Visits by country", table("Country|Visits", "United States|412", "Germany|188", "France|97", "All countries|1,204")),
+    sec("Issues by label", table("Label|Issues", "Bug|40", "Design|22", "Docs|9", "All labels|58")),
+    sec("Orders by category", table("Category|Orders", "Books|40", "Toys|30", "Games|22", "All categories|71")),
+    sec("Visitors by day", table("Day|Visitors", "Mon|120", "Tue|130", "Wed|98", "All days|240")),
+    sec("Appointments by type", table("Type|Appointments", "Checkup|40", "Cleaning|62", "Surgery|4", "All types|98")),
+    sec("Trips by month", table("Month|Trips", "January|12", "February|14", "March|15", "All months|45")),
+    sec("Longest shifts", table("Shift|Hours", "Harvest|14", "Storm|13", "Move|12", "All shifts|48")),
+    sec("Five busiest", table("Kind|Rentals", "Kayak|41", "Canoe|30", "Board|22", "Bike|8", "Helmet|6", "All kinds|109")),
+    sec("Rentals", table("Kind|Rentals", "Kayak|41", "Canoe|30", "Board|22", "Bike|8", "Helmet|6", "All kinds|109")),
+    sec("Machine hours", table("Machine|Hours", "Lathe|22", "Mill|31", "Press|18", "All three|72")),
+    sec("Fares", table("Size|Price", "Small|$4", "Medium|$6", "Large|$8", "All three|$15")),
+    sec("Wait", table("Shift|Minutes", "Morning|12", "Noon|21", "Night|6", "All shifts|14")),
+    sec("Jobs by status", table("Status|Jobs", "Done|40", "Running|3", "Failed|2", "All jobs|51")),
+    sec("Loans by type", table("Type|Loans", "Power tools|47", "Garden|31", "Ladders|24", "All types|118"), "Hand tools are counted from May, so they are not shown."),
+    sec("Wash loads", table("Kind|Jobs", "White|14", "Color|22", "Wool|4", "All kinds|46"), "Mixed loads go under neither color."),
+    sec("Loans by type", table("Type|Loans", "Power tools|47", "Garden|31", "Ladders|24", "All types|118") + p("Hand tools are new.")),
+    sec("Late returns", dl("1 to 3 days|10", "4 to 7 days|8", "More than a week|11", "All late returns|29")),
+    sec("Late returns", dl("1 to 3 days|10", "8 to 14 days|8", "More than 14 days|11", "All late returns|33")),
+    sec("Members by age", dl("Under 18|40", "18 to 34|122", "35 or more|80", "All members|260")),
+    // The rate of something else, or with some left out.
+    p("212 of 548 members answered, a 39% reply rate."),
+    p("212 of 548 answered, a 40% reply rate."),
+    p("212 of 548 members answered, a 46% reply rate among those we could reach."),
+    p("We sent 548 emails and 212 were opened, an 8% click rate."),
+    p("9 of 120 failed, a 92.5% pass rate."),
+    p("We asked 548 members and 212 answered, a 12% rise on last year."),
+    p("30 of 90 joined, a 50% sign-up rate, if you skip the no-shows."),
+    `${p("300 of 900 opened it, a 38% open rate.")}${p("Bounced addresses are left out.")}`,
+    p("Nine of 36 bids won, or 40% by value."),
+    sec("Survey", dl("Invited|400", "Bounced|80", "Answered|120", "Response rate|38%")),
+    sec("Shops", table("Shop|Visits|Sales|Conversion rate", "A|100|10|10%", "B|200|30|15%", "C|300|60|20%", "D|150|18|18%") + p("Shop D counts returning visitors once.")),
+    sec("Clinics", table("Clinic|Booked|Came|Show-up rate", "A|40|36|90%", "B|50|40|80%", "C|20|14|70%", "All clinics|110|90|80%")),
+    sec("Goals", table("Goal|Saved|Target|Share", "Car|$2,000|$8,000|25%", "Trip|$900|$1,800|50%", "Roof|$600|$6,000|10%", "Fund|$5,000|$4,000|100%")),
+    "<dl><div>x</div><div></div><div><dd>5%</dd></div></dl>",
+    // Seats that are held, broken, or not a program's.
+    sec("Seats", p("14 of your 25 seats are in use and 3 are held for invites. You can invite 8 more people.")),
+    sec("Seats", `${p("14 of your 25 seats are in use. You can invite 9 more people.")}<ul><li>Sam Ortiz, invite sent Monday</li></ul>`),
+    page(p("12 of your 20 seats are used. 6 seats left."), dl("Editors|12", "Admins|2")),
+    p("40 of 50 tickets sold, 8 left."),
+    p("Row C: 8 of 12 seats used, 3 left, one broken."),
+    p("Room 4 has 20 seats. 14 are used by the choir and 4 are free."),
+    p("You have used 12 of your 25 vacation days. 8 days left to plan."),
+    // The same name for another time, place or part.
+    page(sec("Overview", big("140", "Open tickets")), sec("My queue", dl("Open tickets|120", "First reply|2 h"))),
+    page(sec("Today", fig("34", "New orders")), sec("This week", dl("New orders|40"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", dl("Open repairs|21", "Repairs on hold|3"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", dl("Open repairs|21", "Last repair|May 2") + p("Bikes from the old shed."))),
+    page(sec("Overview", fig("24", "Open repairs") + fig("9", "Late repairs")), sec("Details", dl("Open repairs|21", "Late repairs|7"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", `<div role="tablist"><button role="tab">Shed A</button><button role="tab">Shed B</button></div>${dl("Open repairs|21")}`)),
+    page(sec("Overview", fig("24", "Open repairs")), `<section aria-label="Bikes"><h2>Details</h2>${dl("Open repairs|21")}</section>`),
+    page(sec("Overview", fig("$18.40", "Unit cost")), sec("Details", dl("Unit cost|$18.42"))),
+    page(sec("Overview", fig("46", "Missed visits")), sec("Details", rows("Missed visits|New patients|38", "Rota||2 open"))),
+    page(`<aside>${dl("Unread mail|30")}</aside>`, big("41", "Unread mail")),
+    page(p(april), fig("521", "Orders", "+6.1%", "vs last April")),
+    page(p("April was strong: 512 orders, up 6% on March."), fig("512", "Orders", "+6.1%", "vs March")),
+    page(p("Online we had 512 orders, up 6% on March."), fig("640", "Orders", "+6%", "vs March")),
+    page(fig("18", "Tools due back today"), p("Six of the 12 members we called have a tool to bring.")),
+    page(fig("90", "Runners signed up"), p("We sent 75 bibs by mail. Sixty of the 75 have arrived.")),
+    page(big("14", "Overdue invoices"), p("There are 3 overdue invoices over 60 days late.")),
+  ])("silent: %s", (html) => {
+    expect(found(html)).toEqual([]);
+  });
+});
