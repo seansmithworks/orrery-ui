@@ -1,8 +1,8 @@
 /* Toolbar. Every value is a token. One bar: a hairline holds the items together, so they read as one tool.
    Horizontal runs in a row, vertical in a column; the separator runs across the way the toolbar runs.
 
-   Each item keeps its --hit-target-min box, and the boxes touch. The fill is drawn --space-4 inside the box, so the
-   drawn squares keep a gap between them and from the bar's edge with no space that answers no press. */
+   Each item keeps its --hit-target-min box, a hairline's width from the next, so each owns its whole hit area. The fill
+   is drawn --space-4 inside the box, which keeps the drawn squares apart and off the bar's edge. */
 
 @layer orrery.kit {
   .orr-toolbar {
@@ -11,6 +11,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    gap: var(--line-width);
     width: fit-content;
     max-width: 100%;
     border: var(--line-width) solid var(--line);
