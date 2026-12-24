@@ -42,10 +42,11 @@ type Wheel = {
   tube: number;
   start: number;
 };
+// The reaches keep the planets, the moon and the rings clear of each other all the way round.
 // Bottom to top. The bottom wheel turns the innermost tube, so it carries the highest arm.
 const WHEELS: Wheel[] = [
-  { teeth: 36, pinion: 24, arm: 1.9, reach: 1.12, tube: 0.05, start: 3.85 },
-  { teeth: 42, pinion: 18, arm: 1.56, reach: 1.86, tube: 0.075, start: 2.62 },
+  { teeth: 36, pinion: 24, arm: 1.9, reach: 0.93, tube: 0.05, start: 3.85 },
+  { teeth: 42, pinion: 18, arm: 1.56, reach: 1.55, tube: 0.075, start: 2.75 },
   { teeth: 48, pinion: 12, arm: 1.22, reach: 2.72, tube: 0.1, start: -0.42 },
 ];
 const wheelY = (layer: number) => WELL + 0.1 + layer * LAYER;
@@ -472,16 +473,16 @@ const setup: SceneSetup = ({ scene, look }) => {
       rod(
         [
           [0.03, SUN - 0.365, 0],
-          [0.3, SUN - 0.36, 0],
-          [0.45, SUN - 0.27, 0],
-          [0.48, SUN - 0.12, 0],
-          [0.48, SUN - 0.05, 0],
+          [0.2, SUN - 0.36, 0],
+          [0.31, SUN - 0.27, 0],
+          [0.34, SUN - 0.12, 0],
+          [0.34, SUN - 0.05, 0],
         ],
         0.014,
         0.01,
         24,
       ),
-      new SphereGeometry(0.085, 24, 16).translate(0.48, SUN, 0),
+      new SphereGeometry(0.07, 24, 16).translate(0.34, SUN, 0),
     ],
     materials.raised,
     moon,
@@ -569,6 +570,6 @@ const setup: SceneSetup = ({ scene, look }) => {
 const SUN_RADIUS = 0.5;
 const HOOP = 0.72;
 const TILT = 0.41;
-const PLANETS = [{ radius: 0.16 }, { radius: 0.27 }, { radius: 0.4 }];
+const PLANETS = [{ radius: 0.16 }, { radius: 0.25 }, { radius: 0.4 }];
 
 export default setup;
