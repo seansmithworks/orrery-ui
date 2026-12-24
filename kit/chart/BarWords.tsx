@@ -23,8 +23,8 @@ export type WordedBar = Bar & {
  * The words on a BarChart's bars, each on its bar's middle: a layer of values over them, or a row of names under them.
  * Which ones are drawn is valuesThatFit's or namesThatFit's to say, from the size of the words themselves, again
  * whenever the chart or the font changes. Before that, on the server, only what is sure to stay is drawn: the first of
- * `first`, and the rest too where every bar has words and the widest fit beside themselves everywhere, which CSS can say
- * (chart.css). Measuring adds words. It never takes any away or moves them.
+ * `first` where the plot is as wide as it is, and the rest too where every bar has words and the widest fit beside
+ * themselves everywhere. CSS can say both (chart.css). Measuring adds words. It never takes any away or moves them.
  */
 export function BarWords({
   kind,
@@ -70,7 +70,8 @@ export function BarWords({
     return () => resize.disconnect();
   }, [key]); // key is bars, zero and first, by what they say.
 
-  const drawn = shown?.split(",").map(Number);
+  const drawn =
+    shown === undefined ? undefined : shown.split(",").filter(Boolean).map(Number);
   const worded = [...bars.keys()].filter((i) => bars[i].text !== undefined);
   const rest = worded.filter((i) => i !== first[0]);
   // With words on some bars only, whether they clear the bars beside them is not known until they are measured.
@@ -96,31 +97,38 @@ export function BarWords({
       </div>
     );
   };
+  /** Words on `these` bars. Until they are measured, they are drawn only if the widest of `needs` fits in `room`. */
+  const fit = (
+    these: readonly number[],
+    needs: readonly number[],
+    room: string,
+  ) => (
+    <div
+      className="orr-chart__bar-fit"
+      data-measured={drawn ? "" : undefined}
+      style={{ "--orr-room": room } as CSSProperties}
+    >
+      <div className="orr-chart__bar-try">
+        <div className="orr-chart__bar-plot">{these.map(draw)}</div>
+        {!drawn &&
+          needs.map((i) => (
+            <span
+              key={i}
+              className="orr-chart__bar-need"
+              data-highlight={bars[i].highlight ? "" : undefined}
+            >
+              {bars[i].text}
+            </span>
+          ))}
+      </div>
+    </div>
+  );
   const room = roomForAll(bars.map((b) => b.x));
   return (
     <div ref={layer} className={`orr-chart__bar-${kind}s`}>
-      {draw(first[0])}
-      {rest.length > 0 && (
-        <div
-          className="orr-chart__bar-rest"
-          data-measured={drawn ? "" : undefined}
-          style={{ "--orr-room": `${room}%` } as CSSProperties}
-        >
-          <div className="orr-chart__bar-try">
-            <div className="orr-chart__bar-plot">{rest.map(draw)}</div>
-            {!drawn &&
-              worded.map((i) => (
-                <span
-                  key={i}
-                  className="orr-chart__bar-need"
-                  data-highlight={bars[i].highlight ? "" : undefined}
-                >
-                  {bars[i].text}
-                </span>
-              ))}
-          </div>
-        </div>
-      )}
+      {fit([first[0]], [first[0]], "100%")}
+      {rest.length > 0 &&
+        fit(rest, worded, `calc(${room}% - var(--space-4))`)}
     </div>
   );
 }

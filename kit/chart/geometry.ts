@@ -114,22 +114,24 @@ const touch = (a: Box, b: Box) =>
   a.top < b.bottom &&
   b.top < a.bottom;
 
-/** Words on a bar's middle, moved in where they would leave the plot. */
+/** Words on a bar's middle, moved in where they would leave the plot. Undefined where they are wider than all of it. */
 function onMiddle(
   { x }: Bar,
   { width, height }: Size,
   top: number,
   plot: Size,
-): Box {
+): Box | undefined {
+  // Half a pixel is rounding: CSS has already drawn words that just fit (BarWords.tsx).
+  if (width > plot.width + 0.5) return undefined;
   const middle = (x / 100) * plot.width;
   const left = Math.max(0, Math.min(middle - width / 2, plot.width - width));
   return { left, right: left + width, top, bottom: top + height };
 }
 
 /**
- * Which words are written on the bars, given where each one's would stand (undefined where a bar has none). They are
+ * Which words are written on the bars, given where each one's would stand (undefined where a bar has none that fit the plot). They are
  * left out only where they would touch written ones, or one of the `blocks`, which are each bar's own by index. `first`
- * are written first, in that order, then the rest from the start; the first of all always is.
+ * are written first, in that order, then the rest from the start; the first of all wherever it fits the plot.
  */
 function wordsThatFit(
   words: readonly (Box | undefined)[],
@@ -141,7 +143,7 @@ function wordsThatFit(
     const box = words[i];
     if (!box || written.includes(i)) continue;
     if (
-      !written.length ||
+      i === first[0] ||
       (!written.some((j) => touch(box, words[j]!)) &&
         !blocks.some((block, j) => j !== i && touch(box, block)))
     )

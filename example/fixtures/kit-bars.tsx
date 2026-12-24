@@ -27,7 +27,8 @@ export type Case = {
   highlight?: number;
 };
 type Box = { left: number; right: number; top: number; bottom: number };
-type Word = Box & { i: number; seen: boolean };
+/** `cut` is seen in part: some of it is cut off at a side. */
+type Word = Box & { i: number; seen: boolean; cut: boolean };
 export type Reading = {
   chart: Box;
   plot: Box;
@@ -95,7 +96,12 @@ function read(host: Element, c: Case): Reading {
       (el) => {
         const i = el.children.length ? -1 : these.indexOf(el.textContent!);
         const at = wordsOf(el);
-        return i < 0 ? [] : [{ i, seen: !!onScreen(el, { ...at }), ...at }];
+        // With no height it is no word to read: it only holds the chart open.
+        if (i < 0 || at.top === at.bottom) return [];
+        const r = onScreen(el, { ...at });
+        const cut =
+          !!r && (r.left > at.left + 0.5 || r.right < at.right - 0.5);
+        return [{ i, seen: !!r, cut, ...at }];
       },
     );
   const chart = boxOf(host.querySelector(".orr-chart")!);

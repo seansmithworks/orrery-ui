@@ -217,8 +217,9 @@ describe("valuesThatFit", () => {
     // A loss goes the other way from zero.
     expect(fit([1, -9, 1], [44, undefined, 20], [2])).toEqual([0, 2]);
   });
-  it("writes the first even where it is wider than the plot", () => {
-    expect(fit([1, 2, 3], [300, 300, 300], [2])).toEqual([2]);
+  it("leaves out words wider than the plot, the first ones too", () => {
+    expect(fit([1, 2, 3], [300, 300, 300], [2])).toEqual([]);
+    expect(fit([1, 2, 3], [10, 10, 300], [2])).toEqual([0, 1]);
   });
 });
 
@@ -234,6 +235,8 @@ describe("namesThatFit", () => {
     expect(names(16, [0, 4])).toEqual([0, 1, 2, 3, 4]);
     expect(names(17, [0, 4])).toEqual([0, 2, 4]);
     expect(names(17, [1, 0, 4])).toEqual([1, 4]);
+    // Wider than the row.
+    expect(names(101, [0, 4])).toEqual([]);
   });
 });
 

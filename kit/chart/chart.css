@@ -8,7 +8,8 @@
    Responsive without measuring: the line sits in a 0..100 viewBox stretched to the plot (preserveAspectRatio
    none) with a non-scaling stroke, and gridlines and bars are drawn in percentages in an unscaled SVG, so no
    stroke, dash or corner distorts. The highlighted point is an HTML dot placed by percentage.
-   Which values stand over the bars is measured, as only their words know their width (BarWords.tsx), and so are the names under them.
+   Which values stand over the bars, and which names under them, is measured, as only the words know their width
+   (BarWords.tsx).
 
    Curve: all three curves are drawn; each path's opacity is 1 when its index equals --kit-chart-curve and 0
    otherwise, so the brand picks the curve with no script and the server-rendered chart is already right. */
@@ -278,7 +279,7 @@
     flex: none;
     margin-inline: auto;
   }
-  :is(.orr-chart__bar-value, .orr-chart__bar-name, .orr-chart__bar-need)[data-highlight] {
+  :is(.orr-chart__bar-value, .orr-chart__bar-name, .orr-chart__bar-need, .orr-chart__least)[data-highlight] {
     color: var(--text);
     font-weight: var(--kit-weight-title);
   }
@@ -286,18 +287,37 @@
     visibility: hidden;
   }
 
-  /* Before a script has measured the words (BarWords.tsx), all but the first stand in a box beside an empty one that
-     leaves them the room every bar has. The box is as wide as the widest words and their gap. Where that is more than the
-     room it wraps to a second line, which is cut off: the words are all there, or only the first are. */
-  .orr-chart__bar-rest {
+  /* The chart's only number, where it is that (no axis): unseen and with no height, it keeps the plot, and so the chart,
+     from ever being narrower than it. */
+  .orr-chart__least {
+    display: block;
+    height: 0;
+    overflow: clip;
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    visibility: hidden;
+  }
+  .orr-chart:has(.orr-chart__least) {
+    min-width: min-content;
+  }
+  .orr-chart__figure:has(.orr-chart__least) {
+    grid-template-columns: minmax(min-content, 1fr) auto;
+  }
+
+  /* Before a script has measured the words (BarWords.tsx), they stand in two boxes: the first one's, and all the others'.
+     Each is as wide as the widest words in question and stands beside an empty one that leaves it the room there is.
+     Where it needs more it wraps to a second line, which is cut off: its words are all there, or none are. */
+  .orr-chart__bar-fit {
     position: absolute;
     inset: calc(-1 * var(--orr-over)) 0 calc(-1 * var(--orr-under));
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    overflow-y: clip;
+    overflow: clip;
   }
-  .orr-chart__bar-rest:not([data-measured])::before {
+  .orr-chart__bar-fit:not([data-measured])::before {
     content: "";
     flex: none;
     width: calc(100% - var(--orr-room));
@@ -310,7 +330,6 @@
   }
   .orr-chart__bar-need {
     grid-area: 1 / 1;
-    padding-inline-end: var(--space-4);
     visibility: hidden;
   }
   /* The layer again, on whichever line its box is: top is left to follow it. */

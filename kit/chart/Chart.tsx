@@ -319,7 +319,7 @@ const READ = 12;
  * Bars read the scale-2 role; the highlighted bar reads selected. Up to twelve bars are each named by x and carry their
  * value wherever it stands clear of its neighbors, and yLabels is left out, as it would say them again. Where values do
  * not all fit, the highlighted one goes first, then the highest and the lowest; names, the highlighted, the first and
- * the last. A screen reader is given every named bar with its value, or the table. Past twelve, xLabels names the two ends
+ * the last. None is wider than the plot: with no axis to read, the chart is never narrower than its one number. A screen reader is given every named bar with its value, or the table. Past twelve, xLabels names the two ends
  * and yLabels the range, with the highlighted value on its bar. With no yLabels one value is written, the highlighted
  * or else the highest, and any other of the highlighted, the highest and the lowest that stands clear.
  * With yDomain the chart reads against that range: at any count its axis is drawn, labeled by yLabels or by the range's
@@ -375,19 +375,18 @@ export function BarChart<T>({
   // Where the plot's own three lines do not mark the zero the bars stand on, it has one of its own.
   const lines = axis || !read ? [...new Set([0, 50, 100, zero])] : [zero];
   const names = x && read && n > 0;
+  const written = axis
+    ? yLabels
+    : read || (said && fromZero)
+      ? undefined
+      : said
+        ? ([yLabels[0], null] as const)
+        : yLabels;
   return (
     <Frame
       {...props}
       named={!!names}
-      yLabels={
-        axis
-          ? yLabels
-          : read || (said && fromZero)
-            ? undefined
-            : said
-              ? [yLabels[0], null]
-              : yLabels
-      }
+      yLabels={written}
       kind="bar"
       axis={
         names ? (
@@ -434,6 +433,15 @@ export function BarChart<T>({
               );
             })}
           </svg>
+          {first.length > 0 && written?.[1] == null && (
+            <span
+              className="orr-chart__least"
+              data-highlight={first[0] === highlight ? "" : undefined}
+              aria-hidden="true"
+            >
+              {formatY(values[first[0]])}
+            </span>
+          )}
           {first.length > 0 && (
             <BarWords
               kind="value"
