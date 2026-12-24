@@ -65,20 +65,18 @@ const show = async (start: string[], { strict, ...options }: Options = {}) => {
       li(key).querySelector<HTMLElement>(".orr-move-handle")!,
   };
 };
-/** Any event the stage's own pointer() cannot make. */
-const send = (type: string, target: EventTarget, init: PointerEventInit) =>
-  at.act(
-    async () =>
-      void target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          isPrimary: true,
-          pointerId: 1,
-          ...init,
-        }),
-      ),
-  );
+/** Any event the stage's own pointer() cannot make. On the stage's clock too, so its speed is the test's to set. */
+const send = (type: string, target: EventTarget, init: PointerEventInit) => {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    isPrimary: true,
+    pointerId: 1,
+    ...init,
+  });
+  Object.defineProperty(event, "timeStamp", { value: at.clock.now() });
+  return at.act(async () => void target.dispatchEvent(event));
+};
 /** The click a browser makes of a press that ends where it began. */
 const tap = async (target: EventTarget) => {
   await at.pointer("pointerdown", target, {});
@@ -554,8 +552,11 @@ it("a flick whose last move already says no button still throws it", async () =>
   );
   const words = host.querySelector(".words")!;
   await send("pointerdown", words, { buttons: 1 });
-  for (const clientX of [20, 60, 120])
+  for (const clientX of [20, 60, 120]) {
+    await at.run(16);
     await send("pointermove", window, { buttons: 1, clientX });
+  }
+  await at.run(16);
   await send("pointermove", window, { buttons: 0, clientX: 160 });
   await send("pointerup", window, { buttons: 0, clientX: 160 });
   await at.run(900);
@@ -654,3 +655,144 @@ it("a second finger on the handle during a swipe does not make the end of the sw
   await send("click", inside, { detail: 1 });
   expect(pressed).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["right", 1],
+  ["left", -1],
+])(
+  "a quick swipe to the %s that slows down before it is let go is still a throw: it never turned back",
+  async (_, way) => {
+    const onAway = vi.fn();
+    const { host } = await at.mount(
+      <move.DragAway actionLabel="Remove" onAway={onAway}>
+        <span className="words">Words</span>
+      </move.DragAway>,
+    );
+    const words = host.querySelector(".words")!;
+    await at.pointer("pointerdown", words, { x: 0 });
+    for (const x of [20, 110, 150, 165, 170]) {
+      await at.run(16);
+      await at.pointer("pointermove", window, { x: x * way });
+    }
+    await at.pointer("pointerup", window, { x: 170 * way });
+    await at.run(900);
+    expect(onAway).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("a swipe thrown back the way it came is not a throw, however far out it was", async () => {
+  const onAway = vi.fn();
+  const { host } = await at.mount(
+    <move.DragAway actionLabel="Remove" onAway={onAway}>
+      <span className="words">Words</span>
+    </move.DragAway>,
+  );
+  await at.pointer("pointerdown", host.querySelector(".words")!, { x: 0 });
+  for (const x of [10, 120, 230, 200, 160, 120]) {
+    await at.run(16);
+    await at.pointer("pointermove", window, { x });
+  }
+  await at.pointer("pointerup", window, { x: 120 });
+  await at.run(900);
+  expect(onAway).not.toHaveBeenCalled();
+});
+
+it("Reduce Motion turned off mid-drag: the row follows the finger again, and no two rows are drawn in one place", async () => {
+  await at.setReduced(true);
+  const v = await show(["a", "b", "c"]);
+  await pick(v.handle("a"), 10, 20);
+  expect(v.top("a")).toBe(0);
+  await at.setReduced(false);
+  await at.pointer("pointermove", window, { y: 80 });
+  await at.run(900);
+  expect(v.present()).toEqual(["b", "a", "c"]);
+  expect([v.top("b"), v.top("a"), v.top("c")]).toEqual([0, 60, 100]);
+});
+
+it("Reduce Motion turned on mid-drag: the row stops following, steps from place to place and lands at once", async () => {
+  const v = await show(["a", "b", "c"]);
+  await pick(v.handle("a"), 10, 20, 30);
+  expect(v.top("a")).toBe(10);
+  await at.setReduced(true);
+  await at.pointer("pointermove", window, { y: 35 });
+  await at.run(16);
+  expect(v.top("a")).toBe(0);
+  await at.pointer("pointermove", window, { y: 80 });
+  await at.run(16);
+  expect(["b", "a", "c"].map(v.top)).toEqual([0, ROW, 2 * ROW]);
+  await at.pointer("pointerup", window, { y: 80 });
+  await at.run(16);
+  expect(["b", "a", "c"].map(v.top)).toEqual([0, ROW, 2 * ROW]);
+});
+
+it("Reduce Motion turned on and off mid-swipe: it fades in place, then follows the finger again at full strength", async () => {
+  const { host } = await at.mount(
+    <move.DragAway actionLabel="Remove" onAway={() => {}}>
+      <span className="words">Words</span>
+    </move.DragAway>,
+  );
+  const body = host.querySelector<HTMLElement>(".orr-drag-away__body")!;
+  const drawn = () => [
+    body.getBoundingClientRect().left,
+    Number(body.style.opacity),
+  ];
+  await at.pointer("pointerdown", host.querySelector(".words")!, { x: 0 });
+  await at.pointer("pointermove", window, { x: 10 });
+  await at.pointer("pointermove", window, { x: 58 });
+  await at.run(16);
+  expect(drawn()).toEqual([48, 1]);
+  await at.setReduced(true);
+  await at.pointer("pointermove", window, { x: 58 });
+  await at.run(16);
+  expect(drawn()).toEqual([0, 0.75]);
+  await at.setReduced(false);
+  await at.pointer("pointermove", window, { x: 68 });
+  await at.run(900);
+  expect(drawn()).toEqual([58, 1]);
+});
+
+it("Reduce Motion turned off mid-swipe and let go without another move: it is not left faint", async () => {
+  await at.setReduced(true);
+  const { host } = await at.mount(
+    <move.DragAway actionLabel="Remove" onAway={() => {}}>
+      <span className="words">Words</span>
+    </move.DragAway>,
+  );
+  const body = host.querySelector<HTMLElement>(".orr-drag-away__body")!;
+  await at.pointer("pointerdown", host.querySelector(".words")!, { x: 0 });
+  await at.pointer("pointermove", window, { x: 10 });
+  await at.pointer("pointermove", window, { x: 58 });
+  await at.setReduced(false);
+  await at.run(300);
+  await at.pointer("pointerup", window, { x: 58 });
+  await at.run(900);
+  expect(body.style.opacity).toBe("1");
+});
+
+it.each(["handle", "swipe"])(
+  "the release was lost and one move said so, then a click with no move (%s): the click drops nothing",
+  async (what) => {
+    const onAway = vi.fn();
+    const v = await show(["a", "b", "c"], {
+      row: (key) => (
+        <move.DragAway actionLabel="Remove" onAway={onAway}>
+          <span className="words">{key}</span>
+        </move.DragAway>
+      ),
+    });
+    const to = (px: number) =>
+      what === "handle" ? { clientY: px } : { clientX: px };
+    const target =
+      what === "handle" ? v.handle("a") : v.li("a").querySelector(".words")!;
+    await send("pointerdown", target, { buttons: 1, ...to(10) });
+    await send("pointermove", window, { buttons: 1, ...to(20) });
+    await send("pointermove", window, { buttons: 0, ...to(130) });
+    await at.run(300);
+    await send("pointerdown", document.body, { buttons: 1, ...to(130) });
+    await send("pointerup", document.body, { buttons: 0, ...to(130) });
+    await at.run(900);
+    expect(v.present()).toEqual(["a", "b", "c"]);
+    expect(v.li("a").dataset.lifted).toBeUndefined();
+    expect(onAway).not.toHaveBeenCalled();
+  },
+);

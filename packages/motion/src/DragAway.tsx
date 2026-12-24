@@ -88,23 +88,31 @@ export function DragAway({
     axis === "x" && !reduced && !byKey() ? (row?.thrown() ?? 0) : 0,
   );
   const placed = useRef(false);
-  const latest = useRef({ present, onAway });
+  // A drag, and the wait for onAway's answer, outlive many renders; they read these from the newest one.
+  const latest = useRef({ present, onAway, reduced });
   useLayoutEffect(() => {
-    latest.current = { present, onAway };
+    latest.current = { present, onAway, reduced };
   });
 
-  const comeBack = () => {
-    leaving.current = false;
-    call.current = null;
-    setGone(false);
-    row?.setThrown(0);
+  const appear = () =>
+    fade.go(1, latest.current.reduced ? "fade" : roles.enter);
+  /** Back in its place, at full strength. */
+  const settle = (velocity?: number) => {
     if (byKey()) {
       at.put(0);
       fade.put(1);
       return;
     }
-    at.go(0, roles.release);
-    fade.go(1, reduced ? "fade" : roles.enter);
+    if (latest.current.reduced) at.put(0);
+    else at.go(0, roles.release, { velocity });
+    appear();
+  };
+  const comeBack = () => {
+    leaving.current = false;
+    call.current = null;
+    setGone(false);
+    row?.setThrown(0);
+    settle();
   };
 
   // Back in the list after it was gone: in from the side it was thrown off.
@@ -174,6 +182,7 @@ export function DragAway({
     press.current?.();
     const el = element.current!;
     const size = axis === "x" ? el.offsetWidth : el.offsetHeight;
+    const { reduced } = latest.current;
     if (direction && !reduced)
       at.go(direction * size, roles.release, { velocity });
     const tell = async () => {
@@ -221,6 +230,8 @@ export function DragAway({
       only === undefined || direction === (only === "end" ? forward : -forward);
     let grip = 0;
     let offset = 0;
+    /** Reduce Motion made it faint in place of moving it. */
+    let faint = false;
 
     press.current = followFinger(
       down.nativeEvent,
@@ -234,7 +245,7 @@ export function DragAway({
           // Caught before it was gone: it stays, unless it is thrown again.
           if (leaving.current) {
             leaving.current = false;
-            fade.go(1, reduced ? "fade" : roles.enter);
+            appear();
           }
           at.put(at.value.get());
           grip =
@@ -248,13 +259,15 @@ export function DragAway({
           offset =
             direction *
             (Math.min(Math.abs(raw), free) + rubberBand(past, size));
-          if (!reduced) at.put(offset);
-          else {
+          const { reduced } = latest.current;
+          at.put(reduced ? 0 : offset);
+          if (reduced) {
             const near = allowed(direction)
               ? Math.min(1, Math.abs(offset) / SWIPE_OFFSET_PX)
               : 0;
             fade.put(1 - near * (1 - REDUCED_DRAG_OPACITY));
-          }
+          } else if (faint) appear();
+          faint = reduced;
           return offset;
         },
         onEnd(velocity) {
@@ -266,21 +279,9 @@ export function DragAway({
             outward > -SWIPE_VELOCITY_PX_S;
           if (direction && allowed(direction) && (thrown || far))
             goAway(direction, velocity);
-          else if (reduced) {
-            // Caught on its way back just as Reduce Motion was turned on.
-            at.put(0);
-            fade.go(1, "fade");
-          } else at.go(0, roles.release, { velocity });
+          else settle(velocity);
         },
-        onCancel() {
-          if (byKey()) {
-            at.put(0);
-            fade.put(1);
-          } else if (reduced) {
-            at.put(0);
-            fade.go(1, "fade");
-          } else at.go(0, roles.release);
-        },
+        onCancel: () => settle(),
       },
       // Pressed while it is still moving: it stops under the finger.
       { catching: Math.abs(at.velocity()) > 0 },

@@ -32,6 +32,10 @@ export function followFinger(
   let point = { x: down.clientX, y: down.clientY };
   let dragging = false;
   let lost = false;
+  /** Where the piece is drawn, and the farthest it has been each way. */
+  let at = 0;
+  let low = Infinity;
+  let high = -Infinity;
 
   const start = (event: PointerEvent) => {
     dragging = true;
@@ -68,7 +72,10 @@ export function followFinger(
         start(event);
       }
       usedPointer();
-      speed.add(event.timeStamp, onMove(point));
+      at = onMove(point);
+      low = Math.min(low, at);
+      high = Math.max(high, at);
+      speed.add(event.timeStamp, at);
     },
     options,
   );
@@ -79,9 +86,23 @@ export function followFinger(
       stop();
       if (!dragging) return;
       usedPointer();
-      onEnd(speed.velocity(event.timeStamp) * 1000);
+      const velocity = speed.velocity(event.timeStamp) * 1000;
+      // The speed is a curve fitted to the last few moves, and for a finger that slows down fast the curve can turn
+      // back where the finger did not. At the farthest it has been, it is not on its way back.
+      if (at === high) onEnd(Math.max(0, velocity));
+      else if (at === low) onEnd(Math.min(0, velocity));
+      else onEnd(velocity);
     },
     options,
+  );
+  // Pressed again with no release in between: that release came where the page is not told. Heard on the way in, so
+  // the lost press is over before anything else sees the new one.
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerId === down.pointerId) cancel();
+    },
+    { ...options, capture: true },
   );
   window.addEventListener(
     "pointercancel",

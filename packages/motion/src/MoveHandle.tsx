@@ -69,10 +69,10 @@ function Handle({ seat }: { seat: RowSeat }) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const letGo = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
-  // The drag outlives many renders; it reads the row's place from the newest one.
-  const now = useRef(seat);
+  // The drag outlives many renders; it reads the row's place, and whether to reduce motion, from the newest one.
+  const now = useRef({ ...seat, reduced });
   useLayoutEffect(() => {
-    now.current = seat;
+    now.current = { ...seat, reduced };
   });
   useEffect(() => {
     if (!present) letGo.current?.();
@@ -100,7 +100,7 @@ function Handle({ seat }: { seat: RowSeat }) {
     let asked = "";
     let grip = 0;
     const goBack = () => {
-      if (reduced || byKey()) row.settle();
+      if (now.current.reduced || byKey()) row.settle();
       else row.y.go(0, roles.shift, { onRest: row.land });
     };
 
@@ -124,7 +124,7 @@ function Handle({ seat }: { seat: RowSeat }) {
         else if (top > floor)
           top = floor + rubberBand(top - floor, seatBox.height);
         // Under reduced motion the row does not follow: it steps from place to place as the finger passes them.
-        if (!reduced) row.y.put(top - seatBox.top);
+        row.y.put(now.current.reduced ? 0 : top - seatBox.top);
 
         // A neighbor gives way once the row's leading edge is past its middle: half a row, however tall each one is.
         const others = [...now.current.list.current!.children].filter(
@@ -149,7 +149,7 @@ function Handle({ seat }: { seat: RowSeat }) {
         setHeld(false);
       },
       onEnd(velocity) {
-        if (reduced) row.settle();
+        if (now.current.reduced) row.settle();
         else row.y.go(0, roles.release, { velocity, onRest: row.land });
         const { id, name, index, order, announce } = now.current;
         if (index !== home(id, before, order))
