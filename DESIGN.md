@@ -53,7 +53,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - Near-monochrome: a white light page, not off-white or cream; layers step by value, not warmth; the accent is the text color, not orange or blue. Hue enters only through the status roles. Brand Orrery sets selected to text on page, with floating equal to field (in dark the kit lifts it a step by `--kit-floating-lift`, since a hairline alone cannot part a black sheet from a black page), so a control that is on inverts to ink, while a chosen place is a tint of it: the solid ink block is the primary button's alone. Rule: `brand-orrery-neutral`.
 - The accent marks two things: the focus ring and the primary button fill. Orrery's components never read it for anything else; a brand may set `color.selected` to its accent. Rules: `accent-primary-and-ring-only`, `accent-branded-pages`.
 - The shared base keeps what its own names and notes say: a step named by a number holds it, tracking steps stay with the type roles, the measure follows the text's size, and corners stay under the radius cap. Rules: `step-name`, `step-line-height`, `tracking-floor`, `measure-unit`, `radius-cap`.
-- No decorative gradients, glows or tinted shadows. Rule: `no-decorative-effects`.
+- No decorative gradients, glows or tinted shadows. A floating surface is its fill and hairline, with no shadow; the one option is Menu, whose popup takes a soft neutral shadow when a brand sets `kit.menu-shadow` or one menu sets `shadow` on Menu.Popup, never a tint or a glow. Rule: `no-decorative-effects`.
 
 ## 1. Visual Theme
 

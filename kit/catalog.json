@@ -2379,6 +2379,14 @@
                 "type": "number",
                 "description": "Extra px on top of the kit's CSS offset between the trigger and the popup."
               },
+              "shadow": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "soft"
+                ],
+                "description": "soft adds a neutral shadow to the hairline, none removes it, submenus too. Leave unset for the brand's look (kit.menu-shadow)."
+              },
               "collisionPadding": {
                 "type": "number",
                 "x-from": "ui-sdk",
