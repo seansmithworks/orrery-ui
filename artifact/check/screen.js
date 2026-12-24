@@ -500,8 +500,13 @@
         if (!role) continue;
         const name = more ? more[2] : nameNear(el), kind = kindOf(name), up = Boolean((more || change)[1]);
         // A refund of $40 is good news to the one who gets it, and three days are no change in a number of customers.
-        if (more && readable(el.parentElement) !== text) continue;
+        if (more && (readable(el.parentElement) !== text || turned(el))) continue;
         if (change && kind === "bad" && !up && role === "negative") {
+          // A count taken off, in the red of a ledger: under a month and not under "Change", or the largest number of its box.
+          if (/^\s*[-\u2212]\s?\d[\d,]*$/.test(text)) {
+            const cell = el.closest("td"), t = cell && headRow(cell.closest("table"))?.cells[cell.cellIndex];
+            if (t ? new RegExp(`^${WHEN}$`, "i").test(readable(t)) : el.parentElement && [...el.parentElement.children].every((e) => e === el || parseFloat(cs(e).fontSize) < parseFloat(cs(el).fontSize))) continue;
+          }
           let a = el.closest("tr"); if (!a) { a = el; for (let i = 0; i < 5 && !a.parentElement.matches("body, main, dl") && !readable(a).includes(name); i++) a = a.parentElement; }
           if (![a, ...a.querySelectorAll("*")].some((e) => !el.contains(e) && /^[$€£]?\d/.test(ownText(e)))) continue;
         }
@@ -670,7 +675,7 @@
     };
 
     const NOUNS = "seats?|places?|spots?|beds?|desks?|rooms?|licen[cs]es?|credits?|storage|tickets?|lockers?|copies";
-    const LEFT_NAME = new RegExp(`^((${NOUNS}) )?(left|remaining|available|free|unused)$`, "i"), USED_NAME = new RegExp(`^((${NOUNS}) )?(used|in use|spent|taken|booked|filled|sold|assigned)$`, "i");
+    const LEFT_NAME = new RegExp(`^((${NOUNS}) )?(left|remaining|available|free)$`, "i"), USED_NAME = new RegExp(`^((${NOUNS}) )?(used|in use|spent|taken|booked|filled|sold|assigned)$`, "i");
     const WHOLE_NAME = new RegExp(`^(total|capacity|budget|(total )?(${NOUNS}))$`, "i");
     /** More taken and left than there is. Less than there is may be held, skipped or kept back, and is left alone. */
     const tooMuch = (whole, used, left) => [whole, used, left].every((a) => a && a.v >= 0 && a.unit === whole.unit) && used.v <= whole.v && used.v + left.v - whole.v > (whole.unit || !Number.isInteger(whole.v + used.v + left.v) ? whole.half + used.half + left.half : 0) + 0.006;
@@ -760,8 +765,8 @@
 
     // The same said in words, and a percent beside its counts. Each is a whole phrase from the start of a sentence to a stop, in one order.
     const NUM = "([$€£¥]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)", NOUN = "((?: (?!of |are |is |were |was |and |or |so |to |in |on |left|free|used|remaining|available)[a-z]+){0,2}?)", STOP = "(?= *(?:$|[.,;:!)|\u00b7]))";
-    const GONE = "(?:in use|used|taken|filled|booked|sold|spent|claimed|assigned|occupied|done|finished|packed|returned|delivered|back)", BE = "(?: (?:are|is|were|was|have been|now|already))*", STAY = "(?:left|remaining|to go|to come|free|available|unused)";
-    const START = "(?:^|[.;:!|] +|\\()", NEXT = "(?: by \\d+:\\d\\d(?: [ap]m)?)?(?: *[.,;|(\u00b7] *| )(?:and |so |with |which )?(?:only |just )?", UNTIL = `(?:${STOP}|(?= (?:before|until|this|on your|in your) ))`;
+    const GONE = "(?:in use|used|taken|filled|booked|sold|spent|claimed|assigned|occupied|done|finished|packed|returned|delivered|back)", BE = "(?: (?:are|is|were|was|have been|now|already))*", STAY = "(?:left|remaining|to go|to come|free|available)";
+    const START = "(?:^|[.;:!|] +|\\()", NEXT = "(?: by \\d+:\\d\\d(?: [ap]m)?)?(?: *[.,;|(\u00b7] *| )(?:and |so |with |which )?(?:only |just )?", UNTIL = `(?:${STOP}|(?<=left|remaining|to go|to come)(?= (?:before|until|this|on your|in your) ))`;
     const OF = `${NUM}(?: [kmgt]b)?(?: of (?:the |your |its |our )?| ?/ ?)${NUM}${NOUN}`, DID = `(?:(?:you|we)(?: have|'ve)? )?${GONE} `;
     const LEFT = `(?:${NUM}${NOUN}(?: are| is)?(?: still)? ${STAY}|leav(?:es|ing) ${NUM}${NOUN}(?: ${STAY})?)${UNTIL}`;
     const HELD = [

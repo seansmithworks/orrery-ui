@@ -1390,6 +1390,8 @@ describe("marks, rows and changes a product draws well", () => {
     ["credit score factors", `<h2>What moves your score</h2><ul>${nums([["Long account history", "+35 points", "up"], ["Low card use", "+20 points", "up"], ["Late payments", "\u221240 points", "down"]])}</ul>`, LOOKS],
     ["sign-ups still needed", `<p data-box="16 16 500 20">You need <strong class="down">5 more sign-ups</strong> by Friday to run this class.</p>`, LOOKS],
     ["revenue down", `<div data-box="16 16 200 90"><div>Revenue</div><strong>$48k</strong><span class="down">\u25bc 3%</span></div>`, LOOKS],
+    ["counts taken off, under months", `<h2>Customers</h2><table><tr><th></th><th>November</th><th>December</th><th>Share</th></tr><tr><td>Cancellations</td><td class="down">-9</td><td class="down">-12</td><td>2.9%</td></tr></table>`, LOOKS],
+    ["more fixed than before", `<section><h2>Bugs fixed</h2><p>48</p><p><span class="up">12 more bugs than November</span></p></section>`, LOOKS],
   ])("silent: %s", (_, html, css) => {
     expect(checks(run(html, css))).toEqual([]);
   });
@@ -1403,6 +1405,10 @@ describe("sums a page explains", () => {
     "<p>12 MB of 15 GB used (1%)</p>",
     "<h3>Uploading photos</h3><p>3 of 5 (48%)</p>",
     "<p>4 of 5 quizzes passed (88%)</p>",
+    "<p>60 of 80 gift cards sold, 45 unused.</p>",
+    "<p>8 of 10 rooms booked, 4 free until 3 pm.</p>",
+    "<p>25 of 28 beds occupied, 5 free before the weekend</p>",
+    list("Licences", "Licences|50", "Assigned|30", "Unused|28"),
     "<div><p>9 GB of 10 GB used</p><p>6 GB left, including 5 GB bonus</p></div>",
     "<div><p>18 of 20 days used</p><p>5 days left</p><p>3 days carried over from 2025</p></div>",
     cardOf("Best sellers this week", "Mug|$4,120", "Kettle|$3,640", "Teapot|$2,215", "Total|$11,480"),
