@@ -1523,7 +1523,8 @@ describe("layout in the kit's parts and in plain boxes", () => {
   it("tile-grid on an Artifact page: a title that says it, not three kinds of number side by side", () => {
     const mixed = [["58", "Saturday loans"], ["21 min", "Saturday wait"], ["$304", "Extra cost"], ["16", "Extra shifts"]];
     expect(on(`<div>${strip(mixed)}</div>`, PAGE)).toEqual([]);
-    for (const title of ["At a glance", "The year in numbers", "Quick stats"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual(["tile-grid"]);
+    for (const title of ["Quick stats", "Key figures"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual(["tile-grid"]);
+    for (const title of ["The cabin at a glance", "The school in numbers"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual([]);
     for (const all of [plain, [["$12", "Mug"], ["$45", "Bowl"], ["$120", "Vase"], ["$9", "Spoon"]], [["$12", "Adult"], ["$8", "Child"], ["$6", "Senior"], ["50%", "Members"]], [["12 km", "Out"], ["9 km", "Back"], ["4", "Bridges"], ["2", "Huts"]]]) expect(on(`<div>${strip(all)}</div>`, PAGE), String(all)).toEqual([]);
   });
 
@@ -1840,5 +1841,19 @@ describe("values that say their own state, lines to copy, two things side by sid
   it("number-clash: a figure and a list under the page's own title", () => {
     expect(of("number-clash", desk("<h2>Details</h2>"))).toBe(1);
     for (const between of [["<h2>Riverside</h2>"], ["<h2>Riverside</h2>", "<h3>Details</h3>"], ["<h2>Details</h2>", "<p>Riverside branch</p>"], ["<h2>Details</h2>", '<img alt="Mara Quill" src="m.jpg">'], []]) expect(of("number-clash", desk(...between)), between.join("")).toBe(0);
+  });
+});
+
+describe("what a second cold review found on ordinary pages", () => {
+  const checks = (html: string, options = {}) => { document.body.innerHTML = html; return orreryScreen(document, options).map((f) => f.check); };
+  it("current-mark: topic links over a front page whose first part has the name of one", () => {
+    const nav = `<nav aria-label="Topics"><ul>${["News", "Sport", "Culture", "Letters"].map((n) => `<li><a href="/${n}">${n}</a></li>`).join("")}</ul></nav>`;
+    expect(checks(`<main>${nav}<h2>News</h2><p>The bridge opens in May.</p><h2>Sport</h2><p>Two wins at home.</p></main>`)).toEqual([]);
+    expect(checks(`<main>${nav}<h2>News</h2><p>The bridge opens in May.</p></main>`)).toEqual(["current-mark"]);
+    expect(checks(`<main><h1>Blue mug</h1><nav aria-label="Popular mugs"><a href="/1">Blue mug</a><a href="/2">Red mug</a><a href="/3">Tall mug</a></nav></main>`)).toEqual([]);
+  });
+  it("left-off: seats to buy are not seats left", () => {
+    expect(checks(`<p>4 of 5 included seats used. You can add 10 more on this plan.</p>`)).toEqual([]);
+    expect(checks(`<p>5 seats. 4 are in use, and you can buy 5 more.</p>`)).toEqual([]);
   });
 });

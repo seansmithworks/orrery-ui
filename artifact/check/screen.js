@@ -378,7 +378,7 @@
     const NUMBER = /^[-+\u2212(]?\s*[$€£¥]?\s*(\d+([.,]\d+)?|\d{1,3}([,.\s'\u2019]\d{2,3})*[,.\s'\u2019]\d{3}([.,]\d+)?)\s*(%|[kmb]|[kmgt]i?b|pts?|px|ms|s|h|kg|g|km|mi|[$€£¥]|usd|eur|gbp)?\)?$/i;
     const BLANK = /^(|-|\u2013|\u2014|n\/a|none)$/i;
     // Digits that name a thing are not an amount, and need not line up.
-    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page|coach|carriage|locker|shelf|aisle|bin|tag|plate|court)\b|#|\bnumber$/i;
+    const NAMES = /\b(id|ids|no|nr|num|code|zip|postcode|year|order|invoice|room|unit|version|build|ref|reference|sku|phone|rank|account|ticket|issue|case|seat|floor|port|route|pr|gate|lane|bay|platform|ext|extension|postal|tel|mobile|date|day|week|step|track|position|apt|suite|chapter|page|coach|carriage|locker|shelf|aisle|bin|tag|plate|court|table|site|bus|line|bib|seed|channel|fuse|lot|plot|pitch|stall|desk|bed|exit)\b|#|\bnumber$/i;
     /** The unit of an amount: its money sign, %, or letters. Sizes are one unit, so are clock times, and "1.2k" is a plain number. */
     const unitOf = (t) => {
       const u = t.toLowerCase().replace(/[\d\s.,'\u2019()+\u2212-]/g, "");
@@ -807,6 +807,7 @@
       if (count && count !== body.length) return false;
       if (noun && !same(noun, by) && !same(noun, of) && !(scale && !of)) return false;
       if (of ? !HAPPENS.test(of) && !(scale && noun && same(noun, of)) : !scale || !noun || TOTAL.test(total.label)) return false;
+      if (/^shift$/i.test(by) && /hours?$/i.test(of)) return false; // two shifts can share an hour
       const sum = body.reduce((n, r) => n + r.a.v, 0), d = total.a.v - sum, small = Math.min(...body.map((r) => r.a.v));
       // Whole hours may be rounded in each row; a half hour among them says that they are not.
       const slack = /hours?$/i.test(of) ? (body.some((r) => r.a.half < 0.5) ? 0.05 : 0.5) * rows.length : 0;
@@ -856,7 +857,7 @@
     const LEFT_NAME = new RegExp(`^((${NOUNS}) )?(left|remaining|available|free)$`, "i"), USED_NAME = new RegExp(`^((${NOUNS}) )?(used|in use|spent|taken|booked|filled|sold|assigned)$`, "i");
     const WHOLE_NAME = new RegExp(`^(total|capacity|budget|(total )?(${NOUNS}))$`, "i");
     /** More taken and left than there is. Less than there is may be held, skipped or kept back, and is left alone. */
-    const tooMuch = (whole, used, left) => [whole, used, left].every((a) => a && a.v >= 0 && a.unit === whole.unit) && used.v <= whole.v && used.v + left.v - whole.v > (whole.unit || !Number.isInteger(whole.v + used.v + left.v) ? whole.half + used.half + left.half : 0) + 0.006;
+    const tooMuch = (whole, used, left) => [whole, used, left].every((a) => a && a.v >= 0 && a.unit === whole.unit) && used.v <= whole.v && left.v <= whole.v && used.v + left.v - whole.v > (whole.unit || !Number.isInteger(whole.v + used.v + left.v) ? whole.half + used.half + left.half : 0) + 0.006;
     // Less than there is, for seats and licenses alone, and only when nothing on the page is held for anyone: an invite, a trial, a guest.
     let holds = null;
     const SHARED = /\b(?:your?|plans?|members?|workspace|billing|subscription|licen[cs]es?)\b/i; // seats of a program, not of a train
@@ -964,7 +965,7 @@
     const HELD = [
       new RegExp(`${START}${OF}${BE} ${GONE}${NEXT}${LEFT}`, "g"), // 18 of 25 seats used, 9 left
       new RegExp(`${START}${DID}${OF}${NEXT}${LEFT}`, "g"), // You have used 18 of 25 seats. 9 left
-      new RegExp(`${START}(?:your [a-z]+(?: [a-z]+)? (?:has|covers|includes) |you have )?${NUM}${NOUN}[.;,] (?:(?:you|we)(?: have|'ve)? ${GONE} )?${NUM}(?: of them)?(?:${BE} ${GONE})?,? (?:and |so )?(?:you can (?:still )?[a-z]+ ${NUM} more${UNTIL}|${LEFT})`, "g"), // 25 seats. 18 are taken, so you can invite 9 more
+      new RegExp(`${START}(?:your [a-z]+(?: [a-z]+)? (?:has|covers|includes) |you have )?${NUM}${NOUN}[.;,] (?:(?:you|we)(?: have|'ve)? ${GONE} )?${NUM}(?: of them)?(?:${BE} ${GONE})?,? (?:and |so )?(?:you can (?:still )?invite ${NUM} more${UNTIL}|${LEFT})`, "g"), // 25 seats. 18 are taken, so you can invite 9 more
     ];
     const LEFT_FIRST = new RegExp(`${START}${NUM}${NOUN} ${STAY} ?[(,;|\u00b7] ?${OF}${BE} ${GONE}${STOP}`, "g"); // 9 seats left (18 of 25 used)
     const COUNTED = new RegExp(`${START}${OF}(${BE} (?:failed|answered|replied|voted|attended|signed up|sold|booked|used|taken|returned|filled|raised|spent))? \\((\\d+(?:\\.\\d+)?)%\\)${STOP}`, "g"); // 12 of 40 (25%)
@@ -1219,7 +1220,7 @@
     // What a tile of a dashboard counts: the usual names, a thing with its state ("Overdue tools"), a thing in a period ("Loans last week"). Shirt
     // numbers, routes, rooms, prices and albums have none of these.
     const METRIC = /^(?:(?:average|avg\.?|median|total|net|gross|monthly|daily|weekly) )?(?:(?:net |gross )?(?:revenue|sales|profit|income|expenses|spend)|orders|customers|users|members|subscribers|visitors|visits|sessions|page ?views|impressions|clicks|downloads|sign-?ups|leads|bookings|returns|refunds|cancell?ations|no-shows|complaints|errors|incidents|deployments|deliveries|shipments|conversion|conversions|churn|retention|uptime|latency|occupancy|attendance|rating|nps|mrr|arr|aov|order value|average order|(?:conversion|bounce|churn|retention|error|open|click|click-through|win|response|renewal|refund) rate|(?:response|wait|load|session|delivery|handling) (?:time|duration)|(?:new|active|open|late|overdue|pending|missed|failed|completed|repeat|returning|unpaid) \p{L}+s|\p{L}+(?: \p{L}+)? (?:today|(?:this|last) (?:week|month|quarter|year)))$/iu;
-    const METRICS = /^(?:(?:(?:key|main|top) ?)?(?:metrics|kpis|numbers|figures)|(?:key|quick) stats|(?:.{1,30} )?(?:at a glance|in numbers|by the numbers))$/i;
+    const METRICS = /^(?:(?:(?:key|main|top) ?)?(?:metrics|kpis|figures)|(?:key|quick) stats)$/i;
     const TERM = /^(?:hours|days|nights|weeks|months|years)\b|\b(?:hours|days|nights|weeks|months|years)$|\ba (?:minute|day|week|month|year)$/i;
     const kit = (k) => k.matches(".orr-figure") || k.querySelectorAll(".orr-figure").length === 1;
     /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, or all names but one on the
@@ -1276,7 +1277,7 @@
       const leaves = [el, ...el.querySelectorAll("*")].filter((e) => ownText(e) && seen(e));
       return leaves.length > 0 && leaves.every((e) => COPIED.test(ownText(e)) || (MONO.test(cs(e).fontFamily) && cs(e).fontFamily !== cs(doc.body).fontFamily));
     };
-    /** A box around content: lines on four sides or a shadow. `least` is its least height. */
+    /** A box around content: lines on four sides or a shadow. `least` is its least height. A drawing of a screen (role=img, or hidden from a reader) is a picture. */
     const boxed = (el, least) => {
       if (el.matches(NO_CARD) || !seen(el)) return false;
       const s = cs(el), r = box(el);
@@ -1285,7 +1286,7 @@
       // A framework's empty shadow is a list of transparent ones.
       const shadow = s.boxShadow && !/\bnone\b/.test(s.boxShadow) && s.boxShadow.split(/,(?![^(]*\))/).some((layer) => !clear((/rgba?\([^)]*\)|color\([^)]*\)|okl(ch|ab)\([^)]*\)/.exec(layer) || ["ink"])[0]));
       if (!(sides || shadow) || !(parseFloat(s.paddingLeft) >= 8 || [...el.children].some((c) => parseFloat(cs(c).paddingLeft) >= 8))) return false;
-      return !!readable(el) && !literal(el) && !el.querySelector(":scope > input, :scope > pre") && !(el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) && !el.closest("table, pre, nav, dialog, [role=dialog]");
+      return !!readable(el) && !literal(el) && !el.querySelector(":scope > input, :scope > pre") && !(el.querySelector("textarea") && !el.querySelector("h1, h2, h3, h4, legend")) && !el.closest("table, pre, nav, dialog, [role=dialog], [aria-hidden=true], [role=img]");
     };
     // The surfaces an Artifact page is made of: a callout is a box by its fill. The decisions sheet holds insets by design, and the cells of a panel page
     // are parted by a line and not boxed.
@@ -1598,10 +1599,12 @@
       let next = group.nextElementSibling;
       for (let i = 0; i < 2 && next && !next.matches(HEADS); i++) next = next.firstElementChild;
       const names = items.map((e) => plainName(readable(e)));
-      return next?.matches(HEADS) && seen(next) && names.filter((n) => headingsNow().includes(n)).length === 1 ? items[names.indexOf(plainName(readable(next)))] || null : null;
+      // A front page has more parts after this one.
+      const more = next?.matches(HEADS) && [...doc.querySelectorAll(next.localName)].some((h) => h !== next && seen(h) && next.compareDocumentPosition(h) & 4);
+      return !more && next?.matches(HEADS) && seen(next) && names.filter((n) => headingsNow().includes(n)).length === 1 ? items[names.indexOf(plainName(readable(next)))] || null : null;
     };
     // A site's own menu over a landing page often marks nothing. A menu inside the page or down its side belongs to a product, and is read.
-    const OTHER_MENU = /\b(breadcrumbs?|related|see also|more|on this page|contents|pages|pagination|share|social|languages?|legal)\b/i;
+    const OTHER_MENU = /\b(breadcrumbs?|related|popular|similar|other|see also|more|on this page|contents|pages|pagination|share|social|languages?|legal)\b/i;
     for (const group of doc.querySelectorAll("nav, [role=navigation]")) {
       if (!seen(group) || group.closest("footer") || group.querySelector(TOLD) || group.matches(CRUMBS) || group.querySelector("ol, [class*=breadcrumb i]")) continue;
       const items = [...group.querySelectorAll("a[href]")].filter((e) => seen(e) && readable(e));
