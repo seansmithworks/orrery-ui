@@ -70,6 +70,7 @@ export interface VoiceOpenOptions {
   signal: AbortSignal;
 }
 
+/** A command that throws ends the session as the `engine` problem, except close(): the session is over by then. */
 export interface VoiceEngine {
   /** True when it cannot work offline; the interface then shows the offline state by itself. */
   needsNetwork: boolean;

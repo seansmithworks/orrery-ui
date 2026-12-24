@@ -506,6 +506,19 @@ describe("the app's own props", () => {
     expect([session.active, voice.count("open")]).toEqual([false, 0]);
   });
 
+  it("an app that prevents a pointer press keeps it from talking, and the click after it does nothing", async () => {
+    await show(
+      <Chat>
+        {alone({ onPointerDown: (event) => event.preventDefault() })}
+      </Chat>,
+    );
+    await start();
+    await pointer("pointerdown");
+    await pointer("pointerup");
+    await mouseClick();
+    expect([session.talking, voice.count("press")]).toEqual([false, 0]);
+  });
+
   it("an app that prevents a key keeps it from talking", async () => {
     await show(
       <Chat>{alone({ onKeyDown: (event) => event.preventDefault() })}</Chat>,

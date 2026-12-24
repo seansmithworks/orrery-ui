@@ -4552,7 +4552,7 @@
           }
         },
         "Button": {
-          "description": "The microphone: starts a session, then is hold or tap to talk, or Mute when hands-free.",
+          "description": "The microphone: starts, then hold or tap to talk, or Mute; preventDefault() in onClick, onKeyDown or onPointerDown cancels it.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/button#Button",
           "props": {
@@ -4639,14 +4639,14 @@
           }
         },
         "useVoice": {
-          "description": "Not a component: the hook Voice.useVoice({ engine }) makes the session for Root from any speech engine.",
+          "description": "Not a component: the hook Voice.useVoice({ engine }) makes the session for Root, whose start() does nothing after unmount.",
           "className": false,
           "props": {
             "type": "object",
             "properties": {
               "engine": {
                 "x-type": "object",
-                "description": "What listens and speaks: a VoiceEngine. Make it once and keep it, such as in useState."
+                "description": "What listens and speaks: a VoiceEngine. Make it once, as in useState. A command that throws ends as the engine problem."
               },
               "mode": {
                 "type": "string",
