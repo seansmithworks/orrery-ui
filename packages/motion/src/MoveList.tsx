@@ -226,7 +226,8 @@ export function MoveList<T>({
         const li = here(other) ? rows.current.get(other)?.li : undefined;
         const controls = li ? focusables(li) : [];
         if (controls.length)
-          return controls[Math.min(nth, controls.length - 1)];
+          // -1 is something Tab does not stop at, such as an item of an open menu.
+          return controls[Math.min(Math.max(nth, 0), controls.length - 1)];
       }
       return list.current;
     },
@@ -234,9 +235,11 @@ export function MoveList<T>({
   );
   const heir = useCallback(
     (key: string, element: Element) => {
-      const li = rows.current.get(key)!.li;
+      const li = rows.current.get(key)?.li;
+      // The whole list went with it.
+      if (!li) return null;
       const nth = focusables(li).indexOf(element as HTMLElement);
-      return heirOf(key, Math.max(nth, 0), (other) => other !== key);
+      return heirOf(key, nth, (other) => other !== key);
     },
     [heirOf],
   );
@@ -352,6 +355,8 @@ function Row({
     const el = li.current!;
     const wasLeaving = leaving.current;
     leaving.current = !present;
+    // Taken away under a finger, then put back: nothing has it now.
+    if (present && wasLeaving) delete el.dataset.lifted;
     if (byKey()) {
       fade.put(present ? 1 : 0);
       y.put(0);
