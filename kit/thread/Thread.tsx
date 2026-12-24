@@ -17,18 +17,23 @@ const PINNED_WITHIN = 32;
 /**
  * The conversation: a scrolling log of Messages and Days. It opens at the latest message and follows new content
  * while the person is at the end; once they scroll up to read, it stays where they are, until they send a message
- * of their own. New messages are announced politely (role="log").
+ * of their own. New messages are announced politely (role="log"). When a button in it goes away with its own press
+ * (Retry), the log takes the focus.
  */
 function Root({
   className,
   children,
   "aria-label": ariaLabel = "Conversation",
   onScroll,
+  onFocus,
+  onBlur,
   ...props
 }: ThreadRootProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  // What in the thread holds focus. React sends no blur for an element it removes, so it stays here once it is gone.
+  const held = useRef<Element | null>(null);
 
   const toEnd = () => {
     const el = scroller.current;
@@ -47,19 +52,29 @@ function Root({
     resize.observe(el);
     // The person sent a message: back to the end, whatever they were reading.
     const added = new MutationObserver((records) => {
-      const sent = records.some((r) =>
-        [...r.addedNodes].some(
-          (n) =>
-            n instanceof HTMLElement &&
-            n.matches('.orr-message[data-role="user"]'),
-        ),
+      const sent = records.some(
+        (r) =>
+          r.target === el &&
+          [...r.addedNodes].some(
+            (n) =>
+              n instanceof HTMLElement &&
+              n.matches('.orr-message[data-role="user"]'),
+          ),
       );
       if (sent) {
         pinned.current = true;
         toEnd();
       }
+      // The focused button went with its press, so focus fell to the top of the page. Anything else means the caller
+      // already moved it.
+      if (held.current && !held.current.isConnected) {
+        held.current = null;
+        const active = el.ownerDocument.activeElement;
+        if (active === null || active === el.ownerDocument.body)
+          scroller.current?.focus({ preventScroll: true });
+      }
     });
-    added.observe(el, { childList: true });
+    added.observe(el, { childList: true, subtree: true });
     return () => {
       resize.disconnect();
       added.disconnect();
@@ -77,6 +92,14 @@ function Root({
       aria-live="polite"
       aria-label={props["aria-labelledby"] ? undefined : ariaLabel}
       className={cx("orr-thread", className)}
+      onFocus={(event) => {
+        held.current = event.target;
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        held.current = null;
+        onBlur?.(event);
+      }}
       onScroll={(event) => {
         const el = event.currentTarget;
         pinned.current =
