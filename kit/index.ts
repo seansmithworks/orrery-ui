@@ -158,3 +158,9 @@ export {
   type EmptyStateKind,
   type EmptyStateProps,
 } from "./emptystate/EmptyState";
+export {
+  Avatar,
+  type AvatarRootProps,
+  type AvatarSize,
+  type AvatarStackProps,
+} from "./avatar/Avatar";
