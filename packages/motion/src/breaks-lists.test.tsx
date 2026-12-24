@@ -657,11 +657,21 @@ it("a second finger on the handle during a swipe does not make the end of the sw
 });
 
 it.each([
-  ["right", 1],
-  ["left", -1],
+  ["right, slowing down", 1, [20, 110, 150, 165, 170]],
+  ["left, slowing down", -1, [20, 110, 150, 165, 170]],
+  [
+    "right, slowing down and settling back 1px",
+    1,
+    [20, 110, 150, 165, 170, 169],
+  ],
+  [
+    "left, slowing down and settling back 1px",
+    -1,
+    [20, 110, 150, 165, 170, 169],
+  ],
 ])(
-  "a quick swipe to the %s that slows down before it is let go is still a throw: it never turned back",
-  async (_, way) => {
+  "a quick swipe %s before it is let go is still a throw: it never turned back",
+  async (_, way, xs) => {
     const onAway = vi.fn();
     const { host } = await at.mount(
       <move.DragAway actionLabel="Remove" onAway={onAway}>
@@ -670,32 +680,38 @@ it.each([
     );
     const words = host.querySelector(".words")!;
     await at.pointer("pointerdown", words, { x: 0 });
-    for (const x of [20, 110, 150, 165, 170]) {
+    for (const x of xs) {
       await at.run(16);
       await at.pointer("pointermove", window, { x: x * way });
     }
-    await at.pointer("pointerup", window, { x: 170 * way });
+    await at.pointer("pointerup", window, { x: xs.at(-1)! * way });
     await at.run(900);
     expect(onAway).toHaveBeenCalledTimes(1);
   },
 );
 
-it("a swipe thrown back the way it came is not a throw, however far out it was", async () => {
-  const onAway = vi.fn();
-  const { host } = await at.mount(
-    <move.DragAway actionLabel="Remove" onAway={onAway}>
-      <span className="words">Words</span>
-    </move.DragAway>,
-  );
-  await at.pointer("pointerdown", host.querySelector(".words")!, { x: 0 });
-  for (const x of [10, 120, 230, 200, 160, 120]) {
-    await at.run(16);
-    await at.pointer("pointermove", window, { x });
-  }
-  await at.pointer("pointerup", window, { x: 120 });
-  await at.run(900);
-  expect(onAway).not.toHaveBeenCalled();
-});
+it.each([
+  ["right", 1],
+  ["left", -1],
+])(
+  "a swipe to the %s thrown back the way it came is not a throw, however far out it was",
+  async (_, way) => {
+    const onAway = vi.fn();
+    const { host } = await at.mount(
+      <move.DragAway actionLabel="Remove" onAway={onAway}>
+        <span className="words">Words</span>
+      </move.DragAway>,
+    );
+    await at.pointer("pointerdown", host.querySelector(".words")!, { x: 0 });
+    for (const x of [10, 120, 230, 200, 160, 120]) {
+      await at.run(16);
+      await at.pointer("pointermove", window, { x: x * way });
+    }
+    await at.pointer("pointerup", window, { x: 120 * way });
+    await at.run(900);
+    expect(onAway).not.toHaveBeenCalled();
+  },
+);
 
 it("Reduce Motion turned off mid-drag: the row follows the finger again, and no two rows are drawn in one place", async () => {
   await at.setReduced(true);

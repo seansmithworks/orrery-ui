@@ -88,9 +88,14 @@ export function followFinger(
       usedPointer();
       const velocity = speed.velocity(event.timeStamp) * 1000;
       // The speed is a curve fitted to the last few moves, and for a finger that slows down fast the curve can turn
-      // back where the finger did not. At the farthest it has been, it is not on its way back.
-      if (at === high) onEnd(Math.max(0, velocity));
-      else if (at === low) onEnd(Math.min(0, velocity));
+      // back where the finger did not. At the farthest it has been, it is not on its way back. A finger also settles
+      // a little as it lifts: less than it takes to start a drag is still the farthest.
+      const fromHigh = high - at;
+      const fromLow = at - low;
+      if (fromHigh < Math.min(fromLow, DRAG_THRESHOLD_PX))
+        onEnd(Math.max(0, velocity));
+      else if (fromLow < Math.min(fromHigh, DRAG_THRESHOLD_PX))
+        onEnd(Math.min(0, velocity));
       else onEnd(velocity);
     },
     options,
