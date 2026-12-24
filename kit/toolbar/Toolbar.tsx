@@ -47,11 +47,13 @@ function Item({
   variant,
   size,
   loading,
+  className,
   ...props
 }: ToolbarItemProps) {
   return (
     <ToolbarButton
       {...props}
+      className={cx("orr-toolbar__item", className)}
       focusableWhenDisabled={focusableWhenDisabled}
       render={
         render ?? <Button variant={variant} size={size} loading={loading} />

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { PANELS, openSpecimen, panel, violations } from "./kit-test";
 
 /**
@@ -26,6 +27,113 @@ const focusedIn = (page: Page, id: string, cellName: string) =>
           ).trim()
         : "",
     );
+
+/**
+ * What each item of a cell's toolbar draws. Colors are painted over the page color on a canvas, so every CSS color
+ * syntax and any transparency comes out as the pixel a reader sees. fillStep is how far the fill sits from the bare
+ * bar, 0 to 255; contrast is the WCAG ratio of the text on the fill.
+ */
+const looksIn = (scope: Locator) =>
+  scope.getByRole("toolbar").evaluate((bar) => {
+    const ctx = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const paint = (...layers: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const c of layers) {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const [x, y, z] = [r, g, b].map((v) =>
+        v / 255 <= 0.04045
+          ? v / 255 / 12.92
+          : ((v / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    };
+    const page = getComputedStyle(bar).getPropertyValue("--page");
+    return [...bar.querySelectorAll<HTMLElement>(".orr-button")]
+      .filter((el) => el.closest('[role="toolbar"], [popover]') === bar)
+      .map((el) => {
+        el.style.transition = "none";
+        const s = getComputedStyle(el);
+        const ground = paint(page);
+        const fill = paint(page, s.backgroundColor);
+        const [hi, lo] = [
+          lum(paint(page, s.backgroundColor, s.color)),
+          lum(fill),
+        ].sort((a, b) => b - a);
+        const r = el.getBoundingClientRect();
+        return {
+          name: el.getAttribute("aria-label") ?? el.textContent!.trim(),
+          disabled: el.hasAttribute("data-disabled"),
+          contrast: (hi + 0.05) / (lo + 0.05),
+          fillStep: Math.max(...fill.map((v, i) => Math.abs(v - ground[i]))),
+          text: s.color,
+          shadow: s.boxShadow,
+          clip: s.backgroundClip,
+          inset: parseFloat(s.borderTopWidth),
+          edgeAlpha: paint(s.borderTopColor)[3],
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+        };
+      });
+  });
+
+/** Puts another brand's token CSS on one panel, scoped the way example/kit/scope.ts scopes its own. */
+async function wearBrand(page: Page, id: string, brand: string) {
+  for (const file of [`${brand}.css`, `${brand}.system.css`]) {
+    const css = readFileSync(
+      new URL(`../../tokens/generated/css/${file}`, import.meta.url),
+      "utf8",
+    );
+    await page.addStyleTag({
+      content: css
+        .replace(/@import [^;]+;\n/g, "")
+        .replace(/@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g, "")
+        .replaceAll(":root", `[data-panel="${id}"]`),
+    });
+  }
+}
+
+/** Focuses each item with the arrow keys and measures its ring against its fill and its box. */
+async function expectRingsClear(page: Page, id: string) {
+  for (const name of ["toggles", "variants"]) {
+    const bar = cell(page, id, name).getByRole("toolbar");
+    const count = await bar.locator(".orr-button:not([disabled])").count();
+    await bar.locator(".orr-button").first().focus();
+    await page.keyboard.press("End");
+    for (let i = 0; i < count; i++) {
+      await page.keyboard.press("ArrowRight");
+      const ring = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement;
+        el.style.transition = "none";
+        const s = getComputedStyle(el);
+        const [width, offset, inset] = [
+          s.outlineWidth,
+          s.outlineOffset,
+          s.borderTopWidth,
+        ].map(parseFloat);
+        return {
+          name: el.getAttribute("aria-label") ?? el.textContent!,
+          style: s.outlineStyle,
+          clip: s.backgroundClip,
+          width,
+          gap: inset + offset, // from the fill to the ring's inner edge
+          over: offset + width, // how far the ring reaches past the item's box
+        };
+      });
+      const at = `${name}: ${ring.name}`;
+      expect(ring.style, at).toBe("solid");
+      expect(ring.clip, at).toBe("padding-box");
+      expect(ring.gap, at).toBeGreaterThanOrEqual(ring.width);
+      expect(ring.over, at).toBeLessThanOrEqual(0);
+    }
+  }
+}
 
 for (const id of PANELS) {
   test.describe(`panel ${id}`, () => {
@@ -169,65 +277,101 @@ for (const id of PANELS) {
       }
     });
 
-    test("Toolbar: the focus ring clears the item's fill and stays in its box, so it shows on a primary item", async ({
+    test("Toolbar: every item's words and glyph read on what it is drawn on, an off primary toggle and a primary item included", async ({
       page,
     }) => {
-      const pause = item(page, id, "horizontal", "Pause");
-      await item(page, id, "horizontal", "Share").focus();
-      await page.keyboard.press("Home");
-      await expect(pause).toBeFocused();
-      for (const variant of ["primary", "secondary", "quiet"]) {
-        const look = await pause.evaluate((el, v) => {
-          el.dataset.variant = v;
-          el.style.transition = "none";
-          const s = getComputedStyle(el);
-          return {
-            clip: s.backgroundClip,
-            inset: parseFloat(s.borderTopWidth),
-            offset: parseFloat(s.outlineOffset),
-            ring: parseFloat(s.outlineWidth),
-            style: s.outlineStyle,
-            fill: s.backgroundColor,
-            text: s.color,
-          };
-        }, variant);
-        expect(look.style, variant).toBe("solid");
-        // The fill stops at the inside of the border; between it and the ring there is at least a ring's width.
-        expect(look.clip, variant).toBe("padding-box");
-        expect(look.inset + look.offset, variant).toBeGreaterThanOrEqual(
-          look.ring,
-        );
-        expect(look.offset + look.ring, variant).toBeLessThanOrEqual(0);
-        expect(look.text, variant).not.toBe(look.fill);
+      const looks = [
+        ...(await looksIn(cell(page, id, "toggles"))),
+        ...(await looksIn(cell(page, id, "variants"))),
+      ].filter((l) => !l.disabled);
+      expect(looks.map((l) => l.name)).toContain("Off, primary");
+      expect(looks.map((l) => l.name)).toContain("Save");
+      for (const l of looks)
+        expect(l.contrast, l.name).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test("Toolbar: on, off, hovered and disabled toggles each draw their own look", async ({
+      page,
+    }) => {
+      const looks = await looksIn(cell(page, id, "toggles"));
+      const by = (name: string) => looks.find((l) => l.name === name)!;
+      // Off has no fill and no edge, whatever its variant; on has both.
+      for (const name of ["Off", "Off, primary", "Off, disabled"]) {
+        expect(by(name).fillStep, name).toBe(0);
+        expect(by(name).shadow, name).toBe("none");
       }
+      for (const name of ["On", "On, hovered", "On, focused", "On, size s"]) {
+        expect(by(name).fillStep, name).toBeGreaterThan(
+          by("Off, hovered").fillStep,
+        );
+        expect(by(name).shadow, name).toContain("inset");
+      }
+      expect(by("On, hovered").shadow).not.toBe(by("On").shadow);
+      // On and disabled: told from off by a fill, quieter than on, with no edge and a muted glyph.
+      const disabled = by("On, disabled");
+      expect(disabled.fillStep).toBeGreaterThan(0);
+      expect(disabled.fillStep).toBeLessThan(by("On").fillStep);
+      expect(disabled.shadow).toBe("none");
+      expect(disabled.text).toBe(by("Off, disabled").text);
+      expect(disabled.text).not.toBe(by("On").text);
+    });
+
+    test("Toolbar: a disabled item draws no fill, a primary one included", async ({
+      page,
+    }) => {
+      const looks = await looksIn(cell(page, id, "variants"));
+      const publish = looks.find((l) => l.name === "Publish")!;
+      expect(publish.disabled).toBe(true);
+      expect(publish.fillStep).toBe(0);
+    });
+
+    test("Toolbar: every item keeps a hit-target box, and a size s item draws smaller in it", async ({
+      page,
+    }) => {
+      const looks = [
+        ...(await looksIn(cell(page, id, "toggles"))),
+        ...(await looksIn(cell(page, id, "variants"))),
+      ];
+      for (const l of looks) {
+        expect(l.height, l.name).toBe(44);
+        expect(l.width, l.name).toBeGreaterThanOrEqual(44);
+      }
+      const drawn = (name: string) => {
+        const l = looks.find((x) => x.name === name)!;
+        return l.height - 2 * l.inset;
+      };
+      expect(drawn("On, size s")).toBe(32);
+      expect(drawn("On")).toBe(36);
     });
 
     test("Toolbar: the bar draws the only outline; no item adds its own, disabled or not", async ({
       page,
     }) => {
       for (const name of ["horizontal", "vertical", "disabled item"]) {
-        const bar = cell(page, id, name).getByRole("toolbar");
-        expect(
-          await bar.evaluate((el) => getComputedStyle(el).borderTopWidth),
-        ).toBe("1px");
-        const edges = await bar.getByRole("button").evaluateAll((els) =>
-          els.flatMap((el) => {
-            const b = el as HTMLButtonElement;
-            b.style.transition = "none";
-            return ["secondary", b.dataset.variant!].map((v) => {
-              b.dataset.variant = v;
-              const s = getComputedStyle(b);
-              return [
-                s.borderTopColor,
-                s.borderRightColor,
-                s.borderBottomColor,
-                s.borderLeftColor,
-              ];
-            });
-          }),
-        );
-        for (const c of edges.flat()) expect(c, name).toBe("rgba(0, 0, 0, 0)");
+        for (const l of await looksIn(cell(page, id, name)))
+          expect(l.edgeAlpha, `${name}: ${l.name}`).toBe(0);
       }
+    });
+
+    test("Toolbar: a button in a popover opened from the bar keeps the Button's own box and outline", async ({
+      page,
+    }) => {
+      await item(page, id, "variants", "More").click();
+      const done = cell(page, id, "variants")
+        .getByRole("dialog", { name: "More" })
+        .getByRole("button", { name: "Done" });
+      await expect(done).toBeVisible();
+      const box = (l: typeof done) =>
+        l.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return [s.borderTopWidth, s.paddingLeft, s.borderTopLeftRadius];
+        });
+      const bare = panel(page, id)
+        .locator(
+          '.orr-button[data-variant="secondary"][data-size="m"]:not(.orr-toolbar *, .orr-popover *, [data-icon])',
+        )
+        .first();
+      expect(await box(done)).toEqual(await box(bare));
     });
 
     test("Toolbar: axe, no violations in the panel", async ({ page }) => {
@@ -235,6 +379,47 @@ for (const id of PANELS) {
     });
   });
 }
+
+test("Toolbar: the focus ring clears the fill and stays in the item's box, at a 2px ring and at a brand's 3px", async ({
+  page,
+}) => {
+  await expectRingsClear(page, "orrery-light");
+  await wearBrand(page, "orrery-light", "cotterpin");
+  expect(
+    await panel(page, "orrery-light").evaluate((el) =>
+      getComputedStyle(el).getPropertyValue("--ring-width"),
+    ),
+  ).toBe("3px");
+  await expectRingsClear(page, "orrery-light");
+});
+
+test("Toolbar: a brand whose chosen fill is solid still tells on, on and disabled, and off apart", async ({
+  page,
+}) => {
+  await wearBrand(page, "orrery-light", "cotterpin");
+  const looks = await looksIn(cell(page, "orrery-light", "toggles"));
+  const step = (name: string) => looks.find((l) => l.name === name)!.fillStep;
+  expect(step("Off, disabled")).toBe(0);
+  expect(step("On, disabled")).toBeGreaterThan(0);
+  expect(step("On, disabled")).toBeLessThan(step("On"));
+  for (const l of looks.filter((x) => !x.disabled))
+    expect(l.contrast, l.name).toBeGreaterThanOrEqual(4.5);
+});
+
+test("Toolbar: in forced colors an off item has no frame, an on one has, and a disabled on one has a thinner one", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const looks = [
+    ...(await looksIn(cell(page, "orrery-light", "toggles"))),
+    ...(await looksIn(cell(page, "orrery-light", "variants"))),
+  ];
+  for (const l of looks) {
+    const frame = !l.name.startsWith("On") ? 0 : l.disabled ? 1 : 2;
+    expect(l.inset, l.name).toBe(frame);
+    if (frame) expect(l.edgeAlpha, l.name).toBe(255);
+  }
+});
 
 test.describe("golden example (fixtures/kit-examples.html)", () => {
   test("Toolbar example: one Tab stop, the arrows reach the zoom buttons, and a press changes the zoom", async ({
