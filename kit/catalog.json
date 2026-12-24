@@ -116,7 +116,7 @@
               "quiet"
             ],
             "default": "secondary",
-            "description": "primary: accent fill, one per view for the main action. secondary: layer fill with a hairline. quiet: text only."
+            "description": "primary: accent fill, one per view for the main action. secondary: an outline, or a layer fill where the brand sets one. quiet: text only."
           },
           "tone": {
             "type": "string",
@@ -2840,13 +2840,11 @@
           },
           "decreaseLabel": {
             "type": "string",
-            "default": "One less",
-            "description": "The accessible name of the button that steps down."
+            "description": "The accessible name of the button that steps down. Unset, it is One less, then the field's name."
           },
           "increaseLabel": {
             "type": "string",
-            "default": "One more",
-            "description": "The accessible name of the button that steps up."
+            "description": "The accessible name of the button that steps up. Unset, it is One more, then the field's name."
           }
         },
         "required": []
@@ -4747,7 +4745,7 @@
       }
     },
     "Toolbar": {
-      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
+      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them, held together by one hairline bar.",
       "parts": {
         "Root": {
           "description": "The row or column of controls, which Tab enters once and the arrow keys, Home and End move through.",

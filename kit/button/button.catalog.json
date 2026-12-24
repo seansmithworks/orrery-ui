@@ -12,7 +12,7 @@
             "type": "string",
             "enum": ["primary", "secondary", "quiet"],
             "default": "secondary",
-            "description": "primary: accent fill, one per view for the main action. secondary: layer fill with a hairline. quiet: text only."
+            "description": "primary: accent fill, one per view for the main action. secondary: an outline, or a layer fill where the brand sets one. quiet: text only."
           },
           "tone": {
             "type": "string",

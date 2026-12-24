@@ -34,7 +34,7 @@
 /* kit/field/field.css */
 @layer orrery.kit {
   @media (hover: hover) {
-    .orr-input:not([data-disabled], [readonly])[data-preview~="hover"] {
+    .orr-input:not([data-disabled], [data-invalid], [readonly])[data-preview~="hover"] {
       border-color: var(--text);
     }
   }
@@ -43,7 +43,7 @@
     outline-offset: var(--ring-width);
   }
   @media (hover: hover) {
-    .orr-input[data-size="s"]:not([data-disabled], [readonly])[data-preview~="hover"] {
+    .orr-input[data-size="s"]:not( [data-disabled], [data-invalid], [readonly] )[data-preview~="hover"] {
       border-color: transparent;
       --orr-input-stroke: var(--text);
     }
@@ -97,7 +97,7 @@
 /* kit/checkbox/checkbox.css */
 @layer orrery.kit {
   @media (hover: hover) {
-    .orr-checkbox:not([data-disabled])[data-preview~="hover"] {
+    .orr-checkbox:not([data-disabled], [data-invalid])[data-preview~="hover"] {
       border-color: var(--text);
     }
   }
@@ -306,6 +306,15 @@
     }
   }
   @media (hover: hover) {
+    .orr-table__body .orr-table__row[data-preview~="hover"] > .orr-table__cell[data-tone] {
+      color: color-mix(
+      in srgb,
+      var(--orr-cell-tone) var(--orr-tone-share),
+      var(--text)
+      );
+    }
+  }
+  @media (hover: hover) {
     .orr-table__sort[data-preview~="hover"] {
       color: var(--text);
     }
@@ -369,7 +378,7 @@
     .orr-number__step:not([disabled], [data-disabled])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
     }
-    .orr-number__group:not( :has([data-disabled], [readonly], [data-invalid], [aria-invalid="true"]) )[data-preview~="hover"] {
+    .orr-number__group:not( :has( .orr-number__control[disabled], [readonly], [data-invalid], [aria-invalid="true"] ) )[data-preview~="hover"] {
       border-color: var(--text);
     }
   }

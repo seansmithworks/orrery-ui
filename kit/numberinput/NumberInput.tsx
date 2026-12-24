@@ -1,5 +1,11 @@
 "use client";
-import type { AriaAttributes, ComponentProps } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type AriaAttributes,
+  type ComponentProps,
+} from "react";
 import {
   NumberInput as SdkNumberInput,
   NumberInputControl,
@@ -21,6 +27,17 @@ type ControlProps = Pick<
   | "enterKeyHint"
   | keyof AriaAttributes
 >;
+/** What the input is called: its aria-labelledby, its aria-label, or its <label>. */
+const nameOf = (input: HTMLInputElement) => {
+  const by = input.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+  const text = (els: Iterable<Element | null>) =>
+    [...els].map((el) => el?.textContent?.trim()).join(" ").trim();
+  return (
+    text(by.map((id) => input.ownerDocument.getElementById(id))) ||
+    input.getAttribute("aria-label")?.trim() ||
+    text(input.labels ?? [])
+  );
+};
 const CONTROL = /^(id|autoFocus|tabIndex|inputMode|enterKeyHint|aria-.+)$/;
 
 export type NumberInputProps = Omit<
@@ -32,9 +49,9 @@ export type NumberInputProps = Omit<
     "aria-label"?: string;
     /** What an empty box shows, muted, such as 0. */
     placeholder?: string;
-    /** The accessible name of the button that steps down. */
+    /** The accessible name of the button that steps down. Defaults to One less, then the field's name. */
     decreaseLabel?: string;
-    /** The accessible name of the button that steps up. */
+    /** The accessible name of the button that steps up. Defaults to One more, then the field's name. */
     increaseLabel?: string;
     className?: string;
   };
@@ -53,8 +70,8 @@ export type NumberInputProps = Omit<
  * ```
  */
 export function NumberInput({
-  decreaseLabel = "One less",
-  increaseLabel = "One more",
+  decreaseLabel,
+  increaseLabel,
   placeholder,
   ref,
   className,
@@ -66,12 +83,24 @@ export function NumberInput({
     given.filter(([k]) => CONTROL.test(k)),
   );
   const root = Object.fromEntries(given.filter(([k]) => !CONTROL.test(k)));
+  // The buttons say whose they are, wherever the input's name comes from: its own label, an id or a <label>.
+  const box = useRef<HTMLDivElement>(null);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    const input = box.current?.querySelector("input");
+    if (input) setName(nameOf(input));
+  });
+  const step = (words: string) => (name ? `${words}, ${name}` : words);
   return (
-    <SdkNumberInput {...root} className={cx("orr-number", className)}>
+    <SdkNumberInput
+      {...root}
+      ref={box}
+      className={cx("orr-number", className)}
+    >
       <NumberInputGroup className="orr-number__group">
         <NumberInputDecrement
           className="orr-number__step"
-          aria-label={decreaseLabel}
+          aria-label={decreaseLabel ?? step("One less")}
         >
           <Icon name="minus" />
         </NumberInputDecrement>
@@ -83,7 +112,7 @@ export function NumberInput({
         />
         <NumberInputIncrement
           className="orr-number__step"
-          aria-label={increaseLabel}
+          aria-label={increaseLabel ?? step("One more")}
         >
           <Icon name="plus" />
         </NumberInputIncrement>

@@ -82,7 +82,12 @@
       --orr-mix: var(--orr-hover-mix);
     }
     .orr-number__group:not(
-        :has([data-disabled], [readonly], [data-invalid], [aria-invalid="true"])
+        :has(
+          .orr-number__control[disabled],
+          [readonly],
+          [data-invalid],
+          [aria-invalid="true"]
+        )
       ):hover {
       border-color: var(--text);
     }

@@ -105,6 +105,35 @@ describe("BarChart", () => {
     expect(host.querySelector(".orr-chart__bars[data-foot]")).not.toBeNull();
     expect(at(".orr-chart__bar-value", "y")).toEqual([100, 100]);
   });
+
+  it("writes a loss under its bar and a gain over it", () => {
+    draw(<BarChart data={[10, -10]} y={(d) => d} summary="Up, then down" />);
+    const values = [...host.querySelectorAll(".orr-chart__bar-value")];
+    expect(values.map((v) => v.hasAttribute("data-below"))).toEqual([
+      false,
+      true,
+    ]);
+    expect(at(".orr-chart__bar-value", "y")).toEqual([0, 100]);
+  });
+
+  it("up to seven bars, every value is written, over a scale for when they do not fit", () => {
+    const chart = (n: number) =>
+      draw(
+        <BarChart
+          data={Array.from({ length: n }, (_, i) => i + 1)}
+          y={(d) => d}
+          yLabels={["0", "9"]}
+          summary="Up"
+        />,
+      );
+    chart(7);
+    expect(host.querySelectorAll(".orr-chart__bar-value")).toHaveLength(7);
+    expect(host.querySelector(".orr-chart[data-values]")).not.toBeNull();
+    chart(8);
+    expect(host.querySelectorAll(".orr-chart__bar-value")).toHaveLength(0);
+    expect(host.querySelector(".orr-chart[data-values]")).toBeNull();
+    expect(host.querySelectorAll(".orr-chart__gridline")).toHaveLength(3);
+  });
 });
 
 describe("the scales", () => {

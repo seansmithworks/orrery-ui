@@ -173,13 +173,22 @@
   .orr-table__cell[data-tone="negative"] {
     --orr-cell-tone: var(--negative);
   }
-  /* On a chosen row the word firms toward the text role, so it still meets AA on the tint. */
+  /* On a filled row the word firms toward the text role, so it still meets AA on the tint. */
   .orr-table__row[data-selected] > .orr-table__cell[data-tone] {
     color: color-mix(
       in srgb,
       var(--orr-cell-tone) var(--orr-tone-share),
       var(--text)
     );
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover > .orr-table__cell[data-tone] {
+      color: color-mix(
+        in srgb,
+        var(--orr-cell-tone) var(--orr-tone-share),
+        var(--text)
+      );
+    }
   }
 
   .orr-table__header[data-numeric],

@@ -10,8 +10,10 @@ import {
   Field,
   IconButton,
   Input,
+  Menu,
   RowList,
   Table,
+  Tabs,
 } from "./index";
 
 // React's act() needs this flag outside a test renderer.
@@ -78,6 +80,22 @@ describe("negative tone", () => {
       </>,
     );
     expect(attrs("li", "data-tone")).toEqual(["negative", null]);
+    draw(
+      <RowList.Root>
+        <RowList.Row title="Fuel line" trailing="Skipped" tone="muted" />
+      </RowList.Root>,
+    );
+    expect(attrs("li", "data-tone")).toEqual(["muted"]);
+    draw(
+      <Table.Root>
+        <Table.Body>
+          <Table.Row selected>
+            <Table.Cell tone="negative">Overdue</Table.Cell>
+            <Table.Cell>Paid</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>,
+    );
     expect(attrs("td", "data-tone")).toEqual(["negative", null]);
     expect(attrs("tr", "data-selected")).toEqual([""]);
   });
@@ -112,6 +130,68 @@ describe("a field's error", () => {
       </Field.Root>,
     );
     expect(attrs("[role=checkbox]", "aria-invalid")).toEqual(["true"]);
+  });
+
+  it("with no words shows no sign, so the hint keeps its place", () => {
+    for (const none of ["", null, undefined, false, () => ""]) {
+      draw(
+        <Field.Root invalid>
+          <Field.Label>Work email</Field.Label>
+          <Input />
+          <Field.Description>We send the receipt here.</Field.Description>
+          <Field.Error match>{none}</Field.Error>
+        </Field.Root>,
+      );
+      const error = host.querySelector(".orr-field__error");
+      expect(error?.childNodes.length ?? 0).toBe(0);
+    }
+  });
+});
+
+describe("Menu.Trigger", () => {
+  const arrows = (label: ReactNode, arrow?: boolean) => {
+    draw(
+      <Menu.Root>
+        <Menu.Trigger arrow={arrow}>{label}</Menu.Trigger>
+        <Menu.Popup>
+          <Menu.Item value="a">A</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>,
+    );
+    return host.querySelectorAll(".orr-menu__arrow").length;
+  };
+
+  it("draws an arrow after words, a value among them included", () => {
+    expect(arrows("Sort")).toBe(1);
+    expect(arrows(["Sort: ", "name"])).toBe(1);
+    expect(arrows(["Page ", 2])).toBe(1);
+  });
+
+  it("draws none after a sign or an element, and arrow settles it either way", () => {
+    expect(arrows("⋯")).toBe(0);
+    expect(arrows(<svg />)).toBe(0);
+    expect(arrows([<svg key="i" />, "Sort"])).toBe(0);
+    expect(arrows("⋯", true)).toBe(1);
+    expect(arrows("Sort", false)).toBe(0);
+  });
+});
+
+describe("Tabs.Tab count", () => {
+  it("is said after the label, and only where it is given", () => {
+    draw(
+      <Tabs.Root defaultValue="all">
+        <Tabs.List>
+          <Tabs.Tab value="all" count={0}>
+            All
+          </Tabs.Tab>
+          <Tabs.Tab value="due" count={12}>
+            Due
+          </Tabs.Tab>
+          <Tabs.Tab value="done">Done</Tabs.Tab>
+        </Tabs.List>
+      </Tabs.Root>,
+    );
+    expect(texts("[role=tab]")).toEqual(["All 0", "Due 12", "Done"]);
   });
 });
 

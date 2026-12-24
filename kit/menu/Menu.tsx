@@ -1,5 +1,6 @@
 "use client";
 import {
+  Children,
   useCallback,
   useLayoutEffect,
   useState,
@@ -100,6 +101,11 @@ export type MenuTriggerProps = WithClass<
     arrow?: boolean;
   };
 
+/** Text alone, whether one string or pieces with a value among them, and not only a sign such as an ellipsis. */
+const onlyWords = (parts: ReturnType<typeof Children.toArray>) =>
+  parts.every((p) => typeof p === "string" || typeof p === "number") &&
+  /[\p{L}\p{N}]/u.test(parts.join(""));
+
 /** The button that opens the menu. Renders a kit Button, with an arrow after a label of words. */
 function Trigger({
   variant,
@@ -108,7 +114,8 @@ function Trigger({
   children,
   ...props
 }: MenuTriggerProps) {
-  const words = typeof children === "string";
+  const words =
+    typeof children !== "function" && onlyWords(Children.toArray(children));
   return (
     <SdkMenuTrigger
       {...props}

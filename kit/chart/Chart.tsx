@@ -90,13 +90,21 @@ const defaultY = (y: number) => y.toLocaleString(LOCALE);
 const at = ([x, y]: Point) =>
   ({ "--orr-x": `${x}%`, "--orr-y": `${y}%` }) as CSSProperties;
 
-function Gridlines({ at = [0, 50, 100] }: { at?: readonly number[] }) {
+function Gridlines({
+  at = [0, 50, 100],
+  scale,
+}: {
+  at?: readonly number[];
+  /** Drawn only while the values over the bars do not fit (chart.css). */
+  scale?: boolean;
+}) {
   return (
     <svg className="orr-chart__grid" aria-hidden="true">
       {at.map((y) => (
         <line
           key={y}
           className="orr-chart__gridline"
+          data-scale={scale ? "" : undefined}
           x1="0"
           x2="100%"
           y1={`${y}%`}
@@ -300,7 +308,8 @@ const VALUED = 7;
 /**
  * BarChart: one value per x, as bars from zero, hand-drawn SVG. Styles: kit.css (.orr-chart).
  * Bars read the scale-2 role; the highlighted bar reads selected. Up to seven bars each carry their value, and then
- * the gridlines and yLabels, which would say it again, are left out; past seven, only the highlighted bar does. Every
+ * the gridlines and yLabels, which would say it again, are left out; past seven, or where the values are too long for
+ * the width, only the highlighted bar does. Every
  * bar is named under its middle by x, up to twelve; past that, xLabels names the two ends. Gridlines are the brand's
  * (--kit-chart-*).
  *
@@ -330,11 +339,24 @@ export function BarChart<T>({
   // line the bars stand on, so the axis goes too.
   const said = marked !== undefined && yLabels?.[1] === formatY(marked);
   const fromZero = extent[0] === 0 && yLabels?.[0] === formatY(0);
+  // Whether the values fit is the CSS's to say, since only it knows the width: the longest one, in characters, against
+  // the room from the plot's edge to the second bar's middle, in percent of the plot.
+  const words = values.map((v) => formatY(v));
+  const longest = Math.max(0, ...words.map((w) => w.length));
+  const room = n > 1 ? (100 - width) / (n - 1) + width / 2 : 100;
   return (
     <Frame
       {...props}
+      data-values={all ? "" : undefined}
+      style={
+        {
+          ...props.style,
+          "--orr-longest": all ? longest : undefined,
+          "--orr-room": all ? room : undefined,
+        } as CSSProperties
+      }
       yLabels={
-        all || (said && fromZero)
+        said && fromZero
           ? undefined
           : said
             ? [yLabels[0], null]
@@ -358,7 +380,8 @@ export function BarChart<T>({
       }
       plot={
         <>
-          <Gridlines at={all ? [zero] : undefined} />
+          {all && <Gridlines at={[zero]} />}
+          <Gridlines scale={all} />
           <svg
             className="orr-chart__bars"
             data-foot={zero === 100 ? "" : undefined}
@@ -391,12 +414,15 @@ export function BarChart<T>({
                   key={i}
                   className="orr-chart__bar-value"
                   data-highlight={i === highlight ? "" : undefined}
-                  style={at([
-                    left(i) + width / 2,
-                    Math.min(yPosition(v, extent), zero),
-                  ])}
+                  data-below={v < 0 ? "" : undefined}
+                  style={
+                    {
+                      ...at([left(i) + width / 2, yPosition(v, extent)]),
+                      "--orr-chars": words[i].length,
+                    } as CSSProperties
+                  }
                 >
-                  {formatY(v)}
+                  {words[i]}
                 </span>
               ),
           )}

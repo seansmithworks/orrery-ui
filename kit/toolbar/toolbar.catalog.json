@@ -2,7 +2,7 @@
   "example": "Toolbar.example.tsx",
   "components": {
     "Toolbar": {
-      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
+      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them, held together by one hairline bar.",
       "parts": {
         "Root": {
           "description": "The row or column of controls, which Tab enters once and the arrow keys, Home and End move through.",

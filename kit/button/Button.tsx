@@ -14,7 +14,7 @@ export type ButtonProps = Omit<
   "className" | "children"
 > &
   Pick<ComponentProps<"button">, "children"> & {
-    /** primary: accent fill. secondary: layer fill plus hairline. quiet: text only. */
+    /** primary: accent fill. secondary: an outline, or a layer fill where the brand sets one. quiet: text only. */
     variant?: ButtonVariant;
     /**
      * negative: the action destroys something. primary fills with the negative role, for the button that confirms it;

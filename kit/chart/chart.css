@@ -12,8 +12,14 @@
    Curve: all three curves are drawn; each path's opacity is 1 when its index equals --kit-chart-curve and 0
    otherwise, so the brand picks the curve with no script and the server-rendered chart is already right. */
 
-/* Registered so a brand's unitless 0 is a length: added to a percentage, a plain 0 makes the height invalid. */
+/* Registered so a brand's unitless 0 is a length: added to a percentage, a plain 0 makes the height invalid. The gridline's
+   width sits in a clamp() of lengths. */
 @property --radius-tick {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --kit-chart-grid {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
@@ -235,9 +241,14 @@
   }
   .orr-chart__bar-value {
     position: absolute;
-    left: var(--orr-x);
     top: var(--orr-y);
     translate: -50% calc(-100% - var(--space-4));
+    /* On its bar's middle, moved in just enough to stay on the plot. */
+    left: clamp(
+      var(--orr-chars) * 0.5ch,
+      var(--orr-x),
+      100% - var(--orr-chars) * 0.5ch
+    );
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
@@ -247,6 +258,44 @@
   .orr-chart__bar-value[data-highlight] {
     color: var(--text);
     font-weight: var(--kit-weight-title);
+  }
+  /* A loss hangs below zero, so its value goes under the bar. */
+  .orr-chart__bar-value[data-below] {
+    translate: -50% var(--space-4);
+  }
+  .orr-chart__plot:has(> .orr-chart__bar-value[data-below]) {
+    margin-block-end: var(--space-24);
+  }
+
+  /* Every bar carries its value where the longest one fits beside its neighbor, the first moved in from the plot's edge.
+     Where it does not, the gridlines and the y range take over, and only the highlighted value stays. The difference
+     between the room and the need, multiplied far past any width, is the switch. */
+  .orr-chart[data-values] > .orr-chart__figure {
+    container-type: inline-size;
+  }
+  .orr-chart[data-values]
+    :is(.orr-chart__bar-value, .orr-chart__y, .orr-chart__gridline) {
+    font-size: var(--type-size-13); /* one size for all three, so their ch agrees */
+    line-height: var(--type-line-height-13);
+    --orr-spare: calc(
+      var(--orr-room) * 1cqi - var(--orr-longest) * 1.5ch - var(--space-4)
+    );
+  }
+  .orr-chart[data-values] .orr-chart__bar-value:not([data-highlight]) {
+    max-width: clamp(0px, var(--orr-spare) * 9999, 100cqi);
+    overflow: hidden;
+  }
+  .orr-chart[data-values] .orr-chart__y {
+    max-width: clamp(0px, var(--orr-spare) * -9999, 100cqi);
+    margin-inline-start: clamp(0px, var(--orr-spare) * -9999, var(--space-8));
+    overflow: hidden;
+  }
+  .orr-chart[data-values] .orr-chart__y > span {
+    font-size: var(--type-size-12-5);
+    line-height: var(--type-line-height-12-5);
+  }
+  .orr-chart__gridline[data-scale] {
+    stroke-width: clamp(0px, var(--orr-spare) * -9999, var(--kit-chart-grid));
   }
 
   /* The data table, for screen readers only. */

@@ -108,6 +108,9 @@
   .orr-button[data-icon][data-size="s"] {
     width: var(--space-32);
   }
+  .orr-button[data-icon][data-size="l"] {
+    width: var(--space-48);
+  }
   .orr-button[aria-pressed="true"] svg {
     stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-firm));
   }
@@ -171,6 +174,11 @@
   }
   .orr-button[data-variant="quiet"][data-disabled]:not([data-loading]) {
     --orr-fill: transparent;
+    border-color: transparent;
+  }
+  /* disabled and on: a tint of the muted text color, so it still reads as on */
+  .orr-button[aria-pressed="true"][data-disabled]:not([data-loading]) {
+    --orr-fill: color-mix(in srgb, var(--text-muted) 25%, transparent);
     border-color: transparent;
   }
 

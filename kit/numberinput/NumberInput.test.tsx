@@ -78,5 +78,34 @@ it("steps from its buttons and stops at its ends", () => {
   draw(<NumberInput aria-label="Nights" min={1} max={2} defaultValue={1} />);
   const [less, more] = host.querySelectorAll("button");
   expect(less.disabled || less.hasAttribute("data-disabled")).toBe(true);
-  expect(more.getAttribute("aria-label")).toBe("One more");
+  expect(more.getAttribute("aria-label")).toBe("One more, Nights");
+});
+
+it("names its buttons after the field, wherever the name comes from, and a caller's own label wins", () => {
+  const labels = () =>
+    [...host.querySelectorAll("button")].map((b) =>
+      b.getAttribute("aria-label"),
+    );
+  draw(
+    <Field.Root>
+      <Field.Label>Guests</Field.Label>
+      <NumberInput defaultValue={2} />
+    </Field.Root>,
+  );
+  expect(labels()).toEqual(["One less, Guests", "One more, Guests"]);
+  draw(
+    <>
+      <h3 id="beds">Beds</h3>
+      <NumberInput aria-labelledby="beds" defaultValue={2} />
+    </>,
+  );
+  expect(labels()).toEqual(["One less, Beds", "One more, Beds"]);
+  draw(
+    <NumberInput
+      aria-label="Trays"
+      decreaseLabel="Take a tray away"
+      defaultValue={2}
+    />,
+  );
+  expect(labels()).toEqual(["Take a tray away", "One more, Trays"]);
 });
