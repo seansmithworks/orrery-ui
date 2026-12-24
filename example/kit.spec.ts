@@ -149,7 +149,13 @@ for (const id of PANELS) {
     test("Field: label, description and error are wired to the input", async ({
       page,
     }) => {
-      const fields = panel(page, id).locator(".spec-fields .orr-field");
+      // The Field block alone: other blocks put their own controls in a Field.
+      const fields = panel(page, id)
+        .locator(".spec-block")
+        .filter({
+          has: page.getByRole("heading", { name: "Field", exact: true }),
+        })
+        .locator(".orr-field");
       const rest = fields.nth(0).getByRole("textbox");
       await expect(rest).toHaveAccessibleName("Email");
       await expect(rest).toHaveAccessibleDescription("We reply within a day.");
