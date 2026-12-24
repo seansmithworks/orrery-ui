@@ -377,6 +377,7 @@ const BROKEN = [
   ['Brand x: Cream background, quiet type.',{light:{page:'#ffffff'},dark:{page:'#15120d'}}],
   ['Brand x: Cool gray neutrals and a red accent.',{light:{page:'#f3ece0',accent:'#b91c1c'},dark:{accent:'#ff7b72'}}],
   ['Brand x: Warm neutrals; one blue accent.',{light:{page:'#e8eef6',accent:'#1d4ed8'},dark:{accent:'#7aa2ff'}}],
+  ['Brand x: Cyan accent.',{light:{accent:'#0369a1'},dark:{accent:'#0369a1'}}],
   ['Brand x: Gray page with white cards.',{light:{page:'#fff1c9'},dark:{page:'#123322'}}],
   ['Brand x: Black ink on warm paper; thin rules.',{light:{page:'#eaf1f7'}}],
   ['Brand x: Dark only. Violet accent.',{light:{accent:'#6d28d9'},dark:{accent:'#a78bfa'}}],
