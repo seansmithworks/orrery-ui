@@ -213,6 +213,21 @@ for (const id of PANELS) {
       });
     });
 
+    test("spacing: the sentence sits 8px under its title, the button 16px under the sentence", async ({
+      page,
+    }) => {
+      const { trigger, popup } = live(page, id);
+      await trigger.click();
+      await settledOpen(popup);
+      const title = await rectOf(popup.locator(".orr-popover__title"));
+      const sentence = await rectOf(
+        popup.locator(".orr-popover__description"),
+      );
+      const button = await rectOf(popup.getByRole("button", { name: "Done" }));
+      expect(sentence.top - title.bottom).toBeCloseTo(8, 1);
+      expect(button.top - sentence.bottom).toBeCloseTo(16, 1);
+    });
+
     test("focus ring: --ring-width solid --accent on the keyboard-focused trigger", async ({
       page,
     }) => {
