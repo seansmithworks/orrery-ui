@@ -2,12 +2,13 @@
 //   npm run build:example && node example/products/check.mjs --product skerrow --out <dir> [--clip] [--print]
 // Pictures of each step at 390 (and 1440 for Germane, 1280 for Cotterpin) in both themes; on every step axe (WCAG 2.2 AA),
 // a 44px hit area per control, a visible focus ring per tab stop, and no sideways scroll at 320. The Orrery build fails the
-// run; the plain build, the control, is only reported. --print writes the pictures to the log as base64, to read a run by.
+// run; the plain build, the control, is only reported. A page error or an empty page fails the run in either build.
+// --print writes the pictures to the log as base64, to read a run by.
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium } from "@playwright/test";
-import { preview } from "vite";
+import { createServer, preview } from "vite";
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -16,7 +17,8 @@ const arg = (name, fallback) => {
 const product = arg("product"), out = arg("out", "products-out");
 const press = (page, name, exact = false) => page.getByRole("button", { name, exact }).first().click();
 
-// Each step runs on the page the last one left. The copy is the same in both builds, so the steps find things by their words.
+// Each step runs on the page the last one left, and ends on the words that say it worked. The copy is the same in both
+// builds, so the steps find things by their words.
 const FLOWS = {
   skerrow: {
     theme: "dark",
@@ -27,9 +29,16 @@ const FLOWS = {
         await p.getByText("21:30 to 08:45").first().click();
         const h = p.getByLabel(/^Cabin H,/).first();
         if (!(await h.isChecked().catch(() => false))) await h.click({ force: true });
+        await p.getByRole("button", { name: "Book cabin H" }).first().waitFor();
       }],
-      ["confirm", (p) => press(p, "Book cabin H")],
-      ["pass", (p) => press(p, "Book for €92")],
+      ["confirm", async (p) => {
+        await press(p, "Book cabin H");
+        await p.getByRole("dialog", { name: "Book cabin H on Kittiwake?" }).waitFor();
+      }],
+      ["pass", async (p) => {
+        await press(p, "Book for €92");
+        await p.getByRole("heading", { name: "You are on the 21:30" }).waitFor();
+      }],
     ],
   },
   germane: {
@@ -37,11 +46,18 @@ const FLOWS = {
     wide: 1440,
     steps: [
       ["desk", async () => {}],
-      ["count", (p) => press(p, /^Count (next )?tray$/)],
-      ["error", (p) => p.getByLabel("Normal seedlings today").fill("44")],
+      ["count", async (p) => {
+        await press(p, /^Count (next )?tray$/);
+        await p.getByLabel("Normal seedlings today").waitFor();
+      }],
+      ["error", async (p) => {
+        await p.getByLabel("Normal seedlings today").fill("44");
+        await p.getByText(/more than the \d+ seeds? left/).first().waitFor();
+      }],
       ["counted", async (p) => {
         await p.getByLabel("Normal seedlings today").fill("19");
         await press(p, /^Save/);
+        await p.getByRole("heading", { name: "2 trays to count today" }).waitFor();
       }],
     ],
   },
@@ -62,6 +78,7 @@ const FLOWS = {
         await press(p, "Start the repair");
         await p.getByText("0 of 5").first().waitFor();
         await p.getByRole("checkbox", { name: /Shift to the smallest cog/ }).click();
+        await p.getByText("1 of 5").first().waitFor();
       }],
     ],
   },
@@ -70,10 +87,29 @@ const flow = FLOWS[product], PORT = 4190 + Object.keys(FLOWS).indexOf(product);
 if (!flow) throw new Error(`--product is one of ${Object.keys(FLOWS).join(", ")}`);
 
 mkdirSync(join(out, "shots"), { recursive: true });
-const server = await preview({ root: "example", preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
-const at = (build, theme) => `http://localhost:${PORT}/products.html?product=${product}&build=${build}&theme=${theme}`;
+const at = (build, theme, port = PORT) => `http://localhost:${port}/products.html?product=${product}&build=${build}&theme=${theme}`;
 const findings = [];
+
+const rendered = (page) => page.locator("#root > *").first().waitFor({ state: "attached" }).then(() => true, () => false);
+
+// Each build once in development, where React's StrictMode runs every effect's cleanup straight after the effect. A cleanup
+// that throws empties the page there at once; in the production build below only when that part of the page goes away.
+const dev = await createServer({ root: "example", cacheDir: `../node_modules/.vite-${product}`, server: { port: PORT + 10, strictPort: true } });
+await dev.listen();
+for (const build of ["orrery", "plain"]) {
+  const page = await browser.newPage();
+  const note = (what) => findings.push({ build, width: 1280, theme: flow.theme, step: "development", kind: "error", what });
+  page.on("pageerror", (e) => note(String(e)));
+  await page.goto(at(build, flow.theme, PORT + 10), { timeout: 90000 });
+  if (!(await rendered(page))) note("the page is empty");
+  await page.waitForTimeout(500); // an error in an effect lands after the first paint
+  await page.close();
+}
+await dev.close();
+
+// After the development pass: preview() puts this process in production mode, which would build that pass on production React.
+const server = await preview({ root: "example", preview: { port: PORT, strictPort: true } });
 
 /** Every control a press can reach: 44px across, both ways through its middle, still hits it or its label. */
 const smallTargets = (page) =>
@@ -138,6 +174,7 @@ for (const build of ["orrery", "plain"]) {
       const note = (kind, list) => list.forEach((what) => findings.push({ build, width, theme, step, kind, what }));
       try {
         await run(page);
+        if (!(await rendered(page))) findings.push({ build, width, theme, step, kind: "error", what: "the page is empty" });
       } catch (e) {
         note("flow", [String(e).split("\n")[0]]);
         await page.screenshot({ path: join(out, "shots", `${build}-${width}-${theme}-${step}-stuck.jpg`), type: "jpeg", quality: 60 });
@@ -199,4 +236,4 @@ if (process.argv.includes("--print")) {
     for (let i = 0; i < clip.length; i += 400_000) console.log(`PART ${product}/clip.webm ${i / 400_000} ${clip.slice(i, i + 400_000)}`);
   }
 }
-if (count("orrery") > 0) process.exitCode = 1;
+if (count("orrery") > 0 || findings.some((f) => f.kind === "error")) process.exitCode = 1;

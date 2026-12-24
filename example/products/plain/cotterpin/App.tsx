@@ -410,7 +410,9 @@ function RepairCard({ steps, done, onStep }: { steps: string[]; done: ReadonlySe
   const title = useRef<HTMLHeadingElement>(null);
   const next = steps.findIndex((_, i) => !done.has(i));
   // The button that opened this card is gone, so the keyboard picks up here.
-  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <section className="cp-card cp-repair" aria-labelledby="cp-steps" data-finished={next === -1}>
       <div className="cp-body">

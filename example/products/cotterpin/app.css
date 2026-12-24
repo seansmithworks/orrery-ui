@@ -86,3 +86,6 @@
 /* Gap: Figure keeps tabular digits at display sizes, which leaves holes in this face. */
 .ct-total { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 800; }
 .ct-figure { font-variant-numeric: proportional-nums; letter-spacing: var(--tracking-tight); }
+
+/* The reply an answer leads to takes the keyboard, so it draws the ring. */
+.ct-thread article:focus-visible { border-radius: var(--radius-control); outline: var(--ring-width) solid var(--accent); outline-offset: var(--ring-width); }

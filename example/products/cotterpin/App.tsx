@@ -23,10 +23,10 @@ const START: Item[] = [
 
 export default function Cotterpin() {
   const [run, setRun] = useState(0);
-  return <Chat key={run} onRestart={() => setRun(run + 1)} />;
+  return <Chat key={run} restarted={run > 0} onRestart={() => setRun(run + 1)} />;
 }
 
-function Chat({ onRestart }: { onRestart: () => void }) {
+function Chat({ restarted, onRestart }: { restarted: boolean; onRestart: () => void }) {
   const [items, setItems] = useState(START);
   const [stretch, setStretch] = useState<Stretch>();
   const [gears, setGears] = useState<Gears>();
@@ -45,7 +45,14 @@ function Chat({ onRestart }: { onRestart: () => void }) {
 
   // The first visit reads from the top; the kit's thread always opens at its end.
   const column = useRef<HTMLDivElement>(null);
-  useEffect(() => column.current?.querySelector('[role="log"]')?.scrollTo(0, 0), []);
+  useEffect(() => {
+    column.current?.querySelector('[role="log"]')?.scrollTo(0, 0);
+  }, []);
+
+  // A press on an answer takes the answers away, so the keyboard goes on to the reply that asks the next thing.
+  useEffect(() => {
+    if (last.panel && last.id > 2) column.current?.querySelector<HTMLElement>('[role="log"] article:last-of-type')?.focus({ preventScroll: true });
+  }, [last.id, last.panel]);
 
   // A reply with a panel can be taller than the thread, which follows its end: once it is whole, read it from its start.
   useEffect(() => {
@@ -74,6 +81,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
         onLook={setLook}
         onAnswer={(id) => {
           setStretch(id);
+          setLook(undefined); // the answers go away under the pointer, so none of them says it left
           say(STRETCH.find((s) => s.id === id)!.label, "How many gears are at the back?", "gears");
         }}
       />
@@ -130,9 +138,10 @@ function Chat({ onRestart }: { onRestart: () => void }) {
             <Thread.Root className="ct-thread">
               {items.map((m) => {
                 const all = words(m.text), whole = m.said >= all.length;
+                const shown = whole ? m.text : all.slice(0, m.said).join(" ");
                 return (
-                  <Message key={m.id} role={m.role} author={m.role === "assistant" ? "Cotterpin" : "You"} status={whole || m.stopped ? "done" : "streaming"} copyText={m.panel ? false : m.text}>
-                    <p>{whole ? m.text : all.slice(0, m.said).join(" ")}</p>
+                  <Message key={m.id} tabIndex={-1} role={m.role} author={m.role === "assistant" ? "Cotterpin" : "You"} status={whole || m.stopped ? "done" : "streaming"} copyText={m.panel ? false : shown}>
+                    <p>{shown}</p>
                     {(whole || m.stopped) && m.panel && panels[m.panel]()}
                   </Message>
                 );
@@ -150,7 +159,7 @@ function Chat({ onRestart }: { onRestart: () => void }) {
           </>
         }
       >
-        <PageHeader className="ct-header" size="l" title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart}>Start over</Button>} />
+        <PageHeader className="ct-header" size="l" title="Cotterpin" description="Bicycle repairs, one step at a time" actions={<Button size="s" onClick={onRestart} autoFocus={restarted}>Start over</Button>} />
       </Bleed>
     </Page>
   );

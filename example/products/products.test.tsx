@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 // The example products in use: what a press leads to, and where focus lands after it.
-import { act, type ComponentType } from "react";
+import { act, StrictMode, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Cotterpin from "./cotterpin/App";
 import { SMALL_TALK } from "./cotterpin/data";
 import Germane from "./germane/App";
 import { LOTS, record } from "./germane/data";
+import PlainCotterpin from "./plain/cotterpin/App";
 import PlainGermane from "./plain/germane/App";
 import Skerrow from "./skerrow/App";
 
@@ -32,6 +34,8 @@ beforeEach(() => {
     },
   );
   Element.prototype.scrollIntoView ??= () => {};
+  // Chromium returns a promise from an element's scrollTo; an effect that hands it to React as a cleanup empties the page.
+  (Element.prototype as { scrollTo: unknown }).scrollTo = () => Promise.resolve();
   Element.prototype.getAnimations ??= () => [];
   host = document.createElement("div");
   document.body.append(host);
@@ -45,7 +49,8 @@ afterEach(async () => {
 
 const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 20)));
 const draw = async (App: ComponentType) => {
-  await act(async () => root.render(<App />));
+  // Strict, as example/products/main.tsx draws them: every effect's cleanup runs once at the start.
+  await act(async () => root.render(<StrictMode><App /></StrictMode>));
   await settle();
 };
 const textOf = (el: Element) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim();
@@ -188,7 +193,75 @@ describe("Germane without Orrery", () => {
   });
 });
 
+describe.each([
+  ["Cotterpin", Cotterpin],
+  ["Cotterpin without Orrery", PlainCotterpin],
+])("%s", (_, App) => {
+  it("draws, and is still there after Start over", async () => {
+    await draw(App);
+    expect(host.textContent).toContain("How far past 12 is it?");
+    await press("Start over");
+    expect(host.textContent).toContain("How far past 12 is it?");
+  });
+});
+
 describe("Cotterpin", () => {
+  const stillness = (matches: boolean) =>
+    vi.stubGlobal("matchMedia", () => ({ matches, addEventListener() {}, removeEventListener() {} }));
+  const lastMessage = () => [...host.querySelectorAll('[role="log"] article')].at(-1)!;
+
+  it("takes the keyboard to the reply that follows an answer and Start the repair", async () => {
+    stillness(true);
+    await draw(Cotterpin);
+    for (const [name, next] of [
+      ["About 1/16 inch", "11 or more"],
+      ["11 or more", "Start the repair"],
+      ["Start the repair", "0 of 5 done"],
+    ]) {
+      await press(name!);
+      expect(document.activeElement).toBe(lastMessage());
+      expect(lastMessage().textContent).toContain(next);
+    }
+  });
+
+  it("keeps the keyboard on Start over", async () => {
+    await draw(Cotterpin);
+    await press("Start over");
+    expect(document.activeElement).toBe(control("Start over"));
+  });
+
+  it("draws the answer that was picked, not one the pointer was over", async () => {
+    stillness(true);
+    await draw(Cotterpin);
+    const drawing = () => host.querySelector('section[aria-labelledby="ruler-title"] svg')!.outerHTML;
+    const other = control("1/8 inch or more");
+    await act(async () => other.focus());
+    const eighth = drawing();
+    // The picked button goes away while it still has the pointer and the focus, so neither leaves it.
+    await act(async () => control("Less than 1/16 inch").click());
+    await settle();
+    expect(drawing()).not.toBe(eighth);
+  });
+
+  it("copies the words a stopped reply shows, and no more", async () => {
+    const copied: string[] = [];
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: async (t: string) => void copied.push(t) } });
+    await draw(Cotterpin);
+    const box = host.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, "squeaky brakes");
+      box.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    });
+    await act(async () => void box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    await act(() => new Promise<void>((done) => setTimeout(done, 200)));
+    await press("Stop");
+    const shown = lastMessage().querySelector("p")!.textContent!;
+    expect(shown).not.toBe("");
+    expect(SMALL_TALK[0]!.reply).not.toBe(shown);
+    await act(async () => [...lastMessage().querySelectorAll("button")].find((b) => textOf(b) === "Copy")!.click());
+    expect(copied).toEqual([shown]);
+  });
+
   const PUNCTURE = SMALL_TALK.find((t) => t.reply.startsWith("Run a thumb"))!;
   const replyTo = (text: string) => SMALL_TALK.find((t) => t.match.test(text));
 
