@@ -19,3 +19,17 @@
   --orr-scene-light-contrast: 0.2;
   --orr-scene-lens: 85;
 }
+
+body {
+  margin: 0;
+  background-color: var(--page);
+}
+.scene-page__switches {
+  display: flex;
+  gap: var(--space-16);
+}
+/* As wide as the column, and never taller than the window leaves room for. */
+.scene-page__scene .orr-scene__view {
+  width: min(100%, 110vh);
+  margin-inline: auto;
+}
