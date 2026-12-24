@@ -1,0 +1,12 @@
+{
+  "name": "@orrery-ui/scene",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A frame that lights a three.js scene from the brand's color roles.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./materials": "./src/materials.ts",
+    "./scene.css": "./src/scene.css"
+  }
+}

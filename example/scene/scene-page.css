@@ -1,0 +1,21 @@
+/* The scene page. Per-brand looks live here until the brands own them (they become token hooks in lane 4). */
+
+/* UN-DIALED: all of it. */
+[data-brand="orrery"] {
+  --orr-scene-finish: 0.85;
+  --orr-scene-light-angle: -38;
+  --orr-scene-light-contrast: 0.4;
+  --orr-scene-lens: 70;
+}
+[data-brand="riot"] {
+  --orr-scene-finish: 0.05;
+  --orr-scene-light-angle: 42;
+  --orr-scene-light-contrast: 1;
+  --orr-scene-lens: 35;
+}
+[data-brand="ledger"] {
+  --orr-scene-finish: 0.6;
+  --orr-scene-light-angle: -20;
+  --orr-scene-light-contrast: 0.2;
+  --orr-scene-lens: 85;
+}
