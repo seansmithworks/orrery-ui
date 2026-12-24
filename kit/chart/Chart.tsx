@@ -44,6 +44,18 @@ type ChartProps<T> = Omit<
 export type LineChartProps<T> = ChartProps<T> & {
   /** Fills under the line, at the brand's --kit-chart-area-opacity. */
   area?: boolean;
+  /** A value to reach or stay under, drawn as a dashed line across the plot. */
+  mark?: number;
+  /** What the mark means, written on it at the start: Pass mark 85%. */
+  markLabel?: string;
+  /** The x range drawn, [first, last], when the data stops short of it, such as a test with days to run. */
+  xDomain?: readonly [number | Date, number | Date];
+  /** An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain. */
+  xMark?: number;
+  /** Labels under the plot at their own x, [x, label], in place of xLabels. */
+  xTicks?: readonly (readonly [number | Date, ReactNode])[];
+  /** Writes each value over its point, in formatY, for a handful of points. The first at zero is left out. */
+  values?: boolean;
 };
 
 export type BarChartProps<T> = ChartProps<T>;
@@ -201,10 +213,27 @@ export function LineChart<T>({
   area,
   highlight,
   yDomain,
+  xDomain,
+  mark: limit,
+  markLabel,
+  values: written,
+  xMark,
+  xTicks,
   ...props
 }: LineChartProps<T>) {
-  const { data, x, y } = props;
-  const xs = xPositions(data.map((d, i) => (x ? x(d, i) : i)));
+  const { data, x, y, formatY = defaultY } = props;
+  const range = data.map((d, i) => (x ? x(d, i) : i));
+  const xs = xPositions(range, xDomain);
+  // Where any other x falls on the same scale.
+  const put = (v: number | Date) =>
+    xPositions(
+      [v],
+      xDomain ??
+        ([range[0], range[range.length - 1]] as unknown as readonly [
+          number,
+          number,
+        ]),
+    )[0];
   const values = data.map((d, i) => y(d, i));
   const extent = yExtent(values, yDomain, false);
   const pts = values.map((v, i) => [xs[i], yPosition(v, extent)] as const);
@@ -217,7 +246,41 @@ export function LineChart<T>({
         <>
           <Gridlines />
           <Curves pts={pts} area={!!area} />
+          {xMark !== undefined && (
+            <span className="orr-chart__now" style={at([put(xMark), 0])} />
+          )}
+          {limit !== undefined && (
+            <span
+              className="orr-chart__limit"
+              style={at([0, yPosition(limit, extent)])}
+            >
+              {markLabel}
+            </span>
+          )}
           {mark && <span className="orr-chart__point" style={at(mark)} />}
+          {written &&
+            pts.map(
+              (p, i) =>
+                (i > 0 || values[i] !== 0) && (
+                  <span
+                    key={i}
+                    className="orr-chart__value"
+                    data-highlight={i === highlight ? "" : undefined}
+                    style={at(p)}
+                  >
+                    {formatY(values[i])}
+                  </span>
+                ),
+            )}
+          {xTicks && (
+            <span className="orr-chart__ticks">
+              {xTicks.map(([v, words], i) => (
+                <span key={i} style={at([put(v), 0])}>
+                  {words}
+                </span>
+              ))}
+            </span>
+          )}
         </>
       }
     />

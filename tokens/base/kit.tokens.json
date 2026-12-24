@@ -205,6 +205,16 @@
       "$value": 0,
       "$description": "Message: 1 draws the person's own messages in a filled bubble (layer-2, inset, kit.message-radius); 0 leaves them plain text."
     },
+    "message-bubble-selected": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Message: 1 fills the bubble with the selected role and sets its words in the mark color; 0 keeps the layer-2 fill. Needs kit.message-bubble 1."
+    },
+    "tabbar-active-fill": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "TabBar: 1 sets the current page's icon on a pill in the selected fill; 0 draws no pill and marks the page with a line along the bar's edge."
+    },
     "message-radius": {
       "$type": "dimension",
       "$value": "{radius.radius-panel}",

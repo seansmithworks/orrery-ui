@@ -57,7 +57,7 @@
       "$value": 1
     },
     "layout-gap": {
-      "$value": "{spacing.space-12}"
+      "$value": "{grid.grid-gutter-standard}"
     },
     "layout-gutter": {
       "$value": "{spacing.space-24}"
@@ -80,8 +80,11 @@
     "layout-section-gap": {
       "$value": "{spacing.space-24}"
     },
+    "chart-grid": {
+      "$value": { "value": 0, "unit": "px" }
+    },
     "layout-rule": {
-      "$value": "{border.line-width}"
+      "$value": { "value": 0, "unit": "px" }
     },
     "layout-step": {
       "$value": 1
@@ -93,7 +96,7 @@
       }
     },
     "nav-active-fill": {
-      "$value": 1
+      "$value": 0
     },
     "nav-active-weight": {
       "$value": 600

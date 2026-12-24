@@ -286,3 +286,35 @@
     outline-offset: calc(-1 * var(--ring-width));
   }
 }
+
+/* kit/steps/steps.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    label.orr-steps__row[data-preview~="hover"] .orr-steps__marker:not([data-drawn]) {
+      border-color: var(--text);
+    }
+  }
+  .orr-steps__input[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/numberinput/numberinput.css */
+@layer orrery.kit {
+  @media (hover: hover) {
+    .orr-number__step:not([disabled], [data-disabled])[data-preview~="hover"] {
+      --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-number__group:not(:has([data-disabled], [readonly]))[data-preview~="hover"] {
+      border-color: var(--text);
+    }
+  }
+  .orr-number__step:not([disabled], [data-disabled])[data-preview~="active"] {
+    --orr-mix: var(--orr-press-mix);
+  }
+  .orr-number__control[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) + var(--line-width));
+  }
+}

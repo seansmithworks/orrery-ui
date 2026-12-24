@@ -64,11 +64,11 @@
   --kit-weight-label: 700;
   --kit-card-padding: var(--space-20);
   --kit-radius-chip: var(--radius-control);
-  --kit-layout-max-width: 1024px;
+  --kit-layout-max-width: var(--layout-report);
   --kit-layout-gutter: var(--space-40);
   --kit-layout-lead: 0.5;
   --kit-layout-split: 2;
-  --kit-layout-gap: var(--grid-gutter-tight);
+  --kit-layout-gap: var(--grid-gutter-standard);
   --kit-layout-section-gap: var(--space-32);
   --kit-layout-rule: var(--line-width);
   --kit-layout-step: 0;
@@ -94,6 +94,8 @@
   --kit-message-label-width: 0;
   --kit-message-align-user: 1;
   --kit-message-bubble: 1;
+  --kit-message-bubble-selected: 1;
+  --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
   --kit-callout-tint: 0.14;

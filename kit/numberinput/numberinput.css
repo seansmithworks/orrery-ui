@@ -1,0 +1,119 @@
+/* NumberInput. Every value is a role, a token or a kit-local property from kit.css.
+   States: rest, hover, pressed, focus (the ring is the whole box's), invalid, disabled, read-only.
+
+   One box, drawn as the Input draws a field, holds the number between its two buttons. The number takes the display
+   face at --type-size-25; each button is --hit-target-min wide and as tall as the box. */
+
+@layer orrery.kit {
+  .orr-number {
+    min-width: 0;
+    font-family: var(--font-sans);
+  }
+
+  .orr-number__group {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns:
+      var(--hit-target-min) minmax(0, 1fr)
+      var(--hit-target-min);
+    border: var(--line-width) solid var(--field-border);
+    border-radius: var(--radius-control);
+    background-color: var(--field);
+    color: var(--text);
+  }
+
+  .orr-number__control {
+    grid-area: 1 / 1 / auto / -1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--space-48) + var(--space-8));
+    margin: 0;
+    padding: 0 var(--hit-target-min);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-25);
+    line-height: var(--type-line-height-25);
+    font-weight: var(--kit-weight-title);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .orr-number__control::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  .orr-number__step {
+    --orr-mix: 0%;
+    z-index: 1;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background-color: color-mix(
+      in srgb,
+      transparent,
+      currentColor var(--orr-mix)
+    );
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .orr-number__step:first-child {
+    grid-column: 1;
+  }
+  .orr-number__step:last-child {
+    grid-column: 3;
+  }
+  .orr-number__step:is([disabled], [data-disabled]) {
+    color: var(--text-muted);
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    .orr-number__step:not([disabled], [data-disabled]):hover {
+      --orr-mix: var(--orr-hover-mix);
+    }
+    .orr-number__group:not(:has([data-disabled], [readonly])):hover {
+      border-color: var(--text);
+    }
+  }
+  .orr-number__step:not([disabled], [data-disabled]):active {
+    --orr-mix: var(--orr-press-mix);
+  }
+
+  /* focus: the one ring, drawn by the number. It lies under both buttons, so the ring is the whole box's. */
+  .orr-number__control:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--ring-width) + var(--line-width));
+  }
+
+  /* invalid: the negative role, drawn twice as thick with an inset stroke so the box does not move. The Field's words say why. */
+  .orr-number__group:has([aria-invalid="true"], [data-invalid]) {
+    border-color: var(--negative);
+    box-shadow: inset 0 0 0 var(--line-width) var(--negative);
+  }
+
+  /* read-only and disabled step back to a layer, as the Input does */
+  .orr-number__group:has(.orr-number__control[readonly]),
+  .orr-number__group:has(.orr-number__control[disabled]) {
+    background-color: var(--layer-1);
+    border-color: var(--line);
+  }
+  .orr-number__group:has(.orr-number__control[disabled]) {
+    color: var(--text-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-number__step {
+      transition: background-color var(--orr-dur) var(--orr-ease);
+    }
+  }
+}

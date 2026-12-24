@@ -81,6 +81,27 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
           <RowList.Row onClick={() => {}} title="Orbit 8" trailing="Draft" />
         </RowList.Root>
       </div>
+      <div className="spec-cell" data-cell="size l">
+        <span className="spec-label" aria-hidden="true">
+          size l
+        </span>
+        <RowList.Root size="l" aria-label="Sailings">
+          <RowList.Row
+            onClick={() => {}}
+            title="21:30"
+            secondary="Overnight"
+            trailing="$64"
+            meta="11 h"
+          />
+          <RowList.Row
+            onClick={() => {}}
+            title="23:40"
+            secondary="Takes dogs"
+            trailing="$52"
+            meta="11 h"
+          />
+        </RowList.Root>
+      </div>
     </div>
   );
 }

@@ -142,7 +142,7 @@ for (const id of PANELS) {
     test("adds no role and no tab stop of its own", async ({ page }) => {
       const cards = panel(page, id).locator('[data-block="Card"] .orr-card');
       const n = await cards.count();
-      expect(n).toBe(5);
+      expect(n).toBe(6);
       for (let i = 0; i < n; i++) {
         const card = cards.nth(i);
         await expect(card).not.toHaveAttribute("role", /.*/);

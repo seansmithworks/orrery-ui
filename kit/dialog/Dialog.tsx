@@ -89,6 +89,8 @@ export type DialogPopupProps = WithClass<
   finalFocus?: FocusTarget;
   /** The wash behind the dialog. light is for a dialog over a scene that should stay readable. Default: the page-color scrim. */
   scrim?: "default" | "light";
+  /** On a screen under 480px: center keeps the box in the middle, sheet lays it along the bottom edge, its actions wide and in reach of a thumb. */
+  narrow?: "center" | "sheet";
 };
 
 /**
@@ -102,6 +104,7 @@ function Popup({
   initialFocus,
   finalFocus,
   scrim,
+  narrow,
   ...props
 }: DialogPopupProps) {
   const inherited = useContext(MountContext);
@@ -122,6 +125,7 @@ function Popup({
         initialFocus={focusTarget(initialFocus)}
         finalFocus={focusTarget(finalFocus)}
         // Component class first, orr-floating second: the kit baseline keys an element by its first orr- class.
+        data-narrow={narrow === "sheet" ? "sheet" : undefined}
         className={cx("orr-dialog", "orr-floating", className)}
       />
     </MountContext.Provider>

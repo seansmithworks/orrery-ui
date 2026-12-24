@@ -93,6 +93,36 @@
     margin-top: var(--space-16);
   }
 
+  /* narrow="sheet": along the bottom edge of a phone, as wide as the screen, its actions stacked with the main one lowest. */
+  @media (max-width: 479px) {
+    .orr-dialog[data-narrow="sheet"] {
+      inset: auto 0 0;
+      translate: none;
+      width: 100%;
+      max-width: none;
+      max-height: calc(100% - var(--space-48));
+      padding: var(--space-24) var(--space-16)
+        calc(var(--space-16) + env(safe-area-inset-bottom));
+      border-inline: 0;
+      border-block-end: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    .orr-dialog[data-narrow="sheet"] .orr-dialog__title {
+      font-size: var(--type-size-22);
+      line-height: var(--type-line-height-22);
+    }
+    .orr-dialog[data-narrow="sheet"] .orr-dialog__actions {
+      flex-direction: column;
+    }
+    .orr-dialog[data-narrow="sheet"] .orr-dialog__actions > .orr-button {
+      width: 100%;
+      height: var(--space-48);
+      font-size: var(--type-size-16);
+      line-height: var(--type-line-height-16);
+    }
+  }
+
   /* Motion. Enter and exit fade; with motion allowed the popup also grows from --orr-enter-scale.
      Reduced motion is opacity only. */
   .orr-dialog__backdrop,
@@ -111,6 +141,14 @@
     }
     .orr-dialog:is([data-starting-style], [data-ending-style]) {
       transform: scale(var(--orr-enter-scale));
+    }
+    @media (max-width: 479px) {
+      .orr-dialog[data-narrow="sheet"]:is(
+          [data-starting-style],
+          [data-ending-style]
+        ) {
+        transform: translateY(var(--space-48));
+      }
     }
   }
 }

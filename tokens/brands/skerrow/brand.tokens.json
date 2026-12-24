@@ -83,6 +83,21 @@
     "layout-rule": {
       "$value": "{border.line-width}"
     },
+    "tabbar-active-fill": {
+      "$value": 0
+    },
+    "nav-active-fill": {
+      "$value": 0
+    },
+    "nav-active-weight": {
+      "$value": 600
+    },
+    "sidebar-width": {
+      "$value": {
+        "value": 200,
+        "unit": "px"
+      }
+    },
     "layout-step": {
       "$value": 0
     },

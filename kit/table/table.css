@@ -63,6 +63,21 @@
     border-block-start: var(--kit-row-rule) solid var(--line);
   }
 
+  /* selected: the row whose record is open. The roles inside turn to the mark color, so a quiet button, a link and a
+     focus ring in the row all read on the fill. */
+  .orr-table__row[data-selected] {
+    --text: var(--on-selected);
+    --text-muted: var(--on-selected);
+    --accent: var(--on-selected);
+    --line-strong: var(--on-selected);
+    background-color: var(--selected);
+    color: var(--on-selected);
+    /* The end columns keep no padding of their own, so the fill reaches --space-8 past both sides, as a row's does. */
+    box-shadow:
+      calc(-1 * var(--space-8)) 0 0 var(--selected),
+      var(--space-8) 0 0 var(--selected);
+  }
+
   .orr-table__header[data-numeric],
   .orr-table__cell[data-numeric] {
     text-align: end;

@@ -48,7 +48,12 @@
           "slots": ["default"],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "selected": {
+                "type": "boolean",
+                "description": "The row whose record is open beside the table: the selected fill. Put aria-current on the button that opened it."
+              }
+            },
             "required": []
           }
         },

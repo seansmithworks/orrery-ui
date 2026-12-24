@@ -21,6 +21,11 @@ function Root({ className, render, ...props }: CardProps) {
   );
 }
 
+/** A picture at the top of the card, out to its edges and cut to its corners. */
+function Media({ className, ...props }: SlotProps) {
+  return <div {...props} className={cx("orr-card__media", className)} />;
+}
+
 function Header({ className, ...props }: SlotProps) {
   return <div {...props} className={cx("orr-card__header", className)} />;
 }
@@ -44,4 +49,4 @@ function Footer({ className, ...props }: SlotProps) {
  * </Card.Root>
  * ```
  */
-export const Card = { Root, Header, Body, Footer };
+export const Card = { Root, Media, Header, Body, Footer };

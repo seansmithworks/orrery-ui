@@ -67,6 +67,24 @@ export default function ChartSpecimen(_: SpecimenProps) {
           this week
         </p>
       </div>
+      <div className="spec-cell" data-cell="marked line">
+        <span className="spec-label" aria-hidden="true">
+          marked line
+        </span>
+        <LineChart
+          data={[0, 12, 43, 68]}
+          x={(_, i) => [0, 4, 7, 10][i]}
+          y={at}
+          yDomain={[0, 100]}
+          xDomain={[0, 14]}
+          values
+          mark={85}
+          markLabel="Pass mark 85"
+          highlight={3}
+          summary="Up from 0 to 68 by day 10, under a pass mark of 85"
+          xLabels={["Day 0", "Day 14"]}
+        />
+      </div>
     </div>
   );
 }

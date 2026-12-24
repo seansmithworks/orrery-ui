@@ -25,7 +25,8 @@ export function Dishes({ lot }: { lot: Lot }) {
     <figure className="gm-dishes">
       <div className="gm-dishes__row" role="img" aria-label={`Four dishes of ${EACH} seeds: ${up} up, ${bad} abnormal, ${SEEDS - up - bad} not up yet.`}>
         {Array.from({ length: DISHES }, (_, d) => (
-          <svg key={d} viewBox="0 0 100 100" className="gm-dish">
+          <div key={d} className="gm-dishes__cell">
+          <svg viewBox="0 0 100 100" className="gm-dish">
             <circle className="gm-dish__glass" cx="50" cy="50" r="48" />
             <circle className="gm-dish__paper" cx="50" cy="50" r="44.5" />
             {PLACES.map((p, i) => (
@@ -34,6 +35,8 @@ export function Dishes({ lot }: { lot: Lot }) {
               </g>
             ))}
           </svg>
+          <span><b>{d + 1}</b> {`${state.slice(d * EACH, (d + 1) * EACH).filter((s) => s === "up").length} up`}</span>
+          </div>
         ))}
       </div>
       <figcaption className="gm-key">

@@ -48,10 +48,7 @@
   "kit": {
     "$description": "The base grid, inset-column and regular (signature.json, composition). Change it here and there together.",
     "layout-max-width": {
-      "$value": {
-        "value": 1024,
-        "unit": "px"
-      }
+      "$value": "{spacing.layout-report}"
     },
     "layout-lead": {
       "$value": 0.5
@@ -60,7 +57,7 @@
       "$value": 2
     },
     "layout-gap": {
-      "$value": "{grid.grid-gutter-tight}"
+      "$value": "{grid.grid-gutter-standard}"
     },
     "layout-gutter": {
       "$value": "{spacing.space-40}"
@@ -108,6 +105,9 @@
       }
     },
     "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble-selected": {
       "$value": 1
     },
     "message-bubble": {

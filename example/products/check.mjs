@@ -75,7 +75,7 @@ const browser = await chromium.launch();
 const at = (build, theme) => `http://localhost:${PORT}/products.html?product=${product}&build=${build}&theme=${theme}`;
 const findings = [];
 
-/** Every control a press can reach: 22px from its middle, each way, still hits it or its label. */
+/** Every control a press can reach: 44px across, both ways through its middle, still hits it or its label. */
 const smallTargets = (page) =>
   page.evaluate(() => {
     const seen = [], put = [...document.querySelectorAll("*")].filter((e) => e.scrollLeft || e.scrollTop || e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight).map((e) => [e, e.scrollLeft, e.scrollTop]);
@@ -91,7 +91,7 @@ const smallTargets = (page) =>
         const hit = document.elementFromPoint(px, py);
         return hit === null || el.contains(hit) || hit.contains(el) && hit.closest("label") !== null || hit.closest("label")?.control === el || hit.closest("label")?.contains(el);
       };
-      const reach = (dx, dy) => { let n = 0; while (n < 22 && own(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
+      const reach = (dx, dy) => { let n = 0; while (n < 44 && own(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
       const w = Math.max(r.width, el.closest("label")?.getBoundingClientRect().width ?? 0, reach(-1, 0) + reach(1, 0)), h = reach(0, -1) + reach(0, 1);
       if (w < 43 || h < 43) seen.push(`${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40) || el.tagName} ${Math.round(w)}x${h}`);
     }

@@ -21,6 +21,24 @@
     overflow-wrap: anywhere;
   }
 
+  /* The picture closes the card's padding on three sides. The corner is the panel's, less its border. */
+  .orr-card__media {
+    overflow: hidden;
+    min-width: 0;
+    border-radius: max(0px, var(--radius-panel) - var(--line-width))
+      max(0px, var(--radius-panel) - var(--line-width)) 0 0;
+    background-color: var(--layer-2);
+  }
+  .orr-card__media:first-child {
+    margin: calc(-1 * var(--kit-card-padding))
+      calc(-1 * var(--kit-card-padding)) 0;
+  }
+  .orr-card__media > * {
+    display: block;
+    width: 100%;
+    max-width: none;
+  }
+
   .orr-card__header,
   .orr-card__body {
     display: flex;

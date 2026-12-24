@@ -94,6 +94,8 @@
   --kit-message-label-width: var(--space-72);
   --kit-message-align-user: 0;
   --kit-message-bubble: 0;
+  --kit-message-bubble-selected: 0;
+  --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-control);
   --kit-grid-column-min: 200px;
   --kit-callout-tint: 0.08;

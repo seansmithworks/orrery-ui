@@ -5,7 +5,7 @@ import { cx } from "../cx";
 import { Icon, type IconName } from "../icon/Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet";
-export type ButtonSize = "s" | "m";
+export type ButtonSize = "s" | "m" | "l";
 
 // children is a plain node: the kit wraps it in a label span, so UI SDK's state-function children do not apply.
 export type ButtonProps = Omit<
@@ -15,7 +15,7 @@ export type ButtonProps = Omit<
   Pick<ComponentProps<"button">, "children"> & {
     /** primary: accent fill. secondary: layer fill plus hairline. quiet: text only. */
     variant?: ButtonVariant;
-    /** m is the hit target (44px); s draws 32px and keeps a 44px hit area. */
+    /** m is the hit target (44px); s draws 32px and keeps a 44px hit area; l is the one act a phone screen is for. */
     size?: ButtonSize;
     /** Disabled for input, still focusable, announced as busy. */
     loading?: boolean;

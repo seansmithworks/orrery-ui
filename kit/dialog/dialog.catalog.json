@@ -50,7 +50,7 @@
               },
               "size": {
                 "type": "string",
-                "enum": ["s", "m"],
+                "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
               },
               "render": {
@@ -78,6 +78,11 @@
                 "type": "string",
                 "enum": ["default", "light"],
                 "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
+              },
+              "narrow": {
+                "type": "string",
+                "enum": ["center", "sheet"],
+                "description": "On a screen under 480px: sheet lays the dialog along the bottom edge with wide actions; unset, it stays centered."
               },
               "finalFocus": {
                 "x-type": "object",
@@ -134,7 +139,7 @@
               },
               "size": {
                 "type": "string",
-                "enum": ["s", "m"],
+                "enum": ["s", "m", "l"],
                 "description": "The Button size; unset, it is the Button default, m."
               },
               "loading": {

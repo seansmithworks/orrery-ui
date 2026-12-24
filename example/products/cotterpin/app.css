@@ -1,36 +1,25 @@
 /* orrery-brand: cotterpin
-   Cotterpin's own drawings and where they sit: the chain on its ruler, the frame for each step, the dots behind the page.
-   Rules marked "Gap" stand in for something the kit does not do yet. */
+   Cotterpin's own drawings and where they sit: the chain on its ruler and the rear wheel, one of which fills the window, and
+   the chain that is the gauge and the step list. Rules marked "Gap" stand in for something the kit does not do yet. */
 
-.ct-page { height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: var(--space-8); padding-block: var(--space-12); }
-.ct-page > .orr-composer { width: 100%; max-width: var(--layout-read); margin-inline: auto; }
-.ct-pair { display: grid; gap: var(--space-24); }
+/* The scene, on the brand's red: the drivetrain fills the side of a wide window; a phone keeps the chain along the header's edge. */
+.ct-picture { position: relative; height: 100%; }
+.ct-picture > .ct-scene { display: none; }
+.ct-band { position: absolute; inset: auto calc(var(--space-20) * -1) calc(var(--space-12) * -1); }
+.ct-scene { box-sizing: border-box; height: auto; overflow: visible; }
+.ct-spoke { fill: none; stroke: var(--scale-3); stroke-width: 1.5; }
+.ct-tire { fill: none; stroke: var(--line); stroke-width: 20; }
+.ct-rim { fill: none; stroke: var(--scale-2); stroke-width: 14; }
+.ct-part { background-color: var(--selected); }
+@media (max-width: 767px) { .ct-header { padding-block-end: var(--space-16); } }
 @media (min-width: 768px) {
-  .ct-pair:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-}
-
-/* Ben-Day dots, the printed tint of a newspaper strip, fading into the page. */
-.ct-page { position: relative; isolation: isolate; }
-.ct-page::before {
-  content: ""; position: absolute; z-index: -1; inset: 0; grid-column: 1 / -1; pointer-events: none;
-  background: radial-gradient(circle, var(--scale-3) 22%, transparent 24%) 0 0 / var(--space-12) var(--space-12);
-  mask-image: linear-gradient(to bottom left, var(--text), transparent 45%); opacity: 0.55;
-}
-
-/* Gap: a brand cannot give the message bubble its own shape. The balloon's tail, inked like the balloon, down toward the rider: the same triangle twice, ink then fill. */
-.ct-balloon[data-role="user"] .orr-message__body { position: relative; border: var(--line-width) solid var(--line); margin-block-end: var(--space-16); }
-.ct-balloon[data-role="user"] .orr-message__body::before,
-.ct-balloon[data-role="user"] .orr-message__body::after {
-  content: ""; position: absolute; inset-block-start: 100%; inset-inline-end: var(--space-24); width: var(--space-24); height: var(--space-20);
-  background-color: var(--line); clip-path: polygon(0 0, 100% 0, 100% 100%);
-}
-.ct-balloon[data-role="user"] .orr-message__body::after {
-  background-color: var(--layer-2);
-  clip-path: polygon(calc(var(--line-width) * 2.2) 0, calc(100% - var(--line-width)) 0, calc(100% - var(--line-width)) calc(100% - var(--line-width) * 2.4));
+  .ct-picture > .ct-scene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; padding-block-start: calc(var(--space-72) * 2); }
+  .ct-band,
+  .ct-part { display: none; }
 }
 
 /* The drawing */
-.ct-ruler { display: block; width: 100%; height: auto; font-family: var(--font-display); }
+.ct-ruler { padding-block: var(--space-12); overflow: hidden; font-family: var(--font-display); }
 .ct-ruler__wood { fill: var(--layer-2); stroke: var(--line); stroke-width: 2; }
 .ct-ruler__tick { stroke: var(--text); stroke-width: 1.5; }
 .ct-ruler__number { fill: var(--text); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 700; }
@@ -46,8 +35,7 @@
   .ct-ruler__gap { transition: transform var(--orr-dur) var(--orr-ease); }
 }
 
-/* The frame for the step at hand. */
-.ct-step { display: block; width: 100%; height: auto; box-sizing: border-box; border: var(--line-width) solid var(--line); border-radius: var(--radius-control); background: radial-gradient(circle, var(--scale-2) 30%, transparent 32%) 0 0 / var(--space-12) var(--space-12), var(--layer-2); }
+/* The bike at the step at hand. */
 .ct-cog { fill: var(--layer-1); stroke: var(--line); stroke-width: 2.5; stroke-linejoin: round; }
 .ct-cog[data-mark] { fill: var(--accent); }
 .ct-hub { fill: var(--line); }
@@ -61,11 +49,40 @@
 .ct-turn { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
 .ct-cut { fill: none; stroke: var(--line); stroke-width: 3; stroke-dasharray: 7 6; }
 
-/* Gap: the thread is not a containing block, so a checkbox's hidden input inside it stretches the page. The soft edge
-   lets a message pass under the header instead of being cut by it. */
-.ct-thread { position: relative; mask-image: linear-gradient(transparent, var(--text) var(--space-16), var(--text) calc(100% - var(--space-16)), transparent); }
-/* Gap: Figure keeps tabular digits at display sizes, which leaves holes in this face. */
-.ct-figure { font-variant-numeric: proportional-nums; letter-spacing: var(--tracking-tight); }
+/* The chain as a scale and as a list of steps */
+.ct-scale { height: auto; overflow: visible; }
+.ct-plate { fill: var(--layer-2); stroke: var(--line); stroke-width: 2; }
+.ct-plate--inner { fill: var(--layer-1); }
+.ct-pin { fill: var(--layer-1); stroke: var(--line); stroke-width: 2; }
+.ct-plate--mark { fill: var(--accent); }
+.ct-plate--cog { stroke-dasharray: 4 2; }
+.ct-partpic { display: block; width: var(--space-48); height: auto; overflow: hidden; }
+.ct-partpic .ct-plate:not(.ct-plate--inner, .ct-plate--mark, .ct-plate--cog) { fill: var(--scale-3); }
+.ct-scale[data-worn] .ct-plate { fill: var(--scale-3); }
+.ct-scale[data-worn] .ct-plate--inner { fill: var(--accent); }
+.ct-steps { --orr-steps-marker: var(--space-40); }
+.ct-link { box-sizing: border-box; width: 100%; height: calc(100% + var(--space-40)); margin-block-start: calc(var(--space-20) * -1); border: var(--line-width) solid var(--line); border-radius: var(--radius-round); background: var(--layer-2); }
+.ct-steps > :nth-child(even) .ct-link { width: calc(100% - var(--space-8)); margin-inline: var(--space-4); background: var(--layer-1); }
+.ct-steps > [data-status="done"] .ct-link { background: var(--scale-3); }
+.ct-marker { display: block; width: 100%; height: auto; }
+.ct-marker__tick { fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ct-steps > [data-status="done"] .ct-pin { fill: var(--accent); }
+.ct-steps > [data-status="done"] .ct-marker__tick { stroke: var(--on-accent); }
+.ct-steps > [data-status="current"] .ct-pin { stroke-width: 4; }
 
-.ct-steps { display: flex; flex-direction: column; gap: var(--space-20); margin: 0; padding: 0; list-style: none; }
-.ct-done { color: var(--text-muted); }
+/* The answers share the row where they fit. */
+.ct-answers { flex-flow: row wrap; }
+.ct-answers > *,
+.ct-two > * { flex: 1 1 var(--layout-label); }
+@media (max-width: 767px) { .ct-answers > * { flex-basis: 100%; } }
+.ct-wear { display: grid; gap: 0 var(--space-24); margin-block-start: calc(-1 * var(--space-4)); align-items: center; }
+@media (min-width: 1024px) { .ct-wear { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* The chat */
+/* Gap: a Thread takes no height of its own in a column, and is not a containing block, so a checkbox's hidden input inside it
+   stretches the page. */
+.ct-thread { position: relative; flex: 1; }
+.ct-thread article { scroll-margin-block-start: var(--space-16); }
+/* Gap: Figure keeps tabular digits at display sizes, which leaves holes in this face. */
+.ct-total { font-family: var(--font-display); font-size: var(--type-size-22); line-height: var(--type-line-height-22); font-weight: 800; }
+.ct-figure { font-variant-numeric: proportional-nums; letter-spacing: var(--tracking-tight); }
