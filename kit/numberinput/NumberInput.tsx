@@ -66,6 +66,7 @@ export function NumberInput({
         >
           <Icon name="plus" />
         </NumberInputIncrement>
+        <span className="orr-number__ring" aria-hidden="true" />
       </NumberInputGroup>
     </SdkNumberInput>
   );

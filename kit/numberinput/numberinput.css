@@ -11,6 +11,7 @@
   }
 
   .orr-number__group {
+    position: relative;
     box-sizing: border-box;
     display: grid;
     grid-template-columns:
@@ -43,7 +44,7 @@
     color: var(--text-muted);
     opacity: 1;
   }
-  .orr-number__control:focus {
+  .orr-number__control:focus-visible {
     outline: none;
   }
 
@@ -65,26 +66,32 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-  .orr-number__step:disabled,
-  .orr-number__step[data-disabled] {
+  .orr-number__step:is([disabled], [data-disabled]) {
     color: var(--text-muted);
     cursor: default;
   }
 
   @media (hover: hover) {
-    .orr-number__step:not(:disabled, [data-disabled]):hover {
+    .orr-number__step:not([disabled], [data-disabled]):hover {
       --orr-mix: var(--orr-hover-mix);
     }
     .orr-number__group:not(:has([data-disabled], [readonly])):hover {
       border-color: var(--text);
     }
   }
-  .orr-number__step:not(:disabled, [data-disabled]):active {
+  .orr-number__step:not([disabled], [data-disabled]):active {
     --orr-mix: var(--orr-press-mix);
   }
 
-  /* focus: the one ring, round the box while the number is typed in */
-  .orr-number__group:has(.orr-number__control:focus-visible) {
+  /* focus: the one ring, round the box while the number is typed in. It is its own element after the number, because a
+     focus state inside :has() has no forced twin in the specimen. */
+  .orr-number__ring {
+    position: absolute;
+    inset: calc(var(--line-width) * -1);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .orr-number__control:focus-visible ~ .orr-number__ring {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
   }
@@ -94,19 +101,18 @@
     border-color: var(--negative);
     box-shadow: inset 0 0 0 var(--line-width) var(--negative);
   }
-  .orr-number__group:has(
-      .orr-number__control:is([aria-invalid="true"], [data-invalid]):focus-visible
-    ) {
+  .orr-number__control:is([aria-invalid="true"], [data-invalid]):focus-visible
+    ~ .orr-number__ring {
     outline-color: var(--negative);
   }
 
   /* read-only and disabled step back to a layer, as the Input does */
   .orr-number__group:has(.orr-number__control[readonly]),
-  .orr-number__group:has(.orr-number__control:disabled) {
+  .orr-number__group:has(.orr-number__control[disabled]) {
     background-color: var(--layer-1);
     border-color: var(--line);
   }
-  .orr-number__group:has(.orr-number__control:disabled) {
+  .orr-number__group:has(.orr-number__control[disabled]) {
     color: var(--text-muted);
   }
 
