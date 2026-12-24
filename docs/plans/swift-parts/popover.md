@@ -53,7 +53,7 @@ All text wraps and nothing truncates. The panel has a fixed width and a height l
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| Fade plus growth from 0.96 toward the opener (`popover.css:61-76`) | fade only |
+| Fade plus growth from 0.96 toward the opener (`popover.css:66-81`) | fade only |
 | Native present and dismiss | the system handles it; add no custom animation |
 ## Touch size
 On iPhone and iPad the opener and every control inside are at least `theme.hitTarget`; `.orrery(...)` does not set that itself (`Button.swift:58-63`). Keep `theme.spacing.space12` between small buttons, as `button.css:6-8` asks.
@@ -66,7 +66,7 @@ On iPhone and iPad the opener and every control inside are at least `theme.hitTa
 | Surface | the choice in `OrreryFloatingSurface` (Decision 2); web: `theme.colors.floating`, `lineStrong`, `theme.radius.panel` (`floating.css:17-19`) |
 | Focus ring | system ring; web: `theme.colors.accent`, `theme.border.ringWidth` |
 
-**No token yet:** 150 ms and its curve, scale 0.96 (`kit.css:61-68`); panel width, four 72 px steps (`popover.css:12`).
+**No token yet:** 150 ms and its curve, scale 0.96 (`kit.css:72-81`); panel width, four 72 px steps (`popover.css:12`).
 ## Different from the web
 - Re-apply the theme: like a sheet (`Sheet.swift:30-32`), the content needs `.orreryTheme(theme)` again.
 - The system draws an arrow; the web has none. There is no public way to hide it (system).

@@ -23,19 +23,19 @@ import Testing
         OrreryCrumb(id: "luna", title: "Luna"),
     ]
 
-    /// PageHeader.tsx:12: the trail's last item is the current page, so it is not a way back. Native choice: web's
+    /// PageHeader.tsx:17: the trail's last item is the current page, so it is not a way back. Native choice: web's
     /// example keeps it a link to itself.
     @Test func theLastCrumbIsTheCurrentPageNotALink() {
         let header = OrreryPageHeaderContent(title: "Luna", trail: Self.trail)
         #expect(header.ancestors.map(\.id) == ["home", "orbits"])
     }
 
-    /// PageHeader.tsx:12: back goes to the nearest page above, not to the root.
+    /// PageHeader.tsx:17: back goes to the nearest page above, not to the root.
     @Test func backGoesToTheNearestAncestor() {
         #expect(OrreryPageHeaderContent(title: "Luna", trail: Self.trail).parent?.id == "orbits")
     }
 
-    /// PageHeader.tsx:48: no trail, no way back. A trail of one is only the page itself.
+    /// PageHeader.tsx:58: no trail, no way back. A trail of one is only the page itself.
     @Test func aTopPageHasNoWayBack() {
         #expect(OrreryPageHeaderContent(title: "Home").parent == nil)
         let alone = OrreryPageHeaderContent(title: "Home", trail: [Self.trail[0]])
@@ -43,7 +43,7 @@ import Testing
         #expect(alone.ancestors.isEmpty)
     }
 
-    /// PageHeader.tsx:16: one primary and a quiet one or two. The primary is found wherever the caller put it.
+    /// PageHeader.tsx:21: one primary and a quiet one or two. The primary is found wherever the caller put it.
     @Test func thePrimaryActionIsSplitFromTheOthersInOrder() {
         let header = OrreryPageHeaderContent(title: "Orbits", actions: [
             OrreryPageAction(id: "share", title: "Share"),
@@ -54,7 +54,7 @@ import Testing
         #expect(header.otherActions.map(\.id) == ["share", "export"])
     }
 
-    /// pageheader.css:78-84: actions wrap and none is lost. A second primary, a caller's mistake, stays reachable.
+    /// pageheader.css:79-85: actions wrap and none is lost. A second primary, a caller's mistake, stays reachable.
     @Test func aSecondPrimaryActionIsNotLost() {
         let header = OrreryPageHeaderContent(title: "Orbits", actions: [
             OrreryPageAction(id: "new", title: "New orbit", isPrimary: true),
@@ -64,7 +64,7 @@ import Testing
         #expect(header.otherActions.map(\.id) == ["import"])
     }
 
-    /// PageHeader.tsx:16: quiet actions alone stay quiet; the first is not promoted.
+    /// PageHeader.tsx:21: quiet actions alone stay quiet; the first is not promoted.
     @Test func quietActionsAreNotPromoted() {
         let header = OrreryPageHeaderContent(title: "Orbits", actions: [OrreryPageAction(id: "share", title: "Share")])
         #expect(header.primaryAction == nil)
@@ -81,7 +81,7 @@ import Testing
         #expect(!withViews.drawsRule(brandIsRuled: false))
     }
 
-    /// pageheader.css:91-103 sets no `nowrap`: a long title and subtitle wrap at the largest text size, so narrowing
+    /// pageheader.css:92-104 sets no `nowrap`: a long title and subtitle wrap at the largest text size, so narrowing
     /// the header makes it taller. Fails if both are held to one line. Not a check of looks.
     /// 120 is narrow enough to wrap at the default size too: `swift test` runs on macOS, where text may not scale.
     @Test(arguments: OrreryTheme.all.map(\.id))

@@ -23,7 +23,7 @@ import Testing
         #expect(State(options: Self.options).selection == nil)
     }
 
-    /// radio.kit.spec.ts:112: choosing one clears the other; choosing it again keeps it and reports no change.
+    /// radio.kit.spec.ts:113: choosing one clears the other; choosing it again keeps it and reports no change.
     @Test func choosingAgainKeepsTheChoice() {
         var state = State(options: Self.options, selection: "email")
         let changed = state.choose("sms")
@@ -34,7 +34,7 @@ import Testing
         #expect(state.selection == "sms")
     }
 
-    /// radio.kit.spec.ts:70: arrows move and select, and wrap at both ends.
+    /// radio.kit.spec.ts:71: arrows move and select, and wrap at both ends.
     @Test func arrowsChooseAndWrap() {
         var state = State(options: Self.options, selection: "sms")
         let down = state.move(from: "sms", by: 1)
@@ -48,7 +48,7 @@ import Testing
         #expect(state.selection == "none")
     }
 
-    /// radio.kit.spec.ts:193: arrows skip a disabled option, also across the wrap.
+    /// radio.kit.spec.ts:194: arrows skip a disabled option, also across the wrap.
     @Test func arrowsSkipADisabledOption() {
         var state = State(options: Self.options, disabled: ["email"], selection: "sms")
         let up = state.move(from: "sms", by: -1)
@@ -59,7 +59,7 @@ import Testing
         #expect(state.selection == "sms")
     }
 
-    /// radio.kit.spec.ts:166: a disabled option or group cannot be chosen, and a chosen one stays chosen.
+    /// radio.kit.spec.ts:167: a disabled option or group cannot be chosen, and a chosen one stays chosen.
     @Test func disabledCannotBeChosen() {
         var option = State(options: Self.options, disabled: ["email"], selection: "sms")
         let choseOption = option.choose("email")
@@ -74,7 +74,7 @@ import Testing
         #expect(group.selection == "sms")
     }
 
-    /// radio.kit.spec.ts:50: Tab enters at the chosen option, else the first enabled one; a disabled group has no stop.
+    /// radio.kit.spec.ts:51: Tab enters at the chosen option, else the first enabled one; a disabled group has no stop.
     @Test func tabEntersAtTheChoiceOrTheFirstEnabled() {
         #expect(State(options: Self.options, selection: "none").focusStop == "none")
         #expect(State(options: Self.options).focusStop == "email")

@@ -32,14 +32,14 @@ import Testing
 ///            onRetry: (() -> Void)? = nil, onFeedback: ((OrreryMessageFeedback?) -> Void)? = nil, copyText: String? = nil)
 ///   }
 @MainActor @Suite struct MessageTests {
-    /// Message.tsx:94-131 and :183: the kit's own actions in order, then the caller's.
+    /// Message.tsx:94-133 and :191: the kit's own actions in order, then the caller's.
     @Test func doneAssistantOrdersItsActions() {
         let state = OrreryMessageState(role: .assistant, status: .done)
         #expect(state.actions(copy: true, retry: true, feedback: true, custom: true) == [.copy, .retry, .good, .bad, .custom])
         #expect(state.actions(copy: true, retry: false, feedback: false, custom: false) == [.copy])
     }
 
-    /// Message.tsx:94: the kit's actions are the assistant's only; :183 the caller's show for either role.
+    /// Message.tsx:94: the kit's actions are the assistant's only; :191 the caller's show for either role.
     @Test func userMessageShowsOnlyTheCallersActions() {
         let state = OrreryMessageState(role: .user, status: .done)
         #expect(state.actions(copy: true, retry: true, feedback: true, custom: true) == [.custom])
@@ -53,7 +53,7 @@ import Testing
         #expect(state.actions(copy: true, retry: true, feedback: true, custom: true).isEmpty)
     }
 
-    /// Message.tsx:154-163: Try again belongs to the error line, needs a retry, and is not tied to the role.
+    /// Message.tsx:162-171: Try again belongs to the error line, needs a retry, and is not tied to the role.
     @Test func tryAgainNeedsAnErrorAndARetry() {
         #expect(OrreryMessageState(role: .assistant, status: .error).showsTryAgain(retry: true))
         #expect(OrreryMessageState(role: .user, status: .error).showsTryAgain(retry: true))
@@ -84,7 +84,7 @@ import Testing
         #expect(state.feedback == .good)
     }
 
-    /// message.css:132 and :144: the caret shows only while streaming, and reduced motion stops the blink, not the caret.
+    /// message.css:162 and :174: the caret shows only while streaming, and reduced motion stops the blink, not the caret.
     @Test func caretHoldsStillUnderReducedMotion() {
         let streaming = OrreryMessageState(status: .streaming)
         #expect(streaming.showsCaret)
@@ -97,14 +97,14 @@ import Testing
         }
     }
 
-    /// Message.tsx:44, :146: a name always exists, so a brand that hides it can still speak it.
+    /// Message.tsx:44, :154: a name always exists, so a brand that hides it can still speak it.
     @Test func authorFallsBackToTheRole() {
         #expect(OrreryMessageState.authorLabel(.user, author: nil) == "You")
         #expect(OrreryMessageState.authorLabel(.assistant, author: nil) == "Assistant")
         #expect(OrreryMessageState.authorLabel(.assistant, author: "Orbit") == "Orbit")
     }
 
-    /// Message.tsx:174-177: hour and minute, no seconds, in the reader's locale; no time draws nothing.
+    /// Message.tsx:182-185: hour and minute, no seconds, in the reader's locale; no time draws nothing.
     @Test func timeIsHourAndMinuteInTheReadersLocale() throws {
         let utc = try #require(TimeZone(secondsFromGMT: 0))
         let time = Date(timeIntervalSince1970: 14 * 3600 + 2 * 60 + 20)

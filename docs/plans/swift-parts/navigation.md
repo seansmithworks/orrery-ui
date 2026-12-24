@@ -12,12 +12,12 @@ Frames an app: a list of pages in titled sections, the page that is open, and an
 | `asideLabel` ("Details") | accessibility label on the inspector's content | Names the pane (`AppShell.tsx:119`) |
 | `tabBar` | tabs builder, `TabView` | Narrow only; replaces the sidebar control, never both (`AppShell.tsx:71`) |
 | `menuLabel` ("Menu") | not needed: system does it | The system names its back and sidebar buttons |
-| Sidebar `header`, `footer` | builders | Footer stays put while the list scrolls (`sidebar.css:47-55`); proposed `.safeAreaInset(edge: .bottom)` |
-| NavList `aria-label` or `aria-labelledby` | accessibility label on the `List` | Required on web: names the navigation (`Sidebar.tsx:57-64`) |
-| Section `title` | `Section("Workspace")` | Sentence case, never capitals (`sidebar.css:76`); names its rows |
+| Sidebar `header`, `footer` | builders | Footer stays put while the list scrolls (`sidebar.css:48-56`); proposed `.safeAreaInset(edge: .bottom)` |
+| NavList `aria-label` or `aria-labelledby` | accessibility label on the `List` | Required on web: names the navigation (`Sidebar.tsx:59-66`) |
+| Section `title` | `Section("Workspace")` | Sentence case, never capitals (`sidebar.css:77`); names its rows |
 | Item `href`, `current` | item `id`, one `selection` | Exactly one current page (`sidebar.catalog.json`, a11y) |
-| Item `icon` | `Label` image | Decoration, not spoken (`Sidebar.tsx:141`) |
-| Item `count` | `.badge(Text)` | 0 is drawn; only "no count" hides it (`Sidebar.tsx:146`) |
+| Item `icon` | `Label` image | Decoration, not spoken (`Sidebar.tsx:157`) |
+| Item `count` | `.badge(Text)` | 0 is drawn; only "no count" hides it (`Sidebar.tsx:162`) |
 | Group `label`, `icon`, `defaultOpen` | group item, `startsOpen: Bool?` | See States |
 | `className`, other div props | not needed | |
 ## States
@@ -25,41 +25,41 @@ Frames an app: a list of pages in titled sections, the page that is open, and an
 |---|---|---|---|
 | Narrow, page showing | launch (`AppShell.tsx:70`) | the person asks for the list | The page is first, not the list. Proposed: `preferredCompactColumn` starts at `.detail` |
 | Narrow, list showing | menu button or back | a page is chosen, the current page included, or it is dismissed | Opening or closing a group does not dismiss it: only links do (`AppShell.tsx:104`) |
-| Wide | enough width (web: 768px of the shell itself, `shell.css:137`) | too narrow | Same selection on both sides of the change (`shell.kit.spec.ts:223-232`). Proposed: the size class decides, no number of ours |
+| Wide | enough width (web: 768px of the shell itself, `shell.css:158`) | too narrow | Same selection on both sides of the change (`shell.kit.spec.ts:229-238`). Proposed: the size class decides, no number of ours |
 | Row current | its page is showing | another page is chosen | A press on empty space must not clear it |
-| Group open | at first: `startsOpen` if given, else when it holds the current page at any depth (`Sidebar.tsx:167-183`) | its toggle | Later selection changes neither open nor close it |
-| Aside | given | not given | Web: below the page when narrow (`shell.css:146`) |
+| Group open | at first: `startsOpen` if given, else when it holds the current page at any depth (`Sidebar.tsx:183-199`) | its toggle | Later selection changes neither open nor close it |
+| Aside | given | not given | Web: below the page when narrow (`shell.css:167`) |
 ## Keyboard and pointer
 | Web | Native | From the system? |
 |---|---|---|
 | Tab to each row | Tab to the list, Up and Down between rows | yes |
 | Enter on a link | selection follows the arrows | yes |
-| Enter or Space on a group (`shell.kit.spec.ts:304-317`) | Right opens, Left closes | yes, in a sidebar `List` |
-| Escape closes the drawer (`shell.kit.spec.ts:263`) | back, or edge swipe on iPhone | yes |
+| Enter or Space on a group (`shell.kit.spec.ts:310-323`) | Right opens, Left closes | yes, in a sidebar `List` |
+| Escape closes the drawer (`shell.kit.spec.ts:269`) | back, or edge swipe on iPhone | yes |
 | none | Control-Command-S hides the sidebar on Mac | add `SidebarCommands()` |
 
-Hover firms a row that is not current; touch never sticks in hover (`sidebar.css:187-193`). All system claims here are general knowledge, not checked on a device.
+Hover firms a row that is not current; touch never sticks in hover (`sidebar.css:199-205`). All system claims here are general knowledge, not checked on a device.
 ## VoiceOver
-- Row: label is the page name; the count follows ("Signals 3", `shell.kit.spec.ts:330`). Proposed: count as the value, so the caller can word it ("3 unread").
-- Current row: selected trait, the native form of `aria-current="page"` (`Sidebar.tsx:137`). Section titles: header trait, from the system section header; on web a plain span that names its list (`Sidebar.tsx:95-101`). Group: expanded or collapsed, from `DisclosureGroup`.
+- Row: label is the page name; the count follows ("Signals 3", `shell.kit.spec.ts:336`). Proposed: count as the value, so the caller can word it ("3 unread").
+- Current row: selected trait, the native form of `aria-current="page"` (`Sidebar.tsx:153`). Section titles: header trait, from the system section header; on web a plain span that names its list (`Sidebar.tsx:110-116`). Group: expanded or collapsed, from `DisclosureGroup`.
 - Order: sidebar header, list, footer; then toolbar, page, aside.
-- When the list closes after a choice, web focus returns to the menu button (`shell.kit.spec.ts:226`). Proposed: let the system move focus to the new page; no announcement of ours. No swipe or drag, so no custom actions.
+- When the list closes after a choice, web focus returns to the menu button (`shell.kit.spec.ts:232`). Proposed: let the system move focus to the new page; no announcement of ours. No swipe or drag, so no custom actions.
 ## Dynamic Type
 Web labels never wrap (`sidebar.css:128`) and have no ellipsis. Proposed: one line at ordinary sizes, wrapping at accessibility sizes; the count and chevron are never pushed off. Rows grow; the footer must not cover the last row.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Drawer slides in (`shell.css:127`) | Fade only (`dialog.css:96-113`). Native push and column moves: system setting |
-| Chevron turns, row color eases (`sidebar.css:206-215`) | Instant change |
+| Drawer slides in (`shell.css:141`) | Fade only (`dialog.css:132-149`). Native push and column moves: system setting |
+| Chevron turns, row color eases (`sidebar.css:218-227`) | Instant change |
 ## Touch size
-`theme.hitTarget` is the least row height on iPhone and iPad, group toggles included (`sidebar.css:111`). On Mac use the system row height, as `TextField.swift` does. Nothing is smaller on web.
+`theme.hitTarget` is the least row height on iPhone and iPad, group toggles included (`sidebar.css:115`). On Mac use the system row height, as `TextField.swift` does. Nothing is smaller on web.
 ## Tokens
 | Role | Web | Swift |
 |---|---|---|
 | Page ground / stepped ground | `--page`, `--layer-1` | `theme.colors.page`, `.layer1` |
 | Row text, hovered, section title | `--text-muted`, `--text`, `--text-muted` | `theme.colors.textMuted`, `.text`, `.textMuted` |
 | Current fill and its text | `--selected`, `--on-selected` | `theme.colors.selected`, `.onSelected` |
-| Current text in a brand with no fill | `--text` (`sidebar.css:171-175`) | `theme.colors.text` |
+| Current text in a brand with no fill | `--text` (`sidebar.css:182-187`) | `theme.colors.text` |
 | Focus ring | `--accent`, `--ring-width` | `theme.colors.accent`, `theme.border.ringWidth` |
 | Region rule, footer hairline | `--line-strong`, `--line`, `--line-width` | `theme.colors.lineStrong`, `.line`, `theme.border.lineWidth` |
 | Row corner | `--radius-control` | `theme.radius.control` |

@@ -56,7 +56,7 @@ import Testing
         #expect(names.copyLabel == "Copy code")
     }
 
-    /// CodeBlock.tsx:75: strictly wider. An exact fit is not a keyboard stop.
+    /// CodeBlock.tsx:77: strictly wider. An exact fit is not a keyboard stop.
     @Test func onlyAWiderLineScrolls() {
         #expect(!OrreryCodeBlockNames.scrolls(content: 299, width: 300))
         #expect(!OrreryCodeBlockNames.scrolls(content: 300, width: 300))

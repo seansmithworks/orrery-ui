@@ -8,32 +8,32 @@ A compact token: a tag that is plain text, a filter that stays on or off, or an 
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
 | `children` | title string | A word or two; names the chip alone, and never wraps |
-| `selected`, `onSelectedChange` | `isOn: Binding<Bool>` | Makes it a filter (`Chip.tsx:182`) |
+| `selected`, `onSelectedChange` | `isOn: Binding<Bool>` | Makes it a filter (`Chip.tsx:227`) |
 | `defaultSelected` | not needed: the caller's `@State` starts it | |
-| `onRemove` | `onRemove: () -> Void` | Adds the remove button; the caller drops the chip and may refuse (`Chip.tsx:136`) |
-| both of the above | Proposed: separate initializers, so both cannot be given | Web ignores selection when `onRemove` is set (`Chip.tsx:19`) |
+| `onRemove` | `onRemove: () -> Void` | Adds the remove button; the caller drops the chip and may refuse (`Chip.tsx:181`) |
+| both of the above | Proposed: separate initializers, so both cannot be given | Web ignores selection when `onRemove` is set (`Chip.tsx:22`) |
 | `removeLabel` | `removeLabel: (String) -> String` | Default "Remove Mars". Proposed as a whole phrase: verb then name is wrong word order in some languages |
-| `disabled` | `.disabled(_:)` | Filter: no press. Removable: no removal. Tag: no effect (`Chip.tsx:26`) |
+| `disabled` | `.disabled(_:)` | Filter: no press. Removable: no removal. Tag: no effect (`Chip.tsx:29`) |
 | `className`, other `span` props | not needed | |
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Tag | no action given | never | Not a control: no button trait, no focus stop (`chip.kit.spec.ts:69`) |
 | Filter off, on | press toggles | press | The name stays the same in both (`chip.kit.spec.ts:65`) |
-| Pressed | press down on an enabled filter or remove button | release | Tint and slight give (`chip.css:112`); a disabled one gives nothing |
-| Hover | pointer over an enabled filter or remove button | leaves | Only where a pointer can hover (`chip.css:101`) |
-| Focus | keyboard | moves | The one ring, on the filter or on the remove button, never on a removable chip as a whole (`chip.css:123`) |
+| Pressed | press down on an enabled filter or remove button | release | Tint and slight give (`chip.css:140`); a disabled one gives nothing |
+| Hover | pointer over an enabled filter or remove button | leaves | Only where a pointer can hover (`chip.css:129`) |
+| Focus | keyboard | moves | The one ring, on the filter or on the remove button, never on a removable chip as a whole (`chip.css:151`) |
 | Removed | press or key on the remove button | gone | One chip per press. Focus moves as below |
-| Disabled | caller | caller | A chip that was on still reads as on (`chip.css:137`) |
+| Disabled | caller | caller | A chip that was on still reads as on (`chip.css:165`) |
 
-**Focus after a removal** (`Chip.tsx:58`): next usable chip in the row, else the previous, nearest first, else the control before the row. Tags and disabled chips are skipped. Pick the target before the removal. Move focus only if the remove button had it, the chip is really gone, and the caller has not moved focus itself (`Chip.tsx:116`).
+**Focus after a removal** (`Chip.tsx:61`): next usable chip in the row, else the previous, nearest first, else the control before the row. Tags and disabled chips are skipped. Pick the target before the removal. Move focus only if the remove button had it, the chip is really gone, and the caller has not moved focus itself (`Chip.tsx:161`).
 ## Keyboard and pointer
 | Web | Native | Free from the system? |
 |---|---|---|
 | Space and Enter toggle a filter (`chip.kit.spec.ts:92`) | Space | Space expected. Return on the Mac usually goes to the default button, so expect Space alone. Not checked |
 | Space, Enter on the remove button | Space | same |
 | Backspace, Delete on the remove button | `.onKeyPress` for `.delete` and `.deleteForward` | No: add it |
-| A held key removes one chip only (`Chip.tsx:164`) | Listen for `.down`, not `.repeat` | No: add it |
+| A held key removes one chip only (`Chip.tsx:209`) | Listen for `.down`, not `.repeat` | No: add it |
 | Tab: one stop per filter or remove button; tags none | Tab | Mac needs the system's Keyboard navigation setting. Not checked |
 ## VoiceOver
 | Item | Rule |
@@ -45,15 +45,15 @@ A compact token: a tag that is plain text, a filter that stays on or off, or an 
 | Announcements | Web: none on removal; focus lands on the next chip. Proposed: move VoiceOver focus the same way; if nothing in the row is left, announce the removal at low priority, which waits its turn |
 | Order | Row order; text before its remove button |
 ## Dynamic Type
-Web text stays on one line and the chip has a fixed height (`chip.css:25`, `:41`); no truncation is written, so a long chip overflows its row. Proposed: height grows with the text, the row wraps to more lines, and at accessibility sizes a chip wider than the row wraps its text rather than cutting it.
+Web text stays on one line and the chip has a fixed height (`chip.css:25`, `:42`); no truncation is written, so a long chip overflows its row. Proposed: height grows with the text, the row wraps to more lines, and at accessibility sizes a chip wider than the row wraps its text rather than cutting it.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Press give, scale 0.97 (`chip.css:115`) | None (`chip.css:158`). The web rule covers the chip and, by inheritance, its remove button |
-| Color fade, 150ms (`chip.css:147`) | Instant |
+| Press give, scale 0.97 (`chip.css:143`) | None (`chip.css:186`). The web rule covers the chip and, by inheritance, its remove button |
+| Color fade, 150ms (`chip.css:175`) | Instant |
 | Neighbors closing up after a removal | Web: a jump. Keep a jump, or see the open list |
 ## Touch size
-Web: chip drawn at 32, remove button at 24, both reach 44 (`chip.css:53`); chips sit at least 12 apart so each owns its 44 (`chip.css:9`). iPhone: filter and remove button each respond over `theme.hitTarget`, and areas of neighbors, across lines too, must not overlap. In a short removable chip the remove area may cover the text: the text does nothing, so that is fine.
+Web: chip drawn at 32, remove button at 24, both reach 44 (`chip.css:64`); chips sit at least 12 apart so each owns its 44 (`chip.css:9`). iPhone: filter and remove button each respond over `theme.hitTarget`, and areas of neighbors, across lines too, must not overlap. In a short removable chip the remove area may cover the text: the text does nothing, so that is fine.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|

@@ -38,7 +38,7 @@ import Testing
     static let question = OrreryThreadTurn(id: 1, role: .user, spoken: "You, How do I rotate it?")
     static let answer = OrreryThreadTurn(id: 2, role: .assistant, spoken: "Assistant, Create the new key first.")
 
-    /// Thread.tsx:15, :82: exactly 32 from the end still follows; one more does not; scrolling back resumes.
+    /// Thread.tsx:21, :114: exactly 32 from the end still follows; one more does not; scrolling back resumes.
     @Test func followingEndsPast32AndResumesNearTheEnd() {
         var follow = OrreryThreadFollow()
         #expect(follow.isFollowing)
@@ -51,7 +51,7 @@ import Testing
         #expect(follow.isFollowing)
     }
 
-    /// Thread.tsx:44-46 and :80: growth with a still offset puts the end far away, yet the thread keeps following it.
+    /// Thread.tsx:58-60 and :112: growth with a still offset puts the end far away, yet the thread keeps following it.
     @Test func growthDoesNotCountAsScrollingUp() {
         var follow = OrreryThreadFollow()
         let before = OrreryThreadGeometry(content: 1000, viewport: 400, offset: 600)
@@ -61,7 +61,7 @@ import Testing
         #expect(follow.isFollowing)
     }
 
-    /// Thread.tsx:45: a reply that grows never moves someone who is reading back.
+    /// Thread.tsx:59: a reply that grows never moves someone who is reading back.
     @Test func growthLeavesAReaderAlone() {
         var follow = Self.readingBack()
         let before = OrreryThreadGeometry(content: 1000, viewport: 400, offset: 300)
@@ -71,7 +71,7 @@ import Testing
         #expect(!follow.isFollowing)
     }
 
-    /// Proposed for iPhone (the web does not watch the log's own size, Thread.tsx:47): the keyboard opening keeps the end in view.
+    /// Proposed for iPhone (the web does not watch the log's own size, Thread.tsx:61): the keyboard opening keeps the end in view.
     @Test func aShorterViewportKeepsTheEndOnlyWhileFollowing() {
         let before = OrreryThreadGeometry(content: 1000, viewport: 400, offset: 600)
         let after = OrreryThreadGeometry(content: 1000, viewport: 150, offset: 600)
@@ -84,7 +84,7 @@ import Testing
         #expect(!goes2)
     }
 
-    /// Thread.tsx:48-60 and Thread.example.tsx:21: a send goes to the end even when a reply is added in the same update.
+    /// Thread.tsx:62-76 and Thread.example.tsx:21: a send goes to the end even when a reply is added in the same update.
     @Test func sendingReturnsToTheEnd() {
         var follow = Self.readingBack()
         let sent = OrreryThreadTurn(id: 3, role: .user, spoken: "You, Thanks")
@@ -111,7 +111,7 @@ import Testing
         #expect(!follow.isFollowing)
     }
 
-    /// Thread.tsx:76-77 and Message.tsx:140: silent on opening and while streaming, then the whole reply once.
+    /// Thread.tsx:100-101 and Message.tsx:148: silent on opening and while streaming, then the whole reply once.
     @Test func aReplyIsAnnouncedOnceWhenItEnds() {
         var log = OrreryThreadLog([Self.question])
         let spoken1 = log.update([Self.question])
@@ -126,7 +126,7 @@ import Testing
         #expect(spoken5.isEmpty)
     }
 
-    /// Thread.tsx:77: the log says every added turn, the person's own too; the empty reply added with it waits.
+    /// Thread.tsx:101: the log says every added turn, the person's own too; the empty reply added with it waits.
     @Test func aSentMessageIsAnnouncedWithoutTheEmptyReply() {
         var log = OrreryThreadLog([Self.question, Self.answer])
         let sent = OrreryThreadTurn(id: 3, role: .user, spoken: "You, Thanks")
@@ -143,7 +143,7 @@ import Testing
         #expect(spoken.isEmpty)
     }
 
-    /// Message.tsx:140, :154: an error also ends the reply, and a retried reply is read again.
+    /// Message.tsx:148, :162: an error also ends the reply, and a retried reply is read again.
     @Test func aStoppedReplyAndItsRetryAreBothAnnounced() {
         var log = OrreryThreadLog([Self.question, .init(id: 2, role: .assistant, status: .streaming, spoken: "Assistant, Create")])
         let spoken1 = log.update([Self.question, .init(id: 2, role: .assistant, status: .error, spoken: "Assistant, Create. This reply stopped.")])

@@ -34,7 +34,7 @@ import Testing
 ///              onStop: (() -> Void)? = nil, @ViewBuilder tools: () -> Tools)
 ///     }
 @MainActor @Suite struct ComposerTests {
-    /// Composer.tsx:65, `draft.trim() === ""`.
+    /// Composer.tsx:77, `draft.trim() === ""`.
     @Test(arguments: ["", "   ", "\n", " \n\t "])
     func blankDraftCannotSend(_ draft: String) {
         var state = OrreryComposerState(draft: draft)
@@ -43,14 +43,14 @@ import Testing
         #expect(state.draft == draft)
     }
 
-    /// Composer.tsx:73: the check trims, the text sent does not.
+    /// Composer.tsx:85: the check trims, the text sent does not.
     @Test func sendKeepsTheTextAsTyped() {
         var state = OrreryComposerState(draft: "  let x = 1\n")
         #expect(state.canSend)
         #expect(state.submit() == "  let x = 1\n")
     }
 
-    /// Composer.tsx:74: the draft is empty after a send, so a second Return sends nothing.
+    /// Composer.tsx:86: the draft is empty after a send, so a second Return sends nothing.
     @Test func sendClearsTheDraftAndSendsOnce() {
         var state = OrreryComposerState(draft: "Rotate it now")
         #expect(state.submit() == "Rotate it now")
@@ -58,7 +58,7 @@ import Testing
         #expect(state.submit() == nil)
     }
 
-    /// Composer.tsx:72 and chat.kit.spec.ts:126: Return while a reply is written sends nothing and loses nothing.
+    /// Composer.tsx:84 and chat.kit.spec.ts:129: Return while a reply is written sends nothing and loses nothing.
     @Test(arguments: [true, false])
     func streamingBlocksSendAndKeepsTheDraft(_ canStop: Bool) {
         var state = OrreryComposerState(draft: "Another", isStreaming: true, canStop: canStop)
@@ -67,13 +67,13 @@ import Testing
         #expect(state.draft == "Another")
     }
 
-    /// Composer.tsx:101: only `disabled` blocks typing; streaming does not.
+    /// Composer.tsx:120: only `disabled` blocks typing; streaming does not.
     @Test func typingWorksWhileStreamingButNotWhileDisabled() {
         #expect(OrreryComposerState(isStreaming: true, canStop: true).canEdit)
         #expect(!OrreryComposerState(isDisabled: true).canEdit)
     }
 
-    /// Composer.tsx:72.
+    /// Composer.tsx:84.
     @Test func disabledBlocksSend() {
         var state = OrreryComposerState(draft: "Hello", isDisabled: true)
         #expect(!state.canSend)
@@ -81,21 +81,21 @@ import Testing
         #expect(state.draft == "Hello")
     }
 
-    /// Composer.tsx:105: Stop needs both a running reply and a way to stop it.
+    /// Composer.tsx:124: Stop needs both a running reply and a way to stop it.
     @Test func stopShowsOnlyWhileStreamingWithAHandler() {
         #expect(OrreryComposerState(isStreaming: true, canStop: true).trailing == .stop)
         #expect(OrreryComposerState(isStreaming: true, canStop: false).trailing == .send)
         #expect(OrreryComposerState(isStreaming: false, canStop: true).trailing == .send)
     }
 
-    /// Composer.tsx:106 and chat.kit.spec.ts:131: a press on Stop must not also send the draft.
+    /// Composer.tsx:125 and chat.kit.spec.ts:134: a press on Stop must not also send the draft.
     @Test func stopNeverSendsTheDraft() {
         var state = OrreryComposerState(draft: "Another", isStreaming: true, canStop: true)
         #expect(state.pressTrailing() == .stop)
         #expect(state.draft == "Another")
     }
 
-    /// Composer.tsx:105 to 115: `disabled` does not reach Stop, so a running reply can still be stopped.
+    /// Composer.tsx:124 to 115: `disabled` does not reach Stop, so a running reply can still be stopped.
     @Test func stopStillWorksWhileDisabled() {
         var state = OrreryComposerState(draft: "Another", isStreaming: true, canStop: true, isDisabled: true)
         #expect(state.trailing == .stop)
@@ -103,7 +103,7 @@ import Testing
         #expect(state.draft == "Another")
     }
 
-    /// Composer.tsx:117 to 123: the Send button follows the same rules as Return.
+    /// Composer.tsx:139 to 123: the Send button follows the same rules as Return.
     @Test func pressingSendSendsOrDoesNothing() {
         var filled = OrreryComposerState(draft: "Hello")
         #expect(filled.pressTrailing() == .send("Hello"))
@@ -113,7 +113,7 @@ import Testing
         #expect(noStop.draft == "Hello")
     }
 
-    /// Composer.tsx:94 (`submitShortcut="enter"`): plain Return sends; Shift, Option and Command do not.
+    /// Composer.tsx:113 (`submitShortcut="enter"`): plain Return sends; Shift, Option and Command do not.
     @Test func onlyPlainReturnSends() {
         #expect(orreryReturnAction(.returnKey, modifiers: [], isComposing: false) == .submit)
         for modifiers in [EventModifiers.shift, .option, .command] {
@@ -121,7 +121,7 @@ import Testing
         }
     }
 
-    /// Composer.tsx:40: Return that confirms an input method's word is left alone.
+    /// Composer.tsx:49: Return that confirms an input method's word is left alone.
     @Test func returnWhileComposingDoesNotSend() {
         #expect(orreryReturnAction(.returnKey, modifiers: [], isComposing: true) == .system)
     }

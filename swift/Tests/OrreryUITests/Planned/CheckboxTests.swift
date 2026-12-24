@@ -43,7 +43,7 @@ import Testing
         #expect(OrreryCheckboxState(isOn: false, isMixed: true).mark == .dash)
     }
 
-    /// checkbox.css:90: a disabled box keeps its mark, so its value can still be read.
+    /// checkbox.css:89: a disabled box keeps its mark, so its value can still be read.
     @Test func disabledKeepsItsMark() {
         #expect(OrreryCheckboxState(isOn: true, isEnabled: false).mark == .tick)
         #expect(OrreryCheckboxState(isMixed: true, isEnabled: false).mark == .dash)

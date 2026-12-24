@@ -36,7 +36,7 @@ import Testing
     ]
     static let lastDisabled = [items[0], items[1], Item(id: "history", title: "History", isDisabled: true)]
 
-    /// tabs.kit.spec.ts:180: arrows move focus only; Return or Space selects.
+    /// tabs.kit.spec.ts:182: arrows move focus only; Return or Space selects.
     @Test func arrowsMoveWithoutSelecting() {
         var state = OrreryTabsState(items: Self.items, selection: "overview")
         state.enter()
@@ -48,7 +48,7 @@ import Testing
         #expect(state.selection == "moons")
     }
 
-    /// Tabs.tsx:58: activateOnFocus selects as the arrows reach a tab, but never a disabled one.
+    /// Tabs.tsx:59: activateOnFocus selects as the arrows reach a tab, but never a disabled one.
     @Test func selectsOnFocusStopsAtADisabledTab() {
         var state = OrreryTabsState(items: Self.lastDisabled, selection: "overview", selectsOnFocus: true)
         state.enter()
@@ -59,7 +59,7 @@ import Testing
         #expect(state.selection == "moons")
     }
 
-    /// tabs.kit.spec.ts:203: both ends loop, Home and End jump.
+    /// tabs.kit.spec.ts:205: both ends loop, Home and End jump.
     @Test func theEndsLoopAndHomeAndEndJump() {
         var state = OrreryTabsState(items: Self.items, selection: "overview")
         state.enter()
@@ -81,7 +81,7 @@ import Testing
         #expect(state.focused == "moons")
     }
 
-    /// tabs.kit.spec.ts:216: reachable, never selected by press, Return or Space.
+    /// tabs.kit.spec.ts:218: reachable, never selected by press, Return or Space.
     @Test func aDisabledTabIsReachableButNeverSelected() {
         var state = OrreryTabsState(items: Self.lastDisabled, selection: "overview")
         let selected = state.select("history")
@@ -94,7 +94,7 @@ import Testing
         #expect(state.selection == "overview")
     }
 
-    /// tabs.kit.spec.ts:209: one stop, on the selected tab, wherever the arrows were left.
+    /// tabs.kit.spec.ts:211: one stop, on the selected tab, wherever the arrows were left.
     @Test func comingBackLandsOnTheSelectedTab() {
         var state = OrreryTabsState(items: Self.items, selection: "moons")
         state.enter()
@@ -124,7 +124,7 @@ import Testing
         #expect(state.selection == "moons")
     }
 
-    /// tabs.kit.spec.ts:167 and the keepMounted prop: one panel by default, all of them when state must survive.
+    /// tabs.kit.spec.ts:169 and the keepMounted prop: one panel by default, all of them when state must survive.
     @Test func onlyTheSelectedPanelIsMountedUnlessKept() {
         let state = OrreryTabsState(items: Self.items, selection: "moons")
         #expect(state.mountedPanels(keepsPanels: false) == ["moons"])
@@ -137,7 +137,7 @@ import Testing
         #expect(Item(id: "a", title: "Moons").accessibilityLabel == "Moons")
     }
 
-    /// Catches crashes, not looks. Six tabs at the largest type cannot fit, so the row has to scroll (tabs.css:31).
+    /// Catches crashes, not looks. Six tabs at the largest type cannot fit, so the row has to scroll (tabs.css:34).
     @Test(arguments: OrreryTheme.all.map(\.id))
     func rendersInEveryBrandAtTheLargestType(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })

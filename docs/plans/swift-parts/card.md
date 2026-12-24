@@ -4,17 +4,17 @@
 **iPhone / Mac:** no difference in behavior.
 
 ## What it does
-An in-flow surface that groups related content: header, body, footer. It has no role, no focus stop and no state of its own (`Card.tsx:37`).
+An in-flow surface that groups related content: header, body, footer. It has no role, no focus stop and no state of its own (`Card.tsx:84`).
 
 ## Inputs
 | Web prop or part | Swift (proposed) | Must do |
 |---|---|---|
-| `Root` children | `OrreryCard(...) { body } header: { } footer: { }` | Only the surface is required (`card.catalog.json:45`); an absent slot leaves no gap |
+| `Root` children | `OrreryCard(...) { body } header: { } footer: { }` | Only the surface is required (`card.catalog.json:68`); an absent slot leaves no gap |
 | `Root` `render` | not needed | It swaps the HTML element. A `List` or `Section` around the card does this natively |
 | `aria-labelledby` (`Card.example.tsx:10`) | `name: String? = nil` | Names the card as one group in VoiceOver. Proposed: a blank name counts as none |
-| `Header` | `header:` | A heading and an optional line under it; the heading takes the card title type (`card.css:31-37`) |
+| `Header` | `header:` | A heading and an optional line under it; the heading takes the card title type (`card.css:49-55`) |
 | `Body` | content | Any content, stacked |
-| `Footer` | `footer:` | A row of actions that wraps when it runs out of room (`card.css:42-48`) |
+| `Footer` | `footer:` | A row of actions that wraps when it runs out of room (`card.css:60-67`) |
 | `Media` (draft 128 only) | `media:` | A picture. First in the card: out to the card's edges, cut to its top corners. Not first: in place, inside the padding, its top corners still rounded |
 | `className`, other div props | not needed | Ordinary view modifiers |
 
@@ -34,14 +34,14 @@ None. The card is not interactive (`card.css:2`). Content inside it keeps its ow
 |---|---|---|
 | The card takes no focus and no press | No tap gesture, no hover effect, no `.focusable` | Yes |
 | Controls inside tab in reading order | Same | Yes |
-| A whole surface that is one link is not a card (`card.catalog.json:57`) | Use a `Button` or `NavigationLink`, not this part | n/a |
+| A whole surface that is one link is not a card (`card.catalog.json:80`) | Use a `Button` or `NavigationLink`, not this part | n/a |
 
 ## VoiceOver
 | Item | Rule |
 |---|---|
 | Card | No role. With `name`: `.accessibilityElement(children: .contain)` and that label. Without: no extra stop |
 | Never | `.combine` or a button trait on the card: controls inside must stay reachable |
-| Heading | A real heading at the level that fits the page (`card.catalog.json:63`): `.isHeader`, with the level set by the caller through `.accessibilityHeading` |
+| Heading | A real heading at the level that fits the page (`card.catalog.json:86`): `.isHeader`, with the level set by the caller through `.accessibilityHeading` |
 | Order | Picture, header, body, footer |
 | Picture | The caller labels it or marks it decorative; the card adds nothing |
 | Custom actions | None: nothing is swiped or dragged |
@@ -71,7 +71,7 @@ The card is not a target. Buttons inside follow `theme.hitTarget`, including whe
 
 ## Different from the web
 - Do not clip the whole card to its corners: a focus ring on something inside would be cut (`card.css:2-3`). Clip only the picture.
-- On the web a button placed straight in the card stretches to full width (`card.catalog.json:49`). That is a side effect of the web's layout, not a feature.
+- On the web a button placed straight in the card stretches to full width (`card.catalog.json:72`). That is a side effect of the web's layout, not a feature.
 - Draft 128 wraps bare words in the footer so its CSS can place them. SwiftUI has no bare words; skip it.
 - Draft 128's rule as written also moves a footer of only destructive actions, when there are two or more, to the far end, but not when there is one. It looks accidental; proposed: leave them at the start.
 

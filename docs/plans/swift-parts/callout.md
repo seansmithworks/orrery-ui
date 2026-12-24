@@ -9,7 +9,7 @@ A boxed note set apart from the text around it, toned by a status role: a title 
 ## Inputs
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
-| `tone` | `tone: OrreryCalloutTone = .neutral` (`neutral`, `positive`, `caution`, `negative`) | Picks the status role. neutral = no judgment, positive = done or safe, caution = needs a look, negative = failed or risky (`Callout.tsx:4`) |
+| `tone` | `tone: OrreryCalloutTone = .neutral` (`neutral`, `positive`, `caution`, `negative`) | Picks the status role. neutral = no judgment, positive = done or safe, caution = needs a look, negative = failed or risky (`Callout.tsx:5`) |
 | `title` | `title: String? = nil` | One short line above the body. No title, no line and no gap for it (`Callout.tsx:36`) |
 | `children` | `@ViewBuilder content` | Any content: words, or words and a button (`Callout.example.tsx:8-12`) |
 | `role="alert"` (passed through) | `announcesOnAppear: Bool = false`, `spokenBody: String? = nil` | `spokenBody` is the body in words, for the announcement. Only for a note that appears in response to an action; a static note stays silent (`callout.catalog.json:51`) |

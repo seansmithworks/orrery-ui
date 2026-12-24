@@ -10,7 +10,7 @@ Shows one of two to six views of the same thing at a time. The views do not have
 | Root `value` + `onValueChange` | `selection: Binding<ID>` | The app owns the choice |
 | Root `defaultValue` | the binding's first value | Unset on web: the first enabled tab |
 | List `aria-label` / `aria-labelledby` | the picker's title, required | Names the row (catalog, a11y) |
-| List `activateOnFocus` | `selectsOnFocus: Bool = false` | Off: arrows move focus, Return or Space selects (`Tabs.tsx:58`) |
+| List `activateOnFocus` | `selectsOnFocus: Bool = false` | Off: arrows move focus, Return or Space selects (`Tabs.tsx:59`) |
 | Tab `value`, label | `id`, `title` | Short plain text, no buttons inside |
 | Tab `disabled` | `isDisabled` | Cannot be selected, can still be reached |
 | Tab `count` (draft 128 only) | `count: Int?` | Part of the tab's name |
@@ -22,15 +22,15 @@ Horizontal only: the web leaves the vertical option out on purpose (`Tabs.tsx:24
 ## States
 | State | Enters when | Leaves when | What must be true |
 |---|---|---|---|
-| Selected | pressed, or Return/Space on it | another is selected | Exactly one panel shows, named by its tab (`tabs.kit.spec.ts:167`) |
-| Focused, not selected | arrows reach it | focus moves on | The old panel stays until selected (`tabs.kit.spec.ts:194`) |
-| Hover | pointer over an enabled tab | leaves | Real pointer only (`tabs.css:93`) |
-| Disabled | app says so | app says so | Press, Return, Space do nothing (`tabs.kit.spec.ts:216`). If the selected tab becomes disabled it stays selected, and the row's one stop moves to the first enabled tab (base library) |
+| Selected | pressed, or Return/Space on it | another is selected | Exactly one panel shows, named by its tab (`tabs.kit.spec.ts:169`) |
+| Focused, not selected | arrows reach it | focus moves on | The old panel stays until selected (`tabs.kit.spec.ts:196`) |
+| Hover | pointer over an enabled tab | leaves | Real pointer only (`tabs.css:110`) |
+| Disabled | app says so | app says so | Press, Return, Space do nothing (`tabs.kit.spec.ts:218`). If the selected tab becomes disabled it stays selected, and the row's one stop moves to the first enabled tab (base library) |
 | Selected tab removed | tab list changes | at once | The first enabled tab is selected and the app is told (base library, only when Tabs owns the value; with `value` set, nothing changes). Proposed: do it here too, through the binding |
 ## Keyboard and pointer
 | Web key | Native | Free? |
 |---|---|---|
-| Tab enters once, on the selected tab; next Tab goes to the panel or into it (`tabs.kit.spec.ts:276`) | same on Mac and iPad. On the web the panel is a stop only when it holds nothing focusable; otherwise Tab goes to its first control (base library). Do the second; a text-only SwiftUI panel is no stop | Partly |
+| Tab enters once, on the selected tab; next Tab goes to the panel or into it (`tabs.kit.spec.ts:278`) | same on Mac and iPad. On the web the panel is a stop only when it holds nothing focusable; otherwise Tab goes to its first control (base library). Do the second; a text-only SwiftUI panel is no stop | Partly |
 | Left, Right: move focus, wrap at the ends; swapped right to left | same | Segmented picker: likely selects as it moves |
 | Home, End | first and last tab, disabled ones included | No |
 | Return, Space | select | No, if focus and selection are separate |
@@ -39,7 +39,7 @@ Horizontal only: the web leaves the vertical option out on purpose (`Tabs.tsx:24
 | Item | Rule |
 |---|---|
 | Label | The title. With a count, title then count |
-| Traits | Selected on one. Disabled is dimmed and still read, so people learn it exists (`tabs.kit.spec.ts:225`) |
+| Traits | Selected on one. Disabled is dimmed and still read, so people learn it exists (`tabs.kit.spec.ts:227`) |
 | Container | Tab bar trait on the row if custom, so each reads "tab, 1 of 3" (own knowledge, not checked) |
 | Order | Row, then the shown panel. Hidden panels, kept or not, are not reachable |
 | Announcements, custom actions | None: the selected trait speaks |
@@ -48,11 +48,11 @@ Labels never wrap and never truncate; a row that does not fit scrolls sideways (
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| The selected bar slides to the new tab | Jumps (`tabs.css:130`) |
+| The selected bar slides to the new tab | Jumps (`tabs.css:149`) |
 | Label color fades | Changes at once |
 | Scrolling a tab into view | Proposed: jump |
 ## Touch size
-Each tab is `theme.hitTarget` high (`tabs.css:52`). A system segmented control is shorter by default (own knowledge): give it the full hit area.
+Each tab is `theme.hitTarget` high (`tabs.css:58`). A system segmented control is shorter by default (own knowledge): give it the full hit area.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|

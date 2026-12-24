@@ -10,9 +10,9 @@ Lets someone talk to an app, with captions always on and typing one press away. 
 | `useVoice.speakReplies` | `speakReplies: Bool = false` | Off until switched on; captions show either way |
 | `useVoice.announceReplies` | `announceReplies: .auto / .always` | auto: a reply spoken aloud is not also read by VoiceOver. always: it is, for braille (`useVoice.ts:21`) |
 | `Root.session` | observable session passed to the parts | Announces, moves focus, handles Escape. Also proposed: ends when its view goes away, as `useVoice` does (`:536-541`) |
-| `Button.label`; `Bar.aria-label` | `label: String = "Talk"`; `= "Voice"` | Button: its name before a session; during one it is Talk or Mute (`Voice.tsx:219`). Bar: names the group |
+| `Button.label`; `Bar.aria-label` | `label: String = "Talk"`; `= "Voice"` | Button: its name before a session; during one it is Talk or Mute (`Voice.tsx:225`). Bar: names the group |
 | `Button.size`, `variant`; class and div props | the `.orrery` style's own; view modifiers | Draft 128 adds size `l`, which the Swift style lacks |
-| `Text.turn` | `turn: OrreryVoiceTurn` | Whole text; the unheard part marked, then the word "Interrupted" (`Voice.tsx:524-535`) |
+| `Text.turn` | `turn: OrreryVoiceTurn` | Whole text; the unheard part marked, then the word "Interrupted" (`Voice.tsx:530-541`) |
 ## States
 The state shown is the first that applies: offline, error, muted (only while listening), then whose turn it is (`:145-150`).
 | State | Enters when | Leaves when | What must be true |
@@ -22,12 +22,12 @@ The state shown is the first that applies: offline, error, muted (only while lis
 | listening | A press; or hands-free at rest | release, a pause, discard, mute | "Listening"; "Hearing you" once words come |
 | thinking | release; hands-free, the engine says so or a reply starts; playback ends before the text | reply ends, speaking, stop, press, nothing heard | "Thinking"; "Replying" once text shows. Stop shown |
 | speaking | Playback starts and speaking is on | playback ends, stop, press, speaking switched off | Stop shown. Mute works without ending it |
-| interrupted | Reply stopped or talked over | new words or a new answer (hands-free), press, mute, change of mode | "Go ahead". Never while muted (`:203`) |
+| interrupted | Reply stopped or talked over | new words or a new answer (hands-free), press, mute, change of mode | "Go ahead". Never while muted (`:209`) |
 | muted | Mute, hands-free only | unmute, change of mode | Nothing is heard; a reply still shows |
-| error | denied, no-device, device-busy, engine | start (Try again), Type instead | Engine closed. Later engine events ignored (`:304`) |
+| error | denied, no-device, device-busy, engine | start (Try again), Type instead | Engine closed. Later engine events ignored (`:310`) |
 | offline | No connection and the engine needs one | connection returns | Engine closed. A local engine never shows this (`:142`) |
 ## Every transition (from `session.ts`)
-Rest = listening in hands-free, idle in push to talk (`:164`). An action that doesn't fit the state changes nothing and never reaches the engine (`:479`).
+Rest = listening in hands-free, idle in push to talk (`:170`). An action that doesn't fit the state changes nothing and never reaches the engine (`:485`).
 | Action or event | Only when | Goes to | Also | Line |
 |---|---|---|---|---|
 | start | engine closed and not asking | asking (offline if cut off) | Clears problem and note; new run number, so an engine may reuse ids | 226 |
@@ -56,8 +56,8 @@ Rest = listening in hands-free, idle in push to talk (`:164`). An action that do
 | `interrupted` | this answer | interrupted, or muted | Marks what was heard. For a turn already cut, only that | 432 |
 | `problem` | session running, no problem, not cut off | error | Closes the engine, cuts the reply | 440, 502 |
 
-**Session rules:** starting one ends any other (`:547`). Cancel while asking: a later yes must let the microphone go at once (`engine.ts:69`). An open that throws is the `engine` problem (`:524`). Mode or speaking changed while asking is passed on once open (`:520`).
-**Press rules:** hold and let go sends. Under 250 ms is a tap: talk until the next press, which sends (`Voice.tsx:38, 191-201`). A hold that is lost (cancelled touch, lost focus) is discarded, never sent (`Voice.tsx:203-207`).
+**Session rules:** starting one ends any other (`:553`). Cancel while asking: a later yes must let the microphone go at once (`engine.ts:69`). An open that throws is the `engine` problem (`:524`). Mode or speaking changed while asking is passed on once open (`:520`).
+**Press rules:** hold and let go sends. Under 250 ms is a tap: talk until the next press, which sends (`Voice.tsx:38, 191-201`). A hold that is lost (cancelled touch, lost focus) is discarded, never sent (`Voice.tsx:209-213`).
 **Risky actions:** a spoken yes never approves one. The session has no approval: words only become a turn, whatever they say. That is all the web enforces; the rest is a rule for the app (`voice.catalog.json:131`). Deleting or paying waits for a press on a [dialog](dialog.md), and neither the app nor its assistant may take a turn's text as that press. Proposed: the voice code never presses a dialog button, and while a dialog is open neither Magic Tap nor a key held on Talk reaches it. A press made through VoiceOver or Voice Control is a press.
 ## Proposed for iPhone (not on the web)
 | Moment | Must do |
@@ -74,16 +74,16 @@ Focus: a control that vanishes hands focus to the microphone, Try again (error) 
 
 | Web | Native | Free? |
 |---|---|---|
-| Space or Enter held on Talk (`Voice.tsx:257-268`) | Same on Mac and iPad, down and up phases, repeats ignored | No: a system button fires once |
+| Space or Enter held on Talk (`Voice.tsx:263-274`) | Same on Mac and iPad, down and up phases, repeats ignored | No: a system button fires once |
 | Escape: drops a held turn, else ends (`Voice.tsx:134-145`) | `.cancelAction` or an exit command, only while a session runs | No |
-| Pointer slides off while held: still held (`Voice.tsx:241`) | Same for touch and click | No |
+| Pointer slides off while held: still held (`Voice.tsx:247`) | Same for touch and click | No |
 | Tab order, focus ring, toggles | System | Yes |
 ## VoiceOver
 | Item | Rule |
 |---|---|
 | Order | Caption, microphone, state in words, Stop, End or Cancel, Hands-free, Speak replies, in a "Voice" group. The level is hidden |
-| Microphone | Button, "Talk" or "Mute". Value on/off: talking, or muted. Activating it is a tap: once to talk, again to send (`Voice.tsx:230-235`). Hint, proposed: "Double tap to talk, again to send" |
-| Caption | Readable, never announced by itself; a finished turn is read once, by the conversation list (`Voice.tsx:377-382`) |
+| Microphone | Button, "Talk" or "Mute". Value on/off: talking, or muted. Activating it is a tap: once to talk, again to send (`Voice.tsx:236-241`). Hint, proposed: "Double tap to talk, again to send" |
+| Caption | Readable, never announced by itself; a finished turn is read once, by the conversation list (`Voice.tsx:383-388`) |
 | Announce | Changes of state only, never partial words, thinking or speaking (`words.ts:147`). When a reply ends, hands-free says "Listening." and push to talk is silent (`words.ts:165-177`). Proposed priority: high for error and offline, default otherwise |
 | Actions, proposed | Escape gesture does what Escape does. Magic Tap: talk, send or stop |
 ## Dynamic Type

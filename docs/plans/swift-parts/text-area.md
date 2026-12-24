@@ -7,18 +7,18 @@ Free text over several lines (a note, feedback), with a visible label, an option
 ## Inputs
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
-| `Field.Label` | first argument | Always visible, and the box's name; a press on it focuses the box (`Field.tsx:52`) |
+| `Field.Label` | first argument | Always visible, and the box's name; a press on it focuses the box (`Field.tsx:70`) |
 | `value`, `onValueChange`, `defaultValue` | `text: Binding<String>` | Every edit reaches the caller |
 | `rows` = 3 | `rows: Int = 3` | Lines visible before the text scrolls (`Textarea.tsx:12`, `:23`) |
 | `autoResize` (base) | `grows: Bool = false`, `maxLines: Int?` | Grows and shrinks with the text up to the cap, then scrolls. Proposed: `rows` is the smallest size |
 | `placeholder` | `placeholder: String?` | Shown while empty; never replaces the label |
 | `readOnly` | `isReadOnly: Bool` | Cannot be edited; still takes focus and can be selected and copied (`textarea.catalog.json`). `.disabled(_:)` is wrong here: it blocks focus. From memory SwiftUI has no read-only mode for a field; not checked |
-| `Field.Root disabled`, `disabled` | `.disabled(_:)` | No editing, no focus; the label is muted too (`field.css:97`) |
+| `Field.Root disabled`, `disabled` | `.disabled(_:)` | No editing, no focus; the label is muted too (`field.css:114`) |
 | `Field.Description` | `description: String?` | A line under the box, also read as part of its description |
 | `Field.Root invalid`, `Field.Error match` | `error: String?` | nil: valid. Words: invalid, and shown. Empty: invalid with no words |
 | `submitShortcut`, `onSubmit` (base) | `submitShortcut: OrrerySubmitShortcut?`, `onSubmit` | None: Return adds a line. `.commandReturn`: Command-Return submits, Return adds a line. `.returnKey` is the composer's |
 | `match` as a browser check name, `name`, `required` | not needed: no browser form. The app decides when `error` is set | |
-| `bare` | internal, for the composer only | No edge, fill or padding; keeps the focus ring (`textarea.css:76`) |
+| `bare` | internal, for the composer only | No edge, fill or padding; keeps the focus ring (`textarea.css:77`) |
 | `className`, `render` | not needed | |
 ## States
 | State | Enters when | Leaves when | Must be true |
@@ -27,8 +27,8 @@ Free text over several lines (a note, feedback), with a visible label, an option
 | Hover | pointer over an editable box | pointer leaves | Not on read-only or disabled (`textarea.css:38`); **128:** nor on invalid |
 | Focus | press or keyboard | focus moves | The one ring; also on read-only (`textarea.css:44`) |
 | Invalid | the app sets `error` | the app clears it | The value stays; the words say what to fix. The edge changes but the box does not move (`textarea.css:49`) |
-| Read-only | caller | caller | Value in full text color (`textarea.css:55`) |
-| Disabled | caller | caller | Value kept, muted (`textarea.css:61`) |
+| Read-only | caller | caller | Value in full text color (`textarea.css:54`) |
+| Disabled | caller | caller | Value kept, muted (`textarea.css:62`) |
 | Scrolling | text passes the visible lines | text gets shorter | Caret stays in view |
 
 Description and error together: main shows both. **128:** the error takes the description's place on screen while VoiceOver still gets both, and an error with no words leaves the description showing. An alert sign stands before the words (`Field.tsx:60`); hide it from VoiceOver. Build the 128 rule; the tests follow it.
@@ -58,7 +58,7 @@ Label, description and error wrap and never truncate. `rows` counts lines of the
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Edge color fade on hover and other state changes (`textarea.css:70`) | Instant |
+| Edge color fade on hover and other state changes (`textarea.css:71`) | Instant |
 | Growing with the text: no animation on the web | Proposed: instant if the native part animates it |
 ## Touch size
 At least `theme.hitTarget` high even at one row (`textarea.css:12`). Bare drops the padding, not that floor. The whole box takes the press, padding included.

@@ -39,7 +39,7 @@ import Testing
         ("zoomIn", .end, "share"), ("zoomOut", .home, "pause"),
     ]
 
-    /// toolbar.kit.spec.ts:61: arrows step, Home and End jump, both ends wrap.
+    /// toolbar.kit.spec.ts:201: arrows step, Home and End jump, both ends wrap.
     @Test(arguments: ToolbarTests.moves)
     func rowMoves(_ from: String, _ key: OrreryToolbarState.Key, _ to: String) {
         var state = Self.state(at: from)
@@ -48,7 +48,7 @@ import Testing
         #expect(state.stop == to)
     }
 
-    /// toolbar.kit.spec.ts:80 and :85: the other pair of arrows is not the toolbar's.
+    /// toolbar.kit.spec.ts:220 and :225: the other pair of arrows is not the toolbar's.
     @Test func eachAxisLeavesTheOtherArrowsAlone() {
         var row = Self.state(at: "zoomIn")
         let rowTookDown = row.move(.down)
@@ -83,7 +83,7 @@ import Testing
         #expect(column.stop == "zoomOut")
     }
 
-    /// toolbar.kit.spec.ts:56: coming back lands on the item that last had focus, not the first.
+    /// toolbar.kit.spec.ts:196: coming back lands on the item that last had focus, not the first.
     @Test func theStopStaysWhereFocusLeftIt() {
         var state = OrreryToolbarState(items: Self.items)
         #expect(state.stop == "pause")
@@ -122,7 +122,7 @@ import Testing
         #expect(OrreryToolbarState(items: [reset]).stop == "reset")
     }
 
-    /// Button.tsx:51: loading blocks the press but keeps focus, so the stop must not jump when work starts.
+    /// Button.tsx:58: loading blocks the press but keeps focus, so the stop must not jump when work starts.
     @Test func loadingKeepsTheStopAndBlocksThePress() {
         var state = Self.state(at: "zoomIn")
         var items = Self.items
@@ -151,7 +151,7 @@ import Testing
         #expect(!state.canPress("pause") && !state.canPress("share"))
     }
 
-    /// Catches crashes, not looks. Narrow and at the largest type, where a row has to wrap (toolbar.css:8).
+    /// Catches crashes, not looks. Narrow and at the largest type, where a row has to wrap (toolbar.css:17).
     @Test(arguments: OrreryTheme.all.map(\.id))
     func rendersInEveryBrandAtTheLargestType(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })

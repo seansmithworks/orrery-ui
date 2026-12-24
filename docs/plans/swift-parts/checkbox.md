@@ -25,7 +25,7 @@ One yes or no choice that takes effect when the form is sent, or a tick required
 | Hover | pointer over an enabled box | pointer leaves | Only where a pointer can hover (`checkbox.css:64`) |
 | Focus | keyboard focus | focus moves | The one ring (`checkbox.css:71`) |
 | Invalid | submit without a required tick, or the caller sets it on the field | ticked, or the caller clears it | Error in words shows; submit goes no further; focus moves to the box (`checkbox.kit.spec.ts:256`) |
-| Disabled | caller | caller | Keeps its on, off or mixed mark; label muted (`checkbox.css:83`, `field.css:97`) |
+| Disabled | caller | caller | Keeps its on, off or mixed mark; label muted (`checkbox.css:82`, `field.css:114`) |
 
 A press on a mixed box always gives on, whatever the stored value is (base docs: "A press checks it").
 ## Keyboard and pointer
@@ -45,11 +45,11 @@ A press on a mixed box always gives on, whatever the stored value is (base docs:
 | Announcements | None on toggle: the system speaks the new value. On a blocked submit, move VoiceOver focus to the first missing box. Proposed: that box's value includes the error while invalid, so it is heard with hints off; then no separate announcement, or it is said twice |
 | Custom actions | None: no swipe or drag |
 ## Dynamic Type
-Text wraps to as many lines as it needs and never truncates; the box stays level with the first line (`control.css:26`). Description and error line up with the text, past the box (`control.css:43`). Proposed: the iOS box grows with the text (`@ScaledMetric`); the web box is fixed.
+Text wraps to as many lines as it needs and never truncates; the box stays level with the first line (`control.css:55`). Description and error line up with the text, past the box (`control.css:43`). Proposed: the iOS box grows with the text (`@ScaledMetric`); the web box is fixed.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Fill and edge fade, 150ms (`checkbox.css:101`) | Instant |
+| Fill and edge fade, 150ms (`checkbox.css:100`) | Instant |
 ## Touch size
 Web draws the box at 16 and reaches 44 with an invisible area (`checkbox.css:35`). iPhone: the row is at least `theme.hitTarget` high and all of it responds. Mac: system size.
 ## Tokens

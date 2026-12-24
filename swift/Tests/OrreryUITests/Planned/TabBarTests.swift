@@ -86,7 +86,7 @@ import Testing
         #expect(Self.items[1].accessibilityLabel == "Activity")
     }
 
-    /// shell.kit.spec.ts:275: a phone shows the bar, a desktop hides it.
+    /// shell.kit.spec.ts:281: a phone shows the bar, a desktop hides it.
     @Test func onlyACompactWidthShowsTheBar() {
         #expect(OrreryTabBarState.showsBar(compactWidth: true))
         #expect(!OrreryTabBarState.showsBar(compactWidth: false))

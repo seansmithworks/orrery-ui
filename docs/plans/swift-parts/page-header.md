@@ -5,19 +5,19 @@ Says what page this is, in a word or two with an optional line under it, and hol
 ## Inputs
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
-| `title` | `title: String` | Required. The page's one top heading (`PageHeader.tsx:58`); one per page |
-| `description` | `subtitle: String?` | One line under the title, muted (`PageHeader.tsx:59`) |
-| `breadcrumb` | `trail: [OrreryCrumb]` | Links up the tree, the last one the current page (`PageHeader.tsx:12`) |
-| `breadcrumbLabel` ("Breadcrumb") | same, only if a trail is drawn | Names the trail (`PageHeader.tsx:50`) |
-| `actions` | `actions: [OrreryPageAction]` | One primary, one or two quiet (`PageHeader.tsx:16`) |
+| `title` | `title: String` | Required. The page's one top heading (`PageHeader.tsx:68`); one per page |
+| `description` | `subtitle: String?` | One line under the title, muted (`PageHeader.tsx:69`) |
+| `breadcrumb` | `trail: [OrreryCrumb]` | Links up the tree, the last one the current page (`PageHeader.tsx:17`) |
+| `breadcrumbLabel` ("Breadcrumb") | same, only if a trail is drawn | Names the trail (`PageHeader.tsx:60`) |
+| `actions` | `actions: [OrreryPageAction]` | One primary, one or two quiet (`PageHeader.tsx:21`) |
 | `tabs` | `views:` builder | Row under the title that switches the page's views; native start: segmented `Picker` |
 | `size` m, l (draft 128 only) | `size:` | See Dynamic Type; leave out unless 128 lands |
 | `className`, `ref`, other div props | not needed | |
 ## States
 | State | Enters when | Leaves when | What must be true |
 |---|---|---|---|
-| Title only | nothing else given | | No empty subtitle, trail, action or view row is drawn (`PageHeader.tsx:48-67`) |
-| Actions fit | room beside the title | too narrow | Web wraps them to a line below, never hides one (`pageheader.css:78-84`) |
+| Title only | nothing else given | | No empty subtitle, trail, action or view row is drawn (`PageHeader.tsx:58-77`) |
+| Actions fit | room beside the title | too narrow | Web wraps them to a line below, never hides one (`pageheader.css:79-85`) |
 | Views given | `tabs` set | | The header drops its own rule and the space above it (`pageheader.css:26-29`) |
 | Ruled brand | brand draws rules | | Rule under the header, unless views are given (`pageheader.css:16-20`) |
 | Scrolled | content moves | back to top | Web scrolls the header away with the page (no sticky rule). Native: title stays in the bar |
@@ -33,7 +33,7 @@ Trail links firm from muted to `text` on hover (`pageheader.css:68-72`). System 
 - Title: header trait (web h1), from the system title; add `.isHeader` if drawn in content. Subtitle is read after it.
 - Trail, if drawn: a container named by the label; the slash is not spoken; the last item is the current page and not a button (proposed; web's example keeps it a link with `aria-current="page"`).
 - Every action keeps a text label, even when the bar shows only its icon.
-- Order: back or trail, title, subtitle, actions, views (`PageHeader.tsx:46-69`). In a system bar the actions may come before a large title; accept that.
+- Order: back or trail, title, subtitle, actions, views (`PageHeader.tsx:52-79`). In a system bar the actions may come before a large title; accept that.
 - No announcements, swipes or drags in the web code, so no custom actions.
 ## Dynamic Type
 Web title and description wrap and never truncate (no `nowrap` or ellipsis in `pageheader.css`); the trail wraps too (`:38`). System bar titles can cut long text, so keep titles to a word or two. Proposed: where a title or subtitle would be cut at accessibility sizes, draw both in the content so they wrap. The primary action stays reachable at every size. With draft 128, size `l` uses a larger title and steps down when the header is under 440px wide.

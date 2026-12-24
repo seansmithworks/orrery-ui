@@ -31,35 +31,35 @@ import Testing
     private let button = OrreryRowState(hasDestination: false, hasAction: true)
     private let text = OrreryRowState(hasDestination: false, hasAction: false)
 
-    /// DataList.tsx:118-141: href first, then onClick, then plain text.
+    /// DataList.tsx:187-210: href first, then onClick, then plain text.
     @Test func aDestinationWinsOverAnAction() {
         #expect(OrreryRowState(hasDestination: true, hasAction: true).kind == .link)
         #expect(button.kind == .button)
         #expect(text.kind == .text)
     }
 
-    /// DataList.tsx:139-140: a static row gets neither aria-current nor the fill.
+    /// DataList.tsx:208-209: a static row gets neither aria-current nor the fill.
     @Test func aTextRowIsNeverCurrent() {
         let row = OrreryRowState(hasDestination: false, hasAction: false, current: true)
         #expect(!row.isCurrent)
         #expect(row.fill(hovered: false, pressed: false) == .none)
     }
 
-    /// DataList.tsx:115: only a true value marks the row; false and unset do not.
+    /// DataList.tsx:180: only a true value marks the row; false and unset do not.
     @Test func onlyTrueMarksTheCurrentRow() {
         #expect(OrreryRowState(hasDestination: true, hasAction: false, current: true).isCurrent)
         #expect(!OrreryRowState(hasDestination: true, hasAction: false, current: false).isCurrent)
         #expect(!link.isCurrent)
     }
 
-    /// datalist.css:125-143: a current row keeps its fill under hover and press.
+    /// datalist.css:280-338: a current row keeps its fill under hover and press.
     @Test func hoverAndPressDoNotChangeACurrentRow() {
         let row = OrreryRowState(hasDestination: false, hasAction: true, current: true)
         #expect(row.fill(hovered: true, pressed: false) == .current)
         #expect(row.fill(hovered: true, pressed: true) == .current)
     }
 
-    /// datalist.css:134-143: press comes after hover and wins; a text row answers neither.
+    /// datalist.css:307-338: press comes after hover and wins; a text row answers neither.
     @Test func pressWinsOverHoverAndTextRowsStayStill() {
         #expect(button.fill(hovered: true, pressed: false) == .hover)
         #expect(button.fill(hovered: true, pressed: true) == .press)
@@ -67,14 +67,14 @@ import Testing
         #expect(text.fill(hovered: true, pressed: true) == .none)
     }
 
-    /// datalist.css:71-73: the minimum height is on interactive rows only.
+    /// datalist.css:96-98: the minimum height is on interactive rows only.
     @Test func onlyRowsYouCanPressReserveTheHitTarget() {
         #expect(link.minHeight(hitTarget: 44) == 44)
         #expect(button.minHeight(hitTarget: 44) == 44)
         #expect(text.minHeight(hitTarget: 44) == nil)
     }
 
-    /// DataList.tsx:92-113: title, secondary, trailing, meta; a missing part leaves no gap.
+    /// DataList.tsx:137-178: title, secondary, trailing, meta; a missing part leaves no gap.
     @Test func aRowIsSpokenInReadingOrder() {
         #expect(OrreryRowState.spokenText(title: "Northwind", secondary: "Invoice 1042", trailing: "$1,280.00", meta: "Today")
             == "Northwind, Invoice 1042, $1,280.00, Today")

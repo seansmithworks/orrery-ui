@@ -9,9 +9,9 @@ Shows records with the same fields so they can be compared down columns. Some he
 |---|---|---|
 | `aria-label` | `label: String`, required | Names the table (`Table.example.tsx:41`). |
 | Header `children` | column `title` | Same words on Mac, on the phone row and in VoiceOver. |
-| Header and Cell `numeric` | column `isNumeric` | Trailing edge, tabular digits, one line (`table.css:66-71`); natively `.alignment(.numeric)`. Set once per column, so header and cells cannot disagree. |
+| Header and Cell `numeric` | column `isNumeric` | Trailing edge, tabular digits, one line (`table.css:194-199`); natively `.alignment(.numeric)`. Set once per column, so header and cells cannot disagree. |
 | Header `sort` | derived from `sort` binding | One column is ascending or descending, every other is none (`Table.example.tsx:39`). |
-| Header `onSort` | column `isSortable` + `sort` binding | Only these headers are buttons (`Table.tsx:91-103`). The kit never reorders rows (`Table.tsx:20`). |
+| Header `onSort` | column `isSortable` + `sort` binding | Only these headers are buttons (`Table.tsx:104-116`). The kit never reorders rows (`Table.tsx:20`). |
 | Root `stickyHeader` | not needed on Mac: header stays put (from knowledge) | When compact there is no header row; the sort control must stay reachable after scrolling (proposed). |
 | `Head`, `Body`, `Row`, `Cell` parts | not needed: columns and rows are data | |
 | `className`, element props | not needed: view modifiers | |
@@ -21,7 +21,7 @@ Shows records with the same fields so they can be compared down columns. Some he
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
-| Unsorted | no sort set | a sortable header is chosen | Every sortable header shows the neutral both-ways mark (`Table.tsx:69`, `99`). |
+| Unsorted | no sort set | a sortable header is chosen | Every sortable header shows the neutral both-ways mark (`Table.tsx:82`, `99`). |
 | Ascending | a new column is chosen, or a descending one again | chosen again, or another column is chosen | Rows go smallest first; this header alone reads as sorted. |
 | Descending | the ascending column is chosen again | same | Rows reversed. A press never returns to unsorted (`Table.example.tsx:29-33`). |
 | Header hover, pressed, focused | pointer or key | ends | Sort buttons only; plain headers do not respond. |
@@ -34,23 +34,23 @@ Sorting keeps each row's identity, so selection and scroll follow the record, no
 |---|---|
 | Tab to each sort button, Enter or Space presses it (browser button) | Mac: click a header. Whether the keyboard can reach a system header is not checked; if it cannot, sorting needs another keyboard way, such as a menu command (proposed). |
 | No row focus or selection | Leave `Table(selection:)` off unless the app needs it. If on, arrows come free, and Shift-select when the selection is a `Set`. |
-| Hover firms the header text (`table.css:111-115`) | Comes from the system header. |
+| Hover firms the header text (`table.css:240-244`) | Comes from the system header. |
 
 ## VoiceOver
-- **Mac and iPad:** the system table reads row, column and header. Confirm the sorted header says its direction, as `aria-sort` does (`Table.tsx:87`); add a value if it does not.
+- **Mac and iPad:** the system table reads row, column and header. Confirm the sorted header says its direction, as `aria-sort` does (`Table.tsx:100`); add a value if it does not.
 - **iPhone row (proposed):** one element. The first column leads alone, then each `title, value` in column order: "Harbor Supply, Due Jan 4, Amount $2,315.25". Skip empty values with their title. If a cell holds a control, keep it as a custom action.
 - **iPhone sort control (proposed):** a menu button labeled "Sort", value "Due, ascending".
 - **Announcement (proposed):** after a sort on iPhone, "Sorted by Amount, descending", low priority. Focus returning to the Sort button may already read its new value; check on a device and drop the announcement if it says it twice. The web makes none.
-- The sort mark is decorative (`Table.tsx:62`).
+- The sort mark is decorative (`Table.tsx:75`).
 
 ## Dynamic Type
-Web cells wrap, even inside a long word; headers and numeric cells stay on one line (`table.css:49`, `60`, `70`). Proposed: at accessibility sizes use the stacked row at any width on iPhone and iPad (at regular width the system does not hide columns, so give the table one column), with each value under its title when they no longer fit side by side. A number is never cut short: it moves to its own line.
+Web cells wrap, even inside a long word; headers and numeric cells stay on one line (`table.css:56`, `60`, `70`). Proposed: at accessibility sizes use the stacked row at any width on iPhone and iPad (at regular width the system does not hide columns, so give the table one column), with each value under its title when they no longer fit side by side. A number is never cut short: it moves to its own line.
 
 ## Reduced motion
 Web: header color fade and press scale; Reduce Motion removes both (`table.css`, last two blocks). Rows reorder with no movement on the web. If native rows animate to a new order, Reduce Motion swaps them at once (proposed).
 
 ## Touch size
-The web header is text-high, with its hit area stretched to 44 (`table.css:90-94`). On iPhone and iPad every sort control meets `theme.hitTarget`. Mac headers keep the system size.
+The web header is text-high, with its hit area stretched to 44 (`table.css:219-223`). On iPhone and iPad every sort control meets `theme.hitTarget`. Mac headers keep the system size.
 
 ## Tokens
 | Role | Web | Swift |
@@ -63,13 +63,13 @@ The web header is text-high, with its hit area stretched to 44 (`table.css:90-94
 | Focus ring | `--accent`, `--ring-width` | system ring, else `theme.colors.accent`, `theme.border.ringWidth` |
 | 128: tone / row fill | status roles, label weight / a tint of `--selected`, never the solid fill | `theme.colors.positive`, `.caution`, `.negative` / `theme.colors.selected` |
 
-**No token yet:** the unsorted mark's 0.6 opacity (`table.css:99`); `--kit-table-cell-pad` (row density: 4 to 16 by brand) and `--kit-row-rule` (row lines; one brand draws none), both in `tokens/generated/css/<brand>.system.css:86-88`; `--kit-weight-label` (header weight, `:64`); `--orr-press-scale` (0.97, `kit.css:64`).
+**No token yet:** the unsorted mark's 0.6 opacity (`table.css:228`); `--kit-table-cell-pad` (row density: 4 to 16 by brand) and `--kit-row-rule` (row lines; one brand draws none), both in `tokens/generated/css/<brand>.system.css:86-88`; `--kit-weight-label` (header weight, `:64`); `--orr-press-scale` (0.97, `kit.css:75`).
 
 ## Different from the web
 - One column list replaces hand-built cells (`TableColumnForEach`): it drives the Mac table, the phone row and VoiceOver.
 - **Sort state.** `Table(sortOrder:)` flips the order itself and reports it as sort comparators (Apple's docs), so on Mac map that to the one `sort` binding. `press` is for the phone's control.
 - **Scrolling.** The web table is as tall as its rows and scrolls with the page; the system `Table` scrolls on its own (from knowledge). Do not nest it in another vertical scroll view.
-- `aria-sort` can be set on a header with no button (`Table.tsx:87`). Leave out: a sorted column is always one the person can sort.
+- `aria-sort` can be set on a header with no button (`Table.tsx:100`). Leave out: a sorted column is always one the person can sort.
 - Native Mac headers may not take a custom font, color or mark. Use the system's rather than rebuild the table.
 - 128's selected row is silent on the web. Natively, selection must be announced: system selection, or the selected trait.
 

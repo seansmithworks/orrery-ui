@@ -10,10 +10,10 @@ A titled group of content on a page: a heading, an optional line under it, optio
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
 | `title` | `title:` | Required. The heading, and the group's name (`Section.tsx:43,49`) |
-| `description` | `description: String?` | One muted text under the title; nil leaves no empty line (`Section.tsx:52-54`) |
-| `actions` | `@ViewBuilder actions:` | Controls at the end of the title row; none leaves no gap (`Section.tsx:56-58`) |
+| `description` | `description: String?` | One muted text under the title; nil leaves no empty line (`Section.tsx:53-55`) |
+| `actions` | `@ViewBuilder actions:` | Controls at the end of the title row; none leaves no gap (`Section.tsx:57-59`) |
 | `level` 2 (default), 3 | `level: .two / .three` | Heading level only. The look is the same: no css reads the level |
-| `children` | `@ViewBuilder content:` | None leaves no body and no gap (`Section.tsx:60-62`) |
+| `children` | `@ViewBuilder content:` | None leaves no body and no gap (`Section.tsx:61-63`) |
 | `aria-label` **[128]** | `name: String?` | Replaces the title as the group's name; an empty one is ignored. On main the title always wins |
 | `className`, DOM attributes | not needed | View modifiers do it |
 
@@ -28,7 +28,7 @@ The first section never draws a rule, and neither does one that follows anything
 `section.css` sets no space between two sections; the page around them does (`kit/layout`).
 
 ## Keyboard and pointer
-None of its own. Focus goes to the actions, then the content, as in the source order (`Section.tsx:47-62`). When actions drop under the title, the order stays the same.
+None of its own. Focus goes to the actions, then the content, as in the source order (`Section.tsx:48-63`). When actions drop under the title, the order stays the same.
 
 ## VoiceOver
 | Item | Label | Traits | Order |

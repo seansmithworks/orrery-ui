@@ -36,7 +36,7 @@ import Testing
     /// Tue Dec 1 2026, 00:00 UTC.
     static let dec1 = Date(timeIntervalSince1970: 1_796_083_200)
 
-    /// geometry.ts:12, 17: numbers sit by value, so a gap in the data is a gap in the line.
+    /// geometry.ts:15, 17: numbers sit by value, so a gap in the data is a gap in the line.
     @Test func lineSpacesNumbersByValue() {
         let points = OrreryChartModel(.line, x: [.number(1), .number(2), .number(10)], y: [5, 6, 7]).points
         #expect(points.map(\.x) == [1, 2, 10])
@@ -48,7 +48,7 @@ import Testing
         #expect(points.map(\.x) == [0, 1, 2])
     }
 
-    /// geometry.ts:12: strings sit by position, so two days named T stay two places.
+    /// geometry.ts:15: strings sit by position, so two days named T stay two places.
     @Test(arguments: [OrreryChartModel.Kind.line, .bar])
     func repeatedNamesKeepTheirOwnPlace(_ kind: OrreryChartModel.Kind) {
         let days = ["M", "T", "W", "T", "F", "S", "S"].map(OrreryChartX.label)
@@ -63,13 +63,13 @@ import Testing
         #expect(OrreryChartModel(.bar, y: [-8, -2]).yDomain == -8...0)
     }
 
-    /// geometry.ts:26: a given range is used as given, even where bars would add zero.
+    /// geometry.ts:30: a given range is used as given, even where bars would add zero.
     @Test(arguments: [OrreryChartModel.Kind.line, .bar])
     func givenRangeWins(_ kind: OrreryChartModel.Kind) {
         #expect(OrreryChartModel(kind, y: [1204, 1688], yDomain: 1000...1800).yDomain == 1000...1800)
     }
 
-    /// geometry.ts:27, 34: no data and flat data still have a range to draw in, so nothing divides by zero.
+    /// geometry.ts:31, 34: no data and flat data still have a range to draw in, so nothing divides by zero.
     @Test func emptyAndFlatDataKeepASpan() {
         let empty = OrreryChartModel(.line, y: [])
         #expect(empty.yDomain == 0...1)
@@ -77,14 +77,14 @@ import Testing
         #expect(OrreryChartModel(.line, y: [7, 7, 7]).yDomain == 6...8)
     }
 
-    /// Chart.tsx:247: bars start at zero, or at the end of the range nearest it.
+    /// Chart.tsx:341: bars start at zero, or at the end of the range nearest it.
     @Test func barsStandOnZeroOrTheNearestEnd() {
         #expect(OrreryChartModel(.bar, y: [-4, 9]).barBase == 0)
         #expect(OrreryChartModel(.bar, y: [1200], yDomain: 1000...1800).barBase == 1000)
         #expect(OrreryChartModel(.bar, y: [-5], yDomain: -10 ... -2).barBase == -2)
     }
 
-    /// Chart.tsx:211: an index with no item marks nothing.
+    /// Chart.tsx:259: an index with no item marks nothing.
     @Test func highlightOutOfRangeMarksNothing() {
         #expect(OrreryChartModel(.line, y: [3, 5, 8], highlight: 2).highlighted == OrreryChartPoint(x: 2, y: 8))
         #expect(OrreryChartModel(.line, y: [3, 5, 8], highlight: 3).highlighted == nil)
@@ -92,20 +92,20 @@ import Testing
         #expect(OrreryChartModel(.line, y: [], highlight: 0).highlighted == nil)
     }
 
-    /// Chart.tsx:64-75: days are read in UTC, numbers grouped with at most three decimals.
+    /// Chart.tsx:83-94: days are read in UTC, numbers grouped with at most three decimals.
     @Test func defaultWordsMatchTheWeb() {
         let rows = OrreryChartModel(.line, x: [.date(Self.dec1), .number(1500)], y: [1204, 3.14159]).rows(locale: Self.us)
         #expect(rows == [OrreryChartRow(x: "Dec 1", y: "1,204"), OrreryChartRow(x: "1,500", y: "3.142")])
     }
 
-    /// Chart.tsx:177: with no x, an item is named by its place, counted from one. A caller's own words win.
+    /// Chart.tsx:202: with no x, an item is named by its place, counted from one. A caller's own words win.
     @Test func rowsCountFromOneAndTakeTheCallersFormat() {
         let model = OrreryChartModel(.bar, y: [0.5, 0.75])
         #expect(model.rows(locale: Self.us).map(\.x) == ["1", "2"])
         #expect(model.rows(locale: Self.us, formatY: { "\(Int($0 * 100)) percent" }).map(\.y) == ["50 percent", "75 percent"])
     }
 
-    /// Chart.tsx:165-184: every point can be reached without sight; the audio graph stands in for the hidden table.
+    /// Chart.tsx:190-209: every point can be reached without sight; the audio graph stands in for the hidden table.
     @Test func audioGraphCarriesEveryPoint() throws {
         let titles = (x: "Day", y: "Visitors")
         let line = OrreryChartModel(.line, y: [3, 5, 8]).descriptor(summary: "Up from 3 to 8", axisTitles: titles,

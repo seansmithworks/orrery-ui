@@ -9,18 +9,18 @@ Stops the person for one decision or one short task, and goes away when they ans
 ## Which one to use (Proposed)
 | Case | Use | Why |
 |---|---|---|
-| A question: a title, a sentence, buttons (`Dialog.example.tsx:58-77`) | `.confirmationDialog`, attached to the control that opened it | on iPhone and iPad it opens over that control with no cancel button; an outside tap closes it (Apple, iOS 26). The Mac adds a cancel button (Apple) |
+| A question: a title, a sentence, buttons (`Dialog.example.tsx:58-78`) | `.confirmationDialog`, attached to the control that opened it | on iPhone and iPad it opens over that control with no cancel button; an outside tap closes it (Apple, iOS 26). The Mac adds a cancel button (Apple) |
 | The same, but an outside press must not close it (`disablePointerDismissal`, `Dialog.tsx:41`) | `.alert` | an alert waits for a button (system). It adds no cancel by itself: always pass a button with `role: .cancel` (Apple) |
 | It appears with no press, such as a failure that needs an answer | `.alert` | there is no control to attach to |
 | Fields, a list, custom views, or the button must show it is working | `.orrerySheet` | a confirmation takes only text-labelled buttons, and every button closes it (Apple) |
 ### What `Sheet.swift` lacks for this job
 | Missing | Web has it at |
 |---|---|
-| A title that names it, and a description | `Dialog.tsx:132-151` |
-| A close control | `Dialog.tsx:188-201` |
+| A title that names it, and a description | `Dialog.tsx:137-156` |
+| A close control | `Dialog.tsx:196-209` |
 | A way to refuse outside dismissal | `Dialog.tsx:41-48` |
-| A close callback (`onDismiss`), so focus can be placed after a delete | `Dialog.tsx:88-89` |
-| First focus | `Dialog.tsx:86-87` |
+| A close callback (`onDismiss`), so focus can be placed after a delete | `Dialog.tsx:89-90` |
+| First focus | `Dialog.tsx:87-88` |
 | A Mac form: detents and the drag indicator (`Sheet.swift:33-34`) do nothing on a Mac (system) | |
 
 It already gives the content its theme again (`Sheet.swift:32`). A system alert or confirmation cannot take most of the theme (system).
@@ -29,7 +29,7 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 |---|---|---|
 | Root `open`, `onOpenChange` | `isPresented: Binding<Bool>` | set to false on every way out, once |
 | Root `disablePointerDismissal` | `allowsOutsideDismissal: Bool = true` | false blocks the outside press only; Escape still closes (`dialog.catalog.json`, that prop) |
-| Popup `initialFocus` | a `FocusState` in the content | default: first control (`Dialog.tsx:86`); opened by touch, the dialog itself, so no on-screen keyboard appears (base docs) |
+| Popup `initialFocus` | a `FocusState` in the content | default: first control (`Dialog.tsx:87`); opened by touch, the dialog itself, so no on-screen keyboard appears (base docs) |
 | Root `dismissible`, `onDismissAttempt` (base props the kit passes on, `Dialog.tsx:37-46`) | Proposed: leave out until a form needs it | false refuses Escape and an outside press, for unsaved work; close buttons still work (base docs) |
 | Popup `finalFocus` | `onDismiss: () -> Void` | only for a close that removes the opener (`Dialog.example.tsx:52-56`) |
 | Title | `title` (required) | names the dialog |
@@ -60,21 +60,21 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 | Topic | Rule |
 |---|---|
 | Name | the title; required (`dialog.catalog.json`, `a11y`). In a sheet: header trait |
-| Order | title, corner close if there is one, message, content, buttons (`Dialog.example.tsx:58-77`) |
-| Buttons | the label says what happens ("Delete orbit", "Keep orbit"), not "OK" (`Dialog.example.tsx:67-76`) |
+| Order | title, corner close if there is one, message, content, buttons (`Dialog.example.tsx:58-78`) |
+| Buttons | the label says what happens ("Delete orbit", "Keep orbit"), not "OK" (`Dialog.example.tsx:67-77`) |
 | Opening | focus moves in (system). No extra announcement |
 | Escape gesture | the two-finger scrub closes it, even when outside dismissal is off. In a sheet, add `.accessibilityAction(.escape)` if the system does not |
 | Closing | focus returns to the opener (system). If it was removed, set `AccessibilityFocusState` from `onDismiss` |
 | Working | say the button is busy; it stays reachable |
 ## Dynamic Type
-Nothing truncates on the web: text wraps, a button's label stays on one line (`button.css:37`), the buttons wrap to a new row (`dialog.css:90`), and the whole box scrolls (`dialog.css:50-51`), title and buttons included. In a sheet, put the content in a `ScrollView` and stack the buttons at accessibility sizes, with labels that wrap. System alerts scroll themselves (system).
+Nothing truncates on the web: text wraps, a button's label stays on one line (`button.css:37`), the buttons wrap to a new row (`dialog.css:95`), and the whole box scrolls (`dialog.css:55-56`), title and buttons included. In a sheet, put the content in a `ScrollView` and stack the buttons at accessibility sizes, with labels that wrap. System alerts scroll themselves (system).
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| Fade plus growth from 0.96 (`dialog.css:98-114`) | fade only |
+| Fade plus growth from 0.96 (`dialog.css:134-150`) | fade only |
 | Native present and dismiss | the system handles it; add no custom animation |
 ## Touch size
-On iPhone and iPad every button and the close control is at least `theme.hitTarget`; `.orrery(...)` does not set that itself (`Button.swift:58-63`). On the web the close glyph button is drawn at size s (`Dialog.tsx:193`) but keeps a 44 px hit area (`button.css:6-8`).
+On iPhone and iPad every button and the close control is at least `theme.hitTarget`; `.orrery(...)` does not set that itself (`Button.swift:58-63`). On the web the close glyph button is drawn at size s (`Dialog.tsx:201`) but keeps a 44 px hit area (`button.css:6-8`).
 ## Tokens (sheet content only)
 | Role | Path |
 |---|---|
@@ -83,7 +83,7 @@ On iPhone and iPad every button and the close control is at least `theme.hitTarg
 | Focus ring | system ring; web: `theme.colors.accent`, `theme.border.ringWidth` |
 | Padding, gaps | `theme.spacing.space24`, `space16`, `space8` |
 | Surface | `OrreryFloatingSurface` (Decision 2), not a new choice here; web: `theme.colors.floating`, `lineStrong`, `theme.radius.panel` (`floating.css:17-19`) |
-**No token yet:** scrim strengths (72%, 30%), 150 ms and its curve, scale 0.96, width 440 (`kit.css:61-72`).
+**No token yet:** scrim strengths (72%, 30%), 150 ms and its curve, scale 0.96, width 440 (`kit.css:72-90`).
 ## Different from the web
 - No centered custom box: the system places an alert, confirmation or sheet, and people know them.
 - No portals, z-index or hand-made focus trap: the system does all three.

@@ -14,21 +14,21 @@ Holds three to about seven related buttons in a row or column, and costs the key
 | Item `variant`, `size`, `loading` | the button's own | Unset: secondary, m, but Swift's `.orrery()` defaults to primary, so set it. Draft 128 adds size `l`; the Swift button has `m` and `s` |
 | Item `focusableWhenDisabled` | per item, default false | False: the arrows skip a disabled item (`Toolbar.tsx:46`) |
 | Item `render` | not needed: any button in the content | |
-| `Separator` | `Divider()` | Runs across the bar's direction (`toolbar.css:17`) |
+| `Separator` | `Divider()` | Runs across the bar's direction (`toolbar.css:111`) |
 | `className` | not needed | |
 ## States
 | State | Enters when | Leaves when | What must be true |
 |---|---|---|---|
-| Holds the stop | first enabled item at start, else the first reachable one (base library); then whichever item last had focus | another item gets focus, or it becomes unreachable: then chosen as at the start | Exactly one item; focus returns to it (`toolbar.kit.spec.ts:56`) |
+| Holds the stop | first enabled item at start, else the first reachable one (base library); then whichever item last had focus | another item gets focus, or it becomes unreachable: then chosen as at the start | Exactly one item; focus returns to it (`toolbar.kit.spec.ts:196`) |
 | Item disabled | app says so | app says so | No press; skipped by arrows, Home, End and Tab (`toolbar.kit.spec.ts:128`) |
-| Item loading | work starts | work ends | No press, but keeps focus and its name (`Toolbar.tsx:57`, `Button.tsx:51`) |
+| Item loading | work starts | work ends | No press, but keeps focus and its name (`Toolbar.tsx:59`, `Button.tsx:58`) |
 | All disabled | root disabled | root enabled | No item can be pressed |
 ## Keyboard and pointer
 | Web key | Native | Free? |
 |---|---|---|
 | Tab enters once, Tab leaves from any item | same | No. Proposed: one focus section, `@FocusState` for the item |
 | Left, Right in a row; Up, Down in a column | same | No |
-| The other pair of arrows | do nothing (`toolbar.kit.spec.ts:80`) | Let the event pass on |
+| The other pair of arrows | do nothing (`toolbar.kit.spec.ts:220`) | Let the event pass on |
 | Home, End | first, last reachable item | No |
 | Arrow, Home or End with Command, Control, Option or Shift | ignored (base library) | No |
 | Return, Space | press the item | Yes for `Button`, once focused (Mac needs keyboard navigation on; not checked) |
@@ -39,12 +39,12 @@ Right to left: Left moves forward and Right moves back in a row (base library re
 |---|---|
 | Group | A container with the toolbar's name; items stay separate elements (`.accessibilityElement(children: .contain)`) |
 | Label | A button's text. An icon-only button needs a label, and its tooltip says the same words (catalog, a11y) |
-| Value | Proposed: "Loading" while loading; web sets busy (`Button.tsx:52`) |
+| Value | Proposed: "Loading" while loading; web sets busy (`Button.tsx:59`) |
 | Traits | Button; dimmed when disabled. Swiping still reaches a disabled item; only the arrows skip it |
 | Separator | Hidden (web gives it the separator role; Proposed here, as VoiceOver has no such stop) |
 | Announcements, custom actions | None from the toolbar. The screen announces results: the web example has its own status line (`Toolbar.example.tsx:80`) |
 ## Dynamic Type
-Items that do not fit wrap onto a new line (`toolbar.css:8`); nothing truncates. Plain `HStack` does not wrap, so it needs a wrapping layout. At accessibility sizes: wrap, never shrink or clip. Arrow order stays item order across lines.
+Items that do not fit wrap onto a new line (`toolbar.css:17`); nothing truncates. Plain `HStack` does not wrap, so it needs a wrapping layout. At accessibility sizes: wrap, never shrink or clip. Arrow order stays item order across lines.
 ## Reduced motion
 The toolbar itself moves nothing. Buttons follow the button's own rule.
 ## Touch size

@@ -23,7 +23,7 @@ import Testing
 
 /// Waits for callout; spec in docs/plans/swift-parts/callout.md. Not run until the flag is removed.
 @MainActor @Suite struct CalloutTests {
-    /// callout.css:35-46: each tone reads its own role, and only neutral reads none.
+    /// callout.css:43-94: each tone reads its own role, and only neutral reads none.
     @Test(arguments: OrreryTheme.all.map(\.id), ["light", "dark"])
     func eachToneReadsItsOwnRole(_ id: String, _ mode: String) throws {
         let colors = try #require(OrreryTheme.all.first { $0.id == id }).colors

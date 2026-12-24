@@ -66,7 +66,7 @@ import Testing
         #expect(Self.columns.map(sort.direction(of:)) == [.none, .none, .descending])
     }
 
-    /// Table.tsx:91-103: a header without onSort is not a button, so pressing it changes nothing.
+    /// Table.tsx:104-116: a header without onSort is not a button, so pressing it changes nothing.
     @Test func plainHeaderDoesNotSort() {
         var sort = OrreryTableSort(columnID: "due", descending: true)
         sort.press(Self.client)
@@ -95,7 +95,7 @@ import Testing
         #expect(OrreryTableLayout.spokenRow(short, columns: Self.columns) == "Kiln & Co.")
     }
 
-    /// Stands in for aria-sort (Table.tsx:87): says the column's title, not its id, and stays quiet when unsorted.
+    /// Stands in for aria-sort (Table.tsx:100): says the column's title, not its id, and stays quiet when unsorted.
     @Test func sortIsAnnouncedByTitle() {
         #expect(OrreryTableSort(columnID: "amount", descending: true).announcement(in: Self.columns) == "Sorted by Amount, descending")
         #expect(OrreryTableSort(columnID: "due").announcement(in: Self.columns) == "Sorted by Due, ascending")

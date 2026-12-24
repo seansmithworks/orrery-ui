@@ -51,17 +51,17 @@ A long press shows no tip: people expect a menu there, and nothing on screen tel
 | Announcements | none on hover or focus |
 | Icon | hidden; the name is on the control (`Tooltip.example.tsx:16`) |
 ## Dynamic Type
-On the web the text wraps at its widest size and never truncates (`tooltip.css:22-34`). The Mac tag does not follow our type and wraps by itself (system). On iPhone, the large content viewer covers icons that cannot grow.
+On the web the text wraps at its widest size and never truncates (`tooltip.css:29-41`). The Mac tag does not follow our type and wraps by itself (system). On iPhone, the large content viewer covers icons that cannot grow.
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| Fade plus growth from 0.96 (`tooltip.css:44-59`) | fade only. Nothing to do natively: the system draws the tag |
+| Fade plus growth from 0.96 (`tooltip.css:51-66`) | fade only. Nothing to do natively: the system draws the tag |
 ## Touch size
 The tooltip has none. On iPhone and iPad the control it sits on keeps `theme.hitTarget`.
 ## Tokens
 None apply: the help tag takes no theme (system). For reference, the web uses `theme.typography.caption`, `theme.colors.text` on `theme.colors.floating`, `theme.colors.lineStrong`, `theme.radius.control`, `theme.spacing.space4` and `space8`.
 
-**No token yet:** 600 ms delay (base default), 150 ms fade, scale 0.96 (`kit.css:61-68`), widest size of three 72 px steps (`tooltip.css:13`). None is needed here.
+**No token yet:** 600 ms delay (base default), 150 ms fade, scale 0.96 (`kit.css:72-81`), widest size of three 72 px steps (`tooltip.css:14`). None is needed here.
 ## Different from the web
 - Do not draw a brand tooltip on a Mac: the system tag already knows timing, placement and screen edges.
 - Do not copy opening on keyboard focus with a custom popover: it would take focus or cover content.

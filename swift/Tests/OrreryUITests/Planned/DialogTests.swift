@@ -23,7 +23,7 @@ import Testing
 ///
 /// `close` changes the state, and `#expect` cannot take a mutating call, so each result is stored first.
 @MainActor @Suite struct DialogTests {
-    /// Dialog.tsx:211-213: Escape, an outside press and a close button all close it.
+    /// Dialog.tsx:219-221: Escape, an outside press and a close button all close it.
     @Test func everyExitClosesByDefault() {
         for exit in [OrreryDialogExit.escape, .outsidePress, .closeButton(isLoading: false)] {
             var state = OrreryDialogState()
@@ -46,7 +46,7 @@ import Testing
         #expect(!state.isPresented)
     }
 
-    /// Dialog.tsx:153-171: loading is the button's own busy state, so only that button is held.
+    /// Dialog.tsx:158-179: loading is the button's own busy state, so only that button is held.
     @Test func loadingButtonDoesNotCloseButEscapeDoes() {
         var state = OrreryDialogState()
         state.open()
@@ -75,7 +75,7 @@ import Testing
         #expect(OrreryDialogFocus.afterClose(openerIsShown: false) == .fallback)
     }
 
-    /// Proposed in the spec; the web has no default button, so Return must never delete (Dialog.example.tsx:66-77).
+    /// Proposed in the spec; the web has no default button, so Return must never delete (Dialog.example.tsx:66-78).
     @Test func returnNeverRunsADestructiveAction() {
         let delete = [OrreryDialogAction("Keep orbit", role: .cancel), OrreryDialogAction("Delete orbit", role: .destructive)]
         #expect(OrreryDialogAction.returnKeyIndex(in: delete) == nil)

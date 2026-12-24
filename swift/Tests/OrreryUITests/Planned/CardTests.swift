@@ -78,7 +78,7 @@ import Testing
         #expect(OrreryCardFooter.farEnd([save, remove], stacked: true) == nil)
     }
 
-    /// Card.tsx:37 and card.catalog.json:62: no role of its own, so only a named card is a group. Blank as none is proposed.
+    /// Card.tsx:84 and card.catalog.json:85: no role of its own, so only a named card is a group. Blank as none is proposed.
     @Test func onlyANamedCardIsAGroup() {
         #expect(OrreryCardName.group("Ada Okafor") == "Ada Okafor")
         #expect(OrreryCardName.group(nil) == nil)

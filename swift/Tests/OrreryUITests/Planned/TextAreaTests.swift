@@ -72,7 +72,7 @@ import Testing
         #expect(state.spokenHint == "Hint")
     }
 
-    /// Field.tsx:52 (`aria-describedby`): VoiceOver gets the description and the error, in that order.
+    /// Field.tsx:70 (`aria-describedby`): VoiceOver gets the description and the error, in that order.
     @Test func spokenHintHoldsBothInOrder() throws {
         let hint = try #require(OrreryTextAreaState(description: "First part", error: "Second part").spokenHint)
         let description = try #require(hint.range(of: "First part"))

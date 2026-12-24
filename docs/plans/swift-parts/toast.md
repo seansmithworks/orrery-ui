@@ -76,7 +76,7 @@ Action and close are small buttons on web. Here each hit area is at least `theme
 | Between toasts; inside; to the screen's edge | `theme.spacing.` `space8`; `space12`, `space16`, `space8`; `space24` (phone `space16`) |
 | Type (14, 13) | `theme.typography.bodySm`, `theme.typography.caption` |
 
-**No token yet:** width (five 72 steps, "un-dialed", `toast.css:13`), label weight (`--kit-weight-label`), 150 ms and its curve (`kit.css:68-69`), the 5 s and 10 s times, how much of the edge and lift a brand shows (`--kit-floating-edge`, `--kit-floating-lift`).
+**No token yet:** width (five 72 steps, "un-dialed", `toast.css:13`), label weight (`--kit-weight-label`), 150 ms and its curve (`kit.css:81-82`), the 5 s and 10 s times, how much of the edge and lift a brand shows (`--kit-floating-edge`, `--kit-floating-lift`).
 
 ## Different from the web
 - **Room for the dialog.** Web moves the stack to the top while a dialog is open and shrinks the dialog (`toast.css:105-138`). A sheet covers a root overlay on iPhone, so the stack must be drawn over the sheet some other way (its own pass-through window, or the same region inside the sheet). Do not resize system sheets.

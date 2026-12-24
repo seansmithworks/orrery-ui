@@ -10,26 +10,26 @@ Picks exactly one of two to five options, all visible at once, taking effect whe
 | Group `value`, `onValueChange` | `selection: Binding<Value?>` | nil means none chosen; the web uses "" (`Radio.tsx:17`) |
 | Group `defaultValue` | not needed: the caller's `@State` starts it | Unset means none chosen, never the first option (`radio.catalog.json`) |
 | Group `disabled` | `.disabled(_:)` on the picker | Blocks every option, leaves the focus order |
-| Group `required` | `isRequired` on `OrreryRadioState` | A submit with nothing chosen is blocked and shows the error (`radio.kit.spec.ts:376`). Proposed: a disabled group never blocks |
-| Group `orientation` | `.horizontalRadioGroupLayout()` on the Mac; not on iPhone | One row that wraps on the web (`radio.css:28`). The Mac layout is not known to wrap (not checked): use it only for a few short options |
+| Group `required` | `isRequired` on `OrreryRadioState` | A submit with nothing chosen is blocked and shows the error (`radio.kit.spec.ts:384`). Proposed: a disabled group never blocks |
+| Group `orientation` | `.horizontalRadioGroupLayout()` on the Mac; not on iPhone | One row that wraps on the web (`radio.css:21`). The Mac layout is not known to wrap (not checked): use it only for a few short options |
 | Group `loop` (base, passed through) | not needed: arrows always wrap here | |
 | Group `readOnly` (base, passed through) | Proposed: leave out until a screen needs it | Base: arrows move focus, nothing changes |
 | Group `name`, `form` | not needed: no form post on Apple | |
 | Item `value` | `.tag(Optional(value))` | Tag type must match the optional selection, or nothing shows as chosen |
 | Item `children` | the option's `Text` | A press on the text chooses it (`Radio.tsx:67`) |
-| Item `disabled` | `.selectionDisabled()` on the option | Cannot be chosen, arrows skip it, text muted (`radio.css:138`). Whether a `Picker` option honors it was not checked |
+| Item `disabled` | `.selectionDisabled()` on the option | Cannot be chosen, arrows skip it, text muted (`radio.css:142`). Whether a `Picker` option honors it was not checked |
 | `className`, `render` | not needed | |
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | None chosen | start with nil | a choice | No option marked. No press returns to it; only the caller does |
-| Chosen | press, Space or arrow | another option is chosen | Exactly one; pressing it again keeps it (`radio.kit.spec.ts:127`) |
-| Focus | keyboard enters the group | Tab leaves | One stop for the group: the chosen option, else the first (`radio.kit.spec.ts:50`). Skipping a disabled first option is from the base, not tested on the web |
-| Hover | pointer over an enabled ring | leaves | Web only where a pointer can hover (`radio.css:107`) |
+| Chosen | press, Space or arrow | another option is chosen | Exactly one; pressing it again keeps it (`radio.kit.spec.ts:128`) |
+| Focus | keyboard enters the group | Tab leaves | One stop for the group: the chosen option, else the first (`radio.kit.spec.ts:51`). Skipping a disabled first option is from the base, not tested on the web |
+| Hover | pointer over an enabled ring | leaves | Web only where a pointer can hover (`radio.css:112`) |
 | Invalid | submit with none chosen, or the caller sets it on the field | a choice, or the caller clears it | Belongs to the group, not one option (`radio.css:120`); error in words shows |
-| Disabled group or option | caller | caller | A chosen one still shows as chosen (`radio.css:133`) |
+| Disabled group or option | caller | caller | A chosen one still shows as chosen (`radio.css:137`) |
 ## Keyboard and pointer
-| Web (`radio.kit.spec.ts:70`, base docs) | Native | Free from the system? |
+| Web (`radio.kit.spec.ts:71`, base docs) | Native | Free from the system? |
 |---|---|---|
 | Tab: one stop per group | Tab | Mac: expected. Needs the system's Keyboard navigation setting. Not checked |
 | Down, Right: next enabled option and choose it; wraps | same | Mac: arrows expected; wrap and skipping disabled options not checked |
@@ -49,13 +49,13 @@ If the system group does not wrap, keep the system's way: see the open list.
 | Announcements | None on a choice. On a blocked submit, move VoiceOver focus to the error text (proposed: on iPhone a group is not itself an element that can take it). No separate announcement |
 | Custom actions | None: no swipe or drag |
 ## Dynamic Type
-Option text wraps to any number of lines, long words break, and nothing truncates (`radio.css:54`; `radio.kit.spec.ts:338`). The ring stays level with the first line. Proposed: at accessibility sizes a horizontal group becomes vertical.
+Option text wraps to any number of lines, long words break, and nothing truncates (`radio.css:44`; `radio.kit.spec.ts:346`). The ring stays level with the first line. Proposed: at accessibility sizes a horizontal group becomes vertical.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
-| Fill and edge fade, 150ms (`radio.css:144`) | Instant. The system styles handle their own |
+| Fill and edge fade, 150ms (`radio.css:148`) | Instant. The system styles handle their own |
 ## Touch size
-Web draws the ring at 16, reaches 44 (`radio.css:84`) and spaces options so reaches never overlap (`radio.css:21`). iPhone: each row at least `theme.hitTarget` high, the whole row responds. Mac: system size.
+Web draws the ring at 16, reaches 44 (`radio.css:89`) and spaces options so reaches never overlap (`radio.css:21`). iPhone: each row at least `theme.hitTarget` high, the whole row responds. Mac: system size.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|

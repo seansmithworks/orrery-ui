@@ -22,7 +22,7 @@ import Testing
     static let on = OrreryHaptics(isOn: true)
 
     /// Apple's documented meaning for each event. Events: copy.tsx:94, MoveHandle.tsx:136, DragAway.tsx:184-186,
-    /// Field.tsx:56, voice/session.ts:440.
+    /// Field.tsx:74, voice/session.ts:440.
     @Test func eachEventUsesThePatternApplesMeaningFits() {
         let expected: [OrreryHapticEvent: SensoryFeedback] = [
             .copied: .success, .rowPassedPlace: .alignment, .removalRefused: .warning,
@@ -51,7 +51,7 @@ import Testing
         #expect(Self.on.feedback(for: .fieldRejected, byPointer: false) == .error)
     }
 
-    /// `invalid` is a state on the web (Field.tsx:56): it plays on the way in, once, not while it lasts or clears.
+    /// `invalid` is a state on the web (Field.tsx:74): it plays on the way in, once, not while it lasts or clears.
     @Test func aFieldPlaysOnlyWhenItTurnsInvalid() {
         #expect(OrreryHaptics.fieldsRejected(before: [], after: ["name", "email"]))
         #expect(OrreryHaptics.fieldsRejected(before: ["name"], after: ["name", "email"]))

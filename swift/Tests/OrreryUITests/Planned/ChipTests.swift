@@ -21,20 +21,20 @@ import Testing
 ///   - `init(_ title: String, removeLabel: @escaping (String) -> String = OrreryChip.defaultRemoveLabel, onRemove: @escaping () -> Void)`
 ///   - `nonisolated static func defaultRemoveLabel(_ title: String) -> String` (nonisolated, or it cannot be the default above)
 @MainActor @Suite struct ChipTests {
-    /// Chip.tsx:67: the next chip takes focus, not the previous and not the first.
+    /// Chip.tsx:70: the next chip takes focus, not the previous and not the first.
     @Test func focusGoesToTheNextChip() {
         let row = [OrreryChipItem(.removable), OrreryChipItem(.removable), OrreryChipItem(.removable)]
         #expect(OrreryChipRow.focus(afterRemoving: 0, from: row) == .chip(1))
         #expect(OrreryChipRow.focus(afterRemoving: 1, from: row) == .chip(2))
     }
 
-    /// Chip.tsx:71: with none after it, the nearest one before it takes focus.
+    /// Chip.tsx:74: with none after it, the nearest one before it takes focus.
     @Test func focusFallsBackToTheNearestPreviousChip() {
         let row = [OrreryChipItem(.removable), OrreryChipItem(.removable), OrreryChipItem(.removable)]
         #expect(OrreryChipRow.focus(afterRemoving: 2, from: row) == .chip(1))
     }
 
-    /// Chip.tsx:45 and :49: tags and disabled chips cannot take focus, so both directions pass over them.
+    /// Chip.tsx:48 and :52: tags and disabled chips cannot take focus, so both directions pass over them.
     @Test func focusSkipsTagsAndDisabledChips() {
         let ahead = [
             OrreryChipItem(.removable), OrreryChipItem(.tag), OrreryChipItem(.removable, isEnabled: false), OrreryChipItem(.filter),
@@ -46,7 +46,7 @@ import Testing
         #expect(OrreryChipRow.focus(afterRemoving: 2, from: behind) == .chip(0))
     }
 
-    /// Chip.tsx:76 and Chip.example.tsx:67: a row left with only its count tag hands focus to the control before it.
+    /// Chip.tsx:79 and Chip.example.tsx:67: a row left with only its count tag hands focus to the control before it.
     @Test func focusLeavesARowWithNothingToFocus() {
         #expect(OrreryChipRow.focus(afterRemoving: 0, from: [OrreryChipItem(.removable)]) == .beforeRow)
         #expect(OrreryChipRow.focus(afterRemoving: 0, from: [OrreryChipItem(.removable), OrreryChipItem(.tag)]) == .beforeRow)
@@ -61,7 +61,7 @@ import Testing
         #expect(!OrreryChipItem(.removable, isEnabled: false).isFocusStop)
     }
 
-    /// Chip.tsx:162: both delete keys remove; other keys are left alone.
+    /// Chip.tsx:207: both delete keys remove; other keys are left alone.
     @Test func bothDeleteKeysRemove() {
         #expect(OrreryChipRow.removes(.delete, isRepeat: false, isEnabled: true))
         #expect(OrreryChipRow.removes(.deleteForward, isRepeat: false, isEnabled: true))
@@ -69,13 +69,13 @@ import Testing
         #expect(!OrreryChipRow.removes("x", isRepeat: false, isEnabled: true))
     }
 
-    /// Chip.tsx:165: a held key would remove every chip focus lands on in turn; a disabled chip stays.
+    /// Chip.tsx:210: a held key would remove every chip focus lands on in turn; a disabled chip stays.
     @Test func heldKeyAndDisabledRemoveNothing() {
         #expect(!OrreryChipRow.removes(.delete, isRepeat: true, isEnabled: true))
         #expect(!OrreryChipRow.removes(.delete, isRepeat: false, isEnabled: false))
     }
 
-    /// Chip.tsx:153: the remove button says which chip it removes, not just "Remove".
+    /// Chip.tsx:198: the remove button says which chip it removes, not just "Remove".
     @Test func removeLabelNamesTheChip() {
         #expect(OrreryChip.defaultRemoveLabel("Jupiter").contains("Jupiter"))
         #expect(OrreryChip.defaultRemoveLabel("Jupiter") != "Jupiter")

@@ -1,7 +1,7 @@
 # Tab bar
 **Web source:** `kit/tabbar/TabBar.tsx`, `tabbar.css`, `tabbar.catalog.json`; where it shows: `kit/shell/AppShell.tsx`. No base library: plain links.
 **Native base:** `TabView(selection:)` with `Tab`, plus a modifier (Proposed: `.orreryTabBar()`), because the system bar already owns the safe area, selection and VoiceOver.
-**iPhone / Mac:** iPhone shows the bar. The web hides it on a desktop layout and shows the sidebar (`shell.kit.spec.ts:275`). Proposed: no bottom bar on Mac; the same destinations go in a sidebar. iPad follows its width.
+**iPhone / Mac:** iPhone shows the bar. The web hides it on a desktop layout and shows the sidebar (`shell.kit.spec.ts:281`). Proposed: no bottom bar on Mac; the same destinations go in a sidebar. iPad follows its width.
 ## What it does
 Moves between an app's three to five top-level pages. It is navigation, not a panel switcher (`TabBar.tsx:68`); for panels inside one page use Tabs.
 ## Inputs
@@ -15,11 +15,11 @@ Moves between an app's three to five top-level pages. It is navigation, not a pa
 ## States
 | State | Enters when | Leaves when | What must be true |
 |---|---|---|---|
-| Rest | page is not showing | it opens | Muted label (`tabbar.css:50`) |
+| Rest | page is not showing | it opens | Muted label (`tabbar.css:52`) |
 | Current | its page is showing | another page shows | Marked for VoiceOver as well as drawn (`TabBar.tsx:55`) |
-| Hover | pointer over an item that is not current | pointer leaves | Only with a real pointer (`tabbar.css:85`) |
-| Pressed | finger or button down, not current | release | The current item has no pressed look (`tabbar.css:93`) |
-| Focused | keyboard focus | focus leaves | Ring stays inside the item, never clipped (`tabbar.css:97`) |
+| Hover | pointer over an item that is not current | pointer leaves | Only with a real pointer (`tabbar.css:105`) |
+| Pressed | finger or button down, not current | release | The current item has no pressed look (`tabbar.css:113`) |
+| Focused | keyboard focus | focus leaves | Ring stays inside the item, never clipped (`tabbar.css:117`) |
 
 There is no disabled, loading or badge state on the web.
 ## Keyboard and pointer
@@ -35,13 +35,13 @@ There is no disabled, loading or badge state on the web.
 | Order | Bar order equals page order. Web says to place the bar last in the page (`TabBar.tsx:19`) |
 | Announcements, custom actions | None: no swipe or drag |
 ## Dynamic Type
-The web label never wraps and has no truncation rule, so a long word would spill (`tabbar.css:55`). The system bar keeps its label size and shows a large copy on long press at accessibility sizes (own knowledge, not checked). Do not override that. Keep titles to one word in every language.
+The web label never wraps and has no truncation rule, so a long word would spill (`tabbar.css:57`). The system bar keeps its label size and shows a large copy on long press at accessibility sizes (own knowledge, not checked). Do not override that. Keep titles to one word in every language.
 ## Reduced motion
 | Movement | Reduced |
 |---|---|
-| Color fades on label and icon, only when motion is allowed (`tabbar.css:103`) | Change at once. The system bar handles its own |
+| Color fades on label and icon, only when motion is allowed (`tabbar.css:123`) | Change at once. The system bar handles its own |
 ## Touch size
-At least `theme.hitTarget` high, each item an equal share of the width with no gaps (`tabbar.css:33`, `:47`). The system bar should meet this; check on a device. Nothing is smaller on web.
+At least `theme.hitTarget` high, each item an equal share of the width with no gaps (`tabbar.css:35`, `:49`). The system bar should meet this; check on a device. Nothing is smaller on web.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|

@@ -18,7 +18,7 @@ Meanings are Apple's own words (`SensoryFeedback` reference and the guidelines p
 | Dragged row passes into a new place | `MoveHandle.tsx:136`, where the owner is asked, once per place. A system `List` reports only the drop (see `moving-list.md`), so this needs a drag we build ourselves | `alignment` | "the alignment of a dragged item" | iPhone, Mac |
 | A removal was refused | `DragAway.tsx:184`, answer is false | `warning` | "has produced a warning of some kind" | iPhone |
 | A removal failed | `DragAway.tsx:185-186`, it threw | `error` | "an error has occurred" | iPhone |
-| A field turns invalid | `invalid` on `Field.Root` (documented at `kit/field/Field.tsx:56`) | `error` | same | iPhone |
+| A field turns invalid | `invalid` on `Field.Root` (documented at `kit/field/Field.tsx:74`) | `error` | same | iPhone |
 | Voice hits a problem | `kit/voice/session.ts:440`; the engine is shut (`:502`) | `error` | same | iPhone |
 
 ## No haptic, on purpose

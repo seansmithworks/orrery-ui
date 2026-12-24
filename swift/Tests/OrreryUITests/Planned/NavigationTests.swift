@@ -60,7 +60,7 @@ import Testing
         #expect(!state.isSidebarShown)
     }
 
-    /// AppShell.tsx:104 looks for a[href]; a group's toggle is a button (Sidebar.tsx:187), so the drawer stays.
+    /// AppShell.tsx:104 looks for a[href]; a group's toggle is a button (Sidebar.tsx:204), so the drawer stays.
     @Test func togglingAGroupKeepsTheSidebarAndThePage() {
         var state = OrreryNavigationState(items: Self.items(), selection: "overview")
         state.isSidebarShown = true
@@ -72,14 +72,14 @@ import Testing
         #expect(state.openGroups.isEmpty)
     }
 
-    /// Sidebar.tsx:167-183: a group starts open when it holds the current page, at any depth; the others stay closed.
+    /// Sidebar.tsx:183-199: a group starts open when it holds the current page, at any depth; the others stay closed.
     @Test func aGroupHoldingTheCurrentPageStartsOpen() {
         #expect(OrreryNavigationState(items: Self.items(), selection: "overview").openGroups.isEmpty)
         #expect(OrreryNavigationState(items: Self.items(), selection: "weekly").openGroups == ["reports"])
         #expect(OrreryNavigationState(items: Self.items(), selection: "last-year").openGroups == ["reports", "archive"])
     }
 
-    /// Sidebar.tsx:183: `defaultOpen ?? holdsCurrent(children)`, so a given value wins, false included.
+    /// Sidebar.tsx:199: `defaultOpen ?? holdsCurrent(children)`, so a given value wins, false included.
     @Test func startsOpenWinsOverTheCurrentPage() {
         let closed = OrreryNavigationState(items: Self.items(reportsStartOpen: false), selection: "weekly")
         #expect(!closed.openGroups.contains("reports"))
@@ -87,7 +87,7 @@ import Testing
         #expect(open.openGroups == ["reports"])
     }
 
-    /// Sidebar.tsx:183: the rule sets the first state only. A group the person changed keeps their choice.
+    /// Sidebar.tsx:199: the rule sets the first state only. A group the person changed keeps their choice.
     @Test func choosingAPageLeavesGroupsAsThePersonLeftThem() {
         var state = OrreryNavigationState(items: Self.items(), selection: "weekly")
         state.toggle("settings")
@@ -107,7 +107,7 @@ import Testing
         #expect(state.isSidebarShown)
     }
 
-    /// Sidebar.tsx:146: `count !== undefined`, so 0 is drawn. The system's numeric badge hides 0.
+    /// Sidebar.tsx:162: `count !== undefined`, so 0 is drawn. The system's numeric badge hides 0.
     @Test func aZeroCountIsDrawnAndAMissingOneIsNot() {
         #expect(OrreryNavItem(id: "a", title: "A", count: 0).badgeText == "0")
         #expect(OrreryNavItem(id: "a", title: "A", count: 12).badgeText == "12")
