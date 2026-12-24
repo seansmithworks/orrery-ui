@@ -51,9 +51,19 @@ describe("Avatar.Root", () => {
     expect(host.querySelector("svg")).not.toBe(null);
   });
 
-  it("takes no focus", () => {
-    draw(<Avatar.Root name="Ada Lovelace" />);
-    expect(host.querySelector("a, button, [tabindex]")).toBe(null);
+  it("is passed over by Tab when a picture is drawn, and keeps a tab stop its caller gives it", () => {
+    draw(
+      <>
+        <Avatar.Root name="Ada Lovelace" src="/ada.png" />
+        <Avatar.Root name="Grace Hopper" tabIndex={0} />
+      </>,
+    );
+    act(() => void host.querySelector("img")!.dispatchEvent(new Event("load")));
+    const [plain, stop] = host.querySelectorAll<HTMLElement>(".orr-avatar");
+    plain.focus();
+    expect(document.activeElement).not.toBe(plain);
+    stop.focus();
+    expect(document.activeElement).toBe(stop);
   });
 });
 

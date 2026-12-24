@@ -28,6 +28,11 @@ describe("initialsOf", () => {
     ["เกษม สุข", "ก"],
     // Georgian capitals are not drawn by most fonts.
     ["ნინო", "ნ"],
+    // An emoji is not a letter, however many code points it is made of.
+    ["🚀 Ada Lovelace", "AL"],
+    ["Ada 👩‍🚀 Lovelace 🇫🇷", "AL"],
+    ["👩🏽‍🚀", ""],
+    ["🚀🌕", ""],
     ["", ""],
     ["...", ""],
   ])("%s is %s", (name, initials) => {
