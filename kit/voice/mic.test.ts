@@ -39,6 +39,35 @@ describe("openMic", () => {
     await expect(openMic({ signal: cancel.signal })).rejects.toMatchObject({ name: "AbortError" });
     expect(stop).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["AudioContext", "createAnalyser", "createMediaStreamSource"])(
+    "lets go of everything when %s fails after the person said yes",
+    async (step) => {
+      const stop = vi.fn();
+      const close = vi.fn(async () => {});
+      const fail = () => {
+        throw new DOMException("", "NotSupportedError");
+      };
+      browser(async () => ({ getTracks: () => [{ stop }] }));
+      vi.stubGlobal(
+        "AudioContext",
+        class {
+          state = "suspended";
+          close = close;
+          constructor() {
+            if (step === "AudioContext") fail();
+          }
+          createAnalyser = () => (step === "createAnalyser" ? fail() : {});
+          createMediaStreamSource = fail;
+        },
+      );
+      const error = await openMic().catch((e) => e);
+      expect(error).toBeInstanceOf(MicError);
+      expect(problemOf(error)).toBe("engine");
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(close).toHaveBeenCalledTimes(step === "AudioContext" ? 0 : 1);
+    },
+  );
 });
 
 describe("the level", () => {

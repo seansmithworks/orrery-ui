@@ -65,11 +65,24 @@ export async function openMic({
     throw new DOMException("Canceled", "AbortError");
   }
 
-  const context = new AudioContext();
-  const analyser = context.createAnalyser();
-  analyser.fftSize = 512;
-  context.createMediaStreamSource(stream).connect(analyser);
-  void context.resume();
+  let context: AudioContext | undefined;
+  let analyser: AnalyserNode;
+  const close = () => {
+    letGo();
+    if (context && context.state !== "closed") void context.close();
+  };
+  // The person said yes, so from here every failure has to let go of the microphone.
+  try {
+    context = new AudioContext();
+    analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    context.createMediaStreamSource(stream).connect(analyser);
+    // It rejects when the microphone is closed before the context has started, which is no news.
+    context.resume().catch(() => {});
+  } catch {
+    close();
+    throw new MicError("engine");
+  }
   const samples = new Float32Array(analyser.fftSize);
   tracks.forEach((track) =>
     track.addEventListener("ended", () => onLost?.(), { once: true }),
@@ -86,9 +99,6 @@ export async function openMic({
     setOn(on) {
       tracks.forEach((track) => (track.enabled = on));
     },
-    close() {
-      letGo();
-      void context.close();
-    },
+    close,
   };
 }
