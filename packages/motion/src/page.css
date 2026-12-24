@@ -5,12 +5,16 @@
   outline: none;
 }
 
-/* The browser would also move and resize the old picture into the new one's box. A page stays where it is. */
+/* The browser would also move and resize the old picture into the new one's box. A page stays where it is. Only the
+   name goes: the pictures inherit their fill mode from here, and without it both flash back at the end. */
 ::view-transition-group(.orr-page) {
-  animation: none;
+  animation-name: none;
 }
 ::view-transition-old(.orr-page),
-::view-transition-new(.orr-page) {
+::view-transition-new(.orr-page),
+/* Whatever is around the page and changed with it, on the same clock. */
+html:active-view-transition-type(orr-page)::view-transition-old(root),
+html:active-view-transition-type(orr-page)::view-transition-new(root) {
   animation-duration: var(--orr-move-page-dur);
   animation-timing-function: var(--orr-move-page-ease);
 }
@@ -18,6 +22,6 @@
   inset-block-start: var(--orr-page-from, 0);
 }
 /* The pictures lie over the page. Let presses through to it. */
-html:has(.orr-page-change)::view-transition {
+html:active-view-transition-type(orr-page)::view-transition {
   pointer-events: none;
 }

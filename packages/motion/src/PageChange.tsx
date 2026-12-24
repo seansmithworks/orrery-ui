@@ -1,5 +1,6 @@
 "use client";
 import {
+  addTransitionType,
   Component,
   createRef,
   startTransition,
@@ -21,7 +22,10 @@ export type PageChangeProps = {
 
 /** Changes the page with the dissolve. Without it, or without view transitions, the page changes at once. */
 export function changePage(update: () => void) {
-  startTransition(update);
+  startTransition(() => {
+    addTransitionType("orr-page");
+    update();
+  });
 }
 
 /**

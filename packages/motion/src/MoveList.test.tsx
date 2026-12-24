@@ -228,6 +228,22 @@ it("dragging: the row follows the finger, neighbors make room, and letting go ke
   await v.unmount();
 });
 
+it("a neighbor gives way at half a row, and comes back at the same point", async () => {
+  handles = true;
+  const v = await show(["a", "b", "c"]);
+  await at.pointer("pointerdown", v.handle("a"), { y: 10 });
+  await at.pointer("pointermove", window, { y: 20 });
+  await at.pointer("pointermove", window, { y: 20 + ROW / 2 - 1 });
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  await at.pointer("pointermove", window, { y: 20 + ROW / 2 + 1 });
+  expect(v.present()).toEqual(["b", "a", "c"]);
+  await at.pointer("pointermove", window, { y: 20 + ROW / 2 + 1 });
+  expect(v.present()).toEqual(["b", "a", "c"]);
+  await at.pointer("pointermove", window, { y: 20 + ROW / 2 - 1 });
+  expect(v.present()).toEqual(["a", "b", "c"]);
+  await v.unmount();
+});
+
 it("a row caught while it is still settling stays where it was caught", async () => {
   handles = true;
   const v = await show(["a", "b", "c"]);

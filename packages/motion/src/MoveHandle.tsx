@@ -98,11 +98,14 @@ function Handle({ seat }: { seat: RowSeat }) {
         // Under reduced motion the row does not follow: it steps from place to place as the finger passes them.
         if (!reduced) row.y.put(top - seatBox.top);
 
-        const middle = top + seatBox.height / 2;
-        const to = [...now.current.list.current!.children].filter((li) => {
-          if (li === row.li || li.matches("[inert]")) return false;
+        // A neighbor gives way once the row's leading edge is past its middle: half a row, however tall each one is.
+        const others = [...now.current.list.current!.children].filter(
+          (li) => li !== row.li && !li.matches("[inert]"),
+        );
+        const to = others.filter((li, at) => {
           const box = li.getBoundingClientRect();
-          return box.top + box.height / 2 < middle;
+          const edge = at < now.current.index ? top : top + seatBox.height;
+          return box.top + box.height / 2 < edge;
         }).length;
         if (to !== now.current.index && to !== asked) now.current.move(to);
         asked = to;

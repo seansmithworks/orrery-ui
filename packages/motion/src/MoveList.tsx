@@ -93,7 +93,8 @@ class Watch extends Component<{
  * Rows move by transform on the shift spring and keep their speed when interrupted. Motion's own `layout` prop is not
  * used because it restarts an interrupted move from zero speed.
  *
- * Draw a line between rows on every row's end edge, not with `li + li`: a leaving row is still in the page.
+ * Style the row on `li > div`, the part that moves. Give it the page's fill, so it covers a leaving row as it closes the
+ * gap, and draw any line on its end edge, not with `li + li`: a leaving row is still in the page.
  */
 export function MoveList<T>({
   items,

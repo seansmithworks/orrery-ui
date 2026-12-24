@@ -20,10 +20,12 @@
   border-radius: var(--radius-control);
   background-color: var(--floating);
   box-shadow: var(--shadow-lift);
+  outline: var(--line-width) solid var(--line);
 }
 
 /* A drag on the handle moves the row, never the page. */
 .orr-move-handle {
+  flex: none;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -44,7 +46,7 @@
 .orr-drag-away__body {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-12);
 }
 .orr-drag-away__content {
   flex: 1 1 auto;

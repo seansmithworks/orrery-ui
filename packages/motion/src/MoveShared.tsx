@@ -38,7 +38,7 @@ export function MoveShared({
     x: createGlide(0),
     y: createGlide(0),
     scale: createGlide(1),
-    fade: createGlide(1),
+    fade: createGlide(from && reduced ? 0 : 1),
   }));
   const started = useRef(false);
 
@@ -47,7 +47,6 @@ export function MoveShared({
     const { x, y, scale, fade } = glides;
     const spring = home ? roles.shareClose : roles.shareOpen;
     if (from && reduced) {
-      if (!started.current) fade.put(0);
       fade.go(1, "fade");
     } else if (from) {
       const box = el.getBoundingClientRect();
