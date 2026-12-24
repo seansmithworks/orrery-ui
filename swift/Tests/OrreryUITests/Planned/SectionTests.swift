@@ -35,7 +35,7 @@ import Testing
         #expect(OrrerySectionHeading(title: "Alerts").spokenName == "Alerts")
     }
 
-    /// Draft 128 Section.tsx:43-44: another name wins, but an empty one does not leave the group unnamed.
+    /// Section.tsx, aria-labelledby: another name wins, but an empty one does not leave the group unnamed.
     @Test func aGivenNameWinsUnlessItIsEmpty() {
         #expect(OrrerySectionHeading(title: "Alerts", name: "Orbit alerts").spokenName == "Orbit alerts")
         #expect(OrrerySectionHeading(title: "Alerts", name: "").spokenName == "Alerts")

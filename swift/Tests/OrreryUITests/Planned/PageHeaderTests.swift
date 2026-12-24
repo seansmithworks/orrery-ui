@@ -15,7 +15,11 @@ import Testing
 ///     var primaryAction: OrreryPageAction? { get }  // always visible in the bar
 ///     var otherActions: [OrreryPageAction] { get }  // may move to the system's overflow menu
 ///     func drawsRule(brandIsRuled: Bool) -> Bool
-///   struct OrreryPageHeaderTitles: View { init(_ content: OrreryPageHeaderContent) }  // title and subtitle drawn in content
+///   enum OrreryPageHeaderSize: Sendable { case m, l }
+///   struct OrreryPageHeaderTitles: View   // title and subtitle drawn in content
+///     init(_ content: OrreryPageHeaderContent, size: OrreryPageHeaderSize = .m)
+///
+/// The content cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct PageHeaderTests {
     static let trail = [
         OrreryCrumb(id: "home", title: "Home"),
@@ -99,6 +103,20 @@ import Testing
         let narrow = try height(120)
         let wide = try height(2400)
         #expect(narrow > wide, "\(id)")
+    }
+
+    /// pageheader.css:106-126: size l is the large title, so the same words stand taller.
+    @Test(arguments: OrreryTheme.all.map(\.id))
+    func sizeLIsTaller(_ id: String) throws {
+        let theme = try #require(OrreryTheme.all.first { $0.id == id })
+        let header = OrreryPageHeaderContent(title: "Upcoming passes")
+        func height(_ size: OrreryPageHeaderSize) throws -> Int {
+            let view = OrreryPageHeaderTitles(header, size: size).frame(width: 800).orreryTheme(theme)
+            return try #require(ImageRenderer(content: view).cgImage, "\(id) \(size)").height
+        }
+        let medium = try height(.m)
+        let large = try height(.l)
+        #expect(large > medium, "\(id)")
     }
 }
 #endif

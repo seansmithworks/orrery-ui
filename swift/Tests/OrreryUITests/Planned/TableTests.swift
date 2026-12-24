@@ -5,13 +5,18 @@ import Testing
 #if ORRERY_PLANNED_TABLE
 /// Waits for table; spec in docs/plans/swift-parts/table.md. Not run until the flag is removed.
 ///
+/// The sort, layout and row cases test a proposed model: a view that ignored it would still pass them.
+///
 /// Expects:
 /// ```
 /// struct OrreryTableColumn: Identifiable, Equatable, Sendable {
 ///     init(_ title: String, id: String, isNumeric: Bool = false, isSortable: Bool = false)
 ///     let id: String; let title: String; let isNumeric: Bool; let isSortable: Bool
 /// }
-/// struct OrreryTableRow: Identifiable, Equatable, Sendable { init(id: String, cells: [String: String]) }  // by column id
+/// enum OrreryTableTone: Sendable { case neutral, positive, caution, negative; func color(in theme: OrreryTheme) -> Color }
+/// struct OrreryTableRow: Identifiable, Equatable, Sendable {              // cells and tones are by column id
+///     init(id: String, cells: [String: String], tones: [String: OrreryTableTone] = [:], isSelected: Bool = false)
+/// }
 /// struct OrreryTableSort: Equatable, Sendable {
 ///     enum Direction: Sendable { case ascending, descending, none }
 ///     init(columnID: String? = nil, descending: Bool = false)
@@ -103,13 +108,32 @@ import Testing
         #expect(OrreryTableSort(columnID: "gone").announcement(in: Self.columns) == nil)
     }
 
+    /// Table.tsx, TableCellProps: a tone colors the word with its status role; neutral is plain text.
+    @Test func eachToneReadsItsRole() {
+        let theme = OrreryTheme.orrery
+        #expect(OrreryTableTone.neutral.color(in: theme) == theme.colors.text)
+        #expect(OrreryTableTone.positive.color(in: theme) == theme.colors.positive)
+        #expect(OrreryTableTone.caution.color(in: theme) == theme.colors.caution)
+        #expect(OrreryTableTone.negative.color(in: theme) == theme.colors.negative)
+    }
+
+    /// Table.tsx, TableCellProps and TableRowProps: the words carry the meaning, so neither a tone nor selection
+    /// changes what a row says. Selection is spoken as a trait, which only a device can check.
+    @Test func toneAndSelectionLeaveTheWordsAlone() {
+        let row = OrreryTableRow(id: "1040", cells: Self.rows[0].cells, tones: ["due": .negative], isSelected: true)
+        #expect(OrreryTableLayout.spokenRow(row, columns: Self.columns)
+                == OrreryTableLayout.spokenRow(Self.rows[0], columns: Self.columns))
+        #expect(row != Self.rows[0])
+    }
+
     /// Both layouts render in every brand at the largest text size, with and without rows. Catches crashes, not looks.
     /// The system table may draw as a placeholder outside an app; only the stacked layout is really exercised here.
     @Test(arguments: OrreryTheme.all.map(\.id))
     func tablesRender(_ id: String) throws {
         let theme = try #require(OrreryTheme.all.first { $0.id == id })
         for layout in [OrreryTableLayout.columns, .stacked] {
-            for rows in [Self.rows, []] {
+            let marked = OrreryTableRow(id: "1031", cells: Self.rows[1].cells, tones: ["due": .negative], isSelected: true)
+            for rows in [Self.rows + [marked], []] {
                 let table = OrreryTable("Open invoices", columns: Self.columns, rows: rows,
                                         sort: .constant(OrreryTableSort(columnID: "due")), layout: layout)
                 let sized = table.frame(width: 320, height: 600).orreryTheme(theme).environment(\.dynamicTypeSize, .accessibility5)

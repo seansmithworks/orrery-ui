@@ -16,7 +16,13 @@ Shows records with the same fields so they can be compared down columns. Some he
 | `Head`, `Body`, `Row`, `Cell` parts | not needed: columns and rows are data | |
 | `className`, element props | not needed: view modifiers | |
 
-**Draft 128 adds:** Row `selected`, a fill only and not announced; Cell `tone` (`positive`, `caution`, `negative`), the word in its status color, the word still carrying the meaning; a hover fill on every body row.
+## Selected rows and tones
+| Web prop | Swift (proposed) | Must do |
+|---|---|---|
+| Row `selected` | row `isSelected` | A fill only, never solid (`table.css`). It is not announced on the web, so say it natively: system selection, or the selected trait. |
+| Cell `tone` | row `tones: [columnID: OrreryTableTone]`: `neutral` (default), `positive`, `caution`, `negative` | The word takes its status color at label weight. The word still carries the meaning, so VoiceOver reads it unchanged (`Table.tsx`, `TableCellProps`). |
+
+Every body row also takes a hover fill where there is a pointer; the hairlines beside a filled row give way to it.
 
 ## States
 | State | Enters when | Leaves when | Must be true |
@@ -61,7 +67,7 @@ The web header is text-high, with its hit area stretched to 44 (`table.css:219-2
 | Pinned header fill; inside a card | `--page`; `--elevation-1-fill` | `theme.colors.page`; `theme.colors.layer1` |
 | Cell side padding; first and last column flush | `--space-12`; 0 | `theme.spacing.space12` |
 | Focus ring | `--accent`, `--ring-width` | system ring, else `theme.colors.accent`, `theme.border.ringWidth` |
-| 128: tone / row fill | status roles, label weight / a tint of `--selected`, never the solid fill | `theme.colors.positive`, `.caution`, `.negative` / `theme.colors.selected` |
+| Tone; selected or hovered row fill | status roles, label weight; a light tint of `--selected` or `--text`, never solid | `theme.colors.positive`, `.caution`, `.negative`; `theme.colors.selected`, `.text` |
 
 **No token yet:** the unsorted mark's 0.6 opacity (`table.css:228`); `--kit-table-cell-pad` (row density: 4 to 16 by brand) and `--kit-row-rule` (row lines; one brand draws none), both in `tokens/generated/css/<brand>.system.css:86-88`; `--kit-weight-label` (header weight, `:64`); `--orr-press-scale` (0.97, `kit.css:75`).
 
@@ -71,7 +77,7 @@ The web header is text-high, with its hit area stretched to 44 (`table.css:219-2
 - **Scrolling.** The web table is as tall as its rows and scrolls with the page; the system `Table` scrolls on its own (from knowledge). Do not nest it in another vertical scroll view.
 - `aria-sort` can be set on a header with no button (`Table.tsx:100`). Leave out: a sorted column is always one the person can sort.
 - Native Mac headers may not take a custom font, color or mark. Use the system's rather than rebuild the table.
-- 128's selected row is silent on the web. Natively, selection must be announced: system selection, or the selected trait.
+- The web's selected row is silent. Natively, selection must be announced: system selection, or the selected trait.
 
 ## Open for the design owner
 1. How a phone row arranges three or more fields, and which may be left out of view.

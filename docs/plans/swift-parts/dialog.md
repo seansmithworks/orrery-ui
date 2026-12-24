@@ -39,7 +39,7 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 | `defaultOpen`; Trigger `variant`, `size`, `render`; Popup `container`, `scrim`; Header; Actions | not needed: system does it | any button may set the binding; no public hook for the `light` scrim (system) |
 | CloseIcon `label` | `closeLabel: String = "Close"` | the spoken name |
 
-**Changed in draft 128:** a `tone` on Trigger and Close, `negative` for a delete (here: `role: .destructive`); button size `l`; and `narrow="sheet"` sits the dialog on the bottom edge of a small screen with the main button lowest.
+Trigger and Close take `tone`, `negative` for a delete (here: `role: .destructive`); buttons have a size `l`; and `narrow="sheet"` sits the dialog on the bottom edge of a small screen with the main button lowest.
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
@@ -83,11 +83,11 @@ On iPhone and iPad every button and the close control is at least `theme.hitTarg
 | Focus ring | system ring; web: `theme.colors.accent`, `theme.border.ringWidth` |
 | Padding, gaps | `theme.spacing.space24`, `space16`, `space8` |
 | Surface | `OrreryFloatingSurface` (Decision 2), not a new choice here; web: `theme.colors.floating`, `lineStrong`, `theme.radius.panel` (`floating.css:17-19`) |
-**No token yet:** scrim strengths (72%, 30%), 150 ms and its curve, scale 0.96, width 440 (`kit.css:72-90`).
+**No token yet:** 150 ms and its curve, scale 0.96, width 440. The web's scrim values changed (`kit/kit.css`), but the system scrim is used here anyway.
 ## Different from the web
 - No centered custom box: the system places an alert, confirmation or sheet, and people know them.
 - No portals, z-index or hand-made focus trap: the system does all three.
-- No "Delete" as the default button: on the web it is `variant="primary"` on main (`Dialog.example.tsx:69`).
+- No "Delete" as the default button: the web's is its primary button with `tone="negative"` (`Dialog.example.tsx:69-70`).
 - No corner close in an alert or confirmation: the way out is the cancel button or, for a confirmation on iPhone and iPad, a tap outside.
 ## Open for the design owner
 1. A question on a Mac: a system alert, or an Orrery sheet so the brand shows?

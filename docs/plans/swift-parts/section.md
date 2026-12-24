@@ -1,5 +1,5 @@
 # Section
-**Web source:** `kit/section/Section.tsx`, `section.css`, `section.catalog.json`. No base component is wrapped. Open draft 128 changes one thing, marked **[128]**.
+**Web source:** `kit/section/Section.tsx`, `section.css`, `section.catalog.json`. No base component is wrapped.
 **Native base:** a plain stack with a heading, named `OrrerySection`. SwiftUI's own `Section` is the base only inside a `List` or `Form`: its header look comes from that container, and it has no place for a description or actions.
 **iPhone / Mac:** same parts and order. On a narrow iPhone the actions usually land under the title, by the same fit rule as web, not by device.
 
@@ -14,7 +14,7 @@ A titled group of content on a page: a heading, an optional line under it, optio
 | `actions` | `@ViewBuilder actions:` | Controls at the end of the title row; none leaves no gap (`Section.tsx:57-59`) |
 | `level` 2 (default), 3 | `level: .two / .three` | Heading level only. The look is the same: no css reads the level |
 | `children` | `@ViewBuilder content:` | None leaves no body and no gap (`Section.tsx:61-63`) |
-| `aria-label` **[128]** | `name: String?` | Replaces the title as the group's name; an empty one is ignored. On main the title always wins |
+| `aria-label` | `name: String?` | Replaces the title as the group's name; an empty one is ignored (`Section.tsx`, `aria-labelledby`) |
 | `className`, DOM attributes | not needed | View modifiers do it |
 
 ## States
@@ -25,7 +25,7 @@ A titled group of content on a page: a heading, an optional line under it, optio
 
 The first section never draws a rule, and neither does one that follows anything else. A section in another section's body follows the same test. A SwiftUI view cannot see its neighbor. Proposed: a small container, `OrrerySectionStack`, that knows the order, rather than a flag on each call.
 
-`section.css` sets no space between two sections; the page around them does (`kit/layout`).
+The page around them sets the space between two sections (`kit/layout/layout.css`): `--kit-layout-section-gap`, at most `spacing.space40` under 480 wide. Inside a section the gap is `--kit-layout-gap`, at most `spacing.space16` there. The full list is in [page header](page-header.md#page-spacing).
 
 ## Keyboard and pointer
 None of its own. Focus goes to the actions, then the content, as in the source order (`Section.tsx:48-63`). When actions drop under the title, the order stays the same.
@@ -70,7 +70,7 @@ The section has no target. Its actions keep their own `theme.hitTarget` area, sm
 | Title to actions | `theme.spacing.space16` beside, `theme.spacing.space12` when under |
 | Between actions | `theme.spacing.space12` |
 
-**No token yet:** `--kit-layout-gap` (title to body, between body items, rule to title; varies by brand), `--kit-layout-rule` (on in ledger and riot; off in orrery, console, launch and solar), `--kit-font-display` and `--kit-weight-title` (the title's brand face and weight; `subhead` may not match them).
+**No token yet:** `--kit-layout-gap` (title to body, between body items, rule to title; varies by brand), `--kit-layout-section-gap` (between sections), `--kit-layout-rule` (on in ledger and riot; off in orrery, console, launch and solar), `--kit-font-display` and `--kit-weight-title` (the title's brand face and weight; `subhead` may not match them).
 
 ## Different from the web
 - **The name:** a second `Section` would clash with SwiftUI's in every file that imports both. Keep `OrrerySection`.

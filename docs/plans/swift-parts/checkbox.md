@@ -15,7 +15,7 @@ One yes or no choice that takes effect when the form is sent, or a tick required
 | `readOnly` (base, passed through) | Proposed: leave out until a screen needs it | Base: can take focus, cannot change |
 | `name`, `value`, `form`, `className`, `render` | not needed: no form post or CSS on Apple | |
 | `Field.Label` children | the `Toggle` label | A press anywhere on the text toggles, once (`checkbox.kit.spec.ts:58`) |
-| `Field.Description`, `Field.Error` | the field part, or text under the row | Tied to the box for VoiceOver. Draft 128 (`Field.tsx`, `field.css`): on screen the error takes the description's place; VoiceOver still gets both. |
+| `Field.Description`, `Field.Error` | the field part, or text under the row | Tied to the box for VoiceOver. On screen the error takes the description's place; VoiceOver still gets both (`Field.tsx`, `field.css`). |
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
@@ -45,7 +45,7 @@ A press on a mixed box always gives on, whatever the stored value is (base docs:
 | Announcements | None on toggle: the system speaks the new value. On a blocked submit, move VoiceOver focus to the first missing box. Proposed: that box's value includes the error while invalid, so it is heard with hints off; then no separate announcement, or it is said twice |
 | Custom actions | None: no swipe or drag |
 ## Dynamic Type
-Text wraps to as many lines as it needs and never truncates; the box stays level with the first line (`control.css:55`). Description and error line up with the text, past the box (`control.css:43`). Proposed: the iOS box grows with the text (`@ScaledMetric`); the web box is fixed.
+Text wraps to as many lines as it needs and never truncates; the box stays level with the first line (`control.css:55`). Description and error line up with the text, past the box by `spacing.space12` (`control.css:83-89`). Proposed: the iOS box grows with the text (`@ScaledMetric`); the web box is fixed.
 ## Reduced motion
 | Movement | Reduced form |
 |---|---|
@@ -57,13 +57,13 @@ Web draws the box at 16 and reaches 44 with an invisible area (`checkbox.css:35`
 |---|---|---|
 | Fill, edge | `--field`, `--field-border` | `colors.field`, `colors.fieldBorder` |
 | Selected fill and edge, mark | `--selected`, `--on-selected` | `colors.selected`, `colors.onSelected` |
-| Hover edge | `--text` | `colors.text` |
+| Hover edge (not while invalid) | `--text` | `colors.text` |
 | Disabled fill, edge | `--layer-1`, `--line` | `colors.layer1`, `colors.line` |
-| Disabled and selected | `--text-muted` | `colors.textMuted` |
-| Invalid edge | `--line-strong` now; `--negative` in open draft 128 | `colors.lineStrong` or `colors.negative` |
+| Disabled and selected: fill, no edge | `--text-muted` at 65% over `--page` | `colors.textMuted` mixed 65% into `colors.page` |
+| Invalid edge | `--negative` | `colors.negative` |
 | Focus ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 | Edge width, corner, box | `--line-width`, `--radius-tick`, `--space-16` | `border.lineWidth`, `radius.tick`, `spacing.space16` |
-| Gap to text | `--space-8` | `spacing.space8` |
+| Gap to text | `--space-12` | `spacing.space12` |
 | Text; description and error | 14 and 13 | `typography.bodySm`, `typography.caption` |
 
 No token yet: mark stroke 2 (`checkbox.css:14`), `--orr-dur` 150ms and `--orr-ease` (`kit.css`), `--kit-weight-label`.
@@ -71,7 +71,6 @@ No token yet: mark stroke 2 (`checkbox.css:14`), `--orr-dur` 150ms and `--orr-ea
 - The invisible reach around a small box: use the whole row on iPhone.
 - Form name and value, and the hidden input: nothing posts a form.
 - On the Mac the mark color and an invalid edge have no hook on the system box, so an error there is carried by its words.
-- Draft 128 changes looks only for the box (invalid edge color, disabled and selected fill, no hover on invalid, gap to text 12). The field around it changes: see `Field.Error` above.
 ## Open for the design owner
 1. iPhone: is a drawn checkbox wanted at all, or a switch for settings and a checkbox only for "I agree" and mixed?
 2. Mac: accept the system box in an error state, or draw one?

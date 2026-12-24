@@ -11,7 +11,7 @@ Says what page this is, in a word or two with an optional line under it, and hol
 | `breadcrumbLabel` ("Breadcrumb") | same, only if a trail is drawn | Names the trail (`PageHeader.tsx:60`) |
 | `actions` | `actions: [OrreryPageAction]` | One primary, one or two quiet (`PageHeader.tsx:21`) |
 | `tabs` | `views:` builder | Row under the title that switches the page's views; native start: segmented `Picker` |
-| `size` m, l (draft 128 only) | `size:` | See Dynamic Type; leave out unless 128 lands |
+| `size` m (default), l | `size:` | `l` is the large title; build it |
 | `className`, `ref`, other div props | not needed | |
 ## States
 | State | Enters when | Leaves when | What must be true |
@@ -36,7 +36,7 @@ Trail links firm from muted to `text` on hover (`pageheader.css:68-72`). System 
 - Order: back or trail, title, subtitle, actions, views (`PageHeader.tsx:52-79`). In a system bar the actions may come before a large title; accept that.
 - No announcements, swipes or drags in the web code, so no custom actions.
 ## Dynamic Type
-Web title and description wrap and never truncate (no `nowrap` or ellipsis in `pageheader.css`); the trail wraps too (`:38`). System bar titles can cut long text, so keep titles to a word or two. Proposed: where a title or subtitle would be cut at accessibility sizes, draw both in the content so they wrap. The primary action stays reachable at every size. With draft 128, size `l` uses a larger title and steps down when the header is under 440px wide.
+Web title and description wrap and never truncate (no `nowrap` or ellipsis in `pageheader.css`); the trail wraps too (`:38`). System bar titles can cut long text, so keep titles to a word or two. Proposed: where a title or subtitle would be cut at accessibility sizes, draw both in the content so they wrap. The primary action stays reachable at every size. Size `l` uses a larger, tightly tracked, balanced title, steps down when the header is under 440 wide, and aligns actions to the bottom of the title block instead of its center (`pageheader.css:106-126`).
 ## Reduced motion
 The web header has no movement. Native title shrinking on scroll follows the finger and is the system's.
 ## Touch size
@@ -50,9 +50,22 @@ Trail links are 13px text with a `theme.hitTarget` tall press area (`pageheader.
 | Rule | `--line-strong` | `theme.colors.lineStrong`, `theme.border.lineWidth` |
 | Trail focus ring | `--accent`, `--ring-width`, `--radius-tick` | `theme.colors.accent`, `theme.border.ringWidth`, `theme.radius.tick` |
 | Gaps: title to description, trail items, actions, row | 4, 8, 12, 16 | `theme.spacing.space4`, `.space8`, `.space12`, `.space16` |
-| Size `l` title, narrow, description (128) | 44, 30, 16 | `theme.typography.title`, `.stat`, `.body` (`stat` is always bold; web uses the brand's title weight) |
+| Size `l` title, narrow, description | 44, 30, 16 | `theme.typography.title`, `.stat`, `.body` (`stat` is always bold; web uses the brand's title weight) |
 
-**No token yet:** `--kit-font-display`, `--kit-weight-title`, `--kit-layout-gap`, `--kit-layout-rule` (whether a brand is ruled).
+**No token yet:** `--kit-font-display`, `--kit-weight-title`, `--tracking-tight` (check the generated `typography.title` before adding any), and every `--kit-layout-*` below.
+
+## Page spacing
+The page around the header owns these (`kit/layout/layout.css`). Swift has no token for the `--kit-layout-*` hooks (they differ by brand): generate them; do not hard-code.
+
+| Space | Web | On a phone (under 480 wide) |
+|---|---|---|
+| Between the page's blocks | `--kit-layout-section-gap` | at most `spacing.space40` |
+| Header to content | `--kit-layout-header-gap`, else the section gap. Size `l`, and a header with nothing after it or a `Bleed` after it, keep the section gap | at most `spacing.space24` |
+| Page top | `--kit-layout-gutter` | at most `spacing.space24` |
+| Side margin | `--grid-margin`, else `--kit-layout-gutter` | follows the grid |
+| Inside the header and inside a section | `--kit-layout-gap` | in a section at most `spacing.space16` |
+
+The content column is at most `--kit-layout-max-width`, placed by `--kit-layout-lead` (0 starts at the leading margin, 0.5 centers). `--kit-layout-split` (pane ratio), `--kit-layout-seam` (between panes) and `--kit-layout-rule` (ruled brand) complete the set.
 ## Different from the web
 - No drawn trail on iPhone: the back button and its long-press menu do that job. Back follows the stack, not the trail, so a page opened from a link must fill the stack with its ancestors first.
 - Actions go in the toolbar, not a wrapping row. The system may move the quiet ones into an overflow menu; never the primary: give it the `.primaryAction` placement and check it on a narrow iPhone and Mac window.

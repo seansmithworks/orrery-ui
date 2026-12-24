@@ -53,26 +53,28 @@ Web text stays on one line and the chip has a fixed height (`chip.css:25`, `:42`
 | Color fade, 150ms (`chip.css:175`) | Instant |
 | Neighbors closing up after a removal | Web: a jump. Keep a jump, or see the open list |
 ## Touch size
-Web: chip drawn at 32, remove button at 24, both reach 44 (`chip.css:64`); chips sit at least 12 apart so each owns its 44 (`chip.css:9`). iPhone: filter and remove button each respond over `theme.hitTarget`, and areas of neighbors, across lines too, must not overlap. In a short removable chip the remove area may cover the text: the text does nothing, so that is fine.
+Web: filter drawn at 32, tag and remove button at 24; filter and remove button reach 44 (`chip.css:64`); chips sit at least 12 apart so each owns its 44 (`chip.css:9`). iPhone: filter and remove button each respond over `theme.hitTarget`, and areas of neighbors, across lines too, must not overlap. In a removable tag the remove area may cover the text: the text does nothing, so that is fine.
 ## Tokens
 | Role | Web | Theme |
 |---|---|---|
-| Fill, edge | `--layer-1`, `--line` | `colors.layer1`, `colors.line` |
+| Filter off: fill, edge | none; between `--line` and `--line-strong` | clear; `colors.line` |
+| Tag, static or removable: fill, edge | `--layer-2`, none | `colors.layer2`, none |
 | Text; remove mark, disabled | `--text`; `--text-muted` | `colors.text`; `colors.textMuted` |
 | On: fill and edge, text | `--selected`, `--on-selected` | `colors.selected`, `colors.onSelected` |
 | Disabled and on: fill and edge, text | `--text-muted`, `--on-selected` | `colors.textMuted`, `colors.onSelected` |
+| Disabled, otherwise: fill, edge | `--layer-1`, `--line` | `colors.layer1`, `colors.line` |
 | Ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 | Edge width | `--line-width` | `border.lineWidth` |
-| Chip height, remove button, mark | `--space-32`, `--space-24`, `--space-16` | `spacing.space32`, `spacing.space24`, `spacing.space16` |
-| Side inset; gap and inset by the remove button | `--space-12`; `--space-4` | `spacing.space12`; `spacing.space4` |
-| Corner of the remove button | `--radius-round` | `radius.round` |
+| Height: filter; tag. Remove button, mark | `--space-32`; `--space-24`. `--space-24`, `--space-16` | `spacing.space32`; `.space24`. `.space24`, `.space16` |
+| Side inset: filter; tag. Icon to word | `--space-12`; `--space-8`; `--space-4` | `spacing.space12`; `.space8`; `.space4` |
+| Corner: tag; remove button | the smaller of `--kit-radius-chip` and `--radius-control` | `radius.control` until the chip corner has a token |
 | Text | 13, weight 500 | `typography.caption`, which is regular weight |
 
 No token yet: `--kit-radius-chip` (defaults to `--radius-round`), weight 500 at size 13, `--orr-hover-mix`, `--orr-press-mix`, `--orr-press-scale`, `--orr-dur`, `--orr-ease`.
 ## Different from the web
 - One component that changes kind by its props: use separate initializers, so a wrong mix does not compile.
 - Finding the focus target by searching the page: the row knows its chips, so it decides. A lone chip cannot, so the row must own removal focus.
-- Draft 128 changes looks only: tags are smaller, borderless, on `colors.layer2` with a control corner, so a tag no longer looks like a filter. It also lets the text hold an icon. No change to keys, focus or names.
+- A tag must not look like a filter: smaller, no edge, control corner (`chip.css:46-54`). A removable tag has no end padding: the remove button fills its end. The text may hold an icon.
 ## Open for the design owner
 1. A row part that wraps, spaces and owns focus after a removal: build it with the chip? Removal focus needs it.
 2. Overlap with `OrreryBadge`: is a tag chip a badge on Apple?
