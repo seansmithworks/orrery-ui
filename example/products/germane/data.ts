@@ -1,5 +1,5 @@
 // Germane, an invented seed vault's germination desk. The species are real plants; every lot, count, name and place is made up.
-export type Count = { day: number; normal: number; abnormal: number; was?: number };
+export type Count = { day: number; normal: number; abnormal: number; was?: number; wasAbnormal?: number };
 export type Lot = {
   id: string;
   latin: string;
@@ -50,6 +50,18 @@ export const curve = (l: Lot) => {
 export const record = (l: Lot, n: number, a: number): Lot => {
   const last = l.counts.at(-1);
   if (last && last.day === l.day)
-    return { ...l, counts: [...l.counts.slice(0, -1), { ...last, normal: n, abnormal: a, was: last.normal === n ? last.was : last.normal }] };
+    return {
+      ...l,
+      counts: [
+        ...l.counts.slice(0, -1),
+        {
+          ...last,
+          normal: n,
+          abnormal: a,
+          was: last.normal === n ? last.was : last.normal,
+          wasAbnormal: last.abnormal === a ? last.wasAbnormal : last.abnormal,
+        },
+      ],
+    };
   return { ...l, counts: [...l.counts, { day: l.day, normal: n, abnormal: a }] };
 };

@@ -13,18 +13,25 @@
   .orr-dialog__backdrop {
     position: fixed;
     inset: 0;
-    /* It dims what is behind in both modes: the text color over a light page, the page color over a dark one. */
-    background-color: light-dark(
-      color-mix(in srgb, var(--text) var(--orr-scrim-dim), transparent),
-      color-mix(in srgb, var(--page) var(--orr-scrim-mix), transparent)
+    /* It dims what is behind in both modes: the text color over a light page, the page color over a dark one.
+       Whichever of the two is dark counts and the other drops out. Not light-dark(): see kit/floating.css. */
+    background-color: color-mix(
+      in srgb,
+      oklch(from var(--text) l c h / clamp(0, (0.5 - l) * 1000, 1))
+        var(--orr-scrim-dim),
+      oklch(from var(--page) l c h / clamp(0, (0.5 - l) * 1000, 1))
+        var(--orr-scrim-mix)
     );
   }
 
   /* The light scrim, for a dialog over a scene: the same wash at a lower mix. */
   .orr-dialog__backdrop[data-scrim="light"] {
-    background-color: light-dark(
-      color-mix(in srgb, var(--text) var(--orr-scrim-light-dim), transparent),
-      color-mix(in srgb, var(--page) var(--orr-scrim-light-mix), transparent)
+    background-color: color-mix(
+      in srgb,
+      oklch(from var(--text) l c h / clamp(0, (0.5 - l) * 1000, 1))
+        var(--orr-scrim-light-dim),
+      oklch(from var(--page) l c h / clamp(0, (0.5 - l) * 1000, 1))
+        var(--orr-scrim-light-mix)
     );
   }
 

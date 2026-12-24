@@ -49,7 +49,9 @@
 
   .orr-bleed__over,
   .orr-bleed__panel {
-    --orr-bleed-column: (100% - 11 * var(--grid-gutter, var(--kit-layout-gap))) /
+    --orr-bleed-column: (
+        100% - 11 * var(--grid-gutter, var(--kit-layout-gap))
+      ) /
       12;
     box-sizing: border-box;
     grid-row: 1;
@@ -104,18 +106,40 @@
     grid-template-rows: minmax(min-content, 1fr);
   }
 
-  /* selected ground: the picture's area is the brand's own color, and the roles of what stands on it turn to its mark. */
+  /* selected ground: the picture's area is the brand's own color. Whatever stands on it is drawn in two colors, that
+     ground and its mark: the roles that draw turn to the mark, and the ones that lie under them to the ground, so a
+     primary Button is a mark-colored block with its words in the ground. The two are read out here, a level above where
+     the roles are turned. */
+  .orr-bleed[data-ground="selected"] {
+    --orr-bleed-ground: var(--selected);
+    --orr-bleed-mark: var(--on-selected);
+  }
   .orr-bleed[data-ground="selected"] .orr-bleed__picture {
     background-color: var(--selected);
   }
   .orr-bleed[data-ground="selected"] .orr-bleed__over {
-    --text: var(--on-selected);
-    --text-muted: var(--on-selected);
-    --line: var(--on-selected);
-    --line-strong: var(--on-selected);
-    --accent: var(--on-selected);
+    --text: var(--orr-bleed-mark);
+    --text-muted: var(--orr-bleed-mark);
+    --line: var(--orr-bleed-mark);
+    --line-strong: var(--orr-bleed-mark);
+    --accent: var(--orr-bleed-mark);
+    --field-border: var(--orr-bleed-mark);
+    --selected: var(--orr-bleed-mark);
+    --positive: var(--orr-bleed-mark);
+    --negative: var(--orr-bleed-mark);
+    --caution: var(--orr-bleed-mark);
+    --on-accent: var(--orr-bleed-ground);
+    --on-selected: var(--orr-bleed-ground);
+    --on-positive: var(--orr-bleed-ground);
+    --on-negative: var(--orr-bleed-ground);
+    --on-caution: var(--orr-bleed-ground);
+    --page: var(--orr-bleed-ground);
+    --field: var(--orr-bleed-ground);
+    --floating: var(--orr-bleed-ground);
+    --layer-1: var(--orr-bleed-ground);
+    --elevation-1-fill: var(--orr-bleed-ground);
     --layer-2: transparent;
-    color: var(--on-selected);
+    color: var(--orr-bleed-mark);
   }
 
   @container orr-bleed (width >= 768px) {
@@ -128,8 +152,8 @@
         100% - 2 * var(--orr-page-margin, 0px)
       );
       --orr-bleed-clear: calc(
-        var(--orr-page-margin, 0px) + (100% - 2 * var(--orr-page-margin, 0px) -
-              var(--orr-bleed-content)) *
+        var(--orr-page-margin, 0px) +
+          (100% - 2 * var(--orr-page-margin, 0px) - var(--orr-bleed-content)) *
           (1 - var(--kit-layout-lead)) + var(--orr-bleed-gap) +
           (var(--orr-bleed-content) + var(--orr-bleed-gap)) *
           var(--orr-bleed-span) / 12
@@ -157,8 +181,8 @@
       content: "";
       position: absolute;
       z-index: -1;
-      inset: 0 -100vw 0
-        calc(-1 * var(--grid-gutter, var(--kit-layout-gap)));
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--grid-gutter, var(--kit-layout-gap))) -100vw;
       background-color: var(--page);
     }
     .orr-bleed[data-shape="column"][data-panel="fill"] .orr-bleed__panel {
@@ -215,9 +239,13 @@
     .orr-bleed[data-panel="fill"] .orr-bleed__panel {
       position: static;
       align-self: stretch;
+      /* It scrolls, so it clips: it reaches past the page's lines by the room a row's fill and a focus ring take. */
+      width: calc(100% + 2 * var(--space-8));
       height: auto;
       margin-block: 0;
-      padding-block-end: var(--kit-layout-gap);
+      margin-inline: calc(-1 * var(--space-8));
+      padding-inline: var(--space-8);
+      padding-block: var(--space-4) var(--kit-layout-gap);
     }
   }
 }

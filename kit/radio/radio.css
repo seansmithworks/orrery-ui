@@ -119,7 +119,7 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Field's edge in the negative role, drawn twice as thick with an inset stroke so the ring does not move. UI SDK marks
+  /* invalid: Field's edge in the negative role. UI SDK marks
      the group invalid, not each radio, so the group says it; a disabled ring keeps its own look. */
   .orr-radio-group[data-invalid] .orr-radio:not([data-disabled]) {
     border-color: var(--negative);

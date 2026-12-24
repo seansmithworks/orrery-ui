@@ -6,15 +6,15 @@
   "moves": [
     {
       "name": "Cabin hoist",
-      "what": "A booked cabin is spelled as a vertical stack of square signal flags, one each for the ship, the deck and the cabin.",
+      "what": "On the boarding pass a booked cabin is spelled as a vertical stack of three square signal flags, one each for the ship, the deck and the cabin.",
       "where": "product",
-      "see": "Three square flags stacked one over another on the boarding pass, and the same stack small beside the chosen cabin."
+      "see": "Three square flags stacked one over another on the boarding pass, and one flag beside the name of the chosen cabin."
     },
     {
       "name": "Meaning beside each flag",
-      "what": "Every flag carries its letter and what it stands for in sentence-case words at its side.",
+      "what": "On the boarding pass each flag carries its letter and what it stands for in sentence-case words at its side, and on the deck plan each flag carries its letter.",
       "where": "product",
-      "see": "Words such as K, Kittiwake beside a yellow and blue flag, never a flag alone."
+      "see": "Words such as K, Kittiwake beside a yellow and blue flag on the pass, and a letter in the lower corner of each flag on the deck plan."
     }
   ],
   "composition": {

@@ -81,7 +81,9 @@
     .orr-number__step:not([disabled], [data-disabled]):hover {
       --orr-mix: var(--orr-hover-mix);
     }
-    .orr-number__group:not(:has([data-disabled], [readonly])):hover {
+    .orr-number__group:not(
+        :has([data-disabled], [readonly], [data-invalid], [aria-invalid="true"])
+      ):hover {
       border-color: var(--text);
     }
   }
@@ -95,7 +97,7 @@
     outline-offset: calc(var(--ring-width) + var(--line-width));
   }
 
-  /* invalid: the negative role, drawn twice as thick with an inset stroke so the box does not move. The Field's words say why. */
+  /* invalid: the negative role. The Field's words say why. */
   .orr-number__group:has([aria-invalid="true"], [data-invalid]) {
     border-color: var(--negative);
   }
@@ -104,6 +106,11 @@
   .orr-number__group:has(.orr-number__control[readonly]),
   .orr-number__group:has(.orr-number__control[disabled]) {
     background-color: var(--layer-1);
+  }
+  .orr-number__group:has(.orr-number__control[disabled]),
+  .orr-number__group:has(.orr-number__control[readonly]):not(
+      :has([data-invalid], [aria-invalid="true"])
+    ) {
     border-color: var(--line);
   }
   .orr-number__group:has(.orr-number__control[disabled]) {
