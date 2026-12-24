@@ -130,8 +130,8 @@ function parts(panel: Element): Part[] {
 }
 
 /**
- * What each part looks like in the panel's picture. `shape`: at the middle of one of its sides, the 4px inside it are not
- * the color outside it. `seen`: any of it is not that color.
+ * What each part looks like in the panel's picture. `shape`: along one of its sides, the 4px inside it are not the color
+ * outside it. `seen`: any of it is not that color.
  */
 async function painted({ png, at }: { png: string; at: Part[] }) {
   const image = await createImageBitmap(
@@ -150,15 +150,24 @@ async function painted({ png, at }: { png: string; at: Part[] }) {
     const px = (i: number, j: number) => data.subarray(4 * (j * w + i), 4 * (j * w + i) + 3);
     const differ = (p: Uint8ClampedArray, q: Uint8ClampedArray) =>
       p.some((v, k) => Math.abs(v - q[k]) > 10);
-    const [cx, cy] = [w >> 1, h >> 1];
+    const cx = w >> 1;
     const inward = [0, 1, 2, 3].map((k) => k + OUT);
+    // An edge or a fill runs along the side, so it is there at all three points. A letter that ends beside a part is not.
+    const along = (length: number) =>
+      [1, 2, 3].map((n) => OUT + Math.round(((length - 2 * OUT) * n) / 4));
     const shape =
-      (sides[0] && inward.some((k) => differ(px(cx, k), px(cx, 0)))) ||
+      (sides[0] &&
+        along(w).every((i) => inward.some((k) => differ(px(i, k), px(i, 0))))) ||
       (sides[1] &&
-        inward.some((k) => differ(px(w - 1 - k, cy), px(w - 1, cy)))) ||
+        along(h).every((j) =>
+          inward.some((k) => differ(px(w - 1 - k, j), px(w - 1, j))),
+        )) ||
       (sides[2] &&
-        inward.some((k) => differ(px(cx, h - 1 - k), px(cx, h - 1)))) ||
-      (sides[3] && inward.some((k) => differ(px(k, cy), px(0, cy))));
+        along(w).every((i) =>
+          inward.some((k) => differ(px(i, h - 1 - k), px(i, h - 1))),
+        )) ||
+      (sides[3] &&
+        along(h).every((j) => inward.some((k) => differ(px(k, j), px(0, j)))));
     let seen = false;
     for (let j = OUT; j < h - OUT && !seen; j++)
       for (let i = OUT; i < w - OUT && !seen; i++)
