@@ -249,6 +249,12 @@
       "from": "negative: text in it reads on `page`, `layer-1` and `layer-2`"
     },
     {
+      "role": "color.negative",
+      "surface": "color.floating",
+      "kind": "text",
+      "from": "negative: the words of a destructive menu item read on `floating`"
+    },
+    {
       "role": "color.on-negative",
       "surface": "color.negative",
       "kind": "text",

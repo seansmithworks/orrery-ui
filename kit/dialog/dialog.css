@@ -13,11 +13,10 @@
   .orr-dialog__backdrop {
     position: fixed;
     inset: 0;
-    /* The page color laid over what is behind: it washes light pages and dims dark ones. */
-    background-color: color-mix(
-      in srgb,
-      var(--page) var(--orr-scrim-mix),
-      transparent
+    /* It dims what is behind in both modes: the text color over a light page, the page color over a dark one. */
+    background-color: light-dark(
+      color-mix(in srgb, var(--text) var(--orr-scrim-dim), transparent),
+      color-mix(in srgb, var(--page) var(--orr-scrim-mix), transparent)
     );
   }
 
@@ -89,7 +88,8 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: var(--space-8);
+    /* Room for a focus ring on one button without touching the next. */
+    gap: var(--space-12);
     margin-top: var(--space-16);
   }
 

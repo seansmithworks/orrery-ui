@@ -113,7 +113,8 @@ function scanValue(value, onToken) {
       const fn = /([a-zA-Z-]+)$/.exec(value.slice(0, i))?.[1].toLowerCase() ?? '';
       if (fn === 'url') { i = value.indexOf(')', i) === -1 ? value.length : value.indexOf(')', i); continue; }
       stack.push({ fn, fallback: false });
-      if (!inFallback()) onToken({ kind: 'function', text: fn, index: i - fn.length });
+      // A relative color, `oklch(from var(--caution) ...)`, takes its color from the role it names: it is not a literal.
+      if (!inFallback() && !/^\(\s*from\s+var\(\s*--/.test(value.slice(i))) onToken({ kind: 'function', text: fn, index: i - fn.length });
     } else if (ch === ')') stack.pop();
     else if (ch === ',') { const t = stack[stack.length - 1]; if (t?.fn === 'var') t.fallback = true; }
     else if (!inFallback()) {
@@ -454,7 +455,8 @@ function emDash(file, text, sf) {
 // ---- Accent (house). DESIGN.md, House style: the accent marks the focus ring and the primary button fill, nothing else.
 // var(--accent) appears only in outline or outline-color, or in a primary button rule: a selector holding [data-variant="primary"] (the
 // kit) or .os-button (the Artifact page's one button); the kit's selected
-// and highlight hooks read --selected and --on-selected, which a brand may set to its accent.
+// and highlight hooks read --selected and --on-selected, which a brand may set to its accent. A highlight may read the chosen fill and
+// text of kit/control.css instead: a share of --selected, which this rule holds it to.
 const ACCENT_READ = /var\(\s*--accent\s*[,)]/;
 function accentUse(file, text) {
   const out = [];
@@ -463,6 +465,9 @@ function accentUse(file, text) {
     for (const d of rule.decls) {
       const v = d.value.trim();
       if (ACCENT_READ.test(v) && d.prop !== 'outline' && d.prop !== 'outline-color' && !primary) out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state` });
+      if (/^--orr-chosen-fill$/.test(d.prop) && !/^color-mix\(\s*in srgb,\s*var\(--selected\)/.test(v)) out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: mix it from var(--selected)` });
+      if (d.prop === '--orr-highlight-fill' && v === 'var(--orr-chosen-fill)') continue;
+      if (d.prop === '--orr-highlight-text' && v === 'var(--orr-chosen-text)') continue;
       if (/^--orr-(selected|highlight)-fill$/.test(d.prop) && v !== 'var(--selected)') out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: use var(--selected)` });
       if (/^--orr-(selected-mark|highlight-text)$/.test(d.prop) && v !== 'var(--on-selected)') out.push({ line: d.line, message: `${d.prop}: ${v} in ${rule.selector}: use var(--on-selected)` });
     }

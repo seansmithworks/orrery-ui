@@ -1,39 +1,58 @@
 /* Callout. Every value is a role, a token or a kit hook. No states: nothing here is interactive.
 
-   One box, tinted evenly: the fill mixes the tone's status role into layer-1 and the border into the line role,
-   both by --kit-callout-tint, so every edge is the same width and color. Never a bar or stripe on one edge.
-   Text stays the text role on every tone, so contrast never depends on the status color. neutral (and any
-   tone at a tint of 0) is layer-1 with the line role. */
+   One box, tinted evenly, so every edge is the same width and color. Never a bar or stripe on one edge. The tone's sign
+   reads its status role; the text stays the text role on every tone.
+   The fill keeps the hue of the status role but not its depth: a role dark enough to read as text mixes into a muddy
+   beige, so the wash takes the role's hue at a set lightness. --kit-callout-tint sets how much color it holds.
+   neutral (and any tone at a tint of 0) is layer-1 with the line role. */
 
 @layer orrery.kit {
   .orr-callout {
-    --orr-callout-tone: var(--line-strong);
-    --orr-callout-share: 0%;
+    /* UN-DIALED: the wash's lightness in each mode, and the most color it can hold (at a tint of 1). */
+    --orr-callout-light: 0.965;
+    --orr-callout-dark: 0.25;
+    --orr-callout-chroma: 0.5;
+    --orr-callout-tone: var(--text-muted);
+    --orr-callout-fill: var(--layer-1);
+    --orr-callout-edge: var(--line);
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    align-items: flex-start;
+    gap: var(--space-8);
     min-width: 0;
     padding: var(--space-12) var(--space-16);
-    border: var(--line-width) solid
-      color-mix(
-        in srgb,
-        var(--orr-callout-tone) calc(var(--orr-callout-share) * 4),
-        var(--line)
-      );
+    border: var(--line-width) solid var(--orr-callout-edge);
     border-radius: var(--radius-panel);
-    background: color-mix(
-      in srgb,
-      var(--orr-callout-tone) var(--orr-callout-share),
-      var(--layer-1)
-    );
+    background: var(--orr-callout-fill);
     color: var(--text);
     font-family: var(--font-sans);
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
   }
   .orr-callout:not([data-tone="neutral"]) {
-    --orr-callout-share: calc(var(--kit-callout-tint) * 100%);
+    --orr-callout-hold: calc(
+      var(--kit-callout-tint) * var(--orr-callout-chroma)
+    );
+    --orr-callout-fill: color-mix(
+      in oklab,
+      light-dark(
+          oklch(
+            from var(--orr-callout-tone) var(--orr-callout-light)
+              min(c, var(--orr-callout-hold)) h
+          ),
+          oklch(
+            from var(--orr-callout-tone) var(--orr-callout-dark)
+              min(c, var(--orr-callout-hold)) h
+          )
+        )
+        min(100%, calc(var(--kit-callout-tint) * 100000%)),
+      var(--layer-1)
+    );
+    --orr-callout-edge: color-mix(
+      in oklab,
+      var(--orr-callout-tone) calc(var(--kit-callout-tint) * 400%),
+      var(--line)
+    );
   }
   .orr-callout[data-tone="positive"] {
     --orr-callout-tone: var(--positive);
@@ -43,6 +62,18 @@
   }
   .orr-callout[data-tone="negative"] {
     --orr-callout-tone: var(--negative);
+  }
+
+  .orr-callout__sign {
+    flex: none;
+    margin-top: calc((1lh - var(--space-16)) / 2);
+    color: var(--orr-callout-tone);
+  }
+  .orr-callout__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
   }
 
   .orr-callout__title {

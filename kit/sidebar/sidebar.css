@@ -6,7 +6,8 @@
    a full-height pane divider, never a marker on a row.
 
    Current item: the brand picks the look with three hooks, mixed as it likes.
-   - --kit-nav-active-fill (0 or 1): the selected fill under the on-selected mark.
+   - --kit-nav-active-fill: the selected fill, 0 for none, a tint up to 0.2 under the text role, or 1 under the
+     on-selected mark.
    - --kit-nav-active-weight: the label's weight.
    - --kit-nav-active-underline: a line under the label (an inset shadow at the label's foot), 0px for none.
    Never a bar on the row's edge. Other rows read the muted text color, so the current one stands out even with no
@@ -168,10 +169,12 @@
       transparent,
       var(--selected) calc(var(--kit-nav-active-fill) * 100%)
     );
+    /* A tint keeps the text role; the solid fill takes the on-selected mark. */
     color: color-mix(
       in srgb,
       var(--text),
-      var(--on-selected) calc(var(--kit-nav-active-fill) * 100%)
+      var(--on-selected)
+        clamp(0%, calc((var(--kit-nav-active-fill) - 0.5) * 100000%), 100%)
     );
     font-weight: var(--kit-nav-active-weight);
   }
@@ -187,7 +190,7 @@
   /* hover (only where the pointer can hover, so touch never sticks) */
   @media (hover: hover) {
     .orr-navlist__item:not([aria-current="page"]):hover {
-      --orr-mix: var(--orr-hover-mix);
+      --orr-mix: var(--orr-row-hover-mix);
       color: var(--text);
     }
   }

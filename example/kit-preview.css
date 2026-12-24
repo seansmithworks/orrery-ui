@@ -10,6 +10,18 @@
       --orr-mix: var(--orr-hover-mix);
     }
   }
+  @media (hover: hover) {
+    .orr-button[data-tone="negative"]:not( [data-variant="primary"], [data-disabled] )[data-preview~="hover"] {
+      color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-tone-share),
+      var(--text)
+      );
+    }
+    .orr-button[data-variant="quiet"][aria-pressed="false"]:not( [data-disabled] )[data-preview~="hover"] {
+      color: var(--text);
+    }
+  }
   .orr-button:not([data-disabled])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
     transform: scale(var(--orr-press-scale));
@@ -60,6 +72,18 @@
   .orr-select:not([data-disabled])[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
+  }
+  .orr-select__item[data-highlighted]:not([data-disabled])[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+}
+
+/* kit/menu/menu.css */
+@layer orrery.kit {
+  .orr-menu__item[data-highlighted]:not([data-disabled])[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
   }
 }
 
@@ -161,7 +185,7 @@
   }
   .orr-tabs__tab[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
-    outline-offset: var(--ring-width);
+    outline-offset: calc(-1 * var(--ring-width));
   }
   .orr-tabs__panel[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
@@ -243,6 +267,15 @@
 /* kit/table/table.css */
 @layer orrery.kit {
   @media (hover: hover) {
+    .orr-table__body .orr-table__row[data-preview~="hover"] {
+      --orr-row-fill: color-mix(
+      in srgb,
+      var(--text) var(--orr-row-hover-mix),
+      transparent
+      );
+    }
+  }
+  @media (hover: hover) {
     .orr-table__sort[data-preview~="hover"] {
       color: var(--text);
     }
@@ -274,7 +307,7 @@
 @layer orrery.kit {
   @media (hover: hover) {
     .orr-navlist__item:not([aria-current="page"])[data-preview~="hover"] {
-      --orr-mix: var(--orr-hover-mix);
+      --orr-mix: var(--orr-row-hover-mix);
       color: var(--text);
     }
   }

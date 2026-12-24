@@ -189,12 +189,24 @@ export type MenuItemProps = WithClass<
     "render" | "destructive" | "children"
   >
 > &
-  Children;
+  Children & {
+    /** negative: the action destroys something, so its words read the negative role. Put it last, after a Separator. */
+    tone?: "neutral" | "negative";
+  };
 
 /** An action. Pressing it runs onSelect, then the menu's onAction, and closes the menu. A `shortcut` shows its keys at the end. */
-function Item({ className, children, ...props }: MenuItemProps) {
+function Item({
+  className,
+  children,
+  tone = "neutral",
+  ...props
+}: MenuItemProps) {
   return (
-    <SdkMenuItem {...props} className={cx("orr-menu__item", className)}>
+    <SdkMenuItem
+      {...props}
+      data-tone={tone === "negative" ? tone : undefined}
+      className={cx("orr-menu__item", className)}
+    >
       <span className="orr-menu__item-text">{children}</span>
     </SdkMenuItem>
   );

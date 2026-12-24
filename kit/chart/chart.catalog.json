@@ -103,7 +103,7 @@
       ]
     },
     "BarChart": {
-      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "description": "One value per x as bars from zero, full width, each named by x; the highlighted bar reads selected and shows its value. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -118,7 +118,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar under its middle, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -126,11 +126,11 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color, such as this week."
+            "description": "The index of one bar to draw in the selected color with its value over it, such as this week."
           },
           "xLabels": {
             "x-type": "object",
-            "description": "[first, last]: the x range drawn under the bars."
+            "description": "[first, last]: the x range drawn under the bars when there are more than twelve, or no x."
           },
           "yLabels": {
             "x-type": "object",
@@ -146,11 +146,11 @@
           },
           "formatX": {
             "x-type": "function",
-            "description": "Formats an x value in the hidden table."
+            "description": "Formats an x value, under its bar and in the hidden table."
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value in the hidden table."
+            "description": "Formats a value, over the highlighted bar and in the hidden table."
           }
         },
         "required": ["data", "y", "summary"]

@@ -1,5 +1,5 @@
 /* Button and IconButton. Every value is a token or a kit-local property from kit.css.
-   States: rest, hover, pressed, focus-visible, disabled, loading.
+   States: rest, hover, pressed, focus-visible, disabled, loading; a toggle: on, off. Tone negative: a destructive action.
 
    One rule per state.
 
@@ -57,6 +57,25 @@
     border-color: var(--line);
   }
 
+  /* negative: the label takes the negative role; on the primary button the fill does, under its ink */
+  .orr-button[data-tone="negative"] {
+    color: var(--negative);
+  }
+  .orr-button[data-variant="primary"][data-tone="negative"] {
+    --orr-fill: var(--negative);
+    color: var(--on-negative);
+  }
+
+  /* a toggle: off steps back to the muted text color, on takes the chosen fill */
+  .orr-button[data-variant="quiet"][aria-pressed="false"] {
+    color: var(--text-muted);
+  }
+  .orr-button[aria-pressed="true"] {
+    --orr-fill: var(--orr-chosen-fill);
+    border-color: transparent;
+    color: var(--orr-chosen-text);
+  }
+
   .orr-button[data-size="s"] {
     height: var(--space-32);
     padding: 0 var(--space-12);
@@ -93,6 +112,25 @@
   @media (hover: hover) {
     .orr-button:not([data-disabled]):hover {
       --orr-mix: var(--orr-hover-mix);
+    }
+  }
+
+  /* a negative label on a tint firms toward the text role under the pointer, so it still meets AA */
+  @media (hover: hover) {
+    .orr-button[data-tone="negative"]:not(
+        [data-variant="primary"],
+        [data-disabled]
+      ):hover {
+      color: color-mix(
+        in srgb,
+        var(--negative) var(--orr-tone-share),
+        var(--text)
+      );
+    }
+    .orr-button[data-variant="quiet"][aria-pressed="false"]:not(
+        [data-disabled]
+      ):hover {
+      color: var(--text);
     }
   }
 

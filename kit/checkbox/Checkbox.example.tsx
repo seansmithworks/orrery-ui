@@ -47,7 +47,7 @@ export default function ConfirmDeleteOrbit() {
           gap: "var(--space-12)",
         }}
       >
-        <Button variant="primary" type="submit">
+        <Button variant="primary" tone="negative" type="submit">
           Delete orbit
         </Button>
         <span role="status">{deleted ? "Orbit 7 deleted." : ""}</span>

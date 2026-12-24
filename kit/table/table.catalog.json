@@ -51,7 +51,7 @@
             "properties": {
               "selected": {
                 "type": "boolean",
-                "description": "The row whose record is open beside the table: the selected fill. Put aria-current on the button that opened it."
+                "description": "Draws the chosen fill across a body row. It is not announced: put a Checkbox or a button with aria-current in the row."
               }
             },
             "required": []
@@ -93,6 +93,12 @@
               "numeric": {
                 "type": "boolean",
                 "description": "Aligns the cell to the end with tabular numerals: amounts, counts, percentages."
+              },
+              "tone": {
+                "type": "string",
+                "enum": ["neutral", "positive", "caution", "negative"],
+                "default": "neutral",
+                "description": "The status role the cell's words read, for a state such as Overdue. Set it only on the states someone should look at."
               }
             },
             "required": []

@@ -85,10 +85,10 @@
     outline-offset: var(--ring-width);
   }
 
-  /* invalid: Input's heavy line, drawn twice as thick with an inset stroke so the box does not move */
+  /* invalid: Input's edge in the negative role, drawn twice as thick with an inset stroke so the box does not move */
   .orr-select[data-invalid] {
-    border-color: var(--line-strong);
-    box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
+    border-color: var(--negative);
+    box-shadow: inset 0 0 0 var(--line-width) var(--negative);
   }
 
   /* disabled */
@@ -206,6 +206,11 @@
   .orr-select__item[data-highlighted] {
     background-color: var(--orr-highlight-fill);
     color: var(--orr-highlight-text);
+  }
+  /* highlighted from the keyboard: the one ring too, inside the item, since a tint alone is faint */
+  .orr-select__item[data-highlighted]:not([data-disabled]):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
   }
 
   /* item selected: the check alone marks it, in --text on the popup fill. Select.ItemIndicator renders

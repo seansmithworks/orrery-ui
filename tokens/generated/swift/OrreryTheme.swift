@@ -194,7 +194,7 @@ public extension OrreryTheme {
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             positive: Color(orreryLight: .init(0x0a7356), dark: .init(0x34d399)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
-            negative: Color(orreryLight: .init(0xc22727), dark: .init(0xff6b6b)),
+            negative: Color(orreryLight: .init(0xbd2424), dark: .init(0xff6b6b)),
             onNegative: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             caution: Color(orreryLight: .init(0x935800), dark: .init(0xfbbf24)),
             onCaution: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),

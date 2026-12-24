@@ -85,14 +85,19 @@
       },
       "$description": "AppShell: the sidebar's width on a wide screen. A spacing token or a px length."
     },
+    "chosen-fill": {
+      "$type": "number",
+      "$value": 0.1,
+      "$description": "How strongly a chosen item is filled with the selected role: a current row, a selected table row, a pressed toggle, the current TabBar icon and the highlighted item of a menu. A tint up to 0.2 keeps the text role on it; 1 is the solid selected fill under the on-selected mark. Nothing between."
+    },
     "nav-active-fill": {
       "$type": "number",
-      "$value": 1,
-      "$description": "NavList: the current item's fill, 1 for the selected fill under the on-selected mark, 0 for none. Set 0 or 1."
+      "$value": 0.1,
+      "$description": "NavList: the current item's fill, on the same scale as chosen-fill. 0 draws none, a tint up to 0.2 keeps the text role, 1 is the solid selected fill under the on-selected mark. Nothing between."
     },
     "nav-active-weight": {
       "$type": "fontWeight",
-      "$value": 500,
+      "$value": 600,
       "$description": "NavList: the weight of the current item's label. Other items keep the label weight."
     },
     "nav-active-underline": {
@@ -213,7 +218,7 @@
     "tabbar-active-fill": {
       "$type": "number",
       "$value": 1,
-      "$description": "TabBar: 1 sets the current page's icon on a pill in the selected fill; 0 draws no pill and marks the page with a line along the bar's edge."
+      "$description": "TabBar: 1 sets the current page's icon on a pill in the chosen fill; 0 draws no pill and marks the page with a line along the bar's edge."
     },
     "message-radius": {
       "$type": "dimension",
@@ -227,6 +232,11 @@
         "unit": "px"
       },
       "$description": "Grid: the narrowest a column of a fixed-count grid gets before the grid drops a column, and the m step of an auto grid. A spacing token or a px length."
+    },
+    "floating-edge": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "How much of line-strong the hairline of a dialog, menu, popover or tooltip carries over the floating fill, 0 to 1. A brand whose line-strong is its text color sets it low, so the edge does not outweigh what it holds."
     },
     "callout-tint": {
       "$type": "number",

@@ -53,5 +53,10 @@
         "monospace"
       ]
     }
+  },
+  "kit": {
+    "floating-edge": {
+      "$value": 0.2
+    }
   }
 }

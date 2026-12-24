@@ -15,12 +15,17 @@
 @layer orrery.kit {
   .orr-floating {
     --orr-floating-fill: var(--floating);
-    --orr-floating-border: var(--line-width) solid var(--line-strong);
+    --orr-floating-border: var(--line-width) solid
+      color-mix(
+        in srgb,
+        var(--line-strong) calc(var(--kit-floating-edge) * 100%),
+        var(--orr-floating-fill)
+      );
     --orr-floating-radius: var(--radius-panel);
     --orr-floating-shadow: none;
     /* The keyboard and pointer position in a floating list: a fill and the text drawn on it. */
-    --orr-highlight-fill: var(--selected);
-    --orr-highlight-text: var(--on-selected);
+    --orr-highlight-fill: var(--orr-chosen-fill);
+    --orr-highlight-text: var(--orr-chosen-text);
     border: var(--orr-floating-border);
     border-radius: var(--orr-floating-radius);
     background-color: var(--orr-floating-fill);

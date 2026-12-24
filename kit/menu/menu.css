@@ -12,6 +12,8 @@
     --orr-menu-offset: var(--space-4);
     /* UN-DIALED: the popup's tallest size before it scrolls, about nine items. */
     --orr-menu-max-height: calc(var(--hit-target-min) * 9);
+    /* UN-DIALED: the narrowest a popup draws, so a short trigger does not squeeze its items. */
+    --orr-menu-min-width: calc(var(--space-40) * 4);
     /* No box of its own: it only holds the properties above, as Select's does. */
     display: contents;
   }
@@ -20,7 +22,7 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    min-width: var(--anchor-width);
+    min-width: max(var(--anchor-width), var(--orr-menu-min-width));
     max-width: var(--available-width);
     max-height: min(
       var(--orr-menu-max-height),
@@ -117,6 +119,28 @@
   }
   .orr-menu__item[data-highlighted] > [data-slot="shortcut"] {
     color: inherit;
+  }
+  /* highlighted from the keyboard: the one ring too, inside the item, since a tint alone is faint */
+  .orr-menu__item[data-highlighted]:not([data-disabled]):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+
+  /* a destructive action: its words read the negative role, and its highlight is a tint of it */
+  .orr-menu__item[data-tone="negative"] {
+    color: var(--negative);
+  }
+  .orr-menu__item[data-tone="negative"][data-highlighted] {
+    background-color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-hover-mix),
+      transparent
+    );
+    color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-tone-share),
+      var(--text)
+    );
   }
 
   /* item disabled: UI SDK keeps it focusable, so the highlight reaches it. */

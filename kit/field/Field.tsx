@@ -8,6 +8,7 @@ import {
 } from "@ui-sdk/react/field";
 import { Input as SdkInput } from "@ui-sdk/react/input";
 import { cx } from "../cx";
+import { Icon } from "../icon/Icon";
 
 type WithClass<P> = Omit<P, "className"> & { className?: string };
 
@@ -41,10 +42,22 @@ function Description({
 
 function ErrorMessage({
   className,
+  children,
   ...props
 }: WithClass<ComponentProps<typeof SdkFieldError>>) {
   return (
-    <SdkFieldError {...props} className={cx("orr-field__error", className)} />
+    <SdkFieldError {...props} className={cx("orr-field__error", className)}>
+      {(state) => (
+        <>
+          <Icon name="alert" size={16} />
+          <span>
+            {typeof children === "function"
+              ? children(state)
+              : (children ?? state.message)}
+          </span>
+        </>
+      )}
+    </SdkFieldError>
   );
 }
 

@@ -73,6 +73,7 @@
   --kit-layout-rule: var(--line-width);
   --kit-layout-step: 0;
   --kit-sidebar-width: 256px;
+  --kit-chosen-fill: 1;
   --kit-nav-active-fill: 1;
   --kit-nav-active-weight: 500;
   --kit-nav-active-underline: 0;
@@ -98,6 +99,7 @@
   --kit-tabbar-active-fill: 1;
   --kit-message-radius: var(--radius-panel);
   --kit-grid-column-min: 200px;
+  --kit-floating-edge: 1;
   --kit-callout-tint: 0.14;
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));

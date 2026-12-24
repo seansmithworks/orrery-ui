@@ -1,5 +1,5 @@
-/* Table. Every value is a role, a token or a kit hook. States (sort button only): rest, hover, pressed,
-   focus-visible, sorted.
+/* Table. Every value is a role, a token or a kit hook. States: a body row: rest, hover, selected; the sort button:
+   rest, hover, pressed, focus-visible, sorted.
 
    Density is the brand's: every cell is padded by --kit-table-cell-pad on the block axis. The header row sits
    on a hairline; body rows are parted by --kit-row-rule, as DataList rows are. The first and last columns lose
@@ -63,19 +63,73 @@
     border-block-start: var(--kit-row-rule) solid var(--line);
   }
 
-  /* selected: the row whose record is open. The roles inside turn to the mark color, so a quiet button, a link and a
-     focus ring in the row all read on the fill. */
-  .orr-table__row[data-selected] {
-    --text: var(--on-selected);
-    --text-muted: var(--on-selected);
-    --accent: var(--on-selected);
-    --line-strong: var(--on-selected);
-    background-color: var(--selected);
-    color: var(--on-selected);
-    /* The end columns keep no padding of their own, so the fill reaches --space-8 past both sides, as a row's does. */
-    box-shadow:
-      calc(-1 * var(--space-8)) 0 0 var(--selected),
-      var(--space-8) 0 0 var(--selected);
+  /* A body row's fill, for hover and selected. It runs --space-8 past the text on both ends, as RowList's does, so the
+     text keeps its line; the reach is drawn behind the end cells and moves nothing. */
+  .orr-table__body .orr-table__row {
+    --orr-row-fill: transparent;
+  }
+  .orr-table__body .orr-table__cell {
+    position: relative;
+    background-color: var(--orr-row-fill);
+  }
+  .orr-table__body .orr-table__cell:first-child::before,
+  .orr-table__body .orr-table__cell:last-child::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: var(--space-8);
+    background-color: var(--orr-row-fill);
+    pointer-events: none;
+  }
+  .orr-table__body .orr-table__cell:first-child::before {
+    inset-inline-end: 100%;
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+  .orr-table__body .orr-table__cell:last-child::after {
+    inset-inline-start: 100%;
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+  @media (hover: hover) {
+    .orr-table__body .orr-table__row:hover {
+      --orr-row-fill: color-mix(
+        in srgb,
+        var(--text) var(--orr-row-hover-mix),
+        transparent
+      );
+    }
+  }
+  .orr-table__body .orr-table__row[data-selected] {
+    /* A tint in every brand, never the solid fill: the row holds a Checkbox whose own mark is that fill. */
+    --orr-row-fill: color-mix(
+      in srgb,
+      var(--selected) calc(min(var(--kit-chosen-fill), 0.1) * 100%),
+      transparent
+    );
+  }
+
+  /* tone: a state word reads its status role, at the label weight */
+  .orr-table__cell[data-tone] {
+    color: var(--orr-cell-tone);
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-table__cell[data-tone="positive"] {
+    --orr-cell-tone: var(--positive);
+  }
+  .orr-table__cell[data-tone="caution"] {
+    --orr-cell-tone: var(--caution);
+  }
+  .orr-table__cell[data-tone="negative"] {
+    --orr-cell-tone: var(--negative);
+  }
+  /* On a chosen row the word firms toward the text role, so it still meets AA on the tint. */
+  .orr-table__row[data-selected] > .orr-table__cell[data-tone] {
+    color: color-mix(
+      in srgb,
+      var(--orr-cell-tone) var(--orr-tone-share),
+      var(--text)
+    );
   }
 
   .orr-table__header[data-numeric],
