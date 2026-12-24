@@ -1,0 +1,525 @@
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type Page } from "@playwright/test";
+import { TAGS } from "./kit-test";
+
+/**
+ * toast.kit.spec.ts: Toast on example/fixtures/kit-feedback.html, a page with a TabBar and a Dialog, in Chromium: F6
+ * and Escape, an open Dialog, what a phone leaves uncovered, the stack, both reading directions and reduced motion.
+ * How long a toast stays and what is announced: kit/toast/toast.test.tsx, with a fake clock. The panel-wide axe test
+ * in example/kit.spec.ts scans the specimen block.
+ */
+
+declare global {
+  interface Window {
+    toast: typeof import("../../kit").Toast.show;
+  }
+}
+
+const open = async (page: Page, query = "") => {
+  await page.goto(`/fixtures/kit-feedback.html?${query}`);
+  await expect(page.getByRole("button", { name: "Archive" })).toBeVisible();
+};
+const toast = (page: Page) => page.locator(".orr-toast:not([data-ending-style])");
+/** Waits until nothing in the region is moving. */
+const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    [...document.querySelectorAll(".orr-toast")].every(
+      (t) =>
+        !t.hasAttribute("data-starting-style") &&
+        t.getAnimations().length === 0,
+    ),
+  );
+const box = async (page: Page, selector: string) =>
+  (await page.locator(selector).first().boundingBox())!;
+
+test("showing one leaves focus alone; F6 goes to the newest and back; Escape dismisses it and focus returns", async ({
+  page,
+}) => {
+  await open(page);
+  const archive = page.getByRole("button", { name: "Archive" });
+  await archive.focus();
+  await page.keyboard.press("Enter");
+  await expect(toast(page)).toHaveCount(1);
+  await expect(archive).toBeFocused();
+  await expect(
+    page.getByRole("region", { name: "Notifications" }),
+  ).toBeVisible();
+
+  await page.keyboard.press("F6");
+  await expect(toast(page)).toBeFocused();
+  await expect(toast(page)).toHaveAccessibleName("Message archived");
+  const ring = await toast(page).evaluate((el) => {
+    const s = getComputedStyle(el);
+    return [s.outlineStyle, s.outlineWidth];
+  });
+  expect(ring).toEqual(["solid", "2px"]);
+  await page.keyboard.press("F6");
+  await expect(archive).toBeFocused();
+
+  // From a text field too, where a letter key would type.
+  const reply = page.getByRole("textbox", { name: "Reply" });
+  await reply.focus();
+  await page.keyboard.press("F6");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Dismiss" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toast(page)).toHaveCount(0);
+  await expect(reply).toBeFocused();
+});
+
+test("over an open Dialog it can be read, reached and pressed, and the dialog stays open", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole("button", { name: "Rename" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename orbit" });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await settled(page);
+  await expect(toast(page)).toHaveCount(1);
+  expect(
+    await toast(page).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(
+        r.left + r.width / 2,
+        r.top + r.height / 2,
+      );
+      return { onTop: el.contains(top), inert: !!el.closest("[inert]") };
+    }),
+  ).toEqual({ onTop: true, inert: false });
+  // What is read out must not sit in the part of the page the dialog switches off.
+  expect(
+    await page
+      .locator('[data-ui-sdk-announcer="assertive"]')
+      .evaluate((el) => !!el.closest("[inert], [aria-hidden=true]")),
+  ).toBe(false);
+  await page.keyboard.press("F6");
+  await expect(toast(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toast(page)).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await settled(page);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(toast(page)).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+});
+
+test("a toast that arrives moves none of the others, and one that leaves closes the gap", async ({
+  page,
+}) => {
+  await open(page);
+  const tops = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [
+          ...document.querySelectorAll(".orr-toast:not([data-ending-style])"),
+        ].map((t) => [
+          t.querySelector(".orr-toast__title")!.textContent,
+          Math.round(t.getBoundingClientRect().top),
+        ]),
+      ),
+    );
+  await page.evaluate(() => {
+    window.toast.error("One");
+    window.toast.error("Two", { description: "With a line under it." });
+  });
+  await settled(page);
+  const before = await tops();
+  await page.evaluate(() => void window.toast.error("Three"));
+  await settled(page);
+  const after = await tops();
+  expect(after).toMatchObject(before);
+  expect(after.Three).toBeLessThan(after.Two);
+  expect(after.Two).toBeLessThan(after.One);
+  const rects = await toast(page).evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(rects[1].top - rects[0].bottom).toBeCloseTo(8, 0);
+  expect(rects[2].top - rects[1].bottom).toBeCloseTo(8, 0);
+  await toast(page).nth(2).getByRole("button", { name: "Dismiss" }).click();
+  await expect(toast(page)).toHaveCount(2);
+  await settled(page);
+  expect((await box(page, ".orr-toast")).y).toBeGreaterThan(rects[0].top);
+});
+
+for (const dir of ["ltr", "rtl"])
+  test(`${dir}: at the bottom end of a wide window`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, `dir=${dir}`);
+    await page.evaluate(() => void window.toast("Changes saved"));
+    await settled(page);
+    const b = await box(page, ".orr-toast");
+    expect(b.width).toBe(360);
+    expect(800 - b.y - b.height).toBeCloseTo(24, 0);
+    expect(dir === "ltr" ? 1280 - b.x - b.width : b.x).toBeCloseTo(24, 0);
+  });
+
+test.describe("a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("three toasts are whole, on screen and clear of the TabBar; long words wrap", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.evaluate(() => {
+      window.toast.error("Donaudampfschifffahrtselektrizitätenhauptbetriebswerk", {
+        description: "Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz",
+        action: { label: "Try again", onAction: () => {} },
+      });
+      window.toast("Message archived", {
+        action: { label: "Undo", onAction: () => {} },
+      });
+      window.toast.success("Changes saved");
+    });
+    await expect(toast(page)).toHaveCount(3);
+    await settled(page);
+    const bar = await box(page, ".orr-tabbar");
+    const rects = await toast(page).evaluateAll((els) =>
+      els.map((el) => ({
+        ...(el.getBoundingClientRect().toJSON() as DOMRect),
+        fits:
+          el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+      })),
+    );
+    for (const r of rects) {
+      expect(r.left).toBeCloseTo(16, 0);
+      expect(r.right).toBeCloseTo(374, 0);
+      expect(r.top).toBeGreaterThan(0);
+      expect(r.fits).toBe(true);
+    }
+    expect(bar.y - rects[2].bottom).toBeCloseTo(16, 0);
+    for (let i = 1; i < 3; i++)
+      expect(rects[i].top).toBeGreaterThan(rects[i - 1].bottom);
+    await page.getByRole("link", { name: "Chat" }).click();
+    expect(page.url()).toContain("#chat");
+  });
+
+  test("a dialog's own buttons stay uncovered", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Rename" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await settled(page);
+    const t = await box(page, ".orr-toast");
+    const d = await box(page, ".orr-dialog__actions");
+    expect(t.y).toBeCloseTo(16, 0);
+    expect(t.y + t.height).toBeLessThan(d.y);
+  });
+
+  test("on its side, a stack too tall for the screen scrolls and starts at the newest", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 740, height: 260 });
+    await open(page);
+    await page.evaluate(() => {
+      for (const n of ["One", "Two", "Three"])
+        window.toast.error(n, { description: "A line under it." });
+    });
+    await settled(page);
+    const r = await page.locator(".orr-toasts").evaluate((el) => ({
+      top: el.getBoundingClientRect().top,
+      scrolls: el.scrollHeight > el.clientHeight,
+      at: el.scrollTop,
+    }));
+    expect(r.top).toBeGreaterThanOrEqual(0);
+    expect(r.scrolls).toBe(true);
+    expect(r.at).toBe(0);
+    await page.getByRole("button", { name: "Dismiss" }).last().click();
+    await expect(toast(page)).toHaveCount(2);
+  });
+});
+
+test("every button answers a press over 44px", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    for (const n of ["One", "Two"])
+      window.toast.error(n, {
+        action: { label: "Undo", onAction: () => {} },
+      });
+  });
+  await settled(page);
+  const misses = await page.locator(".orr-toast button").evaluateAll((els) =>
+    els.flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      return [
+        [x - 21.5, y],
+        [x + 21.5, y],
+        [x, y - 21.5],
+        [x, y + 21.5],
+      ]
+        .filter(([px, py]) => !el.contains(document.elementFromPoint(px, py)))
+        .map((at) => `${el.textContent || el.getAttribute("aria-label")} ${at}`);
+    }),
+  );
+  expect(misses).toEqual([]);
+});
+
+/** Every place the first toast is drawn from here until it is gone, one per frame: its box and how solid it is. */
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.querySelector(".orr-toast")!;
+    const frames: { x: number; y: number; opacity: number }[] = [];
+    Object.assign(window, { frames });
+    const tick = () => {
+      if (!el.isConnected) return;
+      const { x, y } = el.getBoundingClientRect();
+      frames.push({ x, y, opacity: Number(getComputedStyle(el).opacity) });
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+const watched = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { frames: { x: number; y: number; opacity: number }[] })
+        .frames,
+  );
+/** Presses the toast's end edge, clear of its words, and drags it by [x, y] over `ms`. */
+async function drag(page: Page, x: number, y: number, ms: number) {
+  const b = await box(page, ".orr-toast");
+  const [x0, y0] = [b.x + b.width / 2, b.y + 5];
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  const steps = 6;
+  for (let i = 1; i <= steps; i++) {
+    await page.waitForTimeout(ms / steps);
+    await page.mouse.move(x0 + (x * i) / steps, y0 + (y * i) / steps);
+  }
+}
+
+test("it comes and goes by the bottom edge, only by transform and opacity", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => void window.toast.error("Not saved"));
+  await expect(toast(page)).toHaveCount(1);
+  await settled(page);
+  const { y } = await box(page, ".orr-toast");
+  await page.addStyleTag({ content: ":root { --orr-dur: 600ms !important }" });
+  await watch(page);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator(".orr-toast")).toHaveCount(0);
+  const out = (await watched(page)).map((f) => f.y);
+  // Down, and never up on the way.
+  expect(Math.min(...out)).toBeGreaterThanOrEqual(y - 0.5);
+  expect(Math.max(...out)).toBeGreaterThan(y + 20);
+  for (let i = 1; i < out.length; i++)
+    expect(out[i]).toBeGreaterThanOrEqual(out[i - 1] - 0.5);
+  await page.evaluate(() => void window.toast.error("Not saved"));
+  await page.locator(".orr-toast").waitFor({ state: "attached" });
+  const now = await page.evaluate(() => {
+    const el = document.querySelector(".orr-toast")!;
+    return {
+      y: el.getBoundingClientRect().y,
+      moving: el
+        .getAnimations()
+        .map((a) => (a as CSSTransition).transitionProperty)
+        .sort(),
+    };
+  });
+  expect(now.y).toBeGreaterThan(y);
+  expect(now.moving).toEqual(["opacity", "translate"]);
+});
+
+test("a flick dismisses it, a slow short drag does not, and the wrong way resists", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => void window.toast.error("Not saved"));
+  await settled(page);
+  const { x } = await box(page, ".orr-toast");
+  await drag(page, 24, 0, 1200);
+  await page.mouse.up();
+  await settled(page);
+  await expect(toast(page)).toHaveCount(1);
+  expect((await box(page, ".orr-toast")).x).toBeCloseTo(x, 0);
+
+  await drag(page, -120, 0, 200);
+  await page.waitForTimeout(50);
+  const held = (await box(page, ".orr-toast")).x;
+  expect(held).toBeLessThan(x);
+  expect(held).toBeGreaterThan(x - 30);
+  await page.mouse.up();
+  await settled(page);
+  await expect(toast(page)).toHaveCount(1);
+
+  // Under UI SDK's 40px and its speed at the end, over 0.11px/ms in all. Timed in the page, so a slow machine cannot
+  // turn it into a slow drag.
+  await watch(page);
+  await page.evaluate(async () => {
+    const el = document.querySelector(".orr-toast")!;
+    const b = el.getBoundingClientRect();
+    const send = (type: string, dx: number) =>
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 7,
+          isPrimary: true,
+          pointerType: "touch",
+          buttons: 1,
+          clientX: b.x + b.width / 2 + dx,
+          clientY: b.y + 5,
+        }),
+      );
+    send("pointerdown", 0);
+    for (const dx of [12, 34, 35]) {
+      await new Promise((go) => setTimeout(go, 25));
+      send("pointermove", dx);
+    }
+    send("pointerup", 35);
+  });
+  await expect(page.locator(".orr-toast")).toHaveCount(0);
+  const xs = (await watched(page)).map((f) => f.x);
+  expect(Math.max(...xs)).toBeGreaterThan(x + 60);
+});
+
+test("dismissed by a key it is gone at once and the rest do not slide", async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({ content: ":root { --orr-dur: 600ms !important }" });
+  await page.evaluate(() => {
+    window.toast.error("One");
+    window.toast.error("Two");
+  });
+  await settled(page);
+  await page.keyboard.press("F6");
+  const moving = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const last = [...document.querySelectorAll(".orr-toast")].at(-1)!;
+        last.querySelector<HTMLElement>("button")!.focus();
+        last.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        let moving = 0;
+        let left = 8;
+        const tick = () => {
+          moving += [...document.querySelectorAll(".orr-toast")].flatMap((t) =>
+            t.getAnimations(),
+          ).length;
+          if (left--) requestAnimationFrame(tick);
+          else done(moving);
+        };
+        tick();
+      }),
+  );
+  expect(moving).toBe(0);
+  await expect(page.locator(".orr-toast")).toHaveCount(1);
+});
+
+test("the gap between two toasts keeps the hover", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.toast.error("One");
+    window.toast.error("Two");
+  });
+  await settled(page);
+  const b = await box(page, ".orr-toast");
+  expect(
+    await page.evaluate(
+      ([x, y]) =>
+        !!document.elementFromPoint(x, y)?.closest(".orr-toasts"),
+      [b.x + b.width / 2, b.y + b.height + 4],
+    ),
+  ).toBe(true);
+});
+
+test("reduced motion: it fades where it stands", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await page.addStyleTag({ content: ":root { --orr-dur: 600ms !important }" });
+  await page.evaluate(() => {
+    void window.toast.promise(() => new Promise(() => {}), {
+      loading: "Saving",
+      success: "",
+      error: "",
+    });
+  });
+  await settled(page);
+  expect(
+    await page
+      .locator(".orr-toast__spinner")
+      .evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("none");
+  const { y } = await box(page, ".orr-toast");
+  await watch(page);
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator(".orr-toast")).toHaveCount(0);
+  const frames = await watched(page);
+  for (const f of frames) expect(f.y).toBeCloseTo(y, 0);
+  expect(frames.some((f) => f.opacity > 0.05 && f.opacity < 0.95)).toBe(true);
+});
+
+const BRANDS = [
+  "orrery",
+  "launch",
+  "solar",
+  "ledger",
+  "console",
+  "riot",
+  "skerrow",
+  "germane",
+  "cotterpin",
+];
+for (const brand of BRANDS)
+  for (const theme of ["light", "dark"])
+    test(`${brand} ${theme}: the words meet AA and the signs 3:1`, async ({
+      page,
+    }) => {
+      await open(page, `brand=${brand}&theme=${theme}`);
+      for (const tones of [
+        ["neutral", "positive"],
+        ["caution", "negative"],
+      ] as const) {
+        await page.evaluate((tones) => {
+          for (const tone of tones)
+            window.toast("Message archived", {
+              tone,
+              description: "From Mae Jemison.",
+              action: { label: "Undo", onAction: () => {} },
+            });
+        }, tones);
+        await settled(page);
+        const signs = await page.locator(".orr-toast").evaluateAll((els) => {
+          const ctx = document
+            .createElement("canvas")
+            .getContext("2d", { willReadFrequently: true })!;
+          const lum = (color: string) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(
+              (v) => {
+                const c = v / 255;
+                return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+              },
+            );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          return els.map((el) => {
+            const [a, b] = [
+              lum(getComputedStyle(el).backgroundColor),
+              lum(
+                getComputedStyle(el.querySelector(".orr-toast__sign")!).color,
+              ),
+            ].sort((x, y) => y - x);
+            return (a + 0.05) / (b + 0.05);
+          });
+        });
+        for (const ratio of signs) expect(ratio).toBeGreaterThanOrEqual(3);
+        const { violations } = await new AxeBuilder({ page })
+          .include(".orr-toasts")
+          .withTags(TAGS)
+          .analyze();
+        expect(violations.map((v) => v.id)).toEqual([]);
+        await page.evaluate(() => window.toast.dismiss());
+        await expect(page.locator(".orr-toast")).toHaveCount(0);
+      }
+    });
