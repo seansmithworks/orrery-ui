@@ -272,23 +272,24 @@ it("a drag that ends on a button inside does not press it, and the next real pre
   expect(pressed).toHaveBeenCalledTimes(1);
 });
 
-it("a second finger does not take over", async () => {
+it("a second finger, or a mouse as well, does not take over", async () => {
   await alone();
   await drag(200, -10, 3);
   const held = x();
   const words = document.querySelector(".words")!;
-  await at.pointer("pointerdown", words, { x: 300, id: 2 });
-  await at.pointer("pointermove", window, { x: 200, id: 2 });
-  await at.run(16);
-  expect(x()).toBe(held);
-  await at.pointer("pointerdown", words, { x: 300 });
-  await at.pointer("pointermove", window, { x: 160 });
-  await at.run(16);
-  expect(x()).toBe(held - 10);
-  await lift(160);
+  for (const other of [{ id: 2 }, { id: 9, primary: true }]) {
+    await at.pointer("pointerdown", words, { x: 300, ...other });
+    await at.pointer("pointermove", window, { x: 280, ...other });
+    await at.pointer("pointermove", window, { x: 200, ...other });
+    await at.run(16);
+    expect(x()).toBe(held);
+  }
+  await lift(170);
   await at.run(600);
-  // A second finger alone, first on the page elsewhere, starts nothing.
+  expect(x()).toBe(0);
+  // A second finger here while the first is somewhere else on the page starts nothing.
   await at.pointer("pointerdown", words, { x: 300, id: 2 });
+  await at.pointer("pointermove", window, { x: 280, id: 2 });
   await at.pointer("pointermove", window, { x: 200, id: 2 });
   await at.run(16);
   expect(x()).toBe(0);

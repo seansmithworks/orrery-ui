@@ -84,12 +84,13 @@ export async function stage() {
   const pointer = (
     type: string,
     target: EventTarget,
-    at: { x?: number; y?: number; id?: number },
+    at: { x?: number; y?: number; id?: number; primary?: boolean },
   ) => {
     const event = new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
-      isPrimary: (at.id ?? 1) === 1,
+      // The first finger is, and so is a mouse used at the same time.
+      isPrimary: at.primary ?? (at.id ?? 1) === 1,
       pointerId: at.id ?? 1,
       button: 0,
       clientX: at.x ?? 0,

@@ -587,19 +587,19 @@ it("a second finger neither moves the row, ends the drag nor starts another", as
   expect(v.top("a")).toBe(held + 5);
 });
 
-it("a second press on the same handle does not take over the drag", async () => {
+it("a mouse press on a handle a finger already holds does not take over the drag", async () => {
   handles = true;
   const v = await show(["a", "b", "c"]);
   await at.pointer("pointerdown", v.handle("a"), { y: 10 });
   await at.pointer("pointermove", window, { y: 20 });
   await at.pointer("pointermove", window, { y: 30 });
-  await at.pointer("pointerdown", v.handle("a"), { y: 90 });
-  await at.pointer("pointermove", window, { y: 40 });
+  const mouse = { id: 9, primary: true };
+  await at.pointer("pointerdown", v.handle("a"), { y: 90, ...mouse });
+  await at.pointer("pointermove", window, { y: 100, ...mouse });
+  await at.pointer("pointermove", window, { y: 140, ...mouse });
   await at.run(16);
-  expect(v.top("a")).toBe(20);
-  await at.pointer("pointerup", window, { y: 40 });
-  await at.run(700);
-  expect(v.li("a")!.dataset.lifted).toBeUndefined();
+  expect(v.top("a")).toBe(10);
+  expect(v.present()).toEqual(["a", "b", "c"]);
 });
 
 it("the page scrolls under a still finger: the row stays under it and moves through the list", async () => {
