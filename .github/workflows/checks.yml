@@ -54,8 +54,9 @@ jobs:
       - run: npm run audit:vars
       # kit/ is held to every source rule.
       - run: test ! -d kit || npm run rules:check -- kit
-      # The Artifact house style and the kit specimen are held to the accent, mono and eyebrow rules (their other literals predate the checker).
-      - run: npm run rules:check -- --only accent-use,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
+      # The Artifact house style and the kit specimen are held to every source rule but the two type rules (bundle.css's documented size
+      # exceptions and two specimen sizes predate the checker).
+      - run: npm run rules:check -- --only literal-color,literal-spacing,space-scale,inline-style-literal,font-family-token,tracking-token,label-one-line,text-ink-role,accent-use,edge-band,literal-timing,motion-guard,pointer-min-size,mono-outside-code,eyebrow-label artifact/snapshot artifact/template.html example/kit
       - run: node artifact/check/test.mjs
       - run: python3 -I artifact/check/test_head.py
 
@@ -144,19 +145,23 @@ jobs:
   # The Swift package (Package.swift, swift/): build and test on macOS, build for the iOS Simulator, then capture the
   # gallery on a headless simulator. Pinned to the newest Xcode 26.x so the iOS 26 / macOS 26 floor is what compiles.
   # The captures are evidence, not a gate (no pixel baselines: glass renders differently across Xcode versions).
+  # On Intel because GitHub drops many Apple silicon jobs unrun: on Dec 23 2026 (UTC) Intel ran 13 of 13 Swift jobs and
+  # Apple silicon 7 of 18. It is slower, about 26 minutes against 10, 8 of them Homebrew building xcodegen from source.
+  # The library is still compiled for arm64, for macOS and the simulator; the tests and captures run on x86_64.
+  # GitHub's Intel Macs end in 2027: go back to macos-26, or its successor, by then.
   swift:
     needs: swift-changes
     if: needs.swift-changes.outputs.swift == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       # Newest installed Xcode 26.x; the job fails if the image has none.
       - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - run: xcodebuild -version && swift --version && xcrun simctl list runtimes
-      - run: swift build
+      - run: swift build --arch arm64
       - run: swift test
-      - run: xcodebuild build -quiet -scheme OrreryUI -destination 'generic/platform=iOS Simulator'
+      - run: xcodebuild build -quiet -scheme OrreryUI -destination 'generic/platform=iOS Simulator' ARCHS=arm64
       - run: brew install xcodegen
       - run: scripts/swift-sim.sh capture swift-snapshots
       - if: always()
