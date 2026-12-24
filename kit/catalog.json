@@ -4597,7 +4597,7 @@
           }
         },
         "Caption": {
-          "description": "The words being heard or spoken now, or what to do next, or what went wrong and the way forward.",
+          "description": "The words being heard, or spoken as far as the engine reports, or what to do next, or what went wrong.",
           "inside": "Root",
           "passthrough": "react#ComponentProps<\"div\">",
           "props": {
@@ -4620,6 +4620,22 @@
               }
             },
             "required": []
+          }
+        },
+        "Text": {
+          "description": "A turn's words, for its Message: a reply that was cut off mutes the unheard part and says Interrupted.",
+          "passthrough": "react#ComponentProps<\"p\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "turn": {
+                "x-type": "object",
+                "description": "One of session.turns."
+              }
+            },
+            "required": [
+              "turn"
+            ]
           }
         },
         "useVoice": {
@@ -4679,14 +4695,14 @@
         }
       ],
       "a11y": [
-        "Put finished turns in a Thread inside Root: it reads each once, and Escape works from there too.",
-        "Spread session.messageProps(turn) on each Message, so a reply heard aloud is not read twice.",
-        "Start the session only from a press, never on load.",
+        "Put turns in a Thread inside Root with session.messageProps(turn) on each Message, so each is read or heard once.",
+        "Start the session only from a press, never on load. Starting one ends any other on the page.",
+        "A held turn is dropped when focus leaves the microphone; one started with a tap stays open until the next tap.",
         "Keep the draft in state while the bar replaces the Composer, so nothing typed is lost."
       ],
       "example": {
         "file": "kit/voice/Voice.example.tsx",
-        "code": "// Golden example: ask about a crossing by voice. The microphone sits in the Composer's tools; a press starts a\n// session and Voice.Bar takes the Composer's place until End. The engine here is a stand-in that hears one fixed\n// question, so no microphone opens: a real one implements the same VoiceEngine. Typing works at any time, and a typed\n// draft is kept. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Composer, Message, Thread, Voice, type VoiceEngine } from \"../index\";\n\nconst QUESTION = \"Is there room on the Friday ferry?\";\nconst ANSWER = \"Yes, six places are left on the 9:40 crossing.\";\n\ntype Listener = Parameters<VoiceEngine[\"subscribe\"]>[0];\n\nfunction createFerryEngine(): VoiceEngine {\n  let send: Listener = () => {};\n  let asked = 0;\n  return {\n    needsNetwork: false,\n    open: async () => {},\n    close() {},\n    setMode() {},\n    setMuted() {},\n    setSpeakReplies() {},\n    press() {\n      send({ type: \"heard\", id: `${asked}`, text: QUESTION, final: false });\n    },\n    release() {\n      const id = `${asked++}`;\n      send({ type: \"heard\", id, text: QUESTION, final: true });\n      send({ type: \"thinking\" });\n      send({ type: \"reply\", id, text: ANSWER, final: true });\n    },\n    discard() {},\n    interrupt() {},\n    subscribe(listener) {\n      send = listener;\n      return () => {\n        send = () => {};\n      };\n    },\n    level: () => 0.5,\n  };\n}\n\nexport default function FerryQuestion() {\n  const [engine] = useState(createFerryEngine);\n  const session = Voice.useVoice({ engine });\n  const [draft, setDraft] = useState(\"\");\n\n  return (\n    <Voice.Root\n      session={session}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 6)\",\n      }}\n    >\n      <Thread.Root aria-label=\"Ferry questions\" style={{ flex: 1 }}>\n        <Message role=\"assistant\">\n          Ask about crossings, by voice or by typing.\n        </Message>\n        {session.turns.map((turn) => (\n          <Message key={turn.id} {...session.messageProps(turn)}>\n            {turn.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      {session.active ? (\n        <Voice.Bar />\n      ) : (\n        <Composer\n          label=\"Ferry question\"\n          value={draft}\n          onValueChange={setDraft}\n          onSend={() => setDraft(\"\")}\n          tools={<Voice.Button />}\n        />\n      )}\n    </Voice.Root>\n  );\n}\n"
+        "code": "// Golden example: ask about a crossing by voice. The microphone sits in the Composer's tools; a press starts a\n// session and Voice.Bar takes the Composer's place until End. The engine here is a stand-in that hears one fixed\n// question, so no microphone opens: a real one implements the same VoiceEngine. Typing works at any time, and a typed\n// draft is kept. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Composer, Message, Thread, Voice, type VoiceEngine } from \"../index\";\n\nconst QUESTION = \"Is there room on the Friday ferry?\";\nconst ANSWER = \"Yes, six places are left on the 9:40 crossing.\";\n\ntype Listener = Parameters<VoiceEngine[\"subscribe\"]>[0];\n\nfunction createFerryEngine(): VoiceEngine {\n  let send: Listener = () => {};\n  let asked = 0;\n  return {\n    needsNetwork: false,\n    open: async () => {},\n    close() {},\n    setMode() {},\n    setMuted() {},\n    setSpeakReplies() {},\n    press() {\n      send({ type: \"heard\", id: `${asked}`, text: QUESTION, final: false });\n    },\n    release() {\n      const id = `${asked++}`;\n      send({ type: \"heard\", id, text: QUESTION, final: true });\n      send({ type: \"thinking\" });\n      send({ type: \"reply\", id, text: ANSWER, final: true });\n    },\n    discard() {\n      asked++;\n    },\n    interrupt() {},\n    subscribe(listener) {\n      send = listener;\n      return () => {\n        send = () => {};\n      };\n    },\n    level: () => 0.5,\n  };\n}\n\nexport default function FerryQuestion() {\n  const [engine] = useState(createFerryEngine);\n  const session = Voice.useVoice({ engine });\n  const [draft, setDraft] = useState(\"\");\n\n  return (\n    <Voice.Root\n      session={session}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 6)\",\n      }}\n    >\n      <Thread.Root aria-label=\"Ferry questions\" style={{ flex: 1 }}>\n        <Message role=\"assistant\">\n          Ask about crossings, by voice or by typing.\n        </Message>\n        {session.turns.map((turn) => (\n          <Message key={turn.id} {...session.messageProps(turn)}>\n            <Voice.Text turn={turn} />\n          </Message>\n        ))}\n      </Thread.Root>\n      {session.active ? (\n        <Voice.Bar />\n      ) : (\n        <Composer\n          label=\"Ferry question\"\n          value={draft}\n          onValueChange={setDraft}\n          onSend={() => setDraft(\"\")}\n          tools={<Voice.Button />}\n        />\n      )}\n    </Voice.Root>\n  );\n}\n"
       }
     }
   }

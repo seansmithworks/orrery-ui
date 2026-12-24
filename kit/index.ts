@@ -84,6 +84,7 @@ export {
   type VoiceEngine,
   type VoiceLevelProps,
   type VoiceRootProps,
+  type VoiceTextProps,
 } from "./voice/Voice";
 export {
   Message,

@@ -27,7 +27,7 @@ const PROBLEMS: Record<VoiceProblem, { title: string; detail: string }> = {
 };
 const OFFLINE = {
   title: "You're offline. Voice needs a connection.",
-  detail: "When it returns, press the microphone to go on.",
+  detail: "Press the microphone when it returns.",
 };
 const ASKING = "Allow the microphone in your browser.";
 const HOW_TO_TALK =
@@ -72,6 +72,14 @@ const replyInProgress = (state: VoiceState) =>
   lastTurn(state).status === "streaming" &&
   lastTurn(state).text !== "";
 
+/** The last turn's words. While its voice reports how far it has got, only the words it has reached. */
+const wordsOf = (state: VoiceState) => {
+  const text = lastTurn(state)?.text ?? "";
+  return state.phase === "speaking" && state.spokenChars !== null
+    ? text.slice(0, state.spokenChars)
+    : text;
+};
+
 /** The line to show: the words being heard or spoken now, or what to do when there are none. */
 export function captionOf(state: VoiceState): VoiceCaption {
   const hint = (text: string): VoiceCaption => ({ kind: "hint", text });
@@ -95,11 +103,11 @@ export function captionOf(state: VoiceState): VoiceCaption {
     case "thinking":
     case "speaking":
       // The question stays up while it is thought about, then the reply takes over. An older reply never shows.
-      return last?.text &&
+      return wordsOf(state) &&
         (last.role === "user" ||
           state.phase === "speaking" ||
           replyInProgress(state))
-        ? { kind: "speech", who: last.role, text: last.text }
+        ? { kind: "speech", who: last.role, text: wordsOf(state) }
         : hint("One moment.");
     case "interrupted":
       return hint(

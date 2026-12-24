@@ -6,8 +6,9 @@ import { Composer } from "../composer/Composer";
 import { Message } from "../message/Message";
 import { Thread } from "../thread/Thread";
 import { createManualClock, createScriptedEngine } from "./scripted";
+import type { VoiceEngine } from "./engine";
 import { useVoice, type UseVoiceOptions } from "./useVoice";
-import { HOLD_MS, Voice, VoiceText } from "./Voice";
+import { HOLD_MS, Voice } from "./Voice";
 
 (
   globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }
@@ -17,6 +18,7 @@ let host: HTMLDivElement;
 let root: Root;
 let clock: ReturnType<typeof createManualClock>;
 let renders = 0;
+let engine: VoiceEngine;
 /** The page's own clock, which measures a hold. */
 let pageTime = 0;
 
@@ -44,24 +46,24 @@ afterEach(() => {
 });
 
 function Chat(options: Omit<UseVoiceOptions, "engine">) {
-  const [engine] = useState(() =>
-    createScriptedEngine(
+  const [made] = useState(() =>
+    (engine = createScriptedEngine(
       {
         turns: [{ says: "Any room on Friday?", reply: "Yes, six places are left on Friday." }],
         needsNetwork: true,
       },
       clock,
-    ),
+    )),
   );
   const [draft, setDraft] = useState("Two seats");
-  const session = useVoice({ engine, ...options });
+  const session = useVoice({ engine: made, ...options });
   return (
     <Profiler id="root" onRender={() => renders++}>
       <Voice.Root session={session}>
         <Thread.Root>
           {session.turns.map((turn) => (
             <Message key={turn.id} {...session.messageProps(turn)}>
-              <VoiceText turn={turn} />
+              <Voice.Text turn={turn} />
             </Message>
           ))}
         </Thread.Root>
@@ -176,6 +178,67 @@ describe("Voice", () => {
     expect([status(), said()]).toEqual(["idle", "Not sent."]);
     await pass(5000);
     expect(host.querySelectorAll(".orr-message")).toHaveLength(0);
+  });
+
+  const pointer = (type: string) =>
+    act(() => void button("Talk").dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })));
+
+  it("a hold the system takes away drops the turn, and one that is let go sends it", async () => {
+    render();
+    await start();
+    // A pointer made up by a test cannot be captured.
+    button("Talk").setPointerCapture = () => {};
+    const release = vi.spyOn(engine, "release");
+    const discard = vi.spyOn(engine, "discard");
+    for (const [type, state, sent, dropped] of [
+      ["pointercancel", "idle", 0, 1],
+      ["pointerup", "thinking", 1, 1],
+    ] as const) {
+      pointer("pointerdown");
+      await pass(900);
+      expect(status()).toBe("listening");
+      pageTime += 900;
+      pointer(type);
+      expect([status(), release.mock.calls.length, discard.mock.calls.length]).toEqual([state, sent, dropped]);
+    }
+  });
+
+  it("unmounting closes the engine", async () => {
+    render({ mode: "hands-free" });
+    await start();
+    const close = vi.spyOn(engine, "close");
+    act(() => root.render(null));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  const blurred = () => act(() => (document.activeElement as HTMLElement).blur());
+  it.each<[string, () => void, string | null]>([
+    ["moved focus away", blurred, null],
+    [
+      "pressed elsewhere, in Safari, where the pressed button never had focus",
+      () => {
+        blurred();
+        act(() => button("Mute").click());
+        act(() => void document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+      },
+      null,
+    ],
+    [
+      "only switched windows",
+      () => act(() => void document.activeElement!.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))),
+      "Type instead",
+    ],
+  ])("when the parts swap, focus for someone who %s", async (_, leave, lands) => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    render({ mode: "hands-free" });
+    await start();
+    expect(focused()).toBe("Mute");
+    leave();
+    online.mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(status()).toBe("offline");
+    if (lands) expect(focused()).toBe(lands);
+    else expect(document.activeElement).toBe(document.body);
   });
 
   it("a click with no pointer or key, as a screen reader sends, taps", async () => {

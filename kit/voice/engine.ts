@@ -17,13 +17,19 @@ export type VoiceEvent =
   | { type: "listening" }
   /**
    * The person's words, in full so far. `final` ends the phrase. A final phrase with no text says that nothing was
-   * heard, and is the answer an engine owes to a release() with no words in it.
+   * heard, and is the answer an engine owes to a release() with no words in it. A phrase dropped by discard(), by
+   * muting or by a change of mode takes its id with it: the next phrase needs a new one.
    */
   | { type: "heard"; id: string; text: string; final: boolean }
   | { type: "thinking" }
   /** The reply's words, in full so far. */
   | { type: "reply"; id: string; text: string; final: boolean }
-  | { type: "speaking"; id: string }
+  /**
+   * Playback of this reply began. Optional: send it again as playback goes on, with `heardChars`, the characters
+   * spoken so far counting the word being said. The caption then follows the voice. Without it the caption shows the
+   * newest two lines of the text, which may run ahead of the voice.
+   */
+  | { type: "speaking"; id: string; heardChars?: number }
   /** Playback of this reply finished. */
   | { type: "spoken"; id: string }
   /** The reply was cut off, by interrupt() or by the person talking over it, after this many characters were heard. */
@@ -59,7 +65,7 @@ export interface VoiceEngine {
   press(): void;
   /** Push-to-talk: the person is done, and the turn is sent. */
   release(): void;
-  /** Push-to-talk: drops the turn being spoken. Nothing is sent. */
+  /** Push-to-talk: drops the turn being spoken. Nothing is sent, and its id is not used again. */
   discard(): void;
   /** Stops the reply now. */
   interrupt(): void;

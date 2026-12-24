@@ -30,7 +30,7 @@ type WithClass<P> = Omit<P, "className"> & { className?: string };
 
 /** UN-DIALED: a press shorter than this is a tap, which keeps the turn open until the next press. */
 export const HOLD_MS = 250;
-/** Reduced motion: how often the level may change its step. At most twice a second, so it never flickers. */
+/** UN-DIALED: reduced motion: how often the level may change its step. At most twice a second, so it never flickers. */
 const STEP_MS = 500;
 
 const VoiceContext = createContext<{
@@ -59,6 +59,7 @@ function Root({
   className,
   children,
   onFocus,
+  onBlur,
   onKeyDown,
   onClickCapture,
   ...props
@@ -69,7 +70,7 @@ function Root({
   const { end } = session;
 
   // A pressed or focused control that this change removed (the Composer's microphone, Stop, End) must not drop focus
-  // on the page: it goes to the control that took over. Child effects have run, so the new parts are in place.
+  // on the page: it goes to the control that took over. Someone who has left the part is left where they are. Child effects have run, so the new parts are in place.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || !last.current || last.current.isConnected) return;
@@ -81,6 +82,16 @@ function Root({
     (wantsText.current ? (text() ?? voice()) : (voice() ?? text()))?.focus();
     wantsText.current = false;
   });
+
+  // Safari does not focus a pressed button, so leaving it with a press elsewhere fires no blur.
+  useEffect(() => {
+    const doc = root.current!.ownerDocument;
+    const leave = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) last.current = null;
+    };
+    doc.addEventListener("pointerdown", leave, true);
+    return () => doc.removeEventListener("pointerdown", leave, true);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -102,6 +113,12 @@ function Root({
         onFocus={(event) => {
           last.current = event.target;
           onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          onBlur?.(event);
+          // Still the active element: only the window lost focus. React sends no blur for a control it removes.
+          if (event.target !== event.target.ownerDocument.activeElement)
+            last.current = null;
         }}
         // Safari does not focus a pressed button, so a press counts as well.
         onClickCapture={(event) => {
@@ -353,7 +370,8 @@ export type VoiceCaptionProps = WithClass<
 /**
  * The words being heard or spoken now, at most two lines, or what to do next, or what went wrong. Always visible. It
  * is not a live region, so a screen reader never hears each partial word: finished turns belong in a Thread, which
- * reads each once.
+ * reads each once. A spoken reply is followed word by word when the engine reports how far its voice has got;
+ * otherwise the newest two lines of its text show.
  */
 function Caption({ className, ...props }: VoiceCaptionProps) {
   const { session } = useVoiceContext("Caption");
@@ -487,14 +505,19 @@ function Bar({
   );
 }
 
+export type VoiceTextProps = WithClass<Omit<ComponentProps<"p">, "children">> & {
+  /** One of session.turns. */
+  turn: VoiceTurn;
+};
+
 /**
  * A turn's words, for the body of its Message. A reply that was cut off keeps its whole text: the part nobody heard
  * is muted, and the word Interrupted follows it.
  */
-export function VoiceText({ turn }: { turn: VoiceTurn }) {
+function Text({ turn, className, ...props }: VoiceTextProps) {
   const [heard, unheard] = splitHeard(turn);
   return (
-    <p className="orr-voice-text">
+    <p {...props} className={cx("orr-voice-text", className)}>
       {heard}
       {unheard && <span className="orr-voice-text__unheard">{unheard}</span>}
       {turn.status === "interrupted" && (
@@ -513,8 +536,11 @@ export function VoiceText({ turn }: { turn: VoiceTurn }) {
  * const session = Voice.useVoice({ engine });
  *
  * <Voice.Root session={session}>
+ *   {session.turns.map((turn) => (
+ *     <Message key={turn.id} {...session.messageProps(turn)}><Voice.Text turn={turn} /></Message>
+ *   ))}
  *   {session.active ? <Voice.Bar /> : <Composer tools={<Voice.Button />} onSend={send} />}
  * </Voice.Root>
  * ```
  */
-export const Voice = { Root, Button, Level, Caption, Bar, useVoice };
+export const Voice = { Root, Button, Level, Caption, Bar, Text, useVoice };

@@ -29,7 +29,9 @@ function createFerryEngine(): VoiceEngine {
       send({ type: "thinking" });
       send({ type: "reply", id, text: ANSWER, final: true });
     },
-    discard() {},
+    discard() {
+      asked++;
+    },
     interrupt() {},
     subscribe(listener) {
       send = listener;
@@ -62,7 +64,7 @@ export default function FerryQuestion() {
         </Message>
         {session.turns.map((turn) => (
           <Message key={turn.id} {...session.messageProps(turn)}>
-            {turn.text}
+            <Voice.Text turn={turn} />
           </Message>
         ))}
       </Thread.Root>

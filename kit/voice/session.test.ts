@@ -226,6 +226,75 @@ describe("the reducer", () => {
     expect(reduceVoice(dropped, heard("Any room", true)).turns).toEqual([]);
   });
 
+  it("a dropped phrase stays dropped, however late its last words come", () => {
+    const talking = run(opened(PTT), { type: "press" });
+    const late = heard("Any room?", true);
+    const next = heard("Two bikes", true, "2");
+    const words = (s: VoiceState) => s.turns.map((t) => t.text);
+    // During the next press, and after it was let go.
+    const dropped = run(talking, heard("Any"), { type: "discard" }, { type: "press" });
+    expect(words(run(dropped, late, { type: "release" }, next))).toEqual(["Two bikes"]);
+    expect(words(run(dropped, { type: "release" }, late, next))).toEqual(["Two bikes"]);
+    // Its first words came only after it was dropped.
+    const unseen = run(talking, { type: "discard" }, heard("Any"), { type: "press" });
+    expect(words(run(unseen, late, { type: "release" }, next))).toEqual(["Two bikes"]);
+    // Dropped by a change of mode, and by muting.
+    expect(words(run(talking, heard("Any"), { type: "mode", mode: "hands-free" }, late, next))).toEqual(["Two bikes"]);
+    expect(words(run(opened(HANDS_FREE), heard("Any"), { type: "mute", on: true }, late))).toEqual([]);
+  });
+
+  it("an answer stopped before its first word never begins", () => {
+    const speaking = ev({ type: "speaking", id: "1" });
+    const stopped = run(asked(HANDS_FREE), { type: "stop" });
+    const hearing = reduceVoice(stopped, heard("No", false, "2"));
+    for (const from of [stopped, hearing]) {
+      expect(statusOf(reduceVoice(from, speaking))).toBe(statusOf(from));
+      const s = run(from, speaking, reply("Yes, six"), heard("No, two", true, "2"), ev({ type: "thinking" }), speaking, reply("Yes, six places.", true));
+      expect([statusOf(s), s.turns.map((t) => t.text)]).toEqual(["thinking", ["Any room?", "No, two"]]);
+      expect(statusOf(run(s, reply("Two left.", true, "2"), ev({ type: "speaking", id: "2" })))).toBe("speaking");
+    }
+  });
+
+  it("late text of a stopped answer does not begin it, while the person talks or is muted", () => {
+    const stopped = run(asked(HANDS_FREE), { type: "stop" });
+    const muted = run(asked(HANDS_FREE), { type: "mute", on: true }, { type: "stop" });
+    for (const from of [reduceVoice(stopped, heard("No", false, "2")), muted]) {
+      const s = run(from, reply("Yes, six"), ev({ type: "speaking", id: "1" }));
+      expect([statusOf(s), s.turns.length]).toEqual([statusOf(from), 1]);
+    }
+  });
+
+  it("a voice that starts before its text is shown as speaking", () => {
+    const s = run(asked(HANDS_FREE), ev({ type: "speaking", id: "1" }));
+    expect(statusOf(s)).toBe("speaking");
+    expect(statusOf(run(s, reply("Yes.", true), ev({ type: "spoken", id: "1" })))).toBe("listening");
+  });
+
+  it("the caption follows the voice when the engine reports it, and shows the whole text when it does not", () => {
+    const at = (heardChars?: number) => ev({ type: "speaking", id: "1", heardChars });
+    const text = (s: VoiceState) => (captionOf(s) as { text: string }).text;
+    expect(text(spoken)).toBe("Yes, six places.");
+    const s = run(asked(HANDS_FREE), reply("Yes, six places.", true), at(4));
+    expect(text(s)).toBe("Yes,");
+    expect(text(reduceVoice(s, at(8)))).toBe("Yes, six");
+    expect(s.turns[1].text).toBe("Yes, six places.");
+    // A late report does not start a finished or a stopped reply again.
+    const finished = run(s, ev({ type: "spoken", id: "1" }), at(16));
+    expect(statusOf(finished)).toBe("listening");
+    expect(statusOf(run(s, { type: "stop" }, at(16)))).toBe("interrupted");
+  });
+
+  it.each<[string, VoiceAction]>([
+    ["End", { type: "end" }],
+    ["a problem", ev({ type: "problem", problem: "engine" })],
+    ["the engine closing", ev({ type: "closed" })],
+    ["a lost connection", { type: "online", online: false }],
+  ])("%s cuts off the reply in progress", (_, action) => {
+    const writing = run(asked(HANDS_FREE), reply("Yes, six"));
+    for (const s of [spoken, writing])
+      expect(reduceVoice(s, action).turns[1].status).toBe("interrupted");
+  });
+
   it.each<VoiceProblem>(["denied", "no-device", "device-busy", "insecure", "engine"])(
     "%s has its own words and Try again works",
     (problem) => {
@@ -271,7 +340,7 @@ function plainEngine() {
     setSpeakReplies: (on) => void (speak = on),
     press: () => send({ type: "heard", id: `t${n}`, text: "…", final: false }),
     release: answer,
-    discard: () => {},
+    discard: () => void n++,
     interrupt: () => void (playing && send({ type: "interrupted", id: playing, heardChars: 5 })),
     subscribe: (fn) => ((send = fn), () => void (send = () => {})),
     level: () => 0,
@@ -406,7 +475,38 @@ describe.each(Object.keys(RIGS))("a session on the %s engine", (which) => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it("unmounting lets go of the microphone", async () => {
+  it.each<VoiceEvent>([{ type: "problem", problem: "no-device" }, { type: "closed" }])(
+    "the engine is closed after its own %o",
+    async (event) => {
+      const rig = RIGS[which]();
+      const close = vi.spyOn(rig.engine, "close");
+      let send: (e: VoiceEvent) => void = () => {};
+      const { subscribe } = rig.engine;
+      rig.engine.subscribe = (fn) => subscribe((send = fn));
+      const voice = createVoiceController(rig.engine, { mode: "hands-free" });
+      voice.attach();
+      voice.start();
+      await rig.settle();
+      expect(voice.getState().open).toBe(true);
+      send(event);
+      expect(close).toHaveBeenCalledTimes(1);
+      expect([voice.getState().open, voice.level("person")]).toEqual([false, 0]);
+    },
+  );
+
+  it("starting a second session ends the first", async () => {
+    const one = await start({ mode: "hands-free" });
+    const two = await start({ mode: "hands-free" });
+    expect([one.close.mock.calls.length, one.voice.getState().active]).toEqual([1, false]);
+    expect([two.close.mock.calls.length, two.status()]).toEqual([0, "listening"]);
+    // Ending the first again leaves the second alone, and it still gives way to a third.
+    one.voice.end();
+    expect(two.status()).toBe("listening");
+    await start({});
+    expect([two.close.mock.calls.length, two.voice.getState().active]).toEqual([1, false]);
+  });
+
+  it("detaching lets go of the microphone", async () => {
     const { voice, detach, close } = await start({ mode: "hands-free" });
     detach();
     expect(close).toHaveBeenCalledTimes(1);
@@ -451,6 +551,42 @@ describe("the controller", () => {
     await new Promise((r) => setTimeout(r));
     expect(setMode).toHaveBeenCalledWith("hands-free");
     expect(statusOf(voice.getState())).toBe("listening");
+  });
+
+  const talking = async () => {
+    const engine = plainEngine().engine;
+    const calls: string[] = [];
+    for (const method of ["press", "release", "discard", "interrupt", "setMode"] as const)
+      vi.spyOn(engine, method).mockImplementation(() => void calls.push(method));
+    let send: (e: VoiceEvent) => void = () => {};
+    engine.subscribe = (fn) => ((send = fn), () => {});
+    const voice = createVoiceController(engine, { speakReplies: true });
+    voice.attach();
+    voice.start();
+    await new Promise((r) => setTimeout(r));
+    voice.press();
+    send({ type: "heard", id: "1", text: "Any room", final: false });
+    return { voice, calls, send };
+  };
+
+  it("a press during a reply stops the reply, then listens", async () => {
+    const { voice, calls, send } = await talking();
+    voice.release();
+    send({ type: "reply", id: "1", text: "Yes, six", final: false });
+    send({ type: "speaking", id: "1" });
+    expect(statusOf(voice.getState())).toBe("speaking");
+    calls.length = 0;
+    voice.press();
+    expect(calls).toEqual(["interrupt", "press"]);
+    expect(voice.getState().turns[0].status).toBe("interrupted");
+  });
+
+  it("a change of mode drops the turn being held", async () => {
+    const { voice, calls } = await talking();
+    calls.length = 0;
+    voice.setMode("hands-free");
+    expect(calls).toEqual(["discard", "setMode"]);
+    expect(voice.getState()).toMatchObject({ talking: false, partial: null, turns: [] });
   });
 
   it("never opens the engine on its own", () => {

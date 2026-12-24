@@ -42,7 +42,7 @@ export type VoiceSession = VoiceState &
     status: VoiceStatus;
     /** There is a reply to stop. */
     canStop: boolean;
-    /** The props a turn's Message takes. Its body is <VoiceText turn={turn} />, or turn.text. */
+    /** The props a turn's Message takes. Its body is <Voice.Text turn={turn} />. */
     messageProps: (turn: VoiceTurn) => {
       role: "user" | "assistant";
       status: "streaming" | "done";

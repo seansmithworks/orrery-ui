@@ -54,7 +54,7 @@
           "props": { "type": "object", "properties": {}, "required": [] }
         },
         "Caption": {
-          "description": "The words being heard or spoken now, or what to do next, or what went wrong and the way forward.",
+          "description": "The words being heard, or spoken as far as the engine reports, or what to do next, or what went wrong.",
           "inside": "Root",
           "passthrough": "react#ComponentProps<\"div\">",
           "props": { "type": "object", "properties": {}, "required": [] }
@@ -73,6 +73,20 @@
               }
             },
             "required": []
+          }
+        },
+        "Text": {
+          "description": "A turn's words, for its Message: a reply that was cut off mutes the unheard part and says Interrupted.",
+          "passthrough": "react#ComponentProps<\"p\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "turn": {
+                "x-type": "object",
+                "description": "One of session.turns."
+              }
+            },
+            "required": ["turn"]
           }
         },
         "useVoice": {
@@ -117,9 +131,9 @@
         { "text": "Confirming a deletion or a payment, which needs a press.", "instead": "Dialog" }
       ],
       "a11y": [
-        "Put finished turns in a Thread inside Root: it reads each once, and Escape works from there too.",
-        "Spread session.messageProps(turn) on each Message, so a reply heard aloud is not read twice.",
-        "Start the session only from a press, never on load.",
+        "Put turns in a Thread inside Root with session.messageProps(turn) on each Message, so each is read or heard once.",
+        "Start the session only from a press, never on load. Starting one ends any other on the page.",
+        "A held turn is dropped when focus leaves the microphone; one started with a tap stays open until the next tap.",
         "Keep the draft in state while the bar replaces the Composer, so nothing typed is lost."
       ]
     }

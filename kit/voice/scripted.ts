@@ -87,6 +87,9 @@ export function createScriptedEngine(
   let muted = false;
   let speakReplies = false;
   let index = 0;
+  /** Each phrase has its own id, so a dropped one is never taken for the next. */
+  let phrases = 0;
+  let phrase = "0";
   let cancel = () => {};
   /** The phrase being heard: how many of its words so far. null when the person is not being heard. */
   let heard: number | null = null;
@@ -109,13 +112,14 @@ export function createScriptedEngine(
 
   function hear(pause = PAUSE) {
     heard = 0;
+    phrase = String(phrases++);
     const words = line()?.says.split(" ");
     if (!words) return;
     const next = () => {
       heard = (heard ?? 0) + 1;
       emit({
         type: "heard",
-        id: String(index),
+        id: phrase,
         text: words.slice(0, heard).join(" "),
         final: false,
       });
@@ -127,7 +131,7 @@ export function createScriptedEngine(
 
   function send() {
     const turn = line();
-    const id = String(index);
+    const id = phrase;
     quiet();
     index += 1;
     emit({ type: "heard", id, text: turn.says, final: true });
@@ -151,7 +155,13 @@ export function createScriptedEngine(
         text: words.slice(0, tick).join(" "),
         final: tick === words.length,
       });
-    if (aloud && tick === 1) emit({ type: "speaking", id });
+    // The first word starts at once, and each one takes two ticks.
+    if (aloud && (tick === 1 || tick % 2 === 0))
+      emit({
+        type: "speaking",
+        id,
+        heardChars: words.slice(0, voiced() + 1).join(" ").length,
+      });
     if (
       aloud &&
       mode === "hands-free" &&
@@ -249,7 +259,7 @@ export function createScriptedEngine(
       if (heard) send();
       else {
         quiet();
-        emit({ type: "heard", id: String(index), text: "", final: true });
+        emit({ type: "heard", id: phrase, text: "", final: true });
       }
     },
     discard: quiet,

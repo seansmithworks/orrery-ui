@@ -57,6 +57,8 @@ export type VoiceState = {
   hearing: boolean;
   /** The phrase being heard now. It lives only in the caption until it is final. */
   partial: string | null;
+  /** The turn id that phrase will have. */
+  partialId: string | null;
   turns: VoiceTurn[];
   problem: VoiceProblem | null;
   /** The engine's own words for the problem, shown in place of the kit's. */
@@ -72,6 +74,12 @@ export type VoiceState = {
   /** The reply being spoken, and whether its playback ended before its text did. */
   speakingId: string | null;
   spokenId: string | null;
+  /** How much of the reply has been spoken, in characters. null when the engine does not say. */
+  spokenChars: number | null;
+  /** The person stopped the answer, so no new one begins until they have said something more. */
+  stopped: boolean;
+  /** Ids of phrases and replies that were dropped. Whatever still arrives for them is ignored. */
+  dropped: string[];
 };
 
 export type VoiceAction =
@@ -103,6 +111,7 @@ export function initialVoiceState(
     talking: false,
     hearing: false,
     partial: null,
+    partialId: null,
     turns: [],
     problem: null,
     problemMessage: null,
@@ -113,6 +122,9 @@ export function initialVoiceState(
     run: 0,
     speakingId: null,
     spokenId: null,
+    spokenChars: null,
+    stopped: false,
+    dropped: [],
     ...options,
   };
 }
@@ -145,7 +157,20 @@ const rest = (s: VoiceState): VoiceState => ({
   talking: false,
   hearing: false,
   partial: null,
+  partialId: null,
   speakingId: null,
+});
+
+const drop = (s: VoiceState, id: string | null): VoiceState =>
+  id === null || s.dropped.includes(id)
+    ? s
+    : { ...s, dropped: [...s.dropped, id] };
+/** The phrase being heard is thrown away, along with its words that are still on their way. */
+const dropPhrase = (s: VoiceState): VoiceState => ({
+  ...drop(s, s.partialId),
+  hearing: false,
+  partial: null,
+  partialId: null,
 });
 
 /** Marks the reply in progress as cut off. A reply whose text and voice are both finished stays as it is. */
@@ -170,6 +195,7 @@ const shut = (s: VoiceState): VoiceState => ({
   talking: false,
   hearing: false,
   partial: null,
+  partialId: null,
 });
 
 const ended = (s: VoiceState): VoiceState => ({
@@ -189,6 +215,8 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         active: true,
         phase: cutOff(s) ? "idle" : "asking",
         run: s.run + 1,
+        stopped: false,
+        dropped: [],
         problem: null,
         problemMessage: null,
         note: null,
@@ -205,33 +233,41 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
         talking: true,
         hearing: false,
         partial: null,
+        partialId: null,
         note: null,
+        stopped: canStop(s),
       };
     case "release":
-      return s.talking ? { ...s, phase: "thinking", talking: false } : s;
+      return s.talking ? { ...s, phase: "thinking", talking: false, stopped: false }
+        : s;
     case "discard":
-      return s.talking ? { ...rest(s), note: "discarded" } : s;
-    case "stop":
+      return s.talking
+        ? { ...rest(dropPhrase(s)), note: "discarded" }
+        : s;
+    case "stop": {
       if (!canStop(s)) return s;
+      const cut = { ...cutReply(s), stopped: true };
       // Muted, "Go ahead." would be a lie: nothing they say is heard.
       return s.muted
-        ? rest(cutReply(s))
+        ? rest(cut)
         : {
-            ...cutReply(s),
+            ...cut,
             phase: "interrupted",
             hearing: false,
             partial: null,
+            partialId: null,
           };
+    }
     case "mute": {
       if (!s.open || s.mode !== "hands-free" || s.muted === a.on) return s;
-      const next = { ...s, muted: a.on, hearing: false, partial: null };
+      const next = { ...dropPhrase(s), muted: a.on };
       return s.phase === "interrupted" ? rest(next) : next;
     }
     case "mode": {
       if (s.mode === a.mode) return s;
       const next = { ...s, mode: a.mode, muted: false, note: null };
       const replying = s.phase === "thinking" || s.phase === "speaking";
-      return s.open && !replying ? rest(next) : next;
+      return s.open && !replying ? rest(dropPhrase(next)) : next;
     }
     case "speak": {
       if (s.speakReplies === a.on) return s;
@@ -261,6 +297,7 @@ function step(s: VoiceState, a: VoiceAction): VoiceState {
 
 function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
   const key = "id" in e ? `${s.run}-${e.type === "heard" ? "u" : "a"}-${e.id}` : "";
+  if (s.dropped.includes(key)) return s;
   const turn = s.turns.find((t) => t.id === key);
   const patch = (change: Partial<VoiceTurn>) =>
     s.turns.map((t) => (t.id === key ? { ...t, ...change } : t));
@@ -274,8 +311,8 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
     case "heard": {
       if (!s.open) return s;
       const pushed = s.mode === "push-to-talk";
-      // A late word of a discarded turn.
-      if (pushed && !s.talking && s.phase !== "thinking") return s;
+      // Words nobody pressed for: a late one of a discarded turn, whose id the session had not seen yet.
+      if (pushed && !s.talking && s.phase !== "thinking") return drop(s, key);
       if (!e.final) {
         // Talking over a reply counts once the engine says `interrupted`; until then it may be an echo.
         const replying = s.turns.some((t) => t.status === "streaming");
@@ -285,10 +322,11 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
           phase: pushed ? s.phase : "listening",
           hearing: true,
           partial: e.text,
+          partialId: key,
         };
       }
       const text = e.text.trim();
-      const next = { ...s, hearing: false, partial: null };
+      const next = { ...s, hearing: false, partial: null, partialId: null };
       if (!text)
         return pushed && !s.talking
           ? { ...rest(next), note: "nothing-heard" }
@@ -296,6 +334,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       return {
         ...next,
         phase: s.phase === "interrupted" ? "listening" : s.phase,
+        stopped: false,
         turns: turn
           ? patch({ text })
           : [
@@ -326,7 +365,7 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
           turns: patch({ text: e.text }),
         };
       const late = s.talking || s.phase === "interrupted" || s.phase === "idle";
-      if (!turn && late) return s;
+      if (!turn && (late || s.stopped)) return drop(s, key);
       const aloud = turn?.aloud ?? s.speakReplies;
       const status = e.final ? "done" : "streaming";
       const turns: VoiceTurn[] = turn
@@ -351,18 +390,33 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       return over ? rest(next) : next;
     }
 
-    case "speaking":
-      return s.open &&
-        !s.talking &&
+    case "speaking": {
+      if (!s.open) return s;
+      if (s.phase === "speaking" && s.speakingId === key)
+        return e.heardChars === undefined || e.heardChars === s.spokenChars
+          ? s
+          : { ...s, spokenChars: e.heardChars };
+      // The voice may start before the text, but only for an answer that is awaited.
+      if (!turn && (s.stopped || s.phase !== "thinking")) return drop(s, key);
+      return !s.talking &&
         (s.phase === "thinking" || s.phase === "listening") &&
-        (turn ? turn.aloud && turn.status !== "interrupted" : s.speakReplies)
-        ? { ...s, phase: "speaking", speakingId: key, partial: null }
+        (turn ? turn.aloud && turn.status !== "interrupted" : s.speakReplies) &&
+        s.spokenId !== key
+        ? {
+            ...s,
+            phase: "speaking",
+            speakingId: key,
+            spokenChars: e.heardChars ?? null,
+            partial: null,
+            partialId: null,
+          }
         : s;
+    }
 
     case "spoken":
       if (s.phase !== "speaking" || s.speakingId !== key) return s;
       return turn?.status === "done"
-        ? rest(s)
+        ? rest({ ...s, spokenId: key })
         : { ...s, phase: "thinking", speakingId: null, spokenId: key };
 
     case "interrupted": {
@@ -379,7 +433,13 @@ function onEvent(s: VoiceState, e: VoiceEvent): VoiceState {
       if (!current || !canStop(s)) return next;
       return s.muted
         ? rest(next)
-        : { ...next, phase: "interrupted", hearing: false, partial: null };
+        : {
+            ...next,
+            phase: "interrupted",
+            hearing: false,
+            partial: null,
+            partialId: null,
+          };
     }
 
     case "problem":
@@ -401,6 +461,9 @@ export function reduceVoice(state: VoiceState, action: VoiceAction): VoiceState 
   const announcement = announcementFor(state, next);
   return announcement === next.announcement ? next : { ...next, announcement };
 }
+
+/** Ends the session that is running on this page. There is one microphone and one person, so there is one session. */
+let endRunning: (() => void) | null = null;
 
 export type VoiceController = ReturnType<typeof createVoiceController>;
 
@@ -428,8 +491,13 @@ export function createVoiceController(
     if (!opening) return;
     const current = opening;
     opening = null;
+    if (endRunning === end) endRunning = null;
     current.abort();
     engine.close();
+  };
+  const end = () => {
+    shutEngine();
+    set({ type: "end" });
   };
   const receive = (event: VoiceEvent) => {
     if (!opening) return;
@@ -462,22 +530,20 @@ export function createVoiceController(
     attach() {
       const off = engine.subscribe(receive);
       return () => {
-        shutEngine();
-        set({ type: "end" });
+        end();
         off();
       };
     },
-    /** Opens the microphone. Call it only from a press. */
+    /** Opens the microphone, and ends any other session on the page. Call it only from a press. */
     start() {
       set({ type: "start" });
       if (state.phase !== "asking" || opening) return;
+      endRunning?.();
+      endRunning = end;
       opening = new AbortController();
       void openEngine(opening);
     },
-    end() {
-      shutEngine();
-      set({ type: "end" });
-    },
+    end,
     press() {
       if (!canPress(state)) return;
       const replying = canStop(state);

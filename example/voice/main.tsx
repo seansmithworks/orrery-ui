@@ -19,7 +19,6 @@ import {
 import {
   createScriptedEngine,
   useVoice,
-  VoiceText,
   type VoiceScript,
   type VoiceSession,
   type VoiceStatus,
@@ -69,7 +68,7 @@ const pick = (name: string, from: Record<string, string>, otherwise: string) =>
 const Turns = ({ session }: { session: VoiceSession }) =>
   session.turns.map((turn) => (
     <Message key={turn.id} {...session.messageProps(turn)}>
-      <VoiceText turn={turn} />
+      <Voice.Text turn={turn} />
     </Message>
   ));
 
@@ -107,7 +106,7 @@ function LiveChat({ useMic }: { useMic: () => boolean }) {
         {typedAt(0)}
         {session.turns.map((turn, i) => [
           <Message key={turn.id} {...session.messageProps(turn)}>
-            <VoiceText turn={turn} />
+            <Voice.Text turn={turn} />
           </Message>,
           typedAt(i + 1),
         ])}

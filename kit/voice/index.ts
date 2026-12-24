@@ -2,12 +2,12 @@
 // microphone helper. kit/index.ts exports only Voice, which carries the hook.
 export {
   Voice,
-  VoiceText,
   type VoiceBarProps,
   type VoiceButtonProps,
   type VoiceCaptionProps,
   type VoiceLevelProps,
   type VoiceRootProps,
+  type VoiceTextProps,
 } from "./Voice";
 export {
   toVoiceSession,
