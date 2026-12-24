@@ -135,7 +135,7 @@ export function describedGate(description, modes, brand) {
 // PROMISES: what a description says of the ground, the corners, the type, the shadows, the room and the rules. Each is one phrase read by a grammar,
 // never two words near each other: "serif headlines" and "headlines set in a serif" are read, "headlines with a serif feel" is not. Around the phrase
 // only plain words may stand, and it must end where a phrase ends. A value fails when it plainly breaks the words; between plainly right and plainly
-// wrong there is room on purpose (a 16px corner is neither "medium" nor "large"), and a token a brand does not have is not judged.
+// wrong there is room on purpose (a 16px corner may be "medium" or "large"), and a token a brand does not have is not judged.
 const alt = (...lists) => lists.flat().sort((a, b) => b.length - a.length).join('|');
 // Said of another time, another place, a likeness or a part of the brand: not a promise about the whole of it.
 const DOUBT = /\b(?:formerly|previously|once|before|until|unlike|inspired|reminiscent|evok\w*|recall\w*|echo\w*|nods?|homage|spirit|like|styled?|feel\w*|should|may|might|could|can|optional\w*|sometimes|mostly|mainly|largely|often|rarely|occasional\w*|almost|nearly|near|semi|quasi|hardly|barely|except\w*|apart|but|unless|where|which|that|who|then|later|planned|soon|fall\w*|fallback|print\w*|e-?mails?|slides?|marketing|wordmark|mobile|phones?|or|vs|versus|against|contrast\w*|old|new|former|other|competitors?|some|few|certain|half|between|to)\b|n['’]t\b/i;
@@ -163,7 +163,9 @@ const DARK_NAMES = ['black', 'charcoal', 'graphite', 'midnight', 'dark', 'inky',
 const WARM_NAMES = ['warm', 'warm-toned', 'warm-tinted', 'linen', 'parchment', 'ecru', 'eggshell'], COOL_NAMES = ['cool', 'cool-toned', 'cool-tinted', 'cold', 'slate'];
 const PLAIN_TONES = ['signal', 'bright', 'vivid', 'pure', 'plain', 'clean', 'soft', 'faint', 'deep', 'muted', 'dusty', 'solid', 'flat', 'quiet', 'pastel', 'very', 'slightly', 'gently', 'neutral', 'gray', 'grey', 'grayish', 'greyish'];
 const TONE = `(?:${alt(Object.keys({ ...HUES, ...PALE }), DARK_NAMES, LIGHT_NAMES, WARM_NAMES, COOL_NAMES, PLAIN_TONES)})`;
-const TONES = `${TONE}(?:[\\s-]${TONE})*`;
+// "Fog-gray", "a clear pale blue": a word of the author's own in front is let through, and only the tones after it are read.
+const OWN_TONE = '(?:(?!(?:non|semi|half|not|quasi|anti|all|dark-on|light-on)-)[a-z]+-)?';
+const TONES = `${OWN_TONE}${TONE}(?:[\\s-]${TONE}|\\s${OWN_TONE}${TONE})*`;
 const GROUNDS = '(?:pages?|grounds?|backgrounds?|canvas|paper|sheet)';
 const IN_MODE = '(?:\\s+(?:in|on|for)\\s+(?:the\\s+)?(light|dark)(?:\\s+(?:mode|theme))?|\\s+(?:in|on)\\s+(both)\\s+(?:modes|themes)|\\s+by\\s+(day|night))?';
 const NEUTRALS = '(?:gr[ae]ys?|whites?|blacks?|neutrals?|graphite|charcoal|slate|stone|zinc)';
@@ -212,6 +214,9 @@ function groundPromises(text, modes, fails) {
     if (!seen.length) return false;
     const right = seen.map((m) => isGround(asks, pageOf(m)));
     if (all || dayOf ? right.includes(false) : !right.includes(true)) return fails(says, shown(seen)) ?? true;
+    // Gray is gray in every mode it is said of; a dark page may still be a deep navy.
+    const loud = asks.gray && !asks.hues.length ? seen.filter((m) => (pageOf(m) && colorOklch(pageOf(m))?.[1]) > 0.07) : [];
+    if (loud.length) return fails(says, shown(loud)) ?? true;
     const other = asks.temperature && (dayOf || asks.dark || asks.light ? seen : asks.hues.length && !asks.gray ? [] : modes).filter((m) => against(asks.temperature, pageOf(m)));
     return other?.length ? fails(says, shown(other)) ?? true : false;
   };
@@ -278,7 +283,7 @@ function accentPromises(text, modes, fails, alone) {
   const colored = plain(text, [`(?:the\\s+)?accent(?:\\s+colou?r)?(?:\\s+(?:is|stays)|:)\\s+(?:an?\\s+)?(?<tones>${TONES})`], { words: 0 })[0], hues = colored && tones(colored.groups.tones)?.hues;
   const missed = hues?.length === 1 ? modes.filter((m) => isWord({ word: hues[0], role: 'accent', faint: true }, m.tokens['color.accent']?.value) === false) : [];
   if (missed.length) return void fails(colored[0], missed.map((m) => `its color.accent is ${hex(m, 'accent')} in ${m.id}`).join(', '));
-  const mono = plain(text, ['(?:strictly\\s+|purely\\s+|fully\\s+)?(?:monochrome|gr[ae]yscale)(?:\\s+(?:palette|look|ui|interface|system|brand))?'], { words: 1 })[0];
+  const mono = plain(text, ['(?:strictly\\s+|purely\\s+|fully\\s+)?(?:monochrome|gr[ae]yscale)(?:\\s+(?:palette|look|ui|interface|system|brand))?'], { words: 1, ends: /^\s*(?:$|[.,;:()])/ })[0];
   if (mono) {
     const rest = text.split(/[.;](?!\d)/).filter((s) => !/\b(?:status(?:es)?|semantic|feedback|severity|alerts?|errors?|success)\b/i.test(s)).join('. ');
     const otherwise = (rest.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => Object.hasOwn(HUES, w) || Object.hasOwn(PALE, w)) || /\b(?:one|single|an?|spot|pop|flash|splash|signal|bright|plus)\s+(?:\w+\s+){0,2}(?:accents?|colou?rs?|hues?)\b|\btint\w*|\bhues?\b/i.test(rest);
@@ -322,6 +327,10 @@ function cornerPromises(text, value, fails) {
   // "Medium" has two sides: near-square is under it and a card's 20px over it.
   const [p, c] = [size(panel), size(control)], medium = plain(text, ['(?:medium|moderate|mid-size)\\s+(?:radi(?:us|i)|corners)', 'corners\\s+are\\s+medium'])[0];
   if (medium && p !== undefined && c !== undefined && (Math.max(p, c) <= 4 || p >= 20)) say(medium, [panel, control]);
+  // "Tight" and "gently rounded" have an upper side too; the 10 to 14px between is anyone's.
+  corner(['(?:tight|small|tiny)\\s+(?:radi(?:us|i)|corners)'], [panel], (v) => v < 16);
+  corner(['(?:(?:tight|small)\\s+)?(?:squarish|square-ish)\\s+corners'], [panel], (v) => v <= 8);
+  corner(['(?:gently|slightly|lightly|barely|subtly)\\s+round(?:ed)?\\s+corners'], [panel], (v) => v > 0 && v < 20);
   const exact = plain(text, ['(?:corners|radi(?:us|i))\\s+(?:are|of|at|is)\\s+(\\d+)px', '(\\d+)px\\s+(?:corner|border)\\s+radi(?:us|i)'])[0];
   if (exact && p !== undefined && ![p, c].includes(Number(exact[1] ?? exact[2]))) say(exact, [panel, control]);
 }
@@ -347,8 +356,8 @@ const FORM = `(?:${WEIGHT}|${FACE}|${TYPE_ADJ})(?:,?\\s+(?:${WEIGHT}|${FACE}|${T
 // A face with one weight, drawn heavy, is set at 400.
 const HEAVY_FACE = /\b(?:black|heavy|bold|ultra|fat|poster|impact|anton|bebas|alfa|bowlby|titan|lilita|bungee|passion|abril|rubik mono|dela)\b/i;
 // Faces a description can name with nothing around them. A name that is also a word or a place (Georgia, Impact, Times) is read only beside a part.
-const FAMILIES = ['Inter', 'Manrope', 'Geist', 'Roboto', 'Poppins', 'Montserrat', 'Raleway', 'Nunito', 'Lato', 'Karla', 'Sora', 'Outfit', 'Urbanist', 'Figtree', 'Satoshi', 'Switzer', 'Helvetica', 'Arial', 'Futura', 'Avenir', 'Gotham', 'Söhne', 'Graphik', 'Univers', 'Fraunces', 'Newsreader', 'Literata', 'Merriweather', 'Garamond', 'Baskerville', 'Bodoni', 'Caslon', 'Lora', 'Tiempos', 'Canela', 'Archivo', 'Verdana', 'Oswald', 'Bebas Neue', 'Work Sans', 'Instrument Serif', 'Playfair', 'Menlo', 'Consolas', 'Fira Code', 'Cascadia Code'];
-const WORDY = ['Georgia', 'Times', 'Impact', 'Optima', 'Courier', 'Bitter', 'Rubik', 'Syne', 'Barlow', 'Didot', 'Anton'];
+const FAMILIES = ['Inter', 'Manrope', 'Geist', 'Roboto', 'Poppins', 'Montserrat', 'Raleway', 'Nunito', 'Lato', 'Karla', 'Sora', 'Outfit', 'Urbanist', 'Figtree', 'Satoshi', 'Switzer', 'Helvetica', 'Arial', 'Futura', 'Avenir', 'Gotham', 'Söhne', 'Graphik', 'Univers', 'Fraunces', 'Newsreader', 'Literata', 'Merriweather', 'Garamond', 'Baskerville', 'Bodoni', 'Caslon', 'Lora', 'Tiempos', 'Canela', 'Archivo', 'Verdana', 'Oswald', 'Bebas Neue', 'Overpass', 'Barlow', 'Lexend', 'Quicksand', 'Mulish', 'Jost', 'Epilogue', 'Libre Franklin', 'Franklin Gothic', 'Spectral', 'Cormorant', 'Crimson Pro', 'Vollkorn', 'Libre Baskerville', 'Titillium', 'Heebo', 'Comfortaa', 'Fredoka', 'Work Sans', 'Instrument Serif', 'Playfair', 'Menlo', 'Consolas', 'Fira Code', 'Cascadia Code'];
+const WORDY = ['Georgia', 'Times', 'Impact', 'Optima', 'Courier', 'Bitter', 'Rubik', 'Syne', 'Didot', 'Anton', 'Cabin', 'Hind', 'Asap', 'Archivo Narrow', 'Domine', 'Assistant', 'Ubuntu'];
 const SUFFIXED = "(?:[A-Z][\\w'’]*\\s+){1,3}(?:Sans|Serif|Mono|Grotesk|Grotesque|Slab|Code)";
 const CUTS = '(?:\\s+(?:Pro|Neue|Next|Now|Variable|VF|Display|Text|Tight|Condensed|Narrow|Black|Mono|Sans|Serif|Slab|Code))*';
 const FAMILY = `(?:${SUFFIXED}|${alt(FAMILIES)})${CUTS}`;
@@ -398,7 +407,7 @@ function typePromises(text, value, fails, modes) {
   if (!fonts.length) return;
   const said = [], cased = (forms, options) => forms.flatMap((f) => [...text.matchAll(new RegExp(`(?<![\\w-])(?:${f})(?![\\w%])`, 'g'))]).filter((m) => plainly(text, m.index, m.index + m[0].length, options));
   const NAMED = `(?:${FAMILY}|${alt(WORDY)}${CUTS})`, ADJ = `(?:${WEIGHT}|${TYPE_ADJ})\\s+`;
-  said.push(...cased([`(?<family>${NAMED})\\s+(?:${ADJ})*(?<parts>${listOf(PARTS)})`, `(?<parts>${PARTS})\\s+(?:are\\s+|is\\s+)?(?:set\\s+)?in\\s+(?<family>${NAMED})`, `(?<family>${NAMED})\\s+for\\s+(?:the\\s+)?(?<parts>${listOf(PARTS)})`, `(?<family>${NAMED})\\s+at\\s+(?:an?\\s+)?(?:${WEIGHT}\\s+)(?<parts>title|headline|heading)\\s+weights?`]));
+  said.push(...cased([`(?<family>${NAMED})\\s+(?:${ADJ})*(?<parts>${listOf(PARTS)})`, `(?<parts>${PARTS})\\s+(?:are\\s+|is\\s+)?(?:set\\s+)?in\\s+(?<family>${NAMED})`, `(?<family>${NAMED})\\s+for\\s+(?:the\\s+)?(?<parts>${listOf(PARTS)})`, `(?<family>${NAMED})(?=\\s+(?:throughout|everywhere)(?![\\w-]))`, `(?:[Tt]ype|[Tt]he typeface|[Tt]he font)\\s+is\\s+(?:set\\s+in\\s+)?(?<family>${NAMED})(?=\\s*[.,;]|$)`, `(?<family>${NAMED})\\s+at\\s+(?:an?\\s+)?(?:${WEIGHT}\\s+)(?<parts>title|headline|heading)\\s+weights?`]));
   const taken = (m) => said.some((x) => m.index >= x.index && m.index < x.index + x[0].length);
   const NAME_ENDS = /^\s*(?:$|[.,;:()!]|(?:and|with|plus|over|&|at|throughout|everywhere)(?![\w-]))/;
   said.push(...cased([`(?<family>${FAMILY})`], { ends: NAME_ENDS }).filter((m) => !taken(m)));
@@ -457,14 +466,16 @@ function roomPromises(text, value, modes, fails) {
   // Rules. The divider between rows and the rule between regions are each their own token; "no borders" is broken only by a heavy one, since every
   // field keeps its outline.
   const line = size('border.line-width'), row = size('kit.row-rule'), region = size('kit.layout-rule');
-  const bare = noneOf(text).find((m) => /divider|\b(?:rules|lines|hairlines)\b/i.test(m[0])) ?? plain(text, ['no\\s+(?:rules|lines|hairlines|dividers)\\s+between\\s+(?:the\\s+)?rows'])[0];
+  const bare = noneOf(text).find((m) => /divider|\b(?:rules|lines)\b/i.test(m[0])) ?? plain(text, ['no\\s+(?:rules|lines|hairlines|dividers)\\s+between\\s+(?:the\\s+)?rows'])[0];
   // "No rules" alone may be an attitude.
   if (bare && !/^(?:no|zero|without)\s+rules$/i.test(bare[0]) && row > 0) fails(bare[0], `its kit.row-rule is ${row}px`);
   else if (bare && !/^(?:no|zero|without)\s+rules$|between/i.test(bare[0]) && region > 0) fails(bare[0], `its kit.layout-rule is ${region}px`);
   const edges = noneOf(text).find((m) => /\bborders\b/i.test(m[0]));
   if (edges && line >= 2) fails(edges[0], `its border.line-width is ${line}px`);
-  const ruled = plain(text, ['ruled\\s+(?:rows|tables|lists)', '(?:rules|lines|hairlines|dividers)\\s+between\\s+(?:the\\s+)?rows'])[0];
-  if (ruled && row === 0) fails(ruled[0], 'its kit.row-rule is 0px');
+  const ruled = plain(text, ['ruled\\s+(?:rows|tables|lists)', '(?<thin>(?:thin|fine|hairline)\\s+)?(?:rules|lines|hairlines|dividers)\\s+between\\s+(?:the\\s+)?rows'])[0];
+  if (ruled && (row === 0 || (ruled.groups?.thin && row > 1.5))) fails(ruled[0], `its kit.row-rule is ${row}px`);
+  const parted = plain(text, ['(?<thin>(?:thin|fine|hairline)\\s+)?(?:rules|lines|hairlines|dividers)\\s+between\\s+(?:the\\s+)?(?:regions|sections|panes)'])[0];
+  if (parted && (region === 0 || (parted.groups?.thin && region > 1.5))) fails(parted[0], `its kit.layout-rule is ${region}px`);
   const lines = '(?:rules|lines|borders)', tint = '(?:(?:solid|black|dark|white|gr[ae]y)\\s+)*';
   const wides = plain(text, [`${lines}\\s+(?:(?:are|at|of)\\s+)?(?:a\\s+)?(\\d+(?:\\.\\d+)?)px(?:\\s+(?:thick|wide))?`, `(\\d+(?:\\.\\d+)?)px-(?:thick|wide)\\s+${tint}${lines}`, `(\\d+(?:\\.\\d+)?)px\\s+(?:solid\\s+)?(?:(?:black|dark|white|gr[ae]y)\\s+)?outlines`]);
   const width = (m) => Number([...m].slice(1).find(Boolean));
