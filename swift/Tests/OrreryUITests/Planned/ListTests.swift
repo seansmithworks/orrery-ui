@@ -25,7 +25,7 @@ import Testing
 ///   OrreryRow(title: String, secondary: String? = nil, trailing: String? = nil, meta: String? = nil,
 ///             current: Bool? = nil, action: (() -> Void)? = nil)
 ///
-/// Web lines are kit/datalist on main; "draft 128" lines are the same files on that open branch.
+/// Web lines are kit/datalist. The state cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct ListTests {
     private let link = OrreryRowState(hasDestination: true, hasAction: false)
     private let button = OrreryRowState(hasDestination: false, hasAction: true)
@@ -87,20 +87,20 @@ import Testing
         #expect(OrreryDataLayout.stacks(label: 100, value: 85, gap: 16, available: 200))
     }
 
-    /// Draft 128 DataList.tsx:142-143: on for a link, off for a button or a text row.
+    /// DataList.tsx:142-143: on for a link, off for a button or a text row.
     @Test func onlyALinkShowsAChevronByDefault() {
         #expect(link.showsChevron)
         #expect(!button.showsChevron)
         #expect(!text.showsChevron)
     }
 
-    /// Draft 128 DataList.tsx:140-143: a list that marks its current row has no chevrons, on any of its rows.
+    /// DataList.tsx:140-143: a list that marks its current row has no chevrons, on any of its rows.
     @Test(arguments: [true, false])
     func aListThatMarksACurrentRowHasNoChevrons(_ current: Bool) {
         #expect(!OrreryRowState(hasDestination: true, hasAction: false, current: current).showsChevron)
     }
 
-    /// Draft 128 DataList.tsx:142-143: an explicit choice wins, except on a text row.
+    /// DataList.tsx:142-143: an explicit choice wins, except on a text row.
     @Test func anExplicitChevronChoiceWins() {
         #expect(OrreryRowState(hasDestination: false, hasAction: true, opens: true).showsChevron)
         #expect(OrreryRowState(hasDestination: true, hasAction: false, current: false, opens: true).showsChevron)

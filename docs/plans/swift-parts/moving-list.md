@@ -40,7 +40,7 @@ Presses that start in a text field select text, never drag (`:208`). A drag that
 | Escape: cancel the drag | check on a Mac that the system drag does it |
 | Tab to the remove button | same; Delete on the selected row is proposed (`onDeleteCommand`), the web has none |
 
-A menu item that would change nothing is disabled (`:211`). Keys keep focus on the handle, scroll the row into view (`MoveList.tsx:193-198`) and move with no animation. After a removal, focus goes to the same control in the next row, then the previous, then the list; if something else already took focus, leave it (`:202-234`).
+A menu item that would change nothing is disabled (`:211`). Keys keep focus on the handle, scroll the row into view (`MoveList.tsx:193-198`) and move with no animation. After a removal, focus goes to the same control in the next row, then the previous, then the list; if something else already took focus, leave it (`:202-234`). Outside a list, focus goes to the next control on the page, then the previous (`DragAway.tsx:157`).
 ## VoiceOver
 | Item | Rule |
 |---|---|

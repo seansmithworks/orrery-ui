@@ -20,7 +20,7 @@ import Testing
 ///       moreLabel: @escaping (Int) -> String = { "\($0) more" })
 ///     nonisolated static func split(_ count: Int, max: Int?) -> (shown: Int, more: Int)
 ///   }
-/// Web lines are in draft 129.
+/// The state cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct AvatarTests {
     /// initials.test.ts:5-19.
     @Test(arguments: [

@@ -49,7 +49,7 @@ import Testing
         #expect(!OrreryTextAreaState(description: "We read every note.").isInvalid)
     }
 
-    /// textarea.css:38, with the invalid case from draft 128.
+    /// textarea.css:38.
     @Test func onlyAnEditableValidBoxAnswersThePointer() {
         #expect(OrreryTextAreaState().showsHoverEdge)
         #expect(!OrreryTextAreaState(isReadOnly: true).showsHoverEdge)
@@ -57,14 +57,14 @@ import Testing
         #expect(!OrreryTextAreaState(error: "Too short.").showsHoverEdge)
     }
 
-    /// Draft 128, field.css:46: the error takes the description's place on screen.
+    /// field.css:46: the error takes the description's place on screen.
     @Test func errorTakesTheDescriptionsPlace() {
         #expect(OrreryTextAreaState(description: "Hint").visibleMessage == .description("Hint"))
         #expect(OrreryTextAreaState(description: "Hint", error: "Fix it").visibleMessage == .error("Fix it"))
         #expect(OrreryTextAreaState().visibleMessage == nil)
     }
 
-    /// Draft 128, Field.tsx:55: an error with no words marks the box and leaves the description showing.
+    /// Field.tsx:55: an error with no words marks the box and leaves the description showing.
     @Test func errorWithoutWordsKeepsTheDescription() {
         let state = OrreryTextAreaState(description: "Hint", error: "")
         #expect(state.isInvalid)

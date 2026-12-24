@@ -33,7 +33,7 @@ import Testing
 ///     mutating func dismiss(_ id: String? = nil)   // nil: every toast
 ///   }
 ///   struct OrreryToastView: View { init(_ item: OrreryToastItem) }
-/// Web lines are in draft 129.
+/// The state cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct ToastTests {
     private func messages(_ queue: OrreryToastQueue) -> [String] { queue.items.map(\.message) }
 

@@ -8,13 +8,14 @@ One turn of a conversation: author, body, time and actions. It shows a caret whi
 | Web prop | Swift (proposed) | Must do |
 |---|---|---|
 | `role` | `role: OrreryMessageRole = .assistant` | `.user` or `.assistant`; look is the brand's, never a parameter (`Message.tsx:55`) |
-| `author` | `author: String? = nil` | Falls back to You or Assistant (`:44`, `:154`); always spoken, even where the brand hides it |
+| `author` | `author: String? = nil` | Replaces You or Assistant as the message's name (`:44`, `:154`); always spoken, even where the brand hides it |
 | `time` | `time: Date? = nil` | Hour and minute in the reader's locale (`:182`); nil draws nothing. The web also drops an unreadable date (`:49`); `Date` removes that case |
 | `status` | `status: OrreryMessageStatus = .done` | `.done`, `.streaming`, `.error` |
 | `error` | `error: String` | Default "This reply stopped before it finished." (`:72`); shown only in `.error` |
 | `onRetry` | `onRetry: (() -> Void)?` | Adds Retry to a done assistant message and Try again to the error line (`:102`, `:166`) |
 | `onFeedback` | `onFeedback: ((OrreryMessageFeedback?) -> Void)?` | Adds both feedback buttons; called with the pick, or nil when taken back (`:88`) |
 | `copyText` | `copyText: String?` | What Copy writes. See "Different from the web" for the default |
+| `copyText={false}` | `showsCopy: Bool = true` | False leaves Copy out. A done message with nothing else then has no actions line |
 | `actions` | trailing `actions:` view builder | After the kit's own, in the same row, any role, only when done (`:191`) |
 | `children` | `content:` view builder, plus a `String` form | The body |
 | `className`, article props | not needed | Use view modifiers |
@@ -45,6 +46,8 @@ Actions are always visible, never revealed on hover. The web sets no shortcuts; 
 - **Copied:** announce "Copied" once, politely, at low priority (`copy.tsx:104`).
 - **Custom actions:** none needed: there is no swipe or drag, and every action is a button.
 
+An action's focus ring is drawn inside its box, so a scrolling thread cannot clip it.
+
 ## Dynamic Type
 - Body, author and error wrap; nothing truncates (`message.css:75`, `:131`). Long unbroken words break.
 - The error line and the time row wrap onto more lines when short of room (`message.css:194`, `:208`, `:225`).
@@ -64,14 +67,14 @@ Every action gets at least `theme.hitTarget` on iPhone and iPad. The web draws 3
 | Body | `--text`, 16 | `theme.colors.text`, `theme.typography.body` |
 | Author, time | `--text-muted`, 13 | `theme.colors.textMuted`, `theme.typography.caption` |
 | Error line | `--negative`, 14 | `theme.colors.negative`, `theme.typography.bodySm` |
-| Action ink, then on or hover | `--text-muted`, `--text` | `theme.colors.textMuted`, `theme.colors.text` |
-| Bubble fill | `--layer-2` | `theme.colors.layer2` |
+| Action ink, then hover, then an on feedback button | `--text-muted`, `--text`, chosen ink | `theme.colors.textMuted`, `theme.colors.text`; the chosen ink has no token |
+| Between actions; time to actions | `--space-16`; `--space-12` | `theme.spacing.space16`; `.space12` |
+| Bubble fill; a brand may fill it with the chosen color | `--layer-2`; `--selected`, `--on-selected` | `theme.colors.layer2`; `colors.selected`, `colors.onSelected` |
 | Inline code | `--layer-1`, `--radius-tick` | `theme.colors.layer1`, `theme.radius.tick` |
 | Gaps, least height of the actions line | `--space-4`, `-8`, `-12`, `-16`, `-24`, `-32`, `-72` | `theme.spacing.space4` and so on |
 
-**No token yet:** `--kit-message-label-width`, `--kit-message-align-user`, `--kit-message-bubble`, `--kit-message-radius` (the brand's column, end-aligned or bubble style), `--font-mono`, `--layout-measure`, `--kit-weight-label`, `--orr-spin-dur` (the blink clock). The four `kit-message` values must reach `OrreryTheme` first, or brands can't differ.
+**No token yet:** `--kit-message-label-width`, `--kit-message-align-user`, `--kit-message-bubble`, `--kit-message-radius`, `--kit-message-bubble-selected` (the brand's column, end-aligned or bubble style), `--font-mono`, `--layout-measure`, `--kit-weight-label`, `--orr-spin-dur` (the blink clock). The `kit-message` values must reach `OrreryTheme` first, or brands can't differ.
 
-**Draft 128 changes:** `copyText: false` leaves Copy out (Swift: `showsCopy: Bool = true`); an explicit label replaces the author as the name; a brand can fill the bubble with `selected`, with `onSelected` text; an on feedback button takes a "chosen" ink with no Swift token yet.
 
 ## Different from the web
 - **Copy's default text.** The web reads the drawn text at the press (`:98`). SwiftUI can't read text back from a view. The `String` form copies its string; with a custom body, `copyText` is needed, and without it Copy is left out.

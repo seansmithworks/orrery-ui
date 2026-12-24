@@ -26,7 +26,7 @@ A long press shows no tip: people expect a menu there, and nothing on screen tel
 | `delay` (600 ms), `closeDelay` (0) | not needed: the system's timing, no public setting (system) | |
 | `open`, `onOpenChange`; `side`, `align`, `sideOffset`, `collisionPadding`, `container` | not needed: system does it | |
 
-**Changed in draft 128:** button size `l`; the rest is look (the web label turns to ink). The system tag has its own look, so neither applies.
+The web has button size `l`, and its label turns to ink; the system tag has its own look.
 ## States (web; on a Mac the system owns them)
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|

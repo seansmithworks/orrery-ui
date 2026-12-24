@@ -1,5 +1,5 @@
 # Text area
-**Web source:** `kit/textarea/Textarea.tsx`, `textarea.css`, `textarea.catalog.json`, `kit/field/Field.tsx` and `field.css` (label, description, error; not `Input`). Base: `@ui-sdk/core` 0.1.0-beta.7, read from its built code and docs. Rows marked **128** come from open draft 128 (`origin/kit/landing`), not from main.
+**Web source:** `kit/textarea/Textarea.tsx`, `textarea.css`, `textarea.catalog.json`, `kit/field/Field.tsx` and `field.css` (label, description, error; not `Input`). Base: `@ui-sdk/core` 0.1.0-beta.7, read from its built code and docs.
 **Native base:** `TextField(_:text:axis: .vertical)` with `lineLimit`: it has a placeholder, scrolls past its limit (Apple docs), and takes the focus ring and fill of the existing `orreryField()` (`TextField.swift:7`).
 **iPhone / Mac:** Return must add a line on both. From memory a vertical field submits on Return on the Mac; if so, use `TextEditor` there, with a placeholder of our own and Tab moving focus instead of typing a tab. Not checked on a device.
 ## What it does
@@ -24,14 +24,14 @@ Free text over several lines (a note, feedback), with a visible label, an option
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
 | Rest | start | any below | |
-| Hover | pointer over an editable box | pointer leaves | Not on read-only or disabled (`textarea.css:38`); **128:** nor on invalid |
+| Hover | pointer over an editable box | pointer leaves | Not on read-only or disabled (`textarea.css:38`); nor on invalid |
 | Focus | press or keyboard | focus moves | The one ring; also on read-only (`textarea.css:44`) |
 | Invalid | the app sets `error` | the app clears it | The value stays; the words say what to fix. The edge changes but the box does not move (`textarea.css:49`) |
 | Read-only | caller | caller | Value in full text color (`textarea.css:54`) |
 | Disabled | caller | caller | Value kept, muted (`textarea.css:62`) |
 | Scrolling | text passes the visible lines | text gets shorter | Caret stays in view |
 
-Description and error together: main shows both. **128:** the error takes the description's place on screen while VoiceOver still gets both, and an error with no words leaves the description showing. An alert sign stands before the words (`Field.tsx:60`); hide it from VoiceOver. Build the 128 rule; the tests follow it.
+Description and error together: the error takes the description's place on screen while VoiceOver still gets both, and an error with no words leaves the description showing. An alert sign stands before the words (`Field.tsx:60`); hide it from VoiceOver.
 ## Keyboard and pointer
 | Web | Native | Free from the system? |
 |---|---|---|
@@ -68,10 +68,10 @@ At least `theme.hitTarget` high even at one row (`textarea.css:12`). Bare drops 
 | Fill, edge | `--field`, `--field-border`, `--line-width` | `colors.field`, `colors.fieldBorder`, `border.lineWidth` |
 | Corner, padding | `--radius-control`, `--space-12` | `radius.control`, `spacing.space12` |
 | Value; placeholder | `--text`, size 14, 16 on touch; `--text-muted` | `colors.text`, `typography.bodySm` or `typography.body`; `colors.textMuted` |
-| Label, description, error text | size 13; `--text`, `--text-muted`, `--text` (**128:** error `--negative`) | `typography.caption`; `colors.text`, `colors.textMuted`, `colors.negative` |
+| Label, description, error text | size 13; `--text`, `--text-muted`, `--negative` for the error | `typography.caption`; `colors.text`, `colors.textMuted`, `colors.negative` |
 | Gap between the parts | `--space-8` | `spacing.space8` |
 | Hover edge | `--text` | `colors.text` |
-| Invalid edge | `--line-strong`, drawn twice as thick (**128:** `--negative`, one line) | `colors.lineStrong` or `colors.negative` |
+| Invalid edge | `--negative`, one line | `colors.negative` |
 | Read-only, disabled | `--layer-1`, `--line`; disabled text `--text-muted` | `colors.layer1`, `colors.line`, `colors.textMuted` |
 | Ring | `--accent`, `--ring-width` | `colors.accent`, `border.ringWidth` |
 

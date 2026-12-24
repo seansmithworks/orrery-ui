@@ -24,31 +24,32 @@ import Testing
 //   }
 
 /// Waits for card; spec in docs/plans/swift-parts/card.md. Not run until the flag is removed.
-/// The footer cases mirror the last rule of kit/card/card.css in draft 128.
+/// The footer cases mirror the last rule of kit/card/card.css. They test a proposed model: a view that ignored it
+/// would still pass them.
 @MainActor @Suite struct CardTests {
     private let save = OrreryCardAction(isPrimary: true)
     private let cancel = OrreryCardAction()
     private let remove = OrreryCardAction(isDestructive: true)
 
-    /// Draft 128, card.css: a destructive action after another action takes the far end.
+    /// card.css: a destructive action after another action takes the far end.
     @Test func trailingRemoveGoesToTheFarEnd() {
         #expect(OrreryCardFooter.farEnd([save, remove]) == 1)
         #expect(OrreryCardFooter.farEnd([save, cancel, remove]) == 2)
     }
 
-    /// Draft 128, card.css: destructive actions that follow each other move together, in order.
+    /// card.css: destructive actions that follow each other move together, in order.
     @Test func trailingRemovesMoveTogether() {
         #expect(OrreryCardFooter.farEnd([save, remove, remove]) == 1)
     }
 
-    /// Draft 128, card.css: ahead of any other action it keeps its place, so the eye and the Tab key agree.
+    /// card.css: ahead of any other action it keeps its place, so the eye and the Tab key agree.
     @Test func removeAheadOfAnotherActionStays() {
         #expect(OrreryCardFooter.farEnd([remove, save]) == nil)
         #expect(OrreryCardFooter.farEnd([save, remove, cancel]) == nil)
         #expect(OrreryCardFooter.farEnd([save, remove, cancel, remove]) == nil)
     }
 
-    /// Draft 128, card.css: it needs something seen before it. Alone, it starts where any action would.
+    /// card.css: it needs something seen before it. Alone, it starts where any action would.
     @Test func removeAloneStays() {
         #expect(OrreryCardFooter.farEnd([remove]) == nil)
         #expect(OrreryCardFooter.farEnd([]) == nil)
@@ -56,14 +57,14 @@ import Testing
         #expect(OrreryCardFooter.farEnd([remove, remove]) == nil)
     }
 
-    /// Draft 128, card.css: hidden actions count neither before nor after.
+    /// card.css: hidden actions count neither before nor after.
     @Test func hiddenActionsDoNotCount() {
         let hidden = OrreryCardAction(isHidden: true)
         #expect(OrreryCardFooter.farEnd([hidden, remove]) == nil)
         #expect(OrreryCardFooter.farEnd([save, remove, hidden]) == 1)
     }
 
-    /// Draft 128, card.css: a destructive action that is the primary one is the main action, and stays.
+    /// card.css: a destructive action that is the primary one is the main action, and stays.
     @Test func primaryRemoveIsTheMainAction() {
         let primaryRemove = OrreryCardAction(isDestructive: true, isPrimary: true)
         #expect(OrreryCardFooter.farEnd([cancel, primaryRemove]) == nil)

@@ -1,5 +1,5 @@
 # Code block
-**Web source:** `kit/codeblock/CodeBlock.tsx`, `kit/codeblock/codeblock.css`, and the copy button in `kit/copy.tsx`. Draft 128 changes three behaviors, marked "draft 128".
+**Web source:** `kit/codeblock/CodeBlock.tsx`, `kit/codeblock/codeblock.css`, and the copy button in `kit/copy.tsx`.
 **Native base:** `Text` in a horizontal `ScrollView`, plus a system `Button` in `.orrery(.quiet, size: .s)`. SwiftUI has no code view; scrolling, selection and the button stay native.
 **iPhone / Mac:** Mac has pointer and keyboard focus, so both can end "Copied" and the code can take focus to scroll. iPhone has neither; see Open.
 
@@ -41,8 +41,8 @@ Names: bash, sh, shell, zsh = Shell; js, javascript = JavaScript; jsx = JSX; ts,
 | Item | Rule |
 |---|---|
 | Order | Label, copy button, code (`CodeBlock.tsx:90-103`) |
-| Copy button | "Copy TSX code". Draft 128: with neither language nor label, "Copy code"; before it, "Copy Code code". Use draft 128's |
-| Code | Value is the code. Draft 128 names the scrolling code "TSX code" or "code", as a group and not a landmark. Proposed: `.accessibilityTextContentType(.sourceCode)` so punctuation is read well |
+| Copy button | "Copy TSX code"; with neither language nor label, "Copy code" |
+| Code | Value is the code. The scrolling code is a group named "TSX code" or "code", not a landmark. Proposed: `.accessibilityTextContentType(.sourceCode)` so punctuation is read well |
 | Announcement | "Copied" once after a successful copy, polite (`copy.tsx:104`): low priority, which waits its turn; default and high both cut off speech. A second press while still copied says nothing new, because the status text does not change |
 | Double speech | The label also changes to "Copied". Check on a device that VoiceOver does not say it twice; if it does, keep the announcement and drop the label's re-read |
 | Custom action | Proposed: "Copy" on the code itself, doing the same as the button |
@@ -71,7 +71,7 @@ Copy button draws small but takes at least `theme.hitTarget` each way (`button.c
 ## Different from the web
 - The web keeps "Copied" if the code changes under the button. Proposed: go back to ready when the code changes, since what is shown is no longer what was copied.
 - A tab moves to the next multiple of two characters (`codeblock.css:42`). SwiftUI `Text` has no tab width that we know of. If tabs are drawn as spaces, pad to that stop, not two each; the button still copies the original tabs, but text selected by hand would copy spaces.
-- Draft 128 keeps code left to right in every script. Set the layout direction on the code only, not on the label bar.
+- Code stays left to right in every script. Set the layout direction on the code only, not on the label bar.
 - `UIPasteboard` reports no failure and `NSPasteboard.setString` returns a Bool. Keep the failure path for Mac.
 
 ## Open for the design owner

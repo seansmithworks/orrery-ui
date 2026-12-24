@@ -1,8 +1,6 @@
 # EmptyState
 
-> The web part is still a draft (draft 129). Lines below cite "draft 129, file:line" and can move until it merges.
-
-**Web source:** draft 129 `kit/emptystate/EmptyState.tsx`, `emptystate.css`, `emptystate.catalog.json`, `EmptyState.example.tsx`, `emptystate.test.tsx`. **Native base:** `ContentUnavailableView` (label, description, actions): it has the same three parts. It centers itself and usually shows a picture, which the web part rules out (`EmptyState.tsx:26-27`), so see Open. **iPhone / Mac:** the same; only the width of the space differs.
+**Web source:** `kit/emptystate/EmptyState.tsx`, `emptystate.css`, `emptystate.catalog.json`, `EmptyState.example.tsx`, `emptystate.test.tsx`. **Native base:** `ContentUnavailableView` (label, description, actions): it has the same three parts. It centers itself and usually shows a picture, which the web part rules out (`EmptyState.tsx:26-27`), so see Open. **iPhone / Mac:** the same; only the width of the space differs.
 
 ## What it does
 Stands where a list, table or page's content would be: says why there is nothing, and the one thing to do next.

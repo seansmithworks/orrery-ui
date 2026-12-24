@@ -6,6 +6,7 @@ import Testing
 /// Waits for message; spec in docs/plans/swift-parts/message.md. Not run until the flag is removed.
 ///
 /// The copied state itself is OrreryCopyState, shared with the code block and tested in CodeBlockTests.swift.
+/// The state cases test a proposed model: a view that ignored it would still pass them.
 ///
 /// Expects:
 ///   (enums are Sendable and Equatable)
@@ -29,7 +30,7 @@ import Testing
 ///   struct OrreryMessage: View {
 ///       init(_ text: String, role: OrreryMessageRole = .assistant, author: String? = nil, time: Date? = nil,
 ///            status: OrreryMessageStatus = .done, error: String = "This reply stopped before it finished.",
-///            onRetry: (() -> Void)? = nil, onFeedback: ((OrreryMessageFeedback?) -> Void)? = nil, copyText: String? = nil)
+///            onRetry: (() -> Void)? = nil, onFeedback: ((OrreryMessageFeedback?) -> Void)? = nil, copyText: String? = nil, showsCopy: Bool = true)
 ///   }
 @MainActor @Suite struct MessageTests {
     /// Message.tsx:94-133 and :191: the kit's own actions in order, then the caller's.

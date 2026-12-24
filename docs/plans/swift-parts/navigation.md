@@ -72,7 +72,7 @@ Web labels never wrap (`sidebar.css:128`) and have no ellipsis. Proposed: one li
 - The web renders the sidebar twice (`AppShell.tsx:81`, `:108`), so column and drawer keep separate open groups. Keep one state.
 - Pressing the current row may not change a `List` selection, so "close the list" cannot hang on selection change alone (general knowledge; check on a device).
 - A numeric `.badge(0)` hides itself (general knowledge); pass `Text` to show 0.
-- Draft 128: the drawer and chevron mirror in right-to-left (free natively); a current fill may be a light tint with ordinary `text` on it, `onSelected` only on a solid fill; rows outside a section are no longer list items (no native effect).
+- The drawer and chevron mirror in right-to-left (free natively). A current fill may be a light tint with ordinary `text` on it; use `onSelected` only on a solid fill.
 ## Open for the design owner
 1. Current row: system highlight tinted by the brand, or the brand's fill, weight and underline (needs the tokens above)?
 2. Sidebar ground: system glass, or `page` / `layer1`?

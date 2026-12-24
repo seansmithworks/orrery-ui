@@ -1,5 +1,5 @@
 # Card
-**Web source:** `kit/card/Card.tsx`, `kit/card/card.css`, `kit/card/card.catalog.json`. Draft 128 adds a picture slot and changes the footer's order; both marked below.
+**Web source:** `kit/card/Card.tsx`, `kit/card/card.css`, `kit/card/card.catalog.json`.
 **Native base:** a plain container view with slots. `GroupBox` is the nearest system control, but it has no footer or picture slot, so a style alone cannot cover this part.
 **iPhone / Mac:** no difference in behavior.
 
@@ -15,16 +15,13 @@ An in-flow surface that groups related content: header, body, footer. It has no 
 | `Header` | `header:` | A heading and an optional line under it; the heading takes the card title type (`card.css:49-55`) |
 | `Body` | content | Any content, stacked |
 | `Footer` | `footer:` | A row of actions that wraps when it runs out of room (`card.css:60-67`) |
-| `Media` (draft 128 only) | `media:` | A picture. First in the card: out to the card's edges, cut to its top corners. Not first: in place, inside the padding, its top corners still rounded |
+| `Media` | `media:` | A picture. First in the card: out to the card's edges, cut to its top corners. Not first: in place, inside the padding, its top corners still rounded |
 | `className`, other div props | not needed | Ordinary view modifiers |
 
 ## Footer order
-| | Main | Draft 128 (build this) |
-|---|---|---|
-| Row starts at | The end (`card.css:45`) | The start, main action first |
-| Destructive action | Placed like any other | Goes to the far end of its line |
+The row starts at the start, main action first, with `spacing.space8` between, and wraps (`card.css:58-68`).
 
-Draft 128's rule: a destructive action that is not the primary one moves to the far end only if something visible comes before it and nothing visible but other destructive actions comes after it. Otherwise it keeps its place. The order never changes, only the free space, so reading order and focus order still match what is seen. A destructive action that wraps to a new line starts at the start. Natively a container cannot read the role of a button inside it. Proposed: each action passes it up (a container value set beside `role: .destructive`), and the footer decides from those.
+A destructive action that is not the primary one moves to the far end of its line only if something visible comes before it and nothing visible but other destructive actions comes after it. Otherwise it keeps its place. The order never changes, only the free space, so reading order and focus order still match what is seen. A destructive action that wraps to a new line starts at the start. Natively a container cannot read the role of a button inside it. Proposed: each action passes it up (a container value set beside `role: .destructive`), and the footer decides from those.
 
 ## States
 None. The card is not interactive (`card.css:2`). Content inside it keeps its own states.
@@ -61,7 +58,7 @@ The card is not a target. Buttons inside follow `theme.hitTarget`, including whe
 | Fill | `--elevation-1-fill` = `--layer-1` | `colors.layer1` |
 | Edge | `--elevation-1-border` = `--line-width` `--line`; `--line-strong` in riot | `border.lineWidth`, `colors.line` or `colors.lineStrong` |
 | Shadow | `--elevation-1-shadow` = none in the brands read | none |
-| Behind a picture (draft 128) | `--layer-2` | `colors.layer2` |
+| Behind a picture | `--layer-2` | `colors.layer2` |
 | Corner | `--radius-panel` | `radius.panel` |
 | Text | `--text`, `--type-size-14` | `colors.text`, `typography.bodySm` |
 | Title | `--type-size-17` | `typography.subhead` |
@@ -72,8 +69,8 @@ The card is not a target. Buttons inside follow `theme.hitTarget`, including whe
 ## Different from the web
 - Do not clip the whole card to its corners: a focus ring on something inside would be cut (`card.css:2-3`). Clip only the picture.
 - On the web a button placed straight in the card stretches to full width (`card.catalog.json:72`). That is a side effect of the web's layout, not a feature.
-- Draft 128 wraps bare words in the footer so its CSS can place them. SwiftUI has no bare words; skip it.
-- Draft 128's rule as written also moves a footer of only destructive actions, when there are two or more, to the far end, but not when there is one. It looks accidental; proposed: leave them at the start.
+- The web wraps bare words in the footer so its CSS can place them. SwiftUI has no bare words; skip it.
+- The web's rule as written also moves a footer of only destructive actions, when there are two or more, to the far end, but not when there is one. It looks accidental; proposed: leave them at the start.
 
 ## Open for the design owner
 1. In a `List` or `Form` on iPhone, should the card step aside for the system's own grouped rows?

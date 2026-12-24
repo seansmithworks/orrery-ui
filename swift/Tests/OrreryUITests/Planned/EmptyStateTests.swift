@@ -19,7 +19,7 @@ import Testing
 ///       headingLevel: AccessibilityHeadingLevel = .h2, @ViewBuilder actions: () -> Actions)
 ///   }
 ///   extension OrreryEmptyState where Actions == EmptyView { /* the same init with no actions */ }
-/// Web lines are in draft 129.
+/// The state cases test a proposed model: a view that ignored it would still pass them.
 @MainActor @Suite struct EmptyStateTests {
     private func height(_ view: some View) throws -> Int {
         try #require(ImageRenderer(content: view.frame(width: 320)).cgImage).height

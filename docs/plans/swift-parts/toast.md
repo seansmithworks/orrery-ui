@@ -1,8 +1,6 @@
 # Toast
 
-> The web part is still a draft (draft 129). Lines below cite "draft 129, file:line" and can move until it merges.
-
-**Web source:** draft 129 `kit/toast/Toast.tsx`, `toast.css`, `toast.catalog.json`, `toast.test.tsx`; the timer, focus and announcement rules come from the base library's own toast docs (0.1.0-beta.7). **Native base:** none, SwiftUI has no toast; start from an `overlay` at the app's root plus native `Button`s. **iPhone / Mac:** phone runs the width of the screen less a margin (`toast.css:197-208`); a wide window puts it at the bottom trailing corner (`toast.css:30-38`).
+**Web source:** `kit/toast/Toast.tsx`, `toast.css`, `toast.catalog.json`, `toast.test.tsx`; the timer, focus and announcement rules come from the base library's own toast docs (0.1.0-beta.7). **Native base:** none, SwiftUI has no toast; start from an `overlay` at the app's root plus native `Button`s. **iPhone / Mac:** phone runs the width of the screen less a margin (`toast.css:197-208`); a wide window puts it at the bottom trailing corner (`toast.css:30-38`).
 
 ## What it does
 Says that something happened, then goes. It never takes focus and is read out once.

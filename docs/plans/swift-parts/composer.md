@@ -1,5 +1,5 @@
 # Composer
-**Web source:** `kit/composer/Composer.tsx`, `composer.css`, `composer.catalog.json`, `example/kit/chat.kit.spec.ts` (browser tests), and the bare `kit/textarea/Textarea.tsx` inside it. Base: `@ui-sdk/core` 0.1.0-beta.7, read from its built code. Rows marked **128** come from open draft 128 (`origin/kit/landing`), not from main.
+**Web source:** `kit/composer/Composer.tsx`, `composer.css`, `composer.catalog.json`, `example/kit/chat.kit.spec.ts` (browser tests), and the bare `kit/textarea/Textarea.tsx` inside it. Base: `@ui-sdk/core` 0.1.0-beta.7, read from its built code.
 **Native base:** `TextField(_:text:axis: .vertical)` with `.lineLimit(1...8)`: Apple documents that a vertical field grows through the range, then scrolls. Send, Stop and tools are `Button`s in the existing `.orrery` style.
 **iPhone / Mac:** they differ on Return, on the hint's words and on touch size (below).
 ## What it does
@@ -16,7 +16,7 @@ Where a person writes a message: a text box that grows with its text, tools at t
 | `hint` | `hint: String?` | Also read as the box's description; none removes the line (`:118`, `:153`) |
 | `tools` | `@ViewBuilder tools` | Buttons at the start; each needs its own accessibility label |
 | `disabled` | `isDisabled: Bool` | Blocks typing and sending (`:84`, `:120`), not Stop or the tools (`:123`, `:126`). SwiftUI's `.disabled(_:)` on the whole part would switch those off too |
-| `compact` (**128**) | `isCompact: Bool` | Text and Send share one line; the box still grows, the tools and button sit after the text, level with its last line |
+| `compact` | `isCompact: Bool` | Text and Send share one line; the box still grows, the tools and button sit after the text, level with its last line. Send and Stop are size m (else s), and a disabled Send draws no outline or fill (`composer.css:50-72`) |
 | other `<form>` props, `className` | not needed: no form element on Apple | |
 ## States
 | State | Enters when | Leaves when | Must be true |
@@ -36,7 +36,7 @@ Where a person writes a message: a text box that grows with its text, tools at t
 | Command+Enter does not send in this mode (base `input.js`, `submitKey`) | leave to the system | Yes |
 | Enter that confirms an input method's word is ignored (base `part.js:463`) | Must not send while text is marked | Test with a Japanese keyboard; `onKeyPress` may not filter it. Not checked |
 | Return on a blank draft: nothing, no new line | same | No |
-| **128:** Send or Stop pressed from the keyboard puts focus back in the box; a pointer press does not | Same. On touch, never raise the keyboard because of a press | No |
+| Send or Stop pressed from the keyboard puts focus back in the box; a pointer press does not | Same. On touch, never raise the keyboard because of a press | No |
 
 `OrrerySubmitShortcut`, `OrreryReturnAction` and `orreryReturnAction` are shared with the [text area](text-area.md): define them once.
 ## VoiceOver
@@ -59,7 +59,7 @@ Every button has a `theme.hitTarget` hit area on iPhone and iPad. The web draws 
 | Role | Web | Theme |
 |---|---|---|
 | Box fill, edge | `--field`, `--field-border`, `--line-width` | `colors.field`, `colors.fieldBorder`, `border.lineWidth` |
-| Box corner, inner space | `--radius-panel`, `--space-12` | `radius.panel`, `spacing.space12` |
+| Box corner, inner space; compact: inner space, text inset | `--radius-panel`, `--space-12`; `--space-4`, `--space-12` | `radius.panel`, `spacing.space12`; `spacing.space4`, `spacing.space12` |
 | Box to hint, text to bar, side space | `--space-8` | `spacing.space8` |
 | Between tools; bar gap | `--space-16`; `--space-12` | `spacing.space16`; `spacing.space12` |
 | Widest | `--layout-read` | `spacing.layoutRead` |
@@ -77,5 +77,5 @@ Every button has a `theme.hitTarget` hit area on iPhone and iPad. The web draws 
 | `type="submit"`, `preventDefault` | none | Browser only |
 ## Open for the design owner
 1. iPhone's on-screen Return: new line (common in chat apps) or send, as the web does?
-2. Is `compact` the default on iPhone, once draft 128 lands?
+2. Is `compact` the default on iPhone?
 3. The ring: on the text alone, as the web's bare box does, or around the whole box?

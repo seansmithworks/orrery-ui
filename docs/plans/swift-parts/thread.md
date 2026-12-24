@@ -69,7 +69,7 @@ The log has no controls of its own, so `theme.hitTarget` applies only to what is
 
 **No token yet:** the 32 "still at the end" distance, a plain number in the web code too (`Thread.tsx:21`).
 
-**Draft 128 changes:** when a focused button disappears with its own press (Retry, Try again), keyboard focus goes to the log without scrolling, unless the caller already moved it. Do the same for keyboard and VoiceOver focus. The caller also gets a handle to scroll the log (Proposed: they use `ScrollPosition`).
+When a focused button disappears with its own press (Retry, Try again), keyboard focus goes to the log without scrolling, unless the caller already moved it. Do the same for keyboard and VoiceOver focus. The caller also gets a handle to scroll the log (Proposed: they use `ScrollPosition`).
 
 ## Different from the web
 - **Loading older turns above.** On the web any added user message jumps to the end, even one put at the top (`:50`). Copying that would throw a person off their place. Proposed: only turns added after the last known one count, for the jump and for announcements, or a page of history is read aloud.

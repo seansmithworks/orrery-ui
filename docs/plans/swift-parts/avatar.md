@@ -1,8 +1,6 @@
 # Avatar
 
-> The web part is still a draft (draft 129). Lines below cite "draft 129, file:line" and can move until it merges.
-
-**Web source:** draft 129 `kit/avatar/Avatar.tsx`, `initials.ts`, `avatar.css`, both test files. **Native base:** none, SwiftUI has no avatar; `AsyncImage` over a fixed frame with `Text` initials behind it (it reports loading and failure, which is all this needs). **iPhone / Mac:** the same.
+**Web source:** `kit/avatar/Avatar.tsx`, `initials.ts`, `avatar.css`, both test files. **Native base:** none, SwiftUI has no avatar; `AsyncImage` over a fixed frame with `Text` initials behind it (it reports loading and failure, which is all this needs). **iPhone / Mac:** the same.
 
 ## What it does
 Shows one person or team as a picture, or as initials while it loads, when it fails and when there is none. A stack shows a few people as one named list, ending in a count.

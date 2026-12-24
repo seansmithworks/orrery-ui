@@ -19,7 +19,7 @@ Holds one small task or a few details beside the control that opened it, with th
 | Close `variant`, `size`, `render` | a button in the content with `.orrery(...)` | sets the binding to false |
 | Root `defaultOpen`; Trigger `variant`, `size`; Popup `sideOffset`, `collisionPadding`, `container` | not needed: system does it | |
 
-**Changed in draft 128:** button size `l`, and the opener stays marked while its panel is open (`button.css`, `aria-expanded`). The rest is look.
+The web has button size `l`, and the opener stays marked while its panel is open (`button.css`, `aria-expanded`).
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|
@@ -62,7 +62,7 @@ On iPhone and iPad the opener and every control inside are at least `theme.hitTa
 |---|---|
 | Title: 17 | `theme.typography.subhead`, `theme.colors.text` |
 | Description and text: 14 | `theme.typography.bodySm`; description in `theme.colors.textMuted` |
-| Padding, gap | `theme.spacing.space16`, `space8` (draft 128: `space16` between items, `space8` from title to description) |
+| Padding, gap | `theme.spacing.space16` between items, `space8` from title to description |
 | Surface | the choice in `OrreryFloatingSurface` (Decision 2); web: `theme.colors.floating`, `lineStrong`, `theme.radius.panel` (`floating.css:17-19`) |
 | Focus ring | system ring; web: `theme.colors.accent`, `theme.border.ringWidth` |
 
