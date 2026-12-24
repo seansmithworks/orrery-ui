@@ -1222,18 +1222,15 @@
     const METRICS = /^(?:(?:(?:key|main|top) ?)?(?:metrics|kpis|numbers|figures)|(?:key|quick) stats|(?:.{1,30} )?(?:at a glance|in numbers|by the numbers))$/i;
     const TERM = /^(?:hours|days|nights|weeks|months|years)\b|\b(?:hours|days|nights|weeks|months|years)$|\ba (?:minute|day|week|month|year)$/i;
     const kit = (k) => k.matches(".orr-figure") || k.querySelectorAll(".orr-figure").length === 1;
-    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, all names but one on the list, or three
-     * kinds of number side by side (money, a percent, a time, a count), where two names are on the list or of something that happens (loans, calls), or
-     * begin with one word ("Extra cost", "Extra shifts"): a price, a percent and a count are also what a page says of a bank card or a school.
-     * A thing's own facts are none: a length or a weight, a year, "36 months" or "12 payments a year" among them. */
+    /** Whether these tiles are figures of a dashboard: the kit's own Figure in each, a title that says so, or all names but one on the
+     * list. Under a title, a thing's own facts are none: a length or a weight, a year, "36 months" or "12 payments a year" among them. */
     const figures = (grid, kids, nums) => {
       if (kids.every(kit)) return true;
       const names = kids.map((k) => [k, ...k.querySelectorAll("*")].map(ownText).filter((t) => /\p{L}{2}/u.test(t) && !/^\W*\d/.test(t))), named = names.filter((n) => n.some((t) => METRIC.test(t))).length;
       if (named >= kids.length - 1) return true;
       const units = nums.map((n) => unitOf(n.replace(/\b(of|h|min)\b.*|\/.*/, (m) => (/^(h|min)/.test(m) ? "s" : ""))));
       if (nums.some((n) => /\d m$|^(?:19|20)\d\d$/.test(n)) || units.some((u) => !/^(?:|%|time|[$€£¥]|usd|eur|gbp)$/.test(u)) || names.flat().some((t) => TERM.test(t))) return false;
-      const said = names.map((n) => /^(\p{L}{4,}) \p{L}/u.exec(n[0] || "")?.[1].toLowerCase()).filter(Boolean);
-      return METRICS.test(titleOf(grid)) || (new Set(units).size > 2 && (names.filter((n) => n.some((t) => METRIC.test(t) || HAPPENS.test(t))).length > 1 || new Set(said).size < said.length));
+      return METRICS.test(titleOf(grid));
     };
     for (const row of all) {
       // A table of one row is no table.

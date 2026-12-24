@@ -1520,9 +1520,9 @@ describe("layout in the kit's parts and in plain boxes", () => {
     expect(on(`<table><tbody><tr>${strip([["14", "Mon"], ["15", "Tue"], ["13", "Wed"], ["15", "Thu"]], "td")}</tr></tbody></table>`)).toEqual([]);
     expect(on(`<div>${["Oak", "Elm", "Ash", "Fir"].map((n, i) => `<div data-box="${i * 200} 0 180 90"><h3>${n}</h3><p>Sleeps two, dogs are welcome here</p><p class="n">$${90 + i * 15}</p></div>`).join("")}</div>`)).toEqual([]);
   });
-  it("tile-grid on an Artifact page: a title that says it, or three kinds of number side by side", () => {
+  it("tile-grid on an Artifact page: a title that says it, not three kinds of number side by side", () => {
     const mixed = [["58", "Saturday loans"], ["21 min", "Saturday wait"], ["$304", "Extra cost"], ["16", "Extra shifts"]];
-    expect(on(`<div>${strip(mixed)}</div>`, PAGE)).toEqual(["tile-grid"]);
+    expect(on(`<div>${strip(mixed)}</div>`, PAGE)).toEqual([]);
     for (const title of ["At a glance", "The year in numbers", "Quick stats"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual(["tile-grid"]);
     for (const all of [plain, [["$12", "Mug"], ["$45", "Bowl"], ["$120", "Vase"], ["$9", "Spoon"]], [["$12", "Adult"], ["$8", "Child"], ["$6", "Senior"], ["50%", "Members"]], [["12 km", "Out"], ["9 km", "Back"], ["4", "Bridges"], ["2", "Huts"]]]) expect(on(`<div>${strip(all)}</div>`, PAGE), String(all)).toEqual([]);
   });
@@ -1800,9 +1800,9 @@ describe("values that say their own state, lines to copy, two things side by sid
   ])("tile-grid is silent, facts of one thing: %s", (all, title = "") => {
     expect(found(tiles(all, title))).toEqual([]);
   });
-  it("tile-grid: three kinds of number, two of them of something that happens", () => {
-    expect(found(tiles("Loans=364; Late fees=$88; On time=94%; Tools out=57; Repairs=14"))).toEqual(["tile-grid"]);
-    expect(found(tiles("Seen=118; Paid in=$14,200; No-shows=6%; Wait=14 min; Calls=212"))).toEqual(["tile-grid"]);
+  it("tile-grid: three kinds of number with no title are left alone (a spec sheet has them too)", () => {
+    expect(found(tiles("Loans=364; Late fees=$88; On time=94%; Tools out=57; Repairs=14"))).toEqual([]);
+    expect(found(tiles("Seen=118; Paid in=$14,200; No-shows=6%; Wait=14 min; Calls=212"))).toEqual([]);
   });
 
   const heat = (paint: (v: number, row: number, i: number) => string, mark = (v: number, s: string) => `<td style="${s}">${v}</td>`) =>
