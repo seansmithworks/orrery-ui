@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
 import { cx } from "../cx";
+import { BarWords } from "./BarWords";
 import {
   CURVES,
   areaPath,
@@ -28,9 +29,15 @@ type ChartProps<T> = Omit<
   highlight?: number;
   /** The start and end of the x range, drawn under the chart: [first, last]. */
   xLabels?: readonly [ReactNode, ReactNode];
-  /** The bottom and top of the y range, drawn at the end of the chart: [min, max]. Pair with yDomain. */
+  /**
+   * The bottom and top of the y range, drawn at the end of the chart: [min, max]. Pair with yDomain. A BarChart of up to
+   * twelve bars draws them only with yDomain: without it the bars carry their values.
+   */
   yLabels?: readonly [ReactNode, ReactNode];
-  /** The y range drawn, [min, max]. Defaults to the data's extent (and zero, for bars). */
+  /**
+   * The y range drawn, [min, max]. Defaults to the data's extent, with zero for bars and the mark for a line.
+   * A BarChart given one draws its axis at any count, and writes only the highlighted value on its bar.
+   */
   yDomain?: readonly [number, number];
   /** Adds a visually hidden table of the data, with these column headers. */
   table?: { x: string; y: string };
@@ -44,6 +51,18 @@ type ChartProps<T> = Omit<
 export type LineChartProps<T> = ChartProps<T> & {
   /** Fills under the line, at the brand's --kit-chart-area-opacity. */
   area?: boolean;
+  /** A value to reach or stay under, drawn as a dashed line across the plot. */
+  mark?: number;
+  /** What the mark means, written on it at the start: Pass mark 85%. */
+  markLabel?: string;
+  /** The x range drawn, [first, last], when the data stops short of it, such as a test with days to run. */
+  xDomain?: readonly [number | Date, number | Date];
+  /** An x to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain. */
+  xMark?: number | Date;
+  /** Labels under the plot at their own x, [x, label], in place of xLabels. */
+  xTicks?: readonly (readonly [number | Date, ReactNode])[];
+  /** Writes each value over its point, in formatY, for a handful of points. The first at zero is left out. */
+  values?: boolean;
 };
 
 export type BarChartProps<T> = ChartProps<T>;
@@ -78,17 +97,17 @@ const defaultY = (y: number) => y.toLocaleString(LOCALE);
 const at = ([x, y]: Point) =>
   ({ "--orr-x": `${x}%`, "--orr-y": `${y}%` }) as CSSProperties;
 
-function Gridlines() {
+function Gridlines({ at = [0, 50, 100] }: { at?: readonly number[] }) {
   return (
     <svg className="orr-chart__grid" aria-hidden="true">
-      {["0%", "50%", "100%"].map((y) => (
+      {at.map((y) => (
         <line
           key={y}
           className="orr-chart__gridline"
           x1="0"
           x2="100%"
-          y1={y}
-          y2={y}
+          y1={`${y}%`}
+          y2={`${y}%`}
         />
       ))}
     </svg>
@@ -140,10 +159,15 @@ function Frame<T>({
   formatY = defaultY,
   className,
   plot,
+  axis,
+  named,
   ...rest
 }: Omit<ChartProps<T>, "highlight" | "yDomain"> & {
   kind: string;
   plot: ReactNode;
+  axis?: ReactNode;
+  /** The names under the plot are the data's, one each: said in full beside the picture, with their values. */
+  named?: boolean;
 }) {
   return (
     <div {...rest} data-kind={kind} className={cx("orr-chart", className)}>
@@ -155,7 +179,8 @@ function Frame<T>({
             <span>{yLabels[0]}</span>
           </div>
         )}
-        {xLabels && (
+        {axis}
+        {!axis && xLabels && (
           <div className="orr-chart__x">
             <span>{xLabels[0]}</span>
             <span>{xLabels[1]}</span>
@@ -182,6 +207,15 @@ function Frame<T>({
           </table>
         </div>
       )}
+      {!table && named && x && (
+        <ul className="orr-chart__table">
+          {data.map((d, i) => (
+            <li key={i}>
+              {formatX(x(d, i))}: {formatY(y(d, i))}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -201,35 +235,95 @@ export function LineChart<T>({
   area,
   highlight,
   yDomain,
+  xDomain,
+  mark: limit,
+  markLabel,
+  values: written,
+  xMark,
+  xTicks,
   ...props
 }: LineChartProps<T>) {
-  const { data, x, y } = props;
-  const xs = xPositions(data.map((d, i) => (x ? x(d, i) : i)));
+  const { data, x, y, formatY = defaultY } = props;
+  const range = data.map((d, i) => (x ? x(d, i) : i));
+  const xs = xPositions(range, xDomain);
+  // Where any other x falls on the same scale: strings sit by position, so the scale is their order.
+  const scale = xDomain ?? range.map((v, i) => (typeof v === "string" ? i : v));
+  const put = (v: number | Date) => xPositions([v], scale)[0];
   const values = data.map((d, i) => y(d, i));
-  const extent = yExtent(values, yDomain, false);
+  const extent = yExtent(
+    limit === undefined ? values : [...values, limit],
+    yDomain,
+    false,
+  );
   const pts = values.map((v, i) => [xs[i], yPosition(v, extent)] as const);
   const mark = highlight !== undefined ? pts[highlight] : undefined;
   return (
     <Frame
       {...props}
+      xLabels={xTicks ? undefined : props.xLabels}
       kind="line"
       plot={
         <>
           <Gridlines />
           <Curves pts={pts} area={!!area} />
+          {xMark !== undefined && (
+            <span className="orr-chart__now" style={at([put(xMark), 0])} />
+          )}
+          {limit !== undefined && (
+            <span
+              className="orr-chart__limit"
+              style={at([0, yPosition(limit, extent)])}
+            >
+              {markLabel}
+            </span>
+          )}
           {mark && <span className="orr-chart__point" style={at(mark)} />}
+          {written &&
+            pts.map(
+              (p, i) =>
+                (i > 0 || values[i] !== 0) && (
+                  <span
+                    key={i}
+                    className="orr-chart__value"
+                    data-highlight={i === highlight ? "" : undefined}
+                    style={at(p)}
+                  >
+                    {formatY(values[i])}
+                  </span>
+                ),
+            )}
+          {xTicks && (
+            <span className="orr-chart__ticks">
+              {xTicks.map(([v, words], i) => (
+                <span key={i} style={at([put(v), 0])}>
+                  {words}
+                </span>
+              ))}
+            </span>
+          )}
         </>
       }
     />
   );
 }
 
-/** The share of each band left empty between bars. */
-const BAR_GAP = 0.3;
+/** The space between two bars, as a share of a bar's width. */
+const BAR_GAP = 0.6;
+/** The widest a bar is drawn, in percent of the plot, so one or two bars stay bars. */
+const BAR_MAX = 22;
+/** The most bars that are each read: named and valued. Past it they are a shape, and xLabels and yLabels say its ends. */
+const READ = 12;
 
 /**
  * BarChart: one value per x, as bars from zero, hand-drawn SVG. Styles: kit.css (.orr-chart).
- * Bars read the scale-2 role; the highlighted bar reads selected. Gridlines are the brand's (--kit-chart-*).
+ * Bars read the scale-2 role; the highlighted bar reads selected. Up to twelve bars are each named by x and carry their
+ * value wherever it stands clear of its neighbors, and yLabels is left out, as it would say them again. Where values do
+ * not all fit, the highlighted one goes first, then the highest and the lowest; names, the highlighted, the first and
+ * the last. None is wider than the plot: with no axis to read, the chart is never narrower than its one number. A screen reader is given every named bar with its value, or the table. Past twelve, xLabels names the two ends
+ * and yLabels the range, with the highlighted value on its bar. With no yLabels one value is written, the highlighted
+ * or else the highest, and any other of the highlighted, the highest and the lowest that stands clear.
+ * With yDomain the chart reads against that range: at any count its axis is drawn, labeled by yLabels or by the range's
+ * own two ends, and only the highlighted value is written. Gridlines are the brand's (--kit-chart-*).
  *
  * ```tsx
  * <BarChart data={weeks} x={(w) => w.label} y={(w) => w.orders} highlight={weeks.length - 1}
@@ -241,19 +335,84 @@ export function BarChart<T>({
   yDomain,
   ...props
 }: BarChartProps<T>) {
-  const { data, y } = props;
+  const { data, x, y, formatX = defaultX, formatY = defaultY } = props;
   const values = data.map((d, i) => y(d, i));
   const extent = yExtent(values, yDomain, true);
   const zero = yPosition(Math.min(Math.max(0, extent[0]), extent[1]), extent);
-  const band = data.length ? 100 / data.length : 0;
+  // The first bar starts at the plot's edge and the last ends at the other, so the bars line up with the title.
+  const n = data.length;
+  const width = Math.min(BAR_MAX, 100 / (n + (n - 1) * BAR_GAP));
+  const left = (i: number) =>
+    n > 1 ? (i * (100 - width)) / (n - 1) : (100 - width) / 2;
+  const marked = highlight !== undefined ? values[highlight] : undefined;
+  const read = n <= READ;
+  // The caller's own range is an axis to read against, so it is drawn as passed.
+  const axis = yDomain !== undefined;
+  const yLabels =
+    props.yLabels ??
+    (yDomain && ([formatY(yDomain[0]), formatY(yDomain[1])] as const));
+  // Past twelve, the highlighted bar says the top of the range when it reaches it. What is left would be a lone 0 beside
+  // the line the bars stand on, so the axis goes too.
+  const said = marked !== undefined && yLabels?.[1] === formatY(marked);
+  const fromZero = extent[0] === 0 && yLabels?.[0] === formatY(0);
+  const bars = values.map((value, i) => ({
+    value,
+    x: left(i) + width / 2,
+    y: yPosition(value, extent),
+    highlight: i === highlight,
+  }));
+  // The bars whose values are written first.
+  const known = values.filter((v) => !Number.isNaN(v));
+  const ends = [Math.max(...known), Math.min(...known)]
+    .map((v) => values.indexOf(v))
+    .filter((i) => i >= 0);
+  const first = [
+    ...new Set([
+      ...(marked === undefined ? [] : [highlight!]),
+      ...(axis || (!read && yLabels) ? [] : ends),
+    ]),
+  ];
+  // Where the plot's own three lines do not mark the zero the bars stand on, it has one of its own.
+  const lines = axis || !read ? [...new Set([0, 50, 100, zero])] : [zero];
+  const names = x && read && n > 0;
+  const written = axis
+    ? yLabels
+    : read || (said && fromZero)
+      ? undefined
+      : said
+        ? ([yLabels[0], null] as const)
+        : yLabels;
   return (
     <Frame
       {...props}
+      named={!!names}
+      yLabels={written}
       kind="bar"
+      axis={
+        names ? (
+          <BarWords
+            kind="name"
+            bars={bars.map((bar, i) => ({ ...bar, text: formatX(x(data[i], i)) }))}
+            barWidth={width}
+            zero={zero}
+            first={[
+              ...new Set([
+                ...(marked === undefined ? [] : [highlight!]),
+                0,
+                n - 1,
+              ]),
+            ]}
+          />
+        ) : undefined
+      }
       plot={
         <>
-          <Gridlines />
-          <svg className="orr-chart__bars" aria-hidden="true">
+          <Gridlines at={lines} />
+          <svg
+            className="orr-chart__bars"
+            data-foot={zero === 100 ? "" : undefined}
+            aria-hidden="true"
+          >
             {values.map((v, i) => {
               const top = yPosition(v, extent);
               return (
@@ -261,14 +420,43 @@ export function BarChart<T>({
                   key={i}
                   className="orr-chart__bar"
                   data-highlight={i === highlight ? "" : undefined}
-                  x={`${i * band + (band * BAR_GAP) / 2}%`}
-                  width={`${band * (1 - BAR_GAP)}%`}
+                  x={`${left(i)}%`}
+                  width={`${width}%`}
                   y={`${Math.min(top, zero)}%`}
                   height={`${Math.abs(zero - top)}%`}
+                  style={
+                    {
+                      "--orr-bar": `${Math.abs(zero - top)}%`,
+                    } as CSSProperties
+                  }
                 />
               );
             })}
           </svg>
+          {first.length > 0 && written?.[1] == null && (
+            <span
+              className="orr-chart__least"
+              data-highlight={first[0] === highlight ? "" : undefined}
+              aria-hidden="true"
+            >
+              {formatY(values[first[0]])}
+            </span>
+          )}
+          {first.length > 0 && (
+            <BarWords
+              kind="value"
+              bars={bars.map((bar, i) => ({
+                ...bar,
+                text:
+                  (read && !axis) || first.includes(i)
+                    ? formatY(bar.value)
+                    : undefined,
+              }))}
+              barWidth={width}
+              zero={zero}
+              first={first}
+            />
+          )}
         </>
       }
     />

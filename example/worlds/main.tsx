@@ -562,8 +562,8 @@ function Console() {
                     </Field.Root>
                   </Card.Body>
                   <Card.Footer>
-                    <Button variant="quiet">Reset</Button>
                     <Button variant="primary">Save</Button>
+                    <Button variant="quiet">Reset</Button>
                   </Card.Footer>
                 </Card.Root>
                 <Card.Root render={<section />} aria-labelledby="log-title">
@@ -703,6 +703,7 @@ function Riot() {
             </Field.Root>
           </Card.Body>
           <Card.Footer>
+            <Button variant="primary">Claim ticket</Button>
             <Popover.Root>
               <Popover.Trigger variant="secondary">
                 Share the drop
@@ -711,7 +712,6 @@ function Riot() {
                 <Popover.Title>Bring the crew</Popover.Title>
               </Popover.Popup>
             </Popover.Root>
-            <Button variant="primary">Claim ticket</Button>
           </Card.Footer>
         </Card.Root>
         <Card.Root render={<section />} aria-labelledby="lineup">

@@ -35,10 +35,13 @@ const option = (page: Page, id: string, name: string, cell: string) =>
 /** WCAG 2.2 contrast ratio of two computed rgb() colors. */
 function contrast(a: string, b: string) {
   const lum = (c: string) => {
-    const [r, g, bl] = c.match(/[\d.]+/g)!.slice(0, 3).map((x) => {
-      const v = Number(x) / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
+    const [r, g, bl] = c
+      .match(/[\d.]+/g)!
+      .slice(0, 3)
+      .map((x) => {
+        const v = Number(x) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
     return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
   };
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
@@ -59,19 +62,37 @@ const tokenPx = (page: Page, id: string, prop: string) =>
     [id, prop],
   );
 
+/** A color-mix() computes to color(srgb ...); the same color as the rgb() a role computes to. */
+const asRgb = (color: string) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color);
+  return m
+    ? `rgb(${m
+        .slice(1)
+        .map((v) => Math.round(Number(v) * 255))
+        .join(", ")})`
+    : color;
+};
 /** A color role of the panel, as the computed color. */
-const roleColor = (page: Page, id: string, role: string) =>
+const cssColor = (page: Page, id: string, value: string) =>
   page.evaluate(
-    ([id, role]) => {
+    ([id, value]) => {
       const probe = document.createElement("span");
-      probe.style.color = `var(--${role})`;
+      probe.style.color = value;
       document.querySelector(`[data-panel="${id}"]`)!.append(probe);
       const c = getComputedStyle(probe).color;
       probe.remove();
       return c;
     },
-    [id, role],
+    [id, value],
   );
+const roleColor = (page: Page, id: string, role: string) =>
+  cssColor(page, id, `var(--${role})`);
+/** The chosen fill of kit/control.css: the brand's share of the selected role. */
+const CHOSEN =
+  "color-mix(in srgb, var(--selected) calc(var(--kit-chosen-fill) * 100%), transparent)";
+/** The mark on it: the text role on a tint, the on-selected mark on the solid fill. */
+const CHOSEN_MARK =
+  "color-mix(in srgb, var(--on-selected) clamp(0%, calc((var(--kit-chosen-fill) - 0.5) * 100000%), 100%), var(--text))";
 
 /**
  * In-page: how far presses through the element's center reach, each way, counting only the element (and its
@@ -233,7 +254,9 @@ for (const id of PANELS) {
       expect(ring.color).toBe(await roleColor(page, id, "accent"));
       // With no border or fill of its own, the ring reads against what a composer puts behind it: the field fill or the page.
       for (const ground of ["field", "page"])
-        expect(contrast(ring.color, await roleColor(page, id, ground))).toBeGreaterThanOrEqual(3);
+        expect(
+          contrast(ring.color, await roleColor(page, id, ground)),
+        ).toBeGreaterThanOrEqual(3);
     });
 
     test("Chip shape: --kit-radius-chip defaults to --radius-round, and a scope that sets it changes the chip only", async ({
@@ -257,7 +280,7 @@ for (const id of PANELS) {
       ).toBe(tick);
     });
 
-    test("TabBar: a named nav of links, one current, selected roles on its icon, safe-area padding, 44px hit areas, Tab order", async ({
+    test("TabBar: a named nav of links, one current, the chosen fill on its icon, safe-area padding, 44px hit areas, Tab order", async ({
       page,
     }) => {
       const nav = page.getByRole("navigation", { name: `Main ${id}` });
@@ -270,9 +293,9 @@ for (const id of PANELS) {
       const icon = nav.locator('[aria-current="page"] .orr-tabbar__icon');
       expect(
         await icon.evaluate((n) => getComputedStyle(n).backgroundColor),
-      ).toBe(await roleColor(page, id, "selected"));
-      expect(await icon.evaluate((n) => getComputedStyle(n).color)).toBe(
-        await roleColor(page, id, "on-selected"),
+      ).toBe(await cssColor(page, id, CHOSEN));
+      expect(asRgb(await icon.evaluate((n) => getComputedStyle(n).color))).toBe(
+        asRgb(await cssColor(page, id, CHOSEN_MARK)),
       );
       expect(
         await nav

@@ -1,5 +1,5 @@
 {
-  "$description": "Kit hooks: values the kit fixed as literals until the mold-break audit (docs/plans/mold-break-audit.md). Each default is the literal or token it replaced, so brand orrery renders unchanged; a brand sets its own under `kit` in brand.tokens.json. Written by lib/system.mjs into css/<brand>.system.css as --kit-<name>.",
+  "$description": "Kit hooks: the values of the kit's drawing that a brand may set, first listed by the mold-break audit (docs/plans/mold-break-audit.md). The value here is what a brand gets when it sets none; a brand, orrery included, sets its own under `kit` in brand.tokens.json. Written by lib/system.mjs into css/<brand>.system.css as --kit-<name>, and nowhere else: CSS only.",
   "kit": {
     "$extensions": {
       "com.orrery": {
@@ -85,10 +85,15 @@
       },
       "$description": "AppShell: the sidebar's width on a wide screen. A spacing token or a px length."
     },
+    "chosen-fill": {
+      "$type": "number",
+      "$value": 0.1,
+      "$description": "How strongly a chosen item is filled with the selected role: a current row, a selected table row, a pressed toggle, the current TabBar icon and the highlighted item of a menu. A tint up to 0.12 keeps the text role on it; 1 is the solid selected fill under the on-selected mark. Nothing between."
+    },
     "nav-active-fill": {
       "$type": "number",
-      "$value": 1,
-      "$description": "NavList: the current item's fill, 1 for the selected fill under the on-selected mark, 0 for none. Set 0 or 1."
+      "$value": 0.1,
+      "$description": "NavList: the current item's fill, on the same scale as chosen-fill. 0 draws none, a tint up to 0.12 keeps the text role, 1 is the solid selected fill under the on-selected mark. Nothing between."
     },
     "nav-active-weight": {
       "$type": "fontWeight",
@@ -106,10 +111,10 @@
     "icon-stroke": {
       "$type": "dimension",
       "$value": {
-        "value": 1.5,
+        "value": 1.75,
         "unit": "px"
       },
-      "$description": "Icon's stroke width, in units of its 24 grid: it scales with the icon, so 1.5px is 1px at size 16."
+      "$description": "Icon's stroke width, in units of its 24 grid: it scales with the icon, so 1.75px is about 1.5px at size 20; a size 16 icon draws it a fifth heavier, so it keeps up with the words beside it."
     },
     "icon-linecap": {
       "$type": "string",
@@ -147,12 +152,12 @@
     "row-rule": {
       "$type": "dimension",
       "$value": "{border.line-width}",
-      "$description": "The divider between DataList and RowList rows and between Table body rows: a border width for a ruled brand, 0px for a spaced one."
+      "$description": "The divider between RowList rows, between Table body rows and above a DataList total: a border width for a ruled brand, 0px for a spaced one."
     },
     "row-pad": {
       "$type": "dimension",
       "$value": "{spacing.space-12}",
-      "$description": "The block padding of a DataList or RowList row. A step of the space scale."
+      "$description": "The block padding of a RowList row and the space between DataList pairs. A step of the space scale."
     },
     "table-cell-pad": {
       "$type": "dimension",
@@ -205,6 +210,16 @@
       "$value": 0,
       "$description": "Message: 1 draws the person's own messages in a filled bubble (layer-2, inset, kit.message-radius); 0 leaves them plain text."
     },
+    "message-bubble-selected": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Message: 1 fills the bubble with the selected role and sets its words in the mark color; 0 keeps the layer-2 fill. Needs kit.message-bubble 1."
+    },
+    "tabbar-active-fill": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "TabBar: 1 sets the current page's icon on a pill in the chosen fill; 0 draws no pill and marks the page with a line along the bar's edge."
+    },
     "message-radius": {
       "$type": "dimension",
       "$value": "{radius.radius-panel}",
@@ -218,10 +233,35 @@
       },
       "$description": "Grid: the narrowest a column of a fixed-count grid gets before the grid drops a column, and the m step of an auto grid. A spacing token or a px length."
     },
+    "floating-edge": {
+      "$type": "number",
+      "$value": 1,
+      "$description": "How much of line-strong the hairline of a dialog, menu or popover carries over the floating fill, 0 to 1. A brand whose line-strong is its text color sets it low, so the edge does not outweigh what it holds."
+    },
+    "floating-lift": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How far the fill of a dialog, menu or popover steps from the floating role toward the text color in dark mode, 0 to 0.1. For a brand whose dark floating is its page color."
+    },
+    "menu-shadow": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Menu: 1 sets a soft neutral shadow under the popup and its submenus, on top of the hairline; 0 draws the hairline alone. One menu can differ, through Menu.Popup's shadow prop."
+    },
     "callout-tint": {
       "$type": "number",
       "$value": 0.08,
       "$description": "Callout: how much of its tone's status role tints the fill and border, 0 to 1. 0 draws every tone as the neutral callout."
+    },
+    "secondary-fill": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How a secondary Button is drawn: 0 is an outline on the page, 1 is the second layer. One of the two, not both, unless the brand's fill-edge says so."
+    },
+    "fill-edge": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Whether a filled surface (a filled secondary Button, a tinted Callout) also draws its hairline, 0 or 1. 0 lets the fill do the work."
     }
   }
 }

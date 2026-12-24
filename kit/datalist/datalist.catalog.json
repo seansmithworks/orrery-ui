@@ -2,7 +2,7 @@
   "example": "DataList.example.tsx",
   "components": {
     "DataList": {
-      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "description": "Label and value pairs as a description list, values at the end in tabular numerals, closed by a ruled, bold total where there is one.",
       "parts": {
         "Root": {
           "description": "The dl, which holds DataList.Item rows only.",
@@ -28,6 +28,10 @@
               "value": {
                 "x-type": "node",
                 "description": "The value: text, a number, a time element or a static Chip."
+              },
+              "total": {
+                "type": "boolean",
+                "description": "The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item."
               }
             },
             "required": ["label", "value"]
@@ -63,7 +67,14 @@
           "slots": ["default"],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": ["m", "l"],
+                "default": "m",
+                "description": "The type step of the rows: m for a working list, l for a few rows that are the screen's own subject."
+              }
+            },
             "required": []
           }
         },
@@ -105,7 +116,17 @@
               },
               "current": {
                 "type": "boolean",
-                "description": "Marks the row as the open one with aria-current and the selected fill."
+                "description": "Marks the row as the open one with aria-current and the chosen fill."
+              },
+              "opens": {
+                "type": "boolean",
+                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
+              },
+              "tone": {
+                "type": "string",
+                "enum": ["neutral", "muted", "positive", "caution", "negative"],
+                "default": "neutral",
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. muted steps back, for a row that is done."
               }
             },
             "required": ["title"]

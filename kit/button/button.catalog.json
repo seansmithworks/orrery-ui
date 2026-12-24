@@ -12,13 +12,19 @@
             "type": "string",
             "enum": ["primary", "secondary", "quiet"],
             "default": "secondary",
-            "description": "primary: accent fill, one per view for the main action. secondary: layer fill with a hairline. quiet: text only."
+            "description": "primary: accent fill, one per view for the main action. secondary: an outline, or a layer fill where the brand sets one. quiet: text only."
+          },
+          "tone": {
+            "type": "string",
+            "enum": ["neutral", "negative"],
+            "default": "neutral",
+            "description": "negative: the action destroys something. primary fills in the negative role, to confirm it; the others set only the label in it."
           },
           "size": {
             "type": "string",
-            "enum": ["s", "m"],
+            "enum": ["s", "m", "l"],
             "default": "m",
-            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box."
+            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box. l is 48px, for the one act a phone screen is for."
           },
           "loading": {
             "type": "boolean",
@@ -58,7 +64,8 @@
       "a11y": [
         "Write a label that names the action (Save changes), not Click here or OK.",
         "Give size s buttons at least var(--space-12) between neighbors, so each keeps its whole 44px hit area.",
-        "Keep the label while loading: it stays the accessible name."
+        "Keep the label while loading: it stays the accessible name.",
+        "Give a tone negative button a label that names what goes (Delete project), so the color never says it alone."
       ]
     },
     "IconButton": {
@@ -79,8 +86,12 @@
           },
           "icon": {
             "type": "string",
-            "enum": ["home", "search", "settings", "bell", "user", "users", "chat", "send", "attach", "plus", "minus", "close", "check", "chevron-up", "chevron-down", "chevron-left", "chevron-right", "arrow-up", "arrow-down", "more", "edit", "copy", "retry", "trash", "filter", "sort", "calendar", "clock", "chart", "wallet", "heart", "activity", "sleep", "pill", "code", "branch", "pull-request", "merge", "issue", "star", "eye", "lock", "external-link", "sun", "moon"],
+            "enum": ["home", "search", "settings", "bell", "user", "users", "chat", "send", "attach", "plus", "minus", "close", "check", "chevron-up", "chevron-down", "chevron-left", "chevron-right", "arrow-up", "arrow-down", "more", "edit", "copy", "retry", "trash", "filter", "sort", "calendar", "clock", "chart", "wallet", "heart", "activity", "sleep", "pill", "code", "branch", "pull-request", "merge", "issue", "alert", "warning", "info", "star", "eye", "lock", "external-link", "sun", "moon"],
             "description": "An Icon from the kit's set: icon=\"close\". It or children is required; a bare IconButton draws an empty box."
+          },
+          "pressed": {
+            "type": "boolean",
+            "description": "Makes it a toggle and says whether it is on (aria-pressed): Bold, Mute. On takes the chosen fill; use variant quiet."
           },
           "children": {
             "x-type": "node",

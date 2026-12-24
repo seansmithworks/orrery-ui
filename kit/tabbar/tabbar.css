@@ -3,8 +3,8 @@
 
    One rule per state.
 
-   The bar renders cx("orr-tabbar", "orr-control", className), its own class first (TabBar.tsx), so it reads the
-   selected colors from control.css: the current item's icon sits on the selected fill under the selected mark.
+   The bar renders cx("orr-tabbar", "orr-control", className), its own class first (TabBar.tsx). The current item's
+   icon sits on the chosen fill (control.css).
    The bar is the first layer, with a --line-width --line rule on top, stuck to the bottom of the page and padded
    clear of the safe area. Each item takes an equal share of the width and is at least --hit-target-min high, so
    every item owns its whole hit area with no pseudo-element. */
@@ -15,7 +15,9 @@
     bottom: 0;
     box-sizing: border-box;
     padding-block-end: env(safe-area-inset-bottom);
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    /* The screen's own sides, so not the inline ones. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     border-top: var(--line-width) solid var(--line);
     background-color: var(--layer-1);
     font-family: var(--font-sans);
@@ -56,7 +58,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The icon: a --space-48 by --space-32 pill, the selected fill when current. */
+  /* The icon: a --space-48 by --space-32 pill, the chosen fill when current. */
   .orr-tabbar__icon {
     display: flex;
     align-items: center;
@@ -64,7 +66,11 @@
     width: var(--space-48);
     height: var(--space-32);
     border-radius: var(--radius-round);
-    background-color: color-mix(in srgb, transparent, currentColor var(--orr-mix));
+    background-color: color-mix(
+      in srgb,
+      transparent,
+      currentColor var(--orr-mix)
+    );
   }
   .orr-tabbar__icon svg {
     flex: none;
@@ -72,13 +78,27 @@
     height: var(--space-20);
   }
 
-  /* current: the label firms to the text color, the icon sits on the selected fill */
+  /* current: the label firms to the text color, the icon sits on the chosen fill */
   .orr-tabbar__item[aria-current="page"] {
     color: var(--text);
   }
   .orr-tabbar__item[aria-current="page"] .orr-tabbar__icon {
-    background-color: var(--orr-selected-fill);
-    color: var(--orr-selected-mark);
+    background-color: color-mix(
+      in srgb,
+      var(--orr-chosen-fill) calc(var(--kit-tabbar-active-fill) * 100%),
+      transparent
+    );
+    color: color-mix(
+      in srgb,
+      var(--orr-chosen-text) calc(var(--kit-tabbar-active-fill) * 100%),
+      var(--orr-selected-fill)
+    );
+  }
+  /* --kit-tabbar-active-fill 0: no pill; a line in the selected role along the bar's own edge instead. */
+  .orr-tabbar__item[aria-current="page"] {
+    box-shadow: inset 0
+      calc((1 - var(--kit-tabbar-active-fill)) * var(--ring-width)) 0
+      var(--orr-selected-fill);
   }
 
   /* hover (only where the pointer can hover, so touch never sticks) */

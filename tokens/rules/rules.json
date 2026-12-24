@@ -287,7 +287,7 @@
   {
     "id": "no-literal-color",
     "layer": "floor",
-    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags (CSS text the same file holds) of JSX and TSX files given to the source checker, a color is a var(); a hex, color function, named color or system color appears only as a var() fallback, or on a declaration excused by an orrery-allow marker with a reason, or in the style attribute of an element (or a descendant of one) whose data-orrery-exempt names literal-values or token-colors; the head artifact/head.py generates is not read, and neither is markup a script builds, nor is an SVG fill or stroke attribute.",
+    "statement": "In CSS files, the <style> blocks and style attributes of HTML pages and the <style> tags (CSS text the same file holds) of JSX and TSX files given to the source checker, a color is a var(); a hex, color function, named color or system color appears only as a var() fallback (a relative color passes when at least one channel is a keyword taken from the var() it starts from), or on a declaration excused by an orrery-allow marker with a reason, or, a system color only, inside @media (forced-colors: active), or in the style attribute of an element (or a descendant of one) whose data-orrery-exempt names literal-values or token-colors; the head artifact/head.py generates is not read, and neither is markup a script builds, nor is an SVG fill or stroke attribute.",
     "applies": [
       "source"
     ],
@@ -617,7 +617,7 @@
   {
     "id": "kit-hook-scale",
     "layer": "floor",
-    "statement": "In every brand, a dimension kit hook named for a space (the name segments no-literal-spacing reads), or whose note in tokens/base says \"A step of the space scale\", aliases a spacing step, a base grid gutter or spacing.layout-gutter, one whose note says \"A step of the radius scale\" aliases a radius token, or either is 0; and a number hook whose note says \"0 to 1\" or \"Set 0 or 1\" is in that range, unless the brand opts out with a stated reason; other hooks are not checked, and a brand's own note changes nothing.",
+    "statement": "In every brand, a dimension kit hook named for a space (the name segments no-literal-spacing reads), or whose note in tokens/base says \"A step of the space scale\", aliases a spacing step, a base grid gutter or spacing.layout-gutter, one whose note says \"A step of the radius scale\" aliases a radius token, or either is 0; and a number hook whose note says \"0 to 1\" or \"Set 0 or 1\" is in that range (one listed in KIT_RANGE, tokens/lib/system.mjs, is held to that range by systemGate, with no opt-out), unless the brand opts out with a stated reason; other hooks are not checked, and a brand's own note changes nothing.",
     "applies": [
       "tokens"
     ],

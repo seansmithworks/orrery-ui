@@ -149,7 +149,13 @@ for (const id of PANELS) {
     test("Field: label, description and error are wired to the input", async ({
       page,
     }) => {
-      const fields = panel(page, id).locator(".spec-fields .orr-field");
+      // The Field block alone: other blocks put their own controls in a Field.
+      const fields = panel(page, id)
+        .locator(".spec-block")
+        .filter({
+          has: page.getByRole("heading", { name: "Field", exact: true }),
+        })
+        .locator(".orr-field");
       const rest = fields.nth(0).getByRole("textbox");
       await expect(rest).toHaveAccessibleName("Email");
       await expect(rest).toHaveAccessibleDescription("We reply within a day.");
@@ -167,7 +173,7 @@ for (const id of PANELS) {
       ).toBeDisabled();
       await expect(
         fields
-          .filter({ has: page.locator("input[readonly]") })
+          .filter({ has: page.locator("input.orr-input[readonly]") })
           .getByRole("textbox"),
       ).not.toBeEditable();
       // Typing works in the live field.
@@ -594,7 +600,7 @@ test.describe("Dialog edge cases (fixtures/kit-dialog.html)", () => {
     const light = await page
       .locator('.orr-dialog__backdrop[data-scrim="light"]')
       .evaluate(alpha);
-    expect(standard).toBeCloseTo(0.72, 2);
+    expect(standard).toBeCloseTo(0.28, 2);
     expect(light).toBeLessThan(standard);
   });
 
@@ -700,7 +706,9 @@ test.describe("golden examples (fixtures/kit-examples.html)", () => {
     const field = page.locator('[data-example="kit/field/Field.example.tsx"]');
     const email = field.getByRole("textbox", { name: "Email" });
     await expect(email).toHaveAttribute("aria-invalid", "true");
-    const error = field.getByText("Add the part after the @");
+    const error = field
+      .locator(".orr-field__error")
+      .filter({ hasText: "Add the part after the @" });
     await expect(error).toBeVisible();
     const errorId = await error.getAttribute("id");
     expect(errorId).toBeTruthy();

@@ -40,7 +40,8 @@ export function Section({
   const Heading = level === 3 ? "h3" : "h2";
   return (
     <section
-      aria-labelledby={id}
+      // The title names it, unless the caller says another name.
+      aria-labelledby={props["aria-label"] ? undefined : id}
       {...props}
       className={cx("orr-section", className)}
     >

@@ -14,7 +14,7 @@
 @layer orrery.kit {
   .orr-chip {
     /* The fill, tinted toward the text color on hover and press, as Button's is. */
-    --orr-fill: var(--layer-1);
+    --orr-fill: transparent;
     --orr-mix: 0%;
     position: relative;
     box-sizing: border-box;
@@ -25,7 +25,8 @@
     height: var(--space-32);
     margin: 0;
     padding: 0 var(--space-12);
-    border: var(--line-width) solid var(--line);
+    border: var(--line-width) solid
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm));
     /* --kit-radius-chip defaults to --radius-round: a brand squares its chips apart from its radios and switches. */
     border-radius: var(--kit-radius-chip);
     background-color: color-mix(
@@ -40,6 +41,16 @@
     font-weight: 500;
     white-space: nowrap;
     vertical-align: middle;
+  }
+
+  /* A tag (static or removable) is a label, not a control, so it does not look like a filter: smaller, no hairline,
+     a control's corner instead of the pill, on the second layer. */
+  .orr-chip:not([data-selectable]) {
+    --orr-fill: var(--layer-2);
+    height: var(--space-24);
+    padding: 0 var(--space-8);
+    border-color: transparent;
+    border-radius: min(var(--kit-radius-chip), var(--radius-control));
   }
 
   /* selectable: the chip is the button */
@@ -65,9 +76,26 @@
     color: var(--orr-selected-mark);
   }
 
-  /* removable: the remove button sits at the end, --space-4 in from the edge */
+  /* removable: the remove button fills the end of the tag */
   .orr-chip[data-removable] {
-    padding-inline-end: var(--space-4);
+    padding-inline-end: 0;
+    gap: 0;
+  }
+
+  /* Centered on the letters, not on the line: a font whose line sits high would float the word in a box this low. */
+  .orr-chip__label {
+    display: block;
+    text-box: trim-both cap alphabetic;
+  }
+  /* An icon beside the word, a step apart. */
+  .orr-chip__label:has(> svg) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .orr-chip__label:has(> svg) > :not(svg) {
+    display: block;
+    text-box: trim-both cap alphabetic;
   }
 
   .orr-chip__remove {
@@ -82,7 +110,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-round);
+    border-radius: inherit;
     background-color: color-mix(
       in srgb,
       transparent,

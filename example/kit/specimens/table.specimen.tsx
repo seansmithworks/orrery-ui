@@ -108,6 +108,21 @@ export default function TableSpecimen(_: SpecimenProps) {
           </Table.Body>
         </Table.Root>
       </div>
+      <div className="spec-cell" data-cell="selected">
+        <span className="spec-label" aria-hidden="true">
+          selected
+        </span>
+        <Table.Root aria-label="Open invoices">
+          <Table.Body>
+            {["Kiln & Co.", "Harbor"].map((name, i) => (
+              <Table.Row key={name} selected={i === 0}>
+                <Table.Cell>{name}</Table.Cell>
+                <Table.Cell numeric>$95.00</Table.Cell>
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Root>
+      </div>
       <div
         className="spec-cell"
         style={WIDE}

@@ -79,26 +79,32 @@ async function openByKey(
  * WCAG contrast ratio of a computed rgb()/rgba() foreground over an opaque background. A translucent
  * foreground (solar's --text-muted is rgba) is composited over the background first.
  */
-function contrastInPage([fg, bg]: [string, string]) {
-  const parse = (c: string) => {
-    const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
-    return { r, g, b, a };
-  };
-  const back = parse(bg);
-  const front = parse(fg);
+type Rgba = { r: number; g: number; b: number; a: number };
+/** A computed color: rgb(), rgba(), or the color(srgb ...) a color-mix computes to. */
+function parseColor(c: string): Rgba {
+  const [r, g, b, a = 1] = (c.match(/[\d.]+/g) ?? []).map(Number);
+  const k = c.startsWith("color(srgb") ? 255 : 1;
+  return { r: r * k, g: g * k, b: b * k, a };
+}
+/** What a color shows as over an opaque one. */
+function over(fg: string, bg: string): string {
+  const front = parseColor(fg);
+  const back = parseColor(bg);
   const mix = (k: "r" | "g" | "b") =>
     front[k] * front.a + back[k] * (1 - front.a);
-  const lum = (r: number, g: number, b: number) => {
+  return `rgb(${mix("r")}, ${mix("g")}, ${mix("b")})`;
+}
+function contrastInPage([fg, bg]: [string, string]) {
+  const back = parseColor(bg);
+  const front = parseColor(over(fg, bg));
+  const lum = ({ r, g, b }: Rgba) => {
     const lin = (v: number) => {
       const s = v / 255;
       return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     };
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   };
-  const [hi, lo] = [
-    lum(mix("r"), mix("g"), mix("b")),
-    lum(back.r, back.g, back.b),
-  ].sort((x, y) => y - x);
+  const [hi, lo] = [lum(front), lum(back)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -272,11 +278,21 @@ for (const id of PANELS) {
       const { trigger, menu } = live(page, id);
       await trigger.click();
       await settledOpen(menu);
-      const heights = await menu
-        .locator('[role^="menuitem"]')
-        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
-      expect(heights.length).toBe(7);
-      for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+      const rows = await menu.locator('[role^="menuitem"]').evaluateAll((els) =>
+        els.map((e) => {
+          const popup = e.closest(".orr-menu__popup")!;
+          return {
+            height: e.getBoundingClientRect().height,
+            // What a margin or a popup padding would take off the row's hit area.
+            lost: popup.clientWidth - e.getBoundingClientRect().width,
+          };
+        }),
+      );
+      expect(rows.length).toBe(7);
+      for (const r of rows) {
+        expect(r.height).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(r.lost)).toBeLessThan(1);
+      }
       expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     });
 
@@ -304,7 +320,7 @@ for (const id of PANELS) {
       await expect(c.locator(".orr-menu__popup")).toHaveCount(1);
     });
 
-    test("highlight: the highlighted item's fill is at least 3:1 against the popup fill", async ({
+    test("highlight: an item highlighted from the keyboard wears a ring at least 3:1 against the popup fill", async ({
       page,
     }) => {
       const { menu } = await openByKey(page, id);
@@ -324,6 +340,8 @@ for (const id of PANELS) {
         return {
           fill: cs.backgroundColor,
           text: cs.color,
+          ring: cs.outlineColor,
+          ringStyle: cs.outlineStyle,
           popup: getComputedStyle(m).backgroundColor,
           highlightFill: probe("--orr-highlight-fill"),
           highlightText: probe("--orr-highlight-text"),
@@ -332,12 +350,13 @@ for (const id of PANELS) {
       });
       expect(colors.fill).toBe(colors.highlightFill);
       expect(colors.text).toBe(colors.highlightText);
+      expect(colors.ringStyle).toBe("solid");
       expect(
-        contrastInPage([colors.fill, colors.popup]),
+        contrastInPage([colors.ring, colors.popup]),
       ).toBeGreaterThanOrEqual(3);
-      expect(contrastInPage([colors.text, colors.fill])).toBeGreaterThanOrEqual(
-        4.5,
-      );
+      expect(
+        contrastInPage([colors.text, over(colors.fill, colors.popup)]),
+      ).toBeGreaterThanOrEqual(4.5);
     });
 
     test("disabled item highlighted: popup fill, readable muted text, a visible inset ring", async ({
@@ -417,6 +436,213 @@ for (const id of PANELS) {
     });
   });
 }
+
+/**
+ * Loads the specimen page again with extra CSS already in its <head>, so the rules are there before the
+ * app's script runs: the menu reads the brand hook as it mounts.
+ */
+async function openWithCss(page: Page, css: string) {
+  await page.route("**/kit.html", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({
+      response,
+      body: html.replace("<head>", `<head><style>${css}</style>`),
+    });
+  });
+  await openSpecimen(page);
+}
+
+/** Opens a live menu and reads the shadow its popup draws. */
+async function shadowOf(page: Page, id: string, name: string, trigger: string) {
+  const { menu } = await openByKey(page, id, "ArrowDown", name, trigger);
+  const shadow = await menu.evaluate((m) => getComputedStyle(m).boxShadow);
+  return { menu, shadow };
+}
+
+test.describe("shadow: the brand hook and Popup's shadow prop", () => {
+  for (const id of PANELS) {
+    test(`${id}: by default a menu draws no shadow; the prop turns it on for one menu and its submenu`, async ({
+      page,
+    }) => {
+      expect((await shadowOf(page, id, "rest", "Chart")).shadow).toBe("none");
+      await page.keyboard.press("Escape");
+      const soft = await shadowOf(page, id, "shadow", "Soft");
+      expect(soft.shadow).not.toBe("none");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowRight");
+      const sub = cell(page, id, "shadow").getByRole("menu", { name: "Zoom" });
+      await expect(sub).toBeVisible();
+      await expect(sub).toHaveCSS("box-shadow", soft.shadow);
+    });
+
+    test(`${id}: with the hook on a menu draws the shadow; the prop turns it off for one menu`, async ({
+      page,
+    }) => {
+      await openWithCss(
+        page,
+        "[data-brand] { --kit-menu-shadow: 1 !important; }",
+      );
+      const { shadow } = await shadowOf(page, id, "rest", "Chart");
+      expect(shadow).not.toBe("none");
+      await page.keyboard.press("Escape");
+      expect((await shadowOf(page, id, "shadow", "Flat")).shadow).toBe("none");
+    });
+
+    test(`${id}: the shadow is neutral, and the popup under it stays legible with a visible edge`, async ({
+      page,
+    }) => {
+      const { menu, shadow } = await shadowOf(page, id, "shadow", "Soft");
+      // Every layer is black at some opacity: no hue, and no light color, which would be a glow. The
+      // browser paints each one, since a computed color may be written in any color space.
+      const colors = shadow.match(/[a-z]+\([^)]*\)/g) ?? [];
+      expect(colors.length).toBe(2);
+      const layers = await page.evaluate(
+        (list) =>
+          list.map((c) => {
+            const ctx = document.createElement("canvas").getContext("2d")!;
+            ctx.fillStyle = "#0f0";
+            ctx.fillStyle = c;
+            ctx.fillRect(0, 0, 1, 1);
+            return [...ctx.getImageData(0, 0, 1, 1).data];
+          }),
+        colors,
+      );
+      for (const [r, g, b, a] of layers) {
+        expect([r, g, b]).toEqual([0, 0, 0]);
+        expect(a).toBeGreaterThan(0);
+        expect(a).toBeLessThan(255);
+      }
+      const m = await menu.evaluate((popup) => {
+        const cs = getComputedStyle(popup);
+        const rest = popup.querySelector(
+          ".orr-menu__item:not([data-highlighted])",
+        ) as HTMLElement;
+        return {
+          fill: cs.backgroundColor,
+          edge: cs.borderTopColor,
+          text: getComputedStyle(rest).color,
+        };
+      });
+      expect(contrastInPage([m.text, m.fill])).toBeGreaterThanOrEqual(4.5);
+      expect(contrastInPage([m.edge, m.fill])).toBeGreaterThan(1.2);
+    });
+  }
+});
+
+test("shadow: a scope nested in a brand sets its own hook, either way", async ({
+  page,
+}) => {
+  const id = "orrery-light";
+  await openWithCss(
+    page,
+    `[data-panel="${id}"] [data-cell="rest"] { --kit-menu-shadow: 1; }`,
+  );
+  // The nested scope draws it; its sibling, in the brand alone, does not.
+  expect((await shadowOf(page, id, "rest", "Chart")).shadow).not.toBe("none");
+  await page.keyboard.press("Escape");
+  expect((await shadowOf(page, id, "long list", "Bodies")).shadow).toBe("none");
+  await page.unrouteAll();
+  await openWithCss(
+    page,
+    `[data-brand] { --kit-menu-shadow: 1 !important; }
+     [data-panel="${id}"] [data-cell="rest"] { --kit-menu-shadow: 0; }`,
+  );
+  expect((await shadowOf(page, id, "rest", "Chart")).shadow).toBe("none");
+  await page.keyboard.press("Escape");
+  expect((await shadowOf(page, id, "long list", "Bodies")).shadow).not.toBe(
+    "none",
+  );
+});
+
+test.describe("rows", () => {
+  const id = "orrery-light";
+
+  test("rows fill the popup edge to edge, with no dead strip between them and no overlap", async ({
+    page,
+  }) => {
+    const { trigger, menu } = live(page, id);
+    await trigger.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await trigger.click();
+    await settledOpen(menu);
+    const m = await menu.evaluate((popup) => {
+      const p = popup.getBoundingClientRect();
+      const edge = popup.clientLeft;
+      const line = parseFloat(
+        getComputedStyle(popup).getPropertyValue("--line-width"),
+      );
+      // Everything stacked in the popup, in order: rows, group labels and separators.
+      const parts = [
+        ...popup.querySelectorAll(
+          ".orr-menu__item, .orr-menu__group-label, .orr-menu__separator",
+        ),
+      ];
+      const rects = parts.map((el) => el.getBoundingClientRect());
+      const rows = parts.filter((el) => el.matches(".orr-menu__item"));
+      const hits = rows.flatMap((row) => {
+        const r = row.getBoundingClientRect();
+        // One px inside each edge, away from the popup's rounded corners.
+        return [
+          [r.left + 1, r.top + r.height / 2],
+          [r.right - 1, r.top + r.height / 2],
+          [r.left + r.width / 2, r.top + 1],
+          [r.left + r.width / 2, r.bottom - 1],
+        ].map(([x, y]) => row.contains(document.elementFromPoint(x, y)));
+      });
+      return {
+        rows: rows.length,
+        first: rects[0].top - (p.top + edge),
+        last: p.bottom - edge - rects.at(-1)!.bottom,
+        gaps: rects.slice(1).map((r, i) => r.top - rects[i].bottom),
+        sides: rects.flatMap((r) => [
+          r.left - (p.left + edge),
+          p.right - edge - r.right,
+        ]),
+        lines: parts
+          .filter((el) => el.matches(".orr-menu__separator"))
+          .map((el) => el.getBoundingClientRect().height - line),
+        missed: hits.filter((h) => !h).length,
+      };
+    });
+    expect(m.rows).toBe(7);
+    // Any distance here is a strip that belongs to no row; a negative one is two rows sharing a strip.
+    for (const d of [m.first, m.last, ...m.gaps, ...m.sides, ...m.lines])
+      expect(Math.abs(d)).toBeLessThan(0.05);
+    expect(m.missed).toBe(0);
+  });
+
+  test("forced colors: the inset is dropped, the rows keep their height, and the group line is drawn", async ({
+    page,
+  }) => {
+    const { trigger, menu } = live(page, id);
+    await trigger.click();
+    await settledOpen(menu);
+    const read = () =>
+      menu.evaluate((popup) => {
+        const row = popup.querySelector(".orr-menu__item")!;
+        const line = getComputedStyle(
+          popup.querySelector(".orr-menu__separator")!,
+        );
+        return {
+          inset: getComputedStyle(row).borderTopWidth,
+          height: row.getBoundingClientRect().height,
+          line: line.borderTopWidth,
+          lineStyle: line.borderTopStyle,
+          lineColor: line.borderTopColor,
+          fill: getComputedStyle(popup).backgroundColor,
+        };
+      });
+    expect((await read()).inset).toBe("4px");
+    await page.emulateMedia({ forcedColors: "active" });
+    const forced = await read();
+    expect(forced.inset).toBe("0px");
+    expect(forced.height).toBeGreaterThanOrEqual(44);
+    expect([forced.line, forced.lineStyle]).toEqual(["1px", "solid"]);
+    expect(
+      contrastInPage([forced.lineColor, forced.fill]),
+    ).toBeGreaterThanOrEqual(3);
+  });
+});
 
 for (const [pref, transform] of [
   ["no-preference", true],

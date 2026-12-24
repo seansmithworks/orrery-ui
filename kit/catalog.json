@@ -10,6 +10,95 @@
     "brands": "Brands differ through token values only. There is no brand, theme or style variant prop."
   },
   "components": {
+    "Bleed": {
+      "description": "A picture that runs edge to edge in a Page, with a title on it and a panel over its end, or under it when narrow.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "slots": [
+        "default",
+        "picture",
+        "panel"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "x-type": "node",
+            "description": "The picture: an svg, an img or a canvas. It reaches every edge, so let it crop."
+          },
+          "panel": {
+            "x-type": "node",
+            "description": "What to do with the picture: a surface over its end on a wide screen, under it on a narrow one."
+          },
+          "height": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "fill"
+            ],
+            "default": "auto",
+            "description": "auto follows the picture's own shape; fill takes the rest of AppShell's main on a wide screen."
+          },
+          "panelHeight": {
+            "type": "string",
+            "enum": [
+              "content",
+              "fill"
+            ],
+            "default": "content",
+            "description": "content is as tall as what the panel holds; fill is the window's height, scrolling inside, for a chat."
+          },
+          "panelShape": {
+            "type": "string",
+            "enum": [
+              "card",
+              "column"
+            ],
+            "default": "card",
+            "description": "How the panel lies: card, a surface over the picture; column, the page itself beside a picture that stops at it."
+          },
+          "panelColumns": {
+            "type": "number",
+            "enum": [
+              5,
+              6,
+              7
+            ],
+            "default": 5,
+            "description": "How many of the page's twelve columns the panel takes on a wide screen."
+          },
+          "ground": {
+            "type": "string",
+            "enum": [
+              "page",
+              "selected"
+            ],
+            "default": "page",
+            "description": "What the title stands on: page, the page's own color; selected, the brand's selected fill, with its words in the mark color."
+          }
+        },
+        "required": [
+          "picture"
+        ]
+      },
+      "useWhen": [
+        "A screen whose picture is its subject: a map, a plan, a scene. Make it the first child of Page.",
+        "A cover photo that should reach the edges, with the page title on it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A picture that is one item among others in the page.",
+          "instead": "Image"
+        }
+      ],
+      "a11y": [
+        "Name the picture (alt, or role=\"img\" with aria-label), or hide it with aria-hidden when the words say it all.",
+        "Keep the part of the picture under the children calm enough for 4.5:1 text."
+      ],
+      "example": {
+        "file": "kit/bleed/Bleed.example.tsx",
+        "code": "// Golden example: a trail page. The relief map reaches every edge, the title sits on it, and the panel holds what to do.\nimport {\n  Bleed,\n  Button,\n  DataList,\n  Heading,\n  Page,\n  PageHeader,\n  Section,\n  Text,\n} from \"../index\";\n\nfunction Relief() {\n  return (\n    <svg\n      viewBox=\"0 0 600 260\"\n      preserveAspectRatio=\"xMidYMid slice\"\n      role=\"img\"\n      aria-label=\"The loop climbs the north ridge and comes back along the lake\"\n    >\n      <rect width=\"600\" height=\"260\" fill=\"var(--layer-2)\" />\n      <path\n        d=\"M40 260C90 120 180 150 240 90S420 60 600 130V260z\"\n        fill=\"var(--layer-1)\"\n        stroke=\"var(--line-strong)\"\n      />\n      <path\n        d=\"M70 230C120 150 200 170 250 120S330 200 220 220 110 250 70 230z\"\n        fill=\"none\"\n        stroke=\"var(--accent)\"\n        strokeWidth=\"3\"\n      />\n    </svg>\n  );\n}\n\nexport default function TrailPage() {\n  return (\n    <Page>\n      <Bleed\n        picture={<Relief />}\n        panel={\n          <>\n            <Heading level={2}>Today</Heading>\n            <DataList.Root>\n              <DataList.Item label=\"Length\" value=\"14 km\" />\n              <DataList.Item label=\"Climb\" value=\"620 m\" />\n            </DataList.Root>\n            <Button variant=\"primary\">Start the loop</Button>\n          </>\n        }\n      >\n        <PageHeader\n          size=\"l\"\n          title=\"North ridge loop\"\n          description=\"Dry, with wind on top\"\n        />\n      </Bleed>\n      <Section title=\"On the way\">\n        <Text>Water at the hut, open until 17:00.</Text>\n      </Section>\n    </Page>\n  );\n}\n"
+      }
+    },
     "Button": {
       "description": "A button on UI SDK with a text label; while loading it ignores presses, stays focusable, is announced busy and keeps its width.",
       "passthrough": "@ui-sdk/react/button#Button",
@@ -27,16 +116,26 @@
               "quiet"
             ],
             "default": "secondary",
-            "description": "primary: accent fill, one per view for the main action. secondary: layer fill with a hairline. quiet: text only."
+            "description": "primary: accent fill, one per view for the main action. secondary: an outline, or a layer fill where the brand sets one. quiet: text only."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "negative: the action destroys something. primary fills in the negative role, to confirm it; the others set only the label in it."
           },
           "size": {
             "type": "string",
             "enum": [
               "s",
-              "m"
+              "m",
+              "l"
             ],
             "default": "m",
-            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box."
+            "description": "m is 44px tall. s draws 32px and keeps a 44px hit area that reaches past its box. l is 48px, for the one act a phone screen is for."
           },
           "loading": {
             "type": "boolean",
@@ -83,7 +182,8 @@
       "a11y": [
         "Write a label that names the action (Save changes), not Click here or OK.",
         "Give size s buttons at least var(--space-12) between neighbors, so each keeps its whole 44px hit area.",
-        "Keep the label while loading: it stays the accessible name."
+        "Keep the label while loading: it stays the accessible name.",
+        "Give a tone negative button a label that names what goes (Delete project), so the color never says it alone."
       ],
       "example": {
         "file": "kit/button/Button.example.tsx",
@@ -150,6 +250,9 @@
               "pull-request",
               "merge",
               "issue",
+              "alert",
+              "warning",
+              "info",
               "star",
               "eye",
               "lock",
@@ -158,6 +261,10 @@
               "moon"
             ],
             "description": "An Icon from the kit's set: icon=\"close\". It or children is required; a bare IconButton draws an empty box."
+          },
+          "pressed": {
+            "type": "boolean",
+            "description": "Makes it a toggle and says whether it is on (aria-pressed): Bold, Mute. On takes the chosen fill; use variant quiet."
           },
           "children": {
             "x-type": "node",
@@ -216,7 +323,7 @@
       }
     },
     "Callout": {
-      "description": "A boxed note tinted by a status role, with a title line and a body; the whole box is tinted, never one edge.",
+      "description": "A boxed note tinted by a status role, with the role's sign, a title line and a body; the whole box is tinted, never one edge.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "slots": [
         "default"
@@ -290,6 +397,19 @@
             "required": []
           }
         },
+        "Media": {
+          "description": "A picture at the top of the card, out to its edges and cut to its corners.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
         "Header": {
           "description": "The top slot for a heading and an optional line under it; a heading placed here is sized as the card title.",
           "inside": "Root",
@@ -317,7 +437,7 @@
           }
         },
         "Footer": {
-          "description": "The bottom slot: a row of actions, aligned to the end, wrapping when it runs out of room.",
+          "description": "The bottom slot: actions from the start, main one first, wrapping; a Button with tone negative goes last, at the far end.",
           "inside": "Root",
           "passthrough": "react#ComponentPropsWithRef<\"div\">",
           "slots": [
@@ -355,7 +475,7 @@
       ],
       "example": {
         "file": "kit/card/Card.example.tsx",
-        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"quiet\">Remove from crew</Button>\n        <Button variant=\"primary\">Save changes</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
+        "code": "// Golden example: the profile card of a crew member. An article named by its heading, a short\n// description, two fields to edit, and a row of actions. Spacing is token variables only.\nimport { useId } from \"react\";\nimport { Button, Card, Field, Input } from \"../index\";\n\nexport default function CrewMemberCard() {\n  const titleId = useId();\n\n  return (\n    <Card.Root render={<article />} aria-labelledby={titleId}>\n      <Card.Header>\n        <h3 id={titleId}>Ada Okafor</h3>\n        <span style={{ color: \"var(--text-muted)\" }}>\n          Flight engineer, Orbit 7\n        </span>\n      </Card.Header>\n      <Card.Body>\n        <p>\n          Joined the crew in March. Leads the docking checklist and the weekly\n          systems review.\n        </p>\n        <Field.Root name=\"role\">\n          <Field.Label>Role</Field.Label>\n          <Input defaultValue=\"Flight engineer\" />\n        </Field.Root>\n        <Field.Root name=\"callsign\">\n          <Field.Label>Call sign</Field.Label>\n          <Input defaultValue=\"Kestrel\" />\n          <Field.Description>Shown on the crew roster.</Field.Description>\n        </Field.Root>\n      </Card.Body>\n      <Card.Footer>\n        <Button variant=\"primary\">Save changes</Button>\n        <Button variant=\"quiet\" tone=\"negative\">\n          Remove from crew\n        </Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
       }
     },
     "LineChart": {
@@ -398,7 +518,7 @@
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent."
+            "description": "[min, max]: the y range drawn. Defaults to the data's extent, and the mark."
           },
           "table": {
             "x-type": "object",
@@ -411,6 +531,30 @@
           "formatY": {
             "x-type": "function",
             "description": "Formats a value in the hidden table. Defaults to en-US grouping."
+          },
+          "mark": {
+            "type": "number",
+            "description": "A value to reach or stay under, drawn as a dashed line across the plot."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, written on it at the start: Pass mark 85%."
+          },
+          "xDomain": {
+            "x-type": "object",
+            "description": "[first, last]: the x range drawn when the data stops short of it, such as a test with days to run."
+          },
+          "values": {
+            "type": "boolean",
+            "description": "Writes each value over its point, in formatY, for a handful of points."
+          },
+          "xMark": {
+            "x-type": "object",
+            "description": "An x, a number or Date, to mark with a line up the plot, such as today, when the data stops short of it. Pair it with xDomain."
+          },
+          "xTicks": {
+            "x-type": "object",
+            "description": "Labels under the plot at their own x, [x, label], in place of xLabels, which are then left out: [[0, \"Sown\"], [4, \"4\"]]."
           }
         },
         "required": [
@@ -440,11 +584,11 @@
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "BarChart": {
-      "description": "One value per x as bars from zero in hand-drawn SVG, full width; the highlighted bar reads selected. role img.",
+      "description": "One value per x as bars from zero, named by x, with values where they fit or an axis; one can be highlighted. role img.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -459,7 +603,7 @@
           },
           "x": {
             "x-type": "function",
-            "description": "Reads a bar's x, for the hidden table: (d) => d.week."
+            "description": "Reads a bar's x: (d) => d.week. It names each bar where the name fits, up to twelve bars, and fills the hidden table."
           },
           "summary": {
             "type": "string",
@@ -467,19 +611,19 @@
           },
           "highlight": {
             "type": "number",
-            "description": "The index of one bar to draw in the selected color, such as this week."
+            "description": "The index of one bar to draw in the selected color, such as this week. Its value is always written."
           },
           "xLabels": {
             "x-type": "object",
-            "description": "[first, last]: the x range drawn under the bars."
+            "description": "[first, last]: the x range drawn under the bars when there are more than twelve, or no x."
           },
           "yLabels": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn at the end. Pair it with yDomain."
+            "description": "[min, max]: the y range at the end, drawn with yDomain or past twelve bars; otherwise the bars carry their values."
           },
           "yDomain": {
             "x-type": "object",
-            "description": "[min, max]: the y range drawn. Defaults to the data's extent and zero."
+            "description": "[min, max]: a range to read against, such as [0, 100]; its axis is drawn, and only the highlighted bar shows a value."
           },
           "table": {
             "x-type": "object",
@@ -487,11 +631,11 @@
           },
           "formatX": {
             "x-type": "function",
-            "description": "Formats an x value in the hidden table."
+            "description": "Formats an x value, under its bar and in the hidden table."
           },
           "formatY": {
             "x-type": "function",
-            "description": "Formats a value in the hidden table."
+            "description": "Formats a value, over its bar and in the hidden table."
           }
         },
         "required": [
@@ -512,11 +656,11 @@
       ],
       "a11y": [
         "Write summary as the finding with its numbers: highest in the week of Dec 8 at 148.",
-        "Pass table when each bar's exact value matters."
+        "Named bars are listed with their values for a screen reader; pass table for a table with headers instead."
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "Sparkline": {
@@ -558,7 +702,7 @@
       ],
       "example": {
         "file": "kit/chart/Chart.example.tsx",
-        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n        xLabels={[\"Nov 10\", \"Dec 8\"]}\n        yLabels={[\"0\", \"148\"]}\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: the traffic card of an analytics page. A line of daily visitors with the latest day marked,\n// a bar chart of signups per week, and a sparkline beside a number in running text. Every chart is named by a\n// summary that states its key numbers, and the line carries its data as a hidden table.\nimport { BarChart, LineChart, Sparkline } from \"../index\";\n\nconst VISITORS = [\n  1204, 1290, 1250, 1380, 1342, 1460, 1520, 1488, 1570, 1610, 1595, 1688,\n].map((visitors, i) => ({\n  date: new Date(Date.UTC(2026, 11, 1 + i)),\n  visitors,\n}));\n\nconst SIGNUPS = [\n  { week: \"Nov 10\", count: 84 },\n  { week: \"Nov 17\", count: 102 },\n  { week: \"Nov 24\", count: 96 },\n  { week: \"Dec 1\", count: 131 },\n  { week: \"Dec 8\", count: 148 },\n];\n\nexport default function TrafficOverview() {\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-32)\",\n      }}\n    >\n      <LineChart\n        data={VISITORS}\n        x={(d) => d.date}\n        y={(d) => d.visitors}\n        yDomain={[1000, 1800]}\n        area\n        highlight={VISITORS.length - 1}\n        summary=\"Daily visitors rose from 1,204 on Dec 1 to 1,688 on Dec 12.\"\n        xLabels={[\"Dec 1\", \"Dec 12\"]}\n        yLabels={[\"1,000\", \"1,800\"]}\n        table={{ x: \"Day\", y: \"Visitors\" }}\n      />\n      <BarChart\n        data={SIGNUPS}\n        x={(d) => d.week}\n        y={(d) => d.count}\n        highlight={SIGNUPS.length - 1}\n        summary=\"Signups per week, highest in the week of Dec 8 at 148.\"\n      />\n      <p style={{ margin: 0 }}>\n        Conversion is 3.8%{\" \"}\n        <Sparkline\n          data={[2.9, 3.1, 3.0, 3.4, 3.6, 3.8]}\n          highlight={5}\n          summary=\"Up from 2.9% six weeks ago\"\n        />{\" \"}\n        and still climbing.\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "Checkbox": {
@@ -624,7 +768,7 @@
       ],
       "example": {
         "file": "kit/checkbox/Checkbox.example.tsx",
-        "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
+        "code": "// Golden example: confirm deleting an orbit. One optional choice with a hint, and one required tick. The form\n// checks itself on submit (reportValidity): UI SDK's Field turns a missing tick into the valueMissing error in\n// the page and focuses the box, and the submit goes no further. Spacing is token variables only.\nimport { useState, type FormEvent } from \"react\";\nimport { Button, Checkbox, Field } from \"../index\";\n\nexport default function ConfirmDeleteOrbit() {\n  const [deleted, setDeleted] = useState(false);\n\n  function submit(event: FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (event.currentTarget.reportValidity()) setDeleted(true);\n  }\n\n  return (\n    <form\n      noValidate\n      onSubmit={submit}\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-20)\",\n      }}\n    >\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"deleteCharts\" defaultChecked />\n          Also delete its 12 charts\n        </Field.Label>\n        <Field.Description>\n          Charts that other dashboards use are kept.\n        </Field.Description>\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>\n          <Checkbox name=\"understood\" required />I understand this cannot be\n          undone\n        </Field.Label>\n        <Field.Error match=\"valueMissing\">\n          Tick this box to confirm. Orbit 7 cannot be restored.\n        </Field.Error>\n      </Field.Root>\n      <div\n        style={{\n          display: \"flex\",\n          alignItems: \"center\",\n          gap: \"var(--space-12)\",\n        }}\n      >\n        <Button variant=\"primary\" tone=\"negative\" type=\"submit\">\n          Delete orbit\n        </Button>\n        <span role=\"status\">{deleted ? \"Orbit 7 deleted.\" : \"\"}</span>\n      </div>\n    </form>\n  );\n}\n"
       }
     },
     "Chip": {
@@ -799,6 +943,11 @@
             "type": "boolean",
             "default": false,
             "description": "Blocks typing and sending."
+          },
+          "compact": {
+            "type": "boolean",
+            "default": false,
+            "description": "The text and Send on one line, for a chat in a narrow column or on a phone."
           }
         },
         "required": []
@@ -828,7 +977,7 @@
       }
     },
     "DataList": {
-      "description": "Label and value pairs as a description list, rows ruled or spaced by the brand, values at the end in tabular numerals.",
+      "description": "Label and value pairs as a description list, values at the end in tabular numerals, closed by a ruled, bold total where there is one.",
       "parts": {
         "Root": {
           "description": "The dl, which holds DataList.Item rows only.",
@@ -856,6 +1005,10 @@
               "value": {
                 "x-type": "node",
                 "description": "The value: text, a number, a time element or a static Chip."
+              },
+              "total": {
+                "type": "boolean",
+                "description": "The sum of the pairs above it, such as an order's total: bold, under the brand's row rule. The last item."
               }
             },
             "required": [
@@ -903,7 +1056,17 @@
           ],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "size": {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "l"
+                ],
+                "default": "m",
+                "description": "The type step of the rows: m for a working list, l for a few rows that are the screen's own subject."
+              }
+            },
             "required": []
           }
         },
@@ -945,7 +1108,23 @@
               },
               "current": {
                 "type": "boolean",
-                "description": "Marks the row as the open one with aria-current and the selected fill."
+                "description": "Marks the row as the open one with aria-current and the chosen fill."
+              },
+              "opens": {
+                "type": "boolean",
+                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "muted",
+                  "positive",
+                  "caution",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "The status role the leading mark and trailing value read, for a state such as Failed. muted steps back, for a row that is done."
               }
             },
             "required": [
@@ -1037,11 +1216,20 @@
                 ],
                 "description": "The Button variant; unset, it is the Button default, secondary."
               },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "description": "The Button tone; negative on the button that confirms a delete."
+              },
               "size": {
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -1075,6 +1263,14 @@
                   "light"
                 ],
                 "description": "The wash behind the dialog. light is lighter, for a dialog over a scene that must stay readable. Unset, it is default."
+              },
+              "narrow": {
+                "type": "string",
+                "enum": [
+                  "center",
+                  "sheet"
+                ],
+                "description": "On a screen under 480px: sheet lays the dialog along the bottom edge with wide actions; unset, it stays centered."
               },
               "finalFocus": {
                 "x-type": "object",
@@ -1165,11 +1361,20 @@
                 ],
                 "description": "The Button variant; unset, it is the Button default, secondary."
               },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "description": "The Button tone; negative on the button that confirms a delete."
+              },
               "size": {
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -1228,7 +1433,7 @@
       ],
       "example": {
         "file": "kit/dialog/Dialog.example.tsx",
-        "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                variant=\"secondary\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
+        "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                tone=\"negative\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    tone=\"negative\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
       }
     },
     "Field": {
@@ -1246,7 +1451,7 @@
               "invalid": {
                 "type": "boolean",
                 "x-from": "ui-sdk",
-                "description": "Marks the control aria-invalid and data-invalid (the heavy outline), and shows a Field.Error that has no match at once."
+                "description": "Marks the control aria-invalid and data-invalid (an edge in the negative role), and shows a Field.Error that has no match at once."
               },
               "disabled": {
                 "type": "boolean",
@@ -1289,7 +1494,7 @@
           }
         },
         "Error": {
-          "description": "The error message, joined to aria-describedby; it renders on match, or while the field is invalid (its prop, or a failed submit).",
+          "description": "The error message, joined to aria-describedby; it renders on match or while the field is invalid, in the Description's place on screen.",
           "inside": "Root",
           "passthrough": "@ui-sdk/react/field#FieldError",
           "slots": [
@@ -1407,7 +1612,7 @@
       }
     },
     "Figure": {
-      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign, arrow and color.",
+      "description": "One number that matters, in tabular numerals, with a unit, what it counts under it, and a change shown by sign and color.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
       "props": {
         "type": "object",
@@ -1448,7 +1653,7 @@
           },
           "change": {
             "type": "number",
-            "description": "The change, read as changeAs says. Always drawn with its sign and an arrow."
+            "description": "The change, read as changeAs says. Always drawn with its sign."
           },
           "changeAs": {
             "type": "string",
@@ -1484,7 +1689,7 @@
       },
       "useWhen": [
         "The one number a screen exists to show: a balance, a score, a count of open incidents.",
-        "A key number with its trend, where the sign and arrow say which way it moved.",
+        "A key number with its trend, where the sign says which way it moved.",
         "A balance whose cents the brand fades: the split comes from the brand, never from a prop."
       ],
       "avoidWhen": [
@@ -1504,7 +1709,123 @@
       ],
       "example": {
         "file": "kit/figure/Figure.example.tsx",
-        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign and an arrow beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
+        "code": "// Golden example: the balance at the top of an account page. One hero number with its currency formatted by\n// Intl, what it counts under it, and how it moved since last month, with the sign beside the color.\n// Below it, a smaller figure where a rise is bad, so the caller sets the tone, and a count whose change is an\n// absolute number of tickets, not a percent, so the caller sets changeAs. Spacing is token variables only.\nimport { Figure } from \"../index\";\n\nexport default function AccountBalance() {\n  return (\n    <section\n      aria-label=\"Operating account\"\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n      }}\n    >\n      <Figure\n        size=\"l\"\n        value={48312.07}\n        format={{ style: \"currency\", currency: \"USD\" }}\n        label=\"Available balance\"\n        change={0.042}\n        changeLabel=\"vs last month\"\n      />\n      <Figure\n        size=\"s\"\n        value={312}\n        unit=\"ms\"\n        label=\"Checkout response time, 95th percentile\"\n        change={0.18}\n        changeTone=\"caution\"\n        changeLabel=\"since the last deploy\"\n      />\n      <Figure\n        size=\"s\"\n        value={213}\n        unit=\"signups\"\n        label=\"Signups this month\"\n        change={-81}\n        changeAs=\"number\"\n        changeLabel=\"vs July\"\n      />\n    </section>\n  );\n}\n"
+      }
+    },
+    "Gauge": {
+      "description": "How far an amount has come along a scale, with a mark to reach or stay under; the bar can be your own drawing.",
+      "passthrough": "react#ComponentPropsWithRef<\"div\">",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "The amount now, between min and max."
+          },
+          "min": {
+            "type": "number",
+            "default": 0,
+            "description": "The low end of the scale."
+          },
+          "max": {
+            "type": "number",
+            "default": 100,
+            "description": "The high end of the scale."
+          },
+          "label": {
+            "type": "string",
+            "description": "What is measured, drawn under the start of the scale and read as its name."
+          },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when the words are already beside it and label would say them twice."
+          },
+          "aria-labelledby": {
+            "type": "string",
+            "description": "The id of a visible element that names what is measured, instead of label."
+          },
+          "valueText": {
+            "type": "string",
+            "description": "The amount in words, drawn under the end of the scale: 68% up."
+          },
+          "mark": {
+            "type": "number",
+            "description": "An amount to reach or stay under, drawn as a line across the scale. Pair it with markLabel, the only thing that says it to a screen reader."
+          },
+          "markLabel": {
+            "type": "string",
+            "description": "What the mark means, drawn above it: Pass mark 85%."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "positive",
+              "caution",
+              "negative"
+            ],
+            "default": "neutral",
+            "description": "The role the filled part reads. The words still say what it means."
+          },
+          "track": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, empty, in place of the bar."
+          },
+          "fill": {
+            "x-type": "node",
+            "description": "Your drawing of the whole scale, full. It shows from the start up to the value."
+          },
+          "adding": {
+            "type": "number",
+            "default": 0,
+            "description": "An amount about to join the value, such as a number being typed, drawn after it. Past max it reads negative."
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "label",
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "aria-label",
+              "value"
+            ]
+          },
+          {
+            "required": [
+              "aria-labelledby",
+              "value"
+            ]
+          }
+        ]
+      },
+      "useWhen": [
+        "An amount against a limit or a goal: wear, storage, a pass mark.",
+        "A live answer to what the reader is typing, beside the field."
+      ],
+      "avoidWhen": [
+        {
+          "text": "An amount over time.",
+          "instead": "LineChart"
+        },
+        {
+          "text": "Several amounts to compare.",
+          "instead": "BarChart"
+        }
+      ],
+      "a11y": [
+        "Give it a label, or an aria-label when the words are already beside it.",
+        "Write valueText with its unit; a screen reader hears it in place of the bare number."
+      ],
+      "example": {
+        "file": "kit/gauge/Gauge.example.tsx",
+        "code": "// Golden example: storage on a team plan. The bar turns to caution near the limit, and the mark says where backups stop.\nimport { Button, Card, Gauge, Heading } from \"../index\";\n\nexport default function Storage() {\n  return (\n    <Card.Root>\n      <Card.Header>\n        <Heading level={2}>Storage is nearly full</Heading>\n      </Card.Header>\n      <Card.Body>\n        <Gauge\n          label=\"Used\"\n          value={412}\n          max={500}\n          valueText=\"412 of 500 GB\"\n          mark={450}\n          markLabel=\"Backups stop at 450 GB\"\n          tone=\"caution\"\n        />\n      </Card.Body>\n      <Card.Footer>\n        <Button>Review large files</Button>\n      </Card.Footer>\n    </Card.Root>\n  );\n}\n"
       }
     },
     "Grid": {
@@ -1677,6 +1998,9 @@
               "pull-request",
               "merge",
               "issue",
+              "alert",
+              "warning",
+              "info",
               "star",
               "eye",
               "lock",
@@ -2004,9 +2328,14 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
+              },
+              "arrow": {
+                "type": "boolean",
+                "description": "An arrow after the label, which says that the button opens a menu. Unset, it shows when the label is only words."
               },
               "disabled": {
                 "type": "boolean",
@@ -2057,6 +2386,14 @@
               "sideOffset": {
                 "type": "number",
                 "description": "Extra px on top of the kit's CSS offset between the trigger and the popup."
+              },
+              "shadow": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "soft"
+                ],
+                "description": "soft adds a neutral shadow to the hairline, none removes it, submenus too. Leave unset for the brand's look (kit.menu-shadow)."
               },
               "collisionPadding": {
                 "type": "number",
@@ -2110,6 +2447,15 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "The text typeahead matches, when it should differ from the item's visible text."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "negative sets the words of a destructive action in the negative role: Delete. Put it last, after a Separator."
               }
             },
             "required": []
@@ -2418,8 +2764,15 @@
             "description": "Adds Good reply and Bad reply (aria-pressed); called with good, bad, or null when taken back."
           },
           "copyText": {
-            "type": "string",
-            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text."
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "description": "What Copy copies, such as the message's markdown source. Defaults to the body's text; false leaves Copy out."
           },
           "actions": {
             "x-type": "node",
@@ -2457,6 +2810,79 @@
         "code": "// Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline\n// code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply\n// that the next press finishes, so every state shows. How the two roles differ comes from the brand's tokens.\nimport { useState } from \"react\";\nimport { Button, Message } from \"../index\";\n\nconst ASKED = \"2026-12-19T14:02:00\";\nconst ANSWERED = \"2026-12-19T14:02:20\";\n\nexport default function DeployAnswer() {\n  const [status, setStatus] = useState<\"done\" | \"streaming\" | \"error\">(\"done\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <Message role=\"user\" time={ASKED}>\n        Why did last night's deploy fail?\n      </Message>\n      <Message\n        role=\"assistant\"\n        author=\"Orbit\"\n        time={ANSWERED}\n        status={status}\n        error=\"The reply stopped: the build log was too large to read.\"\n        onRetry={() => setStatus(\"streaming\")}\n        onFeedback={() => {}}\n      >\n        <p>\n          The build stopped at the type check. Two files still import{\" \"}\n          <code>legacyTheme</code>, a color theme that was removed from the kit\n          in last Tuesday's release:\n        </p>\n        <ul>\n          <li>Settings page</li>\n          <li>Invoice export</li>\n        </ul>\n        {status === \"done\" && (\n          <p>Point both at the new tokens and the build will pass.</p>\n        )}\n      </Message>\n      {status === \"streaming\" && (\n        <div>\n          <Button size=\"s\" onClick={() => setStatus(\"error\")}>\n            Stop the reply\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
       }
     },
+    "NumberInput": {
+      "description": "A number to type or to step, large, with a button on each side; inside Field.Root it takes the field's label, error and state.",
+      "passthrough": "@ui-sdk/react/number-input#NumberInput",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number, when you control it; null is an empty box."
+          },
+          "defaultValue": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The number it starts with, when it manages its own."
+          },
+          "onValueChange": {
+            "x-type": "function",
+            "x-from": "ui-sdk",
+            "description": "Called with the number, or null when the box is empty, on each edit and step."
+          },
+          "min": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The lowest number; its button stops there."
+          },
+          "max": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "The highest number; a larger one typed is brought back to it when the box is left. Leave it off when going over needs a word."
+          },
+          "step": {
+            "type": "number",
+            "x-from": "ui-sdk",
+            "description": "How far one press moves the number."
+          },
+          "aria-label": {
+            "type": "string",
+            "description": "The accessible name, when no Field.Label names it."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "What an empty box shows, muted, such as 0."
+          },
+          "decreaseLabel": {
+            "type": "string",
+            "description": "The accessible name of the button that steps down. Unset, it is One less, then the field's name."
+          },
+          "increaseLabel": {
+            "type": "string",
+            "description": "The accessible name of the button that steps up. Unset, it is One more, then the field's name."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "A count made by hand or changed by a few: guests, seedlings, copies."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A number nobody steps, such as a year or a card number.",
+          "instead": "Input"
+        }
+      ],
+      "a11y": [
+        "Place it inside Field.Root with a Field.Label; on its own give it an aria-label.",
+        "Name the buttons for what they change when the page holds several, such as One guest more."
+      ],
+      "example": {
+        "file": "kit/numberinput/NumberInput.example.tsx",
+        "code": "// Golden example: a table for some of the people you are with. Each count steps or types, and the line under it says the limit.\nimport { useState } from \"react\";\nimport { Button, Field, NumberInput, Stack } from \"../index\";\n\nexport default function TableForSome() {\n  const [adults, setAdults] = useState<number | null>(2);\n  const [children, setChildren] = useState<number | null>(0);\n  const seats = (adults ?? 0) + (children ?? 0);\n  return (\n    <Stack gap={24}>\n      <Field.Root>\n        <Field.Label>Adults</Field.Label>\n        <NumberInput min={1} max={8} value={adults} onValueChange={setAdults} />\n      </Field.Root>\n      <Field.Root>\n        <Field.Label>Children</Field.Label>\n        <NumberInput\n          min={0}\n          max={6}\n          value={children}\n          onValueChange={setChildren}\n        />\n        <Field.Description>High chairs are by the door.</Field.Description>\n      </Field.Root>\n      <Button variant=\"primary\">{`Hold ${seats} seats`}</Button>\n    </Stack>\n  );\n}\n"
+      }
+    },
     "PageHeader": {
       "description": "The top of a page: breadcrumb, the h1 title with a line under it, actions at the end, an optional tabs row.",
       "passthrough": "react#ComponentPropsWithRef<\"div\">",
@@ -2473,6 +2899,15 @@
           "title": {
             "x-type": "node",
             "description": "The page title, the screen's one h1: a word or two, such as Overview."
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "m",
+              "l"
+            ],
+            "default": "m",
+            "description": "The title's type step: m for a working screen, l for a screen that opens with its subject."
           },
           "description": {
             "x-type": "node",
@@ -2648,7 +3083,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               }
@@ -2753,7 +3189,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -3407,7 +3844,7 @@
       "description": "Side navigation: sentence-case sections of links with icon, label and count, nested groups, the open page current.",
       "parts": {
         "Root": {
-          "description": "The nav landmark; holds Sections, or Items and Groups directly.",
+          "description": "The nav landmark; holds Sections, or Items and Groups directly or in a <ul> of your own straight inside it, never deeper.",
           "passthrough": "react#ComponentProps<\"nav\">",
           "slots": [
             "default"
@@ -3567,6 +4004,94 @@
       "example": {
         "file": "kit/sidebar/Sidebar.example.tsx",
         "code": "// Golden example: an app's side navigation. Sections with sentence-case headings, links with an icon and a count,\n// a nested group that opens because it holds the current page, and the account pinned in the footer. Overview's\n// weekly report is the page showing, so it alone is current.\nimport { useState } from \"react\";\nimport { NavList, Sidebar } from \"../index\";\n\nfunction Glyph({ d }: { d: string }) {\n  return (\n    <svg\n      viewBox=\"0 0 16 16\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d={d} />\n    </svg>\n  );\n}\n\nconst HOME = \"M2.5 7 8 2.5 13.5 7v6.5h-11z\";\nconst PULSE = \"M1.5 8h2.5l1.5-4 4 8 1.5-4h3.5\";\nconst CHART = \"M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V6\";\nconst GEAR = \"M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2\";\n\nexport default function AppSidebar() {\n  const [page, setPage] = useState(\"#weekly\");\n  const go = (href: string) => ({\n    href,\n    current: page === href,\n    onClick: (event: { preventDefault: () => void }) => {\n      event.preventDefault();\n      setPage(href);\n    },\n  });\n  return (\n    <div style={{ height: \"calc(var(--space-72) * 8)\" }}>\n      <Sidebar\n        header=\"Orbit desk\"\n        footer={<span>Ada Lovelace</span>}\n      >\n        <NavList.Root aria-label=\"Main\">\n          <NavList.Section title=\"Workspace\">\n            <NavList.Item {...go(\"#home\")} icon={<Glyph d={HOME} />}>\n              Home\n            </NavList.Item>\n            <NavList.Item {...go(\"#signals\")} icon={<Glyph d={PULSE} />} count={3}>\n              Signals\n            </NavList.Item>\n            <NavList.Group label=\"Reports\" icon={<Glyph d={CHART} />}>\n              <NavList.Item {...go(\"#weekly\")}>Weekly report</NavList.Item>\n              <NavList.Item {...go(\"#monthly\")}>Monthly report</NavList.Item>\n            </NavList.Group>\n          </NavList.Section>\n          <NavList.Section title=\"Account\">\n            <NavList.Item {...go(\"#settings\")} icon={<Glyph d={GEAR} />}>\n              Settings\n            </NavList.Item>\n          </NavList.Section>\n        </NavList.Root>\n      </Sidebar>\n    </div>\n  );\n}\n"
+      }
+    },
+    "Steps": {
+      "description": "An ordered list of steps, each to do, current or done, joined by a line; markers and line can be your own drawing.",
+      "parts": {
+        "Root": {
+          "description": "The ordered list, whose marker and connector drawings apply to every step.",
+          "passthrough": "react#ComponentPropsWithRef<\"ol\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "marker": {
+                "x-type": "node",
+                "description": "Your drawing for every marker, in place of the numbered circle; read the item's data-status in CSS."
+              },
+              "connector": {
+                "x-type": "node",
+                "description": "Your drawing from one marker to the next, in place of the line, stretched to the distance."
+              },
+              "doneLabel": {
+                "type": "string",
+                "default": "Done",
+                "description": "The word a screen reader hears after a finished step that cannot be unticked."
+              }
+            },
+            "required": []
+          }
+        },
+        "Step": {
+          "description": "One step, whose children say what to do in a few words that start with a verb.",
+          "inside": "Root",
+          "passthrough": "react#ComponentPropsWithRef<\"li\">",
+          "props": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "todo",
+                  "current",
+                  "done"
+                ],
+                "default": "todo",
+                "description": "Where the step stands. It is on the item as data-status, for your own drawings to read."
+              },
+              "onDoneChange": {
+                "x-type": "function",
+                "description": "Makes the whole row a checkbox; called with the state it should take."
+              },
+              "detail": {
+                "x-type": "node",
+                "description": "A second line under the step, muted."
+              },
+              "marker": {
+                "x-type": "node",
+                "description": "This step's own marker, over the list's."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Step"
+      ],
+      "useWhen": [
+        "Instructions followed in order, where the reader ticks each step: a repair, a recipe, a setup.",
+        "Where something has got to: ordered, packed, on its way."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Options with no order, any number of which can be on.",
+          "instead": "Checkbox"
+        },
+        {
+          "text": "Rows that open something.",
+          "instead": "RowList"
+        }
+      ],
+      "a11y": [
+        "Give Root an aria-label, or a heading above it, that says what the steps lead to.",
+        "Mark one step current at a time.",
+        "A drawn marker needs a change of shape between states, not of color alone."
+      ],
+      "example": {
+        "file": "kit/steps/Steps.example.tsx",
+        "code": "// Golden example: repotting a plant. The reader ticks each step, and the next one becomes the current step.\nimport { useState } from \"react\";\nimport { Heading, Stack, Steps } from \"../index\";\n\nconst STEPS = [\n  { do: \"Water the plant an hour before\", detail: \"A wet root ball holds together\" },\n  { do: \"Fill a third of the new pot\" },\n  { do: \"Lift the plant out by its base\" },\n  { do: \"Fill around the roots and press down\" },\n];\n\nexport default function Repotting() {\n  const [done, setDone] = useState(1);\n  return (\n    <Stack>\n      <Heading level={2}>Repot your fern</Heading>\n      <Steps.Root aria-label=\"Repotting steps\">\n        {STEPS.map((s, i) => (\n          <Steps.Step\n            key={s.do}\n            detail={s.detail}\n            status={i < done ? \"done\" : i === done ? \"current\" : \"todo\"}\n            onDoneChange={(on) => setDone(on ? i + 1 : i)}\n          >\n            {s.do}\n          </Steps.Step>\n        ))}\n      </Steps.Root>\n    </Stack>\n  );\n}\n"
       }
     },
     "Switch": {
@@ -3813,7 +4338,12 @@
           ],
           "props": {
             "type": "object",
-            "properties": {},
+            "properties": {
+              "selected": {
+                "type": "boolean",
+                "description": "Draws the chosen fill across a body row. It is not announced: put a Checkbox or a button with aria-current in the row."
+              }
+            },
             "required": []
           }
         },
@@ -3861,6 +4391,17 @@
               "numeric": {
                 "type": "boolean",
                 "description": "Aligns the cell to the end with tabular numerals: amounts, counts, percentages."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "neutral",
+                  "positive",
+                  "caution",
+                  "negative"
+                ],
+                "default": "neutral",
+                "description": "The status role the cell's words read, for a state such as Overdue. Set it only on the states someone should look at."
               }
             },
             "required": []
@@ -3967,6 +4508,10 @@
                 "type": "string",
                 "x-from": "ui-sdk",
                 "description": "Names the tab; the Panel with the same value is the one it shows."
+              },
+              "count": {
+                "type": "number",
+                "description": "How many things the panel holds, drawn a step smaller after the label. It is part of the tab's name."
               },
               "disabled": {
                 "type": "boolean",
@@ -4216,7 +4761,7 @@
       }
     },
     "Toolbar": {
-      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them; it draws no surface.",
+      "description": "A toolbar on UI SDK: controls in a row or column with one Tab stop and arrow keys between them, held together by one hairline bar.",
       "parts": {
         "Root": {
           "description": "The row or column of controls, which Tab enters once and the arrow keys, Home and End move through.",
@@ -4293,7 +4838,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -4434,7 +4980,8 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "description": "The Button size; unset, it is the Button default, m."
               },
@@ -4567,10 +5114,11 @@
                 "type": "string",
                 "enum": [
                   "s",
-                  "m"
+                  "m",
+                  "l"
                 ],
                 "default": "s",
-                "description": "s for the Composer's tools, m where it stands alone."
+                "description": "s for the Composer's tools, m where it stands alone, l where talking is what the screen is for."
               },
               "variant": {
                 "type": "string",
