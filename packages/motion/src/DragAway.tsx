@@ -13,7 +13,7 @@ import {
 import { Button } from "../../../kit/button/Button";
 import { SWIPE_OFFSET_PX, SWIPE_VELOCITY_PX_S } from "../../../src/motion.ts";
 import { followFinger } from "./finger.ts";
-import { focusBeside } from "./focus.ts";
+import { beside, focusFirst } from "./focus.ts";
 import { createGlide } from "./glide.ts";
 import { RowLifeContext } from "./MoveList.tsx";
 import { useMove } from "./MoveRoot.tsx";
@@ -150,13 +150,18 @@ export function DragAway({
     [at, fade],
   );
 
-  const passFocus = () => {
-    const from = document.activeElement;
-    const el = element.current;
-    if (!(from instanceof HTMLElement) || !el?.contains(from)) return;
-    const to = row ? row.heir(from) : focusBeside(el);
-    if (row) to?.focus();
-    lent.current = { from, to: to ?? document.body };
+  /** Read before onAway, which may take this off the page there and then. Returns what to do about focus after it. */
+  const readyFocus = (el: HTMLElement) => {
+    const had = document.activeElement;
+    const others = !row && el.contains(had) ? beside(el) : [];
+    return () => {
+      const lost = !el.isConnected && document.activeElement === document.body;
+      const from = lost ? had : document.activeElement;
+      if (!(from instanceof HTMLElement) || !el.contains(from)) return;
+      const to = row ? row.heir(from) : focusFirst(others);
+      if (row) to?.focus();
+      lent.current = { from, to: to ?? document.body };
+    };
   };
 
   /** direction 0 is the button: it leaves by fading where it is. */
@@ -171,6 +176,7 @@ export function DragAway({
       at.go(direction * size, roles.release, { velocity });
     const tell = async () => {
       const mine = (call.current = {});
+      const passFocus = readyFocus(el);
       const keep = () => {
         // Undone, called again or taken off the page since: this answer is about something that is over.
         if (call.current === mine && latest.current.present) comeBack();
@@ -200,7 +206,6 @@ export function DragAway({
 
   const onPointerDown = (down: ReactPointerEvent<HTMLDivElement>) => {
     if (!isOn(element.current!, down.target)) return;
-    dragged.current = false;
     if (down.button !== 0 || !down.isPrimary || press.current || !present)
       return;
     if (call.current) return;
@@ -259,15 +264,20 @@ export function DragAway({
             outward > -SWIPE_VELOCITY_PX_S;
           if (direction && allowed(direction) && (thrown || far))
             goAway(direction, velocity);
-          else if (reduced) fade.go(1, "fade");
-          else at.go(0, roles.release, { velocity });
+          else if (reduced) {
+            // Caught on its way back just as Reduce Motion was turned on.
+            at.put(0);
+            fade.go(1, "fade");
+          } else at.go(0, roles.release, { velocity });
         },
         onCancel() {
           if (byKey()) {
             at.put(0);
             fade.put(1);
-          } else if (reduced) fade.go(1, "fade");
-          else at.go(0, roles.release);
+          } else if (reduced) {
+            at.put(0);
+            fade.go(1, "fade");
+          } else at.go(0, roles.release);
         },
       },
       // Pressed while it is still moving: it stops under the finger.
@@ -281,6 +291,10 @@ export function DragAway({
       data-axis={axis}
       inert={gone}
       className={["orr-drag-away", className].filter(Boolean).join(" ")}
+      onPointerDownCapture={(event) => {
+        // On the way in, because a MoveHandle inside keeps its press to itself. Its click still comes through here.
+        if (isOn(element.current!, event.target)) dragged.current = false;
+      }}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}
       onClickCapture={(event) => {

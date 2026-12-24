@@ -9,7 +9,7 @@ export type FingerHandlers = {
   onMove(point: { x: number; y: number }): number;
   /** Let go, with the speed of what was drawn, in px per second. */
   onEnd(velocity: number): void;
-  /** The browser took the touch, Escape was pressed or the window lost focus. */
+  /** The browser took the touch, Escape was pressed, the window lost focus or the button came up out of sight. */
   onCancel(): void;
   /** The press is over, however it ended and whether or not it became a drag. Runs before onEnd and onCancel. */
   onDone?(): void;
@@ -53,6 +53,8 @@ export function followFinger(
     "pointermove",
     (event) => {
       if (event.pointerId !== down.pointerId) return;
+      // The button came up where the page is not told, such as under the browser's own menu after a Control-click.
+      if (down.buttons && !event.buttons) return cancel();
       point = { x: event.clientX, y: event.clientY };
       if (!dragging) {
         const x = Math.abs(point.x - down.clientX);
