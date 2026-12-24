@@ -1,0 +1,35 @@
+# A stranger's first install: kit/README.md followed word for word in a brand-new app, then opened in a browser.
+# The templates are the frameworks' latest, so a red run here with no kit change can mean a template moved.
+name: first-install
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "kit/**"
+      - "tokens/generated/css/**"
+      - "scripts/add-kit.mjs"
+      - "scripts/first-install.mjs"
+      - "package-lock.json"
+      - ".github/workflows/first-install.yml"
+concurrency:
+  group: first-install-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [vite, next, html]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run first-install -- ${{ matrix.app }}
