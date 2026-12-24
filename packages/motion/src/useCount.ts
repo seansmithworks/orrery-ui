@@ -26,10 +26,13 @@ export function shownDigits(
   );
 }
 
+/** ES2023, and newer than the types this repo compiles against. */
+const NEGATIVE = { signDisplay: "negative" } as object;
+
 /** No minus sign on zero, or on a number that its format rounds to zero. */
 export const unsigned = (
   format: Intl.NumberFormatOptions | undefined,
-): Intl.NumberFormatOptions => ({ signDisplay: "negative", ...format });
+): Intl.NumberFormatOptions => ({ ...NEGATIVE, ...format });
 
 /** What to draw this frame. Spread it on a Figure. */
 export type Counting = { value: number; format?: Intl.NumberFormatOptions };
