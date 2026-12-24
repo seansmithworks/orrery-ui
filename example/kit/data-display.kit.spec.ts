@@ -297,25 +297,9 @@ test.describe("specimen", () => {
         expect(stroke).toBe(selected);
       });
 
-      test("Charts and Table: a brand's plain 0 for a corner or a rule is still a length", async ({
+      test("Table: its reach past the text makes nothing scroll", async ({
         page,
       }) => {
-        const bars = block(page, id, "Chart")
-          .locator(".orr-chart__bars[data-foot]")
-          .first();
-        const tallest = () =>
-          bars
-            .locator(".orr-chart__bar")
-            .evaluateAll((els) =>
-              Math.max(...els.map((e) => e.getBoundingClientRect().height)),
-            );
-        const before = await tallest();
-        await bars.evaluate((el) =>
-          (el as SVGElement).style.setProperty("--radius-tick", "0"),
-        );
-        expect(before).toBeGreaterThan(100);
-        expect(await tallest()).toBeGreaterThan(before - 10);
-        // The table's reach past its text makes nothing scroll.
         const past = await cell(page, id, "Table", "plain")
           .locator(".orr-table")
           .evaluate((el) => {
@@ -372,6 +356,14 @@ test.describe("brands", () => {
           .first()
           .evaluate((el) => getComputedStyle(el).borderTopWidth);
         expect(rowBorder).toBe(rule === "0" ? "0px" : rule);
+
+        // Bars from zero stand up in every brand: one that writes its corner as a plain 0 must not lose their height.
+        const tallest = await page
+          .locator("[data-component=Chart] .orr-chart__bars[data-foot] rect")
+          .evaluateAll((els) =>
+            Math.max(...els.map((el) => el.getBoundingClientRect().height)),
+          );
+        expect(tallest).toBeGreaterThan(100);
 
         const want = await hook("--kit-chart-curve");
         const shown = await page
