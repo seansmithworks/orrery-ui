@@ -61,6 +61,7 @@ const CSS = [
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\((forced-colors: active|hover: hover)\)/g, YES)
   .replace(/:hover\b/g, "[data-hover]")
+  .replace(/:focus-visible\b/g, "[data-focus]")
   .replace(
     /\b(Highlight|Canvas|Gray)(Text)?\b/g,
     (name) => SYSTEM[name] ?? name,
@@ -313,6 +314,87 @@ it("keeps how far a gauge, a chart and a list of steps have come", async () => {
   expect(look(".orr-steps__marker", 2).edge).toBe("1px CanvasText");
 });
 
+it("keeps a toolbar's items on, hovered and disabled apart", async () => {
+  const item = (label: string, pressed: boolean, more = {}) => (
+    <Toolbar.Item
+      {...more}
+      render={
+        <IconButton aria-label={label} variant="quiet" pressed={pressed}>
+          <svg />
+        </IconButton>
+      }
+    />
+  );
+  await draw(
+    <Toolbar.Root aria-label="Formatting">
+      {item("Off", false)}
+      {item("Off, hovered", false, { "data-hover": "" })}
+      {item("On", true)}
+      {item("On, hovered", true, { "data-hover": "" })}
+      {item("Off, disabled", false, { disabled: true })}
+      {item("On, disabled", true, { disabled: true })}
+    </Toolbar.Root>,
+  );
+  const at = (label: string) => look(`[aria-label="${label}"]`);
+  expect(at("Off").fill).not.toBe("Highlight");
+  expect(at("Off").outline).toBe("none");
+  expect(at("Off, hovered").outline).toBe("1px CanvasText");
+  expect(at("On")).toMatchObject({ ...CHOSEN, outline: "none" });
+  expect(at("On, hovered").outline).toBe("1px CanvasText");
+  expect(at("Off, disabled")).toMatchObject({
+    text: "GrayText",
+    outline: "none",
+  });
+  expect(at("On, disabled")).toMatchObject({
+    text: "GrayText",
+    outline: "1px GrayText",
+  });
+  expect(at("On, disabled").fill).not.toBe("Highlight");
+});
+
+it("shows the ring on a focused toolbar item in every state, and each state's own mark without it", async () => {
+  const states: [string, string, string, object][] = [
+    // state, its mark, its mark under the pointer, its props
+    ["off", "none", "1px CanvasText", { "aria-pressed": false }],
+    ["on", "none", "1px CanvasText", { "aria-pressed": true }],
+    ["disabled", "none", "none", { "aria-pressed": false, disabled: true }],
+    [
+      "on, disabled",
+      "1px GrayText",
+      "1px GrayText",
+      { "aria-pressed": true, disabled: true },
+    ],
+    [
+      "open",
+      "3px Highlight",
+      "3px Highlight",
+      { "aria-haspopup": "menu", "aria-expanded": true },
+    ],
+  ];
+  for (const [state, rest, hovered, props] of states)
+    for (const hover of [false, true])
+      for (const focus of [false, true]) {
+        await draw(
+          <Toolbar.Root aria-label="Formatting">
+            <Toolbar.Item
+              variant="quiet"
+              focusableWhenDisabled
+              {...props}
+              {...(hover && { "data-hover": "" })}
+              {...(focus && { "data-focus": "" })}
+            >
+              Bold
+            </Toolbar.Item>
+          </Toolbar.Root>,
+        );
+        const at = `${state}${hover ? ", hovered" : ""}${focus ? ", focused" : ""}`;
+        const mark = hover ? hovered : rest;
+        expect(look(".orr-toolbar__item").outline, at).toBe(
+          focus ? "2px CanvasText" : mark,
+        );
+      }
+});
+
 it("draws an edge as an edge, and room as room", async () => {
   await draw(
     <>
@@ -328,6 +410,9 @@ it("draws an edge as an edge, and room as room", async () => {
         <Toolbar.Item variant="quiet" disabled>
           Reset
         </Toolbar.Item>
+        <Toolbar.Item>Share</Toolbar.Item>
+        {/* Not an item: a popup opened from the bar mounts its buttons in it like this. */}
+        <Button variant="quiet">Done</Button>
       </Toolbar.Root>
       <Tabs.Root defaultValue="a">
         <Tabs.List aria-label="Orbit">
@@ -352,10 +437,14 @@ it("draws an edge as an edge, and room as room", async () => {
     edge: "1px CanvasText",
     end: "1px CanvasText",
   });
-  for (const nth of [0, 1])
-    expect(look(".orr-toolbar .orr-button", nth).edge).toMatch(
+  // Room in a toolbar's own items, an edge on a button that only sits inside it.
+  for (const nth of [0, 1, 2])
+    expect(look(".orr-toolbar__item", nth).edge).toMatch(
       /^(none|\d+px Canvas)$/,
     );
+  expect(look(".orr-toolbar .orr-button:not(.orr-toolbar__item)").edge).toBe(
+    "1px CanvasText",
+  );
   expect(look(".orr-toolbar__separator").fill).toBe("CanvasText");
   expect(look(".orr-tabs__indicator").fill).toBe("Highlight");
   expect(look(".orr-tabs__tab", 1).text).toBe("GrayText");
