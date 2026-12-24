@@ -108,7 +108,7 @@ export function useCount(
     [glide],
   );
   return passing === null
-    ? { value: total + 0, format }
+    ? { value: total === 0 ? 0 : total, format } // no "-0"
     : draw(passing, format);
 }
 

@@ -158,7 +158,9 @@ export function DragAway({
       const lost = !el.isConnected && document.activeElement === document.body;
       const from = lost ? had : document.activeElement;
       if (!(from instanceof HTMLElement) || !el.contains(from)) return;
-      const to = row ? row.heir(from) : focusFirst(others);
+      const to = row
+        ? row.heir(from)
+        : focusFirst(el.isConnected ? beside(el) : others);
       if (row) to?.focus();
       lent.current = { from, to: to ?? document.body };
     };
@@ -293,7 +295,9 @@ export function DragAway({
       className={["orr-drag-away", className].filter(Boolean).join(" ")}
       onPointerDownCapture={(event) => {
         // On the way in, because a MoveHandle inside keeps its press to itself. Its click still comes through here.
-        if (isOn(element.current!, event.target)) dragged.current = false;
+        // A second finger makes no click, so it does not speak for the first one's.
+        if (event.isPrimary && isOn(element.current!, event.target))
+          dragged.current = false;
       }}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}

@@ -31,8 +31,8 @@ export type MoveRootProps = {
 };
 
 /** Without the jobs passed as undefined, which would take ROLES' own away. */
-const given = (roles: Partial<Roles> = {}): Partial<Roles> =>
-  Object.fromEntries(Object.entries(roles).filter(([, role]) => role));
+const given = (roles?: Partial<Roles>): Partial<Roles> =>
+  Object.fromEntries(Object.entries(roles ?? {}).filter(([, role]) => role));
 
 /** Hands the roles to every piece inside, and Motion's own components the same reduced motion setting. */
 export function MoveRoot({

@@ -634,3 +634,24 @@ it("reduced motion turned on mid-count still ends on the total", async () => {
   await render(<move.Count value={60} />);
   expect(drawn(host)).toBe("60");
 });
+
+// What the fixes above could have broken.
+
+it.each(["1200", 1200n])(
+  "a total that is not quite a number (%o) is drawn as it is",
+  async (value) => {
+    const { host } = await at.mount(
+      <move.Count value={value as unknown as number} />,
+    );
+    expect([read(host), drawn(host)]).toEqual(["1,200", "1,200"]);
+  },
+);
+
+it("no roles at all, given as null, is the same as none", async () => {
+  const { host } = await at.mount(
+    <move.MoveRoot roles={null as unknown as undefined}>
+      <move.Count value={5} />
+    </move.MoveRoot>,
+  );
+  expect(drawn(host)).toBe("5");
+});
