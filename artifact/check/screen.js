@@ -315,12 +315,10 @@
       }
       return "";
     };
-    const inks = new Map();
     /** Which of the status colors `color` is, as `el` has them. */
     const roleOf = (color, el) => clear(color) ? null : ["positive", "negative", "caution"].find((r) => {
       const value = cs(el).getPropertyValue(`--${r}`).trim();
-      if (value && !inks.has(value)) inks.set(value, resolve(el, r));
-      return value && inks.get(value) === color;
+      return value && resolve(el, r) === color;
     }) || null;
     /** The status color of a small mark with no words: a dot, an icon, a dot typed as a character or drawn by ::before. */
     const dotRole = (el) => {
