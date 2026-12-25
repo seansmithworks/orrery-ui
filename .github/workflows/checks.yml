@@ -105,15 +105,17 @@ jobs:
       - run: npx playwright test -c example/playwright.config.ts kit-grid --project=chromium
 
   # Kit exemplars (example/kit.spec.ts): axe, keyboard, focus ring, hit area, reduced motion. Chromium only.
-  # Sharded six ways: as four, two shards of kit/round-two 5b1fc51 ran into the 15-minute limit with every test
-  # passing. The Vite dev server starts from the Playwright config's webServer, so no build step is needed.
+  # Sharded eight ways, test by test: by whole files, the shard with the longest one took 14 minutes of its 15 however
+  # many shards there were, and ran out on two branches (e57abf9, fbb799c). The Vite dev server starts from the
+  # Playwright config's webServer, so no build step is needed. A shard takes 5 to 9 minutes; the same one took over 15
+  # on a slow machine with every test passing (6f35f59), so the limit is there for a run that hangs.
   kit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -122,7 +124,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npx playwright test -c example/playwright.config.ts kit.spec.ts --project=chromium --shard=${{ matrix.shard }}/6
+      - run: npx playwright test -c example/playwright.config.ts kit.spec.ts --project=chromium --fully-parallel --shard=${{ matrix.shard }}/8
 
   # Which paths changed, so the macOS job below runs only for Swift work. The tokens job above already guards
   # tokens/generated/ (OrreryTheme.swift included) on every PR.
