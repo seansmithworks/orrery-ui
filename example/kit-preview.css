@@ -239,6 +239,13 @@
 
 /* kit/message/message.css */
 @layer orrery.kit {
+  .orr-message__actions .orr-button[data-preview~="focus"] {
+    outline-offset: calc(-1 * var(--ring-width));
+  }
+  .orr-message__actions .orr-button[data-icon][data-preview~="focus"] {
+    padding: calc(2 * var(--ring-width) - var(--line-width));
+    background-clip: content-box;
+  }
   @media (hover: hover) {
     .orr-message__actions .orr-button[data-variant="quiet"]:not( [data-disabled], [aria-pressed="true"] )[data-preview~="hover"] {
       color: var(--text);
@@ -406,6 +413,14 @@
   .orr-number__control[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: calc(var(--ring-width) + var(--line-width));
+  }
+}
+
+/* kit/toast/toast.css */
+@layer orrery.kit {
+  .orr-toast[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
   }
 }
 

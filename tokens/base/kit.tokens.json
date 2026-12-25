@@ -42,7 +42,7 @@
     "layout-gutter": {
       "$type": "dimension",
       "$value": "{spacing.space-40}",
-      "$description": "The brand's side margin: the least space between the content column and the window edge, and the inline padding of AppShell's header row. A narrow window caps it at the grid's margin for that width (--grid-margin). Also the space above a Page. Density. A step of the space scale."
+      "$description": "The brand's side margin: the least space between the content column and the window edge, and the inline padding of AppShell's header row. A narrow window caps it at the grid's margin for that width (--grid-margin). Also the space above a Page, which a phone caps at space-24. Density. A step of the space scale."
     },
     "layout-lead": {
       "$type": "number",
@@ -57,12 +57,22 @@
     "layout-gap": {
       "$type": "dimension",
       "$value": "{grid.grid-gutter-tight}",
-      "$description": "The gutter between the base grid's columns (--grid-gutter), so also the gap in Split and Grid, Stack's default gap and the gap inside PageHeader and Section. Density. A grid gutter, or a step of the space scale."
+      "$description": "The gutter between the base grid's columns (--grid-gutter), so also the gap in Grid, Stack's default gap and the gap inside PageHeader and Section, where a phone caps the space under a section's title at space-16. Density. A grid gutter, or a step of the space scale."
+    },
+    "layout-header-gap": {
+      "$type": "dimension",
+      "$value": "{spacing.space-32}",
+      "$description": "The space between a Page's PageHeader and its content, more than layout-gap and less than layout-section-gap, so the title sits closer to its content than one section does to the next. A size l header, and a Bleed after the header, keep layout-section-gap. A phone caps it at space-24. Density. A step of the space scale."
     },
     "layout-section-gap": {
       "$type": "dimension",
       "$value": "{spacing.space-48}",
-      "$description": "The space between Sections in a Page. Density. A step of the space scale."
+      "$description": "The space between Sections in a Page, at least twice layout-gap. A phone caps it at space-40. Density. A step of the space scale."
+    },
+    "layout-seam": {
+      "$type": "dimension",
+      "$value": "{spacing.space-48}",
+      "$description": "Split: the space between the two panes while they stand side by side, at least twice layout-gap. The panes still meet on a column of the grid; the main pane pads its end by what this has over the gutter. Stacked panes sit a section gap apart. Density. A step of the space scale."
     },
     "layout-rule": {
       "$type": "dimension",

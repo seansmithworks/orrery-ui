@@ -655,7 +655,7 @@
   {
     "id": "grid-tokens",
     "layer": "floor",
-    "statement": "Every brand's layout tokens can sit on the base grid: grid.grid-columns is a multiple of 12, kit.layout-split plus one divides it and leaves room in kit.layout-max-width for both panes side by side, kit.layout-lead is a share from 0 to 1, kit.layout-gap is more than 0, and a brand with a signature.json has the grid character its composition names.",
+    "statement": "Every brand's layout tokens can sit on the base grid: grid.grid-columns is a multiple of 12, kit.layout-split plus one divides it and leaves room in kit.layout-max-width for both panes side by side, kit.layout-lead is a share from 0 to 1, kit.layout-gap is more than 0, kit.layout-header-gap is more than kit.layout-gap and less than kit.layout-section-gap, kit.layout-section-gap and kit.layout-seam are each at least twice kit.layout-gap, and a brand with a signature.json has the grid character its composition names.",
     "applies": [
       "tokens"
     ],

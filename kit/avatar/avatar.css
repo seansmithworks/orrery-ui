@@ -1,0 +1,89 @@
+/* Avatar and Avatar.Stack. Every value is a role, a token or a kit hook. No states a person causes: nothing here is
+   interactive. The picture's own states (loading, failed, none) all draw the initials.
+
+   One neutral ground for everyone: hue belongs to status, so a color per person would read as one.
+   The box is fixed before the picture arrives, and the picture is laid over it, so nothing around it moves.
+   --radius-round makes it a circle, or a square in a brand with square corners. */
+
+@layer orrery.kit {
+  .orr-avatar {
+    --orr-avatar-size: var(--space-32);
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--orr-avatar-size);
+    height: var(--orr-avatar-size);
+    /* A brand that outlines its fills outlines this one; otherwise the edge is only there for forced colors. */
+    --orr-avatar-edge: var(--line-width) solid
+      color-mix(
+        in srgb,
+        var(--line) calc(var(--kit-fill-edge) * 100%),
+        transparent
+      );
+    border: var(--orr-avatar-edge);
+    border-radius: var(--radius-round);
+    background-color: var(--layer-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    vertical-align: middle;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .orr-avatar[data-size="s"] {
+    --orr-avatar-size: var(--space-24);
+    font-size: var(--type-size-11);
+    line-height: var(--type-line-height-11);
+  }
+  .orr-avatar[data-size="l"] {
+    --orr-avatar-size: var(--space-48);
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+  }
+
+  .orr-avatar__initials {
+    display: inline-flex;
+  }
+
+  /* Over the edge too, so a picture shows no rim of the ground behind it; the brand's edge is drawn on top. */
+  .orr-avatar__image {
+    position: absolute;
+    inset: calc(-1 * var(--line-width));
+    box-sizing: border-box;
+    width: var(--orr-avatar-size);
+    height: var(--orr-avatar-size);
+    border-radius: inherit;
+    outline: var(--orr-avatar-edge);
+    outline-offset: calc(-1 * var(--line-width));
+    object-fit: cover;
+  }
+
+  /* The count of those not drawn: as tall as an avatar, wider when the number is. */
+  .orr-avatar--more {
+    width: auto;
+    min-width: var(--orr-avatar-size);
+    padding-inline: var(--space-4);
+    color: var(--text);
+  }
+
+  /* Side by side, never overlapping: a letter or a face is not cut, and no ring has to guess the ground behind. */
+  .orr-avatars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .orr-avatars__item {
+    display: flex;
+  }
+}

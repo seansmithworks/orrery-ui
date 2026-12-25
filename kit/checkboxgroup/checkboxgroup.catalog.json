@@ -1,0 +1,127 @@
+{
+  "example": "CheckboxGroup.example.tsx",
+  "components": {
+    "CheckboxGroup": {
+      "description": "Choose any of a set: boxes with their text, one name and one list of values, and an optional box that ticks them all.",
+      "parts": {
+        "Root": {
+          "description": "Holds the ticked values and groups the boxes, named by its Field.Root label.",
+          "passthrough": "@ui-sdk/react/checkbox#CheckboxGroup",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "The ticked values, an array of strings, when you control it; pair with onValueChange. Use defaultValue otherwise."
+              },
+              "defaultValue": {
+                "x-type": "object",
+                "x-from": "ui-sdk",
+                "description": "The values ticked first, an array of strings, when it manages its own state. A form reset returns to them."
+              },
+              "allValues": {
+                "x-type": "object",
+                "description": "Every value in the group, an array of strings. Needed with CheckboxGroup.All, so its first paint is right."
+              },
+              "onValueChange": {
+                "x-type": "function",
+                "description": "Called with the ticked values, in the order the boxes appear. A useState setter fits as is."
+              },
+              "name": {
+                "type": "string",
+                "x-from": "ui-sdk",
+                "description": "The name every ticked value is submitted under. Without it the group submits nothing."
+              },
+              "required": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "At least one must be ticked: a submit without one is blocked and shows Field.Error match=\"valueMissing\"."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks every box, removes them from the tab order and submits nothing."
+              }
+            },
+            "required": []
+          }
+        },
+        "Item": {
+          "description": "One option: a box with its text as the label, so a press on the text ticks it.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/checkbox#Checkbox",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "description": "Names the option; it is in the group's value while it is ticked."
+              },
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks this option, mutes its text and keeps All from changing it."
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        },
+        "All": {
+          "description": "Ticks or clears every option that is not disabled; shows a dash while only some are ticked, and submits nothing.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/checkbox#Checkbox",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Blocks this box and leaves the options alone."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Item"
+      ],
+      "useWhen": [
+        "Any number of two to about eight options may be picked, all worth seeing at once: topics, days, rights.",
+        "A set where people often want everything: add CheckboxGroup.All as the first box."
+      ],
+      "avoidWhen": [
+        {
+          "text": "Exactly one option may be picked.",
+          "instead": "Radio"
+        },
+        {
+          "text": "There is only one yes or no choice.",
+          "instead": "Checkbox"
+        },
+        {
+          "text": "Each choice takes effect the moment it is pressed.",
+          "instead": "Switch"
+        }
+      ],
+      "a11y": [
+        "Wrap the group in a Field.Root with a Field.Label that names it; without one, give CheckboxGroup.Root an aria-label.",
+        "Put each option's text in its CheckboxGroup.Item, as its children: it names the box and a press on it ticks.",
+        "When at least one is needed, set required and name, and say so in Field.Error match=\"valueMissing\"."
+      ]
+    }
+  }
+}

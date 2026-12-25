@@ -3,11 +3,13 @@
 
    The brand's composition lives in the kit hooks, so the same markup lays out differently per brand with no props:
    - density: --kit-layout-gap (Stack), --kit-layout-section-gap (between a Page's children).
+   - rhythm: --kit-layout-header-gap (under a Page's header), between those two, so a title sits closer to its content
+     than one section does to the next; --kit-layout-seam (between Split's panes).
    - grid: a Page's column holds the base grid: --grid-columns columns with --grid-gutter between them, and
      --grid-margin at the sides, which steps with the window (tokens/lib/grid.mjs). --kit-layout-max-width and
      --kit-layout-lead place that column (a wide cap is full-bleed, a narrow centered cap an inset column, lead 0
      anchors it to the start: asymmetric); --kit-layout-split sets Split's ratio (1 is an even grid of two peers).
-   A system CSS built before the base grid has no --grid-gutter or --grid-margin; the fallbacks are the hooks it does
+   A system CSS built before the base grid, or before the rhythm hooks, lacks them; the fallbacks are the hooks it does
    have. */
 
 @layer orrery.kit {
@@ -27,41 +29,68 @@
      s - 1 more gutters than its share of the free width holds, so its basis carries them; without it the seam sits
      up to half a gutter off the column. The floor is one share: wide enough that the side pane keeps --layout-label
      and the main pane --layout-rail. When a share would fall under it the side pane wraps below the main pane, so the
-     panes are on the grid or stacked, never squeezed off it. */
+     panes are on the grid or stacked, never squeezed off it.
+     The seam: the panes meet on a column with one gutter between them, and the main pane pads its end by what the seam
+     wants past that gutter. A basis cannot be smaller than the padding, so where it would be, both bases grow by the
+     same share and the panes stay on their columns. The padding is worth nothing once the split is narrower than the
+     room both panes need, which is when they stack; the twentieth of a pixel covers the browser's own rounding.
+     tokens/lib/grid.mjs works out the same room, so change the two together. */
   .orr-split {
     --orr-split-gutter: var(--grid-gutter, var(--kit-layout-gap));
     --orr-split-inner: (var(--kit-layout-split) - 1) * var(--orr-split-gutter);
+    --orr-split-pad: max(
+      0px,
+      var(--kit-layout-seam, var(--orr-split-gutter)) - var(--orr-split-gutter)
+    );
     --orr-split-floor: max(
       var(--layout-label),
-      (var(--layout-rail) - var(--orr-split-inner)) / var(--kit-layout-split)
+      (var(--layout-rail) + var(--orr-split-pad) - var(--orr-split-inner)) /
+        var(--kit-layout-split)
+    );
+    --orr-split-room: (
+      (var(--kit-layout-split) + 1) * var(--orr-split-floor) +
+        var(--orr-split-inner) + var(--orr-split-gutter)
     );
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--kit-layout-section-gap) var(--orr-split-gutter);
+    gap: var(--orr-page-gap, var(--kit-layout-section-gap))
+      var(--orr-split-gutter);
     min-width: 0;
   }
   .orr-split__main,
   .orr-split__side {
     display: flex;
     flex-direction: column;
-    gap: var(--kit-layout-section-gap);
+    gap: var(--orr-page-gap, var(--kit-layout-section-gap));
   }
   .orr-split__main {
-    flex: var(--kit-layout-split) 1 calc(var(--orr-split-inner));
+    box-sizing: border-box;
+    flex: var(--kit-layout-split) 1
+      max(var(--orr-split-pad), var(--orr-split-inner));
+    padding-inline-end: clamp(
+      0px,
+      (100% - var(--orr-split-room) + 0.05px) * 9999,
+      var(--orr-split-pad)
+    );
     min-width: min(
       100%,
       var(--kit-layout-split) * var(--orr-split-floor) + var(--orr-split-inner)
     );
   }
   .orr-split__side {
-    flex: 1 1 0;
+    flex: 1 1
+      calc(
+        max(0px, var(--orr-split-pad) - var(--orr-split-inner)) /
+          var(--kit-layout-split)
+      );
     min-width: min(100%, var(--orr-split-floor));
   }
 
   /* Page: three tracks. The first is the side margin plus the lead's share of the free width, the second the
      content column (never wider than the brand's cap), the third the rest (never under the margin). Percentages resolve
-     against the page's own width. The tracks are a property so that a Bleed, as wide as the page, can repeat them. */
+     against the page's own width. The tracks are a property so that a Bleed, as wide as the page, can repeat them; so are
+     the page's gap and top, which Split and Bleed read. */
   .orr-page {
     --orr-page-margin: var(--grid-margin, var(--kit-layout-gutter));
     box-sizing: border-box;
@@ -79,8 +108,14 @@
       minmax(var(--orr-page-margin), 1fr);
     grid-template-columns: var(--orr-page-columns);
     align-content: start;
-    row-gap: var(--kit-layout-section-gap);
-    padding-block: var(--kit-layout-gutter) var(--kit-layout-section-gap);
+    --orr-page-gap: var(--kit-layout-section-gap);
+    --orr-page-top: var(--kit-layout-gutter);
+    --orr-page-header-gap: var(
+      --kit-layout-header-gap,
+      var(--kit-layout-section-gap)
+    );
+    row-gap: var(--orr-page-gap);
+    padding-block: var(--orr-page-top) var(--orr-page-gap);
     min-width: 0;
     color: var(--text);
     font-family: var(--font-sans);
@@ -88,5 +123,27 @@
   .orr-page > * {
     grid-column: 2;
     min-width: 0;
+  }
+  /* The header gives back what the page's gap has over the header gap. It is the header's margin, not the next block's,
+     so a block that sets its own margin does not undo it. A size l title needs the whole gap, and so does a Bleed. */
+  .orr-page
+    > .orr-pageheader:not([data-size="l"], :last-child, :has(+ .orr-bleed)) {
+    margin-block-end: calc(var(--orr-page-header-gap) - var(--orr-page-gap));
+  }
+
+  /* Phone: under breakpoint-480, where --grid-margin steps to the phone margin too. The caps keep the order, so a
+     section's title closes on its content by as much. */
+  @media (width < 480px) {
+    .orr-page {
+      --orr-page-gap: min(var(--kit-layout-section-gap), var(--space-40));
+      --orr-page-top: min(var(--kit-layout-gutter), var(--space-24));
+      --orr-page-header-gap: min(
+        var(--kit-layout-header-gap, var(--kit-layout-section-gap)),
+        var(--space-24)
+      );
+    }
+    .orr-page .orr-section {
+      gap: min(var(--kit-layout-gap), var(--space-16));
+    }
   }
 }

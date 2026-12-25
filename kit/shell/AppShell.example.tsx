@@ -6,10 +6,10 @@ import { useState } from "react";
 import {
   AppShell,
   Button,
-  Input,
   NavList,
   Page,
   PageHeader,
+  SearchField,
   Section,
   Sidebar,
   Split,
@@ -66,9 +66,9 @@ export default function OrbitDesk() {
     <AppShell
       sidebar={sidebar}
       header={
-        <Input
-          type="search"
-          aria-label="Search orbits"
+        <SearchField
+          label="Search orbits"
+          hideLabel
           placeholder="Search orbits"
           style={{ maxWidth: "var(--layout-rail)" }}
         />

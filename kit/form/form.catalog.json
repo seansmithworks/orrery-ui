@@ -1,0 +1,149 @@
+{
+  "example": "Form.example.tsx",
+  "components": {
+    "Form": {
+      "description": "A native form laid out in one narrow column: groups, rows, actions and a line that says what came of the submit.",
+      "parts": {
+        "Root": {
+          "description": "The form: a failed submit focuses the first invalid field, and a second submit while sending does nothing.",
+          "passthrough": "react#ComponentProps<\"form\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "onSubmit": {
+                "x-type": "function",
+                "x-from": "ui-sdk",
+                "description": "Runs after the browser's checks. Return a promise or set loading: with neither, repeated words go unsaid and a late error may not get focus."
+              }
+            },
+            "required": []
+          }
+        },
+        "Group": {
+          "description": "Fields that belong together: a native fieldset named by its Legend.",
+          "inside": "Root",
+          "passthrough": "@ui-sdk/react/field#FieldSet",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "disabled": {
+                "type": "boolean",
+                "x-from": "ui-sdk",
+                "description": "Turns off every field in the group and leaves them out of the submit."
+              }
+            },
+            "required": []
+          }
+        },
+        "Legend": {
+          "description": "The group's name, read as focus enters the group; keep it the group's first child.",
+          "inside": "Group",
+          "passthrough": "@ui-sdk/react/field#FieldLegend",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Description": {
+          "description": "One line about the group, under its Legend and read with it.",
+          "inside": "Group",
+          "passthrough": "@ui-sdk/react/field#FieldDescription",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Row": {
+          "description": "Two short fields side by side; one above the other when the form is narrow.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Actions": {
+          "description": "The buttons, main first and full width in a narrow form; in a Dialog they sit at its end, main last.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        },
+        "Status": {
+          "description": "What came of the submit, announced when its words arrive; empty, it takes no place.",
+          "inside": "Root",
+          "passthrough": "react#ComponentProps<\"div\">",
+          "slots": [
+            "default"
+          ],
+          "props": {
+            "type": "object",
+            "properties": {
+              "children": {
+                "x-type": "node",
+                "description": "What happened, in a few words; clear it on the form's onInput, so it never outlives an edit."
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative"
+                ],
+                "description": "positive draws a check, negative an alert sign, each in its status color. Unset, plain words."
+              }
+            },
+            "required": []
+          }
+        }
+      },
+      "requiredParts": [
+        "Root",
+        "Actions"
+      ],
+      "useWhen": [
+        "Any set of fields sent together: sign in, settings, a new project.",
+        "Fields that save as one, with a word on the page once they have."
+      ],
+      "avoidWhen": [
+        {
+          "text": "One field that acts as you type, such as a search.",
+          "instead": "SearchField"
+        },
+        {
+          "text": "Writing a message to send in a chat.",
+          "instead": "Composer"
+        }
+      ],
+      "a11y": [
+        "Give the main button type=\"submit\", so Enter sends the form, and set its loading while it sends.",
+        "Put a destructive button last, tone=\"negative\" and not primary; the solid one belongs in the dialog that confirms it.",
+        "Leave Form.Status in the page at all times and change only its words, or a screen reader misses them.",
+        "Set invalid on the Field.Root your server refuses, with a Field.Error that says what to fix."
+      ]
+    }
+  }
+}

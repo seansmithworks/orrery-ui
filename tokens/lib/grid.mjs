@@ -65,27 +65,34 @@ export function gridTokens(composition) {
 /**
  * Failure lines for one mode of a brand whose layout cannot sit on the base grid: columns that Grid's counts do not divide, a
  * pane ratio the columns do not divide into or the content column has no room for, a content column placed outside the page, no
- * gutter, or a grid that is not the character its signature.json names.
+ * gutter, or a grid that is not the character its signature.json names; and for one whose rhythm is flat: a header gap not between
+ * the layout gap and the section gap, or a section gap or a seam between Split's panes under twice the layout gap.
  */
 export function gridGate(tokens, where, character) {
   const v = (id) => num(tokens, id);
   const g = {
     columns: v('grid.grid-columns'), cap: v('grid.grid-max-width'), gutter: v('kit.layout-gap'),
     width: v('kit.layout-max-width'), lead: v('kit.layout-lead'), split: v('kit.layout-split'),
+    header: v('kit.layout-header-gap'), section: v('kit.layout-section-gap'), seam: v('kit.layout-seam'),
   };
   const bad = [];
-  const rem = ['kit.layout-gap', 'kit.layout-gutter', 'kit.layout-max-width'].filter((id) => tokens[id]?.value?.unit && tokens[id].value.unit !== 'px');
+  const rem = ['gap', 'gutter', 'max-width', 'header-gap', 'section-gap', 'seam'].map((name) => `kit.layout-${name}`).filter((id) => tokens[id]?.value?.unit && tokens[id].value.unit !== 'px');
   if (rem.length) return rem.map((id) => `off the grid: ${id} (${where}) is in ${tokens[id].value.unit}; the grid is worked out in px`);
   // Grid lays out 1, 2, 3, 4 or 6 across, and they all land only on a multiple of twelve.
   if (!(g.columns > 0) || g.columns % 12) return [`off the grid: grid.grid-columns (${where}) is ${g.columns}; every brand shares 12, which Grid's 2, 3, 4 and 6 all divide`];
-  // The width a Split needs before its panes stand side by side: kit/layout/layout.css, --orr-split-floor.
-  const room = (s) => (s + 1) * Math.max(v('spacing.layout-label'), (v('spacing.layout-rail') - (s - 1) * g.gutter) / s) + s * g.gutter;
+  // The width a Split needs before its panes stand side by side: kit/layout/layout.css, --orr-split-room.
+  const pad = Math.max(0, g.seam - g.gutter);
+  const room = (s) => (s + 1) * Math.max(v('spacing.layout-label'), (v('spacing.layout-rail') + pad - (s - 1) * g.gutter) / s) + s * g.gutter;
   const fits = Array.from({ length: g.columns - 1 }, (_, i) => i + 1).filter((s) => g.columns % (s + 1) === 0 && room(s) <= g.width);
   const use = fits.length ? `use ${fits.join(', ')}` : `no ratio fits; widen kit.layout-max-width to ${Math.ceil(Math.min(room(1), room(2), room(3)))}px or more`;
   if (!(g.split > 0) || g.columns % (g.split + 1)) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, which does not divide ${g.columns} columns; ${use}`);
   else if (room(g.split) > g.width) bad.push(`off the grid: kit.layout-split (${where}) is ${g.split}, so the panes need ${Math.ceil(room(g.split))}px to stand side by side and kit.layout-max-width is ${g.width}px; ${use}`);
   if (!(g.lead >= 0 && g.lead <= 1)) bad.push(`off the grid: kit.layout-lead (${where}) is ${g.lead}; it is a share from 0 to 1`);
   if (!(g.gutter > 0)) bad.push(`off the grid: kit.layout-gap (${where}) is ${g.gutter}; it is the gutter between columns and must be more than 0`);
+  const flat = (name, is, must) => bad.push(`off the rhythm: kit.layout-${name} (${where}) is ${is}px; it must be ${must}`);
+  if (!(g.header > g.gutter && g.header < g.section)) flat('header-gap', g.header, `more than kit.layout-gap (${g.gutter}px) and less than kit.layout-section-gap (${g.section}px), so a title sits closer to its content than one section does to the next`);
+  if (!(g.section >= 2 * g.gutter)) flat('section-gap', g.section, `at least twice kit.layout-gap (${g.gutter}px)`);
+  if (!(g.seam >= 2 * g.gutter)) flat('seam', g.seam, `at least twice kit.layout-gap (${g.gutter}px), or Split's panes read as one block`);
   const c = CHARACTERS[character];
   if (c && !c.holds(g)) bad.push(`off the grid: ${where}: signature.json says ${character}, which means ${c.says}; change composition.grid or the kit.layout-* tokens so they agree`);
   return bad;

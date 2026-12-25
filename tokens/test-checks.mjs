@@ -641,7 +641,7 @@ export function checkTests({ tmp, run }) {
       for (const [edit, line] of [
         [(k) => { k['layout-split'].$value = 1.7; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 1\.7, which does not divide 12 columns; use 1, 2, 3$/m],
         [(k) => { k['layout-split'].$value = 5; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 5, so the panes need 920px to stand side by side and kit\.layout-max-width is 880px; use 1, 2, 3$/m],
-        [(k) => { k['layout-max-width'].$value = { value: 400, unit: 'px' }; }, /; no ratio fits; widen kit\.layout-max-width to 458px or more$/m],
+        [(k) => { k['layout-max-width'].$value = { value: 400, unit: 'px' }; }, /; no ratio fits; widen kit\.layout-max-width to 506px or more$/m],
         [(k) => { k['layout-gutter'].$value = { value: 3, unit: 'rem' }; }, /^off the grid: kit\.layout-gutter \(brand riot, mode light\) is in rem; /m],
         [(k, d) => { d.grid = { 'grid-columns': { $value: 10 } }; }, /^off the grid: grid\.grid-columns \(brand riot, mode light\) is 10; /m],
         [(k) => { k['layout-split'].$value = 4; }, /^off the grid: kit\.layout-split \(brand riot, mode light\) is 4, /m],
@@ -666,10 +666,37 @@ export function checkTests({ tmp, run }) {
       for (const grid of SIGNATURE_SCHEMA.properties.composition.properties.grid.enum) {
         for (const density of SIGNATURE_SCHEMA.properties.composition.properties.density.enum) {
           const kit = gridTokens({ grid, density });
-          const tokens = { 'grid.grid-columns': { value: 12 }, 'grid.grid-max-width': { value: { value: 1440 } }, 'spacing.layout-label': { value: { value: 140 } }, 'spacing.layout-rail': { value: { value: 300 } }, ...Object.fromEntries(Object.entries(kit).map(([k, t]) => [`kit.${k}`, { value: px(t.$value) }])) };
+          const tokens = { 'grid.grid-columns': { value: 12 }, 'grid.grid-max-width': { value: { value: 1440 } }, 'spacing.layout-label': { value: { value: 140 } }, 'spacing.layout-rail': { value: { value: 300 } }, 'kit.layout-header-gap': { value: { value: 32 } }, 'kit.layout-section-gap': { value: { value: 48 } }, 'kit.layout-seam': { value: { value: 48 } }, ...Object.fromEntries(Object.entries(kit).map(([k, t]) => [`kit.${k}`, { value: px(t.$value) }])) };
           assert.deepEqual(gridGate(tokens, 'x', grid), [], `${grid} ${density}`);
         }
       }
+    },
+
+    '[grid-tokens] gridGate: a header gap that is not between the layout gap and the section gap, a section gap under twice the layout gap or a seam under twice the gutter fails the build, naming the brand and the token; one exactly twice passes'() {
+      const build = (kit) => {
+        const src = path.join(tmp, `rhythm-${++n}`), out = path.join(tmp, `rhythm-out-${n}`);
+        for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+        const file = path.join(src, 'brands/riot/brand.tokens.json'), brand = readJson(file);
+        for (const [name, step] of Object.entries(kit)) brand.kit[name] = { $value: `{spacing.space-${step}}` };
+        fs.writeFileSync(file, JSON.stringify(brand, null, 2));
+        const r = run('build.mjs', '--source', src, '--out', out);
+        return { ...r, wrote: fs.existsSync(out) };
+      };
+      // riot: a gutter of 16, 32 under the header and 48 between sections.
+      for (const [kit, line] of [
+        [{ 'layout-header-gap': 16 }, /^off the rhythm: kit\.layout-header-gap \(brand riot, mode light\) is 16px; it must be more than kit\.layout-gap \(16px\) and less than kit\.layout-section-gap \(48px\)/m],
+        [{ 'layout-header-gap': 48 }, /^off the rhythm: kit\.layout-header-gap \(brand riot, mode light\) is 48px; /m],
+        [{ 'layout-header-gap': 20, 'layout-section-gap': 24 }, /^off the rhythm: kit\.layout-section-gap \(brand riot, mode light\) is 24px; it must be at least twice kit\.layout-gap \(16px\)/m],
+        [{ 'layout-seam': 24 }, /^off the rhythm: kit\.layout-seam \(brand riot, mode light\) is 24px; it must be at least twice kit\.layout-gap \(16px\)/m],
+      ]) {
+        const r = build(kit);
+        assert.equal(r.status, 1, r.stderr);
+        assert.match(r.stderr, line);
+        assert.equal(r.stderr.match(/^off the rhythm: /gm).length, r.stderr.match(/^off the rhythm: .*brand riot/gm).length, 'no other brand is named');
+        assert.equal(r.wrote, false);
+      }
+      const least = build({ 'layout-header-gap': 20, 'layout-section-gap': 32, 'layout-seam': 32 });
+      assert.equal(least.status, 0, least.stderr);
     },
 
     '[signature-moves] signatureGate: signature: a banned move (edge band, left stripe, eyebrow, mono caps, mono outside code, a mood) fails the build, naming the brand, the move, the field and the pattern; the worked example passes'() {
@@ -920,7 +947,7 @@ export function checkTests({ tmp, run }) {
       assert.equal(noted('layout-gap', { type: 'dimension', value: px(24), original: '{grid.grid-gutter-standard}' }), 0);
       assert.equal(noted('layout-gap', { type: 'dimension', value: px(16), original: '{grid.grid-margin-mobile}' }), 1);
       assert.equal(kit(brand, 'row-pad', px(0)).status, 0);
-      assert.equal(kit(base, 'layout-section-gap', '{spacing.space-32}').status, 0);
+      assert.equal(kit(base, 'layout-section-gap', '{spacing.space-40}').status, 0);
     },
 
     '[radius-cap] radiusCapGate: a corner over the 12px cap fails in the base, naming the token, and a brand folder may go over it'() {

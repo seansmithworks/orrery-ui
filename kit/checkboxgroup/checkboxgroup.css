@@ -1,0 +1,69 @@
+/* CheckboxGroup. Every value is a token.
+   States: none, some (All shows a dash), all, hover, focus-visible, invalid, disabled item, disabled group.
+
+   The boxes are the kit's Checkbox and draw their own states (checkbox.css). This file lays out the option row, the
+   one Radio draws, and the two states the group decides: invalid and an option's muted words. */
+
+@layer orrery.kit {
+  .orr-checkbox-group {
+    /* Holds the hidden inputs UI SDK places absolutely. */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* The option. Its padding holds the room its hit area needs, above the first and below the last too, so boxes sit
+     at least --hit-target-min apart and no two hit areas overlap, however many lines the text wraps to. */
+  .orr-checkbox-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding-block: max(
+      calc(var(--space-12) / 2),
+      calc((var(--hit-target-min) - 1lh) / 2)
+    );
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .orr-checkbox-option > .orr-checkbox {
+    align-self: flex-start;
+    margin-top: calc((1lh - var(--space-16)) / 2);
+  }
+
+  /* The box sits centered on the first line's capitals, as Radio's ring does. Without the cap unit it stays centered
+     on the first line's box, as set above. */
+  @supports (top: 1cap) {
+    .orr-checkbox-option {
+      align-items: baseline;
+    }
+    .orr-checkbox-option > .orr-checkbox {
+      contain: layout;
+      align-self: auto;
+      top: calc((var(--space-16) - 1cap) / 2);
+      margin-top: calc(-1 * var(--space-16));
+    }
+  }
+
+  /* invalid: UI SDK marks the group, not each box, so the group says it; a disabled box keeps its own look. */
+  .orr-checkbox-group[data-invalid] .orr-checkbox:not([data-disabled]) {
+    border-color: var(--negative);
+  }
+
+  /* disabled: the group or the one box mutes the option's words */
+  .orr-checkbox-option:has(> .orr-checkbox[data-disabled]) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .orr-checkbox-option:has(> .orr-checkbox[data-disabled]) {
+      --text-muted: GrayText;
+    }
+  }
+}

@@ -1,9 +1,13 @@
 // Fixture for example/kit-grid.spec.ts: one screen that stacks every kind of row the kit lays out (two, three, four and
 // six cards across, and a Split), so a row that misses the base grid shows against the rows above and below it. No prop
 // or style here sets a width or a gap. ?brand= and ?theme= pick the brand's generated token CSS, as kit-shell.tsx does.
+// ?opens= and ?ends= change what the page starts and stops with, for the layout tests in kit/shell.kit.spec.ts:
+// opens=large is a size l header, opens=bleed a Bleed before the header, opens=header-bleed one after it, ends=bleed a
+// Bleed at the foot.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Bleed,
   Button,
   Card,
   DataList,
@@ -59,6 +63,17 @@ const PLANS = [
 ];
 const SHELVES = ["Lamps", "Chairs", "Desks", "Shelving", "Rugs", "Storage"];
 
+const opens = q.get("opens");
+const picture = (
+  <Bleed
+    picture={
+      <svg viewBox="0 0 400 120" aria-hidden="true">
+        <path d="M0 120V80Q100 40 200 80T400 60V120z" fill="var(--layer-2)" />
+      </svg>
+    }
+  />
+);
+
 function Screen() {
   return (
     <main
@@ -70,11 +85,14 @@ function Screen() {
       }}
     >
       <Page>
+        {opens === "bleed" && picture}
         <PageHeader
+          size={opens === "large" ? "l" : "m"}
           title="Storefront"
           description="How the shop did this week."
           actions={<Button variant="primary">New order</Button>}
         />
+        {opens === "header-bleed" && picture}
         <Grid columns={4}>
           {FIGURES.map((f) => (
             <Card.Root key={f.label}>
@@ -157,6 +175,7 @@ function Screen() {
             ))}
           </Grid>
         </Section>
+        {q.get("ends") === "bleed" && picture}
       </Page>
     </main>
   );
