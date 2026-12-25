@@ -107,7 +107,8 @@ function App() {
   const [mode, setMode] = useState(asked("mode", MODES, "light"));
   const [pose, setPose] = useState<string>("front");
   const [shown, setShown] = useState(true);
-  // Without a running scene there is no camera to move, so the names below are only names.
+  // Without a running scene there is no camera to move, so the names below are off. They are the same chips either way: a
+  // name that turned from a tag into a button would grow, and push the page down as the scene arrives.
   const [live, setLive] = useState(false);
   // At once, the scene's own clean-up and all. React would otherwise run that a little after the element is gone, and a
   // check that looked in between would find the scene still whole. The names below follow in their own time.
@@ -155,10 +156,9 @@ function App() {
             <Stack key={part.pose} gap={8} role="listitem">
               <div>
                 <Chip
-                  {...(live && {
-                    selected: pose === part.pose,
-                    onSelectedChange: () => setPose(part.pose),
-                  })}
+                  disabled={!live}
+                  selected={live && pose === part.pose}
+                  onSelectedChange={() => setPose(part.pose)}
                 >
                   {part.name}
                 </Chip>

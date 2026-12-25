@@ -472,8 +472,8 @@ test("a lost graphics context brings the poster back, then the scene", async ({
     lose.loseContext();
   });
   await expect(scene(page)).not.toHaveAttribute("data-ready");
-  // The page hears of it: with no camera to move, the view names stop being buttons.
-  await expect(chip).toHaveCount(0);
+  // The page hears of it: with no camera to move, the view names are off.
+  await expect(chip).toBeDisabled();
   // At once: there is no frame left to fade from.
   expect(
     await poster(page).evaluate((still) => [
@@ -497,7 +497,7 @@ test("a lost graphics context brings the poster back, then the scene", async ({
     (window as { __lose?: WEBGL_lose_context }).__lose!.restoreContext(),
   );
   await expect(scene(page)).toHaveAttribute("data-ready", "true", SLOW);
-  await expect(chip).toBeVisible();
+  await expect(chip).toBeEnabled();
   // Nothing of the dead context's was handed to the new one.
   expect(complaints).toEqual([]);
   await expect(page.locator("canvas")).toHaveCount(1);
@@ -518,12 +518,12 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
       const { geometries, textures, running } = stage.stats();
       return { geometries, textures, running };
     };
-    // The view names below the scene are buttons only while it runs, and drop what they watch some time after it goes.
-    // The first count is taken once they are plain again and ten drawn frames in a row agree. Every later one has ten
+    // The view names below the scene are on only while it runs, and go off some time after it goes.
+    // The first count is taken once they are off and ten drawn frames in a row agree. Every later one has ten
     // seconds to come back to it, and is what it is if it does not.
     const named = () =>
       [...document.querySelectorAll("button")].some(
-        (button) => button.textContent === "The gear train",
+        (button) => button.textContent === "The gear train" && !button.disabled,
       );
     const list = () => JSON.stringify(Object.entries(hooks.__held()).sort());
     let first = "";
