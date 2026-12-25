@@ -24,3 +24,48 @@ describe("RowList chevron", () => {
     expect(opens({ opens: true })).toBe(false);
   });
 });
+
+describe("RowList actions", () => {
+  const html = (props: Partial<RowListRowProps>) =>
+    renderToString(<RowList.Row title="Priya Raman" {...props} />);
+  const cells = (actions: RowListRowProps["actions"]) =>
+    html({ actions }).match(/<span class="orr-row__action"[^>]*>.*?<\/span>/g) ??
+    [];
+
+  it("sit beside a row's link or button, never in it", () => {
+    for (const props of [{ href: "#a" }, { onClick: () => {} }]) {
+      const row = html({ ...props, actions: <i>Remove</i> });
+      expect(row).toMatch(/<\/(a|button)><span class="orr-row__actions">/);
+      expect(row).not.toContain("orr-row__opens");
+    }
+  });
+  it("take one column each, and null keeps a column's place", () => {
+    expect(
+      cells(
+        <>
+          {null}
+          <i>Remove</i>
+        </>,
+      ),
+    ).toEqual([
+      '<span class="orr-row__action"></span>',
+      '<span class="orr-row__action"><i>Remove</i></span>',
+    ]);
+  });
+  it("mark a word that stands in place of a control", () => {
+    expect(cells("Owner")).toEqual([
+      '<span class="orr-row__action" data-word="">Owner</span>',
+    ]);
+  });
+  it("let an address break after its @ and before a dot, only in a row with actions", () => {
+    const secondary = "sam.ortiz@northwind.example";
+    expect(html({ secondary, actions: <i /> })).toContain(
+      "sam<wbr/>.ortiz@<wbr/>northwind<wbr/>.example",
+    );
+    expect(html({ secondary })).toContain(secondary);
+  });
+  it("are left out when there are none", () => {
+    for (const actions of [undefined, null, false])
+      expect(html({ actions })).not.toContain("orr-row__action");
+  });
+});
