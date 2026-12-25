@@ -2,14 +2,11 @@
 // Follows kit/README.md in a brand-new app, then opens it: node scripts/first-install.mjs vite|next|html [--no-browser]
 // The app is made in a temp folder from the framework's own latest template, so nothing here helps it along.
 // It uses every part's golden example, and fails on a build error, a console error, a part that draws nothing, or dark mode off.
-import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { ADD_KIT, REPO, answers, serve, testApp } from "./lib/test-app.mjs";
 
-const REPO = fileURLToPath(new URL("..", import.meta.url));
 const [kind, flag] = process.argv.slice(2);
 if (!["vite", "next", "html"].includes(kind)) {
   console.error("usage: node scripts/first-install.mjs vite|next|html [--no-browser]");
@@ -18,102 +15,82 @@ if (!["vite", "next", "html"].includes(kind)) {
 
 const guide = fs.readFileSync(path.join(REPO, "kit/README.md"), "utf8");
 const block = (lang) => guide.match(new RegExp("```" + lang + "\\n([\\s\\S]*?)```"))[1];
-const install = block("bash").split("\n").find((line) => line.startsWith("npm install"));
+const { app, home, run, write, edit, remove } = testApp(kind);
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), `orrery-${kind}-`));
-const app = path.join(home, "app");
-const sh = (command, cwd) => {
-  console.log(`$ ${command}`);
-  execFileSync("sh", ["-c", command], { cwd, stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, CI: "1", NEXT_TELEMETRY_DISABLED: "1" } });
-};
-const edit = (file, from, to) => {
-  const text = fs.readFileSync(path.join(app, file), "utf8");
-  if (!from.test(text)) throw new Error(`the ${kind} template changed: ${file} has no ${from}. Update kit/README.md too`);
-  fs.writeFileSync(path.join(app, file), text.replace(from, to));
-};
-const write = (file, text) => {
-  fs.mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
-  fs.writeFileSync(path.join(app, file), text);
-};
-
-/** Every part's golden example, pointed at the copy, on one page. */
-const examples = (dir, orrery) => {
+/** Every part's golden example, from the copy itself, on one page. `orrery` is the way to the copy from that page. */
+const page = (orrery) => {
   // The one picture an example shows, which is this repo's.
   const picture = "media/orrery-iris-portrait.jpg";
   fs.mkdirSync(path.join(app, "public/media"), { recursive: true });
   fs.copyFileSync(path.join(REPO, "example/public", picture), path.join(app, "public", picture));
-  const names = [];
-  for (const file of fs.globSync("kit/*/*.example.tsx", { cwd: REPO }).sort()) {
-    const name = path.basename(file, ".tsx");
-    names.push(name);
-    write(
-      `${dir}/${name}.tsx`,
-      fs
-        .readFileSync(path.join(REPO, file), "utf8")
-        .replace(/from "\.\.\/((?:[a-z-]+\/)?index|[^"]+)"/g, (_, id) => `from "${orrery}${id.endsWith("index") ? "" : `/kit/${id}`}"`),
-    );
-  }
-  return names;
-};
-const page = (names, dir) =>
-  `"use client";\n${names.map((n, i) => `import E${i} from "${dir}/${n}";`).join("\n")}\nexport default function All() {\n  return <main>${names
+  const copy = fs.existsSync(path.join(app, "src")) ? "src/orrery" : "orrery";
+  const names = fs.globSync("kit/*/*.example.tsx", { cwd: path.join(app, copy) }).sort().map((f) => f.replace(".tsx", ""));
+  return `"use client";\n${names.map((n, i) => `import E${i} from "${orrery}/${n}";`).join("\n")}\nexport default function All() {\n  return <main>${names
     .map((n, i) => `<section data-part="${n}"><E${i} /></section>`)
     .join("")}</main>;\n}\n`;
+};
 
 const PORT = 4870 + ["vite", "next", "html"].indexOf(kind);
-let serve;
+const base = `http://localhost:${PORT}`;
+const TYPES = { ".html": "text/html", ".css": "text/css" };
+const html = (href) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Plain</title></head><body>${block("html").replace('href="orrery/', `href="${href}/`)}</body></html>`;
+let start;
 let urls = ["/"];
 if (kind === "vite") {
-  sh("npm create vite@latest app -- --template react-ts --no-interactive", home);
-  sh("npm install --no-audit --no-fund", app);
-  sh(`node ${path.join(REPO, "scripts/add-kit.mjs")}`, app);
-  sh(install, app);
-  edit("src/main.tsx", /import ['"]\.\/index\.css['"]/, 'import "./orrery/orrery.css"');
+  run("npm", ["create", "vite@latest", "app", "--", "--template", "react-ts", "--no-interactive"], home);
+  run("npm", ["install", "--no-audit", "--no-fund"]);
+  run(process.execPath, [ADD_KIT]);
+  edit("src/main.tsx", /import ['"]\.\/index\.css['"]/, 'import "./orrery/page.css"');
   write("src/App.tsx", block("tsx"));
-  sh("npm run build", app);
-  write("src/App.tsx", page(examples("src/examples", "../orrery"), "./examples"));
-  sh("npm run build", app);
-  serve = ["npx", ["vite", "preview", "--port", String(PORT), "--strictPort"]];
+  run("npm", ["run", "build"]);
+  write("src/App.tsx", page("./orrery"));
+  run("npm", ["run", "build"]);
+  start = () => serve("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], app, base);
 } else if (kind === "next") {
-  sh("npx --yes create-next-app@latest app --ts --app --no-eslint --no-tailwind --use-npm --yes", home);
-  sh(`node ${path.join(REPO, "scripts/add-kit.mjs")}`, app);
-  sh(install, app);
+  run("npx", ["--yes", "create-next-app@latest", "app", "--ts", "--app", "--no-eslint", "--no-tailwind", "--use-npm", "--yes"], home);
+  run(process.execPath, [ADD_KIT]);
   const src = fs.existsSync(path.join(app, "src")) ? "src/" : "";
-  edit(`${src}app/layout.tsx`, /import ['"]\.\/globals\.css['"]/, 'import "../orrery/orrery.css"');
+  edit(`${src}app/layout.tsx`, /import ['"]\.\/globals\.css['"]/, 'import "../orrery/page.css"');
   write(`${src}app/page.tsx`, block("tsx").replace('"./orrery"', '"../orrery"'));
-  write(`${src}app/all/page.tsx`, page(examples(`${src}examples`, "../orrery"), "../../examples"));
-  sh("npm run build", app);
-  serve = ["npx", ["next", "start", "-p", String(PORT)]];
+  write(`${src}app/all/page.tsx`, page("../../orrery"));
+  // The copy's own guide on toasts, in a layout that exports metadata.
+  const layout = `${src}app/layout.tsx`;
+  if (!/export const metadata/.test(fs.readFileSync(path.join(app, layout), "utf8"))) throw new Error(`the next template changed: ${layout} exports no metadata`);
+  const toasts = fs.readFileSync(path.join(app, `${src}orrery/AGENTS.md`), "utf8").match(/```tsx\n([\s\S]*?)```/)[1];
+  write(`${src}app/toasts.tsx`, toasts.replace(/"…\/[^"]*"/, '"../orrery"'));
+  edit(layout, /^/, 'import { Toasts } from "./toasts";\n');
+  edit(layout, /\{children\}/, "{children}<Toasts />");
+  run("npm", ["run", "build"]);
+  start = () => serve("npx", ["next", "start", "-p", String(PORT)], app, base);
   urls = ["/", "/all"];
 } else {
+  // A plain folder, then one with a src, where the copy goes there.
   fs.mkdirSync(app);
-  sh(`node ${path.join(REPO, "scripts/add-kit.mjs")}`, app);
-  write("index.html", `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Plain</title></head><body>${block("html")}</body></html>`);
-}
-
-if (flag === "--no-browser") {
-  console.log(`${kind}: installed and built in ${app}`);
-  process.exit(0);
-}
-
-const TYPES = { ".html": "text/html", ".css": "text/css" };
-const child = serve
-  ? spawn(serve[0], serve[1], { cwd: app, stdio: "ignore", detached: true })
-  : http
+  run(process.execPath, [ADD_KIT]);
+  write("index.html", html("orrery"));
+  fs.mkdirSync(path.join(app, "src"));
+  run(process.execPath, [ADD_KIT]);
+  write("src.html", html("src/orrery"));
+  urls = ["/", "/src.html"];
+  start = async () => {
+    const server = http
       .createServer((req, res) => {
         const file = path.join(app, req.url === "/" ? "index.html" : path.normalize(new URL(req.url, "http://x").pathname));
         if (!fs.existsSync(file)) return res.writeHead(404).end();
         res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "text/plain" }).end(fs.readFileSync(file));
       })
       .listen(PORT);
-const stop = () => (serve ? process.kill(-child.pid) : child.close());
-
-const base = `http://localhost:${PORT}`;
-for (let i = 0; ; i++) {
-  if (await fetch(base).then((r) => r.ok, () => false)) break;
-  if (i > 60) throw new Error("the app never answered");
-  await new Promise((r) => setTimeout(r, 500));
+    await answers(base);
+    return () => server.close();
+  };
 }
+
+if (flag === "--no-browser") {
+  console.log(`${kind}: installed and built in ${app}`);
+  process.exit(0);
+}
+const stop = await start();
 
 const { chromium } = await import("@playwright/test");
 const browser = await chromium.launch();
@@ -147,6 +124,7 @@ for (const url of urls) {
   const chosen = await tab.evaluate(look);
   if (chosen.page !== light.page) wrong.push(`${url}: data-theme="light" lost to a dark system: ${JSON.stringify(chosen)}`);
   console.log(`${url}: light ${light.page}, dark ${dark.page}, button padding ${light.padding}px, ${await tab.locator("[data-part]").count()} examples`);
+  if (kind === "next" && !(await tab.locator('[data-slot="toast-region"]').count())) wrong.push(`${url}: no toast region`);
   await tab.close();
 }
 await browser.close();
@@ -155,6 +133,6 @@ if (wrong.length) {
   console.error(`\nA first install in ${kind} is broken:\n- ${wrong.join("\n- ")}`);
   process.exit(1);
 }
-fs.rmSync(home, { recursive: true, force: true });
+remove();
 console.log(`${kind}: a first install works`);
 process.exit(0);
