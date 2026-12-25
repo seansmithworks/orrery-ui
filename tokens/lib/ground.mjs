@@ -8,7 +8,7 @@ import path from 'node:path';
 import { REPO, TOKENS } from './source.mjs';
 import { contrastRatio, oklch } from './checks.mjs';
 
-const KIT = path.join(REPO, 'kit/kit.css');
+const KIT = path.join(REPO, 'kit/kit.css'), TABLE = path.join(REPO, 'kit/table/table.css');
 const PAIRS = path.join(TOKENS, 'checks/contrast.pairs.json');
 
 // ---- Color. Everything is opaque sRGB, rounded to the 8 bits the CSS holds, so what is measured is what is written.
@@ -33,14 +33,16 @@ export function fromOklch([l, c, h]) {
   return round(at(chroma));
 }
 
-/** The kit's own state amounts, read from kit/kit.css so the build measures what the kit draws. */
-export function kitMixes(css = fs.readFileSync(KIT, 'utf8')) {
+/** The kit's own state amounts, read from its CSS so the build measures what the kit draws. */
+export function kitMixes(css = fs.readFileSync(KIT, 'utf8'), table = fs.readFileSync(TABLE, 'utf8')) {
   const of = (name) => {
     const m = new RegExp(`${name}:\\s*([\\d.]+)%`).exec(css);
     if (!m) throw new Error(`ground: kit/kit.css has no ${name}; the build measures hover and press with it`);
     return Number(m[1]) / 100;
   };
-  return { rest: 0, hover: of('--orr-hover-mix'), press: of('--orr-press-mix') };
+  const chosen = /min\(var\(--kit-chosen-fill\), ([\d.]+)\)/.exec(table);
+  if (!chosen) throw new Error('ground: kit/table/table.css has no tint for a selected row; the build measures the words on it');
+  return { rest: 0, hover: of('--orr-hover-mix'), press: of('--orr-press-mix'), 'table-hover': of('--orr-row-hover-mix'), chosen: Number(chosen[1]), firm: 1 - of('--orr-tone-share') };
 }
 export const groundPairs = () => {
   const { required, ground } = JSON.parse(fs.readFileSync(PAIRS, 'utf8'));
@@ -55,10 +57,17 @@ const QUIET = { 'text-muted': 0.3, 'field-border': 0.4, 'line-strong': 0.4, line
 const SHARES = [0.12, 0.3, 0.5, 0.74, 1]; // the value ramp, block to ink
 const STATUS = ['positive', 'negative', 'caution'];
 
-/** The color of `label` on `fill` in one state: the kit lays `amount` of the state ink over the fill. */
-const under = (fill, label, state, amount) => mix(fill, state ?? label, amount);
-/** The least contrast `fg` has on `bg` over the states a pair names. */
-export const worst = (fg, bg, states, mixes, state) => Math.min(...states.map((s) => ratio(fg, under(bg, fg, state, mixes[s]))));
+// The states of checks/contrast.pairs.json `ground`. On a row (a table's or a DataList's) a word firms toward the text role as the row fills.
+const ON_ROW = ['row-hover', 'row-press', 'table-hover', 'chosen'];
+/** The word and what is behind it in one state. A table's hover and a chosen row are tints of the state ink, or of the ink where that is null. */
+const drawn = (word, fill, name, { mixes, state, ink }) => {
+  const fg = ON_ROW.includes(name) ? mix(word, ink, mixes.firm) : word;
+  if (name === 'table-hover') return [fg, mix(fill, state ?? ink, mixes['table-hover'])];
+  if (name === 'chosen') return [fg, mix(fill, state ?? ink, mixes.chosen)];
+  return [fg, mix(fill, state ?? fg, mixes[name.replace('row-', '')])];
+};
+/** The least contrast `word` has on `fill` over the states a pair names. */
+export const worst = (word, fill, states, look) => Math.min(...states.map((name) => ratio(...drawn(word, fill, name, look))));
 
 /** `color` moved toward `end` by the least that passes, or `end` when nothing does. */
 const until = (color, end, passes) => {
@@ -67,8 +76,9 @@ const until = (color, end, passes) => {
 };
 
 /**
- * The roles on one brand's accent, in one mode: { colors: { role: [r, g, b] }, state, hooks }. `state` is the ink hover and press lay over a
- * fill, or null for the label's own color, as on the page. `hooks` holds the kit hooks a tint cannot carry here. null when the brand has no
+ * The roles on one brand's accent, in one mode: { colors: { role: [r, g, b] }, state, hooks, ink, chosen }. `state` is the ink hover and press lay over a
+ * fill, or null for the label's own color, as on the page. `hooks` holds the kit hooks a tint cannot carry here, `ink` the words'
+ * color and `chosen` the share of a chosen row's tint. null when the brand has no
  * accent or on-accent, or either is see-through or not sRGB.
  */
 export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs() } = {}) {
@@ -77,27 +87,36 @@ export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs()
   if (!page || !ink) return null;
   const inkIsLight = lightness(ink) > lightness(page), far = inkIsLight ? BLACK : WHITE;
   const c = { page, floating: page, text: ink, accent: ink, selected: ink };
+  // A chosen row is a table's tint, or the brand's own where that is a tint and a deeper one.
+  const tint = tokens['kit.chosen-fill']?.value;
+  mixes = { ...mixes, chosen: typeof tint === 'number' && tint < 0.5 ? Math.max(mixes.chosen, tint) : mixes.chosen };
   // A role passes when every pair that has it as its color, on a surface already worked out, passes.
-  const passes = (role, state) => (v) => pairs.filter((p) => p.role === role && c[p.surface]).every((p) => worst(v, c[p.surface], p.states, mixes, state) >= p.needs);
+  const look = (state) => ({ mixes, state, ink });
+  const passes = (role, state) => (v) => pairs.filter((p) => p.role === role && c[p.surface]).every((p) => worst(v, c[p.surface], p.states, look(state)) >= p.needs);
   const room = (toward) => ROOM * Math.abs(lightness(toward) - lightness(page));
   const step = (toward, by) => until(page, toward, (v) => Math.abs(lightness(v) - lightness(page)) >= Math.min(by, room(toward)));
   const shows = (toward) => room(toward) >= STEP['layer-1'];
 
   // Raised fills and the state ink go one way together, or a press would sink a button into the block. Toward the ink, as on the page, when the
   // ink still reads there while pressed; away from it when not.
-  const toInk = (state, v) => worst(ink, v, ['rest', 'hover', 'press'], mixes, state) >= 4.5;
+  const toInk = (state, v) => worst(ink, v, ['rest', 'hover', 'press'], look(state)) >= 4.5;
   const raised = toInk(null, step(ink, STEP['layer-2'])) || !shows(far) ? ink : far;
   const state = raised === ink ? null : far;
   c['layer-1'] = step(raised, STEP['layer-1']);
   c['layer-2'] = step(raised, STEP['layer-2']);
-  // A field is a well: it goes away from the ink, which only gains contrast, unless the block is too near that end to show it.
+  // A field goes away from the ink, which only gains contrast: deeper than a block with light ink, paler than one with dark. Where the block is
+  // too near that end to show it, it goes toward the ink.
   c.field = shows(far) ? step(far, STEP.field) : step(ink, STEP.field / 2);
 
-  // Quiet marks: the ink, set back into the block as far as their pairs allow.
-  const back = (role) => until(round(mix(ink, page, QUIET[role])), ink, passes(role, state));
+  // Quiet marks: the ink, set back into the block as far as their pairs allow. A brand whose plain line is a strong one on its own page (3:1
+  // or more) has it strong here too: a line is set back from the ink no further than that page sets it back from its text.
+  const [paper, print, rule] = ['page', 'text', 'line'].map((role) => tokens[`color.${role}`]?.value);
+  const strong = !!(paper && print && rule) && contrastRatio(rule, paper) >= 3;
+  const quiet = (role) => strong && role !== 'text-muted' ? Math.min(QUIET[role], 1 - Math.min(1, Math.log(contrastRatio(rule, paper)) / Math.log(contrastRatio(print, paper)))) : QUIET[role];
+  const back = (role) => until(round(mix(ink, page, quiet(role))), ink, passes(role, state));
   for (const role of ['text-muted', 'field-border', 'line-strong']) c[role] = back(role);
   c['line-dashed'] = c['line-strong'];
-  c.line = round(mix(ink, page, QUIET.line));
+  c.line = until(round(mix(ink, page, quiet('line'))), ink, (v) => !strong || ratio(v, page) >= 3);
 
   // The label on a fill of the ink: the block's own color, deepened until it reads while pressed.
   const label = (role) => until(page, far, passes(role, state));
@@ -108,7 +127,7 @@ export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs()
     const own = solid(role);
     if (!own) continue;
     const [l, chroma, h] = oklch(own), end = inkIsLight ? 1 : 0, reads = passes(role, state);
-    const ok = (v) => reads(v) && pairs.filter((p) => p.surface === role).every((p) => worst(far, v, p.states, mixes, state) >= p.needs);
+    const ok = (v) => reads(v) && pairs.filter((p) => p.surface === role).every((p) => worst(far, v, p.states, look(state)) >= p.needs);
     c[role] = ink;
     for (let i = 0; i <= 100; i++) { const v = fromOklch([l + ((end - l) * i) / 100, chroma, h]); if (ok(v)) { c[role] = v; break; } }
     c[`on-${role}`] = label(`on-${role}`);
@@ -128,7 +147,7 @@ export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs()
   }
   // A role the brand opted out of has nothing to turn.
   const colors = Object.fromEntries(Object.entries(c).filter(([role]) => tokens[`color.${role}`]));
-  return { colors, state, hooks };
+  return { colors, state, hooks, ink, chosen: mixes.chosen };
 }
 
 /** `color` moved along OKLCH lightness, either way, to the nearest value that passes; its hex, or null. */
@@ -140,9 +159,10 @@ export function nearest(color, passes) {
 
 /** Every pair of one brand and mode, measured: [{ role, surface, kind, needs, ratio, state }], `state` the one it is least in. */
 export function measureGround(ground, { mixes = kitMixes(), pairs = groundPairs() } = {}) {
+  const look = { mixes: { ...mixes, chosen: ground.chosen }, state: ground.state, ink: ground.ink };
   return pairs.filter((p) => ground.colors[p.role] && ground.colors[p.surface]).map((p) => {
     const [fg, bg] = [ground.colors[p.role], ground.colors[p.surface]];
-    const all = p.states.map((state) => ({ state, ratio: worst(fg, bg, [state], mixes, ground.state) })).sort((a, b) => a.ratio - b.ratio);
+    const all = p.states.map((state) => ({ state, ratio: worst(fg, bg, [state], look) })).sort((a, b) => a.ratio - b.ratio);
     return { ...p, ...all[0] };
   });
 }
@@ -160,8 +180,8 @@ export function groundGate(tokens, ground, where, options = {}) {
     return [`colored ground: ${where}: color.on-accent (${hexOf(text)}) on color.accent (${hexOf(page)}) is ${two(ratio(text, page))}:1, needs 4.5:1; the nearest that passes: ${[accent && `color.accent ${accent}`, on && `color.on-accent ${on}`].filter(Boolean).join(', or ')}`];
   }
   return rows.map((r) => {
-    const bg = ground.colors[r.surface], mixes = options.mixes ?? kitMixes();
-    const near = nearest(ground.colors[r.role], (v) => worst(v, bg, r.states, mixes, ground.state) >= r.needs);
+    const bg = ground.colors[r.surface], look = { mixes: { ...(options.mixes ?? kitMixes()), chosen: ground.chosen }, state: ground.state, ink: ground.ink };
+    const near = nearest(ground.colors[r.role], (v) => worst(v, bg, r.states, look) >= r.needs);
     return `colored ground: ${where}: ${r.role} (${hexOf(ground.colors[r.role])}) on ${r.surface} (${hexOf(bg)}), ${r.state}, is ${two(r.ratio)}:1, needs ${r.needs}:1${near ? `; the nearest ${r.role} that passes is ${near}` : ''}`;
   });
 }
@@ -174,6 +194,7 @@ const HOOKS = ['chosen-fill', 'nav-active-fill', 'callout-tint'];
 export const groundDeclarations = (ground) => [
   ...Object.entries(ground.colors).map(([role, c]) => `--ground-accent-${role}: ${hexOf(c)};`),
   `--ground-accent-state: ${ground.state ? hexOf(ground.state) : 'currentColor'};`,
+  `--ground-accent-tint: ${hexOf(ground.state ?? ground.ink)};`,
   ...HOOKS.map((hook) => `--ground-accent-${hook}: ${ground.hooks[hook] ?? `var(--kit-${hook})`};`),
 ];
 

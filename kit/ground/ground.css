@@ -1,5 +1,5 @@
 /* Ground. data-ground="accent" on any element makes it a solid block of the brand's accent, and everything on it reads its
-   colors from roles worked out for that block: the primary button turns to the ink, a field is a well in the color, quiet
+   colors from roles worked out for that block: the primary button turns to the ink, a field is a step of the color, quiet
    words and rings keep their contrast. No part knows about it; only the roles turn.
 
    The values are the token build's (tokens/lib/ground.mjs): --ground-accent-<role> for the block, --ground-page-<role>
@@ -56,6 +56,8 @@
       --kit-callout-tint: var(--ground-accent-callout-tint);
       /* What hover and press lay over a fill: the label's own color, or the way that keeps the label readable. */
       --orr-state-ink: var(--ground-accent-state);
+      /* And what a table's rows are tinted with, whatever color the words in them have. */
+      --orr-tint-ink: var(--ground-accent-tint);
       /* An outline is the whole line-strong: on a color, the page's hairline is no edge at all. */
       --orr-ground-edge: 100%;
       /* A bare link reads these two; the page has neither, and leaves a link as the browser draws it. The ink is the
@@ -111,9 +113,20 @@
       --kit-nav-active-fill: var(--ground-page-nav-active-fill);
       --kit-callout-tint: var(--ground-page-callout-tint);
       --orr-state-ink: initial;
+      --orr-tint-ink: initial;
       --orr-ground-edge: initial;
       --orr-ground-link: initial;
       --orr-ground-ring: initial;
+    }
+
+    /* A brand of its own inside a block (a data-brand scope) sets every role and hook itself. These are the block's alone. */
+    [data-ground="accent"] [data-brand]:not([data-ground="accent"]) {
+      --orr-state-ink: initial;
+      --orr-tint-ink: initial;
+      --orr-ground-edge: initial;
+      --orr-ground-link: initial;
+      --orr-ground-ring: initial;
+      color: var(--text);
     }
   }
 

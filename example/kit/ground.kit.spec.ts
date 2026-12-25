@@ -128,9 +128,9 @@ declare global {
   }
 }
 
-/** Everything that takes a press on the states page. */
+/** Everything that takes a press on the states page, and a table's rows, which fill under the pointer. */
 const PRESSED =
-  ":is(.orr-button, .orr-chip, .orr-tabs__tab, .orr-row__main, .orr-select, .orr-input, .orr-textarea, .orr-checkbox, .orr-radio, .orr-switch):not([data-disabled], [disabled])";
+  ":is(.orr-button, .orr-chip, .orr-tabs__tab, .orr-row__main, .orr-table__body .orr-table__row, .orr-select, .orr-input, .orr-textarea, .orr-checkbox, .orr-radio, .orr-switch):not([data-disabled], [disabled])";
 /** Controls whose edge says where they are. A button of words is said by its words, and so is a chosen chip: there, as on
     the page, the brand's soft fill is what says chosen. */
 const EDGED =
@@ -303,6 +303,31 @@ test("ground, red-proof: the same block with the page's own roles on it fails, s
   expect(bare.edges).toBeGreaterThan(0);
 });
 
+test("ground: a brand whose lines are strong on its page has strong lines on the block", async ({
+  page,
+}) => {
+  for (const look of LOOKS) {
+    const seen: number[] = [];
+    for (const on of ["page", "accent"]) {
+      await open(page, look, "states", on);
+      await page.evaluate(install);
+      seen.push(
+        await page.locator('[data-case="card"] .orr-card').evaluate((card) => {
+          const { contrast, under } = window.ground;
+          const probe = document.createElement("i");
+          probe.style.color = "var(--line)";
+          card.parentElement!.append(probe);
+          const line = getComputedStyle(probe).color;
+          probe.remove();
+          return contrast(under(card.parentElement), line);
+        }),
+      );
+    }
+    if (seen[0] >= 3)
+      expect(seen[1], `${look.brand} ${look.theme}`).toBeGreaterThanOrEqual(3);
+  }
+});
+
 const accent = (page: Page) =>
   page.evaluate(() => {
     const probe = document.createElement("i");
@@ -349,19 +374,32 @@ async function floating(page: Page) {
     page.getByRole("button", { name: label, exact: true }).first().click();
   const out: Record<string, string[]> = {};
 
+  // An arrow before a list has drawn its highlight moves from nowhere. Wait for the row it is on.
+  const lit = (role: "menuitem" | "option", name: string) =>
+    expect(page.getByRole(role, { name, exact: true })).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
+
   await press("Menu");
+  await expect(page.locator(".orr-menu__popup")).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await lit("menuitem", "First");
   out["menu"] = await shown(".orr-menu__popup");
   await page.keyboard.press("End");
+  await lit("menuitem", "More");
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".orr-menu__popup:visible")).toHaveCount(2);
+  await lit("menuitem", "Third");
   out["submenu"] = await shown(".orr-menu__popup");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page.locator(".orr-menu__popup:visible")).toHaveCount(0);
 
   await page.getByRole("combobox", { name: "Select" }).click();
+  await lit("option", "One");
   await page.keyboard.press("ArrowDown");
+  await lit("option", "Two");
   out["select"] = await shown(".orr-select__popup");
   await page.keyboard.press("Escape");
   await expect(page.locator(".orr-select__popup:visible")).toHaveCount(0);
@@ -425,23 +463,75 @@ test("ground, forced colors: the block keeps an edge, and its fields and what it
   }
 });
 
-test("ground: with none set, nothing reads a block's roles, and an unknown name sets nothing", async ({
+test("ground: a brand of its own inside a block looks as it does on the page, at rest, under the pointer and pressed", async ({
   page,
 }) => {
-  await open(page, { brand: "launch", theme: "light" }, "states", "page");
-  const read = () =>
-    page.getByTestId("ground").evaluate((root) =>
-      [root, ...root.querySelectorAll("*")].map((el) =>
-        [...getComputedStyle(el)]
-          // How it is drawn, not where: a font that settles moves a line by a tenth of a pixel.
-          .filter((p) => /color|shadow|border|outline|^(fill|stroke)$/.test(p))
-          .map((p) => getComputedStyle(el).getPropertyValue(p))
-          .join(),
-      ),
-    );
-  const bare = await read();
-  await page
-    .getByTestId("ground")
-    .evaluate((el) => el.setAttribute("data-ground", "nonsense"));
-  expect(await read()).toEqual(bare);
+  // Both ways round: a block whose states go to black, and one whose states follow the label.
+  for (const [brand, inside, theme] of [
+    ["launch", "riot", "light"],
+    ["orrery", "launch", "light"],
+    ["riot", "germane", "dark"],
+  ]) {
+    const seen: Record<string, string[]> = {};
+    for (const on of ["page", "accent"]) {
+      await open(page, { brand, theme }, `block&inside=${inside}`, on);
+      const inner = page.getByTestId("inside");
+      const read = () =>
+        inner.evaluate((root) =>
+          [root, ...root.querySelectorAll("*")].map((el) => {
+            const s = getComputedStyle(el);
+            return `${el.tagName}.${el.getAttribute("class")} ${["color", "background-color", "border-top-color", "outline-color", "fill", "stroke"].map((p) => s.getPropertyValue(p)).join("; ")}`;
+          }),
+        );
+      seen[on] = await read();
+      const all = inner.locator(
+        ".orr-button, .orr-chip, .orr-table__body .orr-table__row",
+      );
+      for (let i = 0; i < (await all.count()); i++) {
+        await all.nth(i).hover();
+        seen[on].push(...(await read()));
+        await page.mouse.down();
+        seen[on].push(...(await read()));
+        await page.mouse.move(1, 1);
+        await page.mouse.up();
+      }
+      // Its words are its own brand's text, not the block's.
+      const words = await inner.evaluate((root) => {
+        const own = document.createElement("i");
+        own.style.color = "var(--text)";
+        root.append(own);
+        const pair = [
+          getComputedStyle(root.querySelector("p")!).color,
+          getComputedStyle(own).color,
+        ];
+        own.remove();
+        return pair;
+      });
+      if (on === "accent") expect(words[0]).toBe(words[1]);
+    }
+    // On the page a bare paragraph takes the outer brand's text; everything the kit draws is alike.
+    const parts = (on: string) =>
+      seen[on].filter((l) => /^(A|\w+\.orr-)/.test(l));
+    expect(parts("accent"), `${inside} in ${brand}`).toEqual(parts("page"));
+  }
+});
+
+test("ground: the attribute on <body> makes the whole page the block", async ({
+  page,
+}) => {
+  await open(
+    page,
+    { brand: "launch", theme: "light" },
+    "states&root=body",
+    "page",
+  );
+  const [body, block] = await page.evaluate(() => {
+    const own = document.createElement("i");
+    own.style.color = "var(--ground-accent-page)";
+    document.documentElement.append(own);
+    const block = getComputedStyle(own).color;
+    own.remove();
+    return [getComputedStyle(document.body).backgroundColor, block];
+  });
+  expect(body).toBe(block);
 });

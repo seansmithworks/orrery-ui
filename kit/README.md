@@ -82,7 +82,10 @@ It follows whatever your app does. If your CSS has a dark class or `data-theme`,
 </Ground>
 ```
 
-A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`var(--text)`, `var(--page)`). It needs the brand's `<brand>.system.css`.
+A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`--orrery-text`, `--orrery-page`).
+
+- For the whole page, set it on `<body>`. On `<html>` it does nothing, because the brand's own colors are set there.
+- The block's colors are worked out when the brand is built, so that each one is sure to read. Changing `--orrery-accent` in your CSS leaves the block as it was. Set `accent` and `on-accent` in this repo's `tokens/brands/<name>/modes/` instead, run `npm run tokens:build`, then run the copy command again.
 
 ## Bring it up to date
 

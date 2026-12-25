@@ -79,6 +79,34 @@ export function groundTests({ tmp, run }) {
       assert.equal(pressed.state, 'press');
     },
 
+    '[colored-ground] groundGate: a status or a quiet word that reads on the block and not on a chosen row, or on one under the pointer, stops, naming the state'() {
+      const { tokens, made } = ground('#0a6b4d', '#ffffff');
+      assert.deepEqual(groundGate(tokens, made, 'seed'), []);
+      for (const [states, state] of [[['chosen'], 'chosen'], [['table-hover'], 'table-hover'], [['row-hover', 'row-press'], 'row-press']]) {
+        // Tinted with the ink, a row takes contrast from its words. The least gray that reads on the block alone does not on the row.
+        const seeded = { ...made, state: null, colors: { ...made.colors } };
+        const pairs = groundPairs().filter((p) => p.role === 'negative' && p.surface === 'page' && p.states.includes('chosen')).map((p) => ({ ...p, states }));
+        assert.equal(pairs.length, 1);
+        let v = 255;
+        while (ratio([v - 1, v - 1, v - 1].map((x) => x / 255), made.colors.page) >= 4.5) v--;
+        seeded.colors.negative = [v, v, v].map((x) => x / 255);
+        const lines = groundGate(tokens, seeded, 'seed', { pairs });
+        assert.equal(lines.length, 1, state);
+        assert.match(lines[0], new RegExp(`^colored ground: seed: negative \\(#[0-9a-f]{6}\\) on page \\(#0a6b4d\\), ${state}, is [34]\\.\\d\\d:1, needs 4\\.5:1; the nearest negative that passes is #[0-9a-f]{6}$`));
+      }
+      for (const role of ['positive', 'negative', 'caution', 'text-muted']) for (const surface of ['page', 'layer-1']) assert.ok(['row-hover', 'row-press', 'table-hover', 'chosen'].every((s) => groundPairs().some((p) => p.role === role && p.surface === surface && p.states.includes(s))), `${role} on ${surface}`);
+    },
+
+    '[colored-ground] a brand whose lines are strong on its page keeps them strong on the block, and one whose lines are faint keeps them faint'() {
+      const { tokens } = ground('#0000ee', '#ffffff');
+      Object.assign(tokens, { 'color.page': { value: srgb('#ffffff') }, 'color.text': { value: srgb('#000000') } });
+      const line = (hex) => { const { colors } = deriveGround({ ...tokens, 'color.line': { value: srgb(hex) } }); return ratio(colors.line, colors.page); };
+      const [full, some, faint] = ['#000000', '#767676', '#dddddd'].map(line);
+      assert.equal(full, ratio([1, 1, 1], srgb('#0000ee').components), 'a line in the text color is the ink here');
+      assert.ok(some >= 3 && some < full);
+      assert.ok(faint < 1.6);
+    },
+
     '[colored-ground] an accent that is see-through or not srgb is refused, a brand with no accent has no ground, and a brand can opt out with a reason'() {
       const { tokens } = ground('#5b3df5', '#ffffff');
       const clear = { ...tokens, 'color.accent': { value: { ...srgb('#5b3df5'), alpha: 0.5 } } };
@@ -101,7 +129,7 @@ export function groundTests({ tmp, run }) {
       const writes = (kind) => [...new Set([...built.matchAll(new RegExp(`--ground-${kind}-([\\w-]+):`, 'g'))].map((m) => m[1]))].sort();
       assert.deepEqual(reads('accent'), writes('accent'));
       assert.deepEqual(reads('page'), writes('page'));
-      assert.deepEqual(reads('accent').filter((r) => r !== 'state'), reads('page'));
+      assert.deepEqual(reads('accent').filter((r) => r !== 'state' && r !== 'tint'), reads('page'));
       const roles = Object.keys(readJson(path.join(TOKENS, 'base/roles.tokens.json')).color).filter((k) => !k.startsWith('$'));
       for (const role of roles) assert.ok(reads('accent').includes(role), `color.${role} is not turned on a colored ground`);
     },

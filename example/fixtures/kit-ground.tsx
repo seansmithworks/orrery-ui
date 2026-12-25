@@ -24,6 +24,7 @@ import {
   RowList,
   Select,
   Switch,
+  Table,
   Tabs,
   Text,
   Textarea,
@@ -55,18 +56,59 @@ const ground = params.get("on") === "page" ? undefined : "accent";
 const html = document.documentElement;
 html.dataset.brand = brand;
 html.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
+/** A brand's CSS with the mode only where data-theme sets it. */
+const brandCss = (name: string) =>
+  [`${name}.css`, `${name}.system.css`]
+    .map((f) =>
+      css[`../../tokens/generated/css/${f}`].replace(
+        /@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g,
+        "",
+      ),
+    )
+    .join("\n");
 const style = document.createElement("style");
-style.textContent = [`${brand}.css`, `${brand}.system.css`]
-  .map((f) =>
-    css[`../../tokens/generated/css/${f}`].replace(
-      /@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g,
-      "",
-    ),
-  )
-  .join("\n");
+style.textContent = brandCss(brand);
+// ?inside=<brand>: a second brand, in a data-brand scope inside the block.
+const inside = params.get("inside");
+if (inside)
+  style.textContent += brandCss(inside).replaceAll(
+    ":root",
+    `[data-testid="inside"]`,
+  );
+// ?root=body or html: the attribute sits there instead of on the page's <main>.
+const root = params.get("root");
+if (root) (root === "html" ? html : document.body).dataset.ground = "accent";
 document.head.prepend(style);
 document.body.style.margin = "0";
-document.body.style.background = "var(--page)";
+if (root !== "body") document.body.style.background = "var(--page)";
+
+const TONES = ["muted", "positive", "caution", "negative"] as const;
+
+/** A table with each status word on a row at rest and on a chosen one. */
+function Rows() {
+  return (
+    <Table.Root aria-label="Arrivals">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Bay</Table.Header>
+          <Table.Header>State</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {(["positive", "caution", "negative"] as const).flatMap((tone) =>
+          [false, true].map((selected) => (
+            <Table.Row key={`${tone} ${selected}`} selected={selected}>
+              <Table.Cell>
+                North <Text tone="muted">until seven</Text>
+              </Table.Cell>
+              <Table.Cell tone={tone}>Said</Table.Cell>
+            </Table.Row>
+          )),
+        )}
+      </Table.Body>
+    </Table.Root>
+  );
+}
 
 /** One of each control and state that draws its own color. data-case names it in a failure. */
 function States() {
@@ -232,6 +274,29 @@ function Inside({ nested }: { nested: string }) {
   );
 }
 
+/** Another brand's part of the page, in a scope of its own. */
+function Inner({ brand }: { brand: string }) {
+  return (
+    <div
+      data-brand={brand}
+      data-theme={html.dataset.theme}
+      data-testid="inside"
+      style={{ backgroundColor: "var(--page)" }}
+    >
+      <p>Words of its own</p>
+      <Text tone="muted">Quiet words</Text>
+      <a href="#more">A bare link</a>
+      <Button variant="primary">Dock</Button>
+      <Button>Hold</Button>
+      <Button variant="quiet">Skip</Button>
+      <Chip selected={false}>Far</Chip>
+      <Input aria-label="Bay" placeholder="Bay" />
+      <Callout tone="caution">The bay closes at seven.</Callout>
+      <Rows />
+    </div>
+  );
+}
+
 function Floating() {
   return (
     <div className="ground-states">
@@ -299,6 +364,8 @@ createRoot(document.getElementById("root")!).render(
     <main data-ground={ground} data-testid="ground" className="ground-page">
       {view === "states" ? (
         <States />
+      ) : inside ? (
+        <Inner brand={inside} />
       ) : view === "floating" ? (
         <Floating />
       ) : (
