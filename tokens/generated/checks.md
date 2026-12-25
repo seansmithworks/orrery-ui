@@ -669,14 +669,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | selected | page | ui | 3 | rest | 6.65 | 8.12 |
 | selected | layer-1 | ui | 3 | rest | 7.75 | 7.16 |
 | selected | field | ui | 3 | rest | 9.46 | 11.19 |
-| field-border | page | ui | 3 | rest | 6.65 | 3.54 |
-| field-border | layer-1 | ui | 3 | rest | 7.75 | 3.12 |
-| field-border | field | ui | 3 | rest | 9.46 | 4.89 |
-| line-strong | page | ui | 3 | rest | 6.65 | 3.96 |
-| line-strong | layer-1 | ui | 3 | rest | 7.75 | 3.49 |
-| line-strong | layer-2 | ui | 3 | rest | 9.16 | 3.01 |
-| line-dashed | page | ui | 3 | rest | 6.65 | 3.96 |
-| line-dashed | layer-1 | ui | 3 | rest | 7.75 | 3.49 |
+| field-border | page | ui | 3 | rest | 3.06 | 3.54 |
+| field-border | layer-1 | ui | 3 | rest | 3.57 | 3.12 |
+| field-border | field | ui | 3 | rest | 4.36 | 4.89 |
+| line-strong | page | ui | 3 | rest | 3.06 | 3.96 |
+| line-strong | layer-1 | ui | 3 | rest | 3.57 | 3.49 |
+| line-strong | layer-2 | ui | 3 | rest | 4.22 | 3.01 |
+| line-dashed | page | ui | 3 | rest | 3.06 | 3.96 |
+| line-dashed | layer-1 | ui | 3 | rest | 3.57 | 3.49 |
 | positive | page | text | 4.5 | rest, hover, press | 4.51 | 5.91 |
 | positive | layer-1 | text | 4.5 | rest | 5.26 | 6.49 |
 | positive | layer-2 | text | 4.5 | rest, hover, press | 6.22 | 4.56 |

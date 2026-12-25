@@ -112,7 +112,7 @@
     .orr-table__body .orr-table__row:hover {
       --orr-row-fill: color-mix(
         in srgb,
-        var(--orr-tint-ink, var(--text)) var(--orr-row-hover-mix),
+        var(--ground-tint, var(--text)) var(--orr-row-hover-mix),
         transparent
       );
     }
@@ -128,7 +128,7 @@
     /* A tint in every brand, never the solid fill: the row holds a Checkbox whose own mark is that fill. */
     --orr-row-fill: color-mix(
       in srgb,
-      var(--orr-tint-ink, var(--selected))
+      var(--ground-tint, var(--selected))
         calc(min(var(--kit-chosen-fill), 0.1) * 100%),
       transparent
     );

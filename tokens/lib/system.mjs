@@ -4,7 +4,7 @@
 // and written here instead, into css/<brand>.system.css, js/orrery.motion.mjs and new Swift enums.
 import { dim } from './emit.mjs';
 import { gridCss } from './grid.mjs';
-import { groundDeclarations, pageDeclarations } from './ground.mjs';
+import { blockOnly, groundDeclarations, pageDeclarations } from './ground.mjs';
 
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
@@ -167,7 +167,8 @@ export function systemCss(modes, brandName) {
 
 /** The colored ground's custom properties (lib/ground.mjs), in the mode selectors <brand>.css writes its colors in. */
 function groundCss(modes) {
-  if (!modes.every((m) => m.ground)) return []; // the brand opted out of its accent
+  const clear = ['/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */', ':root {', ...blockOnly.map((l) => `  ${l}`), '}'];
+  if (!modes.every((m) => m.ground)) return clear; // the brand opted out of its accent
   const [first, ...rest] = modes, { doc, tokens } = first;
   const indent = (lines, by) => lines.map((l) => ' '.repeat(by) + l);
   // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
@@ -176,7 +177,7 @@ function groundCss(modes) {
     return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
   });
   const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
-  const L = ['/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by', '   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */',
+  const L = [...clear, '/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by', '   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */',
     ':root {', ...indent([...groundDeclarations(first.ground), ...block, ...pageDeclarations(doc, first.ground), ...page], 2), '}'];
   for (const m of rest) {
     L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...indent(groundDeclarations(m.ground), 4), '  }', '}');

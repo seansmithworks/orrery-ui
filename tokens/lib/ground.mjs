@@ -110,14 +110,17 @@ export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs()
   c.field = shows(far) ? step(far, STEP.field) : step(ink, STEP.field / 2);
 
   // Quiet marks: the ink, set back into the block as far as their pairs allow. A brand whose plain line is a strong one on its own page (3:1
-  // or more) has it strong here too: a line is set back from the ink no further than that page sets it back from its text.
-  const [paper, print, rule] = ['page', 'text', 'line'].map((role) => tokens[`color.${role}`]?.value);
-  const strong = !!(paper && print && rule) && contrastRatio(rule, paper) >= 3;
-  const quiet = (role) => strong && role !== 'text-muted' ? Math.min(QUIET[role], 1 - Math.min(1, Math.log(contrastRatio(rule, paper)) / Math.log(contrastRatio(print, paper)))) : QUIET[role];
-  const back = (role) => until(round(mix(ink, page, quiet(role))), ink, passes(role, state));
-  for (const role of ['text-muted', 'field-border', 'line-strong']) c[role] = back(role);
-  c['line-dashed'] = c['line-strong'];
-  c.line = until(round(mix(ink, page, quiet('line'))), ink, (v) => !strong || ratio(v, page) >= 3);
+  // or more) has strong edges here too: each is set back from the ink no further than that page sets that same edge back from its text.
+  const [paper, print] = ['page', 'text'].map((role) => tokens[`color.${role}`]?.value);
+  const own = (role) => { const v = tokens[`color.${role}`]?.value; return paper && print && v ? contrastRatio(v, paper) : 0; };
+  const strong = own('line') >= 3;
+  const quiet = (role, by = QUIET[role]) => round(mix(ink, page, strong && own(role) ? Math.min(by, Math.max(0, 1 - Math.log(own(role)) / Math.log(own('text')))) : by));
+  c['text-muted'] = until(round(mix(ink, page, QUIET['text-muted'])), ink, passes('text-muted', state));
+  for (const role of ['field-border', 'line-strong']) c[role] = until(quiet(role), ink, passes(role, state));
+  c['line-dashed'] = until(quiet('line-dashed', QUIET['line-strong']), ink, passes('line-strong', state));
+  c.line = until(quiet('line'), ink, (v) => !strong || ratio(v, page) >= 3);
+  // A control that is off has this line for its edge, so it is never a heavier one than a live control's.
+  for (const role of ['line-strong', 'field-border']) if (ratio(c.line, page) > ratio(c[role], page)) c.line = c[role];
 
   // The label on a fill of the ink: the block's own color, deepened until it reads while pressed.
   const label = (role) => until(page, far, passes(role, state));
@@ -198,6 +201,10 @@ export const groundDeclarations = (ground) => [
   `--ground-accent-tint: ${hexOf(ground.state ?? ground.ink)};`,
   ...HOOKS.map((hook) => `--ground-accent-${hook}: ${ground.hooks[hook] ?? `var(--kit-${hook})`};`),
 ];
+
+/** The variables only a block sets (kit/ground/ground.css). Every brand's CSS clears them, so a brand scoped to an element inside a block has none of
+ *  the block's. */
+export const blockOnly = ['state', 'tint', 'edge', 'link', 'ring'].map((name) => `--ground-${name}: initial;`);
 
 /** What a floating part goes back to: each role's own value, held under a second name that a block does not turn. */
 export const pageDeclarations = (doc, ground) => [

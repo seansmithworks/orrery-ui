@@ -309,7 +309,7 @@ function Inner({ brand }: { brand: string }) {
       data-brand={brand}
       data-theme={html.dataset.theme}
       data-testid="inside"
-      style={{ backgroundColor: "var(--page)" }}
+      style={{ backgroundColor: "var(--page)", color: "var(--text)" }}
     >
       <p>Words of its own</p>
       <Text tone="muted">Quiet words</Text>

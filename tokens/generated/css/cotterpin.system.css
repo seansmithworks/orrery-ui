@@ -139,6 +139,14 @@
 @media (min-width: 1024px) {
   :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-laptop)); }
 }
+/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */
+:root {
+  --ground-state: initial;
+  --ground-tint: initial;
+  --ground-edge: initial;
+  --ground-link: initial;
+  --ground-ring: initial;
+}
 /* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by
    tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */
 :root {
@@ -151,10 +159,10 @@
   --ground-accent-layer-2: #94041b;
   --ground-accent-field: #90041a;
   --ground-accent-text-muted: #f1ccd2;
-  --ground-accent-field-border: #ffffff;
-  --ground-accent-line-strong: #ffffff;
-  --ground-accent-line-dashed: #ffffff;
-  --ground-accent-line: #ffffff;
+  --ground-accent-field-border: #e49da8;
+  --ground-accent-line-strong: #e49da8;
+  --ground-accent-line-dashed: #e49da8;
+  --ground-accent-line: #e49da8;
   --ground-accent-on-accent: #bb0522;
   --ground-accent-on-selected: #bb0522;
   --ground-accent-positive: #9be5b4;

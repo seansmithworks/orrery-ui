@@ -136,6 +136,14 @@
 @media (min-width: 480px) {
   :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-tablet)); }
 }
+/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */
+:root {
+  --ground-state: initial;
+  --ground-tint: initial;
+  --ground-edge: initial;
+  --ground-link: initial;
+  --ground-ring: initial;
+}
 /* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by
    tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */
 :root {

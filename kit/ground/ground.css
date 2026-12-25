@@ -8,7 +8,8 @@
 
    What floats (a menu, a popover, a dialog and its scrim, a select's list, a tooltip, a toast) is drawn inside the
    block's element but does not stand on it, so it takes the page's roles back. A block inside one of those is a block
-   again. Imported after every part, so a Card or Panel with the attribute is the block's color too. */
+   again. A brand of its own inside the block (its CSS scoped to an element) is a page again too: a brand's CSS clears the
+   five variables only a block sets, --ground-state, -tint, -edge, -link and -ring. Imported after every part, so a Card or Panel with the attribute is the block's color too. */
 
 @layer orrery.kit {
   /* Not in forced colors: the person's own colors take the block's fill away, so nothing on it may be colored for it. */
@@ -55,15 +56,15 @@
       --kit-nav-active-fill: var(--ground-accent-nav-active-fill);
       --kit-callout-tint: var(--ground-accent-callout-tint);
       /* What hover and press lay over a fill: the label's own color, or the way that keeps the label readable. */
-      --orr-state-ink: var(--ground-accent-state);
+      --ground-state: var(--ground-accent-state);
       /* And what a table's rows are tinted with, whatever color the words in them have. */
-      --orr-tint-ink: var(--ground-accent-tint);
+      --ground-tint: var(--ground-accent-tint);
       /* An outline is the whole line-strong: on a color, the page's hairline is no edge at all. */
-      --orr-ground-edge: 100%;
+      --ground-edge: 100%;
       /* A bare link reads these two; the page has neither, and leaves a link as the browser draws it. The ink is the
          block's accent role as well as its text. */
-      --orr-ground-link: currentColor;
-      --orr-ground-ring: var(--ring-width) solid var(--text);
+      --ground-link: currentColor;
+      --ground-ring: var(--ring-width) solid var(--text);
       background-color: var(--page);
       color: var(--text);
     }
@@ -112,29 +113,19 @@
       --kit-chosen-fill: var(--ground-page-chosen-fill);
       --kit-nav-active-fill: var(--ground-page-nav-active-fill);
       --kit-callout-tint: var(--ground-page-callout-tint);
-      --orr-state-ink: initial;
-      --orr-tint-ink: initial;
-      --orr-ground-edge: initial;
-      --orr-ground-link: initial;
-      --orr-ground-ring: initial;
-    }
-
-    /* A brand of its own inside a block (a data-brand scope) sets every role and hook itself. These are the block's alone. */
-    [data-ground="accent"] [data-brand]:not([data-ground="accent"]) {
-      --orr-state-ink: initial;
-      --orr-tint-ink: initial;
-      --orr-ground-edge: initial;
-      --orr-ground-link: initial;
-      --orr-ground-ring: initial;
-      color: var(--text);
+      --ground-state: initial;
+      --ground-tint: initial;
+      --ground-edge: initial;
+      --ground-link: initial;
+      --ground-ring: initial;
     }
   }
 
   :where([data-ground="accent"] a:not([class*="orr-"])) {
-    color: var(--orr-ground-link, revert-layer);
+    color: var(--ground-link, revert-layer);
   }
   :where([data-ground="accent"] a:not([class*="orr-"])):focus-visible {
-    outline: var(--orr-ground-ring, revert-layer);
+    outline: var(--ground-ring, revert-layer);
     outline-offset: var(--ring-width);
   }
 

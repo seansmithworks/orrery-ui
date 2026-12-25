@@ -120,7 +120,7 @@
     background-color: color-mix(
       in srgb,
       var(--orr-nav-fill),
-      var(--orr-state-ink, currentColor) var(--orr-mix)
+      var(--ground-state, currentColor) var(--orr-mix)
     );
     color: var(--text-muted);
     font-family: var(--font-sans);

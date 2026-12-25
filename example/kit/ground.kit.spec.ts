@@ -310,11 +310,29 @@ test("ground, red-proof: the same block with the page's own roles on it fails, s
   expect(bare.edges).toBeGreaterThan(0);
 });
 
-test("ground: a brand whose lines are strong on its page has strong lines on the block", async ({
+test("ground: an app's own data-brand attribute in a block changes nothing", async ({
+  page,
+}) => {
+  await open(page, { brand: "launch", theme: "light" }, "block");
+  const [plain, logo] = await page.getByTestId("ground").evaluate((block) =>
+    [{}, { brand: "acme" }].map((data) => {
+      const link = document.createElement("a");
+      link.href = "#logo";
+      const el = document.createElement("span");
+      Object.assign(el.dataset, data);
+      el.append("Logo", link);
+      block.append(el);
+      return [el, link].map((e) => getComputedStyle(e).color);
+    }),
+  );
+  expect(logo).toEqual(plain);
+});
+
+test("ground: a brand whose lines are strong on its page has strong lines on the block, each edge no heavier than it asks", async ({
   page,
 }) => {
   for (const look of LOOKS) {
-    const seen: number[] = [];
+    const seen: Record<string, number>[] = [];
     for (const on of ["page", "accent"]) {
       await open(page, look, "states", on);
       await page.evaluate(install);
@@ -322,16 +340,36 @@ test("ground: a brand whose lines are strong on its page has strong lines on the
         await page.locator('[data-case="card"] .orr-card').evaluate((card) => {
           const { contrast, under } = window.ground;
           const probe = document.createElement("i");
-          probe.style.color = "var(--line)";
           card.parentElement!.append(probe);
-          const line = getComputedStyle(probe).color;
+          const of = (role: string) => {
+            probe.style.color = `var(--${role})`;
+            return contrast(
+              under(card.parentElement),
+              getComputedStyle(probe).color,
+            );
+          };
+          const roles = ["text", "line", "line-strong", "field-border"];
+          const out = Object.fromEntries(roles.map((r) => [r, of(r)]));
           probe.remove();
-          return contrast(under(card.parentElement), line);
+          return out;
         }),
       );
     }
-    if (seen[0] >= 3)
-      expect(seen[1], `${look.brand} ${look.theme}`).toBeGreaterThanOrEqual(3);
+    const [own, here] = seen;
+    if (own["line"] < 3) continue;
+    const edges = ["line", "line-strong", "field-border"];
+    // The ink itself only where the page draws that edge in its text color, and for a brand that draws them all so.
+    const full = (at: Record<string, number>, role: string) =>
+      at[role] > at["text"] * 0.98;
+    for (const role of edges) {
+      const name = `${look.brand} ${look.theme} ${role}`;
+      expect(here[role], name).toBeGreaterThanOrEqual(3);
+      if (full(here, role)) expect(full(own, role), name).toBe(true);
+      if (edges.every((r) => full(own, r)))
+        expect(full(here, role), name).toBe(true);
+      // `line` is the edge of a control that is off: never heavier than a live one's.
+      expect(here["line"], name).toBeLessThanOrEqual(here[role]);
+    }
   }
 });
 
@@ -514,7 +552,7 @@ test("ground: a brand of its own inside a block looks as it does on the page, at
         own.remove();
         return pair;
       });
-      if (on === "accent") expect(words[0]).toBe(words[1]);
+      expect(words[0]).toBe(words[1]);
     }
     // On the page a bare paragraph takes the outer brand's text; everything the kit draws is alike.
     const parts = (on: string) =>

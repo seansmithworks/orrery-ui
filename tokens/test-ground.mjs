@@ -100,11 +100,19 @@ export function groundTests({ tmp, run }) {
     '[colored-ground] a brand whose lines are strong on its page keeps them strong on the block, and one whose lines are faint keeps them faint'() {
       const { tokens } = ground('#0000ee', '#ffffff');
       Object.assign(tokens, { 'color.page': { value: srgb('#ffffff') }, 'color.text': { value: srgb('#000000') } });
-      const line = (hex) => { const { colors } = deriveGround({ ...tokens, 'color.line': { value: srgb(hex) } }); return ratio(colors.line, colors.page); };
-      const [full, some, faint] = ['#000000', '#767676', '#dddddd'].map(line);
-      assert.equal(full, ratio([1, 1, 1], srgb('#0000ee').components), 'a line in the text color is the ink here');
-      assert.ok(some >= 3 && some < full);
-      assert.ok(faint < 1.6);
+      const EDGES = ['line', 'line-strong', 'line-dashed', 'field-border'];
+      const edges = (hexes) => {
+        const { colors } = deriveGround({ ...tokens, ...Object.fromEntries(EDGES.map((role, i) => [`color.${role}`, { value: srgb(hexes[i] ?? hexes[0]) }])) });
+        return Object.fromEntries(EDGES.map((role) => [role, ratio(colors[role], colors.page)]));
+      };
+      const ink = ratio([1, 1, 1], srgb('#0000ee').components);
+      for (const [role, is] of Object.entries(edges(['#000000']))) assert.equal(is, ink, `${role} in the text color is the ink here`);
+      for (const is of Object.values(edges(['#767676']))) assert.ok(is >= 3 && is < ink);
+      assert.ok(edges(['#dddddd']).line < 1.6);
+      // Each edge from its own value: a strong line leaves the others as they are, and as the edge of a control that is off it is no heavier.
+      const mixed = edges(['#000000', '#767676', '#767676', '#767676']);
+      assert.ok(mixed['line-strong'] < ink && mixed['field-border'] < ink);
+      assert.equal(mixed.line, Math.min(mixed['line-strong'], mixed['field-border']));
     },
 
     '[colored-ground] an accent that is see-through or not srgb is refused, a brand with no accent has no ground, and a brand can opt out with a reason'() {
