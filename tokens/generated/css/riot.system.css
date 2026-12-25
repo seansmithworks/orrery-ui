@@ -173,6 +173,7 @@
   --ground-accent-state: currentColor;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
+  --ground-accent-callout-tint: 0;
   --ground-accent-elevation-0-fill: var(--ground-accent-page);
   --ground-accent-elevation-0-border: none;
   --ground-accent-elevation-1-fill: var(--ground-accent-layer-1);
@@ -212,6 +213,7 @@
   --ground-page-scale-5-ink: var(--scale-5-ink);
   --ground-page-chosen-fill: var(--kit-chosen-fill);
   --ground-page-nav-active-fill: var(--kit-nav-active-fill);
+  --ground-page-callout-tint: var(--kit-callout-tint);
   --ground-page-elevation-0-fill: var(--elevation-0-fill);
   --ground-page-elevation-0-border: var(--elevation-0-border);
   --ground-page-elevation-1-fill: var(--elevation-1-fill);
@@ -255,6 +257,7 @@
     --ground-accent-state: #ffffff;
     --ground-accent-chosen-fill: var(--kit-chosen-fill);
     --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
+    --ground-accent-callout-tint: 0;
   }
 }
 :root[data-theme="dark"] {
@@ -292,4 +295,5 @@
   --ground-accent-state: #ffffff;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
+  --ground-accent-callout-tint: 0;
 }
