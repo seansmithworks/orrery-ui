@@ -42,7 +42,7 @@ private struct OrreryFieldModifier: ViewModifier {
             .overlay {
                 if focused {
                     RoundedRectangle(cornerRadius: theme.radius.control + ring, style: .continuous)
-                        .strokeBorder(theme.colors.accent, lineWidth: ring)
+                        .strokeBorder(theme.colors.accentLine, lineWidth: ring)
                         .padding(-ring)
                 }
             }
