@@ -23,7 +23,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  /* A row of switches answers a press 12px above itself, so the row over it stands further off than that. */
+  gap: var(--space-16) var(--space-12);
 }
 .ground-list {
   display: grid;
