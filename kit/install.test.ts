@@ -134,21 +134,33 @@ describe("nothing leaks out", () => {
     expect([...unset]).toEqual([]);
   });
 
-  it("styles only its own elements: no plain tag, and no rule on the page outside page.css", () => {
+  /** The selectors of a stylesheet that could reach something the app drew. */
+  const reaching = (text: string) => {
     const loose: string[] = [];
-    for (const f of css().filter((f) => !f.endsWith("/page.css")))
-      for (const [, selector] of bare(read(f)).matchAll(/(?:^|[{};])\s*([^{};@]+)\{/g)) {
-        const s = selector.replace(/\s+/g, " ").trim();
-        if (/orr-|^&|^(from|to|[\d.]+%)/.test(s)) continue;
-        if (/^:root|^\.dark, \[data-theme/.test(s)) continue;
-        loose.push(`${path.relative(copy, f)}: ${s}`);
-      }
+    for (const [, selector] of bare(text).matchAll(/(?:^|[{};])\s*([^{};@]+)\{/g)) {
+      const s = selector.replace(/\s+/g, " ").trim();
+      if (/orr-|^&|^(from|to|[\d.]+%)/.test(s)) continue;
+      if (/^:root|^\.dark, \[data-theme/.test(s)) continue;
+      // The element that asks to be a block of the accent, and nothing in it or beside it: the app sets this attribute itself.
+      if (s === '[data-ground="accent"]' || s === ':where([data-ground="accent"])') continue;
+      loose.push(s);
+    }
+    return loose;
+  };
+
+  it("styles only its own elements: no plain tag, and no rule on the page outside page.css", () => {
+    const loose = css().filter((f) => !f.endsWith("/page.css")).flatMap((f) => reaching(read(f)).map((s) => `${path.relative(copy, f)}: ${s}`));
     expect(loose).toEqual([]);
     // On :root it sets variables and nothing else.
     for (const f of css().filter((f) => !f.endsWith("/page.css")))
       for (const [, body] of bare(read(f)).matchAll(/:root(?![^{}]*\.orr-)[^{}]*\{([^{}]*)\}/g))
         expect(body.split(";").map((d) => d.trim()).filter((d) => d && !d.startsWith("--"))).toEqual([]);
   });
+
+  it.each(['[data-ground="accent"] ~ p', '[data-ground="accent"] button', ':where([data-ground="accent"]) + *', '[data-ground="accent"] *', '[data-ground="accent"], p'])(
+    "sees a rule that reaches past the block: %s",
+    (selector) => expect(reaching(`@layer x {\n  ${selector} {\n    margin: 0;\n  }\n}`)).toEqual([selector]),
+  );
 
   // Each app's order is what a browser gives it: by first mention, imports read where they stand.
   const order = (at: string) => read(at, "src/orrery/layers.css").match(/@layer (.*);/)![1].split(", ");

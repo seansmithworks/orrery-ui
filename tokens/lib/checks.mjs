@@ -311,6 +311,7 @@ export function checker(root = TOKENS) {
   const brands = fs.readdirSync(brandsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   const optOuts = new Map(); // "brand/mode" -> valid opt-outs
   const results = []; // { brand, mode, rows } in build order
+  const grounds = []; // { brand, mode, rows }, the pairs of the colored ground (lib/ground.mjs)
   const reference = new Map(); // mode -> brand orrery's resolved tokens, what the status roles of every other brand are read against
 
   return {
@@ -416,6 +417,9 @@ export function checker(root = TOKENS) {
       return bad;
     },
 
+    /** Keeps one mode's measured colored ground for the report. */
+    ground(b, m, rows) { grounds.push({ brand: b.name, mode: m.id, rows }); },
+
     /**
      * Anti-default: a generated brand folder may not land on a Claude-default tell (tokens/checks/defaults.json).
      * An "always" tell fails on its own; a "co-occur" tell fails when the brand trips coOccur or more tells in all.
@@ -460,6 +464,14 @@ export function checker(root = TOKENS) {
             return `${two(row.ratio)}${row.pass ? '' : ' FAILS, opted out'}`;
           });
           L.push(`| ${p.role} | ${p.surface} | ${p.kind} | ${pairs.required[p.kind]} | ${cells.join(' | ')} |`);
+        }
+      }
+      if (grounds.length) {
+        L.push('', '## Colored ground (data-ground="accent")', '', 'The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each ratio is the least of the states named: at rest, then with the kit\'s hover and press amounts over the surface.');
+        for (const brand of [...new Set(grounds.map((g) => g.brand))]) {
+          const modes = grounds.filter((g) => g.brand === brand);
+          L.push('', `### Brand ${brand}`, '', `| Role | On | Kind | Needs | States | ${modes.map((g) => g.mode).join(' | ')} |`, `| --- | --- | --- | --- | --- | ${modes.map(() => '---').join(' | ')} |`);
+          modes[0].rows.forEach((p, i) => L.push(`| ${p.role} | ${p.surface} | ${p.kind} | ${p.needs} | ${p.states.join(', ')} | ${modes.map((g) => `${two(g.rows[i].ratio)}${g.rows[i].ratio >= p.needs ? '' : ' FAILS, opted out'}`).join(' | ')} |`));
         }
       }
       return L.join('\n') + '\n';

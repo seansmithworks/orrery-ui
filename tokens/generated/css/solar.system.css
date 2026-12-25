@@ -140,3 +140,97 @@
 @media (min-width: 1024px) {
   :root { --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-laptop)); }
 }
+/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */
+:root {
+  --ground-state: initial;
+  --ground-tint: initial;
+  --ground-edge: initial;
+  --ground-link: initial;
+  --ground-ring: initial;
+}
+/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by
+   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */
+:root {
+  --ground-accent-page: #33fff0;
+  --ground-accent-floating: #33fff0;
+  --ground-accent-text: #06070c;
+  --ground-accent-accent: #06070c;
+  --ground-accent-selected: #06070c;
+  --ground-accent-layer-1: #30f0e2;
+  --ground-accent-layer-2: #2ee1d5;
+  --ground-accent-field: #b1fff9;
+  --ground-accent-text-muted: #135150;
+  --ground-accent-field-border: #186a67;
+  --ground-accent-line-strong: #186a67;
+  --ground-accent-line-dashed: #186a67;
+  --ground-accent-line: #29c8be;
+  --ground-accent-on-accent: #33fff0;
+  --ground-accent-on-selected: #33fff0;
+  --ground-accent-positive: #025617;
+  --ground-accent-on-positive: #33fff0;
+  --ground-accent-negative: #8e0713;
+  --ground-accent-on-negative: #33fff0;
+  --ground-accent-caution: #5c4802;
+  --ground-accent-on-caution: #33fff0;
+  --ground-accent-scale-1: #2ee1d5;
+  --ground-accent-scale-1-ink: #06070c;
+  --ground-accent-scale-2: #25b5ac;
+  --ground-accent-scale-2-ink: #06070c;
+  --ground-accent-scale-3: #1d837e;
+  --ground-accent-scale-3-ink: #000000;
+  --ground-accent-scale-4: #124747;
+  --ground-accent-scale-4-ink: #33fff0;
+  --ground-accent-scale-5: #06070c;
+  --ground-accent-scale-5-ink: #33fff0;
+  --ground-accent-state: currentColor;
+  --ground-accent-tint: #06070c;
+  --ground-accent-chosen-fill: var(--kit-chosen-fill);
+  --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
+  --ground-accent-callout-tint: 0;
+  --ground-accent-elevation-0-fill: var(--ground-accent-page);
+  --ground-accent-elevation-0-border: none;
+  --ground-accent-elevation-1-fill: var(--ground-accent-layer-1);
+  --ground-accent-elevation-1-border: var(--line-width) solid var(--ground-accent-line);
+  --ground-accent-elevation-2-fill: var(--ground-accent-layer-2);
+  --ground-accent-elevation-2-border: var(--line-width) solid var(--ground-accent-line);
+  --ground-page-page: var(--page);
+  --ground-page-layer-1: var(--layer-1);
+  --ground-page-layer-2: var(--layer-2);
+  --ground-page-line: var(--line);
+  --ground-page-line-strong: var(--line-strong);
+  --ground-page-line-dashed: var(--line-dashed);
+  --ground-page-text: var(--text);
+  --ground-page-text-muted: var(--text-muted);
+  --ground-page-accent: var(--accent);
+  --ground-page-on-accent: var(--on-accent);
+  --ground-page-field: var(--field);
+  --ground-page-selected: var(--selected);
+  --ground-page-on-selected: var(--on-selected);
+  --ground-page-positive: var(--positive);
+  --ground-page-on-positive: var(--on-positive);
+  --ground-page-negative: var(--negative);
+  --ground-page-on-negative: var(--on-negative);
+  --ground-page-caution: var(--caution);
+  --ground-page-on-caution: var(--on-caution);
+  --ground-page-floating: var(--floating);
+  --ground-page-field-border: var(--field-border);
+  --ground-page-scale-1: var(--scale-1);
+  --ground-page-scale-2: var(--scale-2);
+  --ground-page-scale-3: var(--scale-3);
+  --ground-page-scale-4: var(--scale-4);
+  --ground-page-scale-5: var(--scale-5);
+  --ground-page-scale-1-ink: var(--scale-1-ink);
+  --ground-page-scale-2-ink: var(--scale-2-ink);
+  --ground-page-scale-3-ink: var(--scale-3-ink);
+  --ground-page-scale-4-ink: var(--scale-4-ink);
+  --ground-page-scale-5-ink: var(--scale-5-ink);
+  --ground-page-chosen-fill: var(--kit-chosen-fill);
+  --ground-page-nav-active-fill: var(--kit-nav-active-fill);
+  --ground-page-callout-tint: var(--kit-callout-tint);
+  --ground-page-elevation-0-fill: var(--elevation-0-fill);
+  --ground-page-elevation-0-border: var(--elevation-0-border);
+  --ground-page-elevation-1-fill: var(--elevation-1-fill);
+  --ground-page-elevation-1-border: var(--elevation-1-border);
+  --ground-page-elevation-2-fill: var(--elevation-2-fill);
+  --ground-page-elevation-2-border: var(--elevation-2-border);
+}

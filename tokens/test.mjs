@@ -14,6 +14,7 @@ import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
 import { ciTests } from './test-ci.mjs';
 import { describedTests } from './test-described.mjs';
+import { groundTests } from './test-ground.mjs';
 
 const SNAPSHOT = path.join(REPO, 'artifact/snapshot');
 const BRAND = path.join(REPO, 'artifact/brands/example.tokens.json');
@@ -401,6 +402,7 @@ const tests = {
   ...ruleTests({ tmp, run }),
   ...ciTests(),
   ...describedTests(),
+  ...groundTests({ tmp, run }),
 };
 
 let failed = 0;

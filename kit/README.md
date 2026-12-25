@@ -94,6 +94,22 @@ Tailwind v3 puts its utilities in no layer. They win over the kit too, but so do
 
 It follows whatever your app does. If your CSS has a dark class or `data-theme`, so do the parts; if not, they follow the system. `--dark app` or `--dark system` settles it. On its own, put `data-theme="dark"` or `data-theme="light"` on the `<html>` element. The brand `solar` is dark in both.
 
+## A colored block
+
+`Ground` is a solid block of the brand's accent, for the one thing a screen asks for. Put any part on it and set nothing: buttons, fields, links and rings take colors worked out for that block, in light and dark.
+
+```tsx
+<Ground render={<section />} aria-labelledby="dock">
+  <Heading level={2} id="dock">Dock at 6:40</Heading>
+  <Button variant="primary">Start docking</Button>
+</Ground>
+```
+
+A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`--orrery-text`, `--orrery-page`).
+
+- For the whole page, set it on `<body>`. On `<html>` it does nothing, because the brand's own colors are set there.
+- The block's colors are worked out when the brand is built, so that each one is sure to read. Changing `--orrery-accent` in your CSS leaves the block as it was. Set `accent` and `on-accent` in this repo's `tokens/brands/<name>/modes/` instead, run `npm run tokens:build`, then run the copy command again.
+
 ## Bring it up to date
 
 Run the same command again. It renews every file you haven't touched, and names the ones you changed, which stay as they are. `--status` only lists them. `--force` overwrites them. If anything fails halfway, every file goes back to how it was. It never writes outside your app, also not through a link, and ends with a list of the files it changed outside its folder.
@@ -131,4 +147,4 @@ Each folder in `kit/` holds a part, its CSS, its props (`.catalog.json`) and an 
 | Data | `Table`, `DataList`, `RowList`, `Figure`, `Gauge`, `BarChart`, `LineChart`, `Sparkline`, `EmptyState` |
 | Chat and voice | `Thread`, `Message`, `Composer`, `CodeBlock`, `Voice` |
 | Words and pictures | `Heading`, `Text`, `Prose`, `Callout`, `Icon`, `Image`, `Avatar`, `Separator` |
-| Layout | `AppShell`, `Page`, `PageHeader`, `Section`, `Bleed`, `Panel`, `Card`, `Stack`, `Split`, `Grid` |
+| Layout | `AppShell`, `Page`, `PageHeader`, `Section`, `Bleed`, `Panel`, `Ground`, `Card`, `Stack`, `Split`, `Grid` |
