@@ -344,3 +344,252 @@ describe("the source stays in the app", () => {
     expect(fs.existsSync(path.join(at, "src/orrery"))).toBe(false);
   });
 });
+
+/** The brand's light or dark colors, as written. */
+const colorsOf = (at: string, mode: string) =>
+  Object.fromEntries(
+    Object.entries<{ $value: string }>(json(at, `brand/modes/${mode}.tokens.json`).color)
+      .filter(([role]) => !role.startsWith("$"))
+      .map(([role, t]) => [role, t.$value]),
+  );
+/** A brand made from the answers, then one of its files edited. */
+const edited = (file: string, edit: (doc: any) => void, over: Record<string, string> = {}) => {
+  const at = app();
+  expect(mine(at, over).stderr).toBe("");
+  const doc = json(at, "brand", file);
+  edit(doc);
+  fs.writeFileSync(path.join(at, "brand", file), JSON.stringify(doc));
+  return at;
+};
+const light = "modes/light.tokens.json";
+
+describe("a color that points at what it sits on", () => {
+  it.each([
+    ["on-accent", "accent"],
+    ["on-negative", "negative"],
+    ["scale-4-ink", "scale-4"],
+  ])("is measured: %s on %s", (role, ground) => {
+    const at = edited(light, (d) => (d.color[role] = { $value: `{color.${ground}}` }));
+    const out = add(at, "--brand", "./brand");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("1.00:1");
+    expect(out.stderr).toContain(role === "on-accent" ? "words-on-accent" : `color.${role}`);
+    expect(out.stderr).toMatch(new RegExp(`\\(color\\.${role} in`));
+    expect(fs.existsSync(path.join(at, "src/orrery"))).toBe(false);
+  });
+
+  it("names the role that was pointed, when text points at the page", () => {
+    const at = edited(light, (d) => (d.color.text = { $value: "{color.page}" }));
+    const out = add(at, "--brand", "./brand");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("Nearest text color that passes");
+    expect(out.stderr).not.toMatch(/No color\.layer|Change color\.page|No color\.page/);
+  });
+});
+
+describe("a value in a brand file", () => {
+  const hostile = "x} body{display:none}";
+  it.each<[string, string, (doc: any) => void]>([
+    ["a font family with a brace", "brand.tokens.json", (d) => (d.font.sans.$value = [hostile])],
+    ["a font family with an import", "brand.tokens.json", (d) => (d.font.sans.$value = ['a;}@import url("https://evil.example/x.css");'])],
+    ["a radius unit", "brand.tokens.json", (d) => (d.radius["radius-control"].$value.unit = `px;} ${hostile}`)],
+    ["a radius value", "brand.tokens.json", (d) => (d.radius["radius-control"].$value.value = `0} ${hostile}`)],
+    ["a shadow blur", light, (d) => (d.shadow = { "shadow-lift": { $value: [shadow({ blur: { value: `0} ${hostile}`, unit: "px" } })] } })],
+    ["a shadow color", light, (d) => (d.shadow = { "shadow-lift": { $value: [shadow({ color: { colorSpace: "hsl", components: [0, 0, 0], hex: `#000} ${hostile}` } })] } })],
+    ["a line height", "brand.tokens.json", (d) => (d.type = { "line-height": { "14": { $type: "number", $value: `1} ${hostile}` } } })],
+    ["a token's name", light, (d) => ((d.color[hostile] = { $value: "#000000" }), (d.color.accent = { $value: `{color.${hostile}}` }))],
+  ])("can't write CSS of its own: %s", (_, file, edit) => {
+    const at = edited(file, edit);
+    const out = add(at, "--brand", "./brand");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("can't be built");
+    expect(fs.existsSync(path.join(at, "src/orrery"))).toBe(false);
+  });
+
+  it("keeps an apostrophe in a typeface name, quoted", () => {
+    const at = app();
+    expect(mine(at, { "--font": "O'Neil" }).stderr).toBe("");
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    expect(read(at, "src/orrery/brand/mine.css")).toContain(`--orrery-font-sans: "O'Neil",`);
+  });
+});
+
+function shadow(over: object) {
+  const px = { value: 1, unit: "px" };
+  return { color: { colorSpace: "srgb", components: [0, 0, 0] }, offsetX: px, offsetY: px, blur: px, spread: px, ...over };
+}
+
+describe("nothing is written over, or outside the app", () => {
+  const put = (at: string, file: string, text = "mine") => {
+    fs.mkdirSync(path.dirname(path.join(at, file)), { recursive: true });
+    fs.writeFileSync(path.join(at, file), text);
+  };
+
+  it.each(["brand/modes/light.tokens.json", "brand/elevation.tokens.json", "brand/modes/extra.tokens.json"])("stops at a %s that is there", (file) => {
+    const at = app();
+    put(at, file);
+    const out = mine(at);
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain(file);
+    expect(read(at, file)).toBe("mine");
+    expect(fs.existsSync(path.join(at, "brand/brand.tokens.json"))).toBe(false);
+  });
+
+  it("stops at a font of the same name", () => {
+    const at = app();
+    put(at, "F.woff2", "new");
+    put(at, "brand/fonts/F.woff2", "old");
+    const out = mine(at, { "--font": "./F.woff2" });
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("brand/fonts/F.woff2");
+    expect(read(at, "brand/fonts/F.woff2")).toBe("old");
+  });
+
+  it("stops at two font files with one name", () => {
+    const at = app();
+    put(at, "a/F.woff2", "a");
+    put(at, "b/F.woff2", "b");
+    const out = node(at, "tokens/new-brand.mjs", ["--mine", ...Object.entries({ ...ANSWERS, "--font": "F=./a/F.woff2" }).flat(), "--font", "F=./b/F.woff2"]);
+    expect(out.status).toBe(1);
+    expect(out.stderr).toMatch(/a\/F\.woff2.*b\/F\.woff2/s);
+    expect(fs.existsSync(path.join(at, "brand"))).toBe(false);
+  });
+
+  it("follows links first, and refuses what leads out", () => {
+    const away = temp("elsewhere");
+    const linked = app();
+    fs.symlinkSync(away, path.join(linked, "brand"));
+    expect(mine(linked).stderr).toContain("outside your app");
+    expect(fs.readdirSync(away)).toEqual([]);
+
+    const file = app();
+    fs.mkdirSync(path.join(file, "brand"));
+    fs.symlinkSync(path.join(away, "victim.json"), path.join(file, "brand/elevation.tokens.json"));
+    expect(mine(file).stderr).toContain("outside your app");
+    expect(fs.readdirSync(away)).toEqual([]);
+
+    const up = app();
+    const out = mine(up, {}, "../brand-outside");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("outside your app");
+    expect(fs.existsSync(path.join(up, "../brand-outside"))).toBe(false);
+  });
+
+  it("builds only a brand folder that is in the app", () => {
+    const other = app();
+    mine(other);
+    const at = app();
+    const out = add(at, "--brand", path.join(other, "brand"));
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("outside your app");
+  });
+});
+
+describe("what was given and what was worked out", () => {
+  it("is listed", () => {
+    const at = app();
+    const out = mine(at);
+    expect(out.stdout).toMatch(/You gave: .*#f4f7f2.*#17261f.*#0f6b52.*Fernwell Sans.*10/);
+    for (const what of ["panels", "borders", "quiet text", "success, warning and error colors", "chart shades", "15px", "3px"]) expect(out.stdout).toContain(what);
+  });
+
+  it("keeps the words color given for the accent in dark too", () => {
+    const at = app();
+    expect(mine(at, { "--accent": "#0b1f3a", "--on-accent": "#ffd400" }).stderr).toBe("");
+    expect(colorsOf(at, "dark")["on-accent"]).toBe("#ffd400");
+    expect(ratio("#ffd400", colorsOf(at, "dark").accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("asks, rather than making up a dark page for a page that is already dark", () => {
+    const at = app();
+    const out = mine(at, { "--page": "#141414", "--text": "#eeeeee", "--accent": "#6fd0ae", "--dark-accent": "#6fd0ae" });
+    expect(out.status).toBe(2);
+    expect(out.stderr).toContain("--dark-page");
+    expect(fs.existsSync(path.join(at, "brand"))).toBe(false);
+  });
+});
+
+describe("the commands as they are written", () => {
+  /** A folder holding orrery-ui and a fresh app beside it, with the two packages already listed so nothing installs. */
+  const beside = () => {
+    const root = temp("as written");
+    fs.symlinkSync(repo, path.join(root, "orrery-ui"));
+    const at = path.join(root, "app");
+    fs.mkdirSync(path.join(at, "src"), { recursive: true });
+    const { packages } = json(repo, "package-lock.json");
+    const dependencies = Object.fromEntries(["@ui-sdk/react", "@ui-sdk/core"].map((n) => [n, packages[`node_modules/${n}`].version]));
+    fs.writeFileSync(path.join(at, "package.json"), JSON.stringify({ dependencies }));
+    return at;
+  };
+  const sh = (cwd: string, script: string) => spawnSync("bash", ["-ec", script], { cwd, encoding: "utf8" });
+  const blocks = (file: string) =>
+    [...read(repo, file).split("## Your brand")[1].split("\n## ")[0].matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
+
+  it.each(["kit/README.md", "scripts/add-kit/guide.md"])("run from %s", (file) => {
+    const at = beside();
+    const found = blocks(file);
+    expect(found.length).toBeGreaterThan(0);
+    for (const block of found) {
+      const out = sh(at, block.replaceAll("<orrery-ui>", "../orrery-ui").replaceAll("{{dir}}", "src/orrery"));
+      expect(out.stderr).toBe("");
+      expect(out.status).toBe(0);
+    }
+    expect(fs.existsSync(path.join(at, "src/orrery/brand/mine.css"))).toBe(true);
+  });
+
+  it("prints a next step that runs, for a folder with a space in its name", () => {
+    const at = beside();
+    const out = mine(at, {}, "my brand");
+    const next = /Next, from your app's folder: (.*)/.exec(out.stdout)![1];
+    expect(sh(at, next).stderr).toBe("");
+    expect(fs.existsSync(path.join(at, "src/orrery/brand/mine.css"))).toBe(true);
+  });
+});
+
+describe("a brand that looks designed", () => {
+  it("is offered colors that leave panels a step off the page", () => {
+    for (const accent of ["#ffd400", "#39ff14", "#ffc2d9"]) {
+      const at = app();
+      const better = /Replace your value with: --accent "(#[0-9a-f]{6})"/.exec(mine(at, { "--page": "#ffffff", "--accent": accent }).stderr)![1];
+      expect(mine(at, { "--page": "#ffffff", "--accent": better }).status).toBe(0);
+      expect(ratio(colorsOf(at, "light")["layer-2"], "#ffffff")).toBeGreaterThan(1.08);
+    }
+  });
+
+  it("turns a black accent over in dark, and keeps a navy one blue", () => {
+    const black = app();
+    mine(black, { "--accent": "#111111" });
+    const flipped = colorsOf(black, "dark");
+    expect(ratio(flipped.accent, flipped.page)).toBeGreaterThan(10);
+    expect(flipped["on-accent"]).toBe(flipped.page);
+    const navy = app();
+    mine(navy, { "--accent": "#0b1f3a" });
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(colorsOf(navy, "dark").accent.slice(i, i + 2), 16));
+    expect(b - r).toBeGreaterThan(110);
+  });
+
+  it("keeps delete apart from a red accent, and says so", () => {
+    const at = app();
+    const out = mine(at, { "--accent": "#d01f1f" });
+    expect(out.stdout).toMatch(/close to your accent.*delete/i);
+    for (const mode of ["light", "dark"]) expect(ratio(colorsOf(at, mode).negative, colorsOf(at, mode).accent)).toBeGreaterThan(1.4);
+  });
+
+  it("says when delete can't be solid red on a red page", () => {
+    const at = app();
+    const out = mine(at, { "--page": "#c1121f", "--text": "#ffffff", "--accent": "#ffffff" });
+    expect(out.status).toBe(0);
+    expect(out.stdout).toMatch(/delete button/i);
+  });
+
+  it("says how to keep the copy when the brand folder is gone", () => {
+    const at = app();
+    mine(at);
+    add(at, "--brand", "./brand");
+    fs.renameSync(path.join(at, "brand"), path.join(at, "moved"));
+    const out = add(at);
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("was built from brand/");
+    expect(out.stderr).toMatch(/keep the copy/i);
+  });
+});
