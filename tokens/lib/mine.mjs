@@ -197,7 +197,8 @@ function darkAccent(accent, page, text, words) {
   const reads = (grounds, ink) => (hex) => grounds.every((g) => ratio(hex, g) >= 3) && (!ink || ratio(ink, hex) >= 4.5);
   const lifted = [page, mix(page, text, LIFT.dark)];
   const [L, C, h] = oklch(channels(accent));
-  if (C < 0.04 && !words) return { accent: text, onAccent: page, how: 'turned over' };
+  // A light gray or white already reads as a button, and stays.
+  if (C < 0.04 && L < 0.75 && !words) return { accent: text, onAccent: page, how: 'turned over' };
   const from = C >= 0.04 && L < 0.42 && !reads(lifted)(accent) ? hexOf(0.68, Math.max(C, 0.16), h) : accent;
   const found = (ink) => nearest(from, reads(lifted, ink)) ?? nearest(from, reads([page], ink));
   const kept = words && found(words);

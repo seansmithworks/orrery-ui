@@ -567,6 +567,9 @@ describe("a brand that looks designed", () => {
     const flipped = colorsOf(black, "dark");
     expect(ratio(flipped.accent, flipped.page)).toBeGreaterThan(10);
     expect(flipped["on-accent"]).toBe(flipped.page);
+    const white = app();
+    mine(white, { "--page": "#c1121f", "--text": "#ffffff", "--accent": "#ffffff" });
+    expect(colorsOf(white, "dark").accent).toBe("#ffffff");
     const navy = app();
     mine(navy, { "--accent": "#0b1f3a" });
     const [r, , b] = [1, 3, 5].map((i) => parseInt(colorsOf(navy, "dark").accent.slice(i, i + 2), 16));
