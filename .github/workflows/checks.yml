@@ -106,7 +106,8 @@ jobs:
 
   # Kit exemplars (example/kit.spec.ts): axe, keyboard, focus ring, hit area, reduced motion. Chromium only.
   # Sharded eight ways, test by test: by whole files, the shard with the longest one took 14 minutes of its 15 however
-  # many shards there were, and ran out on two branches (e57abf9, fbb799c). The Vite dev server starts from the Playwright config's webServer, so no build step is needed.
+  # many shards there were, and ran out on two branches (e57abf9, fbb799c). The Vite dev server starts from the
+  # Playwright config's webServer, so no build step is needed.
   kit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
