@@ -1,0 +1,21 @@
+/* The app's own few rules, on names a brand also uses, and on plain tags. */
+:root {
+  --text: #7a1f5c;
+  --page: #fff7e6;
+  --space-16: 1.25rem;
+  --line: #b9a3d0;
+}
+.dark {
+  --text: #f0b6da;
+  --page: #2a2118;
+  --line: #5d4a70;
+}
+.house-note {
+  padding: var(--space-16);
+  border: 1px solid var(--line);
+  background: var(--page);
+  color: var(--text);
+}
+button {
+  text-transform: uppercase;
+}
