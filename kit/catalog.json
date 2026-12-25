@@ -2391,7 +2391,7 @@
           "instead": "Callout"
         },
         "A second block on the same screen; two of them ask for two things at once.",
-        "You want other colors on it; the brand's accent and on-accent are the only input."
+        "You want other colors on it; they are worked out from the brand's accent, on-accent and status colors when it is built."
       ],
       "a11y": [
         "A ground has no role; render it as section, footer or form and name it when it is a landmark."

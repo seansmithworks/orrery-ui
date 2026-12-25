@@ -316,7 +316,7 @@
     .orr-table__body .orr-table__row[data-preview~="hover"] {
       --orr-row-fill: color-mix(
       in srgb,
-      var(--text) var(--orr-row-hover-mix),
+      var(--orr-tint-ink, var(--text)) var(--orr-row-hover-mix),
       transparent
       );
     }

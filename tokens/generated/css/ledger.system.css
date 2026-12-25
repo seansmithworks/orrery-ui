@@ -172,6 +172,7 @@
   --ground-accent-scale-5: #ffffff;
   --ground-accent-scale-5-ink: #0a6b4d;
   --ground-accent-state: #000000;
+  --ground-accent-tint: #000000;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;
@@ -256,6 +257,7 @@
     --ground-accent-scale-5: #08110e;
     --ground-accent-scale-5-ink: #3ddc97;
     --ground-accent-state: currentColor;
+    --ground-accent-tint: #08110e;
     --ground-accent-chosen-fill: var(--kit-chosen-fill);
     --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
     --ground-accent-callout-tint: 0;
@@ -294,6 +296,7 @@
   --ground-accent-scale-5: #08110e;
   --ground-accent-scale-5-ink: #3ddc97;
   --ground-accent-state: currentColor;
+  --ground-accent-tint: #08110e;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;

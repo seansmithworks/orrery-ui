@@ -171,6 +171,7 @@
   --ground-accent-scale-5: #ffffff;
   --ground-accent-scale-5-ink: #235b1e;
   --ground-accent-state: #000000;
+  --ground-accent-tint: #000000;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;
@@ -231,7 +232,7 @@
     --ground-accent-layer-1: #8fc561;
     --ground-accent-layer-2: #84b65a;
     --ground-accent-field: #c6e6aa;
-    --ground-accent-text-muted: #354c2a;
+    --ground-accent-text-muted: #344b29;
     --ground-accent-field-border: #476434;
     --ground-accent-line-strong: #435f32;
     --ground-accent-line-dashed: #435f32;
@@ -255,6 +256,7 @@
     --ground-accent-scale-5: #101a12;
     --ground-accent-scale-5-ink: #99d267;
     --ground-accent-state: currentColor;
+    --ground-accent-tint: #101a12;
     --ground-accent-chosen-fill: var(--kit-chosen-fill);
     --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
     --ground-accent-callout-tint: 0;
@@ -269,7 +271,7 @@
   --ground-accent-layer-1: #8fc561;
   --ground-accent-layer-2: #84b65a;
   --ground-accent-field: #c6e6aa;
-  --ground-accent-text-muted: #354c2a;
+  --ground-accent-text-muted: #344b29;
   --ground-accent-field-border: #476434;
   --ground-accent-line-strong: #435f32;
   --ground-accent-line-dashed: #435f32;
@@ -293,6 +295,7 @@
   --ground-accent-scale-5: #101a12;
   --ground-accent-scale-5-ink: #99d267;
   --ground-accent-state: currentColor;
+  --ground-accent-tint: #101a12;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;

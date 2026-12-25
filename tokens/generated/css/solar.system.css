@@ -175,6 +175,7 @@
   --ground-accent-scale-5: #06070c;
   --ground-accent-scale-5-ink: #33fff0;
   --ground-accent-state: currentColor;
+  --ground-accent-tint: #06070c;
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;
