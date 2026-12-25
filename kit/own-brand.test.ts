@@ -542,6 +542,35 @@ describe("the commands as they are written", () => {
     expect(fs.existsSync(path.join(at, "src/orrery/brand/mine.css"))).toBe(true);
   });
 
+  it.each(["a brand of Orrery's", "their own brand"])("run from the AGENTS.md copied for %s", (which) => {
+    const first = beside();
+    if (which === "their own brand") {
+      expect(mine(first).stderr).toBe("");
+      expect(add(first, "--brand", "./brand").stderr).toBe("");
+    } else expect(add(first, "--brand", "launch").stderr).toBe("");
+    const guide = read(first, "src/orrery/AGENTS.md");
+    const commands = [...guide.matchAll(/```bash\n([\s\S]*?)```/g), ...guide.matchAll(/`(node <orrery-ui>[^`]*)`/g)].map((m) => m[1]);
+    expect(commands.length).toBeGreaterThan(1);
+    // In an app that has no brand yet: the commands make one, then point the copy at it.
+    const at = beside();
+    expect(add(at).stderr).toBe("");
+    for (const command of commands) {
+      const out = sh(at, command.replaceAll("<orrery-ui>", "../orrery-ui").replaceAll("<name>", "launch"));
+      expect(out.stderr, command).toBe("");
+      expect(out.status, command).toBe(0);
+    }
+  });
+
+  it("names the two brand folders so they can't be mixed up", () => {
+    const at = app();
+    mine(at);
+    add(at, "--brand", "./brand");
+    const guide = read(at, "src/orrery/AGENTS.md");
+    expect(guide).toContain("`./brand/`");
+    expect(guide).toContain("Don't edit `src/orrery/brand/`");
+    expect(guide).not.toContain("Don't edit `brand/`");
+  });
+
   it("prints a next step that runs, for a folder with a space in its name", () => {
     const at = beside();
     const out = mine(at, {}, "my brand");
@@ -599,5 +628,77 @@ describe("a brand that looks designed", () => {
     expect(out.status).toBe(1);
     expect(out.stderr).toContain("was built from brand/");
     expect(out.stderr).toMatch(/keep the copy/i);
+  });
+});
+
+describe("what the second review found", () => {
+  it.each<[string, (doc: any) => void]>([
+    ["a line height that is words", (d) => (d.type = { "line-height": { $type: "fontFamily", "14": { $value: "1 /*" } } })],
+    ["a new line height that says it is a typeface", (d) => (d.type = { "line-height": { "99": { $type: "fontFamily", $value: "1 /*" } } })],
+    ["a spring value", (d) => (d.$extensions["com.orrery"].motion = { spring: { open: { stiffness: "1 /*" } } })],
+    ["a text color that says it is a number", (d) => (d.color = { text: { $type: "number", $value: "#111111" } })],
+  ])("refuses %s in plain words", (_, edit) => {
+    const at = edited("brand.tokens.json", edit);
+    for (const m of ["light", "dark"]) {
+      const doc = json(at, "brand/modes", `${m}.tokens.json`);
+      if (_.startsWith("a text color")) (doc.color.text = { $type: "number", $value: "#111111" }), fs.writeFileSync(path.join(at, "brand/modes", `${m}.tokens.json`), JSON.stringify(doc));
+    }
+    const out = add(at, "--brand", "./brand");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("can't be built");
+    expect(out.stderr).toMatch(/must be (a number|an srgb color)/);
+    expect(fs.existsSync(path.join(at, "src/orrery"))).toBe(false);
+  });
+
+  it.each(["modes", "fonts"])("says plainly that %s is a file, not a folder", (name) => {
+    const at = app();
+    fs.mkdirSync(path.join(at, "brand"));
+    fs.writeFileSync(path.join(at, "brand", name), "mine");
+    fs.writeFileSync(path.join(at, "F.woff2"), "f");
+    const out = mine(at, { "--font": "./F.woff2" });
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain(`brand/${name} is a file, not a folder`);
+    expect(out.stderr).not.toMatch(/ENOTDIR|EEXIST/);
+    expect(read(at, "brand", name)).toBe("mine");
+  });
+
+  it("says modes is a file when building a brand, too", () => {
+    const at = app();
+    mine(at);
+    fs.renameSync(path.join(at, "brand/modes"), path.join(at, "kept"));
+    fs.writeFileSync(path.join(at, "brand/modes"), "mine");
+    expect(add(at, "--brand", "./brand").stderr).toContain("brand/modes is a file, not a folder");
+  });
+
+  it("lists the --mine answers under --help", () => {
+    const out = node(app(), "tokens/new-brand.mjs", ["--help"]);
+    expect(out.status).toBe(0);
+    expect(out.stdout).toContain("--mine [folder]");
+    expect(out.stdout).toContain("--dark-accent");
+    expect(out.stdout).toContain("--seed");
+  });
+
+  it("says both dark colors a dark page needs, in the README", () => {
+    expect(read(repo, "kit/README.md")).toMatch(/unless you give both `--dark-page` and `--dark-text`/);
+  });
+
+  it.each(["#ffd400", "#ffc2d9"])("offers to keep %s in dark mode, and doing so works", (accent) => {
+    const at = app();
+    const said = mine(at, { "--page": "#ffffff", "--accent": accent }).stderr;
+    const better = /Replace your value with: --accent "(#[0-9a-f]{6})"/.exec(said)![1];
+    expect(said).toContain(`--dark-accent "${accent}"`);
+    const out = mine(at, { "--page": "#ffffff", "--accent": better, "--dark-accent": accent });
+    expect(out.stderr).toBe("");
+    expect(colorsOf(at, "dark").accent).toBe(accent);
+  });
+
+  it("says to copy in a brand folder that is outside the app", () => {
+    const other = app();
+    mine(other);
+    const at = app();
+    const out = add(at, "--brand", path.relative(at, path.join(other, "brand")));
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("outside your app");
+    expect(out.stderr).toMatch(/copy the folder into your app/i);
   });
 });
