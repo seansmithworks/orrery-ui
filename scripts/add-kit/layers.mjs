@@ -71,12 +71,15 @@ const IMPORTS = /(?<![\w$.])(?:import|export)(?!\s+type\s)\s*(?:[\w$\s{},*]*?\bf
 const LATER = /(?<![\w$.])(?:(?:import|export)(?!\s+type\s)\s*(?:[\w$\s{},*]*?\bfrom\s*)?|(?:import|require)\s*\(\s*)(["'])([^"'\n]+)\1/g;
 const TAILWIND = "@layer theme, base, components, utilities;";
 
-/** The app's layers, lowest first; or `why` they can't be known. `unread` holds stylesheets that couldn't be opened. */
+/** The app's layers, lowest first; or `why` they can't be known. `unread` holds stylesheets that couldn't be opened, and
+    `web` those on the web, which are never fetched and are taken to set no layers: each with the order if it does. */
 export function layersOf(app, files, copy) {
   const read = (f) => fs.readFileSync(f, "utf8");
   const shown = (f) => path.relative(app, f).split(path.sep).join("/");
   const ours = (f) => f === copy || f.startsWith(copy + path.sep);
   const unread = [];
+  /** What asks for each, and the layers that come before it. */
+  const web = new Map();
 
   /** `baseUrl` and `paths` as whole paths, for a config, what it extends, and what it refers to. */
   const configs = [];
@@ -187,7 +190,12 @@ export function layersOf(app, files, copy) {
         const then = supports ? `@supports ${supports[1]}` : ALWAYS.test(media) ? now : `@media ${media}`;
         if (named) return named[1]?.slice(1, -1).trim() ? add(first(named[1].slice(1, -1)), then) : none();
         if (FONTS.test(spec)) return;
-        const at = /^(https?:)?\/\//.test(spec) ? null : find(spec, file, true, true);
+        if (/^(https?:)?\/\//.test(spec)) {
+          const what = `${shown(file)} asks for "${spec}"`;
+          if (!web.has(what)) web.set(what, [...seen.keys()]);
+          return;
+        }
+        const at = find(spec, file, true, true);
         if (at && (ours(at) || above.includes(at))) return;
         if (at) mention(seen, at, read(at), then, [...above, at]);
         else if (spec === "tailwindcss") mention(seen, file, TAILWIND, then);
@@ -298,5 +306,9 @@ export function layersOf(app, files, copy) {
             `${shown(a.file)} and ${shown(b.file)} can each set layers, and nothing says which of them loads first. ${lost ? 'Add that name to "paths" in your tsconfig.json' : "Import both from one file"}`,
         );
   const layers = [...new Set([...start.keys(), ...adds.flatMap((l) => l.added)])].filter((n) => !n.startsWith("("));
-  return { layers, unread: [...new Set(says)] };
+  const withIts = (before) => {
+    const at = Math.max(-1, ...before.map((n) => layers.indexOf(n))) + 1;
+    return [...layers.slice(0, at), "<its layers>", ...layers.slice(at)].join(", ");
+  };
+  return { layers, unread: [...new Set(says)], web: [...web].map(([what, before]) => ({ what, order: withIts(before) })) };
 }
