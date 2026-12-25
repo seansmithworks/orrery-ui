@@ -477,24 +477,46 @@ test.describe("PageHeader: the title and its action", () => {
     });
 });
 
-test.describe("Select on touch", () => {
-  test.use({ hasTouch: true, isMobile: true });
-  test("size s stays 14px, as on a desktop, with a 44px press area; size m is 16px beside an input", async ({
-    page,
-  }) => {
-    await open(page, "list", 390);
-    const select = page.getByRole("combobox").first();
-    await expect(select).toHaveCSS("font-size", "14px");
-    expect(
-      await select.evaluate((el) => {
-        const reach = getComputedStyle(el, "::after");
-        return el.getBoundingClientRect().height - 2 * parseFloat(reach.top);
-      }),
-    ).toBeGreaterThanOrEqual(44);
-    await select.evaluate((el) => delete (el as HTMLElement).dataset.size);
-    await expect(select).toHaveCSS("font-size", "16px");
+for (const touch of [false, true])
+  test.describe(`Select, ${touch ? "on touch" : "with a mouse"}`, () => {
+    test.use({ hasTouch: touch, isMobile: touch });
+    const type = (el: Element) => {
+      const { fontSize, lineHeight } = getComputedStyle(el);
+      return { fontSize, lineHeight };
+    };
+    test("size s has the text of a size s Button, and a 44px press area", async ({
+      page,
+    }) => {
+      await open(page, "list", 390);
+      const select = page.locator('.orr-select[data-size="s"]').first();
+      const button = page
+        .locator('.orr-button[data-size="s"]:not([data-icon])')
+        .first();
+      expect(await select.evaluate(type)).toEqual(await button.evaluate(type));
+      expect(
+        await select.evaluate((el) => {
+          const reach = getComputedStyle(el, "::after");
+          return el.getBoundingClientRect().height - 2 * parseFloat(reach.top);
+        }),
+      ).toBeGreaterThanOrEqual(44);
+      // Size m is the form's: 16px on touch, as the Inputs beside it are.
+      await select.evaluate((el) => delete (el as HTMLElement).dataset.size);
+      await expect(select).toHaveCSS("font-size", touch ? "16px" : "14px");
+    });
+    test("in a row the role is no larger than the name, and a word in its place is the same size", async ({
+      page,
+    }) => {
+      await open(page, "page", 390);
+      const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+      const list = page.getByRole("list", { name: "Members" });
+      const role = await list.locator(".orr-select").first().evaluate(size);
+      const name = await list.locator(".orr-row__title").first().evaluate(size);
+      expect(role).toBeLessThanOrEqual(name);
+      expect(await list.locator("[data-word]").first().evaluate(size)).toBe(
+        role,
+      );
+    });
   });
-});
 
 test.describe("the member list", () => {
   const members = (page: Page) => page.getByRole("list", { name: "Members" });
