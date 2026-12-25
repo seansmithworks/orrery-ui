@@ -379,12 +379,14 @@
     ) {
     margin-inline-end: calc(-1 * var(--space-8));
   }
-  /* A word in place of a control lines up with the words in the Selects above and below it. */
+  /* A word in place of a control is set as the words in the Selects above and below it, and lines up with them. */
   .orr-row__action[data-word] {
     padding-inline-start: calc(
       (var(--space-12) + var(--line-width)) * (1 - var(--orr-row-stacked))
     );
     color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
   }
 
   /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them

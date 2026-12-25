@@ -79,6 +79,9 @@ function scanText(args: { scope: string }) {
     const words: { text: string; top: number; bottom: number }[] = [];
     const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      // A row's controls stand beside or under its text: a Select's one word is its value, not the text's last line.
+      if (el.matches("li") && n.parentElement!.closest(".orr-row__actions"))
+        continue;
       const text = n.textContent ?? "";
       for (const m of text.matchAll(/\S+/g)) {
         const range = doc.createRange();

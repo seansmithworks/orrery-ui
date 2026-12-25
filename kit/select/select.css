@@ -108,15 +108,15 @@
   }
 
   /* size s: draws --space-32 for a dense header or toolbar, as Button size s does, and keeps a --hit-target-min hit
-     area by reaching past its box. Its text is 14px on touch screens too: nobody types into it, so iOS has nothing to
-     zoom into, and in a row it is never larger than the name beside it. */
+     area by reaching past its box. Its text is a size s Button's, with a mouse and on touch:
+     nobody types into it, so iOS has nothing to zoom into. */
   .orr-select[data-size="s"] {
     position: relative;
     height: var(--space-32);
     padding-inline: var(--space-12) var(--space-4);
     gap: var(--space-4);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
   }
   .orr-select[data-size="s"]::after {
     content: "";
