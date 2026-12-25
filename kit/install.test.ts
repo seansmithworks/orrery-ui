@@ -188,7 +188,7 @@ describe("nothing leaks out", () => {
     ["layers in a file that only some browsers import", { "src/app.css": '@import "./old.css" supports(display:nope) screen;\n@layer reset;', "src/old.css": "@layer old;" }, /src\/old\.css sets the layer "old" only when @supports/],
     ["a name set in the bundler's own settings, on the way to layers", { ...main('import "lib/first";\nimport "./app.css";'), "src/lib/first.ts": 'import "./first.css";', "src/lib/first.css": "@layer utilities;", "src/app.css": '@import "tailwindcss";' }, /src\/main\.tsx asks for "lib\/first"/],
     ["a stylesheet that can't be found, before layers", { ...main('import "$x/first.css";\nimport "./app.css";'), "src/app.css": '@import "tailwindcss";' }, /src\/main\.tsx asks for "\$x\/first\.css"/],
-    ["an import that can't be read, before layers", { "src/a.css": '@import "https://example.com/x.css";\n@import "tailwindcss";' }, /src\/a\.css asks for "https:\/\/example\.com\/x\.css"/],
+    ["an import that can't be read, before layers", { "src/a.css": '@import "./gone.css";\n@import "tailwindcss";' }, /src\/a\.css asks for "\.\/gone\.css"/],
   ];
   it.each(unknown)("copies nothing and says what to do when the order can't be known: %s", (_, files, why) => {
     const at = folder({ "package.json": "{}", ...files });
@@ -219,6 +219,26 @@ describe("nothing leaks out", () => {
     const late = folder({ "package.json": "{}", "src/a.css": "@layer reset, utilities;" });
     expect(runIn(late)).toMatch(/no "components" layer before "utilities"/);
     expect(order(late).join(", ")).toBe("properties, reset, theme, base, components, utilities");
+  });
+
+  it("goes ahead past a stylesheet from the web, names it, and gives the line to use if it sets layers", () => {
+    const pretendard = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css";
+    const icons = "//cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css";
+    const after = "properties, theme, base, components, utilities, vendor";
+    for (const [text, address, expected] of [
+      [`@import url("${pretendard}");\n@import "tailwindcss";`, pretendard, "properties, vendor, theme, base, components, utilities"],
+      [`@layer reset;\n@import "${icons}" screen;\n@import "tailwindcss";`, icons, "properties, reset, vendor, theme, base, components, utilities"],
+      [`@import "tailwindcss";\n@import url(${pretendard});`, pretendard, after],
+    ]) {
+      const at = folder({ "package.json": "{}", "src/a.css": text });
+      const said = runIn(at);
+      expect(order(at).join(", ")).toBe(expected.replace(/(, )?vendor/, ""));
+      expect(said).toContain(`src/a.css asks for "${address}", which is on the web, so it wasn't read`);
+      // The line as it is printed, with the names filled in.
+      const layers = said.match(/--layers "([^"]*<its layers>[^"]*)"/)?.[1].replace("<its layers>", "vendor") ?? "";
+      runIn(at, "--layers", layers);
+      expect(order(at).join(", ")).toBe(expected);
+    }
   });
 
   it("brings no animation whose name an app may have", () => {
