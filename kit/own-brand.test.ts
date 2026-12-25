@@ -186,25 +186,7 @@ describe("a brand from a few answers", () => {
 });
 
 describe("a color that can't be read", () => {
-  it("is refused, with a passing color that really passes, and nothing written", () => {
-    const at = app();
-    const out = mine(at, { "--accent": "#ffd400" });
-    expect(out.status).toBe(1);
-    expect(out.stderr).toMatch(
-      /accent #ffd400 on the page #f4f7f2 is 1\.\d+:1.*needs 3:1/,
-    );
-    expect(fs.existsSync(path.join(at, "brand"))).toBe(false);
-    const better = /--accent "(#[0-9a-f]{6})"/.exec(out.stderr)![1];
-    expect(ratio(better, "#f4f7f2")).toBeGreaterThanOrEqual(3);
-    // Nearest: not simply black.
-    expect(ratio(better, "#f4f7f2")).toBeLessThan(3.6);
-    expect(mine(at, { "--accent": better }).status).toBe(0);
-    expect(json(at, "brand/modes/light.tokens.json").color.accent.$value).toBe(
-      better,
-    );
-  });
-
-  it("says so when no color can satisfy both sides", () => {
+  it("is only a fill no ink reads on: the words given for it, named with words that pass", () => {
     const at = app();
     const out = mine(at, {
       "--page": "#ffffff",
@@ -212,7 +194,7 @@ describe("a color that can't be read", () => {
       "--accent": "#0055ff",
     });
     expect(out.status).toBe(1);
-    expect(out.stderr).toContain("No accent color can");
+    expect(out.stderr).toMatch(/#333333 on .*#0055ff is \d\.\d+:1/);
     const words = /--on-accent "(#[0-9a-f]{6})"/.exec(out.stderr)![1];
     expect(ratio(words, "#0055ff")).toBeGreaterThanOrEqual(4.5);
     expect(fs.existsSync(path.join(at, "brand"))).toBe(false);
@@ -494,15 +476,11 @@ describe("what was given and what was worked out", () => {
   });
 
   it("keeps the words color given for the accent in dark too", () => {
-    const at = app();
-    const out = mine(at, { "--accent": "#0b1f3a", "--on-accent": "#ffd400" });
-    expect(out.stderr).toBe("");
-    // Kept where some dark accent can carry it; named, with why, where none can.
-    if (colorsOf(at, "dark")["on-accent"] === "#ffd400") expect(ratio("#ffd400", colorsOf(at, "dark").accent)).toBeGreaterThanOrEqual(4.5);
-    else expect(out.stdout).toMatch(/Dark mode.*#ffd400.*can't/);
-    const white = app();
-    mine(white, { "--accent": "#0b1f3a", "--on-accent": "#fff6e0" });
-    expect(colorsOf(white, "dark")["on-accent"]).toBe("#fff6e0");
+    for (const words of ["#ffd400", "#fff6e0"]) {
+      const at = app();
+      expect(mine(at, { "--accent": "#0b1f3a", "--on-accent": words }).stderr).toBe("");
+      expect(colorsOf(at, "dark")).toMatchObject({ accent: "#0b1f3a", "on-accent": words });
+    }
   });
 
   it("asks, rather than making up a dark page for a page that is already dark", () => {
@@ -581,28 +559,12 @@ describe("the commands as they are written", () => {
 });
 
 describe("a brand that looks designed", () => {
-  it("is offered colors that leave panels a step off the page", () => {
+  it("leaves panels a step off the page under a pale color", () => {
     for (const accent of ["#ffd400", "#39ff14", "#ffc2d9"]) {
       const at = app();
-      const better = /Replace your value with: --accent "(#[0-9a-f]{6})"/.exec(mine(at, { "--page": "#ffffff", "--accent": accent }).stderr)![1];
-      expect(mine(at, { "--page": "#ffffff", "--accent": better }).status).toBe(0);
+      expect(mine(at, { "--page": "#ffffff", "--accent": accent }).stderr).toBe("");
       expect(ratio(colorsOf(at, "light")["layer-2"], "#ffffff")).toBeGreaterThan(1.08);
     }
-  });
-
-  it("turns a black accent over in dark, and keeps a navy one blue", () => {
-    const black = app();
-    mine(black, { "--accent": "#111111" });
-    const flipped = colorsOf(black, "dark");
-    expect(ratio(flipped.accent, flipped.page)).toBeGreaterThan(10);
-    expect(flipped["on-accent"]).toBe(flipped.page);
-    const white = app();
-    mine(white, { "--page": "#c1121f", "--text": "#ffffff", "--accent": "#ffffff" });
-    expect(colorsOf(white, "dark").accent).toBe("#ffffff");
-    const navy = app();
-    mine(navy, { "--accent": "#0b1f3a" });
-    const [r, , b] = [1, 3, 5].map((i) => parseInt(colorsOf(navy, "dark").accent.slice(i, i + 2), 16));
-    expect(b - r).toBeGreaterThan(110);
   });
 
   it("keeps delete apart from a red accent, and says so", () => {
@@ -682,16 +644,6 @@ describe("what the second review found", () => {
     expect(read(repo, "kit/README.md")).toMatch(/unless you give both `--dark-page` and `--dark-text`/);
   });
 
-  it.each(["#ffd400", "#ffc2d9"])("offers to keep %s in dark mode, and doing so works", (accent) => {
-    const at = app();
-    const said = mine(at, { "--page": "#ffffff", "--accent": accent }).stderr;
-    const better = /Replace your value with: --accent "(#[0-9a-f]{6})"/.exec(said)![1];
-    expect(said).toContain(`--dark-accent "${accent}"`);
-    const out = mine(at, { "--page": "#ffffff", "--accent": better, "--dark-accent": accent });
-    expect(out.stderr).toBe("");
-    expect(colorsOf(at, "dark").accent).toBe(accent);
-  });
-
   it("says to copy in a brand folder that is outside the app", () => {
     const other = app();
     mine(other);
@@ -700,5 +652,92 @@ describe("what the second review found", () => {
     expect(out.status).toBe(1);
     expect(out.stderr).toContain("outside your app");
     expect(out.stderr).toMatch(/copy the folder into your app/i);
+  });
+});
+
+const GROUNDS = ["page", "layer-1", "layer-2", "field", "floating"];
+/** The edge a brand draws on its filled button: 1 or 0, the one value that turns it on or off. */
+const edgeOf = (at: string) => json(at, "brand/brand.tokens.json").kit["accent-edge"].$value;
+
+describe("a brand color keeps its exact fill; rings and thin marks get a line color", () => {
+  it.each([
+    ["yellow", "#ffd400", true],
+    ["pink", "#ffc2d9", true],
+    ["lime", "#c6ff00", true],
+    ["white", "#ffffff", true],
+    ["navy", "#0b1f3a", false],
+    ["red", "#d01f1f", false],
+    ["black", "#000000", false],
+  ])("%s on a white page, light and dark", (_, accent, pale) => {
+    const at = app();
+    const out = mine(at, { "--page": "#ffffff", "--accent": accent });
+    expect(out.stderr).toBe("");
+    for (const mode of ["light", "dark"]) {
+      const c = colorsOf(at, mode);
+      expect(c.accent).toBe(accent);
+      expect(c.selected).toBe("{color.accent}");
+      expect(c["selected-line"]).toBe("{color.accent-line}");
+      expect(ratio(c["on-accent"], accent)).toBeGreaterThanOrEqual(4.5);
+      const line = c["accent-line"] === "{color.accent}" ? accent : c["accent-line"];
+      for (const g of GROUNDS)
+        expect(ratio(line, c[g]), `${mode}: line ${line} on ${g} ${c[g]}`).toBeGreaterThanOrEqual(3);
+      // A color that already reads is its own line: nothing is made up beside it.
+      if (ratio(accent, c.page) >= 3 && ratio(accent, c["layer-2"]) >= 3 && ratio(accent, c.floating) >= 3)
+        expect(c["accent-line"]).toBe("{color.accent}");
+    }
+    expect(edgeOf(at)).toBe(pale || colorsOf(at, "dark")["accent-line"] !== "{color.accent}" ? 1 : 0);
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+  });
+
+  it("says what was given and what was worked out, mode by mode", () => {
+    const at = app();
+    const out = mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+    const line = colorsOf(at, "light")["accent-line"];
+    expect(out.stdout).toMatch(/You gave: .*#ffd400/);
+    expect(out.stdout).toMatch(new RegExp(`Light mode: your accent #ffd400 is \\d\\.\\d+:1 on the page.*${line}`));
+    expect(out.stdout).toContain("accent-edge");
+  });
+
+  it("draws no edge for a color that reads, and says nothing about one", () => {
+    const at = app();
+    const out = mine(at);
+    expect(colorsOf(at, "light")["accent-line"]).toBe("{color.accent}");
+    expect(out.stdout).not.toMatch(/Light mode: your accent/);
+  });
+
+  it("keeps a navy navy in dark, with a lighter line", () => {
+    const at = app();
+    mine(at, { "--accent": "#0b1f3a" });
+    const dark = colorsOf(at, "dark");
+    expect(dark.accent).toBe("#0b1f3a");
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(dark["accent-line"].slice(i, i + 2), 16));
+    expect(b - r).toBeGreaterThan(40);
+    expect(ratio(dark["accent-line"], dark.page)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps a red page red in dark, deeper", () => {
+    const at = app();
+    expect(mine(at, { "--page": "#e8333f", "--text": "#140204", "--accent": "#ffffff" }).stderr).toBe("");
+    const dark = colorsOf(at, "dark");
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(dark.page.slice(i, i + 2), 16));
+    expect(r - Math.max(g, b)).toBeGreaterThan(40);
+    expect(ratio(dark.page, "#000000")).toBeLessThan(3);
+    expect(dark.accent).toBe("#ffffff");
+  });
+
+  it("is refused when a person's own line color does not read, naming the line", () => {
+    const at = edited(light, (d) => (d.color["accent-line"] = { $value: "#eeeeee" }));
+    const out = add(at, "--brand", "./brand");
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("accent-line");
+  });
+
+  it("colors the chart's shades from the line, so a bar is seen", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+    for (const mode of ["light", "dark"]) {
+      const c = colorsOf(at, mode);
+      expect(ratio(c["scale-4"], c.page)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
