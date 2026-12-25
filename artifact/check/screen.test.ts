@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import "./screen.js";
 
 type Finding = { check: string; selector: string; detail: string };
-type Screen = ((doc: Document, o?: { phone?: boolean }) => Finding[]) & {
+type Screen = ((doc: Document, o?: { phone?: boolean; artifact?: boolean }) => Finding[]) & {
   CHECKS: string[];
 };
 const { orreryScreen } = globalThis as unknown as { orreryScreen: Screen };
@@ -427,6 +427,453 @@ describe("number-clash", () => {
   });
 });
 
+describe("arithmetic that does not add up", () => {
+  const named = (title: string, head: string, ...rows: string[]) => `<section><h2>${title}</h2><table><thead><tr>${head.split("|").map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.split("|").map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></section>`;
+  const table = (head: string, ...rows: string[]) => named("Costs", head, ...rows);
+  const sec = (title: string, body: string) => `<section><h2>${title}</h2>${body}</section>`;
+  const dl = (...rows: string[]) => sec("Plan", `<dl>${rows.map((x) => x.split("|")).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`);
+  const p = (text: string) => `<section><p>${text}</p></section>`;
+  const row = (...x: string[]) => `<div style="display:flex">${x.map((y) => `<div>${y}</div>`).join("")}</div>`;
+  const bar = '<progress max="10" value="4"></progress>';
+  const off = (html: string) => run(html).filter((f) => /-off$/.test(f.check)).map((f) => `${f.check}: ${f.detail}`);
+  const says = (cases: string[][], check: string) => {
+    for (const [html, end] of cases) expect(off(html), html).toEqual([expect.stringMatching(new RegExp(`^${check}: .*${end.replace(/[.$()|]/g, "\\$&")}$`))]);
+  };
+  it("total-off: one column of money, alone under its heading, with a total above what its three rows or more come to", () =>
+    says([
+      [named("Trip budget", "What|Cost", "Train|£86.00", "Hostel|£132.00", "Museum passes|£45.00", "Altogether|£273.00"), "the rows above it come to £263"],
+      [named("House, April", "Bill|Amount", "Rent|$1,450", "Water|$61", "Gas|$88", "Total|$1,699"), "the rows above it come to $1,599"],
+      [dl("Rent|$1,200", "Power|$140", "Water|$60", "Total|$1,500"), "the rows above it come to $1,400"],
+      [`<section><h2>Trip</h2><ul><li>Flights: $420</li><li>Hotel: $610</li><li>Car: $180</li><li>Total: $1,310</li></ul></section>`, "the rows above it come to $1,210"],
+      [`<div class="card"><h3>Festival</h3><div><div><span>Passes</span><span>$240</span></div><div><span>Camping</span><span>$85</span></div><div><span>Parking</span><span>$30</span></div></div><div><strong>Total</strong><strong>$375</strong></div></div>`, "the rows above it come to $355"],
+    ], "total-off"));
+  it("total-off: a column of money or of days beside one of its kind that adds up", () =>
+    says([
+      [table("Item|An hour|Eight weeks", "Heat|$4.00|$128", "Lights|$1.50|$48", "Building fee|$4.00|$112", "Total|$9.50|$304"), "the rows above it come to $288"],
+      [named("Grant", "Line|Year 1|Year 2", "Staff|$42,000|$44,000", "Travel|$3,500|$3,500", "Equipment|$8,200|$1,200", "Total|$53,700|$49,700"), "the rows above it come to $48,700"],
+      [named("Visits", "Page|Mon|Tue|Wed", "Home|120|140|133", "Docs|80|92|77", "Blog|40|38|51", "Total|240|280|261"), "the rows above it come to 270"],
+      [named("Medals", "Team|Gold|Silver|Total", "Norway|16|8|24", "Germany|12|10|22", "Canada|4|8|12", "Total|32|28|58"), "the rows above it come to 26"],
+    ], "total-off"));
+  it("total-off: a receipt from its subtotal to its total", () =>
+    says([
+      [table("Item|Amount", "Desk|$400.00", "Chair|$150.00", "Subtotal|$550.00", "Tax|$44.00", "Total|$604.00"), "the rows above it come to $594"],
+      [named("Invoice 88", "Item|Qty|Price|Amount", "Chair|2|$60.00|$120.00", "Lamp|1|$45.00|$45.00", "Subtotal|||$165.00", "Tax (8%)|||$13.20", "Total|||$187.20"), "the rows above it come to $178.20"],
+      [sec("Your cart", dl("Subtotal|$84.00", "Discount|-$10.00", "Shipping|$6.00", "Tax|$5.92", "Total|$88.92") + "<button>Pay now</button>"), "the rows above it come to $85.92"],
+    ], "total-off"));
+  it("left-off: more taken and left than there is", () =>
+    says([
+      [p("25 seats. 18 are taken, so you can invite 9 more."), "18 of 25 seats leaves 7, not 9"],
+      [p("18 of 25 used, 9 left"), "18 of 25 leaves 7, not 9"],
+      [p("Eleven of the 18 were back by 1:40 PM, which leaves nine to come before we close."), "11 of 18 leaves 7, not 9"],
+      [p("Your plan includes 25 seats; 18 are in use and 9 are free."), "18 of 25 seats leaves 7, not 9"],
+      [`<div style="display:flex"><span>18 of 25 seats used</span><span>9 left</span></div>`, "18 of 25 seats leaves 7, not 9"],
+      [p("You've used 312 of 400 credits. 98 credits left this month."), "312 of 400 credits leaves 88, not 98"],
+      [p("9 seats left (18 of 25 used)"), "18 of 25 seats leaves 7, not 9"],
+      [p("18/25 seats used · 9 left"), "18 of 25 seats leaves 7, not 9"],
+      [p("Six of the ten lockers are taken. Five are free."), "6 of 10 lockers leaves 4, not 5"],
+      [p("You have used 40 of your 50 hours, with 15 hours remaining."), "40 of 50 hours leaves 10, not 15"],
+      [`<div><div>Storage</div><div>7.4 GB of 15 GB used</div><progress max="15" value="7.4"></progress><div>9.6 GB left</div></div>`, "7.4 of 15 gb leaves 7.6, not 9.6"],
+      [p("Twelve of twenty chairs are booked, leaving ten."), "12 of 20 chairs leaves 8, not 10"],
+      [p("You've spent $180 of your $250 budget. $90 to go."), "$180 of $250 budget leaves $70, not $90"],
+      [dl("Budget|$400", "Spent|$304", "Left|$106"), "$400 less $304 is $96"],
+      [`<section><div><strong>25</strong><span>Seats</span></div><div><strong>18</strong><span>In use</span></div><div><strong>9</strong><span>Left</span></div></section>`, "25 less 18 is 7"],
+      [table("Plan|Seats|Used|Left", "Team|20|12|8", "Pro|50|31|19", "Max|90|40|60"), "90 less 40 is 50"],
+    ], "left-off"));
+  it("share-off: a percent in brackets after its counts, and two halves over 100%", () =>
+    says([
+      [p("72% used, 38% left"), "72% used and 38% left come to 110%"],
+      [p("9 of 12 answered (85%)"), "9 of 12 is 75%, not 85%"],
+      [p("72 GB of 100 GB used (82%)"), "72 of 100 is 72%, not 82%"],
+      [p("Goal reached: $4,500 of $6,000 (80%)"), "$4,500 of $6,000 is 75%, not 80%"],
+    ], "share-off"));
+  it("silent: a list or a table with a line of text beside it, which may say why, or a heading that names a part", () => {
+    const wrong = "<dl><div><dt>Hall</dt><dd>$300</dd></div><div><dt>Band</dt><dd>$450</dd></div><div><dt>Food</dt><dd>$512</dd></div><div><dt>Total</dt><dd>$1,352</dd></div></dl>";
+    expect(off(sec("Party", wrong))).toHaveLength(1);
+    for (const html of [
+      sec("Party", `${wrong}<p>The hall takes a cut of the bar.</p>`),
+      sec("Party", `<p>Paid from the club's fund.</p>${wrong}`),
+      sec("Party", `${wrong}<button>Show all</button>`),
+      `${sec("Party", wrong)}<p>Two bills are still out.</p>`,
+      sec("Biggest bills", wrong),
+      sec("3 of 7 bills", wrong),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent: tables whose totals have a reason: discounts, tax, averages, rounding, a part of a list, rows counted twice, two units", () => {
+    for (const html of [
+      table("Item|Amount", "Desk|$400.00", "Chair|$150.00", "Subtotal|$550.00", "Discount (10%)|-$55.00", "Sales tax|$40.84", "Total|$535.84"),
+      table("Item|Amount", "Desk|$400", "Chair|$150", "Member discount|$50", "Total|$500"),
+      table("Item|Amount", "Desk|400.00", "Refund|(50.00)", "Total|350.00"),
+      table("Item|Amount", "Desk|£100.00", "Chair|£20.00", "VAT (included)|£20.00", "Total|£120.00"),
+      table("Region|Orders|Average order|Conversion", "North|120|$40.10|2.1%", "South|80|$61.00|3.4%", "Total|200|$48.46|2.5%"),
+      table("Browser|Users|Share", "Chrome|1,204|61.2%", "Safari|640|32.5%", "Edge|123|6.3%", "Total|1,850|100%"),
+      table("Region|Revenue", "North|$1.2k", "South|$3.4k", "West|$2.3k", "Total|$7.0k"),
+      table("Page|Views", "/home|400", "/docs|300", "Total|1,900").replace("</table>", "</table><p>Showing 1-2 of 48</p>"),
+      table("Page|Views", "/home|400", "/docs|300", "Total|1,900").replace("</table>", "</table><button>View all</button>"),
+      table("Invoice|Status|Amount", "1041|Paid|$640", "1040|Void|$200", "1039|Paid|$100", "Total|&nbsp;|$740"),
+      table("Label|Issues", "bug|12", "docs|9", "design|8", "Total|21"),
+      table("Month|Balance", "Jan|$100", "Feb|$250", "Mar|$300", "Total|$300"),
+      table("Item|Qty|Price", "Desk|2|$400", "Chair|4|$150", "Total||$1,400"),
+      table("Item|Qty|Unit price|Amount", "Desk|2|$400|$800", "Chair|4|$150|$600", "Total|6||$1,400"),
+      table("Item|Amount", "Revenue|$900", "of which online|$500", "Services|$100", "Total|$1,000"),
+      table("Item|Amount", "Hardware|$550", "Desk|$400", "Chair|$150", "Software|$90", "Total|$640"),
+      table("Item|Amount", "Rent|$900", "Power|—", "Total|$1,020"),
+      table("Item|Amount", "Rent|$900", "Power|TBD", "Total|$1,020"),
+      table("Player|Goals|Rating", "Ana|3|7.1", "Bo|2|6.8", "Total|5|7.0"),
+      table("Team|Members", "Design|8", "Web|12", "Total|17"),
+      table("Item|Quarter", "Rent|33.3%", "Food|33.3%", "Fun|33.3%", "Total|100%").replace("Quarter", "Share"),
+      table("Date|Sent|Opened|Rate|Total", "Mon|100|40|40%|140"),
+      table("Day|Start|End|Hours", "Mon|9:00|17:00|8", "Tue|9:00|16:30|7.5", "Total|||15.5"),
+      table("Artikel|Preis", "Tisch|1.280,50 €", "Stuhl|300,00 €", "Total|1.580,50 €"),
+      table("Plan|Seats|Used|Left", "Team|20|12|8", "Pro|50|31|19", "Max|90|40|50"),
+      table("Plan|Price|Yearly total", "Team|$20|$192", "Pro|$50|$480", "Max|$90|$864"),
+      table("Item|Hours|Rate|Total", "Design|10|$150|$1,500", "Build|20|$100|$2,000", "Rush fee (20% off)|5|$100|$400"),
+      table("Item|Cost", "Total Wireless plan|$30", "Phone|$20"),
+      table("Item|Amount", "A|$10.33", "B|$10.33", "C|$10.33", "Total|$31.00"),
+      table("Item|Amount", "Rent|$900", "Food|$300", "Total|$1,200", "Paid|$500", "Balance due|$700"),
+      table("Item|Budget|Actual|Difference", "Rent|$900|$950|-$50", "Food|$300|$250|$50", "Total|$1,200|$1,200|$0"),
+      table("Status|Tickets", "Open|12", "Closed|36", "Overdue|5", "Total|48"),
+      table("Expense|Q1|Q2|Total", "Rent|$900|$900|$1,800", "Food|$300|$350|$650", "Total|$1,200|$1,250|$2,450"),
+      table("Item|Orders", "Rent|9", "Food|3", "Total|13").replace("</table>", "</table><p>Totals may not add up due to rounding.</p>"),
+      table("Item|Amount", "Rent|$900", "Food|$300", "Total budget|$1,500"),
+      table("Currency|Amount", "US|$900", "EU|€300", "Total|$1,230"),
+      table("Sizes|Data", "Photos|3.2 GB", "Mail|400 MB", "Total|3.6 GB"),
+      table("Line|FY", "Total revenue|$900", "Total costs|$600", "Total profit|$300"),
+      table("Pay|Amount", "Gross pay|$3,000", "Tax|$400", "Pension|$100", "Total|$2,500"),
+      table("Service|Response", "API|120 ms", "Web|300 ms", "Total|190 ms"),
+      table("Service|Latest run", "API|12 min", "Web|30 min", "Total|21 min"),
+      `<section><h2>Orders (48)</h2><table><tr><th>Order</th><th>Amount</th></tr><tr><td>A</td><td>$10</td></tr><tr><td>B</td><td>$20</td></tr><tr><td>Total</td><td>$900</td></tr></table></section>`,
+      table("Item|Price|Total", "Lamp|$20|$40", "Rug|$75|$75", "Total||$115"),
+      table("Name|Visits", "Ana|3", "Bo|&nbsp;", "Total|5"),
+      `<table><tr><th>Item</th><th>Amount</th></tr><tr><th colspan="2">Fixed</th></tr><tr><td>Rent</td><td>$900</td></tr><tr><th colspan="2">Other</th></tr><tr><td>Food</td><td>$300</td></tr><tr><td>Total</td><td>$1,200</td></tr></table>`,
+      `<table><tr><th>Area</th><th>Item</th><th>Amount</th></tr><tr><td rowspan="2">Home</td><td>Rent</td><td>$900</td></tr><tr><td>Power</td><td>$100</td></tr><tr><td>Out</td><td>Food</td><td>$300</td></tr><tr><td colspan="2">Total</td><td>$1,300</td></tr></table>`,
+      table("Rep|Closed|Target", "Ana|12|10", "Bo|8|10", "Total|20|25"),
+      table("Item|EUR", "Tisch|1.280", "Stuhl|300", "Total|1.580"),
+      table("Lakh|Amount", "A|₹1,00,000", "B|₹50,000", "Total|₹1,50,000"),
+      named("Invoice 1042", "Description|Qty|Unit price|Discount|Amount", "Team seats|12|$20.00|10%|$216.00", "Support|1|$99.00|—|$99.00", "Subtotal||||$315.00", "Tax (8.25%)||||$25.99", "Total||||$340.99", "Amount paid||||$100.00", "Balance due||||$240.99"),
+      named("Usage this month", "Service|Included|Used|Overage", "Builds|6,000 min|7,200 min|$24.00", "Storage|100 GB|40 GB|$0.00", "Bandwidth|1 TB|1.2 TB|$20.00", "Total|||$44.00"),
+      named("Payout", "Type|Amount", "Charges|$4,200.00", "Refunds|$150.00", "Stripe fees|$122.10", "Adjustments|$0.00", "Total payout|$3,927.90"),
+      named("Payout", "Type|Count|Amount", "Charges|42|$4,200.00", "Refunds|3|-$150.00", "Fees||-$122.10", "Total|45|$3,927.90"),
+      named("Aging", "Customer|Current|1-30|31-60|Total", "Acme|$100|$50|$0|$150", "Globex|$0|$200|$75|$275", "Total|$100|$250|$75|$425"),
+      named("Rates", "Room|Nights|Rate|Total", "Queen|3|$120|$360", "King|2|$150|$300", "Suite|2|$200|$380", "Total|7||$1,040"),
+      named("Plans", "Feature|Free|Pro|Total", "Seats|3|20|50", "Projects|1|10|100", "Guests|0|5|25"),
+      named("Inventory", "Item|On hand|Reserved|Available", "Saw|12|3|9", "Drill|8|0|8", "Ladder|5|1|3"),
+      named("Traffic by channel", "Channel|Sessions|Bounce rate|Avg. duration", "Direct|1,204|41%|2:14", "Search|3,310|38%|1:58", "Total|4,514|39%|2:03"),
+      named("Survey", "Answer|People|Share", "Bus|40|50%", "Bike|32|40%", "Walk|24|30%", "Total answers|80|"),
+      named("Balance sheet", "Line|2025", "Cash|$400", "Inventory|$250", "Total assets|$650", "Loans|$200", "Total liabilities|$200", "Equity|$450", "Total liabilities and equity|$650"),
+      named("P&amp;L", "Line|Q1", "Revenue|$900", "Cost of goods|$300", "Gross profit|$600", "Rent|$100", "Wages|$250", "Total expenses|$350", "Net income|$250"),
+      named("Nutrition", "Item|Calories|Fat", "Oats|150|3 g", "Milk|122|4.8 g", "Total|272|7.8 g"),
+      named("Timesheet", "Day|In|Out|Break|Hours", "Mon|9:00|17:30|0:30|8:00", "Tue|8:45|17:00|0:45|7:30", "Total|||1:15|15:30"),
+      named("Changes", "File|Added|Removed|Total", "a.js|12|3|15", "b.js|40|8|48", "c.js|7|7|14"),
+      named("Standings", "Team|Played|Won|Drawn|Lost|Points", "Elm|10|7|2|1|23", "Oak|10|5|1|4|16"),
+      named("Budget", "Category|Budget|Spent|Left", "Food|$400|$310|$90", "Fuel|$200|$225|-$25", "Fun|$100|$40|$60", "Total|$700|$575|$125"),
+      named("Donations", "Fund|Raised|Goal", "Roof|$12.4k|$20k", "Food|$3.1k|$5k", "Total|$15.5k|$25k"),
+      named("Votes", "Candidate|Votes|%", "Ana|1,204|48.2", "Bo|1,101|44.1", "Other|192|7.7", "Total|2,497|100"),
+      named("Loans by tool", "Tool|Loans|Copies|Waiting", "Saw|12|3|1", "Washer|7|1|9", "Total|19|4|10"),
+      named("Costs, in thousands", "Item|2025|2026", "Rent|12.4|13.1", "Pay|80.2|84.7", "Total|92.7|97.8"),
+      named("Trips", "Leg|Miles|Time", "Home to Reno|218|3h 40m", "Reno to Elko|290|4h 5m", "Total|508|7h 45m"),
+      named("Issues", "Team|Open|Closed|All", "Web|4|12|16", "iOS|3|9|12", "Total|7|21|28"),
+      named("Recent payments", "Client|Amount", "A|$100", "B|$300", "Total|$4,120"),
+      named("Ledger", "Account|Debit|Credit", "Cash|$500|", "Sales||$450", "Tax||$50", "Total|$500|$500"),
+      named("Payslip", "Item|This period|Year to date", "Basic pay|£2,400.00|£28,800.00", "Overtime|£120.00|£900.00", "Income tax|£310.00|£3,700.00", "Total|£2,210.00|£26,000.00"),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent: data lists, order summaries and figures that are right, or are not a sum", () => {
+    for (const html of [
+      `<section><h2>Top pages</h2>${table("Page|Views", "/home|400", "/docs|300", "Total|1,900")}</section>`.replace("<h2>Costs</h2>", ""),
+      dl("Price|$10", "Seats|12", "Total|$120"),
+      dl("Monthly price|$20", "Yearly price|$192", "Total due today|$192"),
+      dl("Members|15", "Open invites|3", "Seats in use|18 of 25", "Seats left|7"),
+      dl("Loans|364", "New members|17", "Late returns|29", "Days open|11"),
+      dl("Subtotal|$80.00", "Shipping|Free", "Tax|$6.40", "Total|$86.40"),
+      dl("Was|$80", "Now|$60", "Total|$60"),
+      dl("Fare|$210.00", "Taxes and fees|$48.20", "Seat|Included", "Total for 1 adult|$258.20"),
+      dl("Seats|25", "Reserved|3", "Used|15", "Left|7"),
+      dl("Storage used|7.2 GB of 10 GB", "Storage left|2.8 GB"),
+      dl("Tasks done|11 of 18", "Days left|3"),
+      dl("Order total|$120", "Paid|$50", "Balance|$70"),
+      dl("Lamp x2|$20", "Rug|$75", "Total|$115"),
+      dl("2 nights|$300", "Cleaning fee|$40", "Service fee|$42", "Total (USD)|$382"),
+      dl("Invoice|1042", "Date|Mar 1", "Hosting|$20", "Email|$5", "Total|$25"),
+      `<div style="display:flex"><span>Uptime</span><span>99.9%</span><span>29 of 30 days</span></div>`,
+      `<div role="tablist"><button role="tab">All 60</button><button role="tab">Open 40</button><button role="tab">Closed 12</button><button role="tab">Draft 8</button></div>`,
+      `<section><div><div style="font-size:48px">7</div><div>Open tickets</div></div><p>Eleven of the 18 were closed this week, most of them by Ana.</p></section>`,
+      `<section><div><div style="font-size:48px">21</div><div>Due today</div><div>+3 since this morning</div></div><p>Eleven of the 18 were back by lunch, and three came in since.</p></section>`,
+      `<section><p>We asked 18 people.</p><div><div style="font-size:48px">21</div><div>Answers</div></div><p>Eleven of the 18 were happy with the new hours at the desk.</p></section>`,
+      `<section><div><div style="font-size:48px">18</div><div>Due today</div></div><p>Eleven of the 18 were back by lunch, which leaves seven to come.</p></section>`,
+      `<section><div><div style="font-size:48px">21</div><div>Due today</div></div><p>Eleven of the 18 new ones were back by lunch, says the desk.</p></section>`,
+      `<section><h2>Device breakdown</h2><ul><li><span>Phone</span><span>48%</span></li><li><span>Laptop</span><span>40%</span></li><li><span>Tablet</span><span>13%</span></li></ul></section>`,
+      `<section><h2>Traffic breakdown</h2><ul><li><span>Direct</span><span>42%</span></li><li><span>Search</span><span>35%</span></li><li><span>Social</span><span>12%</span></li></ul></section>`,
+      dl("Today|$120", "This week|$900", "This month|$3,400", "Total|$41,000"),
+      dl("Open|4", "In review|3", "Total|12"),
+      dl("Checking|$900", "Savings|$2,000", "Total balance|$2,900"),
+      dl("Assets|$900", "Debts|$200", "Total|$700").replace("Debts", "Less debts"),
+      `<ul><li>Ana: 3 of 5 done</li><li>Bo: 4 to go</li></ul>`,
+      `<div style="display:flex"><div><div>Seats</div><div>18 of 25 used</div></div><div><div>Invites</div><div>9 left</div></div></div>`,
+      `<div><span>4 of 10</span> <span>40%</span>${bar}</div>`,
+      sec("Your order", `<ul><li><div><p>Wool socks</p><p>Size M, qty 2</p></div><p>$24.00</p></li><li><div><p>Hat</p><p>One size</p></div><p>$18.00</p></li></ul><dl><div><dt>Subtotal</dt><dd>$42.00</dd></div><div><dt>Shipping estimate</dt><dd>$5.00</dd></div><div><dt>Tax estimate</dt><dd>$3.76</dd></div><div><dt>Order total</dt><dd>$50.76</dd></div></dl>`),
+      sec("Checkout", dl("Team plan|$240.00", "Prorated credit|$32.10", "Total due today|$207.90", "Next invoice|$240.00")),
+      sec("Trip", dl("Flight|$420.00", "Hotel, 3 nights|$510.00", "You save|$60.00", "Trip total|$870.00")),
+      sec("Health", dl("Sleep|7h 20m", "Deep|1h 10m", "REM|1h 45m", "Total|7h 20m")),
+      sec("Repo", dl("Stars|1,204", "Forks|88", "Contributors|14", "Total downloads|48,210")),
+      sec("Wallet", dl("Checking|$900.12", "Savings|$2,010.00", "Credit card|-$310.00", "Total|$2,600.12")),
+      `<div class="stats">${row("<strong>48</strong><span>Total</span>", "<strong>12</strong><span>Active</span>", "<strong>4</strong><span>Late</span>")}</div>`,
+      `<div class="stats">${row("<strong>12</strong><span>Active</span>", "<strong>4</strong><span>Late</span>", "<strong>48</strong><span>Total</span>")}</div>`,
+      sec("Storage", dl("Photos|3.2 GB", "Mail|1.1 GB", "Files|2.4 GB", "Total used|6.7 GB", "Free|8.3 GB")),
+      sec("Fuel", dl("Gas price|$4.20", "Gallons|10", "Total|$42.00")),
+      sec("Loan", dl("Loan amount|$20,000", "Interest rate|6.5%", "Monthly payment|$391", "Total interest|$3,479", "Total cost|$23,479")),
+      sec("Score", dl("Reading|28", "Math|31", "Writing|27", "Total|86")),
+      sec("Tickets", dl("Adults (2)|$40", "Children (3)|$30", "Booking fee|$3.50", "Total|$73.50")),
+      sec("Gift", dl("Subtotal|$80.00", "Gift card applied|$80.00", "Total|$0.00")),
+      sec("Cart", dl("Items (3)|$96.00", "Bundle savings|$12.00", "Delivery|Free", "Tax|Calculated at next step", "Total|$84.00")),
+      sec("Plan", `<ul><li>Hosting: $20</li><li>Backups: $5</li></ul><p>Total: $25 a month, or $240 a year if you pay up front.</p>`),
+      sec("Uptime", `<ul><li><span>API</span><span>99.9%</span></li><li><span>Web</span><span>100%</span></li><li><span>Mail</span><span>98.2%</span></li></ul>`),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent: sentences that are right, or count something else", () => {
+    for (const html of [
+      p("25 seats. 18 are taken, so you can invite 7 more."),
+      p("18 of 25 used, 7 left"),
+      p("11 of 18 done, 3 days to go"),
+      p("7.3 GB of 10 GB used, 2.8 GB free"),
+      p("18 of 25 seats used, 3 held, 4 left"),
+      p("Step 3 of 5, 4 minutes left"),
+      p("Question 3 of 12, 25% to pass"),
+      p("Day 3 of 5, 3 left"),
+      p("12 of 40 stores, 25% more than last year"),
+      p("12 of 40, up 25% on March"),
+      p("1 of 3 done (33%)"),
+      p("2 of 3 done, 66%"),
+      p("12 of 40 done, 70% left"),
+      p("Three of the five reviewers approved, and two are left to answer."),
+      p("18 of 25 used last month, 9 left this month"),
+      p("9 of 10 tests passed. Coverage 82%."),
+      p("18 of 25 seats used, and 40 people on the waitlist have 9 left"),
+      p("On 3/25 used 9 left"),
+      p("Paid 40, unpaid 12, all invoices 52"),
+      p("Read 40, starred 12, all 60"),
+      p("You have 25 seats. If 18 are taken, you can invite 9 more."),
+      p("About 18 of 25 used, 9 left"),
+      p("3 of 12 invites accepted, 4 left the team"),
+      p("20% off for 12 of 40 seats"),
+      p("Room for 30. 12 tables are booked, 5 left."),
+      p("24 of 25 used, one left"),
+      p("Version 2 of 4, 50% rollout"),
+      p("Rated 4.5 of 5 (90%)"),
+      p("Battery 72%, 3 hours left"),
+      p("Page 3 of 10, 7 left"),
+      p("Sold 12 of 40 tickets. Two left the queue."),
+      p("5 of 8 volunteers signed up. 3 to go."),
+      p("18 of 25 used, 9 left on the waitlist"),
+      p("3 of 12 homes sold, 4 available"),
+      p("3 of 5 done, 1 left today"),
+      p("3 of 5 done, 1 left to review"),
+      p("18 of 25 rooms occupied, 4 available"),
+      p("9 of 12 PRs reviewed, 2 open"),
+      p("5 of 8 lessons done. Next lesson: 12 minutes left."),
+      p("Built in 2024. 18 of 25 used, 7 left."),
+      p("Two of the three rooms are booked and one is free."),
+      p("You used 12 of 10 GB. 2 GB over."),
+      p("10 of 12 passed, two failed, none left"),
+      p("Save 25% when 12 of 40 seats are booked"),
+      p("12 of 40 seats booked, 25% deposit paid"),
+      p("3 of 4 courses, 82% average"),
+      p("Answered 9 of 12, score 82%"),
+      p("4 of 6 guests have replied: 3 yes, 1 no. 2 to come."),
+      p("7.25 of 10 hours used, 2.75 hours left"),
+      p("12 of 36 months paid, 24 left"),
+      p("Chapter 12 of 40, 25%"),
+      p("The 7:45 bus has 12 of 40 seats left; 28 are taken."),
+      p("Sprint 3 of 5 done, 2 to go"),
+      p("Your trial has 14 days. You have used 5, so 9 are left."),
+      p("We sold 180 of 200 tickets, and 12 of the 20 left are standing room."),
+      p("Eight of the ten seats are taken. Two people left the list."),
+      p("You are using 4 of 5 projects. Upgrade to add 20 more."),
+      p("18 of 25 seats used. Invite 3 more this week for a free month."),
+      p("40 of 60 answers are in (67%), up from 32 of 60 (53%) on Monday."),
+      p("Batch 3 of 8 finished, 4 minutes left"),
+      p("Used 3 of 5 vacation weeks, 14 days left"),
+      p("2 of 3 backups finished, 1 failed, 0 left"),
+      p("Uploaded 12 of 40 photos, 2 minutes left"),
+      p("12 of 40 (30%) said yes, and 10 of 40 (25%) said no."),
+      p("You have 5 of 8 credits left, 3 used."),
+      p("The room holds 40. 31 are booked and 5 are on hold, so 4 seats are left."),
+      p("Win 3 of 5, 60% of the time"),
+      p("5 of 12 modules done, 42%"),
+      p("Series A: 4 of 6 played, 2 to go"),
+      p("1 of 6 (17%)"),
+      p("Fee is 3% of $40, $1.20"),
+      p("Open 40, closed 12, all time 900"),
+      p("Order 12 of 40, 30% off"),
+      p("On 24 of 30 days, 80% of rooms were full."),
+      p("Each pack of 12 has 4 left after 6 are used."),
+      p("Half of the 40 seats are taken, 18 left for members."),
+      p("Paid 40, unpaid 12, refunded 3, all 55"),
+      p("Sold 30 of 50 early tickets. 100 tickets left at the door."),
+      p("8.4 of 10 (84%)"),
+      p("Mile 12 of 26, 14 to go"),
+      p("Three of 12 hours booked, nine free"),
+      p("Pick 3 of 5. 2 left."),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent: what a cold reader wrote as ordinary pages: deposits, bundles, nights, breaks, overlap, held seats, bytes", () => {
+    const facts = (title: string, ...rows: string[]) => sec(title, `<dl>${rows.map((x) => x.split("|")).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`);
+    const bullets = (title: string, ...rows: string[]) => sec(title, `<ul>${rows.map((x) => `<li style="display:flex">${x.split("|").map((y) => `<span>${y}</span>`).join("")}</li>`).join("")}</ul>`);
+    const noted = (html: string, note: string) => html.replace("</section>", `<p>${note}</p></section>`);
+    for (const html of [
+      named("Quote","Item|Price before tax","Desk|$60.00","Chair|$40.00","Total incl. tax|$108.25"),
+      facts("Order","Desk|£100.00","Lamp|£50.00","Total (incl. VAT)|£180.00"),
+      facts("Your order","Desk|$600","Chair|$400","Total after member discount|$900"),
+      facts("Camera kit","Camera|$500","Lens|$300","Bag|$50","Total|$749","You save|$101"),
+      named("Camera kit","Item|Price","Camera|$500","Lens|$300","Bag|$50","Total|$749","You save|$101"),
+      noted(facts("Booking","Venue|$2,000","Catering|$1,500","Total due today|$700"),"You pay a 20% deposit now and the rest on arrival."),
+      named("Travel","Item|Amount","Flight|$420.00","Hotel|$310.00","Total|$730.00","Total in CAD|$1,000.10"),
+      facts("Your stay","Room, 2 nights|$300.00","Taxes|$40.00","Resort fee, due at the hotel|$45.00","Total due now|$340.00"),
+      named("Your stay","Item|Price","Nightly rate|$120","Cleaning fee|$40","Total for three nights|$400"),
+      named("Your stay","Per night|Price","Room|$120","Breakfast|$15","Total for 2 nights|$270"),
+      facts("Weekly costs","Rent|$250","Food|$90","Total for the year|$17,680"),
+      named("Weekly costs","Item|Cost","Rent|$250","Food|$90","Total for 4 weeks|$1,360"),
+      facts("Finance offer","Down payment|$4,000","Monthly payment|$391","Total cost|$27,460"),
+      named("Lease or buy","Term|Lease|Buy","Down payment|$2,000|$5,000","Monthly payment|$300|$420","Months|36|60","Total cost|$12,800|$30,200"),
+      named("Compare plans","Cost|Basic|Plus","Monthly fee|$10|$20","Setup fee|$50|$0","Total for the first year|$170|$240"),
+      named("Quote","Service|Monthly price|Months","Hosting|$20|12","Support|$50|6","Total|$540|"),
+      named("Quote","Item|Price|Boxes","Tiles|$30|4","Grout|$12|2","Total|$144|"),
+      noted(facts("Dinner","Food|$90.00","Wine|$30.00","Total for you|$40.00"),"Split three ways."),
+      noted(facts("Courier","Distance|$6.20","Weight|$1.10","Total|$9.00"),"The smallest charge is $9.00."),
+      named("Budget","Category|Budget|Spent|Left","Food|$400|$310|$90","Fuel|$200|$225|$0","Fun|$100|$40|$60"),
+      named("Quotas","Service|Included|Used|Remaining","Builds|6,000|7,200|0","Storage|100|40|60","Seats|25|18|7"),
+      facts("Data plan","Included|10 GB","Used|12 GB","Remaining|0 GB"),
+      named("Tuesday","Block|Time","Morning shift|4:00","Lunch|0:30","Afternoon shift|3:30","Total|7:30"),
+      named("Pay stub","Item|Amount","Gross pay|$3,000.00","Federal tax|$410.00","401(k)|$150.00","Total|$2,440.00"),
+      facts("Last night","Deep|1h 10m","Core|4h 25m","REM|1h 45m","Awake|0h 22m","Total|7h 20m"),
+      named("Itinerary","Leg|Time","SFO to DEN|2h 30m","DEN to JFK|3h 45m","Total time|8h 05m"),
+      noted(named("Staffing","Project|Engineers","Atlas|6","Beacon|4","Total|8"),"Two engineers work on both."),
+      named("Shop this week","Metric|Value","Orders|48","New customers|31","Total sales|$4,212.00"),
+      named("Sales","Metric|Jan|Feb|Total","Orders|10|12|22","Revenue|$100|$144|$244","Average order|$10|$12|$11.09"),
+      named("Sales","Metric|Q1|Q2|Total","Visits|1,000|1,400|2,400","Orders|40|70|110","Refunds|2|3|5","Active customers|300|340|410"),
+      facts("Course","Lessons|12","Quizzes|4","Total time|6 h"),
+      facts("Program","Sessions|12","Participants|40","Total hours|96"),
+      facts("Workout","Exercises|6","Sets|18","Total time|45 min"),
+      facts("Project Elm","Tasks|24","Milestones|4","Total hours|120"),
+      noted(named("Table","Team|Home points|Away points|Total","Elm|24|17|41","Oak|20|18|38","Ash*|19|12|21"),"* Ash had ten points taken away."),
+      named("Quiz night","Team|Round 1|Round 2|Penalty|Total","Owls|40|42|0|82","Foxes|38|41|0|79","Bears|44|43|5|82"),
+      noted(named("Series","Race|Points","Race 1|10","Race 2|8","Race 3|7","Race 4|3","Total|25"),"The worst race does not count."),
+      named("Fat and sugars","Nutrient|Amount","Total fat|8 g","Saturated fat|1 g","Trans fat|0 g","Total sugars|12 g"),
+      named("Inventory","Item|On hand|Reserved|Incoming|Available","Saw|12|3|0|9","Drill|8|2|0|6","Ladder|5|1|10|4"),
+      facts("Cordless drill","On hand|40","Reserved|6","Damaged|2","In repair|3","Available|29"),
+      facts("Ceramic mug","Price|$40","Sold|12","Left|8"),
+      facts("Pottery class","Waitlist|5","Booked|20","Available|4"),
+      facts("Print","Views|412","Sold|12","Left|3"),
+      named("Stock","Item|In stock|Price","Saw|4|$30","Drill|2|$90","Total||$300"),
+      noted(facts("Main disk","Capacity|100 GB","Used|80 GB","Available|15 GB"),"5 GB is kept back for the system."),
+      sec("Storage","<p>212 GB of 256 GB used, 32 GB left</p><p>Trash holds 12 GB until Friday.</p>"),
+      noted(facts("Card","Limit|$5,000","Spent|$1,200","Available|$3,500"),"$300 is pending."),
+      sec("Seats","<p>18 of 25 seats used, 4 available</p><p>3 invites are waiting for an answer and hold a seat.</p>"),
+      sec("Seats","<p>18 of 25 seats used, 6 left</p><p>One invite is pending and holds a seat.</p>"),
+      p("18 of 25 seats used. Add 10 more seats."),
+      sec("Members",`<p>18 of 25 seats used</p><button>Add 10 more seats</button>`),
+      p("18 of 25 seats used. Invite 10 more to get a volume price."),
+      p("5 of 8 tasks done, 2 left and one skipped."),
+      sec("Upload",`<p>3 of 10 files uploaded (62%)</p><progress max="100" value="62"></progress>`),
+      sec("Upload",`<div style="display:flex"><span>3 of 10 files</span><span>62%</span></div><progress max="100" value="62"></progress>`),
+      sec("Course",`<p>3 of 8 modules done, 52% complete</p>`),
+      `<div role="toolbar" style="display:flex"><span>1 / 3</span><span>100%</span></div>`,
+      sec("Chance of rain",`<ul><li style="display:flex"><span>3/12</span><span>40%</span></li><li style="display:flex"><span>3/13</span><span>10%</span></li></ul>`),
+      noted(named("How did you hear of us?","Answer|Responses","Friend|82","Search|64","Poster|31","Total|120"),"Tick all that apply."),
+      noted(named("How did you hear of us?","Answer|Count","Friend|82","Search|64","Poster|31","Total answers|120"),"You could give several answers."),
+      noted(bullets("Breakdown of answers","Bus|50%","Bike|40%","Walk|30%"),"Tick all that apply."),
+      noted(named("Motion 4","Vote|Count","For|7","Against|3","Abstained|1","Total votes|10"),"Those who abstain do not vote."),
+      named("Project Elm","Name|Role|Allocation","Ana|Design|50%","Bo|Build|40%","Cy|Test|30%"),
+      bullets("Usage breakdown","CPU|45%","Memory|62%","Disk|12%"),
+      named("VAT by country","Country|%","Germany|19","France|20","Spain|21","Italy|22","Sweden|25").replace(/<td>(19|20|21|22|25)</g,"<td>$1%<"),
+      sec("Spending",`<table><tr><th>Category</th><th>Amount</th></tr><tr><td><b>Housing</b></td><td>$1,200</td></tr><tr><td><span style="padding-left:16px">Rent</span></td><td>$1,000</td></tr><tr><td><span style="padding-left:16px">Power</span></td><td>$200</td></tr><tr><td><b>Food</b></td><td>$300</td></tr><tr><td><span style="padding-left:16px">Groceries</span></td><td>$300</td></tr><tr><td>Total</td><td>$1,500</td></tr></table>`),
+      sec("Spending",`<table><tr><th>Category</th><th>Amount</th></tr><tr><td><b>Housing</b></td><td>$1,200</td></tr><tr><td><span style="padding-left:16px">Rent</span></td><td>$1,000</td></tr><tr><td><b>Food</b></td><td>$300</td></tr><tr><td>Total</td><td>$1,500</td></tr></table>`),
+      sec("Hiring",`<div><div style="font-size:48px">4</div><div>Open roles</div></div><p>Two of the seven were filled last week and one was withdrawn.</p>`),
+      sec("Desk",`<div><div style="font-size:48px">30</div><div>Tools lent today</div></div><p>Nine of the 12 were back from last week by noon, says Ana.</p>`),
+      sec("Mail",`<nav><a href="/a">All 60</a> <a href="/b">Read 40</a> <a href="/c">Unread 12</a></nav><p>8 are archived.</p>`),
+      `<section dir="rtl" lang="ar"><h2>الفاتورة</h2><dl><div><dt>المجموع الفرعي</dt><dd>100</dd></div><div><dt>خصم</dt><dd>10</dd></div><div><dt>Total</dt><dd>90</dd></div></dl></section>`,
+      named("Marathon","Split|Time","10 km|0:52","20 km|1:45","30 km|2:40","Total|3:49"),
+      named("Team plan","Line|Value","Price|$12","Seats|10","Total|$120"),
+      facts("Tickets","Adult (2)|$20","Child (3)|$10","Total|$70"),
+      facts("Family membership","First adult|$49","Second adult|$39","Teen|$25","Total|$99"),
+      sec("Apartment 4B", "<p>Each of you pays a third of the total.</p>" + `<dl><div><dt>Rent</dt><dd>$2,400</dd></div><div><dt>Internet</dt><dd>$60</dd></div><div><dt>Water</dt><dd>$45</dd></div><div><dt>Total</dt><dd>$835</dd></div></dl>`),
+      named("Fall semester","Item|Amount","Tuition|$6,200","Housing|$3,100","Lab fee|$150","Total|$9,300"),
+      named("Explanation of benefits","Service|Billed|Plan paid|You owe","Office visit|$220|$160|$30","Lab work|$140|$112|$0","X-ray|$310|$240|$45","Total|$670|$512|$75"),
+      named("Short film","Department|Planned|Actual","Camera|$2,000|$2,150","Sound|$800|$760","Food|$600|$710","Total|$4,000|$3,620"),
+      named("Volunteers","Site|Sat|Sun|Total","Pantry|12|9|17","Garden|8|8|11","Kitchen|6|4|8","Total|26|21|36"),
+      p("212 of 240 spaces taken, 24 free. Four are blocked off for paving."),
+      sec("My holds","<p>4 of 10 holds used</p><p>You can place 6 more.</p>"),
+      p("Level 4 of 12 done, 20 lives left."),
+      p("Row 40 of 96 done. 56 left."),
+      noted(facts("Order","Subtotal|$60.00","Shipping|$5.00","Total|$55.00"),"1,000 points used for $10 off."),
+      noted(facts("Order","Subtotal|$60.00","Shipping|$5.00","Tax|$4.95","Total|$65.00"),"Tax is charged when the order ships."),
+      named("Costs by site, in whole dollars","Site|2024|2025","Elm|$1,204|$1,310","Oak|$980|$1,022","Ash|$455|$501","Total|$2,640|$2,832"),
+      bullets("Dinner tab","Ana|$32.50","Bo|$28.00","Cy|$41.25","Tip|$18.00","Total|$119.75"),
+      facts("Checkout","Subtotal|$90.00","Service fee|$6.75","Total|$103.50"),
+      named("Bathroom","Work|Cost","Tiling|$1,840","Plumbing|$1,210","Paint|$385","Total|$3,800") .replace("</table>","</table><p>The total leaves room for surprises.</p>"),
+      named("Tour dates","City|Capacity|Sold|Available","Reno|400|388|2","Boise|650|650|0","Provo|500|431|49"),
+      named("Visitors","Page|Mon|Tue|Wed","Home|120|140|133","Docs|80|92|77","Blog|40|38|51","All visitors|170|198|190"),
+      facts("Basket","Subtotal|€80.00","Shipping|€6.00","VAT (20%)|€14.33","Total|€86.00"),
+      p("148 of 160 seats sold, 9 left. Three are kept for crew."),
+      p("40 of 50 credits used, plus 12 from March, so 22 left."),
+      sec("Quiz",`<div style="display:flex"><span>6 of 10 answered</span><span>12 min left</span></div>`),
+      facts("Quote","Words|2,400","Rate|$0.12","Total|$288.00"),
+      sec("Episodes",`<ul><li>Episode 4: 32:10</li><li>Episode 5: 41:02</li></ul><p>Total: 1:13:12</p>`),
+      sec("Catering, 20 people", `<dl><div><dt>Lunch</dt><dd>$14</dd></div><div><dt>Drinks</dt><dd>$4</dd></div><div><dt>Cake</dt><dd>$5</dd></div><div><dt>Total</dt><dd>$460</dd></div></dl>`),
+      facts("Order summary","Subtotal|£48.00","Delivery|£3.50","VAT|£8.58","Total|£51.50"),
+      sec("Order summary",`<dl><div><dt>Subtotal</dt><dd>$20.00</dd></div><div><dt>Shipping</dt><dd>$4.00</dd></div><div><dt>Tip</dt><dd>$3.00</dd></div><div><dt>Total</dt><dd>$24.00</dd></div></dl><p>Your tip goes to the driver after delivery.</p>`),
+      facts("Till","Subtotal|$12.47","Tax|$1.62","Total|$14.10"),
+      named("Sales, $ thousands","Region|Q1|Q2","North|$1,204.4|$1,410.2","South|$980.3|$1,022.4","West|$612.4|$590.3","Total|$2,797.0|$3,023.0"),
+      p("10 of 12 free rides used, 2 left, plus 3 from a friend."),
+      p("$24,000 of $20,000 raised (120%)."),
+      p("12 of 40 used (70% free)."),
+      sec("Vacation days","<p>You brought 3 days from last year.</p><dl><div><dt>Total</dt><dd>25</dd></div><div><dt>Taken</dt><dd>10</dd></div><div><dt>Left</dt><dd>18</dd></div></dl>"),
+      facts("Shelter","Beds|60","Taken|52","Available|6"),
+      facts("June","Budget|$900","Spent|$1,020","Left|$0"),
+      named("Studio week","Room|Mon|Tue|Wed","A|$120|$90|$120","B|$80|$80|$0","C|$60|$45|$60","Total|$260|$215|$200").replace("</table>","</table><small>A day is at least $200.</small>"),
+      p("Your plan covers 10 projects. 6 are in use, so you can start 4 more."),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent, and quick, on odd trees and on two thousand rows", () => {
+    for (const html of [
+      "<table></table>",
+      "<table><tr></tr><tr><td>Total</td></tr><tr></tr></table>",
+      "<table><tr><td colspan=1000>Total: $4</td></tr><tr><td colspan=0>x</td><td rowspan=0>$4</td></tr><tr><td>Total</td><td>$9</td></tr></table>",
+      "<dl><dt>Total</dt></dl><dl><dd>$4</dd><dt>Total</dt><dd>$9</dd><dd>$8</dd></dl>",
+      "<span>Total</span> <span>$4</span>",
+      p("0 of 0 used, 0 left (0%)"),
+      `<h2>Payments</h2><ul>${Array.from({ length: 2000 }, (_, i) => `<li><span>Payment ${i}</span><span>${i} of ${i + 4}</span><span>$${i}.10</span></li>`).join("")}<li><span>Total</span><span>$9</span></li></ul>`,
+    ])
+      expect(off(html), html.slice(0, 200)).toEqual([]);
+  }, 20000);
+  it("silent: a doubt that hides a real mistake: a price list with no note of a discount, answers with one left out, facts not side by side", () => {
+    for (const html of [
+      table("Item|Qty|Price|Amount", "Desk|2|$400|$800", "Chair|4|$150|$600", "Lamp|3|$20|$80"),
+      p("62 of 100 GB used (38 GB free, 72% full)"),
+      p("38 replies: 25 yes, 9 no."),
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+  it("silent: another language, code, a field, a table with a row put away", () => {
+    const wrong = table("Item|Amount", "Rent|$900", "Food|$300", "Fuel|$48", "Total|$1,348");
+    expect(off(wrong)).toHaveLength(1);
+    document.documentElement.lang = "de";
+    expect(off(wrong)).toEqual([]);
+    document.documentElement.removeAttribute("lang");
+    for (const html of [
+      wrong.replace("<td>$300</td>", '<td><input value="$300"></td>'),
+      wrong.replace("<tr><td>Food", '<tr style="display:none"><td>Extra</td><td>$100</td></tr><tr><td>Food'),
+      "<pre>25 seats. 18 are taken, so you can invite 9 more.</pre>",
+      "<blockquote>18 of 25 used, 9 left</blockquote>",
+    ])
+      expect(off(html), html).toEqual([]);
+  });
+});
+
 describe("long-lines", () => {
   beforeEach(() => vi.stubGlobal("innerWidth", 1280));
   const text = "Deleting this workspace is permanent and cannot be reversed. It removes every project in it and ends access for every member, viewers, editors and admins alike, so save a copy of anything you want to keep first.";
@@ -521,6 +968,20 @@ describe("current-mark", () => {
     expect(nav("color: rgb(29, 29, 31)")[0].detail).toMatch(/only a shade of its text says so \(2\.\d:1/);
     expect(checks(run(`<div role="tablist"><button role="tab" aria-selected="true">Day</button><button role="tab" aria-selected="false">Week</button></div>`))).toEqual(["current-mark"]);
   });
+  it("a style that draws nothing by itself is no mark: its place in the stack, a corner with nothing to shape", () => {
+    for (const style of ["z-index: 1", "position: relative; z-index: 1", "border-radius: 8px", "position: relative; z-index: 1; border-radius: 8px",
+      "isolation: isolate", "transform: translateZ(0)", "opacity: 0.999", "contain: layout", "box-shadow: 0 0 0 0 black",
+      "box-shadow: 0 1px 2px transparent", "overflow: hidden", "position: sticky; top: 0px", "outline: 2px solid transparent", "will-change: transform"])
+      expect(checks(nav(style)), style).toEqual(["current-mark"]);
+  });
+  it("the room a transparent border takes is no mark", () => {
+    const link = (more: string, height: number) => `<a href="/x" ${more} data-box="0 0 80 ${height}">Rooms</a>`;
+    expect(checks(run(`<nav>${link('aria-current="page"', 42)}${link("", 40)}${link("", 40)}</nav>`, "a { color: rgb(90, 95, 102) } a[aria-current] { border: 1px solid transparent }"))).toEqual(["current-mark"]);
+  });
+  it("silent: a corner on something painted, a place of its own", () => {
+    for (const style of ["border-radius: 8px; background: rgb(230, 230, 230)", "border-radius: 8px; border: 1px solid black", "border-radius: 8px; box-shadow: 0 1px 2px black", "position: relative; top: 4px", "transform: translateY(2px)", "opacity: 0.6", "outline: 2px solid black", "padding-left: 12px"])
+      expect(nav(style), style).toEqual([]);
+  });
   it("silent: a fill, a weight, a line, a strong change of color, a bar that sits under it, a sign beside it, nothing current", () => {
     for (const style of ["background: rgb(230, 230, 230)", "font-weight: 600", "border-bottom: 2px solid", "box-shadow: inset 0 -1px 0 black", "text-decoration: underline", "color: rgb(0, 0, 0); background: none; --x: 1; font-weight: 700"])
       expect(nav(style), style).toEqual([]);
@@ -569,6 +1030,320 @@ describe("current-mark", () => {
   });
 });
 
+describe("current-mark: a choice whose chosen option looks like the rest", () => {
+  const css = "button, li, label, [role=radio] { background: rgb(239, 239, 241); color: rgb(29, 29, 31) } .none { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }";
+  const group = (names: string[], on: number, attr = "aria-pressed", role = "", tag = "button") =>
+    `<div role="group" aria-label="Look">${names.map((n, i) => `<${tag} ${role && `role="${role}"`} ${attr}="${i === on}">${n}</${tag}>`).join("")}</div>`;
+  const icon = (d: string) => `<svg data-box="0 0 16 16"><path d="${d}" style="fill: none; stroke: currentColor"></path></svg>`;
+  const marks = (html: string, more = "") => run(html, css + more).filter((f) => f.check === "current-mark");
+  it.each([
+    ["pressed buttons", group(["Compact", "Cozy", "Roomy"], 1)],
+    ["two of them", group(["Metric", "Imperial"], 0)],
+    ["ranges of one wording", group(["Last 7 days", "Last 30 days", "Last 90 days"], 0)],
+    ["a list of options", `<ul role="listbox">${["Berlin", "Lisbon", "Osaka"].map((n) => `<li role="option" aria-selected="${n === "Lisbon"}">${n}</li>`).join("")}</ul>`],
+    ["a word only a screen reader gets", `<div role="group"><button aria-pressed="true">Day<span class="none">selected</span></button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button></div>`],
+    ["two of a toolbar on, and none shown", `<div role="toolbar"><button aria-pressed="true">Bold</button><button aria-pressed="false">Italic</button><button aria-pressed="true">Strike</button><button aria-pressed="false">Code</button></div>`],
+    ["radio buttons hidden behind their labels", `<fieldset><legend>Size</legend>${["Small", "Large", "Huge"].map((n, i) => `<label><input class="none" type="radio" name="size" ${i ? "" : "checked"}>${n}</label>`).join("")}</fieldset>`],
+    ["a mailbox list", `<aside><ul>${["Inbox", "Drafts", "Spam"].map((n, i) => `<li><a href="/${n}" ${i ? "" : 'aria-current="page"'}>${n}</a></li>`).join("")}</ul></aside>`],
+  ])("%s", (_, html) => {
+    expect(marks(html)).toHaveLength(1);
+  });
+  it("a fill too faint to see is no mark, on a choice or in a menu, where the ground under it is painted", () => {
+    const menu = '<nav><a href="/a" aria-current="page">Agenda</a><a href="/b">Budget</a><a href="/c">Minutes</a></nav>';
+    const plain = ".plain, a { background: none; border: 0 solid; color: rgb(29, 29, 31); text-decoration: none }";
+    for (const fill of ["rgb(247, 247, 248)", "rgba(0, 0, 0, 0.03)", "color(srgb 0.97 0.97 0.97)"])
+      for (const html of [menu, group(["Day", "Week", "Month"], 1).replaceAll("<button", '<button class="plain"')]) {
+        const more = `${plain} [aria-pressed="true"], [aria-current] { background: ${fill} !important }`;
+        expect(marks(html, `body { background: rgb(255, 255, 255) } ${more}`)[0]?.detail, `${fill} ${html}`).toMatch(/1\.0\d:1, too faint to see/);
+        // White glass over a photo: what lies under it is not known.
+        for (const over of ["", "body { background: url(sea.jpg) }", "body { background: rgb(255, 255, 255) } nav, div { position: absolute }"]) expect(marks(html, `${over} ${more}`), over).toEqual([]);
+      }
+  });
+  it("silent: a mark a person can see, however light", () => {
+    const menu = '<nav><a href="/a" aria-current="page">Agenda</a><a href="/b">Budget</a><a href="/c">Minutes</a></nav>';
+    for (const seen of ["background: rgb(239, 239, 241)", "background: rgb(239, 246, 255)", "background: rgb(244, 244, 245)", "background: rgb(247, 247, 248); font-weight: 600", "background: rgb(250, 250, 250); color: rgb(29, 29, 31)", "border-bottom: 1px solid rgba(0, 0, 0, 0.08)", "background: oklch(0.97 0 0)", "background-image: linear-gradient(red, blue)", "box-shadow: rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"])
+      expect(marks(menu, `a { color: rgb(90, 95, 102); text-decoration: none } nav a[aria-current] { color: ${/color: rgb\(29/.test(seen) ? "" : "rgb(90, 95, 102)"}; ${seen} }`), seen).toEqual([]);
+    // A white segment in a gray track, and the ones beside it with no fill of their own.
+    expect(marks(`<div role="group" style="background: rgb(239, 239, 241)">${["Day", "Week"].map((n, i) => `<button aria-pressed="${!i}" style="background: ${i ? "transparent" : "rgb(255, 255, 255)"}">${n}</button>`).join("")}</div>`)).toEqual([]);
+  });
+  it.each([
+    ["a fill", group(["Day", "Week"], 0), '[aria-pressed="true"] { background: rgb(29, 29, 31); color: white }'],
+    ["a check drawn only in the chosen one", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false">Lisbon</li></ul>`],
+    ["a check kept invisible in the others", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false"><svg></svg>Lisbon</li></ul>`, '[aria-selected="false"] svg { visibility: hidden }'],
+    ["a check faded out in the others", `<ul role="listbox"><li role="option" aria-selected="true"><svg></svg>Osaka</li><li role="option" aria-selected="false"><svg></svg>Lisbon</li></ul>`, '[aria-selected="false"] svg { opacity: 0 }'],
+    ["a check drawn by ::after", group(["Day", "Week", "Month"], 0), '[aria-pressed="true"]::after { content: "\\2713" }'],
+    ["a dot that grows", `<div role="radiogroup"><div role="radio" aria-checked="true">A<i data-box="0 0 8 8"></i></div><div role="radio" aria-checked="false">B<i data-box="0 0 0 0"></i></div></div>`],
+    ["one button that is on, alone", '<div><button aria-pressed="true">Dark</button><button>Save</button></div>'],
+    ["nothing chosen, and everything", group(["Day", "Week"], 5) + '<div role="group"><button aria-pressed="true">Bold</button><button aria-pressed="true">Italic</button></div>'],
+    ["the others cannot be chosen", '<div role="group"><button aria-pressed="true">Day</button><button aria-pressed="false" disabled>Week</button></div>'],
+    ["buttons the browser draws", '<fieldset><label><input type="radio" name="a" checked>Day</label><label><input type="radio" name="a">Week</label></fieldset>'],
+    ["a card with the browser's own button in it", '<div role="radiogroup"><div role="radio" aria-checked="true"><input type="radio" checked aria-label="Free">Free</div><div role="radio" aria-checked="false"><input type="radio" aria-label="Team">Team</div></div>'],
+    ["the word is the mark: follow", `<ul>${["Ana", "Bo", "Cy"].map((n) => `<li>${n} <button aria-pressed="${n === "Bo"}">${n === "Bo" ? "Following" : "Follow"}</button></li>`).join("")}</ul>`],
+    ["the word is the mark: two rows", `<ul>${["Ana", "Bo"].map((n) => `<li>${n} <button aria-pressed="${n === "Bo"}">${n === "Bo" ? "Unmute" : "Mute"}</button></li>`).join("")}</ul>`],
+    ["a word beside the name", `<div role="radiogroup"><div role="radio" aria-checked="true"><b>Team</b> <span>Your plan</span></div><div role="radio" aria-checked="false"><b>Free</b> <span>5 people</span></div></div>`],
+    ["a word the others do not share", `<div role="group">${["Free", "Team", "Studio"].map((n, i) => `<button aria-pressed="${i === 1}"><b>${n}</b> <i>${i === 1 ? "Elegido" : "Elegir"}</i></button>`).join("")}</div>`],
+    ["the drawing is the mark: a crossed-out microphone", `<div role="toolbar"><button aria-label="Unmute" aria-pressed="true">${icon("M1 1L9 9")}</button><button aria-label="Raise hand" aria-pressed="false">${icon("M0 2")}</button><button aria-label="Share screen" aria-pressed="false">${icon("M0 3")}</button></div>`],
+    ["the drawing is the mark: a full circle among empty ones", `<div role="radiogroup">${["Day", "Week", "Month"].map((n, i) => `<div role="radio" aria-checked="${i === 1}">${icon(i === 1 ? "M4 4" : "M0 0")}${n}</div>`).join("")}</div>`],
+    ["swatches, each its own color", `<div role="radiogroup">${["red", "teal", "gold"].map((n, i) => `<div role="radio" aria-label="${n}" aria-checked="${i === 1}" style="background: ${n}"></div>`).join("")}</div>`],
+    ["the choice is named beside the group", `<div><p>Color: Navy</p><div role="radiogroup">${["Navy", "Sand", "Moss"].map((n, i) => `<div role="radio" aria-label="${n}" aria-checked="${i === 0}"></div>`).join("")}</div></div>`],
+    ["the choice is named in the line it stands in", `<div>Sort by newest ${group(["Newest", "Oldest", "Price"], 0)}</div>`],
+    ["four stars of five", `<div role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-label="${n} stars" aria-checked="${n === 4}"><svg style="fill: ${n < 5 ? "gold" : "none"}"><path d="M0 0"></path></svg></div>`).join("")}</div>`],
+    ["five stars of five", `<div role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-label="${n} stars" aria-checked="${n === 5}"><svg style="fill: gold"><path d="M0 0"></path></svg></div>`).join("")}</div>`],
+    ["a scale filled to its end", `<div role="radiogroup" aria-label="Pain">${[1, 2, 3, 4, 5].map((n) => `<div role="radio" aria-checked="${n === 5}">${n}</div>`).join("")}</div>`],
+    ["a pill of its own behind the chosen one", `<div><div role="group" data-box="0 0 300 40"><i data-box="102 2 96 36"></i><button aria-pressed="false" data-box="0 0 100 40">Day</button><button aria-pressed="true" data-box="100 0 100 40">Week</button><button aria-pressed="false" data-box="200 0 100 40">Year</button></div></div>`],
+    ["switches", `<ul>${["Mail", "Push"].map((n, i) => `<li>${n} <button role="switch" aria-checked="${!i}" aria-label="${n}"></button></li>`).join("")}</ul>`],
+    ["a hidden group", `<div hidden>${group(["Day", "Week"], 0)}</div>`],
+    ["two buttons at two ends of a page", '<header><p><button aria-pressed="true">Dark</button> <a href="/x">Help</a></p></header><section><button aria-pressed="false">Wrap lines</button></section>'],
+    ["a clear change of the text color", group(["Day", "Week", "Month"], 1), 'button { color: rgb(110, 110, 115) } [aria-pressed="true"] { color: rgb(29, 29, 31) }'],
+    ["a breadcrumb", '<ul class="breadcrumbs"><li><a href="/a">Tools</a></li><li><a href="/b">Saws</a></li><li><a href="/c" aria-current="page">Tile saw</a></li></ul>'],
+    ["today in a calendar", `<table role="grid"><tr>${[1, 2, 3].map((n) => `<td role="gridcell" aria-current="${n === 2 ? "date" : "false"}">${n}</td>`).join("")}</tr></table>`],
+  ])("silent: %s", (_, html, more = "") => {
+    expect(marks(html, more)).toEqual([]);
+  });
+  it.each([
+    ["a line drawn by the size of a background", "button { background: linear-gradient(red, red) no-repeat 0 100%; background-size: 0 2px } [aria-pressed=true] { background-size: 100% 2px }"],
+    ["a pill drawn by ::before of the group", '[role=group]::before { content: ""; position: absolute; width: 50%; height: 100% }'],
+    ["a line under it that grows", 'button::after { content: ""; display: block; width: 12px; height: 2px } [aria-pressed=true]::after { width: 60px }'],
+    ["a heavier stroke", "[aria-pressed=true] { -webkit-text-stroke: 0.6px currentColor }"],
+    ["a wider gap", "[aria-pressed=true] { margin-inline: 6px }"],
+    ["a font of small capitals", "[aria-pressed=true] { font-variant: small-caps }"],
+    ["a lift", "[aria-pressed=true] { translate: 0 -2px }"],
+  ])("silent: any property may be the mark: %s", (_, more) => {
+    expect(marks(group(["Day", "Week", "Month"], 1), more)).toEqual([]);
+  });
+  it.each([
+    ["typed stars, filled up to the choice", `<div role="radiogroup">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" aria-label="${n} stars" aria-checked="${n === 4}">\u2605</button>`).join("")}</div>`],
+    ["a scale of words, all of them painted at its end", group(["Mild", "Warm", "Hot"], 2)],
+    ["a scale of words, painted up to the choice", group(["Mild", "Warm", "Hot", "Fire"], 2), "button:last-child { background: none }"],
+    ["toggles whose thumb moves", ["Mail", "Push", "Text"].map((n, i) => `<button aria-label="${n}" aria-pressed="${!i}"><i style="position: absolute; left: ${i ? 2 : 22}px"></i></button>`).join("")],
+    ["the open list of a button that names the choice", `<div><button>Osaka</button><ul role="listbox">${["Lisbon", "Osaka", "Rome"].map((n) => `<li role="option" aria-selected="${n === "Osaka"}">${n}</li>`).join("")}</ul></div>`],
+    ["icons, each its own filled drawing", `<nav>${["Home", "Team", "Files"].map((n, i) => `<a href="/${n}" ${i ? "" : 'aria-current="page"'}><svg><path style="fill: currentColor" d="M${i} 0"></path></svg>${n}</a>`).join("")}</nav>`],
+    ["the menu of a landing page", '<header><nav aria-label="Main"><a href="/product">Product</a><a href="/pricing">Pricing</a><a href="/blog">Blog</a></nav></header><h1>Pricing</h1>'],
+    ["a line under the tabs drawn by the strip", '<div role="tablist" class="strip"><button role="tab" aria-selected="true">Day</button><button role="tab" aria-selected="false">Week</button></div>', '.strip::after { content: ""; position: absolute; width: 50px; height: 2px }'],
+  ])("silent: %s", (_, html, more = "") => {
+    expect(marks(html, more)).toEqual([]);
+  });
+});
+
+describe("status-dot: rows told apart by a color", () => {
+  const C: Record<string, string> = { g: "var(--positive)", r: "var(--negative)", a: "var(--caution)" };
+  const css = "li { display: flex }";
+  type Row = [string, string, string?];
+  const mark = (c: string, style = "background") => `<span data-box="0 0 8 8" style="border-radius: 50%; ${style}: ${C[c] ?? c}"></span>`;
+  const list = (rows: Row[], m = mark) => `<ul>${rows.map(([c, name, note]) => `<li>${m(c)}<span>${name}</span>${note ? `<span>${note}</span>` : ""}</li>`).join("")}</ul>`;
+  const dots = (html: string, more = "") => run(html, css + more).filter((f) => f.check === "status-dot");
+  const APPS: Row[] = [["g", "Calendar sync", "Adds bookings"], ["r", "Payroll export", "Sends hours each month"], ["a", "Door sensors", "Counts visitors"], ["g", "Label printer", "Prints shelf tags"]];
+  const server = '<path d="M0 0h8v8"></path>';
+  const NAMES: Row[] = [["g", "Harbor"], ["g", "Mill"], ["r", "Quay"], ["a", "Ferry"]];
+  const under = (title: string, html: string) => `<section><h2>${title}</h2>${html}</section>`;
+  const table = (more: (c: string, i: number) => string, head = "") => `<table><caption>Printer status</caption><tr><th></th><th>Printer</th>${head}</tr>${NAMES.map(([c, n], i) => `<tr><td>${mark(c)}</td><td>${n}</td>${more(c, i)}</tr>`).join("")}</table>`;
+  it.each([
+    ["under a title that says status", under("Service status", list(NAMES))],
+    ["under the name of what is watched", under("Integrations", list(NAMES))],
+    ["named by a label", list(NAMES).replace("<ul", '<ul aria-label="Site health"')],
+    ["rows that are not a list, their marks called status", `<div>${NAMES.map(([c, n]) => `<div>${mark(c).replace("<span", '<span class="status-dot"')}<b>${n}</b></div>`).join("")}</div>`],
+    ["a table, and a column that says where", table((_, i) => `<td>${i + 1}</td>`, "<th>Floor</th>")],
+    ["one icon in three colors", under("Site status", list(NAMES, (c) => `<svg data-box="0 0 20 20" style="stroke: ${C[c]}; fill: none">${server}</svg>`))],
+    ["a dot typed as a character", under("Site status", list(NAMES, (c) => `<span style="color: ${C[c]}">\u25cf</span>`))],
+    ["a dot drawn by ::before", under("Site status", `<ul>${NAMES.map(([c, n]) => `<li class="${c}">${n}</li>`).join("")}</ul>`), `li::before { content: ""; width: 8px; height: 8px; background: var(--positive) } .r::before { background: var(--negative) } .a::before { background: var(--caution) }`],
+    ["names that end in a number", under("Servers", list([["g", "mill-01"], ["g", "mill-02"], ["r", "mill-03"]]))],
+    ["the same button in every row", under("Integrations", list(NAMES.map(([c, n]) => [c, n, `<button aria-label="Open ${n}">Open</button>`])))],
+  ])("%s", (_, html, more = "") => {
+    const found = dots(html, more);
+    expect(found).toHaveLength(1);
+    expect(found[0].detail).toMatch(/no row says what it means/);
+  });
+  it.each([
+    ["no word that it is a status", list(NAMES)],
+    ["categories", under("Projects", list(NAMES))],
+    ["services of a salon", under("Services", list(NAMES))],
+    ["what each does, which may be how it is", under("Integrations", list(APPS))],
+    ["words on no list", under("Status", list([["g", "Lamp", "Out for delivery"], ["r", "Rug", "Held at customs"], ["g", "Mugs", "Left the depot"]]))],
+    ["one row with a word more", under("Service status", list(NAMES).replace("Quay", "Quay</span><span>Looking into it"))],
+    ["another column", table((c) => `<td>${c === "g" ? "31 pages" : "0 pages"}</td>`, "<th>Left</th>")],
+    ["a name for a screen reader", under("Status", `<ul>${NAMES.map(([c, n]) => `<li>${mark(c)}<a href="/x" aria-label="${n}, ${c === "g" ? "fine" : "stopped"}">${n}</a></li>`).join("")}</ul>`)],
+    ["a sentence about the odd one", `<p>Quay has been closed since noon.</p>${under("Site status", list(NAMES))}`],
+    ["a key beside it", under("Site status", `${list(NAMES)}<p>${mark("g")} Fine ${mark("r")} Closed</p>`)],
+    ["names that are the state", under("Status", list([["g", "Slack tide"], ["r", "All down"], ["g", "Spring tide"]]))],
+  ])("silent: %s", (_, html) => {
+    expect(dots(html)).toEqual([]);
+  });
+  it.each([
+    ["the state in words", list([["g", "Calendar", "Connected"], ["r", "Payroll", "Stopped"], ["a", "Sensors", "Sign in again"], ["g", "Printer", "Connected"]])],
+    ["words on no list, one for each color", list([["g", "Kalender", "L\u00e4uft"], ["r", "Lohn", "Steht"], ["g", "T\u00fcr", "L\u00e4uft"]])],
+    ["words in a sentence", list([["g", "Calendar", "Synced 2 min ago"], ["r", "Payroll", "Cannot reach the bank"], ["g", "Printer", "Synced an hour ago"]])],
+    ["a level", list([["r", "Fix the gate", "High"], ["g", "Oil the door", "Low"], ["r", "Call the bank", "High"]])],
+    ["numbers the color follows", list([["g", "North", "12 ms"], ["r", "South", "410 ms"], ["g", "East", "31 ms"], ["a", "West", "120 ms"]])],
+    ["amounts with a sign", list([["g", "Ana", "+$40"], ["r", "Bo", "-$12"], ["g", "Cy", "+$8"]])],
+    ["a key to a chart", list([["g", "Returned"], ["a", "Kept longer"], ["r", "Never seen"]])],
+    ["a legend beside the list", `<p><span>${mark("g")} Works</span><span>${mark("r")} Broken</span></p>${list(APPS)}`],
+    ["a sentence that names the colors", `<p>Green sites answered this morning.</p>${list(APPS)}`],
+    ["one color for all", list([["g", "Harbor"], ["g", "Mill"], ["g", "Quay"]])],
+    ["categories, with a blue one", list([...APPS, ["rgb(37, 99, 235)", "Choir"]])],
+    ["other drawings: a check and a cross", list(APPS, (c) => `<svg data-box="0 0 20 20" style="stroke: ${C[c]}"><path d="${c}"></path></svg>`)],
+    ["another icon in the row that says it", list(APPS.map(([c, n]) => [c, n, `<svg data-box="0 0 16 16"><path d="${c}"></path></svg>`]))],
+    ["presence on a picture", list([["g", "Ana"], ["a", "Bo"], ["g", "Cy"]], (c) => mark(c, "position: absolute; background"))],
+    ["a column that says what the color is about", `<table><tr><th></th><th>Tool</th><th>Due</th></tr>${([["g", "Saw", "Jan 4"], ["r", "Drill", "Dec 2"], ["g", "Sander", "Jan 9"]] as Row[]).map(([c, n, d]) => `<tr><td>${mark(c)}</td><td>${n}</td><td>${d}</td></tr>`).join("")}</table>`],
+    ["an agenda", list([["g", "9:00 Choir"], ["r", "11:30 Dentist"], ["g", "15:00 Review"]])],
+    ["another button for the broken one", list([["g", "Calendar", "<button>Manage</button>"], ["r", "Payroll", "<button>Reconnect</button>"], ["g", "Printer", "<button>Manage</button>"]])],
+    ["a word for a screen reader somewhere in the row", `<ul>${APPS.map(([c, n]) => `<li aria-label="${n}, ${c === "g" ? "working" : "stopped"}">${mark(c)}<span>${n}</span></li>`).join("")}</ul>`],
+    ["one word each, and the same for one color", list([["g", "Mug", "Arrives Friday"], ["r", "Lamp", "Held at customs"], ["g", "Rug", "Arrives Monday"]])],
+    ["grades", list([["g", "Maths", "A"], ["r", "Art", "F"], ["g", "Physics", "B+"]])],
+    ["dates the color may be about", list([["g", "Fire check", "Renews Jan 4"], ["r", "Van lease", "Renews Dec 2"], ["g", "Insurance", "Renews May 1"]])],
+    ["time left, in other units", list([["g", "Passport", "5 weeks"], ["r", "Visa", "3 days"], ["g", "Permit", "1 month"]])],
+    ["labels of a kind", `<section><h2>Labels</h2>${list([["g", "Garden"], ["r", "Kitchen"], ["g", "Workshop"]])}</section>`],
+    ["bars that grow", list([["g", "Rent", "40 of 100"], ["r", "Food", "98 of 100"], ["g", "Fun", "20 of 100"]], (c) => `<i data-box="0 0 120 8" style="background: ${C[c]}"></i>`)],
+    ["two rows", list([["g", "Harbor"], ["r", "Quay"]])],
+  ])("silent, under a status title too: %s", (_, html) => {
+    expect(dots(html)).toEqual([]);
+    expect(dots(under("Service status", html))).toEqual([]);
+  });
+});
+
+describe("status-swap: a change, a budget, a target", () => {
+  const G = "color: var(--positive)", R = "color: var(--negative)";
+  const fig = (label: string, change: string, style: string, after = "vs October") => `<div><p>${label}</p><p>29</p><p><span style="${style}">${change}</span> <span>${after}</span></p></div>`;
+  const swaps = (html: string) => run(html).filter((f) => f.check === "status-swap");
+  it("a color set on one mark is not taken for the page's own", () => {
+    const rise = (mark = "") => `<div><span>Revenue</span> <span>$10</span> <span style="color: var(--negative)${mark}">+4%</span></div>`;
+    const own = "--negative: rgb(0, 0, 255)";
+    expect(swaps(`<section>${rise(`; ${own}`)}</section><article style="${own}">${rise()}</article>`)).toHaveLength(1);
+  });
+  it.each([
+    ["more late returns in green", fig("Late returns", "+8", G)],
+    ["errors up", fig("Errors", "\u25b2 12%", G)],
+    ["fewer complaints in red", fig("Complaints", "-3", R)],
+    ["a longer wait", fig("Average wait time", "+4 min", G, "since last week")],
+    ["a slower page at the 95th percentile", fig("Checkout response time, 95th percentile", "Up 18%", G)],
+    ["churn", fig("Customer churn rate", "+0.4 pts", G)],
+    ["the arrow is a drawing", fig("Refund requests", "<svg></svg>+12%", G)],
+    ["on a filled chip", fig("Failed payments", "+2", "background: var(--positive)")],
+    ["the label after the change", `<p><span style="${G}">+6</span> cancellations this month</p>`],
+    ["said in words", `<p style="${G}">8 more late returns than October</p>`],
+    ["the time to an answer", fig("Time to first reply", "+14 min", G)],
+    ["a row of a table", `<table><tr><th>What</th><th>May</th><th>Change</th></tr><tr><td>Overdue invoices</td><td>12</td><td style="${G}">+5</td></tr></table>`],
+    ["a column of a table", `<table><tr><th>Site</th><th>Downtime</th></tr><tr><td>Quay</td><td style="${G}">+14%</td></tr></table>`],
+    ["a list of terms", `<dl><dt>Missed calls</dt><dd>41 <span style="${G}">+9</span></dd></dl>`],
+    ["less revenue in green", fig("Revenue", "-4.2%", G)],
+    ["more signups in red", fig("New signups", "+81", R)],
+    ["a change in brackets", fig("Outages", "(+2)", G)],
+    ["within budget in red", `<span style="background: var(--negative)">Within the budget</span>`],
+    ["over the limit in green", `<span style="${G}">Over the limit</span>`],
+    ["a missed target in green", `<b style="${G}">Target missed</b>`],
+    ["a met goal in red", `<b style="${R}">Goal reached</b>`],
+  ])("%s", (_, html) => {
+    expect(swaps(html)).toHaveLength(1);
+  });
+  it.each([
+    ["more late returns in red", fig("Late returns", "+8", R)],
+    ["fewer late returns in green", fig("Late returns", "-8", G)],
+    ["more revenue in green", fig("Revenue", "+4%", G)],
+    ["in no status color", fig("Late returns", "+8", "color: rgb(90, 90, 90)")],
+    ["in caution", fig("Response time", "+18%", "color: var(--caution)")],
+    ["errors that were fixed", fig("Errors fixed", "+8", G)],
+    ["calls returned", fig("Missed calls returned", "+8", G)],
+    ["refunds avoided", fig("Refunds avoided", "+12%", G)],
+    ["crash-free sessions", fig("Crash-free sessions", "+0.3%", G)],
+    ["an improvement written with a plus", fig("Wait time", "+12%", G, "faster than October")],
+    ["against a target", fig("Errors", "+3", G, "below target")],
+    ["a name that goes either way", fig("Returns", "+8", G) + fig("Costs", "-8", R) + fig("Visits", "-8", G)],
+    ["no change", fig("Errors", "+0", G)],
+    ["no sign", fig("Errors", "8", G)],
+    ["money that came back", `<ul><li><span>Refunds</span> <span style="${G}">+$40.00</span></li></ul>`],
+    ["two figures in one box", `<div><p>Errors</p><p>Revenue</p><p><span style="${G}">+4%</span></p></div>`],
+    ["two changes in one box", `<div><p>Late returns</p><span style="${R}">+8</span><p>On shelf</p><span style="${G}">+3</span></div>`],
+    ["a diff", `<pre>errors <span style="${G}">+8</span></pre>`],
+    ["a row about something else", `<table><tr><th>What</th><th>Change</th></tr><tr><td>Loans</td><td style="${G}">+5</td></tr></table>`],
+    ["within budget in green", `<span style="${G}">Within budget</span>`],
+    ["over budget in red", `<span style="${R}">Over budget by $40</span>`],
+    ["sales over budget", `<div><p>Ticket sales</p><span style="${G}">Over budget</span></div>`],
+    ["over quota, below the limit: either way", `<span style="${G}">Over quota</span><span style="${R}">Below the limit</span>`],
+    ["over the target, which may be good", `<span style="${G}">Over target</span>`],
+    ["a button that filters", `<button style="${R}">Within budget</button>`],
+    ["a team called Sales", `<table><tr><th>Team</th><th>Change</th></tr><tr><td>Revenue</td><td style="${R}">+12%</td></tr></table>`],
+    ["a title over another figure", `<section><h3>Revenue</h3><p>Cost per lead</p><p>$38 <span style="${G}">-8%</span></p></section>`],
+    ["two levels of titles", `<table><thead><tr><th rowspan="2">Site</th><th colspan="2">Change</th></tr><tr><th>Errors</th><th>Revenue</th></tr></thead><tbody><tr><td>Quay</td><td style="${R}">+14%</td><td style="${G}">+3%</td></tr></tbody></table>`],
+    ["what happened to them", `<div><p>Subscribers</p><p><span style="${R}">+31</span> cancelled this week</p></div>`],
+    ["bugs under a title of what was mended", `<section><h2>Resolved this week</h2>${fig("Bugs", "+12", G)}</section>`],
+    ["another unit", fig("New customers", "-3 days", G)],
+    ["a quota, which may be a seller's", `<span style="${G}">Quota exceeded</span>`],
+    ["words that only hold the word", `<p style="${R}">Within budget until the roof leaked</p>`],
+  ])("silent: %s", (_, html) => {
+    expect(swaps(html)).toEqual([]);
+  });
+  it("silent where a rise is red", () => {
+    document.documentElement.lang = "ja";
+    try {
+      expect(swaps(fig("Revenue", "+4%", R))).toEqual([]);
+    } finally {
+      document.documentElement.removeAttribute("lang");
+    }
+  });
+});
+
+describe("tile-grid", () => {
+  const css = ".n { font-size: 24px } .l { font-size: 13px }";
+  const L = ["Orders today", "Refunds", "Revenue", "Loans last week", "Attendance", "Overdue tools", "New members"];
+  const N = ["11", "3", "$212", "118", "21 of 22", "14", "4.2%"];
+  const cell = (n: string, l: string, i: number, cols: number, more = "") => `<div data-box="${(i % cols) * 200} ${Math.floor(i / cols) * 100} 180 80"><p class="n">${n}</p><p class="l">${l}</p>${more}</div>`;
+  const grid = (count: number, cols: number, nums = N, labels = L, more = "") => `<div class="stats" data-box="0 0 900 400">${Array.from({ length: count }, (_, i) => cell(nums[i % nums.length], labels[i % labels.length], i, cols, more)).join("")}</div>`;
+  const tiles = (html: string, more = "", o = {}) => {
+    document.head.innerHTML = `<style>${TOKENS}${css}${more}</style>`;
+    document.body.innerHTML = html;
+    return orreryScreen(document, o).map((f) => f.check).filter((c) => c.startsWith("tile"));
+  };
+  it("small numbers in a grid that wraps", () => {
+    for (const [count, cols] of [[7, 3], [6, 3], [5, 2], [6, 2], [4, 3]]) expect(tiles(grid(count, cols)), `${count} in ${cols}`).toEqual(["tile-grid"]);
+    const half = (from: number) => `<div>${[0, 1, 2].map((i) => cell(N[from + i], L[from + i], from + i, 3)).join("")}</div>`;
+    expect(tiles(`<div>${half(0)}${half(3)}</div>`), "two rows of three").toEqual(["tile-grid"]);
+    const odd = grid(6, 3, N, ["Boats out", "Moorings", "Sailors", "Knots", "Crews", "Buoys"]);
+    expect(tiles(odd), "names that say nothing").toEqual([]);
+    expect(tiles(`<section><h2>Key figures</h2>${odd}</section>`), "a title that says it").toEqual(["tile-grid"]);
+    expect(tiles(odd.replaceAll("<div data-box", '<div class="orr-figure" data-box')), "the kit's own Figure").toEqual(["tile-grid"]);
+  });
+  it("silent: four in a square, three and three of other sizes, a column, prices, scores, days, pictures, cards to press", () => {
+    for (const html of [
+      grid(4, 2),
+      grid(3, 2),
+      grid(6, 1),
+      `<div>${cell("364", "Loans", 0, 3).replace('"n"', '"n" style="font-size: 44px"')}${[1, 2, 3, 4].map((i) => cell(N[i], L[i], i, 3)).join("")}</div>`,
+      `<section><h2>Prices</h2>${grid(6, 3, ["$9", "$19", "$29", "$49", "$99", "$199"], ["Mug", "Bowl", "Vase", "Lamp", "Rug", "Chair"])}</section>`,
+      grid(6, 3, ["$9", "$19", "$49"], ["Mug"], '<img alt="">'),
+      grid(6, 3, ["$9", "$19", "$49"], ["Starter"], "<button>Choose</button>"),
+      `<section aria-label="Scoreboard">${grid(6, 3, N, ["Lions", "Bears", "Hawks"])}</section>`,
+      grid(6, 3, ["3"], ["Lions"], '<p class="n">1</p><p class="l">Bears</p>'),
+      grid(14, 7, ["24", "31", "28", "30", "26", "25", "27"], ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
+      grid(8, 4, ["1", "2", "3", "4", "5", "6", "7", "8"], ["Measure", "Cut", "Sand", "Glue", "Clamp", "Wait", "Paint", "Hang"]),
+      grid(6, 3).replaceAll('class="n"', 'class="l"'),
+      grid(6, 3, ["10", "4", "23", "7", "11", "2"], ["Ana Silva", "Bea Roth", "Cleo Park", "Dee Munro", "Eve Lund", "Fay Osei"]),
+      grid(5, 3, ["38", "14", "5", "22", "49"], ["Geary", "Mission", "Fulton", "Fillmore", "Van Ness"]),
+      grid(5, 3, ["$12", "$45", "$120", "$8", "$30"], ["Day pass", "Week pass", "Month pass", "Student day", "Family day"]),
+      grid(5, 3, ["$189.20", "$870.10", "$61.44", "$94.02", "$248.50"], ["Apple", "Nvidia", "Shell", "Nike", "Tesla"], '<p class="l">Up 1.2% today</p>'),
+      grid(5, 3, ["12", "48", "7", "31", "19"], ["Invoices", "Contracts", "Tax", "Receipts", "Letters"]),
+    ])
+      expect(tiles(html), html).toEqual([]);
+  });
+  it("on an Artifact page a row of them is one too, unless it is the tally strip", () => {
+    const row = grid(5, 5);
+    expect(tiles(row)).toEqual(["tile-row"]);
+    expect(tiles(row, "", { artifact: true })).toEqual(["tile-grid"]);
+    expect(tiles(row.replace('class="stats"', 'class="os-tally"'), "", { artifact: true })).toEqual([]);
+    expect(tiles(grid(3, 3), "", { artifact: true })).toEqual([]);
+    expect(tiles(grid(4, 4, ["$12", "$45", "$120", "$999"], ["Day pass", "Week pass", "Month pass", "Year pass"]), "", { artifact: true })).toEqual([]);
+  });
+  it("nothing throws on odd trees", () => {
+    for (const html of ["<table><tr></tr><tr></tr></table>", "<table><thead><tr></tr></thead><tbody><tr></tr></tbody></table><p>North has 14 orders today, more or less.</p>"]) {
+      run(html);
+      const wrap = document.createElement("div"), cell = document.createElement("td");
+      cell.textContent = "+8%";
+      cell.setAttribute("style", "color: var(--positive)");
+      wrap.append(cell);
+      document.querySelector("tr")!.append(wrap);
+      expect(() => orreryScreen(document)).not.toThrow();
+    }
+  });
+});
+
 describe("the page checker's fixtures", () => {
   const fixtures = path.join(import.meta.dirname, "fixtures");
   const load = (f: string) => {
@@ -599,5 +1374,66 @@ describe("the page checker's fixtures", () => {
     } finally {
       Element.prototype.getBoundingClientRect = real;
     }
+  });
+});
+
+describe("marks, rows and changes a product draws well", () => {
+  const LOOKS = "body { color: #1d1d1f; background: #fff; font-size: 14px } a { color: inherit; text-decoration: none } button { background: transparent; border: 0; color: inherit; font: inherit } h2,h3 { font-size: 20px } ul { list-style: none } .up { color: var(--positive) } .down { color: var(--negative) } ";
+  const li = (rows: string[], f: (t: string, i: number, y: number) => string) => rows.map((t, i) => `<li data-box="16 ${60 + i * 40} 400 40">${f(t, i, 60 + i * 40)}</li>`).join("");
+  const SVC: [string, string][] = [["ok", "API"], ["bad", "Webhooks"], ["ok", "Dashboard"], ["ok", "Search"]];
+  const svc = (mark: (c: string, y: number) => string) => li(SVC.map((s) => s.join("|")), (t, i, y) => { const [c, n] = t.split("|"); return `${mark(c, y)}<span data-box="40 ${y + 10} 200 20">${n}</span>`; });
+  const dot = (c: string, y: number) => `<span class="dot ${c}" data-box="16 ${y + 16} 8 8"></span>`;
+  const DOT = ".dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block } .ok { background-color: var(--positive) } .bad { background-color: var(--negative) } ";
+  const opt = (a: string[], on: number, f: (t: string, i: number) => string, attr = 'role="radio" aria-checked') => a.map((t, i) => `<button ${attr}="${i === on}" data-box="${16 + i * 148} 16 140 40">${f(t, i)}</button>`).join("");
+  const nums = (rows: [string, string, string?][]) => li(rows.map((r) => r.join("|")), (t, _, y) => { const [n, v, c] = t.split("|"); return `<span data-box="16 ${y} 200 20">${n}</span> <span class="${c ?? ""}" data-box="300 ${y} 80 20">${v}</span>`; });
+  const radio = (x: number) => `<svg class="r" viewBox="0 0 16 16" data-box="${x} 28 16 16"><circle class="ring" cx="8" cy="8" r="7"/><circle class="in" cx="8" cy="8" r="3"/></svg>`;
+  const boxed = (x: number) => `<svg class="r" viewBox="0 0 16 16" data-box="${x} 28 16 16"><rect class="sq" width="16" height="16" rx="3"/><path class="tick" d="M4 8l3 3 5-6"/></svg>`;
+  it.each([
+    ["radio svg, inner circle blue when on", `<div role="radiogroup" aria-label="Delivery">${opt(["Standard", "Express", "Pickup"], 1, (t, i) => radio(24 + i * 148) + t)}</div>`, LOOKS + ".ring { fill: #fff; stroke: #888 } .in { fill: #fff } [aria-checked=true] .in { fill: #0a66c2 }"],
+    ["checkbox svg, tick by opacity", `<div role="group" aria-label="Toppings">${opt(["Olives", "Basil", "Onion"], 1, (t, i) => boxed(24 + i * 148) + t, 'role="checkbox" aria-checked')}</div>`, LOOKS + ".sq { fill: #fff; stroke: #888 } .tick { fill: none; stroke: #0a66c2; stroke-width: 2px; opacity: 0 } [aria-checked=true] .tick { opacity: 1 }"],
+    ["checkbox svg, square filled when on", `<div role="group" aria-label="Toppings">${opt(["Olives", "Basil", "Onion"], 1, (t, i) => boxed(24 + i * 148) + t, 'role="checkbox" aria-checked')}</div>`, LOOKS + ".sq { fill: #fff; stroke: #888 } .tick { fill: none; stroke: #fff } [aria-checked=true] .sq { fill: #0a66c2; stroke: #0a66c2 }"],
+    ["tab bar, icon path in the brand color", `<nav>${["Home", "Search", "Saved", "Profile"].map((t, i) => `<a href="/${t}" ${i ? "" : 'aria-current="page"'} data-box="${i * 90} 600 90 50"><svg data-box="${33 + i * 90} 606 24 24"><path d="M${i} 10l8-7 8 7v10H4z"/></svg><span data-box="${20 + i * 90} 632 50 14">${t}</span></a>`).join("")}</nav>`, LOOKS + "nav path { fill: #8e8e93 } nav [aria-current] path { fill: #007aff }"],
+    ["same, one icon for all (folders)", `<nav>${["Taxes", "House", "School"].map((t, i) => `<a href="/${t}" ${i ? "" : 'aria-current="page"'} data-box="0 ${i * 36} 200 36"><svg data-box="8 ${10 + i * 36} 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><span data-box="32 ${8 + i * 36} 150 20">${t}</span></a>`).join("")}</nav>`, LOOKS + "nav path { fill: #c7c7cc } nav [aria-current] path { fill: #007aff }"],
+    ["hidden radio with drawn svg radio", `<fieldset><legend>Size</legend>${["Small", "Medium", "Large"].map((t, i) => `<label data-box="16 ${40 + i * 40} 200 40"><input type="radio" name="s" ${i === 1 ? "checked" : ""} style="opacity:0" data-box="16 ${50 + i * 40} 1 1"><svg data-box="16 ${50 + i * 40} 16 16"><circle class="ring" cx="8" cy="8" r="7"/><circle class="in" cx="8" cy="8" r="3"/></svg><span data-box="40 ${50 + i * 40} 100 20">${t}</span></label>`).join("")}</fieldset>`, LOOKS + ".ring { fill: #fff; stroke: #888 } .in { fill: #fff } input:checked + svg .in { fill: #0a66c2 }"],
+    ["check kept in place, hidden", `<ul role="listbox" aria-label="Sort">${["Newest", "Oldest", "Price"].map((t, i) => `<li role="option" aria-selected="${i === 0}" data-box="16 ${40 + i * 36} 200 36"><svg style="visibility:${i ? "hidden" : "visible"}" data-box="20 ${50 + i * 36} 16 16"><path d="M2 8l4 4 8-8"/></svg><span data-box="44 ${46 + i * 36} 100 20">${t}</span></li>`).join("")}</ul>`, LOOKS],
+    ["pill at left percent", `<div class="seg" data-box="16 16 300 40"><span class="pill" data-box="116 18 100 36"></span>${["Day", "Week", "Month"].map((t, i) => `<button aria-pressed="${i === 1}" data-box="${16 + i * 100} 16 100 40">${t}</button>`).join("")}</div>`, LOOKS + ".seg { background: #eee; position: relative } .pill { position: absolute; background: #fff }"],
+    ["round and square marks", `<h2>Service status</h2><ul>${svc(dot)}</ul>`, LOOKS + DOT + ".bad { border-radius: 0 }"],
+    ["mask icons: check and cross", `<h2>Integrations</h2><ul>${svc((c, y) => `<span class="icon ${c === "ok" ? "i-check" : "i-x"}" data-box="16 ${y + 12} 16 16"></span>`)}</ul>`, LOOKS + ".icon { display: inline-block; width: 16px; height: 16px; background-color: currentColor } .i-check { color: var(--positive); -webkit-mask-image: url(check.svg); mask-image: url(check.svg) } .i-x { color: var(--negative); -webkit-mask-image: url(x.svg); mask-image: url(x.svg) }"],
+    ["key as a dl", `<h2>Service status</h2><ul>${svc(dot)}</ul><dl><dt>${dot("ok", 300)}</dt><dd>Operational</dd><dt>${dot("bad", 320)}</dt><dd>Outage</dd></dl>`, LOOKS + DOT],
+    ["key with the dot in a box of its own", `<h2>Service status</h2><p class="key"><span><span class="w">${dot("ok", 20)}</span>Operational</span> <span><span class="w">${dot("bad", 20)}</span>Outage</span></p><ul>${svc(dot)}</ul>`, LOOKS + DOT],
+    ["word written by css", `<h2>Service status</h2><ul>${svc(dot)}</ul>`, LOOKS + DOT + "li::after { content: 'Operational' } li:nth-child(2)::after { content: 'Outage' }"],
+    ["servers, retry on the failed one", `<h2>Servers</h2><ul>${li(["Atlas", "Borealis", "Cygnus"], (t, i, y) => `${dot(i === 1 ? "bad" : "ok", y)}<span data-box="40 ${y + 10} 200 20">${t}</span>${i === 1 ? `<button data-box="300 ${y} 80 32">Restart</button>` : ""}`)}</ul>`, LOOKS + DOT],
+    ["subscriber movement", `<h2>Subscribers in May</h2><ul>${nums([["Start of month", "1,204"], ["New subscribers", "+52", "up"], ["Cancellations", "\u221214", "down"], ["End of month", "1,242"]])}</ul>`, LOOKS],
+    ["customer movement table", `<h2>Customer movement</h2><table><thead><tr><th></th><th>Change</th></tr></thead><tbody><tr><td>New customers</td><td><span class="up">+48</span></td></tr><tr><td>Churn</td><td><span class="down">\u221212</span></td></tr></tbody></table>`, LOOKS],
+    ["class count after no-shows", `<h2>Tonight's class</h2><dl><dt>Booked</dt><dd>24</dd><dt>Walk-ins</dt><dd class="up">+2</dd><dt>No-shows</dt><dd class="down">\u22123</dd><dt>Attended</dt><dd>23</dd></dl>`, LOOKS],
+    ["credit score factors", `<h2>What moves your score</h2><ul>${nums([["Long account history", "+35 points", "up"], ["Low card use", "+20 points", "up"], ["Late payments", "\u221240 points", "down"]])}</ul>`, LOOKS],
+    ["sign-ups still needed", `<p data-box="16 16 500 20">You need <strong class="down">5 more sign-ups</strong> by Friday to run this class.</p>`, LOOKS],
+    ["revenue down", `<div data-box="16 16 200 90"><div>Revenue</div><strong>$48k</strong><span class="down">\u25bc 3%</span></div>`, LOOKS],
+    ["counts taken off, under months", `<h2>Customers</h2><table><tr><th></th><th>November</th><th>December</th><th>Share</th></tr><tr><td>Cancellations</td><td class="down">-9</td><td class="down">-12</td><td>2.9%</td></tr></table>`, LOOKS],
+    ["more fixed than before", `<section><h2>Bugs fixed</h2><p>48</p><p><span class="up">12 more bugs than November</span></p></section>`, LOOKS],
+  ])("silent: %s", (_, html, css) => {
+    expect(checks(run(html, css))).toEqual([]);
+  });
+});
+
+describe("sums a page explains", () => {
+  const list = (title: string, ...rows: string[]) => `<section><h2>${title}</h2><dl>${rows.map((r) => r.split("|")).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></section>`;
+  const cardOf = (title: string, ...rows: string[]) => `<div class="card"><h3>${title}</h3>${rows.map((r) => r.split("|")).map(([a, b]) => `<div class="row"><span>${a}</span><span>${b}</span></div>`).join("")}</div>`;
+  it.each([
+    "<p>12 MB of 15 GB used, 14.9 GB left</p>",
+    "<p>12 MB of 15 GB used (1%)</p>",
+    "<h3>Uploading photos</h3><p>3 of 5 (48%)</p>",
+    "<p>4 of 5 quizzes passed (88%)</p>",
+    "<p>60 of 80 gift cards sold, 45 unused.</p>",
+    "<p>8 of 10 rooms booked, 4 free until 3 pm.</p>",
+    "<p>25 of 28 beds occupied, 5 free before the weekend</p>",
+    list("Licences", "Licences|50", "Assigned|30", "Unused|28"),
+    "<div><p>9 GB of 10 GB used</p><p>6 GB left, including 5 GB bonus</p></div>",
+    "<div><p>18 of 20 days used</p><p>5 days left</p><p>3 days carried over from 2025</p></div>",
+    cardOf("Best sellers this week", "Mug|$4,120", "Kettle|$3,640", "Teapot|$2,215", "Total|$11,480"),
+    list("Earnings", "Today|$120", "This week|$640", "This month|$2,480", "Total|$3,980"),
+    "<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody><tr><td>Mug</td><td>2</td><td>$14</td></tr><tr><td>Kettle</td><td>1</td><td>$62</td></tr><tr><td>Teapot</td><td>1</td><td>$48</td></tr><tr><td>Filters</td><td>2</td><td>$6</td></tr><tr><td>Shipping</td><td></td><td>$8</td></tr><tr><td>Total</td><td></td><td>$158</td></tr></tbody></table>",
+  ])("silent: %s", (html) => {
+    expect(checks(run(html)).filter((c) => /-off$/.test(c))).toEqual([]);
   });
 });

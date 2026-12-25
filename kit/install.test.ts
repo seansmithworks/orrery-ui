@@ -166,6 +166,7 @@ describe("nothing leaks out", () => {
   const order = (at: string) => read(at, "src/orrery/layers.css").match(/@layer (.*);/)![1].split(", ");
   const TAILWIND = "properties, theme, base, components, utilities";
   const tailwind = { "node_modules/tailwindcss/package.json": '{"exports":{".":{"style":"./index.css"},"./*":"./*"}}', "node_modules/tailwindcss/index.css": "@layer theme, base, components, utilities;\n@layer theme { :root { --a: 1 } }" };
+  const main = (text: string) => ({ "index.html": '<script type="module" src="/src/main.tsx"></script>', "src/main.tsx": text });
   const known: [string, Record<string, string>, string][] = [
     ["nothing said", { "src/a.css": "a { color: red }" }, TAILWIND],
     ["one line with every name", { "src/app.css": '@layer theme, base, clerk, components, utilities;\n@import "tailwindcss";' }, "properties, theme, base, clerk, components, utilities"],
@@ -177,6 +178,9 @@ describe("nothing leaks out", () => {
     ["a layer in a package's stylesheet, asked for from code", { ...tailwind, "index.html": '<script type="module" src="/src/main.tsx"></script>', "src/main.tsx": 'import "ui/styles.css";\nimport "./app.css";', "src/app.css": '@import "tailwindcss";', "node_modules/ui/styles.css": "@layer ui { a { b: c } }" }, "properties, ui, theme, base, components, utilities"],
     ["two stylesheets, in the order the code asks for them", { "index.html": '<script type="module" src="/src/main.tsx"></script>', "tsconfig.json": '{ /* a comment */ "compilerOptions": { "paths": { "@/*": ["./src/*"], } } }', "src/main.tsx": 'import "./z.css"\nimport { App } from "@/App"', "src/App.tsx": 'import "./a.css";\nexport const App = 1;', "src/a.css": "@layer components { a { b: c } }", "src/z.css": '@import "tailwindcss";' }, TAILWIND],
     ["Next's root layout before a page", { "src/app/layout.tsx": 'import "./globals.css";', "src/app/page.tsx": 'import "./page.css";', "src/app/globals.css": '@layer reset; @import "tailwindcss";', "src/app/page.css": "@layer components, page;" }, "properties, reset, theme, base, components, utilities, page"],
+    ["a stylesheet named by tsconfig's baseUrl, in the config it extends", { ...main('import "styles/first.css";\nimport "shell/App";'), "tsconfig.json": '{ "extends": "./config/base" }', "config/base.json": '{ "compilerOptions": { "baseUrl": "../src" } }', "src/styles/first.css": "@layer mine;", "src/shell/App.tsx": 'import "./app.css";', "src/shell/app.css": '@import "tailwindcss";' }, "properties, mine, theme, base, components, utilities"],
+    ["a path in a config that tsconfig refers to", { ...main('import "~x/first.css";\nimport "./app.css";'), "tsconfig.json": '{ "references": [{ "path": "./tsconfig.web.json" }] }', "tsconfig.web.json": '{ "compilerOptions": { "paths": { "~x/*": ["./src/styles/*"] } } }', "src/styles/first.css": "@layer mine;", "src/app.css": '@import "tailwindcss";' }, "properties, mine, theme, base, components, utilities"],
+    ["a condition that comes too late to matter", { "src/app.css": '@import "tailwindcss";\n@supports (display: grid) { @layer base, late; }' }, `${TAILWIND}, late`],
     ["words that only look like layers", { "src/app.css": '/* @layer no, never; */ a::before { content: "@layer not, this;" }\n@layer reset, base;' }, "properties, reset, theme, base, components, utilities"],
     ["an unnamed layer that comes last anyway", { "src/app.css": '@import "tailwindcss";\n@layer { a { b: c } }' }, TAILWIND],
   ];
@@ -191,6 +195,12 @@ describe("nothing leaks out", () => {
     ["two stylesheets that disagree, and nothing says which loads first", { "src/a.css": "@layer one, two;", "src/b.css": "@layer two, one;" }, /src\/a\.css and src\/b\.css/],
     ["an unnamed layer under named ones", { "src/app.css": '@import "./reset.css" layer;\n@import "tailwindcss";', "src/reset.css": "" }, /src\/app\.css has a layer with no name/],
     ["a layer that is there only at some widths", { "src/app.css": "@media (min-width: 40em) { @layer wide { a { b: c } } }\n@layer reset;" }, /src\/app\.css sets the layer "wide" only when @media/],
+    ["a layer that is there only in some browsers", { "src/app.css": '@supports (display: nope) { @layer utilities; }\n@import "tailwindcss";' }, /src\/app\.css sets the layer "utilities" only when @supports \(display: nope\)/],
+    ["an import that only some browsers follow", { "src/app.css": '@import "./old.css" layer(old) supports(not (selector(:has(a)) and (display: nope)));\n@layer reset;', "src/old.css": "" }, /src\/app\.css sets the layer "old" only when @supports \(not/],
+    ["layers in a file that only some browsers import", { "src/app.css": '@import "./old.css" supports(display:nope) screen;\n@layer reset;', "src/old.css": "@layer old;" }, /src\/old\.css sets the layer "old" only when @supports/],
+    ["a name set in the bundler's own settings, on the way to layers", { ...main('import "lib/first";\nimport "./app.css";'), "src/lib/first.ts": 'import "./first.css";', "src/lib/first.css": "@layer utilities;", "src/app.css": '@import "tailwindcss";' }, /src\/main\.tsx asks for "lib\/first"/],
+    ["a stylesheet that can't be found, before layers", { ...main('import "$x/first.css";\nimport "./app.css";'), "src/app.css": '@import "tailwindcss";' }, /src\/main\.tsx asks for "\$x\/first\.css"/],
+    ["an import that can't be read, before layers", { "src/a.css": '@import "./gone.css";\n@import "tailwindcss";' }, /src\/a\.css asks for "\.\/gone\.css"/],
   ];
   it.each(unknown)("copies nothing and says what to do when the order can't be known: %s", (_, files, why) => {
     const at = folder({ "package.json": "{}", ...files });
@@ -207,13 +217,40 @@ describe("nothing leaks out", () => {
   });
 
   it("says so when it can't read a stylesheet that may set layers, and when the app's order puts the kit in the wrong place", () => {
-    const missing = folder({ "package.json": "{}", "src/a.css": '@import "not-installed/x.css";\n@import url("https://fonts.googleapis.com/css2?family=X");\n@import "tailwindcss";' });
+    const missing = folder({ "package.json": "{}", "src/a.css": '@import url("https://fonts.googleapis.com/css2?family=X");\n@import "tailwindcss";\n@import "not-installed/x.css";' });
     const said = runIn(missing);
     expect(said).toMatch(/src\/a\.css asks for "not-installed\/x\.css", which can't be read[^]*--layers/);
     expect(said).not.toContain("googleapis");
+    // Code it can't find, where the app's stylesheets have one order whatever that code does.
+    const code = folder({ "package.json": '{ "dependencies": { "react": "19" } }', ...main('import fs from "node:fs";\nimport React from "react";\nimport "virtual:pwa";\nimport logo from "$x/logo.svg";\nimport "$x/App";\nimport "./app.css";'), "src/app.css": '@import "tailwindcss";', "src/other.css": "a { b: c }" });
+    const told = runIn(code);
+    expect(told.match(/^.*, which can't be read/gm)).toEqual(['src/main.tsx asks for "$x/App", which can\'t be read']);
+    // A stylesheet only a page that loads later asks for.
+    const lazy = folder({ "package.json": "{}", ...main('import "./app.css";\nimport("./Page");'), "src/app.css": '@import "tailwindcss";', "src/Page.tsx": 'import "$x/page.css";' });
+    expect(runIn(lazy)).toContain('src/Page.tsx asks for "$x/page.css", which can\'t be read');
     const late = folder({ "package.json": "{}", "src/a.css": "@layer reset, utilities;" });
     expect(runIn(late)).toMatch(/no "components" layer before "utilities"/);
     expect(order(late).join(", ")).toBe("properties, reset, theme, base, components, utilities");
+  });
+
+  it("goes ahead past a stylesheet from the web, names it, and gives the line to use if it sets layers", () => {
+    const pretendard = "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css";
+    const icons = "//cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css";
+    const after = "properties, theme, base, components, utilities, vendor";
+    for (const [text, address, expected] of [
+      [`@import url("${pretendard}");\n@import "tailwindcss";`, pretendard, "properties, vendor, theme, base, components, utilities"],
+      [`@layer reset;\n@import "${icons}" screen;\n@import "tailwindcss";`, icons, "properties, reset, vendor, theme, base, components, utilities"],
+      [`@import "tailwindcss";\n@import url(${pretendard});`, pretendard, after],
+    ]) {
+      const at = folder({ "package.json": "{}", "src/a.css": text });
+      const said = runIn(at);
+      expect(order(at).join(", ")).toBe(expected.replace(/(, )?vendor/, ""));
+      expect(said).toContain(`src/a.css asks for "${address}", which is on the web, so it wasn't read`);
+      // The line as it is printed, with the names filled in.
+      const layers = said.match(/--layers "([^"]*<its layers>[^"]*)"/)?.[1].replace("<its layers>", "vendor") ?? "";
+      runIn(at, "--layers", layers);
+      expect(order(at).join(", ")).toBe(expected);
+    }
   });
 
   it("brings no animation whose name an app may have", () => {
@@ -393,6 +430,44 @@ fs.writeFileSync("package-lock.json", JSON.stringify(json));
     expect(versions(at)["@ui-sdk/react"]).toBe("7.7.7");
   });
 
+  it("still knows which UI SDK it installed when the folder is given by its whole path", () => {
+    const run = npm();
+    const at = folder({ "src/a.ts": "", "package.json": "{}" });
+    const whole = path.join(at, "src/orrery");
+    run(at, whole);
+    const now = versions(at);
+    const older = { "@ui-sdk/react": "0.0.1", "@ui-sdk/core": "0.0.1" };
+    const record = JSON.parse(read(whole, "orrery.json"));
+    expect(record.installed).toEqual(now);
+    fs.writeFileSync(path.join(whole, "orrery.json"), JSON.stringify({ ...record, installed: older }));
+    fs.writeFileSync(path.join(at, "package.json"), JSON.stringify({ dependencies: older }));
+    expect(run(at, whole)).not.toContain("already, so nothing was installed");
+    expect(versions(at)).toEqual(now);
+    expect(JSON.parse(read(whole, "orrery.json")).installed).toEqual(now);
+  });
+
+  it("runs no installer that would write outside the app through a link", () => {
+    const run = npm();
+    for (const f of ["package.json", "package-lock.json", "node_modules"]) {
+      const out = folder({ "package.json": "{}", "package-lock.json": "{}", "node_modules/mine.txt": "" });
+      const at = folder({ "src/a.ts": "", ...(f === "package.json" ? {} : { "package.json": "{}" }) });
+      fs.symlinkSync(path.join(out, f), path.join(at, f));
+      const before = tree(at);
+      let said = "";
+      try {
+        run(at);
+      } catch (error) {
+        said = (error as { stderr: string }).stderr;
+      }
+      expect(said).toMatch(/is outside your app[^]*Nothing was copied[^]*--no-install/);
+      expect(tree(at)).toEqual(before);
+      expect(read(out, "package.json") + read(out, "package-lock.json")).toBe("{}{}");
+      // The copy itself writes nothing there.
+      runIn(at);
+      expect(read(out, "package.json")).toBe("{}");
+    }
+  });
+
   it("lists every file it changed outside its folder, and no other", () => {
     const run = npm();
     const at = folder({ "src/a.ts": "", "package.json": "{}", "CLAUDE.md": "# Mine\n" });
@@ -457,7 +532,7 @@ fs.writeFileSync("package-lock.json", JSON.stringify(json));
     expect(fs.existsSync(path.join(at, "AGENTS.md"))).toBe(false);
   });
 
-  it("replaces only the section it wrote, and stops at markers around anything else", () => {
+  it("replaces only the section it wrote, and leaves markers around anything else, with the rest brought up to date", () => {
     const START = "<!-- orrery -->", END = "<!-- /orrery -->";
     const at = folder({ "src/a.ts": "", "package.json": "{}" });
     const file = path.join(at, "CLAUDE.md");
@@ -479,8 +554,17 @@ fs.writeFileSync("package-lock.json", JSON.stringify(json));
     // A lone marker, one end missing, words of the person's inside, the ends the wrong way round.
     for (const words of [`${START}\nmine\n`, `mine\n${END}\n`, `${START}\nmine\n${START}\n${section}\n`, `${START}\n${section}\nand mine\n${END}\n`, `${END}\nmine\n${START}\n`]) {
       fs.writeFileSync(file, words);
-      expect(failIn(at, "--agents")).toMatch(/CLAUDE\.md has Orrery's markers[^]*Nothing was changed/);
+      fs.rmSync(path.join(at, "src/orrery/kit/kit.css"));
+      const known = JSON.parse(read(record));
+      delete known.files["kit/kit.css"];
+      fs.writeFileSync(record, JSON.stringify({ ...known, section: "as it was" }));
+      const said = runIn(at, "--agents");
+      expect(said).toMatch(/CLAUDE\.md has Orrery's markers, from line \d+[^]*stays as it is[^]*changed nothing/);
+      expect(said).not.toContain("Added a section");
       expect(read(file)).toBe(words);
+      // The rest is done, and the section it once wrote is still known.
+      expect(fs.existsSync(path.join(at, "src/orrery/kit/kit.css"))).toBe(true);
+      expect(JSON.parse(read(record)).section).toBe("as it was");
     }
     // A stray marker above a whole section of its own: only the section is its to touch.
     fs.writeFileSync(file, `${START}\nmine\n\n${START}\n${section}\n${END}\n`);

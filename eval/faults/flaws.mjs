@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
-// FAULTS_SET=fresh reads another planted set beside the first one, with verdicts and results of its own: eval/faults/fresh/.
+// FAULTS_SET=fresh or unseen reads another planted set beside the first one, with verdicts and results of its own: eval/faults/fresh/, unseen/.
 export const SET = path.join(HERE, process.env.FAULTS_SET ?? '');
 export const LAYERS = ['primitive', 'component', 'product', 'brand', 'check'];
 

@@ -1,0 +1,160 @@
+/* Scene: the frame round a three.js scene. Load it after kit.css. Every value is a token or a kit hook.
+   The scene's own look (--orr-scene-finish, -light-angle, -light-contrast, -lens) is read by look.ts, which also
+   holds the defaults: set them on the page or a brand, not here. */
+
+@layer orrery.kit {
+  .orr-scene {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    min-width: 0;
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  /* The picture. No edge and no fill: the scene stands on the page. Where a close pose runs past the view, it fades
+     out rather than ending in a cut. A mask reads only how solid the color is. */
+  .orr-scene__view {
+    --orr-scene-edge: var(--space-32); /* UN-DIALED */
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent,
+        var(--text) var(--orr-scene-edge),
+        var(--text) calc(100% - var(--orr-scene-edge)),
+        transparent
+      ),
+      linear-gradient(
+        to bottom,
+        transparent,
+        var(--text) var(--orr-scene-edge),
+        var(--text) calc(100% - var(--orr-scene-edge)),
+        transparent
+      );
+    mask-composite: intersect;
+    position: relative;
+    aspect-ratio: var(--orr-scene-ratio, 3 / 2);
+    overflow: hidden;
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .orr-scene__view[data-turns] {
+    cursor: grab;
+    touch-action: pan-y; /* a sideways drag turns it; an up or down swipe still scrolls the page */
+  }
+  .orr-scene__view[data-turns]:active {
+    cursor: grabbing;
+  }
+
+  /* The still hands over to the scene: one goes as the other comes. Added together (plus-lighter) they always make one
+     whole picture, where a plain crossfade would let the page show through halfway. */
+  .orr-scene__poster,
+  .orr-scene__stage {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: plus-lighter;
+  }
+  /* Only on the way in. When the graphics context is lost there is nothing left to fade from: the still is there at once. */
+  .orr-scene[data-ready] :is(.orr-scene__poster, .orr-scene__stage) {
+    transition: opacity var(--orr-dur) var(--orr-ease);
+  }
+  .orr-scene__stage,
+  .orr-scene[data-ready] .orr-scene__poster {
+    opacity: 0;
+  }
+  .orr-scene[data-ready] .orr-scene__stage {
+    opacity: 1;
+  }
+  .orr-scene__poster > *,
+  .orr-scene__stage > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .orr-scene__poster > img {
+    object-fit: contain;
+    -webkit-user-drag: none;
+  }
+
+  .orr-scene__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    min-height: var(--hit-target-min);
+  }
+
+  .orr-scene__turn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    flex: 1;
+    min-width: 0;
+    max-width: var(--layout-rail);
+  }
+  /* The track, with a mark at the front. Track, mark and thumb are borders, not fills: forced colors drop a fill and the
+     slider would vanish. */
+  .orr-scene__track {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .orr-scene__track::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: var(--space-12);
+    margin-left: calc(var(--line-width) / -2);
+    margin-top: calc(var(--space-12) / -2);
+    border-left: var(--line-width) solid var(--field-border);
+  }
+  .orr-scene__track input {
+    appearance: none;
+    position: relative;
+    width: 100%;
+    height: var(--hit-target-min);
+    margin: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .orr-scene__track input:focus {
+    outline: none;
+  }
+  .orr-scene__track input:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: calc(var(--space-8) * -1);
+    border-radius: var(--radius-control);
+  }
+  .orr-scene__track input::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    height: var(--line-width);
+    border: 0 solid var(--field-border);
+    border-top-width: var(--line-width);
+  }
+  .orr-scene__track input::-moz-range-track {
+    box-sizing: border-box;
+    height: var(--line-width);
+    border: 0 solid var(--field-border);
+    border-top-width: var(--line-width);
+  }
+  .orr-scene__track input::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    width: var(--space-12);
+    height: var(--space-20);
+    margin-top: calc((var(--line-width) + var(--space-20)) / -2);
+    border: calc(var(--space-12) / 2) solid var(--text);
+    border-radius: var(--radius-control);
+  }
+  .orr-scene__track input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--space-12);
+    height: var(--space-20);
+    border: calc(var(--space-12) / 2) solid var(--text);
+    border-radius: var(--radius-control);
+  }
+}
