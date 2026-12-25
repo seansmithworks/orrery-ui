@@ -83,7 +83,7 @@ That drops the template's stylesheet, and Tailwind with it if Tailwind loads the
 
 Your resets and base styles, then the kit, then your utilities, then your own classes: each wins over the one before, whichever file loads first.
 
-- The script reads the order of your CSS layers from your stylesheets and keeps it. If it can't tell, it copies nothing and says what to do; `--layers "reset, theme, base, components, utilities"` gives the order yourself.
+- The script reads the order of your CSS layers from your stylesheets and keeps it. If it can't tell, it copies nothing and says what to do; `--layers "reset, theme, base, components, utilities"` gives the order yourself. A stylesheet from the web isn't read: the script takes it to set no layers, and names it at the end so you can check.
 - A Tailwind v4 utility or one class of yours on a part wins.
 - A rule about plain tags, such as `* { padding: 0 }` or `button { border: 0 }`, never reaches a part. One with a state, such as `button:hover`, still can: give it a class.
 - The brand's variables start with `--orrery-` in the copy, so yours keep their names: this repo's `--accent` is `--orrery-accent` there.
