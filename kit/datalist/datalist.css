@@ -102,7 +102,7 @@
     background-color: color-mix(
       in srgb,
       transparent,
-      currentColor var(--orr-mix)
+      var(--orr-state-ink, currentColor) var(--orr-mix)
     );
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

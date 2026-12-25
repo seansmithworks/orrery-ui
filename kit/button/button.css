@@ -27,7 +27,7 @@
     background-color: color-mix(
       in srgb,
       var(--orr-fill),
-      currentColor var(--orr-mix)
+      var(--orr-state-ink, currentColor) var(--orr-mix)
     );
     color: var(--text);
     font-family: var(--font-sans);
@@ -61,7 +61,7 @@
     );
     border-color: color-mix(
       in srgb,
-      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm))
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-ground-edge, var(--orr-edge-firm)))
         calc(max(1 - var(--kit-secondary-fill), var(--kit-fill-edge)) * 100%),
       transparent
     );

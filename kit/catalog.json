@@ -2359,6 +2359,48 @@
         "code": "// Golden example: three plans side by side. Grid holds three columns on a wide screen and drops to two, then one,\n// as the screen narrows. Below it an auto grid fits as many team members as the row allows. Every gap is the\n// brand's; nothing is sized by hand.\nimport { Card, Grid, Heading, Stack, Text } from \"../index\";\n\nconst PLANS = [\n  { name: \"Starter\", note: \"Up to three seats and one workspace.\" },\n  { name: \"Team\", note: \"Unlimited seats with shared billing.\" },\n  { name: \"Scale\", note: \"Audit log, single sign-on and uptime terms.\" },\n];\n\nconst PEOPLE = [\"Ada Ortiz\", \"Ben Kaur\", \"Chen Wu\", \"Dina Rossi\", \"Eli Park\"];\n\nexport default function PlanPicker() {\n  return (\n    <Stack gap={32}>\n      <Grid columns={3}>\n        {PLANS.map((p) => (\n          <Card.Root key={p.name}>\n            <Card.Body>\n              <Heading level={3}>{p.name}</Heading>\n              <Text tone=\"muted\">{p.note}</Text>\n            </Card.Body>\n          </Card.Root>\n        ))}\n      </Grid>\n      <Grid min=\"s\" gap={12}>\n        {PEOPLE.map((name) => (\n          <Text key={name}>{name}</Text>\n        ))}\n      </Grid>\n    </Stack>\n  );\n}\n"
       }
     },
+    "Ground": {
+      "description": "A solid block of the brand's accent with controls on it; every part inside turns to colors that read there.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": [
+        "default"
+      ],
+      "props": {
+        "type": "object",
+        "properties": {
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<section />} or render={<footer />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "The one thing a screen asks for: a start, a payment, a booking, with its button and field.",
+        "A brand that owns one strong color and shows it as a block, not as an accent here and there.",
+        "Edge to edge, or on an element of your own: set data-ground=\"accent\" on it, with no Ground around it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The block only groups content and asks for nothing.",
+          "instead": "Card"
+        },
+        {
+          "text": "It carries a status or a warning.",
+          "instead": "Callout"
+        },
+        "A second block on the same screen; two of them ask for two things at once.",
+        "You want other colors on it; the brand's accent and on-accent are the only input."
+      ],
+      "a11y": [
+        "A ground has no role; render it as section, footer or form and name it when it is a landmark."
+      ],
+      "example": {
+        "file": "kit/ground/Ground.example.tsx",
+        "code": "// Golden example: the one thing a phone screen asks for, on a solid block of the brand's color. The primary button is\n// first and widest. The menu opens in its normal colors with nothing set on it. Spacing is token variables only.\nimport { useState } from \"react\";\nimport {\n  Button,\n  Field,\n  Ground,\n  Heading,\n  Input,\n  Menu,\n  Stack,\n  Text,\n} from \"../index\";\n\nexport default function DockingCall() {\n  const [bay, setBay] = useState(\"north\");\n  const [sent, setSent] = useState(false);\n\n  return (\n    <Ground\n      render={<section />}\n      aria-labelledby=\"docking-call\"\n      style={{ maxWidth: \"calc(var(--space-72) * 5)\" }}\n    >\n      <Stack gap={24}>\n        <Stack gap={4}>\n          <Heading level={2} id=\"docking-call\">\n            Dock at 6:40\n          </Heading>\n          <Text tone=\"muted\" role=\"status\">\n            {sent ? `The ${bay} bay is yours.` : `The ${bay} bay is clear.`}\n          </Text>\n        </Stack>\n        <Field.Root>\n          <Field.Label>Note to the crew</Field.Label>\n          <Input placeholder=\"What should they know?\" />\n        </Field.Root>\n        <Stack direction=\"row\" gap={12}>\n          <Button\n            variant=\"primary\"\n            style={{ flexGrow: 1 }}\n            onClick={() => setSent(true)}\n          >\n            Start docking\n          </Button>\n          <Menu.Root onAction={setBay}>\n            <Menu.Trigger>Change bay</Menu.Trigger>\n            <Menu.Popup>\n              <Menu.Item value=\"north\">North bay</Menu.Item>\n              <Menu.Item value=\"south\">South bay</Menu.Item>\n            </Menu.Popup>\n          </Menu.Root>\n        </Stack>\n      </Stack>\n    </Ground>\n  );\n}\n"
+      }
+    },
     "Heading": {
       "description": "A title in the page outline; level picks the h-tag and its size together, in the brand's title face and weight.",
       "passthrough": "react#ComponentPropsWithRef<\"h2\">",

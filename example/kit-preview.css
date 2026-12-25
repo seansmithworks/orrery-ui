@@ -424,6 +424,14 @@
   }
 }
 
+/* kit/ground/ground.css */
+@layer orrery.kit {
+  :where([data-ground="accent"] a:not([class*="orr-"]))[data-preview~="focus"] {
+    outline: var(--orr-ground-ring, revert-layer);
+    outline-offset: var(--ring-width);
+  }
+}
+
 /* kit/forced-colors.css */
 @layer orrery.kit {
   @media (forced-colors: active) {

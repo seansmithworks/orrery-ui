@@ -26,13 +26,13 @@
     margin: 0;
     padding: 0 var(--space-12);
     border: var(--line-width) solid
-      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-edge-firm));
+      color-mix(in srgb, var(--line), var(--line-strong) var(--orr-ground-edge, var(--orr-edge-firm)));
     /* --kit-radius-chip defaults to --radius-round: a brand squares its chips apart from its radios and switches. */
     border-radius: var(--kit-radius-chip);
     background-color: color-mix(
       in srgb,
       var(--orr-fill),
-      currentColor var(--orr-mix)
+      var(--orr-state-ink, currentColor) var(--orr-mix)
     );
     color: var(--text);
     font-family: var(--font-sans);
@@ -114,7 +114,7 @@
     background-color: color-mix(
       in srgb,
       transparent,
-      currentColor var(--orr-mix)
+      var(--orr-state-ink, currentColor) var(--orr-mix)
     );
     color: var(--text-muted);
     cursor: pointer;

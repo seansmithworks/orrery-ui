@@ -1,0 +1,139 @@
+/* Ground. data-ground="accent" on any element makes it a solid block of the brand's accent, and everything on it reads its
+   colors from roles worked out for that block: the primary button turns to the ink, a field is a well in the color, quiet
+   words and rings keep their contrast. No part knows about it; only the roles turn.
+
+   The values are the token build's (tokens/lib/ground.mjs): --ground-accent-<role> for the block, --ground-page-<role>
+   for the role as it is on the page. Both sit on :root in the brand's system CSS, for every brand and mode, so nothing
+   here names a color.
+
+   What floats (a menu, a popover, a dialog and its scrim, a select's list, a tooltip, a toast) is drawn inside the
+   block's element but does not stand on it, so it takes the page's roles back. A block inside one of those is a block
+   again. Imported after every part, so a Card or Panel with the attribute is the block's color too. */
+
+@layer orrery.kit {
+  /* Not in forced colors: the person's own colors take the block's fill away, so nothing on it may be colored for it. */
+  @media (forced-colors: none) {
+    [data-ground="accent"] {
+      --page: var(--ground-accent-page);
+      --layer-1: var(--ground-accent-layer-1);
+      --layer-2: var(--ground-accent-layer-2);
+      --line: var(--ground-accent-line);
+      --line-strong: var(--ground-accent-line-strong);
+      --line-dashed: var(--ground-accent-line-dashed);
+      --text: var(--ground-accent-text);
+      --text-muted: var(--ground-accent-text-muted);
+      --accent: var(--ground-accent-accent);
+      --on-accent: var(--ground-accent-on-accent);
+      --field: var(--ground-accent-field);
+      --field-border: var(--ground-accent-field-border);
+      --selected: var(--ground-accent-selected);
+      --on-selected: var(--ground-accent-on-selected);
+      --floating: var(--ground-accent-floating);
+      --positive: var(--ground-accent-positive);
+      --on-positive: var(--ground-accent-on-positive);
+      --negative: var(--ground-accent-negative);
+      --on-negative: var(--ground-accent-on-negative);
+      --caution: var(--ground-accent-caution);
+      --on-caution: var(--ground-accent-on-caution);
+      --scale-1: var(--ground-accent-scale-1);
+      --scale-2: var(--ground-accent-scale-2);
+      --scale-3: var(--ground-accent-scale-3);
+      --scale-4: var(--ground-accent-scale-4);
+      --scale-5: var(--ground-accent-scale-5);
+      --scale-1-ink: var(--ground-accent-scale-1-ink);
+      --scale-2-ink: var(--ground-accent-scale-2-ink);
+      --scale-3-ink: var(--ground-accent-scale-3-ink);
+      --scale-4-ink: var(--ground-accent-scale-4-ink);
+      --scale-5-ink: var(--ground-accent-scale-5-ink);
+      --elevation-0-fill: var(--ground-accent-elevation-0-fill);
+      --elevation-0-border: var(--ground-accent-elevation-0-border);
+      --elevation-1-fill: var(--ground-accent-elevation-1-fill);
+      --elevation-1-border: var(--ground-accent-elevation-1-border);
+      --elevation-2-fill: var(--ground-accent-elevation-2-fill);
+      --elevation-2-border: var(--ground-accent-elevation-2-border);
+      --kit-chosen-fill: var(--ground-accent-chosen-fill);
+      --kit-nav-active-fill: var(--ground-accent-nav-active-fill);
+      --kit-callout-tint: var(--ground-accent-callout-tint);
+      /* What hover and press lay over a fill: the label's own color, or the way that keeps the label readable. */
+      --orr-state-ink: var(--ground-accent-state);
+      /* An outline is the whole line-strong: on a color, the page's hairline is no edge at all. */
+      --orr-ground-edge: 100%;
+      /* A bare link reads these two; the page has neither, and leaves a link as the browser draws it. The ink is the
+         block's accent role as well as its text. */
+      --orr-ground-link: currentColor;
+      --orr-ground-ring: var(--ring-width) solid var(--text);
+      background-color: var(--page);
+      color: var(--text);
+    }
+
+    [data-ground="accent"]
+      :is(.orr-floating, .orr-dialog__backdrop, .orr-toasts):not(
+        [data-ground="accent"]
+      ) {
+      --page: var(--ground-page-page);
+      --layer-1: var(--ground-page-layer-1);
+      --layer-2: var(--ground-page-layer-2);
+      --line: var(--ground-page-line);
+      --line-strong: var(--ground-page-line-strong);
+      --line-dashed: var(--ground-page-line-dashed);
+      --text: var(--ground-page-text);
+      --text-muted: var(--ground-page-text-muted);
+      --accent: var(--ground-page-accent);
+      --on-accent: var(--ground-page-on-accent);
+      --field: var(--ground-page-field);
+      --field-border: var(--ground-page-field-border);
+      --selected: var(--ground-page-selected);
+      --on-selected: var(--ground-page-on-selected);
+      --floating: var(--ground-page-floating);
+      --positive: var(--ground-page-positive);
+      --on-positive: var(--ground-page-on-positive);
+      --negative: var(--ground-page-negative);
+      --on-negative: var(--ground-page-on-negative);
+      --caution: var(--ground-page-caution);
+      --on-caution: var(--ground-page-on-caution);
+      --scale-1: var(--ground-page-scale-1);
+      --scale-2: var(--ground-page-scale-2);
+      --scale-3: var(--ground-page-scale-3);
+      --scale-4: var(--ground-page-scale-4);
+      --scale-5: var(--ground-page-scale-5);
+      --scale-1-ink: var(--ground-page-scale-1-ink);
+      --scale-2-ink: var(--ground-page-scale-2-ink);
+      --scale-3-ink: var(--ground-page-scale-3-ink);
+      --scale-4-ink: var(--ground-page-scale-4-ink);
+      --scale-5-ink: var(--ground-page-scale-5-ink);
+      --elevation-0-fill: var(--ground-page-elevation-0-fill);
+      --elevation-0-border: var(--ground-page-elevation-0-border);
+      --elevation-1-fill: var(--ground-page-elevation-1-fill);
+      --elevation-1-border: var(--ground-page-elevation-1-border);
+      --elevation-2-fill: var(--ground-page-elevation-2-fill);
+      --elevation-2-border: var(--ground-page-elevation-2-border);
+      --kit-chosen-fill: var(--ground-page-chosen-fill);
+      --kit-nav-active-fill: var(--ground-page-nav-active-fill);
+      --kit-callout-tint: var(--ground-page-callout-tint);
+      --orr-state-ink: initial;
+      --orr-ground-edge: initial;
+      --orr-ground-link: initial;
+      --orr-ground-ring: initial;
+    }
+  }
+
+  :where([data-ground="accent"] a:not([class*="orr-"])) {
+    color: var(--orr-ground-link, revert-layer);
+  }
+  :where([data-ground="accent"] a:not([class*="orr-"])):focus-visible {
+    outline: var(--orr-ground-ring, revert-layer);
+    outline-offset: var(--ring-width);
+  }
+
+  /* Ground, the part: the block with a card's padding and a panel's corners. */
+  .orr-ground {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--kit-card-padding);
+    border-radius: var(--radius-panel);
+    font-family: var(--font-sans);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    overflow-wrap: anywhere;
+  }
+}

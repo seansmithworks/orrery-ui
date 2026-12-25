@@ -1,0 +1,41 @@
+{
+  "example": "Ground.example.tsx",
+  "components": {
+    "Ground": {
+      "description": "A solid block of the brand's accent with controls on it; every part inside turns to colors that read there.",
+      "passthrough": "@ui-sdk/react/primitive#PartProps<\"div\">",
+      "slots": ["default"],
+      "props": {
+        "type": "object",
+        "properties": {
+          "render": {
+            "x-type": "element",
+            "x-from": "ui-sdk",
+            "description": "Replaces the div with another element, for example render={<section />} or render={<footer />}."
+          }
+        },
+        "required": []
+      },
+      "useWhen": [
+        "The one thing a screen asks for: a start, a payment, a booking, with its button and field.",
+        "A brand that owns one strong color and shows it as a block, not as an accent here and there.",
+        "Edge to edge, or on an element of your own: set data-ground=\"accent\" on it, with no Ground around it."
+      ],
+      "avoidWhen": [
+        {
+          "text": "The block only groups content and asks for nothing.",
+          "instead": "Card"
+        },
+        {
+          "text": "It carries a status or a warning.",
+          "instead": "Callout"
+        },
+        "A second block on the same screen; two of them ask for two things at once.",
+        "You want other colors on it; the brand's accent and on-accent are the only input."
+      ],
+      "a11y": [
+        "A ground has no role; render it as section, footer or form and name it when it is a landmark."
+      ]
+    }
+  }
+}

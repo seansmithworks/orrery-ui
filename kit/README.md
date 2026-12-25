@@ -61,6 +61,19 @@ Every part renders on the server.
 
 It follows the system. To set it yourself, put `data-theme="dark"` or `data-theme="light"` on the `<html>` element.
 
+## A colored block
+
+`Ground` is a solid block of the brand's accent, for the one thing a screen asks for. Put any part on it and set nothing: buttons, fields, links and rings take colors worked out for that block, in light and dark.
+
+```tsx
+<Ground render={<section />} aria-labelledby="dock">
+  <Heading level={2} id="dock">Dock at 6:40</Heading>
+  <Button variant="primary">Start docking</Button>
+</Ground>
+```
+
+A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`var(--text)`, `var(--page)`). It needs the brand's `<brand>.system.css`.
+
 ## Your own CSS
 
 Any rule of yours outside a layer wins over the kit, whatever its specificity. If you use layers, name the kit's first: `@layer orrery-page, ui-sdk, orrery.kit, app;`.
@@ -90,4 +103,4 @@ Each folder in `kit/` holds a part, its CSS and a `.example.tsx` to copy from. P
 | Data | `Table`, `DataList`, `RowList`, `Figure`, `BarChart`, `LineChart`, `Sparkline` |
 | Chat and voice | `Thread`, `Message`, `Composer`, `CodeBlock`, `Voice` |
 | Words and pictures | `Heading`, `Text`, `Prose`, `Callout`, `Icon`, `Image`, `Separator` |
-| Layout | `AppShell`, `Page`, `PageHeader`, `Section`, `Panel`, `Card`, `Stack`, `Split`, `Grid` |
+| Layout | `AppShell`, `Page`, `PageHeader`, `Section`, `Panel`, `Ground`, `Card`, `Stack`, `Split`, `Grid` |
