@@ -1,4 +1,11 @@
-import { DataList, Icon, RowList } from "../../../kit";
+import {
+  Button,
+  DataList,
+  Icon,
+  IconButton,
+  RowList,
+  Select,
+} from "../../../kit";
 import type { SpecimenProps } from "../specimen";
 
 export const block = "DataList";
@@ -120,6 +127,61 @@ export default function DataListSpecimen({ panel }: SpecimenProps) {
         <RowList.Root aria-label="Projects">
           <RowList.Row onClick={() => {}} title="Orbit 7" trailing="Live" />
           <RowList.Row onClick={() => {}} title="Orbit 8" trailing="Draft" />
+        </RowList.Root>
+      </div>
+      <div className="spec-cell" data-cell="rows with controls">
+        <span className="spec-label" aria-hidden="true">
+          rows with controls
+        </span>
+        <RowList.Root aria-label="Members">
+          <RowList.Row
+            leading={<Avatar />}
+            title="Ada Okafor"
+            secondary="ada@orbit.dev"
+            actions="Owner"
+          />
+          {["Lin Chen", "Mae Jemison"].map((name) => (
+            <RowList.Row
+              key={name}
+              leading={<Avatar />}
+              title={name}
+              secondary={`${name.split(" ")[0].toLowerCase()}@orbit.dev`}
+              actions={
+                <>
+                  <Select.Root
+                    items={{ admin: "Admin", member: "Member" }}
+                    defaultValue="member"
+                  >
+                    <Select.Trigger size="s" aria-label={`Role for ${name}`} />
+                    <Select.Popup>
+                      <Select.Item value="admin">Admin</Select.Item>
+                      <Select.Item value="member">Member</Select.Item>
+                    </Select.Popup>
+                  </Select.Root>
+                  <IconButton
+                    icon="trash"
+                    size="s"
+                    variant="quiet"
+                    tone="negative"
+                    aria-label={`Remove ${name}`}
+                  />
+                </>
+              }
+            />
+          ))}
+          <RowList.Row
+            href={`#${panel.id}-lab`}
+            title="The lab"
+            secondary="4 people"
+            actions={
+              <>
+                {null}
+                <Button size="s" variant="quiet">
+                  Leave
+                </Button>
+              </>
+            }
+          />
         </RowList.Root>
       </div>
       <div className="spec-cell" data-cell="size l">

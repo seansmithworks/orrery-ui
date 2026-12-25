@@ -97,7 +97,7 @@ The look works with no React. Copy the kit the same way, link `page.css` in the 
 
 ## The parts
 
-Each folder in `kit/` holds a part, its CSS, its props (`.catalog.json`) and an example to copy from (`.example.tsx`). `kit/index.ts` is the full list.
+Each folder in `kit/` holds a part, its CSS, its props (`.catalog.json`) and an example to copy from (`.example.tsx`). `kit/datalist/MemberList.example.tsx` is a whole page: a team's members. `kit/index.ts` is the full list.
 
 | For | Parts |
 | --- | --- |

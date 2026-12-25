@@ -1,5 +1,6 @@
 {
   "example": "DataList.example.tsx",
+  "pages": ["MemberList.example.tsx"],
   "components": {
     "DataList": {
       "description": "Label and value pairs as a description list, values at the end in tabular numerals, closed by a ruled, bold total where there is one.",
@@ -99,11 +100,15 @@
               },
               "trailing": {
                 "x-type": "node",
-                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip."
+                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip. A control goes in actions."
               },
               "meta": {
                 "x-type": "node",
                 "description": "A muted line under the trailing value, such as a time."
+              },
+              "actions": {
+                "x-type": "node",
+                "description": "One to three size s controls in a fragment: Select, Button, IconButton, Menu. null keeps a column; a word stands in for a control."
               },
               "href": {
                 "type": "string",
@@ -120,7 +125,7 @@
               },
               "opens": {
                 "type": "boolean",
-                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
+                "description": "Ends the row in a chevron. On for a link unless current or actions is passed; set it on an onClick row that opens something."
               },
               "tone": {
                 "type": "string",
@@ -136,7 +141,8 @@
       "requiredParts": ["Root", "Row"],
       "useWhen": [
         "A feed of records with a name and a value: recent payments, members, deploys.",
-        "A list where each row opens its item: give every row href, or every row onClick."
+        "A list where each row opens its item: give every row href, or every row onClick.",
+        "A list to manage, with a role or a delete on each row: pass actions. MemberList.example.tsx is the whole page."
       ],
       "avoidWhen": [
         {
@@ -150,7 +156,8 @@
       ],
       "a11y": [
         "Name the list with aria-label or aria-labelledby pointing at its heading.",
-        "Do not put a Button or link inside a row that has href or onClick; the row is already the control.",
+        "Put a Button, Select or Menu in actions, never in title or trailing: a row with href or onClick is itself a control.",
+        "Name each control for its row: Role for Priya Raman, Remove Priya Raman.",
         "Give an interactive row a title that names where it goes; the whole row's text is its name."
       ]
     }

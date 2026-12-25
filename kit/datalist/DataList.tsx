@@ -91,10 +91,16 @@ export type RowListRowProps = Omit<
   secondary?: ReactNode;
   /** An avatar or icon before the text. Decorative marks need aria-hidden. */
   leading?: ReactNode;
-  /** The value at the end, such as an amount or a status chip. */
+  /** The value at the end, such as an amount or a status chip. For something to press, see actions. */
   trailing?: ReactNode;
   /** A muted line under the trailing value, such as a time. */
   meta?: ReactNode;
+  /**
+   * One to three controls at the end, in a fragment: a Select, a Button, an IconButton, a Menu, at size s. Each keeps
+   * its column from row to row, and a narrow list puts them under the text. null holds an empty place; a word stands
+   * in for a control this row doesn't have, such as Owner. They sit outside the row's own link or button.
+   */
+  actions?: ReactNode;
   /**
    * The status role its leading mark and trailing value read. The words still carry the meaning. muted steps back:
    * a row that is done, beside rows that still want something.
@@ -109,7 +115,7 @@ export type RowListRowProps = Omit<
   /**
    * Ends the row in a chevron, the sign that it opens something. On by default for a link; off where current is
    * passed, whatever its value (undefined too), since that list shows its choice beside it. A row with onClick may
-   * act in place, so it asks for the sign. Ignored on a static row.
+   * act in place, so it asks for the sign. Ignored on a static row and on one with actions.
    */
   opens?: boolean;
 };
@@ -122,12 +128,42 @@ function wordsFirst(node: ReactNode): boolean {
   return first !== undefined;
 }
 
+/** The controls as one list, whatever fragments they came in. A null keeps its place, so the ones after it do too. */
+function placesOf(node: ReactNode): ReactNode[] {
+  const places: ReactNode[] = [];
+  Children.forEach(node, (child) => {
+    if (
+      isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === Fragment
+    )
+      places.push(...placesOf(child.props.children));
+    else places.push(child);
+  });
+  return places;
+}
+
+/** An address given places to break, after its @ and before each dot, so a narrow row never cuts it in a word. */
+function breakable(text: ReactNode): ReactNode {
+  if (typeof text !== "string" || !/^\S+@\S+$/.test(text)) return text;
+  return text
+    .replace(/@/g, "@\n")
+    .replace(/\./g, "\n.")
+    .split("\n")
+    .map((part, i) => (
+      <Fragment key={i}>
+        {i > 0 && <wbr />}
+        {part}
+      </Fragment>
+    ));
+}
+
 function RowListRow({
   title,
   secondary,
   leading,
   trailing,
   meta,
+  actions,
   href,
   onClick,
   opens,
@@ -139,8 +175,13 @@ function RowListRow({
   const interactive = href !== undefined || onClick !== undefined;
   // A link opens a page, unless its list marks the current row: that list shows its choice beside it. Passed is
   // enough: current={isOpen || undefined} is undefined on every row but one.
+  const places = placesOf(actions);
+  const acts = places.some((place) => place !== null && place !== "");
+  const words = acts ? breakable : (text: ReactNode) => text;
   const chevron =
-    interactive && (opens ?? (href !== undefined && !("current" in rest)));
+    interactive &&
+    !acts &&
+    (opens ?? (href !== undefined && !("current" in rest)));
   // Spans only: a row that is a button may hold phrasing content alone.
   const content = (
     <>
@@ -149,9 +190,9 @@ function RowListRow({
       )}
       <span className="orr-row__body">
         <span className="orr-row__text">
-          <span className="orr-row__title">{title}</span>
+          <span className="orr-row__title">{words(title)}</span>
           {secondary !== undefined && (
-            <span className="orr-row__secondary">{secondary}</span>
+            <span className="orr-row__secondary">{words(secondary)}</span>
           )}
         </span>
         {(trailing !== undefined || meta !== undefined) && (
@@ -208,6 +249,23 @@ function RowListRow({
       ) : (
         <div className="orr-row__main">{content}</div>
       )}
+      {acts && (
+        <span className="orr-row__actions">
+          {/* Three columns: any more share the last. */}
+          {(places.length > 3
+            ? [places[0], places[1], Children.toArray(places.slice(2))]
+            : places
+          ).map((place, i) => (
+            <span
+              key={i}
+              className="orr-row__action"
+              data-word={typeof place === "string" ? "" : undefined}
+            >
+              {place}
+            </span>
+          ))}
+        </span>
+      )}
     </li>
   );
 }
@@ -215,12 +273,23 @@ function RowListRow({
 /**
  * RowList: rich rows with a leading mark, a title and a secondary line, and a trailing value and meta.
  * Styles: kit.css (.orr-rows). Given href a row is one link; given onClick, one button; otherwise static.
- * A link row ends in a chevron, the sign that it opens; see opens.
+ * A link row ends in a chevron, the sign that it opens; see opens. A row to act on ends in controls; see actions.
  *
  * ```tsx
  * <RowList.Root aria-label="Recent payments">
  *   <RowList.Row title="Northwind" secondary="Invoice 1042" trailing="$1,280.00" meta="Today" href="/p/1042" />
  * </RowList.Root>
+ *
+ * <RowList.Row
+ *   title="Priya Raman"
+ *   secondary="priya@northwind.example"
+ *   actions={
+ *     <>
+ *       <Select.Root … />
+ *       <IconButton icon="trash" size="s" variant="quiet" tone="negative" aria-label="Remove Priya Raman" />
+ *     </>
+ *   }
+ * />
  * ```
  */
 export const RowList = { Root: RowListRoot, Row: RowListRow };

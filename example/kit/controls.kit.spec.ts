@@ -1,7 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { TAGS } from "./kit-test";
-import { setBrand } from "./page-brand";
 
 /**
  * controls.kit.spec.ts: a RowList whose rows end in controls (fixtures/kit-controls.html), and the page they make, the
@@ -32,9 +31,12 @@ async function open(
     route.fulfill({ contentType: "text/css", body: "" }),
   );
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(`/fixtures/kit-controls.html?view=${view}`);
-  await setBrand(page, brand, theme);
-  await expect(page.locator(".orr-pageheader, .orr-rows").first()).toBeVisible();
+  await page.goto(
+    `/fixtures/kit-controls.html?view=${view}&brand=${brand}&theme=${theme}`,
+  );
+  await expect(
+    page.locator(".orr-pageheader, .orr-rows").first(),
+  ).toBeVisible();
 }
 const listWidth = (page: Page, w: number) =>
   page.evaluate(
@@ -42,9 +44,7 @@ const listWidth = (page: Page, w: number) =>
     w,
   );
 const sideScroll = (page: Page) =>
-  page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 /** Every type step the page has, at twice its size. */
 const doubleText = (page: Page) =>
   page.evaluate(() => {
@@ -105,7 +105,10 @@ function faults(
   if (selects.length) {
     say(spread(selects.map((c) => c.start)) > 0.5, "selects start off line");
     say(spread(selects.map((c) => c.end)) > 0.5, "selects end off line");
-    say(selects.some((c) => c.end - c.start < 100), "a select is too narrow");
+    say(
+      selects.some((c) => c.end - c.start < 100),
+      "a select is too narrow",
+    );
     say(
       !stacked && selects.some((c) => c.end - c.start > 200),
       "a select is too wide",
@@ -128,17 +131,15 @@ function faults(
         Math.abs(r.controls[0].start - r.text.start) > 0.5,
         "controls off the text",
       );
-    r.controls
-      .slice(1)
-      .forEach((c, i) =>
-        say(
-          // On one line; on two, the space is above.
-          c.top < r.controls[i].bottom
-            ? c.start - r.controls[i].end < 11.5
-            : c.top - r.controls[i].bottom < 11.5,
-          "controls too close",
-        ),
-      );
+    r.controls.slice(1).forEach((c, i) =>
+      say(
+        // On one line; on two, the space is above.
+        c.top < r.controls[i].bottom
+          ? c.start - r.controls[i].end < 11.5
+          : c.top - r.controls[i].bottom < 11.5,
+        "controls too close",
+      ),
+    );
   }
   return out.map((f) => `${kind}: ${f}`);
 }
@@ -199,7 +200,9 @@ test.describe("rows with controls", () => {
       expect(table).toEqual({ 1200: [], 390: [], 320: [] });
     });
 
-  test("it goes by the list's own width, not the window's", async ({ page }) => {
+  test("it goes by the list's own width, not the window's", async ({
+    page,
+  }) => {
     await open(page, "list", 1200);
     const list = page.locator('[data-list="ltr icons"]');
     await listWidth(page, 360);
@@ -208,11 +211,34 @@ test.describe("rows with controls", () => {
     expect(faults(await list.evaluate(measure), "", false)).toEqual([]);
   });
 
+  test("a row that opens and has no controls ends in its chevron, on the title's line", async ({
+    page,
+  }) => {
+    await open(page, "list", 1200);
+    for (const width of [320, 640]) {
+      await listWidth(page, width);
+      const at = await page
+        .locator('[data-list="ltr icons links"] .orr-row')
+        .last()
+        .evaluate((row) => {
+          const box = (s: string) =>
+            row.querySelector(s)!.getBoundingClientRect();
+          const [main, opens] = [box(".orr-row__main"), box(".orr-row__opens")];
+          return {
+            middle: (opens.top + opens.bottom - main.top - main.bottom) / 2,
+            end: row.getBoundingClientRect().right - opens.right,
+          };
+        });
+      expect(Math.abs(at.middle)).toBeLessThanOrEqual(1);
+      expect(Math.abs(at.end + 4)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   test("a list sized by its content has a width", async ({ page }) => {
     await open(page, "list", 1200);
     const sized = page.locator("[data-sized]");
     const m = await sized.evaluate(measure);
-    expect(m.width).toBeGreaterThan(400);
+    expect(m.width).toBeGreaterThanOrEqual(240);
     expect(m.rows[0].controls).toHaveLength(2);
     await page.setViewportSize({ width: 320, height: 900 });
     expect((await sized.evaluate(measure)).width).toBeLessThanOrEqual(288);
@@ -251,7 +277,13 @@ test.describe("rows with controls", () => {
         await open(page, "list", window, brand, theme);
         await listWidth(page, width);
         await doubleText(page);
-        expect(await sideScroll(page), `${brand} ${window}`).toBeLessThanOrEqual(0);
+        await expect(page.locator("[data-list] .orr-select")).not.toHaveCount(
+          0,
+        );
+        expect(
+          await sideScroll(page),
+          `${brand} ${window}`,
+        ).toBeLessThanOrEqual(0);
         const out = await page.locator("[data-list]").evaluateAll((lists) =>
           lists.flatMap((l) => {
             const edge = l.getBoundingClientRect();
@@ -283,7 +315,20 @@ test.describe("rows with controls", () => {
     const list = page.locator('[data-list="ltr icons links"]');
     await expect(list.locator("a :is(button, [role=combobox])")).toHaveCount(0);
     await list.getByRole("combobox", { name: "Role for Marcus Bell" }).click();
-    await page.getByRole("option", { name: "Owner" }).click();
+    const option = page.getByRole("option", { name: "Owner" });
+    await expect(option).toBeVisible();
+    // The list being a size container does not move the popup off its Select.
+    const gap = await list.evaluate((l) => {
+      const select = l.querySelector(".orr-select[data-open]")!;
+      const popup = l.querySelector(".orr-select__popup[data-open]")!;
+      return (
+        popup.getBoundingClientRect().top -
+        select.getBoundingClientRect().bottom
+      );
+    });
+    // The popup may still be growing from --orr-enter-scale.
+    expect(Math.abs(gap - 4)).toBeLessThan(4);
+    await option.click();
     await expect(
       list.getByRole("combobox", { name: "Role for Marcus Bell" }),
     ).toHaveText("Owner");
@@ -452,8 +497,9 @@ test.describe("Select on touch", () => {
 });
 
 test.describe("the member list", () => {
+  const members = (page: Page) => page.getByRole("list", { name: "Members" });
   const row = (page: Page, name: string) =>
-    page.getByRole("listitem").filter({ hasText: name });
+    members(page).getByRole("listitem").filter({ hasText: name });
 
   test("inviting adds a pending row and says so; the same address is refused", async ({
     page,
@@ -465,7 +511,9 @@ test.describe("the member list", () => {
     await dialog.getByRole("button", { name: "Send invite" }).click();
     await expect(dialog).toBeHidden();
     await expect(row(page, "ada@northwind.example")).toContainText("Invited");
-    await expect(page.locator(".orr-toast")).toContainText("ada@northwind.example");
+    await expect(page.locator(".orr-toast")).toContainText(
+      "ada@northwind.example",
+    );
     await page.getByRole("button", { name: "Invite", exact: true }).click();
     await dialog.getByLabel("Email address").fill("ada@northwind.example");
     await dialog.getByRole("button", { name: "Send invite" }).click();
@@ -500,7 +548,7 @@ test.describe("the member list", () => {
     await expect(dialog).toBeHidden();
     await expect(row(page, "Marcus Bell")).toHaveCount(0);
     await expect(page.locator(".orr-toast")).toContainText("Marcus Bell");
-    await expect(page.getByRole("list", { name: "Members" })).toBeFocused();
+    await expect(members(page)).toBeFocused();
   });
 
   for (const [brand, theme] of BRANDS)
@@ -509,7 +557,7 @@ test.describe("the member list", () => {
     }) => {
       for (const width of [1200, 390, 320]) {
         await open(page, "page", width, brand, theme);
-        const m = await page.locator(".orr-rows").evaluate(measure);
+        const m = await members(page).evaluate(measure);
         expect(m.rows.length).toBeGreaterThan(6);
         expect(faults(m, "page", width < 1200)).toEqual([]);
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);

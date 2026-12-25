@@ -4,7 +4,9 @@
    Rows are separate records. Ruled or spaced is the brand's: they are parted by a --kit-row-rule hairline in
    --line (0 draws none) and padded by --kit-row-pad. Pairs are one fact sheet: they sit --kit-row-pad apart with
    no rule, but for the one above a total. An interactive row reaches --space-8 past the list on each side, so its
-   hover fill has room while its text stays aligned with static rows, and is never shorter than --hit-target-min. */
+   hover fill has room while its text stays aligned with static rows, and is never shorter than --hit-target-min.
+
+   A list with controls (actions) is one grid: see "actions" below. */
 
 @layer orrery.kit {
   .orr-datalist,
@@ -204,7 +206,7 @@
      list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's.
      Size l has no such column: its amounts are too wide for one in a narrow list. */
   .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):not(
-      :has(.orr-row__leading)
+      :has(.orr-row__leading, .orr-row__actions)
     ) {
     --orr-row-beside: calc(var(--orr-row-gap) / 2);
     --orr-row-column: fit-content(
@@ -232,7 +234,7 @@
   }
   .orr-rows:not([data-size="l"]):has(.orr-row__trailing > svg):has(
       .orr-row__opens
-    ):not(:has(.orr-row__leading)) {
+    ):not(:has(.orr-row__leading, .orr-row__actions)) {
     --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
   }
@@ -250,6 +252,203 @@
   }
   .orr-row__end:has(> .orr-row__trailing > svg[data-size="24"]) {
     --orr-row-sign: var(--space-24);
+  }
+
+  /* actions: controls at the end. The list is one grid that every row takes its columns from: the picture, the text,
+     then up to three controls, so a control stands in its column whatever the row beside it holds. A column nobody
+     uses is 0 wide; the gaps are margins, so it brings none.
+
+     --orr-row-stacked is 0 while the controls sit beside the text. Where the list is too narrow it is 1: they go under
+     it, the first takes the text's column and what is left, and the last ends at the edge. The widths are in em, the
+     list's own text, so larger text stacks sooner. The list is a size container for that; one in a parent sized by
+     its content asks for five times --space-48, which fits any phone. */
+  .orr-rows:has(.orr-row__actions) {
+    container: orr-rows / inline-size;
+    contain-intrinsic-inline-size: calc(5 * var(--space-48));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+    max-width: 100%;
+
+    .orr-row {
+      --orr-row-stacked: 0;
+      --orr-row-below: var(--kit-row-pad);
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+    }
+    .orr-row__main {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      gap: 0;
+      align-self: stretch;
+      width: auto;
+    }
+    .orr-row__body {
+      grid-column: 2 / -1;
+    }
+    /* A row with none may still open: its chevron stands at the list's end, over the columns it leaves empty. */
+    .orr-row__opens {
+      grid-row: 1;
+      grid-column: 2 / -1;
+      justify-self: end;
+    }
+    .orr-row__body:has(+ .orr-row__opens) {
+      grid-row: 1;
+      padding-inline-end: calc(var(--space-12) + var(--orr-row-gap));
+    }
+    /* The picture centers on the first two lines, however tall the row grows. */
+    .orr-row__leading {
+      align-self: start;
+      margin-inline-end: var(--orr-row-gap);
+    }
+    .orr-row__main:has(.orr-row__secondary) .orr-row__leading {
+      min-height: calc(1lh + var(--type-size-13) * var(--type-line-height-13));
+    }
+  }
+  .orr-rows[data-size="l"]:has(.orr-row__actions) .orr-row {
+    --orr-row-below: var(--space-16);
+  }
+
+  .orr-row:has(> .orr-row__actions) > .orr-row__main {
+    grid-column-end: calc(3 + 3 * var(--orr-row-stacked));
+  }
+  .orr-row:has(> .orr-row__actions) > .orr-row__main:not([data-interactive]) {
+    padding-block-end: calc(
+      var(--orr-row-below) * (1 - var(--orr-row-stacked))
+    );
+  }
+  .orr-row__actions {
+    display: grid;
+    grid-row: calc(1 + var(--orr-row-stacked));
+    grid-column: calc(3 - var(--orr-row-stacked)) / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    margin-block-start: calc(var(--space-12) * var(--orr-row-stacked));
+    padding-block-end: calc(var(--orr-row-below) * var(--orr-row-stacked));
+  }
+  .orr-row__action {
+    display: flex;
+    grid-row: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    min-width: 0;
+    margin-inline-start: var(--space-12);
+  }
+  .orr-row__action:empty {
+    display: none;
+  }
+  .orr-row__action:nth-child(1) {
+    grid-column: 1 / calc(2 + var(--orr-row-stacked));
+    margin-inline-start: calc(var(--space-12) * (1 - var(--orr-row-stacked)));
+  }
+  .orr-row__action:nth-child(2) {
+    grid-column: calc(2 + var(--orr-row-stacked));
+  }
+  .orr-row__action:nth-child(3) {
+    grid-column: calc(3 + var(--orr-row-stacked));
+  }
+  .orr-row__action:not(:last-child, :empty),
+  .orr-row__action[data-word] {
+    justify-content: flex-start;
+  }
+
+  /* A Select is as wide as the widest choice in its column, within reason: a choice does not move the column. */
+  .orr-row__action:has(> .orr-select) {
+    min-width: calc(
+      (var(--space-72) + var(--space-48)) * (1 - var(--orr-row-stacked))
+    );
+    max-width: calc(4 * var(--space-48) + 100cqi * var(--orr-row-stacked));
+  }
+  .orr-row__action > .orr-select {
+    flex: 1;
+  }
+  /* Buttons with an edge are as wide as the widest in their column. */
+  .orr-row__action > .orr-button:not([data-icon], [data-variant="quiet"]) {
+    flex: 1 0 auto;
+  }
+  /* A quiet button at the end is pulled out by the air inside it, so its ink meets the edge. */
+  .orr-row__action:last-child:has(> .orr-button[data-variant="quiet"]) {
+    margin-inline-end: calc(-1 * var(--space-12));
+  }
+  .orr-row__action:last-child:has(
+      > .orr-button[data-variant="quiet"][data-icon][data-size="s"]
+    ) {
+    margin-inline-end: calc(-1 * var(--space-8));
+  }
+  /* A word in place of a control lines up with the words in the Selects above and below it. */
+  .orr-row__action[data-word] {
+    padding-inline-start: calc(
+      (var(--space-12) + var(--line-width)) * (1 - var(--orr-row-stacked))
+    );
+    color: var(--text-muted);
+  }
+
+  /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them
+     under 34em; three under 44em. */
+  @container orr-rows (width < 23em) {
+    .orr-rows:has(
+        .orr-row__action:nth-child(2),
+        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+      )
+      .orr-row {
+      --orr-row-stacked: 1;
+    }
+  }
+  @container orr-rows (width < 34em) {
+    .orr-rows:has(.orr-row__action:nth-child(2)):has(
+        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+      )
+      .orr-row {
+      --orr-row-stacked: 1;
+    }
+  }
+  @container orr-rows (width < 44em) {
+    .orr-rows:has(.orr-row__action:nth-child(3)):has(
+        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+      )
+      .orr-row {
+      --orr-row-stacked: 1;
+    }
+  }
+  /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. */
+  @container orr-rows (width < 27em) {
+    .orr-rows:has(.orr-row__action:nth-child(3) > .orr-button:not([data-icon]))
+      .orr-row__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-12);
+
+      .orr-row__action {
+        margin-inline-start: 0;
+      }
+      .orr-row__action:has(> .orr-select) {
+        flex: 1 0 100%;
+      }
+      .orr-row__action:last-child {
+        margin-inline-start: auto;
+      }
+    }
+  }
+  @container orr-rows (width < 16em) {
+    .orr-rows:has(.orr-row__action:nth-child(2) > .orr-button:not([data-icon]))
+      .orr-row__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-12);
+
+      .orr-row__action {
+        margin-inline-start: 0;
+      }
+      .orr-row__action:has(> .orr-select) {
+        flex: 1 0 100%;
+      }
+      .orr-row__action:last-child {
+        margin-inline-start: auto;
+      }
+    }
   }
 
   /* tone: the leading mark and the trailing value read the status role */

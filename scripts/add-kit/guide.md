@@ -18,15 +18,16 @@ Orrery is copied into this folder: React parts, one brand ({{brand}}) and an exa
 | One of a few, all visible | `Radio`. From a list: `Select` |
 | On or off | `Switch` when it's a setting, `Checkbox` when it's a choice in a form |
 | Label and value pairs | `DataList`. Rows you open: `RowList`. Columns to compare: `Table` |
+| A list to manage: members, keys, devices | `RowList` with `actions` on each row. Copy `kit/datalist/MemberList.example.tsx` |
 | An answer before going on | `Dialog`. Actions on one thing: `Menu` |
 | "Saved", with a way back | `Toast`. A message that stays: `Callout` |
 | Nothing to show yet | `EmptyState` |
 
-A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/form/Form.example.tsx` for what is saved together.
+A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/form/Form.example.tsx` for what is saved together. A list page, with its header, its dialogs and what they say after, is `kit/datalist/MemberList.example.tsx`.
 
 ## The rules that matter
 
-- One `variant="primary"` button per view. An action that destroys something takes `tone="negative"`.
+- One `variant="primary"` button per view. An action that destroys something takes `tone="negative"`: a red word where it stands alone, solid red on the button that confirms. In a list where every row has one, use a quiet icon, `<IconButton icon="trash" size="s" variant="quiet" tone="negative" aria-label="Remove Priya Raman" />`, or an item in the row's `Menu`.
 - Every control sits in `Field.Root` with a `Field.Label`. An `IconButton` needs an `aria-label`.
 - Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
 - Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.

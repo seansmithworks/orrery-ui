@@ -1,5 +1,5 @@
 // Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action.
-// ?view=<list|page|header>. The brand comes from the test (page-brand.ts). In list, --w is the width of every list.
+// ?view=<list|page|header>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -13,7 +13,27 @@ import {
 } from "../../kit";
 import "../../kit/kit.css";
 
-const view = new URLSearchParams(location.search).get("view") ?? "list";
+const params = new URLSearchParams(location.search);
+const view = params.get("view") ?? "list";
+const brand = params.get("brand") ?? "orrery";
+document.documentElement.dataset.brand = brand;
+document.documentElement.dataset.theme = params.get("theme") ?? "light";
+// The brand's tokens, without the system's mode block, so data-theme alone picks the mode.
+const tokens = import.meta.glob<string>("../../tokens/generated/css/*.css", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+const style = document.createElement("style");
+style.textContent = [`${brand}.css`, `${brand}.system.css`]
+  .map((file) =>
+    tokens[`../../tokens/generated/css/${file}`].replace(
+      /@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g,
+      "",
+    ),
+  )
+  .join("\n");
+document.head.prepend(style);
 // Not a plain import: the page is newer than this file.
 const pages = import.meta.glob<{ default: ComponentType }>(
   "../../kit/datalist/MemberList.example.tsx",
@@ -134,7 +154,9 @@ const Lists = () =>
               <RowList.Row
                 key={who}
                 // One row has no picture: its words still stand in line.
-                leading={i === 1 ? undefined : <Avatar.Root name={who} decorative />}
+                leading={
+                  i === 1 ? undefined : <Avatar.Root name={who} decorative />
+                }
                 title={who}
                 secondary={email}
                 href={href ? `#${who}` : undefined}

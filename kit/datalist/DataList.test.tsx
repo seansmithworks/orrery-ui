@@ -29,8 +29,9 @@ describe("RowList actions", () => {
   const html = (props: Partial<RowListRowProps>) =>
     renderToString(<RowList.Row title="Priya Raman" {...props} />);
   const cells = (actions: RowListRowProps["actions"]) =>
-    html({ actions }).match(/<span class="orr-row__action"[^>]*>.*?<\/span>/g) ??
-    [];
+    html({ actions }).match(
+      /<span class="orr-row__action"[^>]*>.*?<\/span>/g,
+    ) ?? [];
 
   it("sit beside a row's link or button, never in it", () => {
     for (const props of [{ href: "#a" }, { onClick: () => {} }]) {

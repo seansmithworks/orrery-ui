@@ -1,5 +1,6 @@
 /* Button and IconButton. Every value is a token or a kit-local property from kit.css.
-   States: rest, hover, pressed, focus-visible, disabled, loading; a toggle: on, off. Tone negative: a destructive action.
+   States: rest, hover, pressed, focus-visible, disabled, loading; a toggle: on, off. Tone negative: a destructive action,
+   in the negative role; a quiet icon button waits for the pointer or a press before it takes it.
 
    One rule per state.
 
@@ -70,6 +71,10 @@
   /* negative: the label takes the negative role; on the primary button the fill does, under its ink */
   .orr-button[data-tone="negative"] {
     color: var(--negative);
+  }
+  /* An icon alone, quiet: the delete every row of a list repeats. Muted until it is pointed at or pressed. */
+  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon] {
+    color: var(--text-muted);
   }
   .orr-button[data-variant="primary"][data-tone="negative"] {
     --orr-fill: var(--negative);
@@ -157,6 +162,15 @@
   .orr-button:not([data-disabled]):active {
     --orr-mix: var(--orr-press-mix);
     transform: scale(var(--orr-press-scale));
+  }
+  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon]:not(
+      [data-disabled]
+    ):active {
+    color: color-mix(
+      in srgb,
+      var(--negative) var(--orr-tone-share),
+      var(--text)
+    );
   }
 
   /* focus: the one ring */

@@ -25,6 +25,13 @@
     --orr-mix: var(--orr-press-mix);
     transform: scale(var(--orr-press-scale));
   }
+  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon]:not( [data-disabled] )[data-preview~="active"] {
+    color: color-mix(
+    in srgb,
+    var(--negative) var(--orr-tone-share),
+    var(--text)
+    );
+  }
   .orr-button[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);
