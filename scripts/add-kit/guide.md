@@ -28,7 +28,7 @@ A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/
 
 - One `variant="primary"` button per view. An action that destroys something takes `tone="negative"`.
 - Every control sits in `Field.Root` with a `Field.Label`. An `IconButton` needs an `aria-label`.
-- Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
+- Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `{{dir}}/brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
 - Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.
 - Keep to one set of parts in a view. If the page is built from the app's own buttons and cards, add to it with those.
 - Names with a dot, such as `Dialog.Root`, need `"use client"` at the top of the file in Next. `Card`, `DataList`, `RowList` and `Table` don't.
@@ -53,7 +53,7 @@ Then put `<Toasts />` last in the layout's `<body>`, after `{children}`. Leave t
 
 ## Your brand
 
-The look is in `brand/`. {{edit}}
+The look is in `{{dir}}/brand/`. {{edit}}
 
 To give the app its own brand, from the app's folder:
 
@@ -62,7 +62,7 @@ node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" -
 node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
 ```
 
-Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from `brand/`, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
+Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 

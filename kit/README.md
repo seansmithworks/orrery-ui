@@ -61,7 +61,7 @@ The first command writes `brand/`, your brand's source, with light and dark. The
 - `--on-accent`, optional: the color of words on the accent.
 - `--dark-page`, `--dark-text`, `--dark-accent`, `--dark-on-accent`, optional: your dark mode. What you leave out is worked out from the light colors.
 
-Your colors and fonts are used as you give them. If one can't be read, nothing is written, and the message says which and names the nearest color that works. A page that is already dark makes a dark brand, unless you give dark colors too.
+Your colors and fonts are used as you give them. If one can't be read, nothing is written, and the message says which and names the nearest color that works. A page that is already dark makes a dark brand, unless you give both `--dark-page` and `--dark-text`.
 
 To change something later, edit `brand/` and run `add-kit.mjs` again: it remembers where your brand is. A color is `"#rrggbb"`. Keep `brand/` in your repo; the copy in `src/orrery` is made from it.
 

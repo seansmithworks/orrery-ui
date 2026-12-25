@@ -27,9 +27,9 @@ export const within = (folder, file) => {
   return way !== ".." && !way.startsWith(`..${path.sep}`) && !path.isAbsolute(way);
 };
 /** The one rule for everything written into an app: where it really lands is inside the app, and inside `folder` when given. */
-export function placeIn(app, file, folder = app, done = "Nothing was copied") {
+export function placeIn(app, file, folder = app, done = "Nothing was copied", fix = "put a real folder or file there") {
   const real = landing(path.resolve(app, file));
   const where = !within(app, real) ? "your app" : !within(folder, real) ? path.relative(app, folder) : null;
-  if (where) throw new Error(`${file}${real === path.resolve(app, file) ? "" : ` leads to ${real}, which`} is outside ${where}. ${done}; put a real folder or file there`);
+  if (where) throw new Error(`${file}${real === path.resolve(app, file) ? "" : ` leads to ${real}, which`} is outside ${where}. ${done}; ${fix}`);
   return real;
 }

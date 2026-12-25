@@ -261,6 +261,12 @@ export function makeMine(folder, given, app = process.cwd()) {
   // The answers first, in the words they were given in.
   const answers = ['text page', 'accent page', 'on-accent accent'];
   const pairs = checker().pairs.map((p) => ({ role: p.role.replace('color.', ''), surface: p.surface.replace('color.', ''), need: p.need })).filter((p) => answers.includes(`${p.role} ${p.surface}`));
+  // A light accent that has to be muted on the page may still show as it is on the dark one.
+  const keep = (role, i) => {
+    const dark = modes[1];
+    if (i !== 0 || role !== 'accent' || !dark || 'dark-accent' in given || ratio(given.accent, mix(dark.page, dark.text, LIFT.dark)) < 3) return '';
+    return `\n  To keep your own color in dark mode, also add: --dark-accent "${given.accent}"`;
+  };
   const bad = modes.flatMap((m, i) => {
     const flag = (role) => (i === 0 ? `--${role}` : `--dark-${role}`);
     const colors = Object.fromEntries([['page', m.page], ['text', m.text], ['accent', m.accent], ...(m.onAccent ? [['on-accent', m.onAccent]] : [])]);
@@ -271,7 +277,7 @@ export function makeMine(folder, given, app = process.cwd()) {
       pairs, colors,
       prefer: (role, hex) => (role === 'accent' ? ratio(hex, panel) >= 3 : role !== 'text' || ratio(hex, panel) >= 4.5),
       mode: m.id === 'dark' ? 'Dark mode' : 'Light mode',
-      fix: (role, hex) => `  Replace your value with: ${flag(role)} "${hex}"`,
+      fix: (role, hex) => `  Replace your value with: ${flag(role)} "${hex}"${keep(role, i)}`,
     });
   });
   if (bad.length) throw new Error(`nothing was written, because some colors can't be read:\n\n${bad.join('\n\n')}`);
@@ -327,6 +333,9 @@ export function makeMine(folder, given, app = process.cwd()) {
   }
   const twice = [...fonts.values()].filter((from) => from.length > 1);
   if (twice.length) throw new Error(`nothing was written: these font files would have one name in ${say}/fonts. Rename one:\n${twice.flat().map((f) => `     ${path.relative(app, f)}`).join('\n')}`);
+  const inside = (d) => fs.statSync(path.join(folder, d), { throwIfNoEntry: false });
+  const flat = ['modes', 'fonts'].find((d) => inside(d) && !inside(d).isDirectory());
+  if (flat) throw new Error(`nothing was written: ${path.posix.join(say, flat)} is a file, not a folder. Move it, or name another folder`);
   const json = Object.entries(files).map(([f, doc]) => [f, place(f), JSON.stringify(doc, null, 2) + '\n']);
   const copies = [...fonts].map(([name, [from]]) => [`fonts/${name}`, place(`fonts/${name}`), from]);
   const there = (file) => fs.lstatSync(path.join(folder, file), { throwIfNoEntry: false });

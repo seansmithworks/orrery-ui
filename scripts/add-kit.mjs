@@ -64,7 +64,7 @@ function brandOf(asked, app) {
   const folder = path.resolve(app, asked);
   if (!/[\\/]|^\./.test(asked) && !fs.existsSync(folder)) throw new Error(`no brand "${asked}". Brands: ${brands().join(", ")}. Or name a folder holding your own, such as ./brand`);
   // The source stays in the app: the same rule as for every write.
-  placeIn(app, asked);
+  placeIn(app, asked, app, "Nothing was copied", "copy the folder into your app, such as to ./brand, and name that");
   const source = path.relative(app, folder).split(path.sep).join("/") || ".";
   const built = buildBrand(folder, source);
   // What the file says about itself, so nobody edits the copy when the source is theirs.
@@ -76,11 +76,14 @@ function brandOf(asked, app) {
 function copyOf({ brand: built, dark, layers, dir }) {
   const brand = built.name;
   const names = tokenNames([built, ...brands().map(shipped)].flatMap((b) => [b.css, b.systemCss]));
-  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand);
-  // Where the look is changed. Put in after the names are prefixed: its command's flags, such as --page, are not variables.
+  // Where the look is changed. The person's source and the copy built from it are both called brand, so both get a path.
+  const copied = `${dir}/brand`;
   const edit = built.source
-    ? `It is your own, and its source is \`${built.source}/\` in your app: edit a value there and run \`node <orrery-ui>/scripts/add-kit.mjs ${dir}\` again, which rebuilds it. Don't edit \`brand/\`.`
-    : `It is one of Orrery's. To change to another, run \`node <orrery-ui>/scripts/add-kit.mjs ${dir} --brand <name>\`. To make it your own, see below; editing \`brand/${brand}.css\` also works, for this copy only.`;
+    ? `It is your own. Its source is the folder \`./${built.source}/\`, counted from your app's folder: edit a value there and run \`node <orrery-ui>/scripts/add-kit.mjs ${dir}\` again, which rebuilds the copy. Don't edit \`${copied}/\`: it is what gets rebuilt.`
+    : `It is one of Orrery's. To change to another, run \`node <orrery-ui>/scripts/add-kit.mjs ${dir} --brand <name>\`. To make it your own, see below; editing \`${copied}/${brand}.css\` also works, for this copy only.`;
+  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand).replace("{{edit}}", () => edit);
+  // In a guide, a command's flags, such as --page or --text, are not variables: commands stay as written.
+  const words = (md) => md.split(/(```bash\n[^]*?```|`node [^`]*`)/).map((part, i) => (i % 2 ? part : prefix(part, names))).join("");
   const catalog = JSON.parse(read(path.join(KIT, "catalog.json")));
   const folders = new Map(
     kitFiles()
@@ -99,7 +102,7 @@ function copyOf({ brand: built, dark, layers, dir }) {
   out.set("orrery.css", orreryCss(brand, (built.css.match(FONTS) ?? []).join("")));
   out.set("page.css", pageCss);
   out.set("index.ts", 'import "./orrery.css";\nexport * from "./kit";\n');
-  out.set("AGENTS.md", prefix(say("guide.md"), names).replace("{{edit}}", () => edit));
+  out.set("AGENTS.md", words(say("guide.md")));
   out.set("PARTS.md", prefix(partsMd(catalog, (name) => folders.get(name)), names));
   out.set(SKILL, say("skill.md"));
   return { files: out, section: say("section.md").trimEnd() };

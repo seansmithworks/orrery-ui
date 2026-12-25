@@ -45,7 +45,7 @@ const MUST = {
 };
 
 /** A line for every name or value in one mode that could not be written as CSS safely. Names become variable names. */
-function valueGate(doc, tokens, say) {
+function valueGate(doc, tokens, say, typeOf) {
   const bad = [];
   const plain = (name) => /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(name);
   (function walk(node, id) {
@@ -55,13 +55,38 @@ function valueGate(doc, tokens, say) {
       else if (v.$value === undefined) walk(v, id ? `${id}.${k}` : k);
     }
   })(doc, '');
-  for (const name of Object.keys(ext(doc).motion?.spring ?? {})) if (!plain(name)) bad.push(`${say}: ${JSON.stringify(name)} is not a spring name; use letters, digits and hyphens`);
+  for (const [name, spring] of Object.entries(ext(doc).motion?.spring ?? {})) {
+    if (!plain(name)) bad.push(`${say}: ${JSON.stringify(name)} is not a spring name; use letters, digits and hyphens`);
+    for (const k of ['mass', 'stiffness', 'damping', 'bounce', 'visualDuration', 'duration']) if (spring?.[k] !== undefined && !finite(spring[k])) bad.push(`${say}: the spring ${name} has ${k} ${JSON.stringify(spring[k])}; it must be a number`);
+  }
   for (const [id, t] of Object.entries(tokens)) {
-    if (!Object.hasOwn(IS, t.type)) bad.push(`${say}: ${id} has the type ${JSON.stringify(t.type)}, which a brand can't use`);
+    const want = typeOf(id);
+    // base/ writes some roles without a type of their own; a color stays a color.
+    const must = want ?? (id.startsWith('color.') ? 'color' : undefined);
+    if (must && t.type !== must && Object.hasOwn(IS, must)) bad.push(`${say}: ${id} is ${JSON.stringify(t.value)}; it must be ${MUST[must]}`);
+    else if (!Object.hasOwn(IS, t.type)) bad.push(`${say}: ${id} has the type ${JSON.stringify(t.type)}, which a brand can't use`);
     else if (!IS[t.type](t.value)) bad.push(`${say}: ${id} is ${JSON.stringify(t.value)}; it must be ${MUST[t.type]}`);
   }
   return bad;
 }
+
+/**
+ * The type base/ gives a token, by its own entry or its group's: what the emitters expect there. A brand's file can't
+ * say otherwise, or a number's place would take any text. A name base/ doesn't know keeps the brand's own type.
+ */
+function baseTypes(root) {
+  const doc = fs.readdirSync(path.join(root, 'base')).filter((f) => f.endsWith('.tokens.json')).map((f) => readJson(path.join(root, 'base', f)));
+  const types = new Map();
+  (function walk(node, id, type) {
+    type = node.$type ?? type;
+    if (type) types.set(id, type);
+    for (const [k, v] of Object.entries(node)) if (!k.startsWith('$') && isObj(v)) walk(v, id ? `${id}.${k}` : k, type);
+  })(doc.reduce(deep, {}), '');
+  return (id) => {
+    for (let at = id; at; at = at.slice(0, Math.max(0, at.lastIndexOf('.')))) if (types.has(at)) return types.get(at);
+  };
+}
+const deep = (a, b) => Object.fromEntries([...Object.entries(a), ...Object.entries(b).map(([k, v]) => [k, isObj(v) && isObj(a[k]) ? deep(a[k], v) : v])]);
 
 const FONT_FILES = { '.woff2': 'woff2', '.woff': 'woff', '.ttf': 'truetype', '.otf': 'opentype' };
 
@@ -112,6 +137,8 @@ function readFolder(folder, say) {
   if (!fs.existsSync(path.join(folder, 'brand.tokens.json'))) throw new Error(`${say} has no brand.tokens.json, so it is not a brand. Make one with: node <orrery-ui>/tokens/new-brand.mjs --mine <folder>`);
   const open = (f) => {
     const file = path.join(folder, f), where = `${say}/${f}`;
+    const parent = path.dirname(f);
+    if (parent !== '.' && fs.existsSync(path.join(folder, parent)) && !fs.statSync(path.join(folder, parent)).isDirectory()) throw new Error(`${say}/${parent} is a file, not a folder`);
     if (!fs.existsSync(file)) throw new Error(`${where} is missing`);
     let doc;
     try {
@@ -224,7 +251,8 @@ export function buildBrand(folder, say = folder) {
         throw new Error(`${say}, ${m.id} mode: ${e.message}`);
       }
     };
-    stop(b.modes.flatMap((m) => valueGate(m.doc, resolved(m), say)));
+    const typeOf = baseTypes(root);
+    stop(b.modes.flatMap((m) => valueGate(m.doc, resolved(m), say, typeOf)));
     stop([...checks.overrides(name), ...checks.source(b)]);
     const reference = loadBrand('orrery', null, root);
     const fonts = readFonts(folder, ext(b.modes[0].doc.font).fonts ?? [], say);

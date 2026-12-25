@@ -15,7 +15,7 @@ import { PLACEHOLDER_COLOR, PLACEHOLDER_FONT, leafPaths } from './lib/checks.mjs
 import { PLACEHOLDER_TEXT, SIGNATURE_FILE } from './lib/signature.mjs';
 import { gridTokens } from './lib/grid.mjs';
 import { card, composition, draw } from './seed.mjs';
-import { mineCli } from './lib/mine.mjs';
+import { mineCli, USAGE as MINE } from './lib/mine.mjs';
 
 const write = (file, doc) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -72,8 +72,13 @@ const run = process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync
 if (run && process.argv.includes('--mine')) mineCli(process.argv.slice(2));
 else if (run) {
   const args = process.argv.slice(2);
+  const USAGE = 'usage: node tokens/new-brand.mjs <name> --seed <n> --product "<one line>"';
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`${MINE}\n\nA new brand of this repo, with placeholders to fill in:\n\n  ${USAGE.replace('usage: ', '')}`);
+    process.exit(0);
+  }
   const usage = (why) => {
-    console.error(`brand:new: ${why}\nusage: node tokens/new-brand.mjs <name> --seed <n> --product "<one line>"`);
+    console.error(`brand:new: ${why}\n${USAGE}`);
     process.exit(2);
   };
   const [name, ...rest] = args;
