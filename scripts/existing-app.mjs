@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // Adds Orrery to an app that already exists, and proves the app didn't change: node scripts/existing-app.mjs next|vite [--pictures <folder>] [--from <app>] [--keep]
 // The app is shadcn/ui's own latest template (Tailwind v4) with a few pages of its own (scripts/existing-app/).
-//   1. Every page it had is the same to the pixel, light, dark and on a phone, whichever stylesheet loads first.
+//   1. Every page it had is the same to the pixel, light, dark, on a phone and wide, with motion and under the mouse,
+//      whichever stylesheet loads first; so are its elements' computed styles, and its animations by name.
 //   2. The new page shows the app's parts as they were, and Orrery's as in Orrery's own repo, popups included.
 //   3. Every part's example has the computed styles it has in this repo, also under an app's harshest resets.
 //   4. A utility class on a part wins.
+//   5. The first of these again with a brand that brings a web font, and the font loads.
+// The Vite app also has a reset in a layer of its own, declared by one name. The Next app is as shadcn makes it.
 // ADD_KIT=<path to another add-kit.mjs> tests that one instead. The templates are the latest, so one can move under this.
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +28,9 @@ const PORT = Number(process.env.PW_PORT ?? 4873) + 1;
 const FIXTURES = path.join(REPO, "scripts/existing-app");
 const { home, app, run, write, edit, remove } = testApp(kind);
 const wrong = [];
+/** The app before Orrery: its pictures, and how its elements move. */
+let before;
+let beforeMoves;
 const at = (...steps) => path.join(app, ...steps);
 
 /** The pages the app had, and the ways each is looked at. */
@@ -34,7 +40,11 @@ const LOOKS = {
   dark: { width: 1100, dark: true },
   phone: { width: 390 },
   "light app on a dark system": { width: 1100, system: "dark" },
+  "with motion": { width: 1100, motion: true },
+  wide: { width: 1440, only: "settings" },
+  "a button under the mouse": { width: 1100, motion: true, hover: true, only: "settings" },
 };
+const PAGES = Object.keys(OLD).flatMap((name) => Object.keys(LOOKS).filter((look) => (LOOKS[look].only ?? name) === name).map((look) => [name, look]));
 
 if (from) fs.cpSync(from, app, { recursive: true, verbatimSymlinks: true });
 else {
@@ -48,6 +58,10 @@ const entry = kind === "next" ? `${src}app/layout.tsx` : "src/main.tsx";
 const screens = `${src}screens`;
 const orrery = `${src}orrery`;
 fs.appendFileSync(at(css), fs.readFileSync(path.join(FIXTURES, "app.css")));
+if (kind === "vite") {
+  write("src/reset.css", "button, input { padding: 0; background: transparent }\nh1, p { margin: 0 }\n");
+  fs.writeFileSync(at(css), `@layer reset;\n@import "./reset.css" layer(reset);\n${fs.readFileSync(at(css), "utf8")}`);
+}
 
 const screen = (name) =>
   write(`${screens}/${name}.tsx`, fs.readFileSync(path.join(FIXTURES, `${name}.tsx`), "utf8").replaceAll('"ORRERY"', '"../orrery"'));
@@ -73,8 +87,8 @@ const { chromium } = await import("@playwright/test");
 const browser = await chromium.launch();
 const base = `http://localhost:${PORT}`;
 
-async function open(url, { width = 1100, dark = false, system = "light" } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: system, reducedMotion: "reduce" });
+async function open(url, { width = 1100, dark = false, system = "light", motion = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: system, reducedMotion: motion ? "no-preference" : "reduce" });
   const tab = await context.newPage();
   tab.on("console", (m) => m.type() === "error" && !m.location().url.endsWith("/favicon.ico") && wrong.push(`${url} console: ${m.text().slice(0, 300)}`));
   tab.on("pageerror", (e) => wrong.push(`${url} threw: ${e.message.slice(0, 300)}`));
@@ -135,19 +149,85 @@ async function build(then) {
 
 async function oldPage(name, look) {
   const tab = await open(`${base}/${name}`, LOOKS[look]);
+  if (LOOKS[look].hover) {
+    await tab.locator("main button").first().hover();
+    await tab.waitForTimeout(400);
+  }
   const png = await tab.screenshot({ ...PICTURE, fullPage: true });
   await tab.context().close();
   return png;
 }
-async function oldPages(when) {
+/** What the app looks like before Orrery: two loads that agree. A busy machine can catch a dialog with the corners it had
+    while it opened, and one such picture would make every later one look changed. */
+async function steady(name, look) {
+  const seen = [];
+  while (seen.length < 6) {
+    const png = await oldPage(name, look);
+    if (seen.some((other) => other.equals(png))) return png;
+    seen.push(png);
+  }
+  throw new Error(`${name}, ${look}: six loads of the untouched page gave six pictures, so there is nothing to compare with`);
+}
+async function oldPages(when, picture = oldPage) {
   const shots = new Map();
-  for (const name of Object.keys(OLD))
-    for (const look of Object.keys(LOOKS)) {
-      const png = await oldPage(name, look);
-      shots.set(`${name}, ${look}`, png);
-      keepPicture(`${when} ${name} ${look}`, png);
-    }
+  for (const [name, look] of PAGES) {
+    const png = await picture(name, look);
+    shots.set(`${name}, ${look}`, png);
+    keepPicture(`${when} ${name} ${look}`, png);
+  }
   return shots;
+}
+/** What a picture can't show: how the app's own elements move, and which of two animations with one name counts. */
+async function oldMoves() {
+  const tab = await open(`${base}/settings`, { motion: true });
+  const moves = await tab.evaluate(() => {
+    const all = {};
+    for (const [i, el] of [...document.querySelectorAll("html, body, body *")].entries()) {
+      const cs = getComputedStyle(el);
+      for (const p of cs) if (/^(animation|transition|will-change|scroll-|overscroll|cursor|view-transition|color-scheme|accent-color|caret-color)/.test(p)) all[`${i} ${el.localName} ${p}`] = cs.getPropertyValue(p);
+    }
+    const rulesOf = (sheet) => {
+      try {
+        return sheet.cssRules;
+      } catch {
+        // A font service's, from elsewhere: the browser keeps its rules to itself.
+        return [];
+      }
+    };
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSKeyframesRule) all[`@keyframes ${rule.name}`] = rule.cssText;
+        else if (rule.styleSheet) walk(rulesOf(rule.styleSheet));
+        else if (rule.cssRules) walk(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(rulesOf(sheet));
+    return all;
+  });
+  await tab.context().close();
+  return moves;
+}
+/** Everything the app had, against how it was. */
+async function unchanged(order) {
+  const now = await oldPages(order);
+  let changed = 0;
+  for (const [name, png] of before) {
+    let n = await differs(png, now.get(name));
+    // The same can happen to a picture after. That goes away when it is taken again; something Orrery changed does not.
+    for (let again = 0; n && again < 4; again++) {
+      const [page, look] = name.split(/, (.*)/);
+      console.log(`${name}: ${n} pixels off, taken again`);
+      n = await differs(png, await oldPage(page, look));
+    }
+    if (n) {
+      changed++;
+      wrong.push(`${order}: the page the app had (${name}) changed in ${n} pixels`);
+    }
+  }
+  const moves = await oldMoves();
+  const moved = Object.keys(beforeMoves).filter((key) => moves[key] !== beforeMoves[key]);
+  for (const key of moved.slice(0, 20)) wrong.push(`${order}: ${key} is ${String(moves[key]).slice(0, 200)}, not ${beforeMoves[key].slice(0, 200)}`);
+  console.log(`old pages: ${before.size - changed} of ${before.size} pictures are the same to the pixel; ${moved.length} of ${Object.keys(beforeMoves).length} motion styles and animations differ`);
 }
 
 /** Every property of every element a part draws, by example. Left out: sizes and places, which follow the words around them, and what a
@@ -281,7 +361,10 @@ function sameStyles(mine, theirs, where) {
 
 try {
   console.log("\nThe app as it was");
-  const before = await build(() => oldPages("untouched"));
+  await build(async () => {
+    before = await oldPages("untouched", steady);
+    beforeMoves = await oldMoves();
+  });
 
   console.log("\nOrrery added");
   run(process.execPath, [ADD_KIT]);
@@ -320,23 +403,7 @@ try {
     edit(entry, last, lines.join("\n"));
     last = new RegExp(lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\n"));
     await build(async () => {
-      const now = await oldPages(order);
-      let changed = 0;
-      for (const [name, png] of before) {
-        let n = await differs(png, now.get(name));
-        // An untouched page isn't drawn the same every time either: a round corner at the edge comes out a shade off once in
-        // a while. That goes away when the picture is taken again. Something Orrery changed is there every time.
-        for (let again = 0; n && again < 4; again++) {
-          const [page, look] = name.split(/, (.*)/);
-          console.log(`${name}: ${n} pixels off, taken again`);
-          n = await differs(png, await oldPage(page, look));
-        }
-        if (n) {
-          changed++;
-          wrong.push(`${order}: the page the app had (${name}) changed in ${n} pixels`);
-        }
-      }
-      console.log(`old pages: ${before.size - changed} of ${before.size} pictures are the same to the pixel`);
+      await unchanged(order);
 
       for (const [look, reference] of [
         [{}, asOwn],
@@ -390,6 +457,18 @@ try {
       }
     });
   }
+
+  // Orrery's stylesheet is first now, which is the harder place. launch brings its font from elsewhere.
+  console.log("\nAnother brand, with a web font");
+  run(process.execPath, [ADD_KIT, "--brand", "launch"]);
+  await build(async () => {
+    await unchanged("launch");
+    const tab = await open(`${base}/beside`);
+    const font = await tab.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")).find((f) => getComputedStyle(document.querySelector(".orr-button")).fontFamily.replaceAll('"', "").startsWith(f)));
+    if (!font) wrong.push("launch: the brand's web font did not load");
+    console.log(`the brand's font: ${font}`);
+    await tab.context().close();
+  });
 } catch (error) {
   wrong.push(error.stack);
 } finally {

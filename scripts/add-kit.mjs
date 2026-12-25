@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Adds Orrery to a React app, or updates the copy that is there. Run it from the app's folder:
-//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name or folder>] [--dark system|app] [--agents] [--status] [--force] [--no-install]
+//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name or folder>] [--dark system|app] [--layers <names>] [--agents] [--status] [--force] [--no-install]
 // It needs no install in this repo: the kit is source, the brand CSS is committed, and your own brand is built by plain Node. What it changes on the way: add-kit/fit.mjs.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -8,7 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildBrand } from "../tokens/lib/brand-folder.mjs";
-import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
+import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
+import { placeIn, within } from "./add-kit/place.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const KIT = path.join(REPO, "kit");
@@ -62,6 +63,8 @@ function brandOf(asked, app) {
   if (!asked.trim()) throw new Error("the brand's name is empty");
   const folder = path.resolve(app, asked);
   if (!/[\\/]|^\./.test(asked) && !fs.existsSync(folder)) throw new Error(`no brand "${asked}". Brands: ${brands().join(", ")}. Or name a folder holding your own, such as ./brand`);
+  // The source stays in the app: the same rule as for every write.
+  placeIn(app, asked);
   const source = path.relative(app, folder).split(path.sep).join("/") || ".";
   const built = buildBrand(folder, source);
   // What the file says about itself, so nobody edits the copy when the source is theirs.
@@ -102,20 +105,6 @@ function copyOf({ brand: built, dark, layers, dir }) {
   return { files: out, section: say("section.md").trimEnd() };
 }
 
-/** Is anything on the way from `root` to `file` a link? Writing there would write somewhere else. */
-function linkOn(root, file) {
-  let at = root;
-  for (const step of ["", ...path.relative(root, file).split(path.sep)]) {
-    at = path.join(at, step);
-    if (fs.lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) return at;
-  }
-  return null;
-}
-const refuseLinks = (root, file) => {
-  const link = linkOn(root, file);
-  if (link) throw new Error(`${link} is a link to somewhere else. Nothing was copied; put a real folder or file there`);
-};
-
 /** Writes files so that all of it can be taken back. */
 function journal() {
   const undo = [];
@@ -136,44 +125,62 @@ function journal() {
   };
 }
 
+/** The files a run would write, from an Orrery that wrote no record: what that would do, and how to go on. */
+const unrecorded = (dir, taken, added) =>
+  `${dir} came from an Orrery that kept no record, so your edits can't be told from its older files.
+An update replaces these ${taken.length} files:
+${list(taken.slice(0, 20))}${taken.length > 20 ? `\n     and ${taken.length - 20} more` : ""}
+and adds ${added}. Nothing was changed. With --force it goes ahead, and keeps what was there in ${dir}-before.
+Two things to change after: the brand's variables have names of their own now (--accent is --orrery-accent), and the
+page's background, text and font moved from orrery.css to page.css. Import that one if you want them.`;
+
 /**
  * Copies the kit into `target`, or brings a copy up to date. A file the person changed or took out stays as they left
  * it, unless `force`. `then` runs last: if it throws, or anything else does, every file is put back.
+ * `layers` is the app's layer order when it can't be read; `installed` is what the record says Orrery installed.
  */
-export function addKit({ app = process.cwd(), target, brand, dark, force = false, status = false, agents = false, then }) {
+export function addKit({ app = process.cwd(), target, brand, dark, layers, installed, force = false, status = false, agents = false, then }) {
   if (!target?.trim()) throw new Error("the folder's name is empty. Name one, such as src/orrery");
   app = fs.realpathSync(app);
-  const given = path.resolve(app, target);
-  refuseLinks(given, given);
-  const real = fs.existsSync(given) ? fs.realpathSync(given) : given;
-  if (!path.relative(real, app).startsWith("..") || isFile(path.join(given, "package.json")))
-    throw new Error(`${given} is an app's own folder. Name a new one inside it, such as src/orrery`);
+  const named = path.resolve(app, target);
+  const dir = path.relative(app, named).split(path.sep).join("/") || ".";
+  if (within(named, app) || isFile(path.join(named, "package.json"))) throw new Error(`${named} is an app's own folder. Name a new one inside it, such as src/orrery`);
+  const given = placeIn(app, within(app, named) ? dir : target);
+  if (within(given, app) || isFile(path.join(given, "package.json"))) throw new Error(`${named} is an app's own folder. Name a new one inside it, such as src/orrery`);
 
-  const recordFile = path.join(given, RECORD);
-  refuseLinks(given, recordFile);
+  // The skill is the one file outside the folder. A folder on the way that many apps share is no reason to stop.
+  const place = (f) => (f === SKILL ? placeIn(app, f) : placeIn(app, `${dir}/${f}`, given));
+  const recordFile = place(RECORD);
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
-  if (status && !record) throw new Error(`${given} has no ${RECORD}, so there is nothing to compare it with`);
   const found = readApp(app, given);
   // A recorded folder stays a folder, even one called what a brand of this repo is.
   const asked = brand ?? (record?.source ? `./${record.source}` : record?.brand) ?? "orrery";
   dark ??= record?.dark ?? found.dark;
+  layers ??= record?.layers;
   const built = brandOf(asked, app);
   if (!["system", "app"].includes(dark)) throw new Error(`--dark is "system" or "app", not "${dark}"`);
+  if (!layers && !found.layers && !status)
+    throw new Error(`Orrery has to take its place among your CSS layers, and their order can't be read from your files.
+${found.why}, and run this again. Nothing was copied.
+Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const dir = path.relative(app, given).split(path.sep).join("/");
-  const { files, section } = copyOf({ brand: built, dark, layers: found.layers, dir });
+  const { files, section } = copyOf({ brand: built, dark, layers: layers ?? found.layers ?? [], dir });
   const was = record?.files ?? {};
-  const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], section };
+  const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
+  if (!layers) {
+    for (const what of found.unread) report.notes.push(`${what}, which can't be read. If it sets CSS layers, give their order, lowest first: --layers "<names>"`);
+    const wrong = misplaced(found.layers ?? []);
+    if (wrong) report.notes.push(wrong);
+  }
 
-  // The skill is the one file outside the folder, so it is never a reason to stop: a file that is there is the app's.
-  const place = (f) => (f === SKILL ? path.join(app, f) : path.join(given, f));
-  if (linkOn(app, place(SKILL))) {
+  try {
+    place(SKILL);
+  } catch (error) {
     files.delete(SKILL);
-    report.notes.push(`${SKILL} was left out: a folder on the way is a link.`);
+    report.notes.push(`${SKILL} was left out: ${error.message.split(". Nothing")[0]}.`);
   }
   const plan = [];
   for (const [f, text] of files) {
-    if (f !== SKILL) refuseLinks(given, place(f));
     const now = isFile(place(f)) ? hash(fs.readFileSync(place(f))) : null;
     if (now === hash(text)) continue;
     if (now !== null && !was[f]) {
@@ -189,20 +196,38 @@ export function addKit({ app = process.cwd(), target, brand, dark, force = false
     }
     plan.push([f, text]);
   }
+  const old = !record && isFile(path.join(given, "orrery.css")) && fs.existsSync(path.join(given, "kit"));
+  if (status && !record) throw new Error(old ? unrecorded(dir, report.overwrote, files.size - report.overwrote.length) : `${named} has no ${RECORD}, so there is nothing to compare it with`);
   if (!force && report.overwrote.length)
-    throw new Error(`${report.overwrote.length} of these files are already in ${given}, ${report.overwrote[0]} among them. Nothing was copied; pass --force to overwrite them`);
-  const gone = Object.keys(was).filter((f) => !files.has(f) && !f.includes("..") && isFile(place(f)));
-  const drop = gone.filter((f) => !linkOn(given, place(f)) && hash(fs.readFileSync(place(f))) === was[f]);
-  report.left = gone.filter((f) => !drop.includes(f));
+    throw new Error(
+      old
+        ? unrecorded(dir, report.overwrote, plan.length - report.overwrote.length)
+        : `${report.overwrote.length} of these files are already in ${named}, ${report.overwrote[0]} among them. Nothing was copied; pass --force to overwrite them`,
+    );
+  // A file that isn't part of this copy any more, such as another brand's, goes if it is as it came. If the person
+  // changed it, it stays, and so does its line in the record: when it is part of the copy again it is still theirs.
+  const gone = Object.keys(was).filter((f) => !files.has(f) && f !== SKILL && isFile(place(f)));
+  report.left = gone.filter((f) => hash(fs.readFileSync(place(f))) !== was[f]);
+  const drop = gone.filter((f) => !report.left.includes(f));
   if (status) return report;
+  const words = agents ? sectionFor(app, section, record?.section) : null;
 
   const disk = journal();
   try {
+    if (old && report.overwrote.length) {
+      let n = 1;
+      while (fs.existsSync(`${given}-before${n > 1 ? `-${n}` : ""}`)) n++;
+      report.kept = `${dir}-before${n > 1 ? `-${n}` : ""}`;
+      // As .txt, so that no build reads them.
+      for (const f of report.overwrote) disk.write(placeIn(app, `${report.kept}/${f}.txt`), fs.readFileSync(place(f)));
+    }
     for (const [f, text] of plan) disk.write(place(f), text);
     for (const f of drop) disk.remove(place(f));
-    const all = [...files].map(([f, text]) => [f, hash(text)]);
-    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
-    if (agents) report.agents = writeSection(app, section, disk);
+    if (words?.text) disk.write(words.file, words.text);
+    report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
+    report.agents = words?.name;
+    const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
+    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, section: agents ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
     then?.();
   } catch (error) {
     disk.undo();
@@ -223,27 +248,45 @@ const commit = () => {
 const START = "<!-- orrery -->";
 const END = "<!-- /orrery -->";
 
-/** Adds the section to the app's own agent file, or renews it there. Every other word in the file stays. */
-function writeSection(app, section, disk) {
-  const name = ["AGENTS.md", "CLAUDE.md"].find((f) => fs.existsSync(path.join(app, f))) ?? "AGENTS.md";
-  const file = path.join(app, name);
-  if (fs.existsSync(file) && path.relative(app, fs.realpathSync(file)).startsWith("..")) throw new Error(`${file} is a link out of the app`);
-  const text = fs.existsSync(file) ? read(file) : "";
-  const block = `${START}\n${section}\n${END}`;
-  const [from, to] = [text.indexOf(START), text.indexOf(END)];
-  const next = from >= 0 && to > from ? text.slice(0, from) + block + text.slice(to + END.length) : `${text}${text ? (text.endsWith("\n") ? "\n" : "\n\n") : ""}${block}\n`;
-  if (next !== text) disk.write(file, next);
-  return name;
+/** The app's own agent file with the section in it: added at the end, or in place of the one Orrery wrote before. That
+    one is known by its words, each marker on a line of its own. Around any other words the markers are a reason to stop. */
+function sectionFor(app, section, before) {
+  const name = ["AGENTS.md", "CLAUDE.md"].find((f) => fs.lstatSync(path.join(app, f), { throwIfNoEntry: false })) ?? "AGENTS.md";
+  const file = placeIn(app, name);
+  const text = isFile(file) ? read(file) : "";
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const block = [START, section, END].join("\n").replaceAll("\n", eol);
+  const marks = [...text.matchAll(/^<!-- \/?orrery -->(?=\r?$)/gm)];
+  const own = marks.flatMap((from, i) => {
+    const to = marks[i + 1];
+    if (from[0] !== START || to?.[0] !== END) return [];
+    const words = text.slice(from.index + START.length, to.index).replaceAll("\r\n", "\n").replace(/^\n|\n$/g, "");
+    return [before, hash(section)].includes(hash(words)) ? [[from.index, to.index + END.length]] : [];
+  });
+  if (marks.length && !own.length) {
+    const line = text.slice(0, marks[0].index).split("\n").length;
+    throw new Error(`${name} has Orrery's markers, from line ${line}, but not around the section Orrery wrote. Nothing was changed. Take out the marker lines and what is left of that section, and run this again`);
+  }
+  const next = own.length ? own.reduceRight((all, [from, to]) => all.slice(0, from) + block + all.slice(to), text) : `${text}${text ? (text.endsWith("\n") ? eol : eol + eol) : ""}${block}${eol}`;
+  return { name, file, text: next === text ? null : next };
 }
 
-/** The app's own installer, by its lockfile, here or in a folder above. */
-function installer(app) {
-  const locks = { "pnpm-lock.yaml": ["pnpm", "add", "--save-exact"], "yarn.lock": ["yarn", "add", "--exact"], "bun.lock": ["bun", "add", "--exact"], "bun.lockb": ["bun", "add", "--exact"], "package-lock.json": ["npm", "install", "--save-exact"] };
+const LOCKS = { "pnpm-lock.yaml": ["pnpm", "add", "--save-exact"], "yarn.lock": ["yarn", "add", "--exact"], "bun.lock": ["bun", "add", "--exact"], "bun.lockb": ["bun", "add", "--exact"], "package-lock.json": ["npm", "install", "--save-exact"] };
+/** The app's folder and those above, up to its repo. */
+function* upwards(app) {
   for (let at = app; ; at = path.dirname(at)) {
-    for (const [lock, command] of Object.entries(locks)) if (fs.existsSync(path.join(at, lock))) return command;
-    if (at === path.dirname(at) || fs.existsSync(path.join(at, ".git"))) return ["npm", "install", "--save-exact"];
+    yield at;
+    if (at === path.dirname(at) || fs.existsSync(path.join(at, ".git"))) return;
   }
 }
+/** The app's own installer, by its lockfile, here or in a folder above. */
+function installer(app) {
+  for (const at of upwards(app)) for (const [lock, command] of Object.entries(LOCKS)) if (fs.existsSync(path.join(at, lock))) return command;
+  return LOCKS["package-lock.json"];
+}
+/** What an installer writes, as it is now, by how the app names it. */
+const packageFiles = (app) =>
+  new Map([...upwards(app)].flatMap((at) => ["package.json", ...Object.keys(LOCKS)].map((f) => path.join(at, f)).filter(isFile).map((f) => [path.relative(app, f), hash(fs.readFileSync(f))])));
 
 const USAGE = `Adds Orrery to your React app, or updates the copy that is there. Run it from the app's folder:
 
@@ -253,6 +296,7 @@ const USAGE = `Adds Orrery to your React app, or updates the copy that is there.
   --brand <name>   ${brands().join(", ")} (default orrery),
                    or a folder in your app holding your own, such as ./brand (make one with tokens/new-brand.mjs --mine)
   --dark <who>     who picks dark mode: system, or app (class="dark" or data-theme="dark"). Read from your CSS when left out
+  --layers <names> your CSS layers, lowest first, such as "reset, base, components, utilities". Read from your CSS when left out
   --agents         also adds a short section to your AGENTS.md or CLAUDE.md
   --status         says which files of the copy you changed, and writes nothing
   --force          overwrites files you changed, and says which
@@ -260,6 +304,14 @@ const USAGE = `Adds Orrery to your React app, or updates the copy that is there.
 `;
 
 const list = (files) => files.map((f) => `     ${f}`).join("\n");
+
+/** Whole names only, without the parts after a dot: Orrery adds nothing inside them. */
+function layerNames(value) {
+  const names = [...new Set(value.split(",").map((name) => name.trim().split(".")[0]))];
+  const bad = names.find((name) => !/^-?[a-z_][\w-]*$/i.test(name));
+  if (bad !== undefined) throw new Error(`--layers takes names with commas between them, not "${bad}"`);
+  return names;
+}
 
 function main(args) {
   const options = { force: false };
@@ -270,10 +322,10 @@ function main(args) {
     if (flag === "--help" || flag === "-h") return console.log(USAGE);
     else if (["--force", "--status", "--agents"].includes(flag)) options[flag.slice(2)] = true;
     else if (flag === "--no-install") install = false;
-    else if (flag === "--brand" || flag === "--dark") {
+    else if (["--brand", "--dark", "--layers"].includes(flag)) {
       const value = inline ?? args[++i];
-      if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value: ${flag === "--brand" ? brands().join(", ") : "system or app"}`);
-      options[flag.slice(2)] = value;
+      if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value: ${{ "--brand": brands().join(", "), "--dark": "system or app", "--layers": "your CSS layers, lowest first" }[flag]}`);
+      options[flag.slice(2)] = flag === "--layers" ? layerNames(value) : value;
     } else if (flag.startsWith("-")) throw new Error(`unknown option ${flag}\n\n${USAGE}`);
     else if (target !== undefined) throw new Error(`one folder only, not "${target}" and "${args[i]}"`);
     else target = args[i];
@@ -282,22 +334,28 @@ function main(args) {
   target ??= fs.existsSync(path.join(app, "src")) ? "src/orrery" : "orrery";
 
   let packages = null;
-  // Another version of UI SDK that the app itself uses is the app's: changing it could change its pages.
+  // A version of UI SDK that Orrery didn't put there is the app's, on every run: changing it could change its pages.
   let theirs = [];
+  let installed = {};
   const packageFile = path.join(app, "package.json");
   if (isFile(packageFile)) {
-    const { dependencies = {}, devDependencies = {} } = JSON.parse(read(packageFile));
-    const all = { ...devDependencies, ...dependencies };
+    const { dependencies, devDependencies, optionalDependencies, peerDependencies } = JSON.parse(read(packageFile));
+    const all = { ...peerDependencies, ...optionalDependencies, ...devDependencies, ...dependencies };
+    const recordFile = path.join(app, target, RECORD);
+    const mine = (isFile(recordFile) && JSON.parse(read(recordFile)).installed) || {};
     const split = (p) => [p.slice(0, p.lastIndexOf("@")), p.slice(p.lastIndexOf("@") + 1)];
     packages = pinned().filter((p) => all[split(p)[0]] !== split(p)[1]);
-    if (!isFile(path.join(app, target, RECORD))) theirs = packages.map((p) => split(p)[0]).filter((name) => all[name]).map((name) => `${name}@${all[name]}`);
+    theirs = packages.map((p) => split(p)[0]).filter((name) => all[name] && all[name] !== mine[name]).map((name) => `${name}@${all[name]}`);
     if (theirs.length) install = false;
+    installed = Object.fromEntries([...Object.entries(mine).filter(([name, version]) => all[name] === version), ...(install ? packages.map(split) : [])]);
   }
   const command = [...installer(app), ...(packages ?? [])];
+  const before = packageFiles(app);
   const report = addKit({
     ...options,
     app,
     target,
+    installed,
     then() {
       if (!install || !packages?.length) return;
       console.log(`$ ${command.join(" ")}`);
@@ -314,23 +372,26 @@ function main(args) {
     console.log(changed.length || missing.length || left.length ? `In ${report.target}:` : `${report.target} is as Orrery made it.`);
     if (changed.length) console.log(`   ${changed.length} you changed:\n${list(changed)}`);
     if (missing.length) console.log(`   ${missing.length} you took out:\n${list(missing)}`);
-    if (left.length) console.log(`   ${left.length} Orrery no longer has:\n${list(left)}`);
+    if (left.length) console.log(`   ${left.length} you changed that are not part of this copy any more:\n${list(left)}`);
     return;
   }
   console.log(`${report.update ? `Updated ${report.target}: ${report.written} files written` : `Copied ${report.written} files to ${report.target}`}, brand ${report.brand}.`);
   if (overwrote.length) console.log(`Overwrote ${overwrote.length} files that weren't as Orrery made them:\n${list(overwrote)}`);
+  if (report.kept) console.log(`What was there is kept in ${report.kept}, each file with .txt after its name.`);
   if (!options.force && changed.length) console.log(`Left alone, because you changed them (--force overwrites them):\n${list(changed)}`);
   if (!options.force && missing.length) console.log(`Left out, because you took them out (--force puts them back):\n${list(missing)}`);
-  if (left.length) console.log(`Orrery no longer has these, but you changed them, so they stay:\n${list(left)}`);
+  if (left.length) console.log(`Not part of this copy any more, but you changed them, so they stay:\n${list(left)}`);
   for (const note of notes) console.log(note);
   console.log(`Dark mode follows ${report.dark === "system" ? "the system" : 'your app: class="dark" or data-theme="dark"'} (--dark changes it).`);
   if (report.darkOnly) console.log(`${report.brand} is a dark brand: its parts are dark in light mode too.`);
-  if (report.update) return;
   if (theirs.length) console.log(`\nYour app has ${theirs.join(" and ")} already, so nothing was installed. Orrery is tested on the versions below, and its parts may break on others.`);
   if (packages?.length && !install) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command.join(" ")}`);
+  const outside = [...[...packageFiles(app)].filter(([f, now]) => before.get(f) !== now).map(([f]) => f), ...report.outside];
+  console.log(`\nOutside ${report.target} it changed${outside.length ? `:\n${list(outside)}` : " nothing."}`);
+  if (report.update) return;
   if (fs.readdirSync(process.cwd()).some((f) => /^(eslint\.config|\.eslintrc)/.test(f)))
     console.log(`Your app runs ESLint: add "${report.target}" to its ignores, as for any code you copy in. Its rules aren't the ones the kit is written to.`);
-  console.log(`\nNothing else in your app changed. Use a part: import { Button } from the ${report.target} folder. The guide: ${report.target}/AGENTS.md`);
+  console.log(`\nUse a part: import { Button } from the ${report.target} folder. The guide: ${report.target}/AGENTS.md`);
   console.log(
     report.agents
       ? `Added a section to ${report.agents}, for your coding agent.`

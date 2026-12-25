@@ -32,8 +32,24 @@ A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/
 - Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.
 - Keep to one set of parts in a view. If the page is built from the app's own buttons and cards, add to it with those.
 - Names with a dot, such as `Dialog.Root`, need `"use client"` at the top of the file in Next. `Card`, `DataList`, `RowList` and `Table` don't.
-- Put `<Toast.Region />` in the app once, at its root.
+- `Toast` needs its region in the app once, at its root. See below for a layout that runs on the server, as Next's does.
 - What you put inside an Orrery part takes that part's text color and font, as in any container.
+
+## Toasts in Next
+
+Next's root layout runs on the server and can't use a name with a dot, and `"use client"` there breaks its `metadata`. Give the region a file of its own, such as `app/toasts.tsx`:
+
+```tsx
+"use client";
+
+import { Toast } from "…/{{dir}}";
+
+export function Toasts() {
+  return <Toast.Region />;
+}
+```
+
+Then put `<Toasts />` last in the layout's `<body>`, after `{children}`. Leave the rest of the layout as it is.
 
 ## Your brand
 
@@ -46,7 +62,7 @@ node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" -
 node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
 ```
 
-Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from `brand/`, and leaves alone every file of the copy you changed; `--status` lists them.
+Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from `brand/`, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 
