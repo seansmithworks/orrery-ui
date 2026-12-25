@@ -85,10 +85,11 @@ function install() {
       )
         say("words", s.color);
       if (el.matches("svg")) say("icon", s.color);
-      // Not the hidden native input behind a checkbox, a switch or a number, whose value is never drawn.
+      // Not the native input behind a checkbox, a switch or a number, whose value is never drawn.
       if (
-        el.matches("textarea, input:not([type=checkbox], [type=radio])") &&
-        el.getAttribute("aria-hidden") !== "true"
+        el.matches(
+          "textarea, input:not([type=checkbox], [type=radio], [type=hidden])",
+        )
       ) {
         const field = el as HTMLInputElement;
         if (field.value) say("typed", s.color);
