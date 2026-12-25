@@ -15,6 +15,7 @@ import { fontFallbackGate, modeGroundGate, ringGate, measureGate, trackingGate, 
 import { irisBridgeGate, irisBridgeCss } from './lib/bridge.mjs';
 import { signatureGate, gridCharacter } from './lib/signature.mjs';
 import { gridGate } from './lib/grid.mjs';
+import { deriveGround, groundGate, measureGround } from './lib/ground.mjs';
 
 const usage = (why) => {
   console.error(`tokens:build: ${why}\nusage: node tokens/build.mjs [--out <dir>]`);
@@ -86,6 +87,12 @@ async function build(brand, overlay) {
     if (!overlay && brand === 'orrery') {
       bad.push(...neutralGate(m.tokens, where));
       Object.assign(limits, { 'measure-unit': measureGate(m.tokens, where), 'tracking-floor': trackingGate(m.tokens, where), 'radius-cap': radiusCapGate(m.tokens, where), 'step-name': stepNameGate(m.tokens, where), 'step-line-height': stepLineHeightGate(m.tokens, where) });
+    }
+    // The colored ground is written into <brand>.system.css, which a client brand has none of.
+    if (!overlay) {
+      m.ground = deriveGround(m.tokens);
+      Object.assign(limits, { 'colored-ground': groundGate(m.tokens, m.ground, where) });
+      if (m.ground) checks.ground(b, m, measureGround(m.ground));
     }
     for (const [check, lines] of Object.entries(limits)) bad.push(...checks.waive(b, m, check, lines));
     // Status roles, on brand folders only: a client brand (overlay) sets only its accent and cannot declare opt-outs.

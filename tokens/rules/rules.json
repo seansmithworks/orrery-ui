@@ -129,6 +129,19 @@
     }
   },
   {
+    "id": "colored-ground",
+    "layer": "floor",
+    "statement": "On a solid block of a brand's accent (data-ground=\"accent\"), every pair in checks/contrast.pairs.json `ground` meets AA, text 4.5:1 and control edges and focus ring 3:1, at rest and with the kit's hover and press amounts laid over, on roles the build works out from the accent, in every mode of every folder under brands/; client brands have no ground and are not checked.",
+    "applies": [
+      "tokens"
+    ],
+    "check": {
+      "kind": "token-gate",
+      "ref": "tokens/lib/ground.mjs#groundGate",
+      "test": "[colored-ground] groundGate: an accent its label does not read on stops the build, naming the pair and the nearest accent and on-accent that pass"
+    }
+  },
+  {
     "id": "focus-ring-contrast-page",
     "layer": "floor",
     "statement": "On an Artifact page, each focus ring found by tabbing through up to 40 stops meets 3:1 against the surface around it; an element with no ring only warns.",

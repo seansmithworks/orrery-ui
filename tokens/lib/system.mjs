@@ -4,6 +4,7 @@
 // and written here instead, into css/<brand>.system.css, js/orrery.motion.mjs and new Swift enums.
 import { dim } from './emit.mjs';
 import { gridCss } from './grid.mjs';
+import { groundDeclarations, pageDeclarations } from './ground.mjs';
 
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
@@ -160,8 +161,28 @@ export function systemCss(modes, brandName) {
     L.push(`  --elevation-${l.n}-shadow: none;`);
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
-  L.push('}', ...grid.steps);
+  L.push('}', ...grid.steps, ...groundCss(modes));
   return L.join('\n') + '\n';
+}
+
+/** The colored ground's custom properties (lib/ground.mjs), in the mode selectors <brand>.css writes its colors in. */
+function groundCss(modes) {
+  if (!modes.every((m) => m.ground)) return []; // the brand opted out of its accent
+  const [first, ...rest] = modes, { doc, tokens } = first;
+  const indent = (lines, by) => lines.map((l) => ' '.repeat(by) + l);
+  // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
+  const block = levels(doc).flatMap((l) => {
+    const leaf = (p) => leafOf(tokens[`elevation.${l.name}.${p}`]);
+    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
+  });
+  const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
+  const L = ['/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by', '   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */',
+    ':root {', ...indent([...groundDeclarations(first.ground), ...block, ...pageDeclarations(doc, first.ground), ...page], 2), '}'];
+  for (const m of rest) {
+    L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...indent(groundDeclarations(m.ground), 4), '  }', '}');
+    L.push(`:root[data-theme="${m.id}"] {`, ...indent(groundDeclarations(m.ground), 2), '}');
+  }
+  return L;
 }
 
 /** Motion (motion.dev) transition objects, one export per spring. */
