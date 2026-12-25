@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildBrand } from "../tokens/lib/brand-folder.mjs";
 import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
-import { placeIn, within } from "./add-kit/place.mjs";
+import { landing, placeIn, within } from "./add-kit/place.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const KIT = path.join(REPO, "kit");
@@ -214,6 +214,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
   const drop = gone.filter((f) => !report.left.includes(f));
   if (status) return report;
   const words = agents ? sectionFor(app, section, record?.section) : null;
+  if (words?.note) report.notes.push(words.note);
 
   const disk = journal();
   try {
@@ -228,9 +229,9 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     for (const f of drop) disk.remove(place(f));
     if (words?.text) disk.write(words.file, words.text);
     report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
-    report.agents = words?.name;
+    report.agents = words?.note ? null : words?.name;
     const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
-    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, section: agents ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
+    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
     then?.();
   } catch (error) {
     disk.undo();
@@ -252,7 +253,7 @@ const START = "<!-- orrery -->";
 const END = "<!-- /orrery -->";
 
 /** The app's own agent file with the section in it: added at the end, or in place of the one Orrery wrote before. That
-    one is known by its words, each marker on a line of its own. Around any other words the markers are a reason to stop. */
+    one is known by its words, each marker on a line of its own. Markers around any other words are left as they are, with a note. */
 function sectionFor(app, section, before) {
   const name = ["AGENTS.md", "CLAUDE.md"].find((f) => fs.lstatSync(path.join(app, f), { throwIfNoEntry: false })) ?? "AGENTS.md";
   const file = placeIn(app, name);
@@ -268,7 +269,7 @@ function sectionFor(app, section, before) {
   });
   if (marks.length && !own.length) {
     const line = text.slice(0, marks[0].index).split("\n").length;
-    throw new Error(`${name} has Orrery's markers, from line ${line}, but not around the section Orrery wrote. Nothing was changed. Take out the marker lines and what is left of that section, and run this again`);
+    return { name, note: `${name} has Orrery's markers, from line ${line}, but not around the words Orrery wrote, so it stays as it is. For the new section, take out the marker lines and what is left of the old one, and run this again with --agents.` };
   }
   const next = own.length ? own.reduceRight((all, [from, to]) => all.slice(0, from) + block + all.slice(to), text) : `${text}${text ? (text.endsWith("\n") ? eol : eol + eol) : ""}${block}${eol}`;
   return { name, file, text: next === text ? null : next };
@@ -344,7 +345,7 @@ function main(args) {
   if (isFile(packageFile)) {
     const { dependencies, devDependencies, optionalDependencies, peerDependencies } = JSON.parse(read(packageFile));
     const all = { ...peerDependencies, ...optionalDependencies, ...devDependencies, ...dependencies };
-    const recordFile = path.join(app, target, RECORD);
+    const recordFile = path.resolve(app, target, RECORD);
     const mine = (isFile(recordFile) && JSON.parse(read(recordFile)).installed) || {};
     const split = (p) => [p.slice(0, p.lastIndexOf("@")), p.slice(p.lastIndexOf("@") + 1)];
     packages = pinned().filter((p) => all[split(p)[0]] !== split(p)[1]);
@@ -353,6 +354,9 @@ function main(args) {
     installed = Object.fromEntries([...Object.entries(mine).filter(([name, version]) => all[name] === version), ...(install ? packages.map(split) : [])]);
   }
   const command = [...installer(app), ...(packages ?? [])];
+  // An installer writes too, so it gets the same rule. Here, since only it can be left to the person.
+  const linked = install && packages?.length && !options.status && ["package.json", "node_modules", ...Object.keys(LOCKS)].find((f) => !within(app, landing(path.join(app, f))));
+  if (linked) throw new Error(`${linked} leads to ${landing(path.join(app, linked))}, which is outside your app, and an install would write there. Nothing was copied; put a real one there, or pass --no-install and install the packages yourself`);
   const before = packageFiles(app);
   const report = addKit({
     ...options,
