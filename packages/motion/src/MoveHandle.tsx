@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { IconButton } from "../../../kit/button/Button";
 import { Menu } from "../../../kit/menu/Menu";
 import { followFinger } from "./finger.ts";
@@ -68,10 +69,10 @@ function Handle({ seat }: { seat: RowSeat }) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const letGo = useRef<(() => void) | null>(null);
   const dragged = useRef(false);
-  // The drag outlives many renders; it reads the row's place from the newest one.
-  const now = useRef(seat);
+  // The drag outlives many renders; it reads the row's place, and whether to reduce motion, from the newest one.
+  const now = useRef({ ...seat, reduced });
   useLayoutEffect(() => {
-    now.current = seat;
+    now.current = { ...seat, reduced };
   });
   useEffect(() => {
     if (!present) letGo.current?.();
@@ -98,8 +99,12 @@ function Handle({ seat }: { seat: RowSeat }) {
     const before = now.current.order;
     let asked = "";
     let grip = 0;
+    const goBack = () => {
+      if (now.current.reduced || byKey()) row.settle();
+      else row.y.go(0, roles.shift, { onRest: row.land });
+    };
 
-    letGo.current = followFinger(down.nativeEvent, "y", {
+    const drop = followFinger(down.nativeEvent, "y", {
       onStart(event) {
         const top = row.li.getBoundingClientRect().top + row.y.value.get();
         grip = event.clientY - top;
@@ -119,7 +124,7 @@ function Handle({ seat }: { seat: RowSeat }) {
         else if (top > floor)
           top = floor + rubberBand(top - floor, seatBox.height);
         // Under reduced motion the row does not follow: it steps from place to place as the finger passes them.
-        if (!reduced) row.y.put(top - seatBox.top);
+        row.y.put(now.current.reduced ? 0 : top - seatBox.top);
 
         // A neighbor gives way once the row's leading edge is past its middle: half a row, however tall each one is.
         const others = [...now.current.list.current!.children].filter(
@@ -133,7 +138,8 @@ function Handle({ seat }: { seat: RowSeat }) {
         // Asked once per place, so a list that refuses is not asked again on every move of the finger.
         const { index, order, move } = now.current;
         const ask = to === index ? "" : JSON.stringify([to, order]);
-        if (ask && ask !== asked) move(to);
+        // Drawn now: the browser can send the last move and the release together, and the release reads the new place.
+        if (ask && ask !== asked) flushSync(() => move(to));
         asked = ask;
         return top;
       },
@@ -143,15 +149,14 @@ function Handle({ seat }: { seat: RowSeat }) {
         setHeld(false);
       },
       onEnd(velocity) {
-        if (reduced) row.land();
+        if (now.current.reduced) row.settle();
         else row.y.go(0, roles.release, { velocity, onRest: row.land });
         const { id, name, index, order, announce } = now.current;
         if (index !== home(id, before, order))
           announce(`${name} moved to ${index + 1} of ${order.length}.`);
       },
       onCancel() {
-        if (reduced || byKey()) row.settle();
-        else row.y.go(0, roles.shift, { onRest: row.land });
+        goBack();
         const { id, name, index, order, move, announce } = now.current;
         const to = home(id, before, order);
         if (index === to) return;
@@ -159,6 +164,12 @@ function Handle({ seat }: { seat: RowSeat }) {
         announce(`${name} is back where it was.`);
       },
     });
+    letGo.current = () => {
+      const { held, li } = row;
+      drop();
+      // Only the handle went. A row that is going too goes from where it is.
+      if (held && li.isConnected && !li.matches("[inert]")) goBack();
+    };
   };
 
   const arrow = (event: KeyboardEvent) => {
@@ -197,8 +208,9 @@ function Handle({ seat }: { seat: RowSeat }) {
         onPointerDown={press}
         onKeyDown={arrow}
         onBlur={() => setCarried(false)}
-        onClick={() => {
-          if (!dragged.current) setOpen(true);
+        onClick={(event) => {
+          // The click that ends a drag is not a press. One with no pointer behind it (detail 0) always is.
+          if (!dragged.current || event.detail === 0) setOpen(true);
         }}
       >
         <GripGlyph />

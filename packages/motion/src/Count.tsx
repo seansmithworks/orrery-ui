@@ -1,5 +1,5 @@
 "use client";
-import { useCount, type Counting } from "./useCount.ts";
+import { unsigned, useCount, type Counting } from "./useCount.ts";
 
 export type CountProps = {
   value: number;
@@ -7,7 +7,7 @@ export type CountProps = {
 };
 
 const write = ({ value, format }: Counting) =>
-  new Intl.NumberFormat("en-US", format).format(value);
+  new Intl.NumberFormat("en-US", format).format(unsigned(value, format));
 
 /**
  * A changing number inside a sentence. The final number is in the page at once, so a screen reader always reads that

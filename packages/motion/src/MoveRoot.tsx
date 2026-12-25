@@ -30,6 +30,10 @@ export type MoveRootProps = {
   children: ReactNode;
 };
 
+/** Without the jobs passed as undefined, which would take ROLES' own away. */
+const given = (roles?: Partial<Roles>): Partial<Roles> =>
+  Object.fromEntries(Object.entries(roles ?? {}).filter(([, role]) => role));
+
 /** Hands the roles to every piece inside, and Motion's own components the same reduced motion setting. */
 export function MoveRoot({
   roles,
@@ -38,7 +42,7 @@ export function MoveRoot({
 }: MoveRootProps) {
   const [places] = useState(createPlaces);
   const move = useMemo(
-    () => ({ roles: { ...ROLES, ...roles }, reducedMotion, places }),
+    () => ({ roles: { ...ROLES, ...given(roles) }, reducedMotion, places }),
     [roles, reducedMotion, places],
   );
   return (
@@ -53,8 +57,9 @@ const media = () =>
   typeof matchMedia === "undefined" ? null : matchMedia(QUERY);
 const subscribe = (changed: () => void) => {
   const list = media();
-  list?.addEventListener("change", changed);
-  return () => list?.removeEventListener("change", changed);
+  // Older browsers answer the question but cannot be listened to this way. There the setting is read, not followed.
+  list?.addEventListener?.("change", changed);
+  return () => list?.removeEventListener?.("change", changed);
 };
 
 /**

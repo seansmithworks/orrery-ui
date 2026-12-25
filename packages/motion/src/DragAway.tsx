@@ -13,7 +13,7 @@ import {
 import { Button } from "../../../kit/button/Button";
 import { SWIPE_OFFSET_PX, SWIPE_VELOCITY_PX_S } from "../../../src/motion.ts";
 import { followFinger } from "./finger.ts";
-import { focusBeside } from "./focus.ts";
+import { beside, focusFirst } from "./focus.ts";
 import { createGlide } from "./glide.ts";
 import { RowLifeContext } from "./MoveList.tsx";
 import { useMove } from "./MoveRoot.tsx";
@@ -88,23 +88,31 @@ export function DragAway({
     axis === "x" && !reduced && !byKey() ? (row?.thrown() ?? 0) : 0,
   );
   const placed = useRef(false);
-  const latest = useRef({ present, onAway });
+  // A drag, and the wait for onAway's answer, outlive many renders; they read these from the newest one.
+  const latest = useRef({ present, onAway, reduced });
   useLayoutEffect(() => {
-    latest.current = { present, onAway };
+    latest.current = { present, onAway, reduced };
   });
 
-  const comeBack = () => {
-    leaving.current = false;
-    call.current = null;
-    setGone(false);
-    row?.setThrown(0);
+  const appear = () =>
+    fade.go(1, latest.current.reduced ? "fade" : roles.enter);
+  /** Back in its place, at full strength. */
+  const settle = (velocity?: number) => {
     if (byKey()) {
       at.put(0);
       fade.put(1);
       return;
     }
-    at.go(0, roles.release);
-    fade.go(1, reduced ? "fade" : roles.enter);
+    if (latest.current.reduced) at.put(0);
+    else at.go(0, roles.release, { velocity });
+    appear();
+  };
+  const comeBack = () => {
+    leaving.current = false;
+    call.current = null;
+    setGone(false);
+    row?.setThrown(0);
+    settle();
   };
 
   // Back in the list after it was gone: in from the side it was thrown off.
@@ -150,13 +158,20 @@ export function DragAway({
     [at, fade],
   );
 
-  const passFocus = () => {
-    const from = document.activeElement;
-    const el = element.current;
-    if (!(from instanceof HTMLElement) || !el?.contains(from)) return;
-    const to = row ? row.heir(from) : focusBeside(el);
-    if (row) to?.focus();
-    lent.current = { from, to: to ?? document.body };
+  /** Read before onAway, which may take this off the page there and then. Returns what to do about focus after it. */
+  const readyFocus = (el: HTMLElement) => {
+    const had = document.activeElement;
+    const others = !row && el.contains(had) ? beside(el) : [];
+    return () => {
+      const lost = !el.isConnected && document.activeElement === document.body;
+      const from = lost ? had : document.activeElement;
+      if (!(from instanceof HTMLElement) || !el.contains(from)) return;
+      const to = row
+        ? row.heir(from)
+        : focusFirst(el.isConnected ? beside(el) : others);
+      if (row) to?.focus();
+      lent.current = { from, to: to ?? document.body };
+    };
   };
 
   /** direction 0 is the button: it leaves by fading where it is. */
@@ -167,10 +182,12 @@ export function DragAway({
     press.current?.();
     const el = element.current!;
     const size = axis === "x" ? el.offsetWidth : el.offsetHeight;
+    const { reduced } = latest.current;
     if (direction && !reduced)
       at.go(direction * size, roles.release, { velocity });
     const tell = async () => {
       const mine = (call.current = {});
+      const passFocus = readyFocus(el);
       const keep = () => {
         // Undone, called again or taken off the page since: this answer is about something that is over.
         if (call.current === mine && latest.current.present) comeBack();
@@ -200,7 +217,6 @@ export function DragAway({
 
   const onPointerDown = (down: ReactPointerEvent<HTMLDivElement>) => {
     if (!isOn(element.current!, down.target)) return;
-    dragged.current = false;
     if (down.button !== 0 || !down.isPrimary || press.current || !present)
       return;
     if (call.current) return;
@@ -214,6 +230,8 @@ export function DragAway({
       only === undefined || direction === (only === "end" ? forward : -forward);
     let grip = 0;
     let offset = 0;
+    /** Reduce Motion made it faint in place of moving it. */
+    let faint = false;
 
     press.current = followFinger(
       down.nativeEvent,
@@ -227,7 +245,7 @@ export function DragAway({
           // Caught before it was gone: it stays, unless it is thrown again.
           if (leaving.current) {
             leaving.current = false;
-            fade.go(1, reduced ? "fade" : roles.enter);
+            appear();
           }
           at.put(at.value.get());
           grip =
@@ -241,13 +259,15 @@ export function DragAway({
           offset =
             direction *
             (Math.min(Math.abs(raw), free) + rubberBand(past, size));
-          if (!reduced) at.put(offset);
-          else {
+          const { reduced } = latest.current;
+          at.put(reduced ? 0 : offset);
+          if (reduced) {
             const near = allowed(direction)
               ? Math.min(1, Math.abs(offset) / SWIPE_OFFSET_PX)
               : 0;
             fade.put(1 - near * (1 - REDUCED_DRAG_OPACITY));
-          }
+          } else if (faint) appear();
+          faint = reduced;
           return offset;
         },
         onEnd(velocity) {
@@ -259,16 +279,9 @@ export function DragAway({
             outward > -SWIPE_VELOCITY_PX_S;
           if (direction && allowed(direction) && (thrown || far))
             goAway(direction, velocity);
-          else if (reduced) fade.go(1, "fade");
-          else at.go(0, roles.release, { velocity });
+          else settle(velocity);
         },
-        onCancel() {
-          if (byKey()) {
-            at.put(0);
-            fade.put(1);
-          } else if (reduced) fade.go(1, "fade");
-          else at.go(0, roles.release);
-        },
+        onCancel: () => settle(),
       },
       // Pressed while it is still moving: it stops under the finger.
       { catching: Math.abs(at.velocity()) > 0 },
@@ -281,6 +294,12 @@ export function DragAway({
       data-axis={axis}
       inert={gone}
       className={["orr-drag-away", className].filter(Boolean).join(" ")}
+      onPointerDownCapture={(event) => {
+        // On the way in, because a MoveHandle inside keeps its press to itself. Its click still comes through here.
+        // A second finger makes no click, so it does not speak for the first one's.
+        if (event.isPrimary && isOn(element.current!, event.target))
+          dragged.current = false;
+      }}
       onPointerDown={onPointerDown}
       onDragStart={(event) => event.preventDefault()}
       onClickCapture={(event) => {

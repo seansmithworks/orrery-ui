@@ -454,9 +454,12 @@ test.describe("line-up: the actions under a message", () => {
           let [from, to] = [0, 0];
           while (from < 60 && hits(-from - 0.5)) from += 0.5;
           while (to < 60 && hits(to + 0.5)) to += 0.5;
-          return from + to;
+          return { from, to };
         });
-        expect(reach).toBeGreaterThanOrEqual(43);
+        expect(reach.from + reach.to).toBeGreaterThanOrEqual(43);
+        // Beside the author's column there is room on both sides, so it is centered too.
+        if (brand === "orrery")
+          expect(Math.min(reach.from, reach.to)).toBeGreaterThanOrEqual(21);
       });
 
   test("right to left, Copy's drawing starts at the text's right edge", async ({
