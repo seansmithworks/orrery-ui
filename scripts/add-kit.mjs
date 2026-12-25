@@ -225,7 +225,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     for (const [f, text] of plan) disk.write(place(f), text);
     for (const f of drop) disk.remove(place(f));
     if (words?.text) disk.write(words.file, words.text);
-    report.outside = [plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
+    report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
     report.agents = words?.name;
     const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
     disk.write(recordFile, `${JSON.stringify({ brand, dark, layers, installed, section: agents ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);

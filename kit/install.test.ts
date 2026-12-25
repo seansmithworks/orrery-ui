@@ -498,7 +498,7 @@ fs.writeFileSync("package-lock.json", JSON.stringify(json));
     expect(said).toMatch(/--orrery-accent[^]*page\.css/);
     expect(failIn(at, "--status")).toContain("kept no record");
     for (const [f, text] of Object.entries(old)) expect(read(at, f)).toBe(text);
-    expect(runIn(at, "--force")).toMatch(/kept in src\/orrery-before[^]*kit\/button\/button\.css/);
+    expect(runIn(at, "--force")).toMatch(/kit\/button\/button\.css[^]*kept in src\/orrery-before[^]*it changed:[^]*src\/orrery-before\//);
     expect(read(at, "src/orrery-before/kit/button/button.css.txt")).toBe("/* mine */");
     expect(read(at, "src/orrery/kit/notes.md")).toBe("mine");
     expect(read(at, "src/orrery/kit/button/button.css")).toContain(".orr-button");
@@ -522,7 +522,9 @@ describe("the guides", () => {
     expect(named.filter((name) => !new RegExp(`\\b${name}\\b`).test(index))).toEqual([]);
     const agent = [...read(copy, "AGENTS.md").matchAll(/`<?([A-Z][a-z]\w+)(?:\.\w+)?(?: \/>)?`/g)].map(([, name]) => name);
     expect(agent.length).toBeGreaterThan(20);
-    expect(agent.filter((name) => !parts.includes(name))).toEqual([]);
+    // The guide's own example makes one more.
+    const made = [...read(copy, "AGENTS.md").matchAll(/export function (\w+)/g)].map(([, name]) => name);
+    expect(agent.filter((name) => !parts.includes(name) && !made.includes(name))).toEqual([]);
   });
 
   it("shows how to put the toasts in a layout that runs on the server", () => {
