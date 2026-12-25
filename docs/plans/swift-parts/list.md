@@ -17,6 +17,7 @@ DataList shows facts about one thing as label and value pairs. RowList shows rec
 | `Row.secondary`, `Row.meta` | optional | Left out means no empty line (`DataList.tsx:101-112`) |
 | `Row.leading` | optional view | Proposed: hidden from VoiceOver unless the caller labels it. Web is the reverse: read unless the caller hides it (`DataList.tsx:92`) |
 | `Row.trailing` | optional | Tabular digits (`datalist.css:155`) |
+| `Row.actions` | `actions:` view builder | A row can carry one to three controls at its end, outside its own link or button. They keep their columns from row to row and go under the text when the list is narrow. A delete repeated on every row is quiet: a muted icon named for its row, or an item in the row's menu |
 | `Row.tone` | `tone:` | Tints leading and trailing only; the words must still say the state |
 | `Row.href` | a navigation value or URL | Whole row is one link. Wins over an action (`DataList.tsx:187`) |
 | `Row.onClick` | `action:` | Whole row is one button |
