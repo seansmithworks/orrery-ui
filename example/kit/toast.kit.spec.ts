@@ -20,12 +20,13 @@ const open = async (page: Page, query = "") => {
   await expect(page.getByRole("button", { name: "Archive" })).toBeVisible();
 };
 const toast = (page: Page) => page.locator(".orr-toast:not([data-ending-style])");
-/** Waits until nothing in the region is moving. */
+/** Waits until nothing is moving: no toast, nor the region, which fades in at its other place when a dialog opens. */
 const settled = (page: Page) =>
   page.waitForFunction(() =>
-    [...document.querySelectorAll(".orr-toast")].every(
+    [...document.querySelectorAll(".orr-toasts, .orr-toast")].every(
       (t) =>
         !t.hasAttribute("data-starting-style") &&
+        !t.hasAttribute("data-arriving") &&
         t.getAnimations().length === 0,
     ),
   );

@@ -95,7 +95,7 @@ function specWords({ cmd, job }, spec) {
   if (!args.some((a) => path.basename(a, '.spec.ts') === spec)) return null;
   const shard = args.map((a) => /^--shard=(\S+)\/(\d+)$/.exec(a)).find(Boolean);
   // The value after a flag that is not known is part of what is not known.
-  const strange = args.filter((a, i) => (a.startsWith('-') ? !/^--(?:project=chromium|workers=\d+|shard=\S+)$/.test(a) : /^-[^=]*$/.test(args[i - 1] ?? '')));
+  const strange = args.filter((a, i) => (a.startsWith('-') ? !/^--(?:project=chromium|workers=\d+|fully-parallel|shard=\S+)$/.test(a) : /^-[^=]*$/.test(args[i - 1] ?? '')));
   if (strange.length || !shard) return strange.join(' ');
   // A sharded spec is whole only when the matrix lists every shard.
   const listed = job.map((l) => /^\s+shard: \[(.*)\]$/.exec(l)?.[1].split(',').map((n) => n.trim()).join()).find(Boolean);
@@ -230,6 +230,7 @@ export function ciTests() {
       for (const list of ['[1, 2, 3, 4, 5, 6]', '[1,2,3,4,5,6]']) {
         const more = SEED.replace('[1, 2, 3]', list).replace('}}/3', '}}/6');
         assert.deepEqual(ciGaps(more, SCRIPTS, RULES), [], list);
+        assert.deepEqual(ciGaps(more.replace('--shard=', '--fully-parallel --shard='), SCRIPTS, RULES), [], `${list}, test by test`);
       }
     },
 
