@@ -11,7 +11,10 @@ export function color(c) {
   return c.hex ?? '#' + c.components.map((x) => byte(x).toString(16).padStart(2, '0')).join('');
 }
 const shadow = (list) => (list.length ? list.map((s) => [s.inset && 'inset', dim(s.offsetX), dim(s.offsetY), dim(s.blur), s.spread.value && dim(s.spread), color(s.color)].filter(Boolean).join(' ')).join(', ') : 'none');
-const family = (names) => names.map((n) => (n.includes(' ') ? `"${n}"` : n)).join(', ');
+/** A font family name in CSS: bare when it is one plain word, else quoted, with its quotes and backslashes escaped. */
+export const quoted = (n) => `"${n.replace(/["\\]/g, '\\$&')}"`;
+const quoteName = (n) => (/^-?[a-z_][\w-]*$/i.test(n) ? n : quoted(n));
+const family = (names) => names.map(quoteName).join(', ');
 const valueOf = (t) => ({ color: color, shadow, dimension: dim, fontFamily: family }[t.type](t.value));
 // Contract values keep a direct alias as {name}, the way head.py reads them.
 const contractValue = (t) => (aliasOf(t.original) ? `{${aliasOf(t.original).split('.').pop()}}` : valueOf(t));

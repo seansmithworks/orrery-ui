@@ -67,7 +67,7 @@ export function scaffold(name, seed, product, root = TOKENS) {
   return dir;
 }
 
-const run = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const run = process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 // --mine: a person's own brand from a few answers, in their app (lib/mine.mjs). Nothing below applies to it.
 if (run && process.argv.includes('--mine')) mineCli(process.argv.slice(2));
 else if (run) {

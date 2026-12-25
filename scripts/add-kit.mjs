@@ -68,7 +68,7 @@ function brandOf(asked, app) {
   const source = path.relative(app, folder).split(path.sep).join("/") || ".";
   const built = buildBrand(folder, source);
   // What the file says about itself, so nobody edits the copy when the source is theirs.
-  const css = built.css.replace(/^\/\*[^\n]*\*\/\n/, `/* Orrery tokens, brand ${built.name}, built from ${source}/. Edit it there and run add-kit again. */\n`);
+  const css = built.css.replace(/^\/\*[^\n]*\*\/\n/, `/* Orrery tokens, brand ${built.name}, built from ${source.replaceAll("*/", "* /")}/. Edit it there and run add-kit again. */\n`);
   return { ...built, css, source };
 }
 
@@ -154,6 +154,9 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
   const found = readApp(app, given);
   // A recorded folder stays a folder, even one called what a brand of this repo is.
+  if (!brand && record?.source && !fs.existsSync(path.resolve(app, record.source)))
+    throw new Error(`${dir} was built from ${record.source}/, which isn't there any more. To keep the copy as it is, do nothing: it works without that folder.
+To update it, put ${record.source}/ back and run this again, or pass --brand <name> for one of Orrery's, which replaces your brand's files in the copy.`);
   const asked = brand ?? (record?.source ? `./${record.source}` : record?.brand) ?? "orrery";
   dark ??= record?.dark ?? found.dark;
   layers ??= record?.layers;

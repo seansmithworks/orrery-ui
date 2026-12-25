@@ -316,6 +316,9 @@ export function checker(root = TOKENS) {
   return {
     brands,
 
+    /** Every pair contrast() measures, with the ratio it needs. */
+    pairs: pairs.pairs.map((p) => ({ ...p, need: pairs.required[p.kind] })),
+
     /** Lock list: a brand folder may only set the paths its lock list unlocks. */
     locks() {
       const bad = [];
@@ -393,8 +396,8 @@ export function checker(root = TOKENS) {
       return [...bad];
     },
 
-    /** Contrast of every declared pair in one resolved mode. */
-    contrast(b, m) {
+    /** Contrast of every declared pair in one resolved mode. `failed` takes the rows that fail, for a caller that words them itself. */
+    contrast(b, m, failed) {
       const bad = [], rows = [];
       const outs = optOuts.get(`${b.name}/${m.id}`).filter((o) => o.check === 'contrast' && (o.mode === undefined || o.mode === m.id));
       for (const p of pairs.pairs) {
@@ -409,6 +412,7 @@ export function checker(root = TOKENS) {
         if (!pass && !optOut) bad.push(`contrast: ${where} is ${two(ratio)}:1, needs ${needs}:1 (${p.kind})${optOutHint(b, { check: 'contrast', role: p.role, surface: p.surface, mode: m.id })}`);
       }
       results.push({ brand: b.name, mode: m.id, rows });
+      failed?.push(...rows.filter((r) => !r.pass && !r.optOut));
       return bad;
     },
 

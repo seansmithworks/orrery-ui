@@ -53,34 +53,54 @@ const NEEDS = { 4.5: 'words need 4.5:1', 3: 'a button, border or focus ring need
 const short = (r) => (Math.floor(r * 100) / 100).toFixed(2);
 
 /**
- * `pairs` is every [{ role, surface, need }] that must hold, in role names without "color."; `colors` is role -> "#rrggbb";
- * `root` says which role a role is (selected is the accent when it only points at it). Returns one paragraph for each
- * color that fails, naming the nearest color that passes everywhere it is used, or saying that none can. `fix(role, hex)`
- * words how to take that color; `mode` opens the line.
+ * Words contrast failures. The verdict is not made here: `failed` is what the repo's check refused, as [{ role, surface,
+ * need }] in role names without "color."; `pairs` is everything that has to hold; `colors` is role -> "#rrggbb"; and
+ * `points(role)` is the role whose color it takes (itself when it has its own). Returns one paragraph for each color
+ * to change, naming the nearest color that passes everywhere it is used, or saying that none can. `prefer(role, hex)`
+ * is what a suggestion should also do when it can; `fix(role, hex)` words how to take it; `mode` opens each line.
  */
-export function explain({ pairs, colors, root = (role) => role, mode, fix }) {
-  const all = pairs.filter((p) => colors[p.role] && colors[p.surface]).map((p) => ({ ...p, a: root(p.role), b: root(p.surface) })).filter((p) => p.a !== p.b);
-  const failing = all.filter((p) => ratio(colors[p.a], colors[p.b]) < p.need);
-  /** Everything one color has to read against, and how strongly. */
+export function explain({ failed, pairs, colors, points = (role) => role, prefer = () => true, mode, fix }) {
+  /** A role that only points at another is named as that other when the other fails on its own account. */
+  const owner = (role) => {
+    const to = points(role);
+    const own = to !== role && failed.some((f) => (f.role === to || f.surface === to) && ![f.role, f.surface].some((x) => x !== to && points(x) === to));
+    return own ? to : role;
+  };
+  const rows = failed.map((f) => {
+    let [a, b] = [owner(f.role), owner(f.surface)];
+    if (a === b) [a, b] = [f.role, f.surface];
+    return { ...f, a, b };
+  });
+  /** Everything one color has to read against, and how strongly. Roles that point at it move with it. */
   const against = (role) => {
+    const at = (name) => (name === role ? role : points(name));
     const found = new Map();
-    for (const p of all.filter((p) => p.a === role || p.b === role)) {
-      const other = p.a === role ? p.b : p.a;
+    for (const p of pairs) {
+      const [a, b] = [at(p.role), at(p.surface)];
+      if (a === b || (a !== role && b !== role)) continue;
+      const other = a === role ? b : a;
       found.set(other, Math.max(p.need, found.get(other) ?? 0));
     }
-    return [...found];
+    return [...found].filter(([other]) => colors[other]);
   };
-  const passing = (role) => nearest(colors[role], (hex) => against(role).every(([other, need]) => ratio(hex, colors[other]) >= need));
+  const passing = (role) => {
+    const reads = (hex) => against(role).every(([other, need]) => ratio(hex, colors[other]) >= need);
+    return nearest(colors[role], (hex) => reads(hex) && prefer(role, hex)) ?? nearest(colors[role], reads);
+  };
   const said = new Set(), out = [];
-  for (const p of failing) {
-    // Change the ink on the page, but the fill under its words: an accent is judged before what is written on it.
-    const [first, second] = p.a.startsWith('on-') || p.a === 'page' ? [p.b, p.a] : [p.a, p.b];
+  for (const row of rows) {
+    // Change the ink on the page, but the fill under its words: an accent is judged before what is written on it. A role
+    // that was pointed at the color it sits on is the one to change, whichever side it is.
+    const pointed = (role) => points(role) !== role && [row.a, row.b].includes(points(role));
+    const swap = pointed(row.b) || (!pointed(row.a) && (row.a.startsWith('on-') || row.a === 'page'));
+    const [first, second] = swap ? [row.b, row.a] : [row.a, row.b];
     if (said.has(first)) continue;
     said.add(first);
-    const lines = failing.filter((f) => f.a === first || f.b === first).map((f) => {
+    const lines = [...new Set(rows.filter((f) => f.a === first || f.b === first).map((f) => {
       const [ink, ground] = f.a === 'page' ? [f.b, f.a] : [f.a, f.b];
       return `${mode}: ${name(ink)} ${colors[ink]} on ${name(ground)} ${colors[ground]} is ${short(ratio(colors[ink], colors[ground]))}:1; ${NEEDS[f.need] ?? `it needs ${f.need}:1`}.`;
-    });
+    }))];
+    if (pointed(first)) lines.push(`  color.${first} points at color.${points(first)}, so the two are one color.`);
     const better = passing(first);
     if (better) lines.push(`  Nearest ${noun(first)} that passes: ${better}${fix(first, better)}`);
     else {

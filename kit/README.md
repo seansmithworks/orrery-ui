@@ -49,14 +49,14 @@ Have colors and a typeface already? Say them once, from your app's folder:
 ```bash
 node ../orrery-ui/tokens/new-brand.mjs --mine \
   --page "#f4f7f2" --text "#17261f" --accent "#0f6b52" \
-  --font "Karla" --heading-font ./fonts/Fernwell-Bold.woff2 --corners 10
+  --font "https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&display=swap" --corners 10
 node ../orrery-ui/scripts/add-kit.mjs --brand ./brand
 ```
 
 The first command writes `brand/`, your brand's source, with light and dark. The second builds it and copies it in with the kit. Both need only Node: nothing to install in `orrery-ui`.
 
 - `--page`, `--text`, `--accent`: the color behind everything, of words, and of the main button and focus ring, as hex.
-- `--font`, `--heading-font`: a name your app already loads, a web address, or a `.woff2`, `.woff`, `.ttf` or `.otf` file. Repeat it for more weights. The second is optional.
+- `--font`, `--heading-font`: a name your app already loads, a web address, or a `.woff2`, `.woff`, `.ttf` or `.otf` file. For a file, write its path, such as `--font ./fonts/MyFont-Regular.woff2`, and repeat the flag for more weights. The second is optional.
 - `--corners`: how round a button or field is, in pixels.
 - `--on-accent`, optional: the color of words on the accent.
 - `--dark-page`, `--dark-text`, `--dark-accent`, `--dark-on-accent`, optional: your dark mode. What you leave out is worked out from the light colors.

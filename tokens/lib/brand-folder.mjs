@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { TOKENS, loadBrand } from './source.mjs';
-import { css } from './emit.mjs';
+import { css, quoted } from './emit.mjs';
 import { systemCss, systemGate } from './system.mjs';
-import { checker, notePairs, statusApart, statusMeaning } from './checks.mjs';
+import { checker, statusApart, statusMeaning } from './checks.mjs';
+import { landing, within } from '../../scripts/add-kit/place.mjs';
 import { colorGate } from './gates.mjs';
 import { fontFallbackGate, modeGroundGate, ringGate, navMarkGate, kitScaleGate } from './limits.mjs';
 import { gridGate } from './grid.mjs';
@@ -19,6 +20,49 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+const UNITS = ['px', 'rem', 'em'];
+const HEX = /^#[0-9a-f]{6}$/i;
+/** A typeface name has no control characters and nothing that ends a CSS declaration or rule; quotes are escaped where it is written. */
+export const familyName = (n) => typeof n === 'string' && n.trim() !== '' && !/[\x00-\x1f\x7f;{}<>]/.test(n);
+const finite = Number.isFinite;
+const share = (n) => finite(n) && n >= 0 && n <= 1;
+// What each type's value must be. Nothing else reaches the CSS.
+const IS = {
+  color: (v) => isObj(v) && v.colorSpace === 'srgb' && Array.isArray(v.components) && v.components.length === 3 && v.components.every(share)
+    && (v.alpha === undefined || share(v.alpha)) && (v.hex === undefined || (typeof v.hex === 'string' && HEX.test(v.hex))),
+  dimension: (v) => isObj(v) && finite(v.value) && UNITS.includes(v.unit),
+  number: finite,
+  fontWeight: (v) => finite(v) && v >= 1 && v <= 1000,
+  fontFamily: (v) => Array.isArray(v) && v.length > 0 && v.every(familyName),
+  string: (v) => typeof v === 'string' && /^[a-z][a-z-]*$/i.test(v),
+  shadow: (v) => Array.isArray(v) && v.every((s) => isObj(s) && IS.color(s.color) && ['offsetX', 'offsetY', 'blur', 'spread'].every((k) => IS.dimension(s[k])) && ['undefined', 'boolean'].includes(typeof s.inset)),
+  typography: (v) => isObj(v) && IS.fontFamily([].concat(v.fontFamily)) && IS.dimension(v.fontSize) && IS.fontWeight(v.fontWeight) && finite(v.lineHeight)
+    && (v.letterSpacing === undefined || IS.dimension(v.letterSpacing)),
+};
+const MUST = {
+  color: 'an srgb color', dimension: `a number and one of ${UNITS.join(', ')}`, number: 'a number', fontWeight: 'a number from 1 to 1000',
+  fontFamily: 'a list of typeface names, none with ; { } < or >', string: 'one word', shadow: 'a list of shadows, each a color and four lengths', typography: 'a text style',
+};
+
+/** A line for every name or value in one mode that could not be written as CSS safely. Names become variable names. */
+function valueGate(doc, tokens, say) {
+  const bad = [];
+  const plain = (name) => /^[a-z0-9]+(-[a-z0-9]+)*$/i.test(name);
+  (function walk(node, id) {
+    for (const [k, v] of Object.entries(node)) {
+      if (k.startsWith('$') || !isObj(v)) continue;
+      if (!plain(k)) bad.push(`${say}: ${JSON.stringify(k)}${id ? ` in ${id}` : ''} is not a token name; use letters, digits and hyphens`);
+      else if (v.$value === undefined) walk(v, id ? `${id}.${k}` : k);
+    }
+  })(doc, '');
+  for (const name of Object.keys(ext(doc).motion?.spring ?? {})) if (!plain(name)) bad.push(`${say}: ${JSON.stringify(name)} is not a spring name; use letters, digits and hyphens`);
+  for (const [id, t] of Object.entries(tokens)) {
+    if (!Object.hasOwn(IS, t.type)) bad.push(`${say}: ${id} has the type ${JSON.stringify(t.type)}, which a brand can't use`);
+    else if (!IS[t.type](t.value)) bad.push(`${say}: ${id} is ${JSON.stringify(t.value)}; it must be ${MUST[t.type]}`);
+  }
+  return bad;
+}
+
 const FONT_FILES = { '.woff2': 'woff2', '.woff': 'woff', '.ttf': 'truetype', '.otf': 'opentype' };
 
 /** token id -> { type, value (aliases followed), original }, the shape the emitters and gates read. */
@@ -104,12 +148,12 @@ function readFonts(folder, list, say) {
       continue;
     }
     const { family, file, weight = 400, style = 'normal' } = f ?? {};
-    if (typeof family !== 'string' || typeof file !== 'string' || !family || /["\\\n;{}]/.test(family) || !/^(normal|italic)$/.test(style) || !/^\d{1,4}( \d{1,4})?$/.test(String(weight)))
+    if (!familyName(family) || typeof file !== 'string' || !/^(normal|italic)$/.test(style) || !/^\d{1,4}( \d{1,4})?$/.test(String(weight)))
       throw new Error(`${say}/brand.tokens.json: the font ${JSON.stringify(f)} needs a "family", a "file", and if given a "weight" such as 400 or "100 900" and a "style", normal or italic`);
     const at = path.resolve(folder, file), format = FONT_FILES[path.extname(at).toLowerCase()];
     if (!format) throw new Error(`${say}: the font file ${file} is not a .woff2, .woff, .ttf or .otf`);
     if (!fs.existsSync(at) || !fs.statSync(at).isFile()) throw new Error(`${say}: the font file ${file} is missing`);
-    if (path.relative(fs.realpathSync(folder), fs.realpathSync(at)).startsWith('..')) throw new Error(`${say}: the font file ${file} is outside the folder; copy it in`);
+    if (!within(landing(path.resolve(folder)), landing(at))) throw new Error(`${say}: the font file ${file} is outside the folder; copy it in`);
     files.push({ family, weight, style, format, from: at, name: path.basename(at).replace(/[^\w.-]/g, '-') });
   }
   const twice = files.find((a) => files.some((b) => a.name === b.name && a.from !== b.from));
@@ -117,41 +161,37 @@ function readFonts(folder, list, say) {
   return { urls, files };
 }
 
-/** Every pair the build measures, in role names: the list, and what a role's own note allows. */
-export function contrastPairs() {
-  const { pairs, required } = readJson(path.join(TOKENS, 'checks/contrast.pairs.json'));
-  const roles = readJson(path.join(TOKENS, 'base/roles.tokens.json'));
-  const found = new Map();
-  for (const p of [...pairs, ...notePairs(roles)]) {
-    const [role, surface] = [p.role, p.surface].map((r) => r.replace('color.', ''));
-    found.set(`${role} ${surface}`, { role, surface, need: Math.max(required[p.kind], found.get(`${role} ${surface}`)?.need ?? 0) });
-  }
-  return [...found.values()];
-}
-
-/** The contrast failures of one resolved mode, in plain words, past the brand's own opt-outs. */
-function readability(b, m, say) {
-  const bad = [];
-  const color = (role) => m.tokens[`color.${role}`]?.value;
-  const root = (role) => {
-    for (let at = role, i = 0; i < 20; i++) {
+/** The contrast failures of one resolved mode: the repo's own check decides, readable.mjs words it. */
+function readability(checks, b, m, say) {
+  const failed = [];
+  const lines = checks.contrast(b, m, failed);
+  const bare = (role) => role.replace('color.', '');
+  const pairs = checks.pairs.map((p) => ({ role: bare(p.role), surface: bare(p.surface), need: p.need }));
+  const points = (role) => {
+    let at = role;
+    for (let i = 0; i < 20; i++) {
       const to = aliasOf(m.tokens[`color.${at}`]?.original);
-      if (!to?.startsWith('color.')) return at;
-      at = to.slice('color.'.length);
+      if (!to?.startsWith('color.')) break;
+      at = bare(to);
     }
-    return role;
+    return at;
   };
-  const outs = (ext(m.doc).optOut ?? []).filter((o) => o.check === 'contrast' && (o.mode === undefined || o.mode === m.id));
-  const pairs = contrastPairs().filter((p) => !outs.some((o) => o.role === undefined || (o.role === `color.${p.role}` && o.surface === `color.${p.surface}`)));
-  const colors = {};
-  for (const id of Object.keys(m.tokens)) {
+  const colors = {}, solid = [];
+  for (const [id, t] of Object.entries(m.tokens)) {
     if (!id.startsWith('color.')) continue;
-    const role = id.slice('color.'.length), c = color(role);
-    if (c.colorSpace !== 'srgb') bad.push(`${say}/modes/${m.id}.tokens.json: ${id} is in ${c.colorSpace}; only srgb colors can be checked`);
-    else if (c.alpha === undefined || c.alpha === 1) colors[role] = readHex(c.hex) ?? srgbHex(c.components);
-    else if (pairs.some((p) => p.role === role || p.surface === role)) bad.push(`${say}/modes/${m.id}.tokens.json: ${id} is see-through, and words or rings are read against it; give it a solid color`);
+    const c = t.value;
+    colors[bare(id)] = c.hex?.toLowerCase() ?? srgbHex(c.components);
+    // The check lays see-through ink over its surface, but it has nothing to lay a see-through surface over.
+    if (c.alpha !== undefined && c.alpha < 1 && pairs.some((p) => p.surface === bare(id))) solid.push(`${say}/modes/${m.id}.tokens.json: ${id} is see-through, and words or rings are read against it; give it a solid color`);
   }
-  return [...bad, ...explain({ pairs, colors, root, mode: `${m.id === 'dark' ? 'Dark' : 'Light'} mode`, fix: (role) => `  (color.${role} in ${say}/modes/${m.id}.tokens.json)` })];
+  if (lines.length && !failed.length) return [...solid, ...lines];
+  const words = explain({
+    failed: failed.map((f) => ({ role: bare(f.role), surface: bare(f.surface), need: f.needs })),
+    pairs, colors, points,
+    mode: `${m.id === 'dark' ? 'Dark' : 'Light'} mode`,
+    fix: (role) => `  (color.${role} in ${say}/modes/${m.id}.tokens.json)`,
+  });
+  return [...solid, ...words];
 }
 const srgbHex = (c) => `#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 
@@ -176,6 +216,15 @@ export function buildBrand(folder, say = folder) {
     };
     stop(checks.locks().filter((l) => l.includes(`brand ${name}`)));
     const b = loadBrand(name, null, root);
+    // Every value is checked by its type first: the other checks read them, and the emitters write them as they are.
+    const resolved = (m) => {
+      try {
+        return resolve(m.doc);
+      } catch (e) {
+        throw new Error(`${say}, ${m.id} mode: ${e.message}`);
+      }
+    };
+    stop(b.modes.flatMap((m) => valueGate(m.doc, resolved(m), say)));
     stop([...checks.overrides(name), ...checks.source(b)]);
     const reference = loadBrand('orrery', null, root);
     const fonts = readFonts(folder, ext(b.modes[0].doc.font).fonts ?? [], say);
@@ -184,14 +233,10 @@ export function buildBrand(folder, say = folder) {
     const bad = [];
     for (const m of b.modes) {
       const where = `brand ${name}, mode ${m.id}`;
-      try {
-        m.tokens = resolve(m.doc);
-      } catch (e) {
-        throw new Error(`${say}, ${m.id} mode: ${e.message}`);
-      }
+      m.tokens = resolved(m);
       const colors = colorGate(m.tokens, where);
       stop(colors);
-      bad.push(...readability(b, m, say), ...systemGate(m.tokens, m.doc, where), ...gridGate(m.tokens, where));
+      bad.push(...readability(checks, b, m, say), ...systemGate(m.tokens, m.doc, where), ...gridGate(m.tokens, where));
       const limits = {
         'font-fallback': fontFallbackGate(m.tokens, loaded, where),
         'focus-ring-width': ringGate(m.tokens, checks.hairline, where),
@@ -208,7 +253,7 @@ export function buildBrand(folder, say = folder) {
     stop(bad);
     // Only web addresses become @import lines; a file is written as @font-face after them.
     for (const m of b.modes) ((m.doc.font.$extensions ??= {})['com.orrery'] ??= {}).fonts = fonts.urls;
-    const faces = fonts.files.map((f) => `@font-face {\n  font-family: "${f.family}";\n  src: url("./fonts/${f.name}") format("${f.format}");\n  font-weight: ${f.weight};\n  font-style: ${f.style};\n  font-display: swap;\n}\n`);
+    const faces = fonts.files.map((f) => `@font-face {\n  font-family: ${quoted(f.family)};\n  src: url("./fonts/${f.name}") format("${f.format}");\n  font-weight: ${f.weight};\n  font-style: ${f.style};\n  font-display: swap;\n}\n`);
     return { name, css: css(b.modes, name) + faces.join(''), systemCss: systemCss(b.modes, name), fonts: fonts.files.map(({ name, from }) => ({ name, from })), darkOnly: modes.length === 1 && modes[0] === 'dark' };
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
