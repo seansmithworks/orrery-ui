@@ -98,7 +98,7 @@
 
   /* focus: the one ring, drawn by the number. It lies under both buttons, so the ring is the whole box's. */
   .orr-number__control:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(var(--ring-width) + var(--line-width));
   }
 

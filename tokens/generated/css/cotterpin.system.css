@@ -107,6 +107,7 @@
   --kit-callout-tint: 0.14;
   --kit-secondary-fill: 1;
   --kit-fill-edge: 1;
+  --kit-accent-edge: 0;
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));
   --elevation-0-fill: var(--page);
@@ -154,7 +155,9 @@
   --ground-accent-floating: #bb0522;
   --ground-accent-text: #ffffff;
   --ground-accent-accent: #ffffff;
+  --ground-accent-accent-line: #ffffff;
   --ground-accent-selected: #ffffff;
+  --ground-accent-selected-line: #ffffff;
   --ground-accent-layer-1: #a8051f;
   --ground-accent-layer-2: #94041b;
   --ground-accent-field: #90041a;
@@ -202,9 +205,11 @@
   --ground-page-text-muted: var(--text-muted);
   --ground-page-accent: var(--accent);
   --ground-page-on-accent: var(--on-accent);
+  --ground-page-accent-line: var(--accent-line);
   --ground-page-field: var(--field);
   --ground-page-selected: var(--selected);
   --ground-page-on-selected: var(--on-selected);
+  --ground-page-selected-line: var(--selected-line);
   --ground-page-positive: var(--positive);
   --ground-page-on-positive: var(--on-positive);
   --ground-page-negative: var(--negative);
@@ -239,7 +244,9 @@
     --ground-accent-floating: #ff8893;
     --ground-accent-text: #2a0610;
     --ground-accent-accent: #2a0610;
+    --ground-accent-accent-line: #2a0610;
     --ground-accent-selected: #2a0610;
+    --ground-accent-selected-line: #2a0610;
     --ground-accent-layer-1: #f07f8a;
     --ground-accent-layer-2: #df757f;
     --ground-accent-field: #ffb6bd;
@@ -278,7 +285,9 @@
   --ground-accent-floating: #ff8893;
   --ground-accent-text: #2a0610;
   --ground-accent-accent: #2a0610;
+  --ground-accent-accent-line: #2a0610;
   --ground-accent-selected: #2a0610;
+  --ground-accent-selected-line: #2a0610;
   --ground-accent-layer-1: #f07f8a;
   --ground-accent-layer-2: #df757f;
   --ground-accent-field: #ffb6bd;

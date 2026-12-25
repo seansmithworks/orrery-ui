@@ -62,7 +62,7 @@
 
   /* on */
   .orr-switch[data-checked] {
-    border-color: var(--orr-selected-fill);
+    border-color: var(--orr-selected-line);
     background-color: var(--orr-selected-fill);
   }
   .orr-switch__thumb[data-checked] {
@@ -96,7 +96,11 @@
         [data-readonly],
         [data-invalid]
       ):hover {
-      border-color: var(--orr-switch-on-fill);
+      border-color: color-mix(
+        in srgb,
+        var(--orr-selected-line),
+        var(--orr-selected-mark) var(--orr-hover-mix)
+      );
     }
   }
 
@@ -108,7 +112,7 @@
 
   /* focus: the one ring */
   .orr-switch:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 
@@ -142,7 +146,7 @@
     color: var(--field);
   }
   .orr-switch__thumb[data-checked]:has(> .orr-switch__lock) {
-    color: var(--orr-selected-fill);
+    color: var(--orr-selected-line);
   }
   .orr-switch__lock {
     flex: none;

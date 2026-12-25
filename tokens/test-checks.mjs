@@ -1056,13 +1056,13 @@ export function checkTests({ tmp, run }) {
       for (const note of ['Marks on it are `text`.', 'Set text on it in `text`.', 'Text on it is `text`.']) assert.deepEqual(read(note), ['color.text color.probe text'], note);
       const root = path.join(tmp, 'note-over-ui');
       for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(root, d), { recursive: true });
-      // The list holds accent on page at the ui ratio; this grey is 3.03 on white, so it passes until the note promises text.
-      assert.ok(PAIRS.pairs.some((p) => p.role === 'color.accent' && p.surface === 'color.page' && p.kind === 'ui'));
+      // The list holds accent-line on page at the ui ratio; this grey is 3.03 on white, so it passes until the note promises text.
+      assert.ok(PAIRS.pairs.some((p) => p.role === 'color.accent-line' && p.surface === 'color.page' && p.kind === 'ui'));
       const fails = (note) => {
-        fs.writeFileSync(path.join(root, 'base/roles.tokens.json'), JSON.stringify({ ...roles, color: { ...roles.color, accent: { ...roles.color.accent, $description: note } } }));
+        fs.writeFileSync(path.join(root, 'base/roles.tokens.json'), JSON.stringify({ ...roles, color: { ...roles.color, 'accent-line': { ...roles.color['accent-line'], $description: note } } }));
         const c = checker(root), b = loadBrand('orrery');
         c.source(b);
-        return c.contrast(b, { ...b.modes[0], tokens: { 'color.accent': { value: srgb('#949494') }, 'color.page': { value: srgb('#ffffff') } } }).length;
+        return c.contrast(b, { ...b.modes[0], tokens: { 'color.accent-line': { value: srgb('#949494') }, 'color.page': { value: srgb('#ffffff') } } }).length;
       };
       assert.deepEqual([fails('The brand color.'), fails('Reads on `page`.')], [0, 1]);
     },

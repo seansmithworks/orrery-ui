@@ -125,7 +125,7 @@ describe("a brand from a few answers", () => {
     mine(at, { "--page": "#f3f6f1", "--text": "#1c2a23", "--accent": "#2f4fd0" });
     const dark = json(at, "brand/modes/dark.tokens.json").color;
     for (const role of ["layer-1", "layer-2", "floating"]) expect(dark[role].$value).not.toBe(dark.page.$value);
-    expect(ratio(dark.accent.$value, dark["layer-2"].$value)).toBeGreaterThanOrEqual(3);
+    expect(ratio(dark["accent-line"].$value, dark["layer-2"].$value)).toBeGreaterThanOrEqual(3);
   });
 
   it("uses the dark colors a person gives, as given", () => {
@@ -739,5 +739,28 @@ describe("a brand color keeps its exact fill; rings and thin marks get a line co
       const c = colorsOf(at, mode);
       expect(ratio(c["scale-4"], c.page)).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("the colored block, for a person's own brand", () => {
+  it("is built for a pale color, with the block's lines in its ink", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    const css = read(at, "src/orrery/brand/mine.system.css");
+    const ink = /--orrery-ground-accent-accent: (#[0-9a-f]{6});/.exec(css)![1];
+    expect(css).toContain(`--orrery-ground-accent-accent-line: ${ink};`);
+    expect(css).toContain(`--orrery-ground-accent-selected-line: ${ink};`);
+  });
+
+  it("is left out, and said, where words on it can't be read", () => {
+    const at = app();
+    const out = mine(at, { "--page": "#c1121f", "--text": "#ffffff", "--accent": "#ffffff" });
+    expect(out.status).toBe(0);
+    expect(out.stdout).toMatch(/data-ground="accent".*off for this brand/);
+    const added = add(at, "--brand", "./brand");
+    expect(added.status).toBe(0);
+    expect(added.stdout).toContain("off for this brand");
+    expect(read(at, "src/orrery/brand/mine.system.css")).not.toContain("--orrery-ground-accent-page");
   });
 });

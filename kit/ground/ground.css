@@ -24,10 +24,12 @@
       --text: var(--ground-accent-text);
       --text-muted: var(--ground-accent-text-muted);
       --accent: var(--ground-accent-accent);
+      --accent-line: var(--ground-accent-accent-line);
       --on-accent: var(--ground-accent-on-accent);
       --field: var(--ground-accent-field);
       --field-border: var(--ground-accent-field-border);
       --selected: var(--ground-accent-selected);
+      --selected-line: var(--ground-accent-selected-line);
       --on-selected: var(--ground-accent-on-selected);
       --floating: var(--ground-accent-floating);
       --positive: var(--ground-accent-positive);
@@ -82,10 +84,12 @@
       --text: var(--ground-page-text);
       --text-muted: var(--ground-page-text-muted);
       --accent: var(--ground-page-accent);
+      --accent-line: var(--ground-page-accent-line);
       --on-accent: var(--ground-page-on-accent);
       --field: var(--ground-page-field);
       --field-border: var(--ground-page-field-border);
       --selected: var(--ground-page-selected);
+      --selected-line: var(--ground-page-selected-line);
       --on-selected: var(--ground-page-on-selected);
       --floating: var(--ground-page-floating);
       --positive: var(--ground-page-positive);

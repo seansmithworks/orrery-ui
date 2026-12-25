@@ -173,6 +173,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
   const { files, section } = copyOf({ brand: built, dark, layers: layers ?? found.layers ?? [], dir });
   const was = record?.files ?? {};
   const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
+  report.notes.push(...(built.notes ?? []));
   if (!layers) {
     for (const what of found.unread) report.notes.push(`${what}, which can't be read. If it sets CSS layers, give their order, lowest first: --layers "<names>"`);
     for (const { what, order } of found.web ?? []) report.notes.push(`${what}, which is on the web, so it wasn't read. If it sets CSS layers, put their names in this and run it again: --layers "${order}"`);

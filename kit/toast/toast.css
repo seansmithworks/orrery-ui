@@ -190,7 +190,7 @@
   }
 
   .orr-toast:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

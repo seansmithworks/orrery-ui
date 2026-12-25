@@ -14,9 +14,11 @@
     "text-muted",
     "accent",
     "on-accent",
+    "accent-line",
     "field",
     "selected",
     "on-selected",
+    "selected-line",
     "positive",
     "on-positive",
     "negative",
@@ -291,10 +293,11 @@
       if (!opts.brand) return;
       // branded run: a brand accent / on-accent value that equals no locked token may appear only in its two roles
       const hits = tokenList.filter(([, t]) => eq(c, t)).map(([n]) => n);
-      if (hits.some((n) => n !== "accent" && n !== "on-accent")) return;
+      if (hits.some((n) => !["accent", "on-accent", "accent-line"].includes(n))) return;
       const fill = hits.includes("accent") && label === "background" && el.matches(".os-button");
       const ink = hits.includes("on-accent") && label === "color" && el.closest(".os-button");
-      if (!fill && !ink) add(rule, el, `${label} ${value} brand accent outside its roles`);
+      const edge = hits.includes("accent-line") && label.startsWith("border") && el.matches(".os-button");
+      if (!fill && !ink && !edge) add(rule, el, `${label} ${value} brand accent outside its roles`);
     };
     const SIDES = ["top", "right", "bottom", "left"];
     const sidesOf = (s) =>

@@ -23,6 +23,7 @@
         .orr-steps
       ) {
       --selected: Highlight;
+      --selected-line: Highlight;
       --on-selected: HighlightText;
       --kit-chosen-fill: 1;
       --kit-nav-active-fill: 1;
@@ -39,12 +40,14 @@
       forced-color-adjust: none;
       --text: HighlightText;
       --text-muted: HighlightText;
-      --accent: HighlightText; /* the ring, drawn on the fill */
+      --accent: HighlightText;
+      --accent-line: HighlightText; /* the ring, drawn on the fill */
     }
     .orr-button[aria-pressed="true"]:not([data-disabled]),
     .orr-chip[data-pressed],
     .orr-row__main[data-current] {
-      --accent: CanvasText; /* the ring, drawn around it */
+      --accent: CanvasText;
+      --accent-line: CanvasText; /* the ring, drawn around it */
     }
     .orr-menu__item[data-tone="negative"][data-highlighted]:not(
         [data-disabled]

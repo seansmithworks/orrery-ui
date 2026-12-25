@@ -44,11 +44,11 @@ export function nearest(hex, ok) {
 }
 
 const NAMES = {
-  page: 'the page', text: 'your text color', accent: 'your accent', 'on-accent': 'your words-on-accent color',
+  page: 'the page', text: 'your text color', accent: 'your accent', 'accent-line': 'your line color', 'on-accent': 'your words-on-accent color',
   'text-muted': 'your quiet text color', 'field-border': 'the field border', selected: 'the selected fill', 'on-selected': 'the mark on a selected fill',
 };
 const name = (role) => NAMES[role] ?? `color.${role}`;
-const noun = (role) => ({ text: 'text color', accent: 'accent color', 'on-accent': 'words-on-accent color', 'text-muted': 'quiet text color' })[role] ?? `color.${role}`;
+const noun = (role) => ({ text: 'text color', accent: 'accent color', 'accent-line': 'line color', 'on-accent': 'words-on-accent color', 'text-muted': 'quiet text color' })[role] ?? `color.${role}`;
 const NEEDS = { 4.5: 'words need 4.5:1', 3: 'a button, border or focus ring needs 3:1' };
 const short = (r) => (Math.floor(r * 100) / 100).toFixed(2);
 

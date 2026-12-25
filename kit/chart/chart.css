@@ -2,7 +2,7 @@
 
    The brand draws the chart: --kit-chart-stroke (line width), --kit-chart-curve (0 linear, 1 step, 2 monotone),
    --kit-chart-area-opacity (the fill under a line that asks for one), --kit-chart-grid (gridline width, 0 none)
-   and --kit-chart-grid-dash (0 solid). The line and the highlighted mark read selected, bars read scale-2,
+   and --kit-chart-grid-dash (0 solid). The line and the highlighted mark read selected-line, bars read scale-2,
    gridlines read line.
 
    Responsive without measuring: the line sits in a 0..100 viewBox stretched to the plot (preserveAspectRatio
@@ -71,7 +71,7 @@
 
   .orr-chart__line {
     fill: none;
-    stroke: var(--selected);
+    stroke: var(--selected-line);
     stroke-width: var(--kit-chart-stroke);
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -114,7 +114,7 @@
     height: calc(var(--orr-bar) + var(--radius-tick));
   }
   .orr-chart__bar[data-highlight] {
-    fill: var(--selected);
+    fill: var(--selected-line);
   }
 
   /* The highlighted point: a selected dot with a page-colored ring, so it reads over the line and the fill. */
@@ -126,7 +126,7 @@
     height: var(--space-8);
     border: var(--ring-width) solid var(--page);
     border-radius: var(--radius-round);
-    background-color: var(--selected);
+    background-color: var(--selected-line);
     translate: -50% -50%;
     pointer-events: none;
   }

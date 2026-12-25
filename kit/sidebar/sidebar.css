@@ -211,7 +211,7 @@
 
   /* focus: the one ring, drawn inside the row so the sidebar's scroll box does not clip it */
   .orr-navlist__item:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * var(--ring-width));
   }
 

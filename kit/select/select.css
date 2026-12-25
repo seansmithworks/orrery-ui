@@ -90,7 +90,7 @@
 
   /* focus: the one ring */
   .orr-select:not([data-disabled]):focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 
@@ -230,7 +230,7 @@
   }
   /* highlighted from the keyboard: the one ring too, inside the item, since a tint alone is faint */
   .orr-select__item[data-highlighted]:not([data-disabled]):focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * var(--ring-width));
   }
 

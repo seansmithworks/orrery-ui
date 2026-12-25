@@ -75,16 +75,20 @@ public extension OrreryTokens {
             public static let text = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
             public static let textMuted = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))
-            /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
+            /// The brand's own color, as a fill: the primary button, and nothing else. It may be pale; what has to be seen on the page reads `accent-line`. Equals `text` in the default preset.
             public static let accent = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and icons on an `accent` fill: the primary button.
             public static let onAccent = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// The brand's color where it has to be seen on what is behind it: the focus ring, and the edge of an `accent` fill. It reads at 3:1 against `page`, `layer-1`, `layer-2`, `field` and `floating`. Equals `accent` wherever `accent` already does.
+            public static let accentLine = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
             public static let field = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
-            /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. The solid fill reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
+            /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, a finished step. It may be pale; its edge and every thin mark read `selected-line`. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
             public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, and the label of a chosen place whose fill is solid (`kit.chosen-fill` at 1). Equals `page` in brand orrery.
             public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// The thin marks of what is on or chosen, and the edge of a `selected` fill: the selected tab's bar, a chart's line, the current step's ring. It reads at 3:1 against `page`, `layer-1`, `field` and `floating`. Equals `selected` wherever `selected` already does.
+            public static let selectedLine = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
             public static let positive = Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950))
             /// Text and marks on a `positive` fill.
@@ -97,7 +101,7 @@ public extension OrreryTokens {
             public static let caution = Color(orreryLight: .init(0x875a00), dark: .init(0xd29922))
             /// Text and marks on a `caution` fill.
             public static let onCaution = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
-            /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1, and the solid fill is at 3:1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
+            /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
             public static let floating = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
             public static let fieldBorder = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))
@@ -187,16 +191,20 @@ public extension OrreryTokens {
             public static let text = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
             public static let textMuted = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))
-            /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
+            /// The brand's own color, as a fill: the primary button, and nothing else. It may be pale; what has to be seen on the page reads `accent-line`. Equals `text` in the default preset.
             public static let accent = Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0))
             /// Text and icons on an `accent` fill: the primary button.
             public static let onAccent = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// The brand's color where it has to be seen on what is behind it: the focus ring, and the edge of an `accent` fill. It reads at 3:1 against `page`, `layer-1`, `layer-2`, `field` and `floating`. Equals `accent` wherever `accent` already does.
+            public static let accentLine = Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0))
             /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
             public static let field = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
-            /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. The solid fill reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
+            /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, a finished step. It may be pale; its edge and every thin mark read `selected-line`. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
             public static let selected = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, and the label of a chosen place whose fill is solid (`kit.chosen-fill` at 1). Equals `page` in brand orrery.
             public static let onSelected = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
+            /// The thin marks of what is on or chosen, and the edge of a `selected` fill: the selected tab's bar, a chart's line, the current step's ring. It reads at 3:1 against `page`, `layer-1`, `field` and `floating`. Equals `selected` wherever `selected` already does.
+            public static let selectedLine = Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7))
             /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
             public static let positive = Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950))
             /// Text and marks on a `positive` fill.
@@ -209,7 +217,7 @@ public extension OrreryTokens {
             public static let caution = Color(orreryLight: .init(0x875a00), dark: .init(0xd29922))
             /// Text and marks on a `caution` fill.
             public static let onCaution = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
-            /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1, and the solid fill is at 3:1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
+            /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
             public static let floating = Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c))
             /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
             public static let fieldBorder = Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6))

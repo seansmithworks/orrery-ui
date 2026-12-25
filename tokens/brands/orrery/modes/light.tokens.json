@@ -95,6 +95,9 @@
     "on-accent": {
       "$value": "{color.page}"
     },
+    "accent-line": {
+      "$value": "{color.accent}"
+    },
     "field": {
       "$value": "{color.page}"
     },
@@ -103,6 +106,9 @@
     },
     "on-selected": {
       "$value": "{color.page}"
+    },
+    "selected-line": {
+      "$value": "{color.selected}"
     },
     "positive": {
       "$value": {

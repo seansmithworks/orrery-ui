@@ -42,12 +42,16 @@ test.describe("a pale brand color", () => {
   }) => {
     await pale(page);
     for (const s of [
-      `${panel} .orr-checkbox[data-checked]:not([data-disabled])`,
-      `${panel} .orr-radio[data-checked]:not([data-disabled])`,
-      `${panel} .orr-switch[data-checked]:not([data-disabled])`,
-      `${panel} .orr-chip[data-pressed]:not([data-disabled])`,
-      `${panel} .orr-button[data-variant="primary"]:not([data-disabled], [data-tone])`,
-    ]) {
+      `.orr-checkbox[data-checked]`,
+      `.orr-radio[data-checked]`,
+      `.orr-switch[data-checked]`,
+      `.orr-chip[data-pressed]`,
+      `.orr-button[data-variant="primary"]`,
+    ].map(
+      (part) =>
+        // On the page, not on a colored block or a Bleed, which turn every color to their own.
+        `${panel} ${part}:not([data-disabled], [data-tone], [data-ground] *, .orr-bleed *)`,
+    )) {
       expect.soft(await color(page, s, "background-color"), s).toBe(FILL);
       expect.soft(await color(page, s, "border-top-color"), s).toBe(LINE);
     }

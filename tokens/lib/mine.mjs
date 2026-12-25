@@ -18,7 +18,8 @@ export const USAGE = `Makes your own brand from a few answers. Run it from your 
   folder           where the brand is kept, ./brand when left out
   --page           the color behind everything
   --text           the color of words
-  --accent         the color of the main button and the focus ring
+  --accent         your color: the main button and ticked boxes are filled with it, exactly. Where it is too pale
+                   to be seen on the page, rings, thin marks and edges get a line color worked out from it
   --font           your typeface: a name, a web address, or a font file (repeat it for more weights)
   --heading-font   a second typeface for titles, the same three ways
   --corners        how round a button or field is, in pixels; 0 is square
@@ -158,15 +159,21 @@ function danger(from, { page, accent }, legible) {
 /** Every color role of one mode, from its page, text and accent. `orrery` is that mode of brand orrery, for the status hues. */
 function colors({ page, text, accent, onAccent }, dark, orrery) {
   const on = (fill, first = [page, '#ffffff', text, '#000000']) => first.find((ink) => ratio(ink, fill) >= 4.5) ?? '#000000';
-  const c = { page, text, accent, 'on-accent': onAccent ?? on(accent) };
-  // A layer is the page with a little of the text in it, and no more than the text and the accent can still be read on.
-  const layer = (most) => toward(page, text, most, (hex) => ratio(text, hex) >= 4.5 && ratio(accent, hex) >= 3);
+  const c = { page, text, accent, 'on-accent': onAccent ?? on(accent), 'accent-line': accent };
+  // A layer is the page with a little of the text in it, and no more than the text can still be read on: and the accent,
+  // where it shows on the page as it is. A pale one gets a line color of its own below, and holds nothing back.
+  const shows = ratio(accent, page) >= 3;
+  const layer = (most) => toward(page, text, most, (hex) => ratio(text, hex) >= 4.5 && (!shows || ratio(accent, hex) >= 3));
   c['layer-1'] = layer(dark ? 0.05 : 0.03);
   c['layer-2'] = layer(dark ? LIFT.dark : LIFT.light);
   c.field = page;
   c.floating = dark ? layer(0.08) : page;
   const grounds = (...roles) => roles.map((r) => c[r]);
   const reads = (need, on) => (hex) => on.every((g) => ratio(hex, g) >= need);
+  // The line color: the accent where it already reads, else the nearest shade of it that does.
+  const seen = reads(3, grounds('page', 'layer-1', 'layer-2', 'field', 'floating'));
+  c['accent-line'] = seen(accent) ? accent : (nearest(accent, seen) ?? text);
+  const line = c['accent-line'];
   c['text-muted'] = toward(text, page, 0.38, reads(4.5, grounds('page', 'layer-1', 'field', 'floating')));
   const rule = reads(3, grounds('page', 'layer-1', 'layer-2', 'floating'));
   c['line-strong'] = nearest(mix(text, page, 0.45), rule) ?? c['text-muted'];
@@ -180,7 +187,8 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
     else c[status] = nearest(from, (hex) => legible(hex) && !sameColor(srgb(hex), srgb(accent))) ?? from;
     c[`on-${status}`] = on(c[status]);
   }
-  const ramp = [mix(page, accent, 0.15), mix(page, accent, 0.35), mix(page, accent, 0.65), accent, text];
+  // Chart shades are of the line color, so a bar is seen on the page however pale the accent is.
+  const ramp = [mix(page, line, 0.15), mix(page, line, 0.35), mix(page, line, 0.65), line, text];
   ramp.forEach((hex, i) => {
     c[`scale-${i + 1}`] = hex;
     c[`scale-${i + 1}-ink`] = on(hex, [text, page, '#ffffff', '#000000']);
@@ -188,27 +196,10 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
   return { c, red };
 }
 
-/**
- * The accent and the words on it for a dark mode that was given no accent. A worked-out one reads on the lifted
- * surfaces too, not only the page. A gray or black accent turns over, to a near-white button with dark words, and a dark
- * hue keeps its color as it gets lighter, so neither looks switched off.
- */
-function darkAccent(accent, page, text, words) {
-  const reads = (grounds, ink) => (hex) => grounds.every((g) => ratio(hex, g) >= 3) && (!ink || ratio(ink, hex) >= 4.5);
-  const lifted = [page, mix(page, text, LIFT.dark)];
-  const [L, C, h] = oklch(channels(accent));
-  // A light gray or white already reads as a button, and stays.
-  if (C < 0.04 && L < 0.75 && !words) return { accent: text, onAccent: page, how: 'turned over' };
-  const from = C >= 0.04 && L < 0.42 && !reads(lifted)(accent) ? hexOf(0.68, Math.max(C, 0.16), h) : accent;
-  const found = (ink) => nearest(from, reads(lifted, ink)) ?? nearest(from, reads([page], ink));
-  const kept = words && found(words);
-  if (kept) return { accent: kept, onAccent: words };
-  return { accent: found() ?? accent, lost: words };
-}
-
 /** A mode file: the given and worked-out colors. What is one color with another points at it, so one edit moves both. */
 function modeDoc(id, c) {
-  const points = { selected: 'accent', 'on-selected': 'on-accent', 'field-border': 'text-muted' };
+  const points = { selected: 'accent', 'on-selected': 'on-accent', 'selected-line': 'accent-line', 'field-border': 'text-muted' };
+  if (c['accent-line'] === c.accent) points['accent-line'] = 'accent';
   const color = Object.fromEntries(Object.entries(c).map(([role, hex]) => [role, { $value: hex }]));
   for (const [role, to] of Object.entries(points)) color[role] = { $value: `{color.${to}}` };
   color.line = { $value: { ...srgb(c.text), alpha: id === 'dark' ? 0.12 : 0.1 } };
@@ -224,7 +215,9 @@ function modeDoc(id, c) {
 function turned(page, text) {
   const [, textC, textH] = oklch(channels(text));
   const [, pageC, pageH] = oklch(channels(page));
-  return { page: hexOf(0.19, Math.min(textC, 0.03), textH), text: hexOf(0.95, Math.min(pageC, 0.015), pageH) };
+  // A page with a color of its own (a red one) stays that color, deeper.
+  const deep = pageC >= 0.1 ? hexOf(0.28, Math.min(pageC, 0.13), pageH) : hexOf(0.19, Math.min(textC, 0.03), textH);
+  return { page: deep, text: hexOf(0.95, Math.min(pageC, 0.015), pageH) };
 }
 
 /** Writes the brand into `folder`, inside the app. Returns lines to print. Throws without writing when it can't. */
@@ -248,37 +241,35 @@ export function makeMine(folder, given, app = process.cwd()) {
   if (!onlyDark) {
     const flip = turned(given.page, given.text);
     const page = given['dark-page'] ?? flip.page, text = given['dark-text'] ?? flip.text;
-    const words = given['dark-on-accent'] ?? given['on-accent'];
-    const found = given['dark-accent'] ? { accent: given['dark-accent'], onAccent: words } : darkAccent(given.accent, page, text, words);
-    // Words given for dark are kept or refused below; words given for light can give way, and that is said.
-    if (found.lost && given['dark-on-accent']) found.onAccent = found.lost;
-    modes.push({ id: 'dark', page, text, accent: found.accent, onAccent: found.onAccent });
-    const worked = [!given['dark-page'] && `page ${page}`, !given['dark-text'] && `text ${text}`, !given['dark-accent'] && `accent ${found.accent}${found.how ? ', turned over so the button does not look switched off' : found.accent === given.accent ? ' (yours, unchanged)' : ` (yours is ${ratio(given.accent, page).toFixed(2)}:1 on the dark page, so this one is lighter)`}`].filter(Boolean);
+    // The brand's color is the same color in dark: only the line beside it moves.
+    const accent = given['dark-accent'] ?? given.accent;
+    modes.push({ id: 'dark', page, text, accent, onAccent: given['dark-on-accent'] ?? given['on-accent'] });
+    const worked = [!given['dark-page'] && `page ${page}`, !given['dark-text'] && `text ${text}`, !given['dark-accent'] && `accent ${accent} (yours, unchanged)`].filter(Boolean);
     if (worked.length) notes.push(`Dark mode was worked out: ${worked.join(', ')}. Choose with --dark-page, --dark-text or --dark-accent.`);
-    if (found.lost && !given['dark-on-accent']) notes.push(`Dark mode: your words color ${found.lost} can't be read on any accent that also shows on the dark page, so dark uses other words on it. Give --dark-page and --dark-accent to keep it.`);
   }
 
   // The answers first, in the words they were given in.
-  const answers = ['text page', 'accent page', 'on-accent accent'];
+  // The accent itself is never refused for being pale: only words that can't be read on it are.
+  const answers = ['text page'];
   const pairs = checker().pairs.map((p) => ({ role: p.role.replace('color.', ''), surface: p.surface.replace('color.', ''), need: p.need })).filter((p) => answers.includes(`${p.role} ${p.surface}`));
-  // A light accent that has to be muted on the page may still show as it is on the dark one.
-  const keep = (role, i) => {
-    const dark = modes[1];
-    if (i !== 0 || role !== 'accent' || !dark || 'dark-accent' in given || ratio(given.accent, mix(dark.page, dark.text, LIFT.dark)) < 3) return '';
-    return `\n  To keep your own color in dark mode, also add: --dark-accent "${given.accent}"`;
-  };
   const bad = modes.flatMap((m, i) => {
     const flag = (role) => (i === 0 ? `--${role}` : `--dark-${role}`);
-    const colors = Object.fromEntries([['page', m.page], ['text', m.text], ['accent', m.accent], ...(m.onAccent ? [['on-accent', m.onAccent]] : [])]);
+    const colors = { page: m.page, text: m.text };
+    const mode = m.id === 'dark' ? 'Dark mode' : 'Light mode';
     // A suggestion leaves room for panels a step off the page, when any shade can.
     const panel = mix(m.page, m.text, LIFT[m.id]);
-    return explain({
-      failed: pairs.filter((p) => colors[p.role] && ratio(colors[p.role], colors[p.surface]) < p.need),
+    const said = explain({
+      failed: pairs.filter((p) => ratio(colors[p.role], colors[p.surface]) < p.need),
       pairs, colors,
-      prefer: (role, hex) => (role === 'accent' ? ratio(hex, panel) >= 3 : role !== 'text' || ratio(hex, panel) >= 4.5),
-      mode: m.id === 'dark' ? 'Dark mode' : 'Light mode',
-      fix: (role, hex) => `  Replace your value with: ${flag(role)} "${hex}"${keep(role, i)}`,
+      prefer: (role, hex) => role !== 'text' || ratio(hex, panel) >= 4.5,
+      mode,
+      fix: (role, hex) => `  Replace your value with: ${flag(role)} "${hex}"`,
     });
+    if (m.onAccent && ratio(m.onAccent, m.accent) < 4.5) {
+      const ink = [m.page, '#ffffff', m.text, '#000000'].find((hex) => ratio(hex, m.accent) >= 4.5) ?? '#000000';
+      said.push(`${mode}: your words color ${m.onAccent} on your accent ${m.accent} is ${(Math.floor(ratio(m.onAccent, m.accent) * 100) / 100).toFixed(2)}:1; words need 4.5:1.\n  Your accent stays as it is. Words that read on it: ${flag('on-accent')} "${ink}", or leave ${flag('on-accent')} out.`);
+    }
+    return said;
   });
   if (bad.length) throw new Error(`nothing was written, because some colors can't be read:\n\n${bad.join('\n\n')}`);
 
@@ -292,6 +283,12 @@ export function makeMine(folder, given, app = process.cwd()) {
   if (reds('stuck')) notes.push(`The error red is close to your accent, and no other red reads on your page, so a delete button and your main button look alike. Say what each does in its words.`);
   if (reds('page')) notes.push(`Your page is red, so a delete button can't stand out as solid red. It is filled ${reds('page')}; its word has to carry it. Look at it beside your main button.`);
   if (made.some((m) => m.c['layer-2'] === m.c.page)) notes.push(`Your text or accent only just reads on your page, so ${made.filter((m) => m.c['layer-2'] === m.c.page).map((m) => m.id).join(' and ')} panels are the page color.`);
+
+  // Given and worked out, side by side, wherever the two differ.
+  const paled = made.filter((m) => m.c['accent-line'] !== m.c.accent);
+  for (const m of paled)
+    notes.push(`${m.id === 'dark' ? 'Dark' : 'Light'} mode: your accent ${m.c.accent} is ${(Math.floor(ratio(m.c.accent, m.c.page) * 100) / 100).toFixed(2)}:1 on the page, too faint for a ring or a thin line. Fills keep it; rings, thin marks and edges are ${m.c['accent-line']}, worked out.`);
+  if (paled.length) notes.push(`The main button and a pressed toggle are edged in that line color. To leave their edge off, set "accent-edge" to 0 in ${say}/brand.tokens.json. Ticked boxes and switches keep theirs, or they can't be seen.`);
 
   const n = given.corners;
   const panel = Math.min(Math.round(n * 1.5), n + 8), tick = n && Math.min(4, Math.max(1, Math.round(n / 3)));
@@ -310,6 +307,7 @@ export function makeMine(folder, given, app = process.cwd()) {
     radius: { 'radius-control': px(n), 'radius-panel': px(panel), 'radius-tick': px(tick) },
     kit: {
       'radius-chip': { $value: '{radius.radius-control}' },
+      'accent-edge': { $value: paled.length ? 1 : 0 },
       ...(heading ? { 'font-display': { $value: '{font.display}' } } : {}),
     },
   };
@@ -346,6 +344,7 @@ export function makeMine(folder, given, app = process.cwd()) {
 
   // Built once in a folder of its own first, so what is written is known to build.
   const trial = fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-mine-'));
+  let built;
   try {
     for (const [f, , text] of json) {
       fs.mkdirSync(path.dirname(path.join(trial, f)), { recursive: true });
@@ -355,7 +354,7 @@ export function makeMine(folder, given, app = process.cwd()) {
       fs.mkdirSync(path.join(trial, 'fonts'), { recursive: true });
       fs.copyFileSync(from, path.join(trial, f));
     }
-    buildBrand(trial, say);
+    built = buildBrand(trial, say);
   } finally {
     fs.rmSync(trial, { recursive: true, force: true });
   }
@@ -379,6 +378,7 @@ export function makeMine(folder, given, app = process.cwd()) {
     `Worked out, to change in ${say}/modes/: panels and popups, borders, quiet text, success, warning and error colors, chart shades${given['on-accent'] ? '' : ', words on the accent'}; panel corners ${panel}px, small marks ${tick}px.`,
     ...(onlyDark ? ['Your page is dark, so the brand is dark whatever the system says.'] : []),
     ...notes,
+    ...built.notes,
     ...(unloaded.length ? [`Nothing here loads ${[...new Set(unloaded)].join(' or ')}. If your app doesn't already, give a web address or a font file instead of the name.`] : []),
     `Next, from your app's folder: node ${q(path.relative(app, path.join(TOKENS, '../scripts/add-kit.mjs')))} --brand ${q(`./${say}`)}`,
   ];

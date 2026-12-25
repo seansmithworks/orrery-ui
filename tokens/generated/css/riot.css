@@ -11,9 +11,11 @@
   --text-muted: #3d3600;
   --accent: #0000ee;
   --on-accent: #ffffff;
+  --accent-line: var(--accent);
   --field: #ffffff;
   --selected: #e6005c;
   --on-selected: #ffffff;
+  --selected-line: var(--selected);
   --positive: #006b2e;
   --on-positive: #ffffff;
   --negative: #b30000;
@@ -73,9 +75,11 @@
     --text-muted: #d9cf80;
     --accent: #ff3d7f;
     --on-accent: #000000;
+    --accent-line: var(--accent);
     --field: #000000;
     --selected: #ff3d7f;
     --on-selected: #000000;
+    --selected-line: var(--selected);
     --positive: #3dff7a;
     --on-positive: #000000;
     --negative: #ff4b2b;
@@ -109,9 +113,11 @@
   --text-muted: #d9cf80;
   --accent: #ff3d7f;
   --on-accent: #000000;
+  --accent-line: var(--accent);
   --field: #000000;
   --selected: #ff3d7f;
   --on-selected: #000000;
+  --selected-line: var(--selected);
   --positive: #3dff7a;
   --on-positive: #000000;
   --negative: #ff4b2b;

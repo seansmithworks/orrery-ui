@@ -112,7 +112,7 @@
     "check": {
       "kind": "token-gate",
       "ref": "tokens/lib/checks.mjs#checker.contrast",
-      "test": "[focus-ring-contrast] focus ring: an accent too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing"
+      "test": "[focus-ring-contrast] focus ring: a ring color too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing"
     }
   },
   {

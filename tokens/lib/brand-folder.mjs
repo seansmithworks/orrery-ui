@@ -9,6 +9,7 @@ import path from 'node:path';
 import { TOKENS, loadBrand } from './source.mjs';
 import { css, quoted } from './emit.mjs';
 import { systemCss, systemGate } from './system.mjs';
+import { deriveGround, groundGate } from './ground.mjs';
 import { checker, statusApart, statusMeaning } from './checks.mjs';
 import { landing, within } from '../../scripts/add-kit/place.mjs';
 import { colorGate } from './gates.mjs';
@@ -218,9 +219,14 @@ function readability(checks, b, m, say) {
     mode: `${m.id === 'dark' ? 'Dark' : 'Light'} mode`,
     fix: (role) => `  (color.${role} in ${say}/modes/${m.id}.tokens.json)`,
   });
-  return [...solid, ...words];
+  // A fill that is too faint on the page can stay: it is the line beside it that has to read.
+  const faint = [...new Set(failed.map((f) => bare(f.role)).filter((role) => role.endsWith('-line') && points(role) !== role))];
+  const keeps = faint.map((role) => `${m.id === 'dark' ? 'Dark' : 'Light'} mode: to keep ${colors[points(role)]} as the fill, give color.${role} a color of its own in ${say}/modes/${m.id}.tokens.json, a deeper or paler shade that reads at 3:1.`);
+  return [...solid, ...words, ...keeps];
 }
 const srgbHex = (c) => `#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
+
+const NO_GROUND = 'A solid block of your color (data-ground="accent", the Ground part) is off for this brand: some words on it could not be read. Everything else is built.';
 
 /**
  * The brand in `folder` as CSS: { name, css, systemCss, fonts: [{ name, from }], darkOnly }. `say` is how the person named
@@ -258,7 +264,7 @@ export function buildBrand(folder, say = folder) {
     const fonts = readFonts(folder, ext(b.modes[0].doc.font).fonts ?? [], say);
     // A file is loaded from the web as far as the page is concerned, so its family still needs something to show until then.
     const loaded = [...fonts.urls, ...fonts.files.map((f) => `?family=${encodeURIComponent(f.family)}`)];
-    const bad = [];
+    const bad = [], noGround = [];
     for (const m of b.modes) {
       const where = `brand ${name}, mode ${m.id}`;
       m.tokens = resolved(m);
@@ -274,15 +280,20 @@ export function buildBrand(folder, say = folder) {
         'status-apart': statusApart(m.tokens, where),
       };
       for (const [check, lines] of Object.entries(limits)) bad.push(...checks.waive(b, m, check, lines));
+      // Their own brand has a colored ground too (data-ground="accent"), worked out as a brand of this repo's is.
+      m.ground = deriveGround(m.tokens);
+      noGround.push(...checks.waive(b, m, 'colored-ground', groundGate(m.tokens, m.ground, where)));
     }
     const ground = modeGroundGate(b.modes, `brand ${name}`);
     const left = b.modes.map((m) => checks.waive(b, m, 'mode-ground', ground));
     if (left.every((l) => l.length)) bad.push(...left[0]);
     stop(bad);
+    // The block is one part of the kit, and nothing else is wrong with the brand: one that can't be read on it is built without it.
+    if (noGround.length) for (const m of b.modes) delete m.ground;
     // Only web addresses become @import lines; a file is written as @font-face after them.
     for (const m of b.modes) ((m.doc.font.$extensions ??= {})['com.orrery'] ??= {}).fonts = fonts.urls;
     const faces = fonts.files.map((f) => `@font-face {\n  font-family: ${quoted(f.family)};\n  src: url("./fonts/${f.name}") format("${f.format}");\n  font-weight: ${f.weight};\n  font-style: ${f.style};\n  font-display: swap;\n}\n`);
-    return { name, css: css(b.modes, name) + faces.join(''), systemCss: systemCss(b.modes, name), fonts: fonts.files.map(({ name, from }) => ({ name, from })), darkOnly: modes.length === 1 && modes[0] === 'dark' };
+    return { name, css: css(b.modes, name) + faces.join(''), systemCss: systemCss(b.modes, name), fonts: fonts.files.map(({ name, from }) => ({ name, from })), darkOnly: modes.length === 1 && modes[0] === 'dark', notes: noGround.length ? [NO_GROUND] : [] };
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

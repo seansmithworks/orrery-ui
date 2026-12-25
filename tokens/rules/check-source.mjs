@@ -605,11 +605,11 @@ function emDash(file, text, sf) {
 }
 
 // ---- Accent (house). DESIGN.md, House style: the accent marks the focus ring and the primary button fill, nothing else.
-// var(--accent) appears only in outline or outline-color, or in a primary button rule: a selector holding [data-variant="primary"] (the
+// var(--accent) and var(--accent-line) appear only in outline or outline-color, or in a primary button rule: a selector holding [data-variant="primary"] (the
 // kit) or .os-button (the Artifact page's one button); the kit's selected
 // and highlight hooks read --selected and --on-selected, which a brand may set to its accent. A highlight may read the chosen fill and
 // text of kit/control.css instead: a share of --selected, which this rule holds it to.
-const ACCENT_READ = /var\(\s*--accent\s*[,)]/;
+const ACCENT_READ = /var\(\s*--accent(-line)?\s*[,)]/;
 function accentUse(file, text, sf) {
   const out = [];
   for (const rule of stylesOf(file, text, sf)) {
