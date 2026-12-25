@@ -518,6 +518,29 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
       const { geometries, textures, running } = stage.stats();
       return { geometries, textures, running };
     };
+    // The view names below the scene are buttons only while it runs, and drop what they watch some time after it goes.
+    // The first count is taken once they are plain again and ten drawn frames in a row agree. Every later one has ten
+    // seconds to come back to it, and is what it is if it does not.
+    const named = () =>
+      [...document.querySelectorAll("button")].some(
+        (button) => button.textContent === "The gear train",
+      );
+    const list = () => JSON.stringify(Object.entries(hooks.__held()).sort());
+    let first = "";
+    const settle = async () => {
+      const from = performance.now();
+      let last = "";
+      let same = 0;
+      while (performance.now() - from < 10_000) {
+        const now = list();
+        same = !named() && now === last ? same + 1 : 0;
+        last = now;
+        if (first ? now === first : same === 10) break;
+        await new Promise(requestAnimationFrame);
+      }
+      first ||= last;
+      return hooks.__held();
+    };
     const held: unknown[] = [];
     const listening: Record<string, number>[] = [];
     for (let i = 0; i < mounts; i++) {
@@ -526,7 +549,7 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
       stages.push(stage);
       hooks.__showScene(false);
       held.push(holds(stage));
-      listening.push(hooks.__held());
+      listening.push(await settle());
       if (i < mounts - 1) hooks.__showScene(true);
     }
     // Two frames on, for anything that was still on its way when a scene went.
@@ -534,6 +557,7 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
     return {
       held,
       later: stages.map(holds),
+      still: hooks.__held(),
       listening,
       made: hooks.__contexts.length,
       live: hooks.__contexts.filter((gl) => !gl.isContextLost()).length,
@@ -548,8 +572,10 @@ test(`${MOUNTS} mounts and unmounts leave nothing behind`, async ({ page }) => {
   expect(left.later).toEqual(nothing);
   expect(left.made).toBeGreaterThanOrEqual(MOUNTS);
   expect(left.live).toBe(0);
-  // No listener or observer more after the last than after the first.
-  expect(left.listening.at(-1)).toEqual(left.listening[0]);
+  // No listener or observer more after any of them than after the first.
+  expect([...left.listening, left.still]).toEqual(
+    Array(MOUNTS + 1).fill(left.listening[0]),
+  );
   expect(errors).toEqual([]);
 });
 

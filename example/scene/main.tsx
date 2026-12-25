@@ -109,13 +109,9 @@ function App() {
   const [shown, setShown] = useState(true);
   // Without a running scene there is no camera to move, so the names below are only names.
   const [live, setLive] = useState(false);
-  // At once, effects and all. React would otherwise clean up a little after the element is gone, and a check that looked
-  // in between would find the scene still whole. The names below settle in the same step.
-  hooks.__showScene = (next) =>
-    flushSync(() => {
-      setShown(next);
-      if (!next) setLive(false);
-    });
+  // At once, the scene's own clean-up and all. React would otherwise run that a little after the element is gone, and a
+  // check that looked in between would find the scene still whole. The names below follow in their own time.
+  hooks.__showScene = (next) => flushSync(() => setShown(next));
   useLayoutEffect(() => wear(brand, mode), [brand, mode]);
 
   return (
