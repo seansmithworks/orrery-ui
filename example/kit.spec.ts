@@ -646,12 +646,25 @@ test.describe("golden examples (fixtures/kit-examples.html)", () => {
   test("every example in kit/catalog.json mounts, with no console error and no axe violation", async ({
     page,
   }) => {
-    const { readFileSync } = await import("node:fs");
+    const { existsSync, readdirSync, readFileSync } = await import("node:fs");
     const catalog = JSON.parse(
       readFileSync(new URL("../kit/catalog.json", import.meta.url), "utf8"),
     ) as { components: Record<string, { example: { file: string } }> };
+    // A folder's catalog may also name whole pages to copy (kit/catalog/README.md).
+    const kit = new URL("../kit/", import.meta.url);
+    const pages = readdirSync(kit).flatMap((folder) => {
+      const file = new URL(`${folder}/${folder}.catalog.json`, kit);
+      if (!existsSync(file)) return [];
+      const { pages = [] } = JSON.parse(readFileSync(file, "utf8")) as {
+        pages?: string[];
+      };
+      return pages.map((name) => `kit/${folder}/${name}`);
+    });
     const files = [
-      ...new Set(Object.values(catalog.components).map((c) => c.example.file)),
+      ...new Set([
+        ...Object.values(catalog.components).map((c) => c.example.file),
+        ...pages,
+      ]),
     ].sort();
     expect(files.length).toBeGreaterThan(0);
 

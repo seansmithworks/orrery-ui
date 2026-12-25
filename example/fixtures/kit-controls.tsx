@@ -34,6 +34,8 @@ style.textContent = [`${brand}.css`, `${brand}.system.css`]
   )
   .join("\n");
 document.head.prepend(style);
+// Else the browser's 8px pushes the lists 8px into the page's own 16px gutter.
+document.body.style.margin = "0";
 // Not a plain import: the page is newer than this file.
 const pages = import.meta.glob<{ default: ComponentType }>(
   "../../kit/datalist/MemberList.example.tsx",

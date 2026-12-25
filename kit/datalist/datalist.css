@@ -6,7 +6,8 @@
    no rule, but for the one above a total. An interactive row reaches --space-8 past the list on each side, so its
    hover fill has room while its text stays aligned with static rows, and is never shorter than --hit-target-min.
 
-   A list with controls (actions) is one grid: see "actions" below. */
+   A list with controls (actions) is one grid: see "actions" below. The press area of a quiet icon button at its end
+   reaches 14px past the list: leave --space-16 to the page's edge, --space-24 to rows that open beside it. */
 
 @layer orrery.kit {
   .orr-datalist,
