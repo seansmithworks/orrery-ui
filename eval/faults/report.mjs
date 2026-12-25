@@ -13,6 +13,9 @@ const verdicts = JSON.parse(fs.readFileSync(path.join(SET, 'verdicts.json'), 'ut
 // A check can fail on a flaw without seeing it (a parser that rejects a selector it does not know). { "<id>": { "<check>": "why" } }
 const accidentsFile = path.join(SET, 'accidents.json');
 const accidents = fs.existsSync(accidentsFile) ? JSON.parse(fs.readFileSync(accidentsFile, 'utf8')) : {};
+// A clean look-alike a check reports on purpose. It still counts as a false alarm, and is listed with the reason. { "<id>": { "<check>": "why" } }
+const designFile = path.join(SET, 'by-design.json');
+const byDesign = fs.existsSync(designFile) ? JSON.parse(fs.readFileSync(designFile, 'utf8')) : {};
 // These say that something changed, not that something is wrong, so a rule they back is not a claim to notice this flaw.
 const LOCK_CLAIMS = new Set(['artifact-contract-matches', 'kit-baseline']);
 
@@ -48,7 +51,7 @@ const rows = load().filter((f) => merged.has(f.id)).map((f) => {
   const real = m.caught.filter(isReal(f.id));
   const claimed = v.claimed && !LOCK_CLAIMS.has(v.claimed) ? v.claimed : null;
   const state = f.kind === 'control' ? (real.length ? 'false alarm' : m.down.length ? 'not tested, its check is down' : 'quiet') : real.length ? 'caught' : claimed ? 'missed, a check claims it' : 'missed, no check looks';
-  return { id: f.id, layer: f.layer, kind: f.kind, title: f.title, verdict: v.verdict, harm: v.harm, state, claimed, checks: [...new Set(real.map((c) => c.check))], automatic: real.some((c) => c.ci), says: real[0]?.says?.[0] ?? null, accident: m.caught.filter((c) => accidents[f.id]?.[c.check]).map((c) => c.check), locks: m.locks, down: m.down };
+  return { id: f.id, layer: f.layer, kind: f.kind, title: f.title, verdict: v.verdict, harm: v.harm, state, claimed, checks: [...new Set(real.map((c) => c.check))], automatic: real.some((c) => c.ci), says: real[0]?.says?.[0] ?? null, accident: m.caught.filter((c) => accidents[f.id]?.[c.check]).map((c) => c.check), design: state === 'false alarm' && real.every((c) => byDesign[f.id]?.[c.check]) ? [...new Set(real.map((c) => byDesign[f.id][c.check]))].join(' ') : null, locks: m.locks, down: m.down };
 });
 const count = (list, s) => list.filter((r) => r.state.startsWith(s)).length;
 const table = LAYERS.filter((layer) => rows.some((r) => r.layer === layer)).map((layer) => {
@@ -90,7 +93,7 @@ fs.writeFileSync(path.join(OUT, 'chart.svg'), svg);
 
 // ---- RESULTS.md
 const pct = (a, b) => `${Math.round((100 * a) / b)}%`;
-const list = (rs) => rs.map((r) => `- ${r.title} (\`${r.id}\`, ${r.harm}${r.claimed ? `; claimed by \`${r.claimed.split(' source rules:')[0]}\`` : ''}${r.locks.length ? `; only ${r.locks.join(' and ')} moved` : ''}${r.accident.length ? `; ${r.accident.join(', ')} failed for another reason` : ''})`).join('\n');
+const list = (rs) => rs.map((r) => `- ${r.title} (\`${r.id}\`, ${r.harm}${r.claimed ? `; claimed by \`${r.claimed.split(' source rules:')[0]}\`` : ''}${r.locks.length ? `; only ${r.locks.join(' and ')} moved` : ''}${r.accident.length ? `; ${r.accident.join(', ')} failed for another reason` : ''})${r.design ? `. By design, and still counted: ${r.design}` : ''}`).join('\n');
 const flaws = rows.filter((r) => r.kind === 'flaw');
 fs.writeFileSync(path.join(OUT, 'RESULTS.md'), `# Planted flaws: results
 

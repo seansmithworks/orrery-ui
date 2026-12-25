@@ -1,0 +1,14 @@
+{
+  "h3-brand-ledger-slate-ground-with-words": {
+    "token and rule tests": "A rewritten description needs its promise in tokens/test-promises.mjs updated, or a skip declared with a reason, in the same change. The planted edit does neither."
+  },
+  "h3-brand-console-cyan-accent-with-words": {
+    "token and rule tests": "A rewritten description needs its promise in tokens/test-promises.mjs updated, or a skip declared with a reason, in the same change. The planted edit does neither."
+  },
+  "h3-brand-riot-two-px-rules-with-words": {
+    "token and rule tests": "A rewritten description needs its promise in tokens/test-promises.mjs updated, or a skip declared with a reason, in the same change. The planted edit does neither."
+  },
+  "h3-brand-console-sans-titles-with-words": {
+    "token and rule tests": "A rewritten description needs its promise in tokens/test-promises.mjs updated, or a skip declared with a reason, in the same change. The planted edit does neither."
+  }
+}
