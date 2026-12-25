@@ -54,6 +54,13 @@ if (kind === "vite") {
   edit(`${src}app/layout.tsx`, /import ['"]\.\/globals\.css['"]/, 'import "../orrery/page.css"');
   write(`${src}app/page.tsx`, block("tsx").replace('"./orrery"', '"../orrery"'));
   write(`${src}app/all/page.tsx`, page("../../orrery"));
+  // The copy's own guide on toasts, in a layout that exports metadata.
+  const layout = `${src}app/layout.tsx`;
+  if (!/export const metadata/.test(fs.readFileSync(path.join(app, layout), "utf8"))) throw new Error(`the next template changed: ${layout} exports no metadata`);
+  const toasts = fs.readFileSync(path.join(app, `${src}orrery/AGENTS.md`), "utf8").match(/```tsx\n([\s\S]*?)```/)[1];
+  write(`${src}app/toasts.tsx`, toasts.replace(/"…\/[^"]*"/, '"../orrery"'));
+  edit(layout, /^/, 'import { Toasts } from "./toasts";\n');
+  edit(layout, /\{children\}/, "{children}<Toasts />");
   run("npm", ["run", "build"]);
   start = () => serve("npx", ["next", "start", "-p", String(PORT)], app, base);
   urls = ["/", "/all"];
@@ -117,6 +124,7 @@ for (const url of urls) {
   const chosen = await tab.evaluate(look);
   if (chosen.page !== light.page) wrong.push(`${url}: data-theme="light" lost to a dark system: ${JSON.stringify(chosen)}`);
   console.log(`${url}: light ${light.page}, dark ${dark.page}, button padding ${light.padding}px, ${await tab.locator("[data-part]").count()} examples`);
+  if (kind === "next" && !(await tab.locator('[data-slot="toast-region"]').count())) wrong.push(`${url}: no toast region`);
   await tab.close();
 }
 await browser.close();
