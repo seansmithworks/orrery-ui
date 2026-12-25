@@ -4,8 +4,10 @@
 //
 // Which stylesheet comes first is read from the code: from the app's entry file, imports are followed in order. What
 // nothing reaches that way loads at some other time. When that leaves the order open, this says why and names no order.
+// The same goes for an import that can't be followed and stands before layers it could change the order of.
 // Not seen: stylesheets that a package's own JavaScript asks for.
 import fs from "node:fs";
+import { isBuiltin } from "node:module";
 import path from "node:path";
 
 const STRING = `"(?:\\\\[\\s\\S]|[^"\\\\])*"|'(?:\\\\[\\s\\S]|[^'\\\\])*'`;
@@ -54,12 +56,19 @@ function parse(text) {
 const CSS = /\.s?css$/;
 const CODE = /\.([cm]?[jt]sx?|html|vue|svelte|astro)$/;
 const IMPORT = new RegExp(`^@(?:import|use|forward)\\s+(?:url\\(\\s*(${STRING}|[^)]*?)\\s*\\)|(${STRING}))([\\s\\S]*)$`, "i");
-const PARENS = "\\((?:[^()]|\\([^()]*\\))*\\)";
-/** Words after an import that say nothing about a window: @supports, and Tailwind's own. */
-const ASIDE = new RegExp(`\\b(?:supports|prefix|source|theme)${PARENS}|\\bimportant\\b`, "gi");
+/** A pair of parentheses, with pairs inside it, as deep as conditions go. */
+const PARENS = Array.from({ length: 6 }).reduce((inner) => `\\((?:[^()]|${inner})*\\)`, "\\([^()]*\\)");
+const SUPPORTS = new RegExp(`\\bsupports(${PARENS})`, "i");
+/** Tailwind's own words after an import. */
+const ASIDE = new RegExp(`\\b(?:prefix|source|theme)${PARENS}|\\bimportant\\b`, "gi");
 const ALWAYS = /^(?:(?:only\s+)?screen|all)?$/i;
 /** They serve fonts, and no layers. */
 const FONTS = /^(https?:)?\/\/(fonts\.googleapis\.com|fonts\.bunny\.net|use\.typekit\.net|api\.fontshare\.com|rsms\.me)\//;
+/** What code imports that holds no code and no styles. */
+const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot|mp[34]|webm|ogg|wav|pdf|json5?|ya?ml|txt|csv|md|wasm|glsl|graphql|gql)$/i;
+const IMPORTS = /(?<![\w$.])(?:import|export)(?!\s+type\s)\s*(?:[\w$\s{},*]*?\bfrom\s*)?(["'])([^"'\n]+)\1/g;
+/** The same, and those that load later. */
+const LATER = /(?<![\w$.])(?:(?:import|export)(?!\s+type\s)\s*(?:[\w$\s{},*]*?\bfrom\s*)?|(?:import|require)\s*\(\s*)(["'])([^"'\n]+)\1/g;
 const TAILWIND = "@layer theme, base, components, utilities;";
 
 /** The app's layers, lowest first; or `why` they can't be known. `unread` holds stylesheets that couldn't be opened. */
@@ -69,10 +78,25 @@ export function layersOf(app, files, copy) {
   const ours = (f) => f === copy || f.startsWith(copy + path.sep);
   const unread = [];
 
-  const aliases = ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"].flatMap((f) => {
-    const { baseUrl = ".", paths = {} } = json(path.join(app, f)).compilerOptions ?? {};
-    return Object.entries(paths).flatMap(([from, to]) => to.map((t) => [from, path.resolve(app, baseUrl, t)]));
-  });
+  /** `baseUrl` and `paths` as whole paths, for a config, what it extends, and what it refers to. */
+  const configs = [];
+  const config = (f, seen = []) => {
+    f = [f, `${f}.json`, path.join(f, "tsconfig.json")].find(isFile);
+    if (!f || seen.includes(f)) return {};
+    const dir = path.dirname(f);
+    const { compilerOptions: { baseUrl, paths } = {}, extends: from = [], references = [] } = json(f);
+    const near = (to) => typeof to === "string" && to.startsWith(".");
+    const up = Object.assign({}, ...[from].flat().filter(near).map((to) => config(path.resolve(dir, to), [...seen, f])));
+    const base = baseUrl === undefined ? up.base : path.resolve(dir, baseUrl);
+    const own = paths && Object.entries(paths).flatMap(([name, to]) => to.map((t) => [name, path.resolve(base ?? dir, t)]));
+    const all = { base, aliases: own ?? up.aliases };
+    if (!seen.length || seen.at(-1) === "refers") configs.push(all);
+    for (const { path: to } of references) if (typeof to === "string") config(path.resolve(dir, to), [...seen, f, "refers"]);
+    return all;
+  };
+  for (const f of ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"]) config(path.join(app, f));
+  const aliases = configs.flatMap((c) => c.aliases ?? []);
+  const bases = [...new Set(configs.map((c) => c.base).filter(Boolean))];
   const endings = (css) =>
     css ? ["", ".css", ".scss", "/index.css", "/index.scss"] : ["", ".tsx", ".ts", ".jsx", ".js", ".mjs", ".vue", ".svelte", "/index.tsx", "/index.ts", "/index.jsx", "/index.js"];
   const open = (at, css) => {
@@ -99,7 +123,7 @@ export function layersOf(app, files, copy) {
   };
   /** The file a name means, from a stylesheet or from code. */
   const find = (spec, from, css, inCss) => {
-    spec = spec.replace(/[?#].*$/, "").replace(/^~(?=[^/])/, "");
+    spec = spec.replace(/[?#].*$/, "");
     const dir = path.dirname(from);
     if (spec.startsWith("/")) return open(path.join(app, spec), css) ?? open(path.join(app, "public", spec), css);
     if (spec.startsWith(".")) return open(path.resolve(dir, spec), css);
@@ -109,10 +133,30 @@ export function layersOf(app, files, copy) {
       const at = open(tail === undefined ? to : to.replace("*", spec.slice(head.length, spec.length - tail.length)), css);
       if (at) return at;
     }
-    return (inCss && open(path.resolve(dir, spec), css)) || (css && inPackage(spec, dir)) || open(path.join(app, spec), css);
+    spec = spec.replace(/^~(?=[^/])/, "");
+    if (inCss && open(path.resolve(dir, spec), css)) return open(path.resolve(dir, spec), css);
+    for (const base of bases) if (open(path.join(base, spec), css)) return open(path.join(base, spec), css);
+    return (css && inPackage(spec, dir)) || open(path.join(app, spec), css);
+  };
+  /** Is this name in code a package's? One that is there, or that the app says it needs. */
+  const isPackage = (spec, from) => {
+    if (isBuiltin(spec) || /^[\w-]+:/.test(spec)) return true;
+    const name = spec.match(/^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*/i)?.[0];
+    if (!name) return false;
+    for (let dir = path.dirname(from); ; dir = path.dirname(dir)) {
+      if (fs.existsSync(path.join(dir, "node_modules", name))) return true;
+      const { dependencies, devDependencies, peerDependencies, optionalDependencies } = json(path.join(dir, "package.json"));
+      if (name in { ...dependencies, ...devDependencies, ...peerDependencies, ...optionalDependencies }) return true;
+      if (dir === path.dirname(dir)) return false;
+    }
   };
 
   let unnamed = 0;
+  /** A stylesheet that can't be read keeps a place of its own: it could mention any layer there. */
+  const gap = (seen, file, spec, when = "") => {
+    unread.push(`${shown(file)} asks for "${spec}"`);
+    return seen.set(`(unread ${++unnamed})`, { file, when, at: seen.size, spec });
+  };
   /** Adds what a stylesheet mentions to `seen`: name -> { file, when }, in order. */
   function mention(seen, file, text, when = "", above = []) {
     const add = (name, at = when) => {
@@ -135,56 +179,62 @@ export function layersOf(app, files, copy) {
       const link = !body && head.match(IMPORT);
       if (link) {
         const spec = (link[1] ?? link[2]).replace(/^["']|["']$/g, "");
-        const rest = link[3].replace(ASIDE, " ");
+        const supports = link[3].match(SUPPORTS);
+        const rest = link[3].replace(SUPPORTS, " ").replace(ASIDE, " ");
         if (/\breference\b/.test(rest) || spec.startsWith("sass:")) return;
         const named = rest.match(new RegExp(`(?:^|\\s)layer(${PARENS})?(?=\\s|$)`, "i"));
         const media = rest.replace(named?.[0] ?? "", " ").trim();
-        const then = ALWAYS.test(media) ? now : `@media ${media}`;
+        const then = supports ? `@supports ${supports[1]}` : ALWAYS.test(media) ? now : `@media ${media}`;
         if (named) return named[1]?.slice(1, -1).trim() ? add(first(named[1].slice(1, -1)), then) : none();
         if (FONTS.test(spec)) return;
         const at = /^(https?:)?\/\//.test(spec) ? null : find(spec, file, true, true);
         if (at && (ours(at) || above.includes(at))) return;
         if (at) mention(seen, at, read(at), then, [...above, at]);
         else if (spec === "tailwindcss") mention(seen, file, TAILWIND, then);
-        else if (!spec.startsWith("tailwindcss/")) unread.push(`${shown(file)} asks for "${spec}"`);
+        else if (!spec.startsWith("tailwindcss/")) gap(seen, file, spec, then);
         return;
       }
       if (!body) return;
-      const media = head.match(/^@media\b([\s\S]*)$/i);
-      const then = media && !ALWAYS.test(media[1].trim()) ? `@media ${media[1].trim()}` : now;
+      const rule = head.match(/^@(media|supports)\b([\s\S]*)$/i);
+      const then = rule && !(/media/i.test(rule[1]) && ALWAYS.test(rule[2].trim())) ? `@${rule[1].toLowerCase()} ${rule[2].trim()}` : now;
       for (const node of body) walk(node, then);
     }
     return seen;
   }
 
-  // The stylesheets, in the order the entry file reaches them.
+  // The stylesheets, in the order the entry file reaches them. One with a `spec` is a name that can't be found.
   const code = files.filter((f) => CODE.test(f));
   const reached = [];
   const styles = (f) => [...read(f).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n");
   const sheet = (f) => ({ file: f, text: CSS.test(f) ? read(f) : styles(f) });
   const visited = new Set();
-  let lost = false;
+  /** The first import of the app's own code that can't be found, and how many stylesheets are sure to come before it. */
+  let lost = null;
   const follow = (file) => {
     if (visited.has(file) || ours(file)) return;
     visited.add(file);
-    if (CSS.test(file)) return reached.push(file);
+    if (CSS.test(file)) return reached.push({ file });
     const text = read(file);
     const html = file.endsWith(".html");
     const specs = html
       ? [...text.replace(/<!--[\s\S]*?-->/g, "").matchAll(/<(?:link\b(?=[^>]*stylesheet)[^>]*\shref|script\b[^>]*\ssrc)=["']([^"']+)["']/gi)].map((m) => m[1])
-      : [...bare(text, "code").matchAll(/(?<![\w$.])(?:import|export)(?!\s+type\s)\s*(?:[\w$\s{},*]*?\bfrom\s*)?(["'])([^"'\n]+)\1/g)].map((m) => m[2]);
+      : [...bare(text, "code").matchAll(IMPORTS)].map((m) => m[2]);
     for (const spec of specs) {
       if (/^(https?:)?\/\//.test(spec)) continue;
-      const css = CSS.test(spec.replace(/[?#].*$/, ""));
+      const name = spec.replace(/[?#].*$/, "");
+      const css = CSS.test(name);
       const at = find(spec, file, css, false);
       if (at) {
         if (css || (CODE.test(at) && !at.includes(`${path.sep}node_modules${path.sep}`))) follow(at);
-      } else if (css) unread.push(`${shown(file)} asks for "${spec}"`);
+      } else if (css) reached.push({ file, spec });
       // A package's code is its own. Any other name leads to a file of the app's that this can't find.
-      else if (/^([.~#/]|@\/)/.test(spec) && !/\.(?![cm]?[jt]sx?$)\w+([?#].*)?$/.test(spec)) lost = true;
+      else if (!ASSET.test(name) && !isPackage(spec, file)) {
+        lost ??= { says: `${shown(file)} asks for "${spec}"`, after: reached.length };
+        unread.push(`${shown(file)} asks for "${spec}"`);
+      }
     }
     // A component's own <style> comes with it.
-    if (/<style/i.test(text)) reached.push(file);
+    if (/<style/i.test(text)) reached.push({ file });
   };
   const entry = [
     "index.html",
@@ -203,23 +253,30 @@ export function layersOf(app, files, copy) {
       if (at) inside.add(at);
     }
   const named = code.flatMap((f) => [...bare(read(f), "code").matchAll(/["'`]([^"'`\n]+\.s?css(?:\?[^"'`\n]*)?)["'`]/g)].map((m) => find(m[1], f, true, false)).filter(Boolean));
-  if (lost) reached.length = 0;
-  const rest = [...new Set([...named, ...files.filter((f) => CSS.test(f) && !inside.has(f)), ...code.filter((f) => /<style/i.test(read(f)))])].filter((f) => !reached.includes(f) && !ours(f));
+  // What comes after an import that can't be followed may have been loaded by it already.
+  const unsure = lost ? reached.splice(lost.after) : [];
+  const rest = [...new Set([...named, ...files.filter((f) => CSS.test(f) && !inside.has(f)), ...code.filter((f) => /<style/i.test(read(f)))])].filter((f) => !reached.some((r) => r.file === f && !r.spec) && !ours(f));
+  // Names of stylesheets that can't be found, in code the entry file doesn't reach at once.
+  const asked = code
+    .filter((f) => !ours(f))
+    .flatMap((f) => [...bare(read(f), "code").matchAll(LATER)].map((m) => ({ file: f, spec: m[2] })))
+    .filter(({ file, spec }) => CSS.test(spec.replace(/[?#].*$/, "")) && !/^(https?:)?\/\//.test(spec) && !find(spec, file, true, false))
+    .concat(unsure.filter((r) => r.spec))
+    .filter((a, i, all) => ![...reached, ...all.slice(0, i)].some((r) => r.file === a.file && r.spec === a.spec));
 
   const start = new Map();
-  for (const f of reached) {
-    const { file, text } = sheet(f);
-    mention(start, file, text, "", [file]);
-  }
-  const later = rest.map((f) => {
-    const seen = mention(new Map([...start].map(([name, at]) => [name, { ...at }])), f, sheet(f).text, "", [f]);
-    return { file: f, seen, added: [...seen.keys()].slice(start.size) };
+  const load = (seen, { file, spec }) => (spec ? gap(seen, file, spec) : mention(seen, file, sheet(file).text, "", [file]));
+  for (const one of reached) load(start, one);
+  const later = [...rest.map((file) => ({ file })), ...asked].map((one) => {
+    const seen = load(new Map([...start].map(([name, at]) => [name, { ...at }])), one);
+    return { file: one.file, seen, added: [...seen.keys()].slice(start.size) };
   });
 
   const problem = (seen) => {
     const names = [...seen.keys()];
     for (const [i, name] of names.slice(0, -1).entries()) {
-      const { file, when } = seen.get(name);
+      const { file, when, spec } = seen.get(name);
+      if (spec && names.slice(i + 1).some((n) => !n.startsWith("("))) return `${shown(file)} asks for "${spec}", which can't be read, before other layers, so it could change their order. Put a file there that can be read`;
       if (name.startsWith("(") && names.slice(i + 1).some((n) => !n.startsWith("("))) return `${shown(file)} has a layer with no name before others, and a layer with no name can't be put in its place. Give it a name`;
       if (when) return `${shown(file)} sets the layer "${name}" only when ${when} is true, before others, so its place changes. Name it once outside that rule`;
     }
@@ -235,7 +292,11 @@ export function layersOf(app, files, copy) {
   for (const [i, a] of adds.entries())
     for (const b of adds.slice(i + 1))
       if (joined(a.added, b.added) !== joined(b.added, a.added) && ![...a.added, ...b.added].every((n) => n.startsWith("(")))
-        return unknown(`${shown(a.file)} and ${shown(b.file)} each set layers, and nothing says which of them loads first`);
+        return unknown(
+          [a, b].map((l) => [...l.seen.values()].find((v) => v.spec)).filter(Boolean).map((v) => `${shown(v.file)} asks for "${v.spec}", which can't be read. `).join("") +
+            (lost ? `${lost.says}, which can't be found, so what it loads isn't known. ` : "") +
+            `${shown(a.file)} and ${shown(b.file)} can each set layers, and nothing says which of them loads first. ${lost ? 'Add that name to "paths" in your tsconfig.json' : "Import both from one file"}`,
+        );
   const layers = [...new Set([...start.keys(), ...adds.flatMap((l) => l.added)])].filter((n) => !n.startsWith("("));
   return { layers, unread: [...new Set(says)] };
 }
