@@ -1,0 +1,251 @@
+// What changes in a file on its way from this repo into someone's app, so that nothing leaks out and nothing leaks in.
+//
+// Out: the brand's variables sit on :root, where popups drawn at the end of the page can read them, but each one is
+// renamed --orrery-<name>, so --accent or --font-sans stays the app's. Nothing styles a bare tag or paints the page.
+// In: the kit lives inside Tailwind's own `components` layer and fences its elements off from the app's resets.
+// This repo's own files keep their short names: only the copy is rewritten.
+import fs from "node:fs";
+import path from "node:path";
+import { layersOf } from "./layers.mjs";
+
+export const PREFIX = "--orrery-";
+
+/** Every element the kit draws. A part's own class always comes first or after a space. */
+const PART = '[class^="orr-"], [class*=" orr-"]';
+/** The places a part styles plain tags, its own or ones you hand it: a paragraph in Prose, a heading in Card.Header. */
+const WORDS = ":is(.orr-prose, .orr-voice-caption, .orr-voice-caption__problem, .orr-message__body, .orr-message__error, .orr-pageheader__breadcrumb, .orr-card__header, .orr-card__body, .orr-navlist)";
+/** Parts that only place or follow what is around them: they keep the color and the type they sit in. */
+const FOLLOWS = ":is(.orr-icon, .orr-icon *, .orr-sparkline, .orr-sparkline *, .orr-stack, .orr-grid, .orr-split, .orr-split__main, .orr-split__side)";
+const OWNER = `:is(${PART}):not(${FOLLOWS})`;
+const KIT = `:is(${PART}, :is(${PART}) > :is(span, time, data, svg):not([class]), :is(${PART}) > svg:not([class]) *, ${WORDS} code[class^="language-"], ${WORDS} > :not([class]), ${WORDS} > :not([class]) :not([class]))`;
+/** Their width, height, fill and stroke can come from attributes, which \`all: revert\` would take away. */
+const DRAWN = ":is(svg, svg *, img, video, canvas)";
+
+/** The brand variables by name, without the dashes, from every brand: a brand may hold one the others don't. */
+export function tokenNames(files) {
+  const names = new Set(["color-scheme"]);
+  for (const css of files) for (const [, name] of css.matchAll(/^\s*--([a-z0-9-]+):/gm)) names.add(name);
+  return names;
+}
+
+/** Renames the brand's variables wherever they are written: CSS, a style prop, a comment, `--space-${gap}`. */
+export const prefix = (text, names) =>
+  text.replace(/(?<![\w-])--([a-z][a-z0-9-]*)/g, (all, name) =>
+    names.has(name) || (name.endsWith("-") && [...names].some((n) => n.startsWith(name))) ? PREFIX + name : all,
+  );
+
+const swap = (text, from, to, what) => {
+  if (!text.includes(from)) throw new Error(`the kit changed: ${what} is not where scripts/add-kit/fit.mjs expects it`);
+  return text.replaceAll(from, to);
+};
+
+/** A brand file. `dark` says who picks dark mode: "system", or "app", by a dark class or data-theme="dark". */
+export function brandCss(css, dark) {
+  // On :root, color-scheme would restyle the app's own scrollbars and inputs. As a variable, only the parts read it.
+  css = css.replace(/(?<![\w-])color-scheme:/g, "--color-scheme:");
+  if (dark === "system") return css;
+  const app = '.dark, [data-theme="dark"]';
+  return css
+    .replace(/@media \(prefers-color-scheme: dark\) \{\n[\s\S]*?\n\}\n/, "")
+    .replace("--color-scheme: light dark;", "--color-scheme: light;")
+    .replace(/^:root\[data-theme="dark"\] \{/m, `${app} {`)
+    // A variable that points at another is worked out where it is set, so a dark part of a page sets them all again.
+    .replace(/^( *):root \{/gm, `$1:root, ${app} {`);
+}
+
+/** Matches everything, and weighs six tag names: over any rule about plain tags, under a single class. */
+const OVER_TAGS = ":not(o r r e r y)";
+
+/** What UI SDK gives the elements it draws (popups/popup.js, toast/toast-dom.js). install.test.ts reads them there too. */
+export const UI_SDK_DEFAULTS = [
+  ["[popover]", ["inset: auto", "width: auto", "height: auto", "max-width: none", "max-height: none", "margin: 0", "padding: 0", "border: 0", "overflow: visible", "color: inherit", "background: none"]],
+  ['[data-slot="toast-region"]', ["position: fixed", "z-index: 2147483000", "display: flex", "flex-direction: column", "max-width: 100vw"]],
+];
+
+const BARE = [":where(h1, h2, h3, h4, h5, h6, .orr-dialog__title)", ":where(p, li)", ":where(table, time, data)"];
+
+/** A kit CSS file: into the app's components layer, and off the app's plain tags. */
+export function kitCss(file, css) {
+  if (file === "kit.css")
+    css = css.replace(/^[\s\S]*?@layer ui-sdk, orrery\.kit;\n/, "/* Every part's CSS, over the brand's variables. orrery.css loads it and says how it sits with yours. */\n");
+  if (file === "text.css") for (const bare of BARE) css = swap(css, bare, `${bare}:where(${KIT})`, bare);
+  return css.replaceAll("orrery.kit", "components.orrery.kit");
+}
+
+const LAYERS = ["properties", "theme", "base", "components", "utilities"];
+
+/** The app's own layers as they are, and each of Tailwind's that it lacks where Tailwind has it. */
+export const layerOrder = (theirs = []) => {
+  const all = [...theirs];
+  for (const [i, name] of [...LAYERS.entries()].reverse()) {
+    if (all.includes(name)) continue;
+    const next = LAYERS.slice(i + 1).find((l) => all.includes(l));
+    all.splice(name === "properties" ? 0 : next ? all.indexOf(next) : all.length, 0, name);
+  }
+  return all.join(", ");
+};
+
+/** What is wrong for the kit in an order that is the app's to keep, if anything. */
+export function misplaced(theirs = []) {
+  const [base, components, utilities] = ["base", "components", "utilities"].map((l) => theirs.indexOf(l));
+  if (utilities >= 0 && !(components >= 0 && components < utilities))
+    return 'Your stylesheets have no "components" layer before "utilities". Orrery\'s parts sit in "components", so where your CSS loads first they win over your utilities. Name it there: @layer base, components, utilities;';
+  if (components >= 0 && components < base)
+    return 'Your stylesheets name the "components" layer before "base". Orrery\'s parts sit in "components", so your base styles win over them. Name them the other way round: @layer base, components, utilities;';
+}
+
+/** A file of its own, loaded first: a bundler that splits a stylesheet into chunks may put a file's own words after
+    everything it imports. */
+export const layersCss = (order) => `/* The order the layers go in, whichever file loads first. orrery.css says the rule. */
+@layer ${order};
+@layer components.orrery.reset, components.orrery.kit;
+`;
+
+/** A brand's web fonts. Only the very top of a stylesheet may ask for another one, so a bundler that joins the files drops
+    this line anywhere lower, and the brand shows in a fallback font. */
+export const FONTS = /^@import url\([^)]*\);\n/gm;
+
+export const orreryCss = (brand, fonts = "") => `${fonts}/* Orrery, brand ${brand}. The one stylesheet: index.ts imports it, so you don't have to.
+
+   How it shares a page with your CSS. The kit sits in Tailwind's components layer, so
+     your resets and base styles  <  the kit  <  your utilities  <  your own classes
+   whichever stylesheet loads first. A utility or one class of yours on a part wins; a rule about plain tags, such as
+   * { padding: 0 } or button { border: 0 }, never reaches a part. Every variable here starts with ${PREFIX} (the brand's,
+   yours to use) or --orr- (a part's own). Nothing here styles your page: page.css does, if you want it. */
+@import "./layers.css";
+@import "./fit.css";
+@import "./brand/${brand}.css";
+@import "./brand/${brand}.system.css";
+@import "./kit/kit.css";
+`;
+
+export const pageCss = `/* For an app that is all Orrery: orrery.css, and the page itself in the brand. Import it once, where the app starts.
+   Leave it out of an app that has its own look. */
+@import "./orrery.css";
+
+@layer base.orrery {
+  :root {
+    color-scheme: var(--orrery-color-scheme);
+  }
+  body {
+    margin: 0;
+    background-color: var(--orrery-page);
+    color: var(--orrery-text);
+    font-family: var(--orrery-font-sans);
+  }
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap-style: balance;
+  }
+  p, li {
+    text-wrap-style: pretty;
+  }
+  table, time, data {
+    font-variant-numeric: tabular-nums;
+  }
+}
+`;
+
+export const fitCss = `/* Keeps the app's resets off the parts. orrery.css says the rule. */
+
+@layer components.orrery.reset {
+  /* A part starts from the browser's own defaults, not from the app's resets. */
+  :where(${KIT}):where(:not(${DRAWN})) {
+    all: revert;
+  }
+  :where(${KIT}):where(${DRAWN}) {
+    display: revert;
+    max-width: revert;
+    margin: revert;
+    padding: revert;
+    border: revert;
+    vertical-align: revert;
+    box-sizing: revert;
+    outline: revert;
+  }
+  :where(${KIT}) {
+    &::before,
+    &::after,
+    &::placeholder,
+    &::backdrop {
+      all: revert;
+    }
+  }
+
+  /* What a part takes from the page around it in an all-Orrery app, set on the outermost part. The browser sets its own
+     on a control, as it does there. */
+  :where(${OWNER}):where(:not(${OWNER} *)) {
+    color-scheme: var(--orrery-color-scheme);
+    tab-size: 8;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
+  :where(${OWNER}):where(:not(${OWNER} *, button, input, select, textarea, hr)) {
+    color: var(--orrery-text);
+    font: medium var(--orrery-font-sans);
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+  }
+
+  /* UI SDK's own defaults for the elements it draws, under the kit. The rule below takes them out of the layer UI SDK
+     puts them in, which comes last in an app that has its layers in order: over the kit, and over your utilities. */
+  ${UI_SDK_DEFAULTS.map(([selector, rules]) => `:where(${PART}):where(${selector}) {\n    ${rules.join(";\n    ")};\n  }`).join("\n  ")}
+}
+@layer ui-sdk {
+  ${PART.replaceAll(", ", ",\n  ")} {
+    all: revert-layer;
+  }
+}
+
+/* Your rules about plain tags that sit in no layer would beat every layer. This beats them and sends a part back to its
+   layers. It weighs less than one class, so a class of yours still wins. */
+:where(${KIT})${OVER_TAGS} {
+  &,
+  &::before,
+  &::after,
+  &::placeholder {
+    all: revert-layer;
+  }
+}
+`;
+
+/** The parts by what they are for, from the catalog: one line each, with where to look next. */
+export function partsMd(catalog, folderOf) {
+  const line = (s) => (typeof s === "string" ? s : `${s.text} Use ${s.instead}.`);
+  return `# Orrery's parts\n\nEach part's folder holds \`<part>.catalog.json\` (every prop, its values, and what you owe for accessibility) and \`<Part>.example.tsx\` (a small real task to copy from).\n\n${Object.entries(
+    catalog.components,
+  )
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([name, c]) =>
+        `## ${name}\n\`kit/${folderOf(name)}/\` ${c.description}\n${(c.useWhen ?? []).map((u) => `- Use: ${line(u)}\n`).join("")}${(c.avoidWhen ?? []).map((u) => `- Not: ${line(u)}\n`).join("")}`,
+    )
+    .join("\n")}`;
+}
+
+/** The app's own files that say something about its look. A copy of Orrery, this one or another, is not the app's. */
+const walk = (dir, skip, found = []) => {
+  if (fs.existsSync(path.join(dir, "orrery.json"))) return found;
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const at = path.join(dir, f.name);
+    if (f.name.startsWith(".") || ["node_modules", "dist", "build", "out", "coverage"].includes(f.name) || at === skip) continue;
+    if (f.isDirectory()) walk(at, skip, found);
+    else if (f.isFile() && /\.(css|scss|[cm]?[jt]sx?|html|vue|svelte|astro)$/.test(f.name)) found.push(at);
+  }
+  return found;
+};
+
+/** What the app already does that the copy has to go along with: who picks dark mode, and its layers (layers.mjs). */
+export function readApp(app, target) {
+  const files = walk(app, target);
+  const read = (f) => fs.readFileSync(f, "utf8");
+  const all = files
+    .filter((f) => /\.s?css$/.test(f))
+    .map((f) => read(f).replace(/\/\*[\s\S]*?\*\//g, ""))
+    .join("\n");
+  let dark = "app";
+  if (/\.dark\b|data-theme/.test(all)) dark = "app";
+  else if (!all.trim() || /prefers-color-scheme|light-dark\(|color-scheme:\s*(light dark|dark light)/.test(all)) dark = "system";
+  else if (files.some((f) => /sx$|html$|vue$|svelte$|astro$/.test(f) && /[\s"'\`]dark:[\w[-]/.test(read(f)))) dark = "system";
+  return { dark, ...layersOf(app, files, target) };
+}

@@ -1,5 +1,5 @@
 import { test, expect, type Frame, type Page } from "@playwright/test";
-import { FOCUS_SENTINEL, openSpecimen } from "./kit/kit-test";
+import { FOCUS_SENTINEL, PANELS, openSpecimen } from "./kit/kit-test";
 
 /**
  * kit-text.spec.ts: the rendered half of DESIGN.md, Foundations, on every kit golden example
@@ -21,7 +21,8 @@ import { FOCUS_SENTINEL, openSpecimen } from "./kit/kit-test";
  *    only so the keyboard can reach their content; they are regions, not press targets, and are
  *    left out. Each element is measured on its own (every other element stops taking presses while
  *    it is measured), so a neighbor that wins an overlapping press does not count against it.
- *    Half a pixel of tolerance on each edge.
+ *    Half a pixel of tolerance on each edge. The specimen takes one test per panel, and one more for whatever is
+ *    in none of them.
  *
  * CI runs this as its own step at the end of the roles job (.github/workflows/checks.yml), so a
  * failure here never skips the kit baseline or the bridge gate.
@@ -38,6 +39,8 @@ type Target = {
   /** Where kit text is read in the page's own document. Held-open frames are read whole. */
   scope: string;
   widths: readonly number[];
+  /** The ids of the page's .spec-panel sections, where it has them: each one's hit areas are a test of their own. */
+  panels?: readonly string[];
 };
 
 const TARGETS: Target[] = [
@@ -56,6 +59,7 @@ const TARGETS: Target[] = [
     scope: "[data-panel], [data-portal-for]",
     // 1280 only: the specimen's 2-column grid is a test fixture, not product layout (73px cells at 375).
     widths: [1280],
+    panels: PANELS,
   },
 ];
 
@@ -187,7 +191,7 @@ function scanText(args: { scope: string }) {
 }
 
 /** In-page, self-contained. Interactive kit elements whose hit area is under --hit-target-min on an axis. */
-function scanHits() {
+function scanHits(only: { panel?: string; outside?: readonly string[] } = {}) {
   const doc = document;
   if (doc.body.inert) return { counted: 0, small: [] as string[] };
   const INTERACTIVE =
@@ -197,6 +201,12 @@ function scanHits() {
     (el) => {
       if (![...el.classList].some((c) => c.startsWith("orr-"))) return false;
       if (el.closest("[aria-hidden='true'], [inert]")) return false;
+      // A held-open frame belongs to the panel its iframe stands in.
+      const panel =
+        (el.closest(".spec-panel") ?? window.frameElement?.closest(".spec-panel"))
+          ?.getAttribute("data-panel") ?? "";
+      if (only.panel !== undefined && panel !== only.panel) return false;
+      if (only.outside?.includes(panel)) return false;
       const r = el.getBoundingClientRect();
       return (
         r.width > 1 &&
@@ -390,7 +400,7 @@ test.describe("detectors", () => {
 for (const target of TARGETS) {
   for (const width of target.widths) {
     test.describe(`${target.name} at ${width}`, () => {
-      // The specimen's hit-area pass probes several hundred elements, which passed 30s on CI's runner.
+      // A pass over the specimen reads or probes several hundred elements, which passed 30s on CI's runner.
       test.describe.configure({ timeout: 120_000 });
       test.use({ viewport: { width, height: 900 } });
       test.beforeEach(({ page }) => target.open(page));
@@ -431,13 +441,14 @@ for (const target of TARGETS) {
         expect(failures).toEqual([]);
       });
 
-      test("hit area: every interactive kit element answers presses over --hit-target-min each way", async ({
-        page,
-      }) => {
+      const hitAreas = async (
+        page: Page,
+        only: { panel?: string; outside?: readonly string[] } = {},
+      ) => {
         let counted = 0;
         const small: string[] = [];
         for (const frame of documents(page)) {
-          const r = await frame.evaluate(scanHits);
+          const r = await frame.evaluate(scanHits, only);
           counted += r.counted;
           small.push(...r.small);
         }
@@ -445,7 +456,39 @@ for (const target of TARGETS) {
           type: "checked",
           description: `${counted} interactive kit elements`,
         });
-        expect(counted).toBeGreaterThan(0);
+        return { counted, small };
+      };
+      const HIT_AREA =
+        "hit area: every interactive kit element answers presses over --hit-target-min each way";
+
+      const { panels } = target;
+      if (!panels) {
+        test(HIT_AREA, async ({ page }) => {
+          const { counted, small } = await hitAreas(page);
+          expect(counted).toBeGreaterThan(0);
+          expect(small).toEqual([]);
+        });
+        return;
+      }
+      for (const panel of panels)
+        test(`${HIT_AREA}, ${panel}`, async ({ page }) => {
+          // A press searches every panel drawn over this one, and none of them can answer it, so they are taken out.
+          // Each panel lays itself out alone: what is measured in this one stays the same.
+          await page.addStyleTag({
+            content: `.spec-panel:not([data-panel="${panel}"]) { display: none !important; }`,
+          });
+          const { counted, small } = await hitAreas(page, { panel });
+          expect(counted).toBeGreaterThan(0);
+          expect(small).toEqual([]);
+        });
+      test(`${HIT_AREA}, outside those panels`, async ({ page }) => {
+        const drawn = await page
+          .locator(".spec-panel")
+          .evaluateAll((els) => els.map((el) => el.getAttribute("data-panel")));
+        expect(drawn, "a panel no test above measures: add it to PANELS").toEqual([
+          ...panels,
+        ]);
+        const { small } = await hitAreas(page, { outside: panels });
         expect(small).toEqual([]);
       });
     });
