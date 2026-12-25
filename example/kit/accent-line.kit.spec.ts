@@ -80,4 +80,49 @@ test.describe("a pale brand color", () => {
     expect(await color(page, primary, "border-top-color")).toBe("none");
     expect(await color(page, primary, "background-color")).toBe(FILL);
   });
+
+  test("is still seen in forced colors: ticked, on, chosen, the main button and the focus ring", async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await pale(page);
+    const read = (part: string, prop: string) =>
+      color(page, `${panel} ${part}`, prop);
+    const page_ = await page.evaluate(() => {
+      const p = document.createElement("i");
+      p.style.cssText = "background-color: Canvas; forced-color-adjust: none";
+      document.body.append(p);
+      const got = getComputedStyle(p).backgroundColor;
+      p.remove();
+      return got;
+    });
+    const seen = (a: string, what: string) =>
+      expect.soft(ratio(a, page_), `${what} ${a} on ${page_}`).toBeGreaterThanOrEqual(3);
+    const free = ":not([data-disabled], [data-ground] *, .orr-bleed *)";
+    seen(await read(`.orr-checkbox[data-checked]${free}`, "background-color"), "ticked box");
+    seen(await read(`.orr-checkbox[data-unchecked]${free}`, "border-top-color"), "empty box edge");
+    seen(await read(`.orr-switch[data-checked]${free}`, "background-color"), "switch on");
+    seen(await read(`.orr-switch[data-unchecked]${free}`, "border-top-color"), "switch off edge");
+    seen(await read(`.orr-chip[data-pressed]${free}`, "background-color"), "chosen chip");
+    seen(await read(`.orr-button[data-variant="primary"]${free}`, "border-top-color"), "main button edge");
+    const input = page.locator(`${panel} .orr-input`).first();
+    await input.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    expect(await input.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+    seen(await read(".orr-input:focus", "outline-color"), "focus ring");
+    await page.locator(panel).screenshot({ path: info.outputPath("forced.png") });
+  });
 });
+
+/** WCAG 2.2 contrast of two rgb() colors. */
+function ratio(a: string, b: string) {
+  const lum = (v: string) =>
+    (v.match(/\d+/g) ?? [])
+      .slice(0, 3)
+      .map((n) => Number(n) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}

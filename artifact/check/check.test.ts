@@ -161,6 +161,26 @@ describe("page checker runner", () => {
     await expect(check({}, { brandFile: join(tmp, "bad.tokens.json") })).rejects.toThrow();
   });
 
+  it("a client's pale accent stays the button's fill, and the ring and the button's edge take a line color worked out from it", () => {
+    const root = join(import.meta.dirname, ".."), brand = JSON.parse(readFileSync(join(root, "brands/example.tokens.json"), "utf8"));
+    brand.color.accent = { $value: "#ffd400", $extensions: { "com.orrery": { dark: "#ffd400" } } };
+    brand.color["on-accent"] = { $value: "#111111", $extensions: { "com.orrery": { dark: "#111111" } } };
+    const file = join(tmp, "pale.tokens.json");
+    writeFileSync(file, JSON.stringify(brand));
+    const run = spawnSync("python3", ["-I", join(root, "head.py"), "--brand", file], { encoding: "utf8" });
+    expect(run.stderr).toBe("");
+    const light = run.stdout.slice(run.stdout.indexOf(":root {"), run.stdout.indexOf("@media"));
+    const of = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(light)![1];
+    const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+    expect(of("accent")).toBe("#ffd400");
+    for (const ground of ["page", "layer-1", "layer-2"]) expect((lum(of(ground)) + 0.05) / (lum(of("accent-line")) + 0.05), ground).toBeGreaterThanOrEqual(3);
+    // In dark the yellow reads as it is, and is its own line.
+    expect(run.stdout.slice(run.stdout.indexOf("@media"))).toContain("--accent-line: var(--accent);");
+    const bundle = run.stdout.slice(run.stdout.indexOf("/* bundle.css */"));
+    expect(bundle).not.toContain("outline: var(--ring-width) solid var(--accent);");
+    expect(bundle).toMatch(/\.os-button \{[^}]*border: var\(--line-width\) solid var\(--accent-line\);/);
+  });
+
   it("the command exits 1 and prints FAIL for a page that does not load, and 0 for one that passes", () => {
     const cli = (goto: string, ...args: string[]) => {
       const pw = join(tmp, "playwright.cjs");

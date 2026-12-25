@@ -661,31 +661,36 @@ const edgeOf = (at: string) => json(at, "brand/brand.tokens.json").kit["accent-e
 
 describe("a brand color keeps its exact fill; rings and thin marks get a line color", () => {
   it.each([
-    ["yellow", "#ffd400", true],
-    ["pink", "#ffc2d9", true],
-    ["lime", "#c6ff00", true],
-    ["white", "#ffffff", true],
-    ["navy", "#0b1f3a", false],
-    ["red", "#d01f1f", false],
-    ["black", "#000000", false],
-  ])("%s on a white page, light and dark", (_, accent, pale) => {
+    ["yellow", "#ffd400"],
+    ["pink", "#ffc2d9"],
+    ["lime", "#c6ff00"],
+    ["white", "#ffffff"],
+    ["navy", "#0b1f3a"],
+    ["red", "#d01f1f"],
+    ["black", "#000000"],
+  ])("%s on a white page, light and dark", (name, accent) => {
     const at = app();
     const out = mine(at, { "--page": "#ffffff", "--accent": accent });
     expect(out.stderr).toBe("");
+    // A color with no hue that all but disappears into a page gives way to the words color there.
+    const turned = ({ white: "light", black: "dark" } as Record<string, string>)[name];
+    const lines: string[] = [];
     for (const mode of ["light", "dark"]) {
       const c = colorsOf(at, mode);
-      expect(c.accent).toBe(accent);
+      const fill = mode === turned ? c.text : accent;
+      expect(c.accent).toBe(fill);
       expect(c.selected).toBe("{color.accent}");
       expect(c["selected-line"]).toBe("{color.accent-line}");
-      expect(ratio(c["on-accent"], accent)).toBeGreaterThanOrEqual(4.5);
-      const line = c["accent-line"] === "{color.accent}" ? accent : c["accent-line"];
+      expect(ratio(c["on-accent"], fill)).toBeGreaterThanOrEqual(4.5);
+      const line = c["accent-line"] === "{color.accent}" ? fill : c["accent-line"];
+      lines.push(c["accent-line"]);
       for (const g of GROUNDS)
         expect(ratio(line, c[g]), `${mode}: line ${line} on ${g} ${c[g]}`).toBeGreaterThanOrEqual(3);
       // A color that already reads is its own line: nothing is made up beside it.
-      if (ratio(accent, c.page) >= 3 && ratio(accent, c["layer-2"]) >= 3 && ratio(accent, c.floating) >= 3)
+      if (ratio(fill, c.page) >= 3 && ratio(fill, c["layer-2"]) >= 3 && ratio(fill, c.floating) >= 3)
         expect(c["accent-line"]).toBe("{color.accent}");
     }
-    expect(edgeOf(at)).toBe(pale || colorsOf(at, "dark")["accent-line"] !== "{color.accent}" ? 1 : 0);
+    expect(edgeOf(at)).toBe(lines.every((l) => l === "{color.accent}") ? 0 : 1);
     expect(add(at, "--brand", "./brand").stderr).toBe("");
   });
 
@@ -762,5 +767,39 @@ describe("the colored block, for a person's own brand", () => {
     expect(added.status).toBe(0);
     expect(added.stdout).toContain("off for this brand");
     expect(read(at, "src/orrery/brand/mine.system.css")).not.toContain("--orrery-ground-accent-page");
+  });
+});
+
+describe("a color with no hue that disappears into a page", () => {
+  it.each([
+    ["black", "#111111", "dark", "--dark-accent"],
+    ["white", "#ffffff", "light", "--light-accent"],
+  ])("%s is the words color in %s, said with the flag that keeps it", (_, accent, mode, flag) => {
+    const at = app();
+    const out = mine(at, { "--page": "#ffffff", "--accent": accent });
+    const c = colorsOf(at, mode);
+    expect(c.accent).toBe(c.text);
+    expect(c["on-accent"]).toBe(c.page);
+    expect(out.stdout).toContain(`${flag} "${accent}"`);
+    expect(out.stdout).toContain(c.text);
+
+    const kept = app();
+    const again = mine(kept, { "--page": "#ffffff", "--accent": accent, [flag]: accent });
+    expect(again.stderr).toBe("");
+    expect(colorsOf(kept, mode).accent).toBe(accent);
+    expect(again.stdout).not.toContain(`${flag} "${accent}"`);
+  });
+
+  it("is kept on a dark page the person gave with it", () => {
+    const at = app();
+    const out = mine(at, { "--page": "#141414", "--text": "#eeeeee", "--accent": "#111111" });
+    expect(out.stderr).toBe("");
+    expect(colorsOf(at, "dark").accent).toBe("#111111");
+  });
+
+  it("leaves a color with a hue as it is", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#0b1f3a" });
+    expect(colorsOf(at, "dark").accent).toBe("#0b1f3a");
   });
 });
