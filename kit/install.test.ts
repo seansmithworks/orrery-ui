@@ -141,6 +141,8 @@ describe("nothing leaks out", () => {
         const s = selector.replace(/\s+/g, " ").trim();
         if (/orr-|^&|^(from|to|[\d.]+%)/.test(s)) continue;
         if (/^:root|^\.dark, \[data-theme/.test(s)) continue;
+        // An element that asks to be a block of the accent, and what is inside it. The app sets this attribute itself.
+        if (/^(:where\()?\[data-ground="accent"\][^,]*$/.test(s)) continue;
         loose.push(`${path.relative(copy, f)}: ${s}`);
       }
     expect(loose).toEqual([]);

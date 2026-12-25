@@ -232,6 +232,34 @@ function States() {
         </RowList.Root>,
       )}
       {of(
+        "toned rows",
+        <RowList.Root>
+          {TONES.flatMap((tone) =>
+            [false, true].map((current) => (
+              <RowList.Row
+                key={`${tone} ${current}`}
+                title={`Bay, ${tone}`}
+                secondary="Until seven"
+                trailing="Said"
+                meta="6:40"
+                tone={tone}
+                current={current}
+                onClick={() => {}}
+              />
+            )),
+          )}
+        </RowList.Root>,
+      )}
+      {of("table", <Rows />)}
+      {of(
+        "table in a card",
+        <Card.Root>
+          <Card.Body>
+            <Rows />
+          </Card.Body>
+        </Card.Root>,
+      )}
+      {of(
         "callout",
         <Callout tone="caution">The bay closes at seven.</Callout>,
       )}

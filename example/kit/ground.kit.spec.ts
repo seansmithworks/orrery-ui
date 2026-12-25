@@ -186,6 +186,13 @@ for (const look of LOOKS) {
     });
     expect.soft(block.is).toEqual(block.accent);
 
+    // Status words on a chosen row, on the block and in a card: nothing measured is not a pass.
+    await expect(
+      page.locator(
+        '[data-case^="table"] [data-selected] .orr-table__cell[data-tone]',
+      ),
+    ).toHaveCount(6);
+
     await read("rest");
     const all = page.getByTestId("ground").locator(PRESSED);
     for (let i = 0; i < (await all.count()); i++) {

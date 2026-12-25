@@ -578,14 +578,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 4.51 | 4.55 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 5.93 | 5.15 |
 | negative | field | ui | 3 | rest | 8.45 | 6.28 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.51 | 7.34 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.64 | 6.60 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.39 | 7.02 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.65 | 6.31 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.27 | 7.39 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.55 | 6.64 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.47 | 7.02 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.73 | 6.31 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.39 | 7.27 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.54 | 6.53 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.29 | 6.96 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.57 | 6.25 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.18 | 7.39 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.47 | 6.64 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.38 | 6.96 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.64 | 6.25 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 11.69 | 13.95 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 6.18 | 8.98 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 5.14 | 4.99 |
@@ -634,14 +634,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.29 | 4.56 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.50 | 5.36 |
 | negative | field | ui | 3 | rest | 6.60 | 9.10 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.19 | 5.97 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.05 | 5.35 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.17 | 6.72 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.03 | 6.02 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.21 | 6.97 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.07 | 6.18 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.16 | 6.67 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.02 | 5.97 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.11 | 5.91 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.96 | 5.29 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.09 | 6.65 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.94 | 5.95 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.13 | 6.97 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.98 | 6.18 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.09 | 6.60 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.93 | 5.91 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 4.83 | 10.08 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 6.34 | 6.64 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 9.41 | 4.98 |
@@ -656,10 +656,10 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | text | layer-1 | text | 4.5 | rest, hover, press | 7.75 | 5.76 |
 | text | layer-2 | text | 4.5 | rest, hover, press | 9.16 | 5.04 |
 | text | field | text | 4.5 | rest, hover, press | 9.46 | 8.82 |
-| text-muted | page | text | 4.5 | rest, hover, press | 4.53 | 4.71 |
-| text-muted | layer-1 | text | 4.5 | rest | 5.28 | 4.91 |
-| text-muted | field | text | 4.5 | rest | 6.45 | 7.69 |
-| text-muted | layer-2 | ui | 3 | rest | 6.24 | 4.24 |
+| text-muted | page | text | 4.5 | rest, hover, press | 4.53 | 4.77 |
+| text-muted | layer-1 | text | 4.5 | rest | 5.28 | 4.98 |
+| text-muted | field | text | 4.5 | rest | 6.45 | 7.79 |
+| text-muted | layer-2 | ui | 3 | rest | 6.24 | 4.29 |
 | on-accent | accent | text | 4.5 | rest, hover, press | 5.03 | 6.65 |
 | on-selected | selected | text | 4.5 | rest, hover, press | 5.03 | 6.65 |
 | accent | page | ui | 3 | rest | 6.65 | 8.12 |
@@ -690,14 +690,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.21 | 4.56 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.51 | 5.82 |
 | negative | field | ui | 3 | rest | 6.46 | 10.01 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.23 | 5.08 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.10 | 4.50 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.19 | 6.16 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.06 | 5.47 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.24 | 6.05 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.12 | 5.37 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.19 | 6.06 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.06 | 5.36 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.18 | 5.08 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.04 | 4.50 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.22 | 6.16 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.00 | 5.47 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.19 | 6.05 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.06 | 5.37 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.14 | 6.06 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.00 | 5.36 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 5.78 | 6.48 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 4.98 | 4.54 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 7.67 | 6.36 |
@@ -746,14 +746,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.35 | 4.53 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.53 | 5.58 |
 | negative | field | ui | 3 | rest | 6.58 | 9.95 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.79 | 5.17 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.83 | 4.55 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.40 | 6.38 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.38 | 5.66 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.39 | 6.75 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.36 | 5.93 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.44 | 6.38 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.43 | 5.61 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.71 | 5.12 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.73 | 4.50 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.32 | 6.38 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.28 | 5.63 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.31 | 6.75 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.27 | 5.93 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.36 | 6.38 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.33 | 5.61 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 5.94 | 7.98 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 5.48 | 5.50 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 8.57 | 5.19 |
@@ -802,14 +802,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.18 | 6.20 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.50 | 4.51 |
 | negative | field | ui | 3 | rest | 6.48 | 6.34 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.16 | 5.32 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.95 | 6.16 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.12 | 5.37 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.90 | 6.22 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.19 | 5.42 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.98 | 6.28 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.17 | 5.39 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.96 | 6.24 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.09 | 5.25 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.87 | 6.09 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.09 | 5.31 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.87 | 6.15 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.16 | 5.36 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.90 | 6.20 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.14 | 5.33 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.93 | 6.17 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 4.91 | 5.61 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 6.10 | 4.87 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 9.04 | 7.45 |
@@ -858,14 +858,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.28 | 4.62 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.56 | 5.76 |
 | negative | field | ui | 3 | rest | 6.68 | 9.93 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.21 | 5.28 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.07 | 4.62 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.20 | 6.45 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.05 | 5.65 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.20 | 6.73 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.06 | 5.94 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.20 | 6.57 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.05 | 5.75 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.14 | 5.23 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.98 | 4.57 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.12 | 6.40 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.97 | 5.59 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.13 | 6.73 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.97 | 5.94 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.12 | 6.56 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.97 | 5.74 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 5.00 | 8.57 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 6.12 | 5.74 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 9.15 | 5.47 |
@@ -880,10 +880,10 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | text | layer-1 | text | 4.5 | rest, hover, press | 6.29 | 7.28 |
 | text | layer-2 | text | 4.5 | rest, hover, press | 5.15 | 8.54 |
 | text | field | text | 4.5 | rest, hover, press | 10.74 | 8.98 |
-| text-muted | page | text | 4.5 | rest, hover, press | 5.35 | 4.50 |
-| text-muted | layer-1 | text | 4.5 | rest | 4.84 | 5.27 |
-| text-muted | field | text | 4.5 | rest | 7.98 | 6.50 |
-| text-muted | layer-2 | ui | 3 | rest | 4.01 | 6.18 |
+| text-muted | page | text | 4.5 | rest, hover, press | 5.40 | 4.50 |
+| text-muted | layer-1 | text | 4.5 | rest | 4.88 | 5.27 |
+| text-muted | field | text | 4.5 | rest | 8.05 | 6.50 |
+| text-muted | layer-2 | ui | 3 | rest | 4.05 | 6.18 |
 | on-accent | accent | text | 4.5 | rest, hover, press | 7.27 | 4.88 |
 | on-selected | selected | text | 4.5 | rest, hover, press | 7.27 | 4.88 |
 | accent | page | ui | 3 | rest | 9.39 | 6.22 |
@@ -914,14 +914,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 4.56 | 6.26 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 6.20 | 4.51 |
 | negative | field | ui | 3 | rest | 11.01 | 6.59 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.86 | 5.13 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 4.52 | 6.01 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.36 | 5.18 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.64 | 6.08 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.56 | 5.23 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.74 | 6.13 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.51 | 5.17 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.69 | 6.06 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.85 | 5.07 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 4.50 | 5.94 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.36 | 5.13 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.64 | 6.01 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.56 | 5.17 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.74 | 6.06 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.51 | 5.11 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.69 | 5.99 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 8.35 | 4.93 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 5.72 | 6.16 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 6.34 | 9.59 |
@@ -970,14 +970,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 6.28 | 4.53 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 4.51 | 5.61 |
 | negative | field | ui | 3 | rest | 6.49 | 9.88 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.48 | 5.20 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.35 | 4.56 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.41 | 6.40 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.28 | 5.65 |
-| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.36 | 6.56 |
-| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.21 | 5.73 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.42 | 6.35 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.28 | 5.61 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.41 | 5.15 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.27 | 4.50 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.36 | 6.40 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.19 | 5.60 |
+| negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.29 | 6.56 |
+| negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.13 | 5.73 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 5.38 | 6.35 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.23 | 5.57 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 5.94 | 8.08 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 5.42 | 5.47 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 8.43 | 5.50 |
@@ -1026,14 +1026,14 @@ The roles tokens/lib/ground.mjs works out for a solid block of the accent. Each 
 | caution | layer-2 | text | 4.5 | rest, hover, press | 4.53 |
 | on-caution | caution | text | 4.5 | rest, hover, press | 5.51 |
 | negative | field | ui | 3 | rest | 8.46 |
-| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.14 |
-| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.33 |
-| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.10 |
-| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.30 |
+| text-muted | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.08 |
+| text-muted | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.27 |
+| positive | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.04 |
+| positive | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.23 |
 | negative | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 7.30 |
 | negative | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.46 |
-| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.97 |
-| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.18 |
+| caution | page | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.91 |
+| caution | layer-1 | text | 4.5 | row-hover, row-press, table-hover, chosen | 6.12 |
 | scale-1-ink | scale-1 | text | 4.5 | rest | 12.31 |
 | scale-2-ink | scale-2 | text | 4.5 | rest | 7.93 |
 | scale-3-ink | scale-3 | text | 4.5 | rest | 4.60 |

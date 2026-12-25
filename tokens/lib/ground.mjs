@@ -62,8 +62,9 @@ const ON_ROW = ['row-hover', 'row-press', 'table-hover', 'chosen'];
 /** The word and what is behind it in one state. A table's hover and a chosen row are tints of the state ink, or of the ink where that is null. */
 const drawn = (word, fill, name, { mixes, state, ink }) => {
   const fg = ON_ROW.includes(name) ? mix(word, ink, mixes.firm) : word;
-  if (name === 'table-hover') return [fg, mix(fill, state ?? ink, mixes['table-hover'])];
-  if (name === 'chosen') return [fg, mix(fill, state ?? ink, mixes.chosen)];
+  // These two are see-through on the page, and a screen lays a see-through color over in 255 steps, each rounded: the fill can land a step nearer
+  // the word than the sum says, and a word worked out to 4.50 shows at 4.48. So that step is counted.
+  if (name === 'table-hover' || name === 'chosen') return [round(fg), round(mix(fill, state ?? ink, mixes[name])).map((v, i) => v + Math.sign(fg[i] - v) / 255)];
   return [fg, mix(fill, state ?? fg, mixes[name.replace('row-', '')])];
 };
 /** The least contrast `word` has on `fill` over the states a pair names. */
