@@ -488,7 +488,9 @@ for (const touch of [false, true])
       page,
     }) => {
       await open(page, "list", 390);
-      const select = page.locator('.orr-select[data-size="s"]').first();
+      // By role: the last step takes data-size away.
+      const select = page.getByRole("combobox").first();
+      await expect(select).toHaveAttribute("data-size", "s");
       const button = page
         .locator('.orr-button[data-size="s"]:not([data-icon])')
         .first();
