@@ -32,12 +32,28 @@ A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/
 - Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.
 - Keep to one set of parts in a view. If the page is built from the app's own buttons and cards, add to it with those.
 - Names with a dot, such as `Dialog.Root`, need `"use client"` at the top of the file in Next. `Card`, `DataList`, `RowList` and `Table` don't.
-- Put `<Toast.Region />` in the app once, at its root.
+- `Toast` needs its region in the app once, at its root. See below for a layout that runs on the server, as Next's does.
 - What you put inside an Orrery part takes that part's text color and font, as in any container.
+
+## Toasts in Next
+
+Next's root layout runs on the server and can't use a name with a dot, and `"use client"` there breaks its `metadata`. Give the region a file of its own, such as `app/toasts.tsx`:
+
+```tsx
+"use client";
+
+import { Toast } from "…/{{dir}}";
+
+export function Toasts() {
+  return <Toast.Region />;
+}
+```
+
+Then put `<Toasts />` last in the layout's `<body>`, after `{children}`. Leave the rest of the layout as it is.
 
 ## The brand
 
-The look is in `brand/`. To change to another brand, or bring the copy up to date, run the command that made it: `node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand <name>`. It leaves alone every file you changed, and `--status` lists them. To make the brand your own, edit the values in `brand/{{brand}}.css`: the names stay, and light and dark are set apart.
+The look is in `brand/`. To change to another brand, or bring the copy up to date, run the command that made it: `node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand <name>`. It leaves alone every file you changed, and `--status` lists them. A brand file you edited stays yours when you switch brand and back. To make the brand your own, edit the values in `brand/{{brand}}.css`: the names stay, and light and dark are set apart.
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 

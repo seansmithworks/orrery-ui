@@ -6,6 +6,7 @@
 // This repo's own files keep their short names: only the copy is rewritten.
 import fs from "node:fs";
 import path from "node:path";
+import { layersOf } from "./layers.mjs";
 
 export const PREFIX = "--orrery-";
 
@@ -73,9 +74,25 @@ export function kitCss(file, css) {
 
 const LAYERS = ["properties", "theme", "base", "components", "utilities"];
 
-/** The app's own layer order first, so the copy never reorders it whichever file loads first. */
-export const layerOrder = (theirs = []) =>
-  [...LAYERS.slice(0, 1).filter((l) => !theirs.includes(l)), ...theirs, ...LAYERS.slice(1).filter((l) => !theirs.includes(l))].join(", ");
+/** The app's own layers as they are, and each of Tailwind's that it lacks where Tailwind has it. */
+export const layerOrder = (theirs = []) => {
+  const all = [...theirs];
+  for (const [i, name] of [...LAYERS.entries()].reverse()) {
+    if (all.includes(name)) continue;
+    const next = LAYERS.slice(i + 1).find((l) => all.includes(l));
+    all.splice(name === "properties" ? 0 : next ? all.indexOf(next) : all.length, 0, name);
+  }
+  return all.join(", ");
+};
+
+/** What is wrong for the kit in an order that is the app's to keep, if anything. */
+export function misplaced(theirs = []) {
+  const [base, components, utilities] = ["base", "components", "utilities"].map((l) => theirs.indexOf(l));
+  if (utilities >= 0 && !(components >= 0 && components < utilities))
+    return 'Your stylesheets have no "components" layer before "utilities". Orrery\'s parts sit in "components", so where your CSS loads first they win over your utilities. Name it there: @layer base, components, utilities;';
+  if (components >= 0 && components < base)
+    return 'Your stylesheets name the "components" layer before "base". Orrery\'s parts sit in "components", so your base styles win over them. Name them the other way round: @layer base, components, utilities;';
+}
 
 /** A file of its own, loaded first: a bundler that splits a stylesheet into chunks may put a file's own words after
     everything it imports. */
@@ -213,22 +230,22 @@ const walk = (dir, skip, found = []) => {
     const at = path.join(dir, f.name);
     if (f.name.startsWith(".") || ["node_modules", "dist", "build", "out", "coverage"].includes(f.name) || at === skip) continue;
     if (f.isDirectory()) walk(at, skip, found);
-    else if (f.isFile() && /\.(css|scss|[jt]sx|html|vue|svelte|astro)$/.test(f.name)) found.push(at);
+    else if (f.isFile() && /\.(css|scss|[cm]?[jt]sx?|html|vue|svelte|astro)$/.test(f.name)) found.push(at);
   }
   return found;
 };
 
-/** What the app already does that the copy has to go along with: its layer order, and who picks dark mode. */
+/** What the app already does that the copy has to go along with: who picks dark mode, and its layers (layers.mjs). */
 export function readApp(app, target) {
-  const files = walk(app, path.resolve(target));
+  const files = walk(app, target);
   const read = (f) => fs.readFileSync(f, "utf8");
-  const css = files.filter((f) => /\.s?css$/.test(f)).map((f) => read(f).replace(/\/\*[\s\S]*?\*\//g, ""));
-  const all = css.join("\n");
-  const orders = [...all.matchAll(/@layer\s+([\w.-]+(?:\s*,\s*[\w.-]+)+)\s*;/g)].map(([, names]) => names.split(/\s*,\s*/));
-  const layers = orders.sort((a, b) => b.length - a.length)[0];
+  const all = files
+    .filter((f) => /\.s?css$/.test(f))
+    .map((f) => read(f).replace(/\/\*[\s\S]*?\*\//g, ""))
+    .join("\n");
   let dark = "app";
   if (/\.dark\b|data-theme/.test(all)) dark = "app";
   else if (!all.trim() || /prefers-color-scheme|light-dark\(|color-scheme:\s*(light dark|dark light)/.test(all)) dark = "system";
   else if (files.some((f) => /sx$|html$|vue$|svelte$|astro$/.test(f) && /[\s"'\`]dark:[\w[-]/.test(read(f)))) dark = "system";
-  return { layers, dark };
+  return { dark, ...layersOf(app, files, target) };
 }

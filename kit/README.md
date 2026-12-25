@@ -60,6 +60,7 @@ That drops the template's stylesheet, and Tailwind with it if Tailwind loads the
 
 Your resets and base styles, then the kit, then your utilities, then your own classes: each wins over the one before, whichever file loads first.
 
+- The script reads the order of your CSS layers from your stylesheets and keeps it. If it can't tell, it copies nothing and says what to do; `--layers "reset, theme, base, components, utilities"` gives the order yourself.
 - A Tailwind v4 utility or one class of yours on a part wins.
 - A rule about plain tags, such as `* { padding: 0 }` or `button { border: 0 }`, never reaches a part. One with a state, such as `button:hover`, still can: give it a class.
 - The brand's variables start with `--orrery-` in the copy, so yours keep their names: this repo's `--accent` is `--orrery-accent` there.
@@ -72,11 +73,13 @@ It follows whatever your app does. If your CSS has a dark class or `data-theme`,
 
 ## Bring it up to date
 
-Run the same command again. It renews every file you haven't touched, and names the ones you changed, which stay as they are. `--status` only lists them. `--force` overwrites them. If anything fails halfway, every file goes back to how it was.
+Run the same command again. It renews every file you haven't touched, and names the ones you changed, which stay as they are. `--status` only lists them. `--force` overwrites them. If anything fails halfway, every file goes back to how it was. It never writes outside your app, also not through a link, and ends with a list of the files it changed outside its folder.
+
+A copy with no `orrery.json` in it came from an older script, which couldn't tell your edits from its own files. The command stops and lists what it would replace. `--force` goes ahead, and keeps what was there in `orrery-before`. The brand's variables have the names above from then on, and the page's background, text and font are in `page.css`.
 
 ## Server components
 
-Parts written with a dot, like `Dialog.Root`, need `"use client"` at the top of the file that uses them. Without it Next stops with "Element type is invalid", because a server file can't look inside a client part. `Card`, `DataList`, `RowList` and `Table` are the exceptions. Parts with no dot, like `Button`, work in a server file.
+Parts written with a dot, like `Dialog.Root`, need `"use client"` at the top of the file that uses them. Without it Next stops with "Element type is invalid", because a server file can't look inside a client part. `Card`, `DataList`, `RowList` and `Table` are the exceptions. Parts with no dot, like `Button`, work in a server file. For toasts in Next's root layout, give `Toast.Region` a small client file of its own: `orrery/AGENTS.md` has it.
 
 Every part renders on the server.
 
