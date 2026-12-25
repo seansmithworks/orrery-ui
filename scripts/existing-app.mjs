@@ -157,10 +157,21 @@ async function oldPage(name, look) {
   await tab.context().close();
   return png;
 }
-async function oldPages(when) {
+/** What the app looks like before Orrery: two loads that agree. A busy machine can catch a dialog with the corners it had
+    while it opened, and one such picture would make every later one look changed. */
+async function steady(name, look) {
+  const seen = [];
+  while (seen.length < 6) {
+    const png = await oldPage(name, look);
+    if (seen.some((other) => other.equals(png))) return png;
+    seen.push(png);
+  }
+  throw new Error(`${name}, ${look}: six loads of the untouched page gave six pictures, so there is nothing to compare with`);
+}
+async function oldPages(when, picture = oldPage) {
   const shots = new Map();
   for (const [name, look] of PAGES) {
-    const png = await oldPage(name, look);
+    const png = await picture(name, look);
     shots.set(`${name}, ${look}`, png);
     keepPicture(`${when} ${name} ${look}`, png);
   }
@@ -175,20 +186,22 @@ async function oldMoves() {
       const cs = getComputedStyle(el);
       for (const p of cs) if (/^(animation|transition|will-change|scroll-|overscroll|cursor|view-transition|color-scheme|accent-color|caret-color)/.test(p)) all[`${i} ${el.localName} ${p}`] = cs.getPropertyValue(p);
     }
+    const rulesOf = (sheet) => {
+      try {
+        return sheet.cssRules;
+      } catch {
+        // A font service's, from elsewhere: the browser keeps its rules to itself.
+        return [];
+      }
+    };
     const walk = (rules) => {
       for (const rule of rules) {
         if (rule instanceof CSSKeyframesRule) all[`@keyframes ${rule.name}`] = rule.cssText;
+        else if (rule.styleSheet) walk(rulesOf(rule.styleSheet));
         else if (rule.cssRules) walk(rule.cssRules);
-        if (rule.styleSheet) walk(rule.styleSheet.cssRules);
       }
     };
-    for (const sheet of document.styleSheets) {
-      try {
-        walk(sheet.cssRules);
-      } catch {
-        // A font service's, from elsewhere.
-      }
-    }
+    for (const sheet of document.styleSheets) walk(rulesOf(sheet));
     return all;
   });
   await tab.context().close();
@@ -200,8 +213,7 @@ async function unchanged(order) {
   let changed = 0;
   for (const [name, png] of before) {
     let n = await differs(png, now.get(name));
-    // An untouched page isn't drawn the same every time either: a round corner at the edge comes out a shade off once in
-    // a while. That goes away when the picture is taken again. Something Orrery changed is there every time.
+    // The same can happen to a picture after. That goes away when it is taken again; something Orrery changed does not.
     for (let again = 0; n && again < 4; again++) {
       const [page, look] = name.split(/, (.*)/);
       console.log(`${name}: ${n} pixels off, taken again`);
@@ -350,7 +362,7 @@ function sameStyles(mine, theirs, where) {
 try {
   console.log("\nThe app as it was");
   await build(async () => {
-    before = await oldPages("untouched");
+    before = await oldPages("untouched", steady);
     beforeMoves = await oldMoves();
   });
 
