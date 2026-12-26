@@ -75,7 +75,9 @@
     outline-offset: var(--ring-width);
   }
 
-  /* The actions center on the title block: the title, and the line under it when there is one. */
+  /* The actions center on the title block: the title, and the line under it when there is one. They share its line
+     while the title fits beside them, and go under it when it doesn't. The description has no say in that beyond a
+     floor of --layout-label: it wraps in the room the title block has. */
   .orr-pageheader__row {
     display: flex;
     flex-wrap: wrap;
@@ -84,6 +86,7 @@
     gap: var(--space-16);
   }
   .orr-pageheader__titles {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -101,6 +104,11 @@
     color: var(--text-muted);
     font-size: var(--type-size-14);
     line-height: var(--type-line-height-14);
+  }
+  .orr-pageheader__titles:has(+ .orr-pageheader__actions)
+    .orr-pageheader__description {
+    contain: inline-size;
+    contain-intrinsic-inline-size: var(--layout-label);
   }
 
   /* size l: the title's step, and one step down where the header itself is narrow */

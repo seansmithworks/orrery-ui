@@ -4,6 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 // Default (`npm run test:geometry`) stays chromium + webkit-squircle.
 const ALL = process.env.ORRERY_BROWSERS === "all";
 const PORT = Number(process.env.PW_PORT ?? 4873);
+// A key that scrolls the page (Space on a disabled control) must have scrolled by the time the
+// press returns. Animated, it was still moving the page when the next press aimed at a control.
+const CHROMIUM = { args: ["--disable-smooth-scrolling"] };
 
 /**
  * geometry.spec.ts and a11y.spec.ts run against the Vite dev server for the
@@ -43,7 +46,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { browserName: "chromium" },
+      use: { browserName: "chromium", launchOptions: CHROMIUM },
       testIgnore: /squircle-webkit\.spec\.ts$/,
     },
     // Default run: WebKit runs only the squircle fallback spec so suite runtime doesn't double.
@@ -65,7 +68,7 @@ export default defineConfig({
           },
           {
             name: "mobile-chrome",
-            use: { ...devices["Pixel 7"] },
+            use: { ...devices["Pixel 7"], launchOptions: CHROMIUM },
             testIgnore: /squircle-webkit\.spec\.ts$/,
           },
         ]

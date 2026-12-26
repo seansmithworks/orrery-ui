@@ -12,6 +12,8 @@ import { FOCUS_SENTINEL, TAGS } from "./kit/kit-test";
 test.use({
   launchOptions: {
     args: [
+      // As in playwright.config.ts, which these replace.
+      "--disable-smooth-scrolling",
       "--use-fake-ui-for-media-stream=deny",
       "--use-fake-device-for-media-stream",
     ],

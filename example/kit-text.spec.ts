@@ -79,6 +79,9 @@ function scanText(args: { scope: string }) {
     const words: { text: string; top: number; bottom: number }[] = [];
     const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      // A row's controls stand beside or under its text: a Select's one word is its value, not the text's last line.
+      if (el.matches("li") && n.parentElement!.closest(".orr-row__actions"))
+        continue;
       const text = n.textContent ?? "";
       for (const m of text.matchAll(/\S+/g)) {
         const range = doc.createRange();
@@ -203,8 +206,10 @@ function scanHits(only: { panel?: string; outside?: readonly string[] } = {}) {
       if (el.closest("[aria-hidden='true'], [inert]")) return false;
       // A held-open frame belongs to the panel its iframe stands in.
       const panel =
-        (el.closest(".spec-panel") ?? window.frameElement?.closest(".spec-panel"))
-          ?.getAttribute("data-panel") ?? "";
+        (
+          el.closest(".spec-panel") ??
+          window.frameElement?.closest(".spec-panel")
+        )?.getAttribute("data-panel") ?? "";
       if (only.panel !== undefined && panel !== only.panel) return false;
       if (only.outside?.includes(panel)) return false;
       const r = el.getBoundingClientRect();
@@ -395,6 +400,25 @@ test.describe("detectors", () => {
       expect.stringContaining('"Ring" draws outline none'),
     ]);
   });
+
+  test("a row's text is read without its controls: a lone word in the text fails, a control's one word does not", async ({
+    page,
+  }) => {
+    await page.setContent(`
+      <style>
+        :root { font: 16px/1.5 monospace; }
+        .text { display: block; width: 10ch; }
+        .orr-row__actions { display: block; }
+      </style>
+      <ul data-example="planted">
+        <li><span class="text">lone bbbb cccc dddd eeeeeeee</span><span class="orr-row__actions">Admin role</span></li>
+        <li><span class="text">pair bbbb cccc dd</span><span class="orr-row__actions">Member</span></li>
+      </ul>`);
+    const text = await page.evaluate(scanText, { scope: "[data-example]" });
+    expect(text.paragraphs).toEqual([
+      expect.stringMatching(/ends on a lone word: lone .* eeeeeeee$/),
+    ]);
+  });
 });
 
 for (const target of TARGETS) {
@@ -485,9 +509,10 @@ for (const target of TARGETS) {
         const drawn = await page
           .locator(".spec-panel")
           .evaluateAll((els) => els.map((el) => el.getAttribute("data-panel")));
-        expect(drawn, "a panel no test above measures: add it to PANELS").toEqual([
-          ...panels,
-        ]);
+        expect(
+          drawn,
+          "a panel no test above measures: add it to PANELS",
+        ).toEqual([...panels]);
         const { small } = await hitAreas(page, { outside: panels });
         expect(small).toEqual([]);
       });
