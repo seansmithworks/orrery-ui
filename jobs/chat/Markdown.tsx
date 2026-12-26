@@ -1,21 +1,52 @@
 /**
- * A reply's markdown, safe to draw while it is still arriving. Raw HTML stays text, javascript: and data: links are
- * dropped, and images are links, so a reply can't load an outside address.
+ * A reply's markdown. Raw HTML stays text, javascript: and data: links are dropped, images are links (so a reply
+ * can't load an outside address), headings start at h2 and nothing gets an id.
  *
- * To make wide things scroll: a code block is <pre><code>, and a table is <div class="orr-chat-table"><table>.
+ * Tables and code are plain <table> and <pre><code>: Message's body styles them and makes wide ones scroll.
+ *
+ * markdown-to-jsx, not react-markdown: with remend it is 39 kB gzipped against 62 kB.
  */
-import { memo, type ComponentProps } from "react";
-import MarkdownToJSX, { type MarkdownToJSX as Types } from "markdown-to-jsx/react";
-import remend from "remend";
+import { Children, cloneElement, createElement, isValidElement, memo, type ComponentProps, type ReactNode } from "react";
+import MarkdownToJSX, { RuleType, type MarkdownToJSX as Types } from "markdown-to-jsx/react";
+import remend, { type RemendOptions } from "remend";
 
-/** An address with a scheme must be one of these. Spaces and tabs are taken out first, as browsers ignore them in a scheme. */
-const allowed = (url: unknown): url is string =>
-  typeof url === "string" && url !== "" && !/^(?!(https?|mailto|tel):)[^/?#]*:/i.test(url.replace(/[\u0000-\u0020]/g, ""));
+/** While words arrive, half-typed marks are closed. The repairs that take text away again are off. */
+const REPAIRS: RemendOptions = { htmlTags: false, katex: false, linkMode: "text-only" };
+
+/** The address, if it is one to link to: no scheme, or a safe one. The parser has percent-encoded any spaces and tabs. */
+const address = (url: unknown) =>
+  typeof url === "string" && url && !/^(?!(https?|mailto|tel):)[^/?#]*:/i.test(url) ? url : undefined;
 
 /** New tab for another site. */
 function outside(href: string) {
   return /^(https?:)?\/\//i.test(href) ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
+
+const link = (href: string, title: string | undefined, children: ReactNode) => (
+  <a href={href} title={title} {...outside(href)}>
+    {children}
+  </a>
+);
+
+function Image({ src, alt, title }: ComponentProps<"img">) {
+  const href = address(src);
+  return href ? link(href, title, alt || href) : <>{alt}</>;
+}
+
+/** An image inside a link is only its words there: the one link goes where the reply pointed it. */
+function unlinked(children: ReactNode): ReactNode {
+  return Children.map(children, (child) => {
+    if (!isValidElement<{ alt?: string; children?: ReactNode }>(child)) return child;
+    if (child.type === Image) return child.props.alt || "image";
+    return child.props.children === undefined ? child : cloneElement(child, undefined, unlinked(child.props.children));
+  });
+}
+
+/** One level down, so a reply never adds an h1 to the page; no id, so it can't claim one of the page's. */
+const heading =
+  (level: number) =>
+  ({ id: _, ...props }: ComponentProps<"h1">) =>
+    createElement(`h${Math.min(level + 1, 6)}`, props);
 
 const OPTIONS: Types.Options = {
   disableParsingRawHTML: true,
@@ -23,77 +54,30 @@ const OPTIONS: Types.Options = {
   disableFrontmatter: true,
   forceBlock: true,
   wrapper: null,
+  // A footnote's number, not a link: there is no id for it to go to.
+  renderRule: (next, node, _renderChildren, state) =>
+    node.type === RuleType.footnoteReference ? <sup key={state.key}>{node.text}</sup> : next(),
   overrides: {
-    a: ({ href, children, ...props }: ComponentProps<"a">) =>
-      allowed(href) ? (
-        <a {...props} href={href} {...outside(href)}>
-          {children}
-        </a>
-      ) : (
-        <>{children}</>
-      ),
-    img: ({ src, alt, title }: ComponentProps<"img">) =>
-      allowed(src) ? (
-        <a href={src} title={title} {...outside(src)}>
-          {alt || src}
-        </a>
-      ) : (
-        <>{alt}</>
-      ),
-    table: (props: ComponentProps<"table">) => (
-      <div className="orr-chat-table">
-        <table {...props} />
-      </div>
+    h1: heading(1),
+    h2: heading(2),
+    h3: heading(3),
+    h4: heading(4),
+    h5: heading(5),
+    h6: heading(6),
+    // Footnotes at the end of a reply are divs with ids.
+    div: ({ id: _, ...props }: ComponentProps<"div">) => <div {...props} />,
+    a: ({ href, title, children }: ComponentProps<"a">) => {
+      const safe = address(href);
+      return safe ? link(safe, title, unlinked(children)) : <>{children}</>;
+    },
+    img: Image,
+    input: (props: ComponentProps<"input">) => (
+      <input {...props} disabled aria-label={props.checked ? "Done" : "Not done"} />
     ),
-    input: (props: ComponentProps<"input">) => <input {...props} aria-label={props.checked ? "Done" : "Not done"} />,
   },
 };
 
-const ITEM = /^ {0,3}([-*+]|\d{1,9}[.)])(\s|$)/;
-
-/**
- * The text cut where a blank line surely ends a block, so finished blocks are not parsed again. Not inside a code
- * fence, not before an indented line, and not before a list item when there is a list above for it to belong to.
- */
-function blocks(text: string): string[] {
-  // Footnotes and reference links reach across the whole reply.
-  if (/^ {0,3}\[[^\]\n]+\]:/m.test(text)) return [text];
-  const out: string[] = [];
-  let block: string[] = [];
-  let fence = "";
-  let blank = false;
-  let list = false;
-  for (const line of text.split("\n")) {
-    if (!fence && blank && /^\S/.test(line) && !(list && ITEM.test(line))) {
-      out.push(block.join("\n").trimEnd());
-      block = [];
-      list = false;
-    }
-    list ||= !fence && ITEM.test(line);
-    block.push(line);
-    blank = !line.trim();
-    const mark = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-    if (!mark) continue;
-    if (!fence) fence = mark;
-    else if (mark.startsWith(fence) && !line.trim().slice(mark.length)) fence = "";
-  }
-  out.push(block.join("\n"));
-  return out;
-}
-
-const Block = memo(function Block({ text }: { text: string }) {
-  return <MarkdownToJSX options={OPTIONS}>{text}</MarkdownToJSX>;
+/** `streaming` while the words are still arriving. A finished reply is drawn exactly as written. */
+export const Markdown = memo(function Markdown({ text, streaming }: { text: string; streaming?: boolean }) {
+  return <MarkdownToJSX options={OPTIONS}>{streaming ? remend(text, REPAIRS) : text}</MarkdownToJSX>;
 });
-
-export function Markdown({ text }: { text: string }) {
-  const all = blocks(text);
-  // Only the last block can still be arriving.
-  all[all.length - 1] = remend(all[all.length - 1].trimEnd());
-  return (
-    <>
-      {all.map((block, i) => (
-        <Block key={i} text={block} />
-      ))}
-    </>
-  );
-}
