@@ -269,8 +269,11 @@ function Root({
         el.offsetHeight >= was.list
       )
         hold.current = "end";
-      if (hold.current === "end") toEnd();
-      else if (hold.current) moveTo(mark.current!);
+      if (hold.current === "end") {
+        toEnd();
+        // With room under the answer again, the end is the question's place.
+        if (room.current?.offsetHeight) hold.current = "question";
+      } else if (hold.current) moveTo(mark.current!);
       else keepReading();
       look();
     });
@@ -324,7 +327,13 @@ function Root({
       }}
       onScroll={(event) => {
         const el = scroller.current!;
-        if (el.scrollTop === put.current) look();
+        // Shorter content, or a taller box, pushes the end up to meet it: not the person's scroll, and what is held is put
+        // back when the change is measured.
+        const pushed =
+          (list.current!.offsetHeight < heights.current.list ||
+            el.clientHeight > heights.current.box) &&
+          el.scrollHeight - el.scrollTop - el.clientHeight <= 1;
+        if (el.scrollTop === put.current || pushed) look();
         else {
           put.current = null;
           if (!hold.current) keepReading();

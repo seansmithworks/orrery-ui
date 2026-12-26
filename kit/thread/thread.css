@@ -58,13 +58,11 @@
   .orr-thread__end {
     position: sticky;
     z-index: 1;
-    inset-block-end: var(--space-12);
+    inset-block-end: 0;
     display: flex;
     align-items: flex-end;
     justify-content: center;
     height: 0;
-    /* At the end of the content its hit area would reach past it, and the log would scroll that far. */
-    margin-block-start: calc(-1 * var(--space-12));
     visibility: hidden;
     opacity: 0;
     transition: opacity var(--orr-dur) var(--orr-ease);
@@ -75,6 +73,8 @@
   }
   .orr-thread__end .orr-button[data-variant] {
     --orr-fill: var(--field);
+    /* Off the log's edge, and at the end of the content its hit area stays inside it, or the log would scroll that far. */
+    margin-block-end: var(--space-12);
     border-color: var(--field-border);
     border-radius: var(--radius-round);
   }

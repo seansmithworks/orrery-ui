@@ -22,6 +22,8 @@ async function open(page: Page, query = "") {
   await page.goto(`/fixtures/kit-thread.html${query}`);
   await expect(page.locator(".orr-composer")).toBeVisible();
 }
+/** Safari's Tab key passes buttons and links by; with Option it stops at them. */
+const tab = (browserName: string, shift = "") => `${browserName === "webkit" ? "Alt+" : ""}${shift}Tab`;
 const QUESTION = "?follow=question";
 const thread = (page: Page) => page.getByRole("log", { name: "Conversation" });
 const arrow = (page: Page) => page.getByRole("button", { name: "Go to the end" });
@@ -198,9 +200,7 @@ test.describe('follow="question"', () => {
     await say(page, 30);
     await settled(page);
     await page.getByRole("textbox").focus();
-    // Safari's Tab key passes buttons by, unless the person asked for them.
-    if (browserName === "webkit") await arrow(page).focus();
-    else await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(tab(browserName, "Shift+"));
     await expect(arrow(page)).toBeFocused();
     const ring = await focusRing(page, "");
     expect(ring.style).toBe("solid");
@@ -229,8 +229,7 @@ test.describe('follow="question"', () => {
     await page.getByRole("textbox").focus();
     await page.locator(".orr-thread__end button").evaluate((el: HTMLElement) => el.focus());
     await expect(page.getByRole("textbox")).toBeFocused();
-    if (browserName === "webkit") return;
-    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press(tab(browserName, "Shift+"));
     await expect(page.getByRole("button", { name: "Retry" }).last()).toBeFocused();
   });
 
@@ -408,12 +407,12 @@ test.describe('follow="question", past the usual', () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await open(page, `${QUESTION}&room=free`);
     const spare = () =>
-      thread(page).evaluate((el) => el.offsetHeight - el.querySelector<HTMLElement>(".orr-thread__list")!.offsetHeight);
+      thread(page).evaluate((el) => (el as HTMLElement).offsetHeight - el.querySelector<HTMLElement>(".orr-thread__list")!.offsetHeight);
     await send(page);
     for (const n of [0, 3, 20]) {
       await say(page, n);
       await page.waitForTimeout(300);
-      expect(await spare(), `${n} parts`).toBeLessThanOrEqual(1);
+      expect(Math.abs(await spare()), `${n} parts`).toBeLessThanOrEqual(1);
       expect(await thread(page).evaluate((el) => el.scrollTop)).toBe(0);
     }
     expect(errors).toEqual([]);
