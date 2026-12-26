@@ -76,8 +76,11 @@
   .orr-button[data-tone="negative"] {
     color: var(--negative);
   }
-  /* An icon alone, quiet: the delete every row of a list repeats. Muted until it is pointed at or pressed. */
-  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon] {
+  /* An icon alone, quiet: the delete every row of a list repeats. Muted at rest only: not as a toggle that is on, nor
+     while the popup it opened shows. :where() keeps the hover rule above it in weight. */
+  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon]:not(
+      :where([aria-pressed="true"], [aria-expanded="true"])
+    ) {
     color: var(--text-muted);
   }
   .orr-button[data-variant="primary"][data-tone="negative"] {
@@ -141,6 +144,7 @@
     /* a negative label on a tint firms toward the text role under the pointer, so it still meets AA */
     .orr-button[data-tone="negative"]:not(
         [data-variant="primary"],
+        [aria-pressed="true"],
         [data-disabled]
       ):hover {
       color: color-mix(
@@ -168,6 +172,7 @@
     transform: scale(var(--orr-press-scale));
   }
   .orr-button[data-variant="quiet"][data-tone="negative"][data-icon]:not(
+      [aria-pressed="true"],
       [data-disabled]
     ):active {
     color: color-mix(
