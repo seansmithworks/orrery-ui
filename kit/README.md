@@ -54,7 +54,7 @@ The copy brings a one-page guide (`orrery/AGENTS.md`), a list of every part and 
 node ../orrery-ui/scripts/check-app.mjs http://localhost:3000
 ```
 
-It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
+It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run. It clicks nothing (`--open` opens menus and dialogs, on localhost only), sends no form, and once a page has loaded lets only plain reads leave it. A screen that looks like a sign-in, error or loading screen is not passed; `--anyway` says it is the one you made. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
 
 ## A new app that is all Orrery
 

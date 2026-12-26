@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
@@ -48,19 +49,27 @@ export const pinned = () => {
 /** Is it dark in both modes? Then its parts are dark in a light app too. */
 const darkOnly = (brand) => !read(path.join(BRANDS, `${brand}.css`)).includes("prefers-color-scheme");
 
+/** How the app's folder names a file of Orrery's, ready to paste into a shell. Beside the app, as the README clones it, that
+ * is a short way. From further off it starts at the home folder, written as ~: the guide is committed with the app, and a
+ * full path would carry the person's name into it. */
+export function commandPath(app, file, home) {
+  const way = path.relative(app, file);
+  const inHome = path.relative(home, file);
+  const far = way.startsWith(`..${path.sep}..${path.sep}..`) && !inHome.startsWith("..");
+  const rest = (far ? inHome : way).split(path.sep).join("/");
+  return (far ? "~/" : "") + (/^[\w./-]+$/.test(rest) ? rest : `"${rest}"`);
+}
+
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
 function copyOf({ app, brand, dark, layers, dir }) {
   const names = tokenNames(brands().flatMap((b) => [`${b}.css`, `${b}.system.css`].map((f) => read(path.join(BRANDS, f)))));
   // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
-  // Beside the app, as the README clones it, that is a short way; from further off the full path says it better.
-  const file = path.join(fs.realpathSync(REPO), "scripts/check-app.mjs");
-  const way = path.relative(app, file);
-  const check = (way.startsWith(`..${path.sep}..${path.sep}..`) ? file : way).split(path.sep).join("/");
+  const check = commandPath(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs"), fs.realpathSync(os.homedir()));
   const say = (file) =>
     read(path.join(WORDS, file))
       .replaceAll("{{dir}}", dir)
       .replaceAll("{{brand}}", brand)
-      .replaceAll("{{check}}", /^[\w./-]+$/.test(check) ? check : `"${check}"`);
+      .replaceAll("{{check}}", check);
   const catalog = JSON.parse(read(path.join(KIT, "catalog.json")));
   const folders = new Map(
     kitFiles()

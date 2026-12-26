@@ -630,9 +630,10 @@ describe("the guides", () => {
 
   it("give the check command as the app's folder reaches it", () => {
     const [, to] = read(copy, "AGENTS.md").match(/^node "?(.*?check-app\.mjs)"? http/m) ?? [];
-    expect(fs.existsSync(path.resolve(app, to))).toBe(true);
-    // A path that climbs further than a sibling folder is given in full instead.
+    expect(fs.existsSync(path.resolve(app, to.replace(/^~(?=\/)/, os.homedir())))).toBe(true);
+    // A path that climbs further than a sibling folder starts at the home folder, without saying whose it is.
     expect(to).not.toMatch(/^\.\.\/\.\.\/\.\./);
+    expect(read(copy, "AGENTS.md")).not.toContain(os.homedir());
   });
 
   it("point only to files and variables that were copied, with nothing left to fill in", () => {
