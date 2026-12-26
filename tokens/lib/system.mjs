@@ -161,41 +161,40 @@ export function systemCss(modes, brandName) {
     L.push(`  --elevation-${l.n}-shadow: none;`);
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
-  L.push('}', ...grid.steps, ...groundCss(modes), ...stateCss(modes));
+  L.push('}', ...grid.steps, ...groundCss(modes));
   return L.join('\n') + '\n';
-}
-
-/** The colored ground's custom properties (lib/ground.mjs), in the mode selectors <brand>.css writes its colors in. */
-function groundCss(modes) {
-  const clear = ['/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */', ':root {', ...blockOnly.map((l) => `  ${l}`), '}'];
-  if (!modes.every((m) => m.ground)) return clear; // the brand opted out of its accent
-  const [first, ...rest] = modes, { doc, tokens } = first;
-  const indent = (lines, by) => lines.map((l) => ' '.repeat(by) + l);
-  // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
-  const block = levels(doc).flatMap((l) => {
-    const leaf = (p) => leafOf(tokens[`elevation.${l.name}.${p}`]);
-    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
-  });
-  const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
-  const L = [...clear, '/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by', '   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */',
-    ':root {', ...indent([...groundDeclarations(first.ground), ...block, ...pageDeclarations(doc, first.ground), ...page], 2), '}'];
-  for (const m of rest) {
-    L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...indent(groundDeclarations(m.ground), 4), '  }', '}');
-    L.push(`:root[data-theme="${m.id}"] {`, ...indent(groundDeclarations(m.ground), 2), '}');
-  }
-  return L;
 }
 
 /** Which way hover and press shade a filled part whose words would not hold (lib/worked.mjs). Only a person's own brand has any. */
 export const STATES = ['accent', 'negative', 'selected', 'toggle'];
-function stateCss(modes) {
-  if (!modes.some((m) => Object.keys(m.states ?? {}).length)) return [];
-  const [first, ...rest] = modes;
-  const lines = (m, by) => STATES.map((name) => `${' '.repeat(by)}--${name}-state: ${m.states[name] ?? 'initial'};`);
-  const L = ['/* Where hover and press shade away from the words on a fill, so they still read. */', ':root {', ...lines(first, 2), '}'];
+
+/**
+ * What follows the mode in the system file, in the selectors <brand>.css writes its colors in: the colored ground's custom
+ * properties (lib/ground.mjs) and the state inks. One block for each mode, never a second: an app that runs its own dark
+ * mode has that one block rewritten (scripts/add-kit/fit.mjs).
+ */
+function groundCss(modes) {
+  const clear = ['/* Set on a colored ground alone: a brand scoped to an element inside one starts without them. */', ':root {', ...blockOnly.map((l) => `  ${l}`), '}'];
+  const ground = modes.every((m) => m.ground); // false where the brand opted out of its accent
+  const states = modes.some((m) => Object.keys(m.states ?? {}).length);
+  if (!ground && !states) return clear;
+  const [first, ...rest] = modes, { doc, tokens } = first;
+  const shades = (m) => (states ? STATES.map((name) => `--${name}-state: ${m.states[name] ?? 'initial'};`) : []);
+  const declared = (m) => [...(ground ? groundDeclarations(m.ground) : []), ...shades(m)];
+  const indent = (lines, by) => lines.map((l) => ' '.repeat(by) + l);
+  // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
+  const block = !ground ? [] : levels(doc).flatMap((l) => {
+    const leaf = (p) => leafOf(tokens[`elevation.${l.name}.${p}`]);
+    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
+  });
+  const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
+  const L = [...clear,
+    ...(ground ? ['/* A solid block of the accent, data-ground="accent" (kit/ground/ground.css). --ground-accent-* is each role on it, worked out from the brand by', '   tokens/lib/ground.mjs; --ground-page-* is each role as it is on the page, for what floats over the block. */'] : []),
+    ...(states ? ['/* --*-state: where hover and press shade away from the words on a fill, so they still read. */'] : []),
+    ':root {', ...indent([...(ground ? [...groundDeclarations(first.ground), ...block, ...pageDeclarations(doc, first.ground), ...page] : []), ...shades(first)], 2), '}'];
   for (const m of rest) {
-    L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...lines(m, 4), '  }', '}');
-    L.push(`:root[data-theme="${m.id}"] {`, ...lines(m, 2), '}');
+    L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...indent(declared(m), 4), '  }', '}');
+    L.push(`:root[data-theme="${m.id}"] {`, ...indent(declared(m), 2), '}');
   }
   return L;
 }

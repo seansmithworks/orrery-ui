@@ -46,12 +46,16 @@ export function brandCss(css, dark) {
   css = css.replace(/(?<![\w-])color-scheme:/g, "--color-scheme:");
   if (dark === "system") return css;
   const app = '.dark, [data-theme="dark"]';
-  return css
+  const fitted = css
     .replace(/@media \(prefers-color-scheme: dark\) \{\n[\s\S]*?\n\}\n/, "")
     .replace("--color-scheme: light dark;", "--color-scheme: light;")
     .replace(/^:root\[data-theme="dark"\] \{/m, `${app} {`)
     // A variable that points at another is worked out where it is set, so a dark part of a page sets them all again.
     .replace(/^( *):root \{/gm, `$1:root, ${app} {`);
+  // Only the first dark block is rewritten: a second would follow the system in an app that doesn't.
+  if (fitted.includes("@media (prefers-color-scheme: dark)"))
+    throw new Error("a brand file holds a second dark block for the system, which an app's own dark mode can't run");
+  return fitted;
 }
 
 /** Matches everything, and weighs six tag names: over any rule about plain tags, under a single class. */
