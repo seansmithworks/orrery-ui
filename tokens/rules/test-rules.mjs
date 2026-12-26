@@ -77,6 +77,8 @@ export function ruleTests({ tmp, run }) {
         '.os-button-ish { border-color: var(--accent); }',
         '.e { --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent); }',
         '.f { --orr-chosen-fill: color-mix(in srgb, var(--selected) 10%, transparent); --orr-highlight-fill: var(--orr-chosen-fill); --orr-highlight-text: var(--orr-chosen-text); }',
+        '.g[data-checked] { background-color: var(--accent-line); }',
+        '.h:focus-visible { outline: var(--ring-width) solid var(--accent-line); } .i[data-variant="primary"] { border-color: var(--accent-line); }',
       ].join('\n');
       assert.deepEqual(hits(ORRERY_SRC, bad, 'accent-use'), [
         '3 accent-use background-color: var(--accent) in .c[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
@@ -85,6 +87,7 @@ export function ruleTests({ tmp, run }) {
         '6 accent-use border-color: var(--accent) in .os-button-ish: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
         '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
         '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: mix it from var(--selected)',
+        '9 accent-use background-color: var(--accent-line) in .g[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
       ]);
       const r = spawnSync(process.execPath, [CLI, '--only', 'accent-use', path.join(REPO, 'kit'), path.join(REPO, 'artifact/snapshot/bundle.css')], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);
@@ -481,12 +484,12 @@ export function ruleTests({ tmp, run }) {
       assert.match(r.stderr, /^reduced motion form missing: iris-open \(brand orrery, mode dark\) has \$reduced "fade"; use opacity, none, instant$/m);
     },
 
-    '[focus-ring-contrast] focus ring: an accent too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing'() {
-      const { out, r } = seeded('brands/orrery/modes/light.tokens.json', (d) => { d.color.accent.$value = TOO_PALE; });
+    '[focus-ring-contrast] focus ring: a ring color too close to the page fails, naming the ring role, the surface and both ratios, and writes nothing'() {
+      const { out, r } = seeded('brands/orrery/modes/light.tokens.json', (d) => { d.color['accent-line'] = { $value: TOO_PALE }; });
       assert.equal(r.status, 1, r.stderr);
-      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent on color\.page is 1\.68:1, needs 3:1 \(ui\), or opt out in /m);
-      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent on color\.layer-1 is \d\.\d\d:1, needs 3:1 \(ui\), or opt out in /m);
-      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent on color\.layer-2 is \d\.\d\d:1, needs 3:1 \(ui\), or opt out in /m);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent-line on color\.page is 1\.68:1, needs 3:1 \(ui\), or opt out in /m);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent-line on color\.layer-1 is \d\.\d\d:1, needs 3:1 \(ui\), or opt out in /m);
+      assert.match(r.stderr, /^contrast: brand orrery, mode light: color\.accent-line on color\.layer-2 is \d\.\d\d:1, needs 3:1 \(ui\), or opt out in /m);
       assert.doesNotMatch(r.stderr, /mode dark/);
       assert.equal(fs.existsSync(out), false);
     },

@@ -51,6 +51,12 @@
   .orr-button[data-variant="primary"] {
     --orr-fill: var(--accent);
     color: var(--on-accent);
+    /* A pale fill's own edge, in the line color. One variable, --kit-accent-edge, draws it or leaves it off. */
+    border-color: color-mix(
+      in srgb,
+      var(--accent-line) calc(var(--kit-accent-edge) * 100%),
+      transparent
+    );
   }
   .orr-button[data-variant="secondary"] {
     /* An outline or a fill, never both: a gray fill inside a gray line reads as switched off. */
@@ -77,6 +83,7 @@
   }
   .orr-button[data-variant="primary"][data-tone="negative"] {
     --orr-fill: var(--negative);
+    border-color: transparent;
     color: var(--on-negative);
   }
 
@@ -86,7 +93,11 @@
   }
   .orr-button[aria-pressed="true"] {
     --orr-fill: var(--orr-toggle-fill);
-    border-color: transparent;
+    border-color: color-mix(
+      in srgb,
+      var(--selected-line) calc(var(--kit-accent-edge) * 100%),
+      transparent
+    );
     color: var(--orr-chosen-text);
   }
 
@@ -165,7 +176,7 @@
 
   /* focus: the one ring */
   .orr-button:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

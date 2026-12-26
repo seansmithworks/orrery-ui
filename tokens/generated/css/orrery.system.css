@@ -107,6 +107,7 @@
   --kit-callout-tint: 0.08;
   --kit-secondary-fill: 0;
   --kit-fill-edge: 0;
+  --kit-accent-edge: 0;
   --font-display: var(--kit-font-display);
   --grid-gutter: var(--kit-layout-gap);
   --grid-margin: min(var(--kit-layout-gutter), var(--grid-margin-mobile));
@@ -155,7 +156,9 @@
   --ground-accent-floating: #1d1d1f;
   --ground-accent-text: #ffffff;
   --ground-accent-accent: #ffffff;
+  --ground-accent-accent-line: #ffffff;
   --ground-accent-selected: #ffffff;
+  --ground-accent-selected-line: #ffffff;
   --ground-accent-layer-1: #262628;
   --ground-accent-layer-2: #313133;
   --ground-accent-field: #0a0a0b;
@@ -184,6 +187,9 @@
   --ground-accent-scale-5-ink: #1d1d1f;
   --ground-accent-state: currentColor;
   --ground-accent-tint: #ffffff;
+  --ground-accent-edge: 100%;
+  --ground-accent-link: currentColor;
+  --ground-accent-ring: var(--ring-width) solid var(--ground-accent-text);
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;
@@ -203,9 +209,11 @@
   --ground-page-text-muted: var(--text-muted);
   --ground-page-accent: var(--accent);
   --ground-page-on-accent: var(--on-accent);
+  --ground-page-accent-line: var(--accent-line);
   --ground-page-field: var(--field);
   --ground-page-selected: var(--selected);
   --ground-page-on-selected: var(--on-selected);
+  --ground-page-selected-line: var(--selected-line);
   --ground-page-positive: var(--positive);
   --ground-page-on-positive: var(--on-positive);
   --ground-page-negative: var(--negative);
@@ -240,7 +248,9 @@
     --ground-accent-floating: #f5f5f7;
     --ground-accent-text: #0b0b0c;
     --ground-accent-accent: #0b0b0c;
+    --ground-accent-accent-line: #0b0b0c;
     --ground-accent-selected: #0b0b0c;
+    --ground-accent-selected-line: #0b0b0c;
     --ground-accent-layer-1: #e9e9eb;
     --ground-accent-layer-2: #dbdbdd;
     --ground-accent-field: #e5e5e7;
@@ -269,6 +279,9 @@
     --ground-accent-scale-5-ink: #f5f5f7;
     --ground-accent-state: currentColor;
     --ground-accent-tint: #0b0b0c;
+    --ground-accent-edge: 100%;
+    --ground-accent-link: currentColor;
+    --ground-accent-ring: var(--ring-width) solid var(--ground-accent-text);
     --ground-accent-chosen-fill: var(--kit-chosen-fill);
     --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
     --ground-accent-callout-tint: 0;
@@ -279,7 +292,9 @@
   --ground-accent-floating: #f5f5f7;
   --ground-accent-text: #0b0b0c;
   --ground-accent-accent: #0b0b0c;
+  --ground-accent-accent-line: #0b0b0c;
   --ground-accent-selected: #0b0b0c;
+  --ground-accent-selected-line: #0b0b0c;
   --ground-accent-layer-1: #e9e9eb;
   --ground-accent-layer-2: #dbdbdd;
   --ground-accent-field: #e5e5e7;
@@ -308,6 +323,9 @@
   --ground-accent-scale-5-ink: #f5f5f7;
   --ground-accent-state: currentColor;
   --ground-accent-tint: #0b0b0c;
+  --ground-accent-edge: 100%;
+  --ground-accent-link: currentColor;
+  --ground-accent-ring: var(--ring-width) solid var(--ground-accent-text);
   --ground-accent-chosen-fill: var(--kit-chosen-fill);
   --ground-accent-nav-active-fill: var(--kit-nav-active-fill);
   --ground-accent-callout-tint: 0;

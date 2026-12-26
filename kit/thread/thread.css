@@ -46,7 +46,7 @@
 
   /* focus: the one ring, drawn inside the log so a parent that clips does not cut it */
   .orr-thread:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(var(--ring-width) * -1);
   }
 }

@@ -76,7 +76,7 @@
   /* selected: the "on" fill, with the mark color for the text */
   .orr-chip[data-pressed] {
     --orr-fill: var(--orr-selected-fill);
-    border-color: var(--orr-selected-fill);
+    border-color: var(--orr-selected-line);
     color: var(--orr-selected-mark);
   }
 
@@ -155,7 +155,7 @@
   /* focus: the one ring */
   .orr-chip:focus-visible,
   .orr-chip__remove:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

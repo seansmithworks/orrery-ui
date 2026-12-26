@@ -85,7 +85,7 @@ a {
   color: inherit;
 }
 :focus-visible {
-  outline: var(--ring-width) solid var(--accent);
+  outline: var(--ring-width) solid var(--accent-line);
   outline-offset: var(--ring-width);
 }
 
@@ -773,16 +773,17 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
   color: var(--page);
 }
 .os-seg > input:focus-visible + label {
-  outline: var(--ring-width) solid var(--accent);
+  outline: var(--ring-width) solid var(--accent-line);
   outline-offset: var(--ring-width);
 }
 .os-button {
   display: inline-block;
   background: var(--accent);
   color: var(--on-accent);
-  border: 0;
+  border: var(--line-width) solid var(--accent-line);
   border-radius: var(--radius-control);
-  padding: var(--space-8) var(--space-16);
+  padding: calc(var(--space-8) - var(--line-width))
+    calc(var(--space-16) - var(--line-width));
   cursor: pointer;
   text-decoration: none;
 }
@@ -861,7 +862,7 @@ body[data-mode="panel"] :is(.os-front, .os-evidence) > * {
   border-color: var(--line-strong);
 }
 :is(.os-check, .os-choice):has(:focus-visible) {
-  outline: var(--ring-width) solid var(--accent);
+  outline: var(--ring-width) solid var(--accent-line);
   outline-offset: var(--ring-width);
 }
 :is(.os-check, .os-choice) input:focus-visible {

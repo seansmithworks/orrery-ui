@@ -123,8 +123,10 @@
     --line: var(--orr-bleed-mark);
     --line-strong: var(--orr-bleed-mark);
     --accent: var(--orr-bleed-mark);
+    --accent-line: var(--orr-bleed-mark);
     --field-border: var(--orr-bleed-mark);
     --selected: var(--orr-bleed-mark);
+    --selected-line: var(--orr-bleed-mark);
     --positive: var(--orr-bleed-mark);
     --negative: var(--orr-bleed-mark);
     --caution: var(--orr-bleed-mark);

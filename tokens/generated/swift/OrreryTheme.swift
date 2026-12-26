@@ -22,16 +22,20 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let text: Color
         /// Secondary text: support prose, meta lines, labels, table headers. Reads on `page` and `layer-1` only; on `layer-2` use `text`.
         public let textMuted: Color
-        /// Used in exactly two roles: the focus ring and the primary button fill. Equals `text` in the default preset.
+        /// The brand's own color, as a fill: the primary button, and nothing else. It may be pale; what has to be seen on the page reads `accent-line`. Equals `text` in the default preset.
         public let accent: Color
         /// Text and icons on an `accent` fill: the primary button.
         public let onAccent: Color
+        /// The brand's color where it has to be seen on what is behind it: the focus ring, and the edge of an `accent` fill. It reads at 3:1 against `page`, `layer-1`, `layer-2`, `field` and `floating`. Equals `accent` wherever `accent` already does.
+        public let accentLine: Color
         /// Fill of a control a person types into or picks from: text inputs, textareas, the select trigger, an unticked checkbox, radio or switch. Floating surfaces sit on `floating`, not here. Text on it is `text`, placeholders `text-muted`; its edge is a `line-width` `field-border` stroke. Equals `page` in brand orrery.
         public let field: Color
-        /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, the selected tab's bar. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. The solid fill reads at 3:1 against `page`, `layer-1` and `field`. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
+        /// Fill of a control that is on, always solid: a ticked checkbox, a chosen radio, an on switch, a finished step. It may be pale; its edge and every thin mark read `selected-line`. A chosen place (the current nav item, the highlighted item of a menu, a selected row) takes a share of it over what is behind, set by `kit.chosen-fill` (the nav item by `kit.nav-active-fill`) and solid at 1. Text and marks on the solid fill are `on-selected`; on a tint, `text`. Equals `text` in brand orrery.
         public let selected: Color
         /// Text and marks on a `selected` fill: the tick, the radio dot, the switch thumb, and the label of a chosen place whose fill is solid (`kit.chosen-fill` at 1). Equals `page` in brand orrery.
         public let onSelected: Color
+        /// The thin marks of what is on or chosen, and the edge of a `selected` fill: the selected tab's bar, a chart's line, the current step's ring. It reads at 3:1 against `page`, `layer-1`, `field` and `floating`. Equals `selected` wherever `selected` already does.
+        public let selectedLine: Color
         /// Status, good outcome: passed, done, healthy, up, a financial gain. Text in it reads on `page`, `layer-1` and `layer-2`; as a fill (a badge, a chip, a toast) its text is `on-positive`. Always beside a word or a sign; the color never carries the status alone. Gains use this role; there is no separate gain role.
         public let positive: Color
         /// Text and marks on a `positive` fill.
@@ -44,7 +48,7 @@ public struct OrreryTheme: Sendable, Identifiable {
         public let caution: Color
         /// Text and marks on a `caution` fill.
         public let onCaution: Color
-        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1, and the solid fill is at 3:1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
+        /// Fill of every floating surface: dialogs, popovers, menus, the select popup and tooltips. Text on it is `text` and `text-muted`; a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`, solid at 1; its edge is a `line-width` line mixed from `line-strong` by `kit.floating-edge`, all of `line-strong` at 1, a color that reads at 3:1 against `page` and against `floating`. Equals `field` in brand orrery.
         public let floating: Color
         /// Stroke of a control's own edge: the border of text inputs, textareas, the select trigger, and an unticked checkbox, radio or switch. Reads at 3:1 against `page`, `layer-1` and `field`. Text stays `text-muted`; only the stroke reads this. Equals `text-muted` in brand orrery.
         public let fieldBorder: Color
@@ -136,9 +140,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             accent: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            accentLine: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            selectedLine: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             positive: Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             negative: Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149)),
@@ -189,9 +195,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x4d5563), dark: .init(0x8b94a4)),
             accent: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
+            accentLine: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x161a20)),
             selected: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
+            selectedLine: Color(orreryLight: .init(0x3d6b0f), dark: .init(0xa3e635)),
             positive: Color(orreryLight: .init(0x0a7356), dark: .init(0x34d399)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0d10)),
             negative: Color(orreryLight: .init(0xbd2424), dark: .init(0xff6b6b)),
@@ -242,9 +250,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x854451), dark: .init(0xd89fad)),
             accent: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            accentLine: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x2e0913)),
             selected: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
+            selectedLine: Color(orreryLight: .init(0xbb0522), dark: .init(0xff8893)),
             positive: Color(orreryLight: .init(0x136239), dark: .init(0x72d699)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x2a0610)),
             negative: Color(orreryLight: .init(0xa50e15), dark: .init(0xfa897b)),
@@ -295,9 +305,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x4b5a4b), dark: .init(0x9da99a)),
             accent: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            accentLine: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x101812)),
             selected: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
+            selectedLine: Color(orreryLight: .init(0x235b1e), dark: .init(0x99d267)),
             positive: Color(orreryLight: .init(0x235b28), dark: .init(0x85cd75)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x101a12)),
             negative: Color(orreryLight: .init(0x9b1f1b), dark: .init(0xed7668)),
@@ -348,9 +360,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x544d78), dark: .init(0xb3abde)),
             accent: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
+            accentLine: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             field: Color(orreryLight: .init(0xf4f0ff), dark: .init(0x1d1846)),
             selected: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
+            selectedLine: Color(orreryLight: .init(0x5b3df5), dark: .init(0x9d8bff)),
             positive: Color(orreryLight: .init(0x137a3e), dark: .init(0x4ade80)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0e0b24)),
             negative: Color(orreryLight: .init(0xc4213b), dark: .init(0xff7a8a)),
@@ -401,9 +415,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x475752), dark: .init(0x8fa49b)),
             accent: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
+            accentLine: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1713)),
             selected: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
+            selectedLine: Color(orreryLight: .init(0x0a6b4d), dark: .init(0x3ddc97)),
             positive: Color(orreryLight: .init(0x3a7408), dark: .init(0xa3e05a)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x08110e)),
             negative: Color(orreryLight: .init(0xc0262d), dark: .init(0xff7b72)),
@@ -454,9 +470,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x3d3600), dark: .init(0xd9cf80)),
             accent: Color(orreryLight: .init(0x0000ee), dark: .init(0xff3d7f)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
+            accentLine: Color(orreryLight: .init(0x0000ee), dark: .init(0xff3d7f)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
             selected: Color(orreryLight: .init(0xe6005c), dark: .init(0xff3d7f)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
+            selectedLine: Color(orreryLight: .init(0xe6005c), dark: .init(0xff3d7f)),
             positive: Color(orreryLight: .init(0x006b2e), dark: .init(0x3dff7a)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x000000)),
             negative: Color(orreryLight: .init(0xb30000), dark: .init(0xff4b2b)),
@@ -507,9 +525,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x52657a), dark: .init(0x8da1b3)),
             accent: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            accentLine: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
             field: Color(orreryLight: .init(0xf9fcfe), dark: .init(0x0c1930)),
             selected: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
+            selectedLine: Color(orreryLight: .init(0x1746c4), dark: .init(0x86c5fa)),
             positive: Color(orreryLight: .init(0x0b764d), dark: .init(0x4bc98f)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b1220)),
             negative: Color(orreryLight: .init(0xbe222a), dark: .init(0xef6661)),
@@ -560,9 +580,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0xeef1f7, 0.62), dark: .init(0xeef1f7, 0.62)),
             accent: Color(orreryLight: .init(0x33fff0), dark: .init(0x33fff0)),
             onAccent: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            accentLine: Color(orreryLight: .init(0x33fff0), dark: .init(0x33fff0)),
             field: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             selected: Color(orreryLight: .init(0xeef1f7), dark: .init(0xeef1f7)),
             onSelected: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
+            selectedLine: Color(orreryLight: .init(0xeef1f7), dark: .init(0xeef1f7)),
             positive: Color(orreryLight: .init(0x7ee787), dark: .init(0x7ee787)),
             onPositive: Color(orreryLight: .init(0x06070c), dark: .init(0x06070c)),
             negative: Color(orreryLight: .init(0xff7b72), dark: .init(0xff7b72)),
@@ -613,9 +635,11 @@ public extension OrreryTheme {
             textMuted: Color(orreryLight: .init(0x6e6e73), dark: .init(0xa1a1a6)),
             accent: Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0)),
             onAccent: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            accentLine: Color(orreryLight: .init(0x1f5f8b), dark: .init(0x5aa0e0)),
             field: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             selected: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             onSelected: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
+            selectedLine: Color(orreryLight: .init(0x1d1d1f), dark: .init(0xf5f5f7)),
             positive: Color(orreryLight: .init(0x15702f), dark: .init(0x3fb950)),
             onPositive: Color(orreryLight: .init(0xffffff), dark: .init(0x0b0b0c)),
             negative: Color(orreryLight: .init(0xcf222e), dark: .init(0xf85149)),

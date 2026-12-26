@@ -49,6 +49,7 @@
        Declared on the control, not :root, so var(--selected) and var(--on-selected) resolve in the brand scope the
        control sits in. */
     --orr-selected-fill: var(--selected);
+    --orr-selected-line: var(--selected-line);
     --orr-selected-mark: var(--on-selected);
   }
 

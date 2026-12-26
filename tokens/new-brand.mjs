@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // npm run brand:new -- <name> --seed <n> --product "<one line>"
+// For a brand a person already has, from their app's folder: node <orrery-ui>/tokens/new-brand.mjs --mine --help
 // Scaffolds tokens/brands/<name>/: brand.tokens.json (marked generated, so the anti-default gate runs on it),
 // elevation.tokens.json, modes/light.tokens.json, signature.json and seed.md (the seed card). Every font and color the builder must
 // choose is a placeholder, and so is every signature move and the reference signature it draws from; tokens:build fails, naming
@@ -14,6 +15,7 @@ import { PLACEHOLDER_COLOR, PLACEHOLDER_FONT, leafPaths } from './lib/checks.mjs
 import { PLACEHOLDER_TEXT, SIGNATURE_FILE } from './lib/signature.mjs';
 import { gridTokens } from './lib/grid.mjs';
 import { card, composition, draw } from './seed.mjs';
+import { mineCli, USAGE as MINE } from './lib/mine.mjs';
 
 const write = (file, doc) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -65,10 +67,18 @@ export function scaffold(name, seed, product, root = TOKENS) {
   return dir;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const run = process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+// --mine: a person's own brand from a few answers, in their app (lib/mine.mjs). Nothing below applies to it.
+if (run && process.argv.includes('--mine')) mineCli(process.argv.slice(2));
+else if (run) {
   const args = process.argv.slice(2);
+  const USAGE = 'usage: node tokens/new-brand.mjs <name> --seed <n> --product "<one line>"';
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(`${MINE}\n\nA new brand of this repo, with placeholders to fill in:\n\n  ${USAGE.replace('usage: ', '')}`);
+    process.exit(0);
+  }
   const usage = (why) => {
-    console.error(`brand:new: ${why}\nusage: node tokens/new-brand.mjs <name> --seed <n> --product "<one line>"`);
+    console.error(`brand:new: ${why}\n${USAGE}`);
     process.exit(2);
   };
   const [name, ...rest] = args;

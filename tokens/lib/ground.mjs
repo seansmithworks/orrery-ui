@@ -87,7 +87,7 @@ export function deriveGround(tokens, { mixes = kitMixes(), pairs = groundPairs()
   const page = solid('accent'), ink = solid('on-accent');
   if (!page || !ink) return null;
   const inkIsLight = lightness(ink) > lightness(page), far = inkIsLight ? BLACK : WHITE;
-  const c = { page, floating: page, text: ink, accent: ink, selected: ink };
+  const c = { page, floating: page, text: ink, accent: ink, 'accent-line': ink, selected: ink, 'selected-line': ink };
   // A chosen row is a table's tint, or the brand's own where that is a tint and a deeper one.
   const tint = tokens['kit.chosen-fill']?.value;
   mixes = { ...mixes, chosen: typeof tint === 'number' && tint < 0.5 ? Math.max(mixes.chosen, tint) : mixes.chosen };
@@ -199,6 +199,10 @@ export const groundDeclarations = (ground) => [
   ...Object.entries(ground.colors).map(([role, c]) => `--ground-accent-${role}: ${hexOf(c)};`),
   `--ground-accent-state: ${ground.state ? hexOf(ground.state) : 'currentColor'};`,
   `--ground-accent-tint: ${hexOf(ground.state ?? ground.ink)};`,
+  // An outline on the block is the whole line-strong, and a bare link and its ring take the ink.
+  '--ground-accent-edge: 100%;',
+  '--ground-accent-link: currentColor;',
+  '--ground-accent-ring: var(--ring-width) solid var(--ground-accent-text);',
   ...HOOKS.map((hook) => `--ground-accent-${hook}: ${ground.hooks[hook] ?? `var(--kit-${hook})`};`),
 ];
 

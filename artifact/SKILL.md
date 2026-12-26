@@ -23,7 +23,7 @@ Before publishing: `node check/check.mjs page.html`. Publish only on exit 0. For
 
 ## Brand layer
 
-For a client page whose owner supplied a brand. Build the head with `python3 -I head.py --brand brands/<name>.tokens.json`. The brand file can override three slots: `color.accent`, `color.on-accent` and `font.sans`; anything else is rejected. Accent shows only on `.os-button` and the focus ring. Gate with `node check/check.mjs page.html --brand <same file>`.
+For a client page whose owner supplied a brand. Build the head with `python3 -I head.py --brand brands/<name>.tokens.json`. The brand file can override three slots: `color.accent`, `color.on-accent` and `font.sans`; anything else is rejected. Accent shows only on `.os-button` and the focus ring. A pale accent stays the button's fill; the ring and the button's edge take `--accent-line`, worked out by `head.py`. Gate with `node check/check.mjs page.html --brand <same file>`.
 
 ## Rules
 
