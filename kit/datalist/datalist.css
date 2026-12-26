@@ -400,8 +400,14 @@
     );
     max-width: calc(4 * var(--space-48) + 100cqi * var(--orr-row-stacked));
   }
+  /* In a wrapper that is a row it shares the width, from 0, so the choices in it don't move it. In a column the same 0
+     is a height: its own (select.css) is the least it takes. */
   .orr-row__actions > * > .orr-select {
     flex: 1;
+    min-height: var(--hit-target-min);
+  }
+  .orr-row__actions > * > .orr-select[data-size="s"] {
+    min-height: var(--space-32);
   }
   /* A Select, a wrapper around one, and a button with an edge fill their column. */
   .orr-row__actions

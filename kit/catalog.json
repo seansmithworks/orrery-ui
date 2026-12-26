@@ -1338,7 +1338,7 @@
               },
               "actions": {
                 "x-type": "node",
-                "description": "One to three size s controls in a fragment: Select, Button, Menu. null keeps a column, a word stands in; both go in the fragment itself."
+                "description": "One to three size s controls in a fragment: Select, Button, IconButton, Menu. In that fragment null keeps a column and a word stands in."
               },
               "href": {
                 "type": "string",
