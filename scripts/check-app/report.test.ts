@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import { exitCode, explain, group, isLocalAddress, parseArgs, placeBadges, textReport } from "./report.mjs";
+
+const view = (name = "phone", theme = "light") => ({ id: `${name}-${theme}`, name, width: name === "phone" ? 390 : 1280, theme });
+const thing = (key: string, more = {}) => ({ key, shape: "button.x", kind: "button", words: "Remove", near: "", component: "Button", selector: "td > button.x", ...more });
+const raw = (rule: string, key: string, data = {}, more = {}, at = view()) => ({ rule, data, thing: thing(key, more), view: at, rect: { x: 0, y: 40, width: 80, height: 20 } });
+const faint = { ratio: 2.1, need: 4.5 };
+const page = (over = {}) => ({ url: "http://localhost:3000/", error: null, items: [], views: [view(), view("desktop")], pictures: [], skipped: [], ...over });
+
+describe("levels and words", () => {
+  it("says what a person notices and what to change, with no rule names", () => {
+    const said = explain("color-contrast", faint);
+    expect(said.level).toBe("fix");
+    expect(said.what).toMatch(/hard to read/i);
+    expect(said.change).toContain("2.1 to 1");
+    expect(said.change).toContain("4.5 to 1");
+  });
+  it("only asks for a look at a near miss", () => {
+    expect(explain("color-contrast", { ratio: 4.34, need: 4.5 }).level).toBe("look");
+  });
+  it("says fix for a link that goes nowhere, and look when a script may be handling it", () => {
+    expect(explain("dead-link", { detail: '"Pricing" has href="#", which goes nowhere' }).level).toBe("fix");
+    expect(explain("dead-link", { detail: '"Pricing" has href="#", which goes nowhere', handled: true }).level).toBe("look");
+  });
+  it("leaves judgments as look", () => {
+    for (const rule of ["hidden-label", "crowding", "long-lines", "current-mark"]) expect(explain(rule, { detail: "x" }).level).toBe("look");
+  });
+  it("has words for a rule it does not know", () => {
+    const said = explain("some-new-axe-rule", { help: "Ensure the thing is right" });
+    expect(said.level).toBe("look");
+    expect(said.what).toContain("Ensure the thing is right");
+  });
+});
+
+describe("grouping", () => {
+  it("puts every problem of one thing under it once, across phone and desktop", () => {
+    const items = group([
+      raw("color-contrast", "a", faint),
+      raw("color-contrast", "a", faint, {}, view("desktop")),
+      raw("no-focus", "a", {}, {}, view("desktop")),
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0].count).toBe(1);
+    expect(items[0].problems).toHaveLength(2);
+    expect(items[0].seen).toEqual({ widths: ["phone", "desktop"], themes: ["light"] });
+  });
+  it("says the same problem on ten rows once, with a count", () => {
+    const items = group(Array.from({ length: 10 }, (_, i) => raw("color-contrast", `row${i}`, faint)));
+    expect(items).toHaveLength(1);
+    expect(items[0].count).toBe(10);
+    expect(items[0].boxes["phone-light"]).toHaveLength(10);
+  });
+  it("keeps different things apart", () => {
+    expect(group([raw("color-contrast", "a", faint), raw("color-contrast", "b", faint, { shape: "p.y" })])).toHaveLength(2);
+  });
+  it("puts what is certainly wrong first and numbers in that order", () => {
+    const items = group([
+      raw("long-lines", "p", { detail: "x" }, { shape: "p" }),
+      raw("color-contrast", "a", faint, { shape: "a" }),
+      raw("sideways-scroll", "s", { detail: "the page scrolls sideways: 500px of content in a 390px window" }, { shape: "s" }),
+    ]);
+    expect(items.map((i) => [i.n, i.problems[0].rule])).toEqual([[1, "sideways-scroll"], [2, "color-contrast"], [3, "long-lines"]]);
+  });
+  it("drops the placeholder note when the field has no name at all", () => {
+    const items = group([raw("hidden-label", "f", { detail: "x" }), raw("label", "f")]);
+    expect(items[0].problems.map((p) => p.rule)).toEqual(["label"]);
+  });
+});
+
+describe("exit codes", () => {
+  const item = (level: string) => ({ level });
+  it("is 0 with nothing to fix, also with things to look at", () => {
+    expect(exitCode([page()])).toBe(0);
+    expect(exitCode([page({ items: [item("look")] })])).toBe(0);
+  });
+  it("is 1 with something to fix", () => expect(exitCode([page({ items: [item("fix")] })])).toBe(1));
+  it("is 2 when a page did not load, whatever the others say", () => {
+    expect(exitCode([page({ items: [item("fix")] }), page({ error: "the server answered 404" })])).toBe(2);
+  });
+});
+
+describe("the report", () => {
+  it("never says all good, and says what it checked and what it cannot judge", () => {
+    const said = textReport([page()]);
+    expect(said).not.toMatch(/all good/i);
+    expect(said).toContain("phone (390)");
+    expect(said).toContain("desktop (1280)");
+    expect(said).toMatch(/whether it looks good/i);
+    expect(said).toMatch(/whether the words are true/i);
+  });
+  it("lists each thing with its words, its component and the change", () => {
+    const said = textReport([page({ items: group(Array.from({ length: 4 }, (_, i) => raw("color-contrast", `r${i}`, faint))) })]);
+    expect(said).toContain('1. Fix: "Remove" button (4 like this)');
+    expect(said).toContain("Button");
+    expect(said).toContain("td > button.x");
+    expect(said).toMatch(/Change:/);
+    expect(said).toContain("Found 1 problem to fix");
+  });
+  it("reports a page that did not load as that", () => {
+    const said = textReport([page({ error: "nothing is drawn on the page" })]);
+    expect(said).toContain("Not checked: nothing is drawn on the page");
+    expect(said).not.toMatch(/nothing to fix/i);
+  });
+});
+
+describe("the command line", () => {
+  it("reads addresses and options", () => {
+    const a = parseArgs(["http://localhost:3000", "--json", "--widths", "390", "--theme", "dark", "--out", "x", "--open"]);
+    expect(a).toMatchObject({ targets: ["http://localhost:3000"], json: true, widths: [390], theme: "dark", out: "x", open: true });
+  });
+  it("defaults to phone and desktop, and dark only if the page has it", () => {
+    expect(parseArgs(["x.html"])).toMatchObject({ widths: [390, 1280], theme: "auto", open: false });
+  });
+  it("refuses a wrong command", () => {
+    for (const bad of [[], ["--what", "x"], ["x", "--theme", "blue"], ["x", "--widths", "wide"], ["x", "--out"]]) expect(parseArgs(bad).error).toBeTruthy();
+  });
+  it("lets --open run on this computer only", () => {
+    for (const url of ["http://localhost:3000/", "http://127.0.0.1:5173/x", "http://[::1]:3000/", "http://app.localhost/"]) expect(isLocalAddress(url)).toBe(true);
+    for (const url of ["https://example.com/", "http://localhost.example.com/", "http://192.168.1.4:3000/", "file:///a.html"]) expect(isLocalAddress(url)).toBe(false);
+  });
+});
+
+describe("marks", () => {
+  const overlaps = (a: { x: number; y: number }, b: { x: number; y: number; width: number; height: number }, size: number) =>
+    a.x < b.x + b.width && a.x + size > b.x && a.y < b.y + b.height && a.y + size > b.y;
+  it("puts no number on top of what it points at, also at the edges", () => {
+    const boxes = [{ x: 40, y: 40, width: 100, height: 30 }, { x: 40, y: 74, width: 100, height: 30 }, { x: 420, y: 40, width: 60, height: 30 }];
+    const placed = placeBadges(boxes, 30, { width: 520, height: 400 });
+    placed.forEach((at, i) => {
+      expect(overlaps(at, boxes[i], 30)).toBe(false);
+      expect(at.x).toBeGreaterThanOrEqual(0);
+      expect(at.x + 30).toBeLessThanOrEqual(520);
+    });
+    expect(new Set(placed.map((p) => `${p.x},${p.y}`)).size).toBe(3);
+  });
+});
