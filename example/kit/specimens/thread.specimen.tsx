@@ -54,7 +54,7 @@ export default function ThreadSpecimen(_: SpecimenProps) {
           style={{ height: "calc(var(--space-72) * 3)" }}
         >
           <Message role="user">How do I rotate the key without downtime?</Message>
-          <Message role="assistant">
+          <Message role="assistant" copyText={false}>
             <p>Create the new key first, and store it next to the old one.</p>
             <p>Redeploy both services that read it, one after the other, and check that each one starts.</p>
             <p>Give both of them a day. A nightly job may still hold the old key, and the access log will say so.</p>
