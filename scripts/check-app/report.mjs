@@ -71,6 +71,19 @@ const RULES = {
   crowding: (d) => look(41, "Things are packed so tight that they read as one.", `${said(d.detail)}. Add space between them.`),
 };
 
+const markup = (change) => () => look(25, "A screen reader is told something about this that doesn't fit, so it may read it wrongly or skip it.", change);
+Object.assign(RULES, {
+  "aria-allowed-attr": markup("Remove the aria attribute that this kind of element doesn't take."),
+  "aria-prohibited-attr": markup("Remove the aria attribute that this kind of element doesn't take, or give the element a role that does."),
+  "aria-required-attr": markup("Add the aria attribute that its role needs."),
+  "aria-required-children": markup("Put the items its role expects inside it, or take the role off."),
+  "aria-required-parent": markup("Put it inside the list, menu or tab row its role belongs to, or take the role off."),
+  "aria-valid-attr-value": markup("Fix the aria attribute: its value names nothing."),
+  "aria-hidden-focus": markup("Don't hide it from screen readers while the keyboard can still reach it."),
+  list: markup("Put only list items directly inside the list."),
+  listitem: markup("Put the list item inside a <ul> or <ol>."),
+});
+
 /** The level and words for a problem. A rule with no words of its own (another of axe's) is a look, in axe's words. */
 export function explain(rule, data = {}) {
   return RULES[rule]?.({ detail: "", ...data }) ?? look(25, `${data.help || rule}.`, "Change the markup so that this is true; a screen reader trips on it otherwise.");

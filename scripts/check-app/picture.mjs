@@ -4,8 +4,9 @@ import { placeBadges } from "./report.mjs";
 
 const INK = "#c4005a"; // one strong color, with a white edge so that it shows on any page
 
-/** `marks`: [{ n, level, x, y, width, height }] in the screenshot's CSS pixels. Returns the PNG. */
-export async function mark(browser, { shot, width, height, scale, phone, marks }) {
+/** `marks`: [{ n, level, x, y, width, height }] in the screenshot's CSS pixels. `edge`: where the screen ends, on a page that
+ * runs past it. Returns the PNG. */
+export async function mark(browser, { shot, width, height, scale, phone, edge, marks }) {
   const size = phone ? 26 : 44;
   const margin = size + 8;
   const canvas = { width: width + 2 * margin, height: height + 2 * margin };
@@ -24,7 +25,9 @@ export async function mark(browser, { shot, width, height, scale, phone, marks }
     .box.look { border-style: dashed; }
     .n { width: ${size}px; height: ${size}px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .45); display: grid; place-items: center; background: ${INK}; color: #fff; }
     .n.look { background: #fff; color: ${INK}; border-color: ${INK}; }
-  </style><img src="data:image/png;base64,${shot.toString("base64")}">${marks
+    .edge { position: absolute; top: ${margin}px; height: ${height}px; border-left: 3px dashed ${INK}; }
+    .edge span { position: absolute; top: -${margin - 6}px; left: -3px; white-space: nowrap; color: #fff; }
+  </style><img src="data:image/png;base64,${shot.toString("base64")}">${edge ? `<div class="edge" style="left:${margin + edge}px"><span>screen ends here</span></div>` : ""}${marks
     .map((m, i) => `<div class="box ${m.level}" style="${at(boxes[i])}"></div>`)
     .join("")}${marks.map((m, i) => `<div class="n ${m.level}" style="left:${spots[i].x}px;top:${spots[i].y}px">${m.n}</div>`).join("")}`;
   const context = await browser.newContext({ viewport: { width: canvas.width, height: 600 }, deviceScaleFactor: scale });

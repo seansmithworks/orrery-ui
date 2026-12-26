@@ -179,7 +179,9 @@ async function focusFindings(page) {
     const focused = await picture();
     await page.evaluate(({ x, y }) => (document.activeElement.blur(), scrollTo({ left: x, top: y, behavior: "instant" })), stop);
     await page.waitForTimeout(30);
-    if (focused.equals(await picture()))
+    const ringed = () => page.evaluate((id) => ((s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0)(getComputedStyle(globalThis.checkApp.el(id))), stop.id);
+    // One drawn with a ring when it has no focus can't show a new one, and a page of examples draws them that way: not judged.
+    if (focused.equals(await picture()) && !(await ringed()))
       found.push(await page.evaluate(({ id, typing }) => ({ rule: "no-focus", data: { typing }, el: id, thing: globalThis.checkApp.describe(globalThis.checkApp.el(id)) }), stop));
     // Back where it was, so that the next Tab goes on from here.
     await page.evaluate((id) => globalThis.checkApp.el(id).focus({ preventScroll: true }), stop.id);
@@ -348,7 +350,7 @@ async function checkPage(browser, url, { widths, theme, out, open, axe }) {
         .map((b) => (marked.add(item.n), { n: item.n, level: item.level, ...b })),
     );
     const save = (name, bytes) => (fs.writeFileSync(path.join(out, name), bytes), pictures.push(path.join(out, name)));
-    save(`${file}.png`, await mark(browser, { shot, width, height, scale: view.phone ? 2 : 1, phone: view.phone, marks }));
+    save(`${file}.png`, await mark(browser, { shot, width, height, scale: view.phone ? 2 : 1, phone: view.phone, edge: width > view.width ? view.width : null, marks }));
     save(`${file}-clean.png`, shot);
   }
 

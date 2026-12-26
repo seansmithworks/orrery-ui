@@ -82,6 +82,14 @@
     return !!(el.onclick || (props && el[props].onClick) || el.matches("[role], [aria-expanded], [aria-controls], [aria-haspopup], [data-toggle], [data-bs-toggle], [data-action], [data-target]"));
   };
 
+  /* Where screen.js is right for an Artifact page and wrong for an app, it is left out here. */
+  const CONTROL = "button, a[href], summary, [role=button], [role=tab], [role=switch], [role=menuitem]";
+  const needless = (el, check, detail) =>
+    // A list drawn as a button, outside a form, shows its own choice ("Admin" in a member's row), as a native one does.
+    (check === "hidden-label" && el.matches("button") && !el.closest("form") && squash(el.textContent) !== "") ||
+    // A tooltip on a control that has words of its own only adds to them: a shortcut, a longer explanation.
+    (check === "hover-only" && /^the title /.test(detail) && squash(el.closest(CONTROL)?.textContent) !== "" && !!el.closest(CONTROL));
+
   const found = (el, rule, data = {}) => ({ rule, data, el: hold(el), thing: describe(el) });
 
   // Rules of the Artifact page's own taste stay out: boxes in boxes, rows of tiles, and a frame drawn twice over.
@@ -96,7 +104,7 @@
       const out = [...globalThis.orreryScreen(document, { phone }), ...globalThis.orreryCrowding(document)];
       return out.flatMap(({ check, selector, detail }) => {
         const el = els[Number(selector.split(":")[1])];
-        if (!el || TASTE.has(check)) return [];
+        if (!el || TASTE.has(check) || needless(el, check, detail)) return [];
         const page = check === "sideways-scroll" && /^the page scrolls sideways/.test(detail);
         const data = { detail };
         if (check === "dead-link") data.handled = handled(el);
@@ -117,7 +125,8 @@
           } catch {
             /* a selector the page cannot read back */
           }
-          if (!el) return [];
+          // The browser's own tick box and radio button, with their labels, are exempt from the size rule.
+          if (!el || (v.id === "target-size" && el.matches("input[type=checkbox], input[type=radio]"))) return [];
           const contrast = node.any.find((c) => c.id === "color-contrast")?.data;
           const data = contrast ? { ratio: Number(contrast.contrastRatio), need: parseFloat(contrast.expectedContrastRatio) } : { help: v.help };
           return [found(owner(el), v.id, data)];
