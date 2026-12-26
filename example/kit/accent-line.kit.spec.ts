@@ -136,6 +136,80 @@ test("forced colors: a switch that is on keeps the selection color on its edge u
   expect(edge).toBe(fill);
 });
 
+test("the sidebar's ring is the line color", async ({ page }) => {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.fulfill({ contentType: "text/css", body: "" }),
+  );
+  await page.goto("/fixtures/kit-shell.html");
+  await page.locator(".orr-navlist__item").first().waitFor();
+  await page.addStyleTag({
+    content: `:root, [data-brand] { --accent: ${FILL}; --accent-line: ${LINE}; } *, *::before, *::after { transition: none !important; }`,
+  });
+  // By keyboard, so that the ring is drawn.
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press("Tab");
+    if (await page.locator(".orr-navlist__item:focus-visible").count()) break;
+  }
+  expect(
+    await color(page, ".orr-navlist__item:focus-visible", "outline-color"),
+  ).toBe(LINE);
+});
+
+// The line roles point at the fills from :root, so a section's override moves the fill alone: kit/README.md says to set both.
+test("a section that recolors the accent sets the line color with it", async ({
+  page,
+}) => {
+  await openSpecimen(page);
+  await page.addStyleTag({
+    content: "*, *::before, *::after { transition: none !important; }",
+  });
+  const button =
+    '[data-panel="orrery-light"] .orr-button[data-variant="primary"]:not([data-disabled], [data-tone], [data-ground] *, .orr-bleed *)';
+  const ring = async (style: string) => {
+    // A section inside the brand's element, as a page's own section is.
+    await page
+      .locator(button)
+      .first()
+      .evaluate(
+        (el, style) => el.parentElement!.setAttribute("style", style),
+        style,
+      );
+    await page.locator(button).first().focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    return color(page, `${button}:focus`, "outline-color");
+  };
+  const before = await ring("");
+  expect(await ring(`--accent: ${FILL}`)).toBe(before);
+  expect(await ring(`--accent: ${FILL}; --accent-line: ${LINE}`)).toBe(LINE);
+});
+
+test("forced colors: a chart's line is the system's selection, not the brand's line color", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await pale(page);
+  const highlight = await page.evaluate(() => {
+    const p = document.createElement("i");
+    p.style.cssText = "background-color: Highlight; forced-color-adjust: none";
+    document.body.append(p);
+    const got = getComputedStyle(p).backgroundColor;
+    p.remove();
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.fillStyle = got;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return `rgb(${r}, ${g}, ${b})`;
+  });
+  expect(
+    await color(
+      page,
+      '[data-panel="orrery-light"] .orr-chart__line',
+      "stroke",
+    ),
+  ).toBe(highlight);
+});
+
 /** WCAG 2.2 contrast of two rgb() colors. */
 function ratio(a: string, b: string) {
   const lum = (v: string) =>
