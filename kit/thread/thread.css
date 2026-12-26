@@ -1,5 +1,5 @@
 /* Thread. Every value is a token or a kit-local property from kit.css.
-   States: focus-visible (the log takes focus so it scrolls from the keyboard).
+   States: focus-visible (the log takes focus so it scrolls from the keyboard); the arrow to the end: hidden, shown.
 
    The thread scrolls; the caller gives it a height (a flex child with min-height 0, or a fixed block). The list
    is centered at --layout-read, with --space-8 inside the scroll area on every side, room for a child's focus
@@ -42,6 +42,45 @@
     content: "";
     flex: 1;
     border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* The arrow back to the end (follow="question"). It takes no height of its own and sticks over the log's last line,
+     solid, so words pass under it. Its box is the composer's: the field fill and edge. Hidden, it takes no press and
+     no tab stop. */
+  .orr-thread__end {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: var(--space-12);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 0;
+    /* At the end of the content its hit area would reach past it, and the log would scroll that far. */
+    margin-block-start: calc(-1 * var(--space-12));
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--orr-dur) var(--orr-ease);
+  }
+  .orr-thread__end[data-shown] {
+    visibility: visible;
+    opacity: 1;
+  }
+  .orr-thread__end .orr-button[data-variant] {
+    --orr-fill: var(--field);
+    border-color: var(--field-border);
+    border-radius: var(--radius-round);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-thread__end {
+      scale: var(--orr-enter-scale);
+      transition:
+        opacity var(--orr-dur) var(--orr-ease),
+        scale var(--orr-dur) var(--orr-ease),
+        visibility var(--orr-dur);
+    }
+    .orr-thread__end[data-shown] {
+      scale: 1;
+    }
   }
 
   /* focus: the one ring, drawn inside the log so a parent that clips does not cut it */
