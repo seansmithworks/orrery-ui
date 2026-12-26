@@ -124,13 +124,15 @@
     /* Lines and marks drawn as a fill. */
     .orr-menu__separator,
     .orr-select__separator,
-    .orr-toolbar__separator,
-    .orr-message[data-status="streaming"]
-      .orr-message__body
-      > :last-child::after,
-    .orr-message[data-status="streaming"]
-      .orr-message__body:not(:has(> *))::after {
+    .orr-toolbar__separator {
       background-color: CanvasText;
+    }
+    .orr-message {
+      --orr-caret: CanvasText;
+    }
+    /* A task's box in a message is drawn by its fill, so the browser draws its own. */
+    .orr-message__body :where(li, li > p) > input[type="checkbox"]:first-child {
+      appearance: auto;
     }
     /* A colored ground is only a fill, and it ends somewhere. */
     :where([data-ground="accent"]) {

@@ -20,6 +20,9 @@ import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
  *  - Line-up: the first action's drawing starts at the text's edge, or the last one ends at the bubble's or the words'
  *    under a message set at the end; the log never cuts an action's focus ring or hit area, on any line they wrap to; Cotterpin's thread keeps to its composer's lines.
  *  - axe on every brand and mode.
+ *  - On example/fixtures/kit-thread.html?view=rich: rich text a markdown renderer writes, a stopped and a failed reply,
+ *    and the writing caret after every kind of last block.
+ *  - Composer on a touch screen: Enter starts a new line, the button sends, and no hint mentions Shift.
  */
 
 type Style = "column" | "bubble" | "aligned";
@@ -683,4 +686,321 @@ test.describe("line-up: the actions under a message", () => {
       for (const i of [0, 1])
         expect(Math.abs(m.card[i] - m.composer[i])).toBeLessThanOrEqual(0.5);
     });
+});
+
+/** A message that holds every kind of rich text, then the ways a reply can end. */
+async function openRich(page: Page, query = "") {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.fulfill({ contentType: "text/css", body: "" }),
+  );
+  await page.goto(`/fixtures/kit-thread.html?view=rich${query}`);
+  await expect(page.getByTestId("rich")).toBeVisible();
+}
+const RICH_LOOKS = [
+  ["orrery", "light", ""],
+  ["orrery", "dark", ""],
+  ["riot", "light", ""],
+  ["riot", "dark", ""],
+  ["launch", "light", ""],
+  ["ledger", "dark", ""],
+  ["console", "light", ""],
+  ["cotterpin", "light", ""],
+  ["cotterpin", "dark", ""],
+  ["orrery", "light", "&ground=accent"],
+  ["launch", "dark", "&ground=accent"],
+  ["riot", "light", "&ground=accent"],
+] as const;
+
+test.describe("rich text in a message", () => {
+  for (const [brand, theme, ground] of RICH_LOOKS)
+    test(`${brand} ${theme}${ground && " on its accent"}: axe, and nothing widens a 320px page`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 900 });
+      await openRich(page, ground);
+      await setBrand(page, brand, theme);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+      const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      expect(
+        result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+      ).toEqual([]);
+      await doubleText(page);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    });
+
+  test("headings step down to the body, in the brand's title face, and group with what follows", async ({
+    page,
+  }) => {
+    for (const brand of ["orrery", "riot"]) {
+      await openRich(page);
+      await setBrand(page, brand, "light");
+      const m = await page.getByTestId("rich").evaluate((el) => {
+        const px = (n: Element, p: string) =>
+          parseFloat(getComputedStyle(n).getPropertyValue(p));
+        const heads = [...el.querySelectorAll("h1, h2, h3, h4")];
+        const probe = document.createElement("span");
+        probe.style.cssText =
+          "font-family: var(--kit-font-display); font-weight: var(--kit-weight-title)";
+        el.append(probe);
+        const { fontFamily, fontWeight } = getComputedStyle(probe);
+        const face = fontFamily + fontWeight;
+        probe.remove();
+        return {
+          sizes: heads.map((h) => px(h, "font-size")),
+          body: px(el.querySelector("p")!, "font-size"),
+          faces: heads.every((h) => {
+            const cs = getComputedStyle(h);
+            return cs.fontFamily + cs.fontWeight === face;
+          }),
+          room: heads.slice(1).map((h) => {
+            const at = h.getBoundingClientRect();
+            return {
+              above: at.top - h.previousElementSibling!.getBoundingClientRect().bottom,
+              below: h.nextElementSibling!.getBoundingClientRect().top - at.bottom,
+            };
+          }),
+        };
+      });
+      for (let i = 1; i < 4; i++)
+        expect(m.sizes[i], brand).toBeLessThan(m.sizes[i - 1]);
+      expect(m.sizes[3]).toBeGreaterThanOrEqual(m.body);
+      expect(m.faces).toBe(true);
+      for (const r of m.room) expect(r.above).toBeGreaterThan(r.below * 1.5);
+    }
+  });
+
+  test("wide code and tables scroll inside the message, from the keyboard too, with the one ring", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openRich(page);
+    const rich = page.getByTestId("rich");
+    for (const [selector, before] of [
+      ["pre", "a"],
+      ["table", "pre"],
+    ]) {
+      const box = rich.locator(selector);
+      expect(
+        await box.evaluate((el) => el.scrollWidth > el.clientWidth),
+        selector,
+      ).toBe(true);
+      await rich.locator(before).focus();
+      await page.keyboard.press("Tab");
+      await expect(box).toBeFocused();
+      const ring = await focusRing(page, "");
+      expect(ring.style).toBe("solid");
+      expect(ring.width).toBe(ring.ringWidth);
+      expect(ring.color).toBe(ring.accent);
+      expect(ring.clippedBy).toEqual([]);
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => box.evaluate((el) => el.scrollLeft))
+        .toBeGreaterThan(0);
+    }
+    await expect(rich.getByRole("group", { name: "Code" })).toHaveCount(1);
+    await expect(rich.getByRole("table")).toHaveCount(1);
+    await expect(rich.getByRole("checkbox", { name: "Done" })).toHaveCount(2);
+    // With room, neither scrolls, and neither stops the Tab key.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(rich.locator("table")).not.toHaveAttribute("tabindex", /.*/);
+  });
+
+  test("a table and code that arrive later, from a component of their own, become tab stops too", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openRich(page);
+    const body = page.getByTestId("failed").locator(".orr-message__body");
+    await body.evaluate((el) => {
+      const pre = document.createElement("pre");
+      pre.innerHTML = "<code></code>";
+      el.append(pre);
+      pre.firstElementChild!.textContent = "x".repeat(200);
+    });
+    await expect(body.locator("pre")).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a task list draws its boxes in place of the bullets, ticked apart from not", async ({
+    page,
+  }) => {
+    await openRich(page);
+    for (const forced of ["none", "active"] as const) {
+      await page.emulateMedia({ forcedColors: forced });
+      const items = page.getByTestId("rich").locator(".task-list-item");
+      await expect(items.first()).toHaveCSS("list-style-type", "none");
+      const shots = await Promise.all(
+        [0, 1].map((i) => items.nth(i).locator("input").screenshot()),
+      );
+      expect(shots[0].equals(shots[1]), forced).toBe(false);
+    }
+  });
+
+  test("a kit part inside a message keeps its own look", async ({ page }) => {
+    await page.goto("/fixtures/kit-chat.html");
+    const pre = page.locator(".orr-message .orr-codeblock__pre");
+    await expect(pre).toHaveCSS("border-top-width", "0px");
+  });
+});
+
+test.describe("how a reply ends", () => {
+  test.beforeEach(({ page }) => openRich(page));
+
+  test("stopped: it keeps its words, says Stopped in words, and offers Copy and Retry", async ({
+    page,
+  }) => {
+    const reply = page.getByTestId("stopped");
+    await expect(reply).toContainText("older than ninety days");
+    await expect(reply.getByText("Stopped.")).toBeVisible();
+    await expect(reply.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(reply.getByRole("button", { name: "Copy" })).toBeVisible();
+    await expect(reply).not.toHaveAttribute("aria-busy", /.*/);
+    // Quiet: the muted text role, never a status color.
+    const [note, muted] = await reply.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--text-muted)";
+      el.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      return [
+        getComputedStyle(el.querySelector(".orr-message__note")!).color,
+        muted,
+      ];
+    });
+    expect(note).toBe(muted);
+  });
+
+  test("failed: it keeps its words, says so, and offers Try again", async ({
+    page,
+  }) => {
+    const reply = page.getByTestId("failed");
+    await expect(reply).toContainText("Start with the two");
+    await expect(reply.getByText("The reply didn't finish.")).toBeVisible();
+    await expect(
+      reply.getByRole("button", { name: "Try again" }),
+    ).toBeVisible();
+  });
+});
+
+test.describe("the writing caret", () => {
+  /** [what the reply ends on, its body's HTML, the element that holds the last word]. */
+  const ENDS = [
+    ["a paragraph", "<p>One two</p>", "p"],
+    ["plain text", "One two", ".orr-message__body"],
+    ["text after a bold word", "One <b>two</b> three", ".orr-message__body"],
+    ["a bold word", "<p>One <b>two</b></p>", "b"],
+    ["a list", "<p>One</p><ul><li>two</li><li>three</li></ul>", "li:last-child"],
+    ["a loose list", "<ol><li><p>two</p></li><li><p>three</p></li></ol>", "li:last-child p"],
+    ["a nested list", "<ul><li>two<ul><li>three</li></ul></li></ul>", "li li"],
+    ["a word after a nested list's item", "<ul><li>two<ul><li>three</li></ul></li><li>four</li></ul>", "li + li"],
+    ["a quote", "<blockquote><p>One two</p></blockquote>", "p"],
+    ["a heading", "<p>One</p><h2>Two</h2>", "h2"],
+    ["code", "<p>One</p><pre><code>two\nthree four\n</code></pre>", "code"],
+    ["code cut at an indent", "<pre><code>two {\n  </code></pre>", "code"],
+    ["a table's last word", "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>one</td><td></td></tr></tbody></table>", "td"],
+    ["a table's heads", "<table><thead><tr><th>A</th><th>Bee</th></tr></thead></table>", "th:last-child"],
+    ["a wrapper", "<div><p>One</p><ul><li>two</li></ul></div>", "li"],
+  ] as const;
+  for (const [what, html, holder] of ENDS)
+    test(`sits right after the last word of ${what}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openRich(page);
+      const found = await page
+        .getByTestId("failed")
+        .evaluate(
+          async (el, [html, holder]) => {
+            const body = el.querySelector(".orr-message__body")!;
+            el.dataset.status = "streaming";
+            body.innerHTML = html;
+            await new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            );
+            const drawn = [body, ...body.querySelectorAll("*")].filter(
+              (n) => getComputedStyle(n, "::after").content === '""',
+            );
+            const last = holder.startsWith(".")
+              ? body
+              : body.querySelector(holder)!;
+            // Its last word, up to the last character that shows.
+            const texts = document.createTreeWalker(last, NodeFilter.SHOW_TEXT);
+            let text = texts.nextNode() as Text;
+            for (let n: Node | null = text; n; n = texts.nextNode())
+              if ((n as Text).data.trim()) text = n as Text;
+            const end = text.data.trimEnd().length;
+            const range = document.createRange();
+            range.setStart(text, end - 1);
+            range.setEnd(text, end);
+            const word = range.getBoundingClientRect();
+            el.scrollIntoView({ block: "center" });
+            const at = range.getBoundingClientRect();
+            return { carets: drawn.length, x: at.right, y: at.top + at.height / 2, h: word.height };
+          },
+          [html, holder] as const,
+        );
+      expect(found.carets).toBe(1);
+      // The pixel a caret's width and its gap past the word is the caret's, and the one past that is not.
+      const clip = { x: found.x + 1, y: found.y - 2, width: 20, height: 4 };
+      const shot = (await page.screenshot({ clip })).toString("base64");
+      const ink = await page.evaluate(async (shot) => {
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${shot}`;
+        await picture.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+        const pen = canvas.getContext("2d")!;
+        pen.drawImage(picture, 0, 0);
+        return Array.from({ length: 20 }, (_, x) => pen.getImageData(x, 2, 1, 1).data[0] < 128);
+      }, shot);
+      expect(ink.filter(Boolean).length, JSON.stringify(ink)).toBeGreaterThanOrEqual(7);
+      expect(ink.filter(Boolean).length).toBeLessThanOrEqual(9);
+      expect(ink.indexOf(true)).toBeLessThanOrEqual(5);
+    });
+
+  test("shows before the first word, and once under something that is not words", async ({
+    page,
+  }) => {
+    await openRich(page);
+    const carets = (html: string) =>
+      page.getByTestId("failed").evaluate((el, html) => {
+        const body = el.querySelector(".orr-message__body")!;
+        el.dataset.status = "streaming";
+        body.innerHTML = html;
+        return [body, ...body.querySelectorAll("*")]
+          .filter((n) => getComputedStyle(n, "::after").content === '""')
+          .map((n) => n.className || n.localName);
+      }, html);
+    expect(await carets("")).toEqual(["orr-message__body"]);
+    expect(await carets("<p>One</p><hr>")).toEqual(["orr-message__body"]);
+    expect(
+      await carets('<p>One</p><div class="orr-card"><p>Two</p></div>'),
+    ).toEqual(["orr-message__body"]);
+  });
+});
+
+test.describe("a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+  test("Composer: Enter starts a new line, the button sends, and nothing mentions Shift", async ({
+    page,
+  }) => {
+    await open(page);
+    const box = composer(page);
+    await box.tap();
+    await page.keyboard.type("one");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("two");
+    await expect(box).toHaveValue("one\ntwo");
+    await expect(page.locator('.orr-message[data-role="user"]')).toHaveCount(2);
+    await expect(page.locator(".orr-composer")).not.toContainText("Shift");
+    expect(await box.getAttribute("aria-describedby")).toBeNull();
+    await sendButton(page).tap();
+    await expect(
+      page.locator('.orr-message[data-role="user"]').last(),
+    ).toContainText("one");
+    await expect(box).toHaveValue("");
+  });
 });

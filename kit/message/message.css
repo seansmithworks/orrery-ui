@@ -1,5 +1,5 @@
 /* Message. Every value is a token or a kit-local property from kit.css.
-   States: done, streaming (the caret), error. User and assistant.
+   States: done, streaming (the caret), stopped, failed. User and assistant.
 
    How the person's messages differ from the model's is the brand's, through four kit tokens:
    --kit-message-label-width  the author column; 0 hides the name from sight (screen readers still read it)
@@ -55,11 +55,24 @@
       var(--selected) var(--orr-message-solid),
       var(--layer-1)
     );
+    /* Quiet words of rich text. A bubble's fill is a step off the page, where muted words may miss 4.5:1, so in one they
+       stand halfway to the text. */
+    --orr-message-quiet: color-mix(
+      in srgb,
+      var(--orr-message-text) calc(var(--kit-message-bubble) * 50%),
+      var(--orr-message-muted)
+    );
+    --orr-message-line: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-message-solid),
+      var(--line)
+    );
   }
   .orr-message[data-role="user"] .orr-message__body {
     --text: var(--orr-message-text);
     --text-muted: var(--orr-message-muted);
     --layer-1: var(--orr-message-layer);
+    --line: var(--orr-message-line);
   }
 
   /* The author: a muted caption in its own column, clipped to nothing when the column is 0 wide. */
@@ -131,12 +144,22 @@
     overflow-wrap: break-word;
   }
 
-  /* Rich content: blocks stack --space-12 apart; prose stops at the measure. */
+  /* Rich content: what a markdown renderer writes, as plain elements. Blocks stack --space-12 apart; prose stops at the
+     measure. A heading takes a kit Heading's step for its level, stands away from what is over it and close to what it
+     heads. :not([class*="orr-"]) passes by the kit's own parts, and for a heading also what is inside them, such as a
+     Card's title. */
   .orr-message__body > * {
     margin-block: 0;
   }
   .orr-message__body > * + * {
     margin-block-start: var(--space-12);
+  }
+  .orr-message__body > * + :where(h1, h2, h3, h4, h5, h6, hr),
+  .orr-message__body > :where(hr) + * {
+    margin-block-start: var(--space-24);
+  }
+  .orr-message__body > :where(h1, h2, h3, h4, h5, h6) + * {
+    margin-block-start: var(--space-8);
   }
   .orr-message__body :where(p, li) {
     max-width: var(--layout-measure);
@@ -147,6 +170,210 @@
   .orr-message__body :where(li + li) {
     margin-block-start: var(--space-4);
   }
+  .orr-message__body
+    :where(h1, h2, h3, h4, h5, h6):where(
+      :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
+    ) {
+    max-width: var(--layout-measure);
+    color: var(--text);
+    font-family: var(--kit-font-display);
+    font-weight: var(--kit-weight-title);
+    font-size: var(--type-size-16);
+    line-height: var(--type-line-height-16);
+    letter-spacing: var(--tracking-normal);
+  }
+  .orr-message__body
+    :where(h1):where(
+      :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
+    ) {
+    font-size: var(--type-size-25);
+    line-height: var(--type-line-height-25);
+    letter-spacing: var(--tracking-tight);
+  }
+  .orr-message__body
+    :where(h2):where(
+      :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
+    ) {
+    font-size: var(--type-size-22);
+    line-height: var(--type-line-height-22);
+    letter-spacing: var(--tracking-tight);
+  }
+  .orr-message__body
+    :where(h3):where(
+      :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
+    ) {
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+  }
+
+  /* Links: the text's own color, told by the line under it, as in Prose. */
+  .orr-message__body :where(a):where(:not([class*="orr-"])) {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: var(--text-muted);
+    text-underline-offset: var(--space-4);
+  }
+  @media (hover: hover) {
+    .orr-message__body
+      :where(a):where(:not([class*="orr-"])):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  .orr-message__body
+    :where(a, pre, table):where(:not([class*="orr-"])):focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+  .orr-message[data-role="user"]
+    .orr-message__body
+    :where(a, pre, table):where(:not([class*="orr-"])):focus-visible {
+    outline-color: color-mix(
+      in srgb,
+      var(--on-selected) var(--orr-message-solid),
+      var(--accent)
+    );
+  }
+
+  /* Lists in lists, and blocks in an item or a quote, sit closer than blocks do. A quote is set in and muted, with no
+     bar, as in Prose. */
+  .orr-message__body :where(ul):where(:not([class*="orr-"])) {
+    list-style: disc;
+  }
+  .orr-message__body :where(ol):where(:not([class*="orr-"])) {
+    list-style: decimal;
+  }
+  .orr-message__body :where(li)::marker {
+    color: var(--orr-message-quiet, var(--text-muted));
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-message__body
+    :where(li, blockquote)
+    > :where(p, ul, ol, pre, table, blockquote):where(:not([class*="orr-"])) {
+    margin-block: var(--space-8) 0;
+  }
+  .orr-message__body :where(li > ul, li > ol):where(:not([class*="orr-"])) {
+    margin-block-start: var(--space-4);
+  }
+  .orr-message__body
+    :where(li > p:first-child, blockquote > :first-child):where(:not([class*="orr-"])) {
+    margin-block-start: 0;
+  }
+  .orr-message__body :where(blockquote):where(:not([class*="orr-"])) {
+    margin-inline: var(--space-20) 0;
+    color: var(--orr-message-quiet, var(--text-muted));
+  }
+
+  /* A task: its box stands where the bullet would. The renderer's own checkbox is a disabled one, which a browser draws
+     in grays that are no brand's. */
+  .orr-message__body
+    :where(li):has(
+      > input[type="checkbox"]:first-child,
+      > p > input[type="checkbox"]:first-child
+    ) {
+    list-style: none;
+  }
+  .orr-message__body
+    :where(li, li > p)
+    > input[type="checkbox"]:first-child {
+    appearance: none;
+    box-sizing: border-box;
+    display: inline-block;
+    width: var(--space-16);
+    height: var(--space-16);
+    margin-block: 0;
+    margin-inline: calc(-1 * var(--space-24)) var(--space-4);
+    border: var(--line-width) solid var(--text-muted);
+    border-radius: var(--radius-tick);
+    vertical-align: -0.125em;
+  }
+  .orr-message__body
+    :where(li, li > p)
+    > input[type="checkbox"]:first-child[checked] {
+    background-color: var(--text-muted);
+  }
+  .orr-message__body
+    :where(li, li > p)
+    > input[type="checkbox"]:first-child[checked]::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background-color: var(--layer-1);
+    clip-path: polygon(21% 47%, 13% 55%, 40% 82%, 88% 28%, 79% 20%, 39% 65%);
+  }
+
+  .orr-message__body :where(hr):where(:not([class*="orr-"])) {
+    width: auto;
+    height: 0;
+    margin-inline: 0;
+    border: 0;
+    border-block-start: var(--line-width) solid var(--line);
+  }
+  .orr-message__body :where(img):where(:not([class*="orr-"])) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Code, in CodeBlock's box; a long line scrolls. Reads left to right in every script. */
+  .orr-message__body :where(pre):where(:not([class*="orr-"])) {
+    box-sizing: border-box;
+    direction: ltr;
+    min-height: var(--hit-target-min);
+    padding: var(--space-12) var(--space-16);
+    border: var(--line-width) solid var(--line);
+    border-radius: var(--radius-panel);
+    background-color: var(--layer-1);
+    overflow-x: auto;
+    tab-size: 2;
+  }
+  .orr-message__body
+    :where(pre):where(:not([class*="orr-"]))
+    > code {
+    font-family: var(--font-mono);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    white-space: pre;
+  }
+
+  /* A table, in Table's type and rules. It is its own scroll area: as wide as its columns ask, up to the message, and a
+     cell never narrower than --space-72, so five columns on a phone scroll before they turn into ribbons. */
+  .orr-message__body :where(table):where(:not([class*="orr-"])) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    border-spacing: 0;
+    overflow-x: auto;
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    font-variant-numeric: tabular-nums;
+  }
+  .orr-message__body :where(th, td):where(:not([class*="orr-"])) {
+    min-width: var(--space-72);
+    padding: var(--kit-table-cell-pad) var(--space-12);
+    vertical-align: baseline;
+  }
+  .orr-message__body
+    :where(th:first-child, td:first-child):where(:not([class*="orr-"])) {
+    padding-inline-start: 0;
+  }
+  .orr-message__body
+    :where(th:last-child, td:last-child):where(:not([class*="orr-"])) {
+    padding-inline-end: 0;
+  }
+  .orr-message__body :where(th):where(:not([class*="orr-"])) {
+    border-block-end: var(--line-width) solid var(--line);
+    color: var(--orr-message-quiet, var(--text-muted));
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+    font-weight: var(--kit-weight-label);
+    white-space: nowrap;
+  }
+  .orr-message__body :where(th:not([align])):where(:not([class*="orr-"])) {
+    text-align: start;
+  }
+  .orr-message__body :where(tr + tr > td):where(:not([class*="orr-"])) {
+    border-block-start: var(--kit-row-rule) solid var(--line);
+  }
+
   /* Inline code: the one place in a message that takes mono, on the first layer. */
   .orr-message__body :not(pre) > code {
     padding: 0 var(--space-4);
@@ -158,10 +385,41 @@
   }
 
   /* streaming: a caret after the last word. It blinks on the busy clock (the spinner's), and holds still under
-     reduced motion. */
-  .orr-message[data-status="streaming"] .orr-message__body > :last-child::after,
+     reduced motion.
+     It belongs to the block that holds the last word: the one with no block after it, over it or at its own end. In a
+     table's last row that is the last cell with words, or the first while there are none. Without such a block (no words
+     yet, plain text, a card at the end) it is the body's own. */
   .orr-message[data-status="streaming"]
-    .orr-message__body:not(:has(> *))::after {
+    .orr-message__body:not(
+      :has(
+          > :is(
+              p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
+              div:not([class*="orr-"]), .orr-codeblock
+            ):last-child
+        )
+    )::after,
+  .orr-message[data-status="streaming"]
+    .orr-message__body
+    :is(
+      p, h1, h2, h3, h4, h5, h6, li, blockquote,
+      div:not([class*="orr-"]), pre > code
+    ):last-child:not(
+      :has(
+        > :is(
+            p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
+            div:not([class*="orr-"]), .orr-codeblock
+          ):last-child
+      ),
+      .orr-message__body :not(:last-child) *,
+      .orr-message__body [class*="orr-"]:not([class*="orr-codeblock"]) *
+    )::after,
+  .orr-message[data-status="streaming"]
+    .orr-message__body
+    :is(th, td):is(:first-child, :not(:empty)):not(
+      :has(~ :not(:empty)),
+      .orr-message__body :not(:last-child) *,
+      .orr-message__body [class*="orr-"] *
+    )::after {
     content: "";
     display: inline-block;
     width: var(--space-8);
@@ -169,17 +427,20 @@
     margin-inline-start: var(--space-4);
     vertical-align: -0.125em;
     border-radius: var(--radius-tick);
-    background-color: currentColor;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .orr-message[data-status="streaming"]
-      .orr-message__body
-      > :last-child::after,
-    .orr-message[data-status="streaming"]
-      .orr-message__body:not(:has(> *))::after {
+    background-color: var(--orr-caret, currentColor);
+    @media (prefers-reduced-motion: no-preference) {
       animation: orr-message-caret calc(var(--orr-spin-dur) * 2) steps(1)
         infinite;
     }
+  }
+  /* In code it takes no line: Message.tsx measures where the last character ends. */
+  .orr-message[data-status="streaming"] .orr-message__body pre {
+    position: relative;
+  }
+  .orr-message[data-status="streaming"] .orr-message__body pre > code::after {
+    position: absolute;
+    inset-block-start: var(--orr-caret-y, auto);
+    inset-inline-start: var(--orr-caret-x, auto);
   }
   @keyframes orr-message-caret {
     50% {
@@ -187,7 +448,7 @@
     }
   }
 
-  /* error: the words in the negative role, with Try again beside them. */
+  /* failed: the words in the negative role, with Try again beside them. */
   .orr-message__error {
     min-width: 0;
     display: flex;
@@ -216,6 +477,11 @@
   /* With actions, the line is as tall as their size s buttons. */
   .orr-message__meta:has(> .orr-message__actions) {
     min-height: var(--space-32);
+  }
+  /* stopped: a word in the meta line's own quiet, before the actions. */
+  .orr-message__note {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .orr-message__time {
     font-variant-numeric: tabular-nums;
