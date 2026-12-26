@@ -227,46 +227,44 @@ function readability(checks, b, m, say) {
 }
 const srgbHex = (c) => `#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 
-const hexOfValue = (v) => (v?.components ? srgbHex(v.components) : String(v).toLowerCase());
-/** Marked as worked out, and not changed since. */
-const untouched = (token) => {
-  const worked = ext(token).worked;
-  return worked !== undefined && (typeof worked === 'number' ? token.$value === worked : hexOfValue(token.$value) === worked);
-};
-
 /**
- * What a brand made from answers had worked out for it, worked out again from the colors as they are now: the words on
- * the accent and on Delete, the line color, the chart shades, and whether the filled button is edged. A value the person
- * has changed is left as theirs.
+ * What a brand made from answers leaves without a value (mine.mjs, WORKED), or that the person has deleted: the words on
+ * the accent and on Delete, the line color, the chart shades, and whether the filled button is edged. Worked out from the
+ * colors as they are now, into the documents read here; the person's files are never written. A "$value" there is theirs.
  */
-function rework(modes) {
+function workOut(top, modeDocs) {
   let paled = false;
-  for (const m of modes) {
-    const color = m.doc.color ?? {};
-    const marked = Object.keys(color).filter((role) => untouched(color[role]));
-    let now;
-    try {
-      now = resolve(m.doc);
-    } catch {
-      return; // said properly by the checks that follow
-    }
-    const c = Object.fromEntries(Object.entries(now).filter(([id, t]) => id.startsWith('color.') && t.value?.components).map(([id, t]) => [id.slice(6), srgbHex(t.value.components)]));
-    if (['page', 'text', 'accent', 'negative', 'layer-1', 'layer-2', 'field', 'floating'].some((role) => !c[role])) return;
-    const set = (role, hex) => {
-      if (marked.includes(role)) color[role].$value = srgb(hex);
+  for (const [, doc] of modeDocs) {
+    const color = (doc.color ??= {});
+    const at = (role, seen = new Set()) => {
+      const v = color[role]?.$value, to = aliasOf(v);
+      if (to) return to.startsWith('color.') && !seen.has(to) ? at(to.slice(6), seen.add(to)) : null;
+      return v?.components ? srgbHex(v.components) : null;
     };
-    set('on-accent', wordsOn(c.accent, inks(c)));
-    set('on-negative', wordsOn(c.negative, inks(c)));
-    const line = marked.includes('accent-line') ? lineOf(c) : c['accent-line'];
-    set('accent-line', line);
-    if (marked.includes('accent-line') && line === c.accent) color['accent-line'].$value = '{color.accent}';
-    for (const [role, hex] of Object.entries(shadesOf(c, line))) set(role, hex);
+    const c = Object.fromEntries(['page', 'text', 'accent', 'negative', 'layer-1', 'layer-2', 'field', 'floating'].map((role) => [role, at(role)]));
+    const fill = (role, value) => {
+      if (color[role]?.$value === undefined) color[role] = { ...color[role], $value: value.startsWith('{') ? value : srgb(value) };
+    };
+    // A color that can't be read is said properly by the checks that follow: stand-ins let them get there.
+    if (Object.values(c).includes(null)) {
+      for (const role of ['on-accent', 'on-negative', 'accent-line', ...Object.keys(shadesOf({ page: '#000000', text: '#000000' }, '#000000'))]) fill(role, '#000000');
+      continue;
+    }
+    fill('on-accent', wordsOn(c.accent, inks(c)));
+    fill('on-negative', wordsOn(c.negative, inks(c)));
+    const worked = lineOf(c);
+    fill('accent-line', worked === c.accent ? '{color.accent}' : worked);
+    const line = at('accent-line');
+    if (!line) {
+      for (const role of Object.keys(shadesOf(c, c.accent))) fill(role, '#000000');
+      continue;
+    }
+    for (const [role, hex] of Object.entries(shadesOf(c, line))) fill(role, hex);
     paled ||= line !== c.accent;
   }
-  for (const m of modes) {
-    const edge = m.doc.kit?.['accent-edge'];
-    if (edge && untouched(edge)) edge.$value = paled ? 1 : 0;
-  }
+  const brand = top.find(([f]) => f === 'brand.tokens.json')[1];
+  const edge = ((brand.kit ??= {})['accent-edge'] ??= {});
+  edge.$value ??= paled ? 1 : 0;
 }
 
 const NO_GROUND = 'A solid block of your color (data-ground="accent", the Ground part) is off for this brand: some words on it could not be read. Everything else is built.';
@@ -277,6 +275,8 @@ const NO_GROUND = 'A solid block of your color (data-ground="accent", the Ground
  */
 export function buildBrand(folder, say = folder) {
   const { name, modes, top, modeDocs } = readFolder(folder, say);
+  const made = ext(top.find(([f]) => f === 'brand.tokens.json')[1]).answers === true;
+  if (made) workOut(top, modeDocs);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'orrery-brand-'));
   try {
     // The checks and the loader read a folder holding base/ and brands/. Orrery goes along: status colors are read against it.
@@ -300,8 +300,6 @@ export function buildBrand(folder, say = folder) {
         throw new Error(`${say}, ${m.id} mode: ${e.message}`);
       }
     };
-    const made = ext(top.find(([f]) => f === 'brand.tokens.json')[1]).answers === true;
-    if (made) rework(b.modes);
     const typeOf = baseTypes(root);
     stop(b.modes.flatMap((m) => valueGate(m.doc, resolved(m), say, typeOf)));
     stop([...checks.overrides(name), ...checks.source(b)]);

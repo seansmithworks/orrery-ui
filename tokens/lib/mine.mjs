@@ -203,17 +203,17 @@ function fillOf({ accent, keep, words, anyWords, page, text }) {
   return { accent: text, onAccent: [words, anyWords].find((ink) => ink && carries(ink)) ?? page, gaveWay: own };
 }
 
-/**
- * A mode file: the given and worked-out colors. What is one color with another points at it, so one edit moves both.
- * What was worked out and may follow an edit is marked with its value: while the two match, each build works it out again.
- */
+/** A value each build works out from the others, never written down: there is nothing to go stale. */
+const WORKED = { $description: 'Worked out at each build. Add a "$value" to set it yourself.', $extensions: { 'com.orrery': { worked: true } } };
+
+/** A mode file: the given colors, and those worked out once. What is one color with another points at it, so one edit moves both. */
 function modeDoc(id, c, gaveWords) {
   const points = { selected: 'accent', 'on-selected': 'on-accent', 'selected-line': 'accent-line', 'field-border': 'text-muted' };
   if (c['accent-line'] === c.accent) points['accent-line'] = 'accent';
   const color = Object.fromEntries(Object.entries(c).map(([role, hex]) => [role, { $value: hex }]));
   for (const [role, to] of Object.entries(points)) color[role] = { $value: `{color.${to}}` };
   const worked = ['accent-line', 'on-negative', ...(gaveWords ? [] : ['on-accent']), ...Object.keys(c).filter((role) => role.startsWith('scale-'))];
-  for (const role of worked) color[role].$extensions = { 'com.orrery': { worked: color[role].$value } };
+  for (const role of worked) color[role] = WORKED;
   color.line = { $value: { ...srgb(c.text), alpha: id === 'dark' ? 0.12 : 0.1 } };
   delete color.line.$value.hex;
   return {
@@ -324,13 +324,13 @@ export function makeMine(folder, given, app = process.cwd()) {
   const paled = made.filter((m) => m.c['accent-line'] !== m.c.accent);
   for (const m of paled)
     notes.push(`${m.id === 'dark' ? 'Dark' : 'Light'} mode: your accent ${m.c.accent} is ${(Math.floor(ratio(m.c.accent, m.c.page) * 100) / 100).toFixed(2)}:1 on the page, too faint for a ring or a thin line. Fills keep it; rings, thin marks and edges are ${m.c['accent-line']}, worked out.`);
-  if (paled.length) notes.push(`The main button and a pressed toggle are edged in that line color. To leave their edge off, set "accent-edge" to 0 in ${say}/brand.tokens.json. Ticked boxes and switches keep theirs, or they can't be seen.`);
+  if (paled.length) notes.push(`The main button and a pressed toggle are edged in that line color. To leave their edge off, add "$value": 0 to "accent-edge" in ${say}/brand.tokens.json. Ticked boxes and switches keep theirs, or they can't be seen.`);
 
   const n = given.corners;
   const panel = Math.min(Math.round(n * 1.5), n + 8), tick = n && Math.min(4, Math.max(1, Math.round(n / 3)));
   const px = (value) => ({ $value: { value, unit: 'px' } });
   const brand = {
-    $description: `Your brand. Edit any value here or in modes/, then run add-kit again. Colors are "#rrggbb". A value marked "worked" is worked out again at each build, until you change it.`,
+    $description: `Your brand. Edit any value here or in modes/, then run add-kit again. Colors are "#rrggbb". A value marked "worked" has no "$value": each build works it out from your colors. Add one to set it yourself.`,
     $extensions: { 'com.orrery': { name: given.name, modes: modes.map((m) => m.id), unlocked: ['*'], answers: true } },
     font: {
       $type: 'fontFamily',
@@ -343,7 +343,7 @@ export function makeMine(folder, given, app = process.cwd()) {
     radius: { 'radius-control': px(n), 'radius-panel': px(panel), 'radius-tick': px(tick) },
     kit: {
       'radius-chip': { $value: '{radius.radius-control}' },
-      'accent-edge': { $value: paled.length ? 1 : 0, $extensions: { 'com.orrery': { worked: paled.length ? 1 : 0 } } },
+      'accent-edge': WORKED,
       ...(heading ? { 'font-display': { $value: '{font.display}' } } : {}),
     },
   };
