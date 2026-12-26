@@ -187,6 +187,18 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     expect(new Set(chat.source.turns.map((t) => t.id)).size).toBe(4);
   });
 
+  it("only the running reply is streaming", async () => {
+    const chat = await open();
+    const streaming = () => chat.source.turns.map((t) => !!t.streaming);
+    await chat.answer("one", "First");
+    expect(streaming()).toEqual([false, false]);
+    await chat.send("two");
+    await chat.push("Half");
+    expect(streaming()).toEqual([false, false, false, true]);
+    await chat.stop();
+    expect(streaming()).toEqual([false, false, false, false]);
+  });
+
   it("stop aborts and keeps the words", async () => {
     const chat = await open();
     await chat.send("one");

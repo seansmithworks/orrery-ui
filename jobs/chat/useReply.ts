@@ -16,6 +16,18 @@ const dropFrame = (frame: number) =>
 let made = 0;
 const newId = () => `${Date.now().toString(36)}-${(made++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
+/** What the Reply is asked: no empty turns, so a question nothing answered joins the next one. */
+function toAsk(history: readonly ChatTurn[]) {
+  const asked: { role: ChatTurn["role"]; text: string }[] = [];
+  for (const { role, text } of history) {
+    if (!text.trim()) continue;
+    const before = asked.at(-1);
+    if (role === "user" && before?.role === "user") before.text += `\n\n${text}`;
+    else asked.push({ role, text });
+  }
+  return asked;
+}
+
 function createStore(initial: readonly ChatTurn[], first: Reply) {
   const server: State = { turns: initial, status: "ready" };
   let state = server;
@@ -27,8 +39,8 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
   };
 
   /** The turns with this run's reply as it stands. */
-  const withReply = (current: Run, end?: ChatTurn["end"]): ChatTurn[] => {
-    const turn: ChatTurn = { id: current.id, role: "assistant", text: current.text, ...(end && { end }) };
+  const withReply = (current: Run, how: Pick<ChatTurn, "end" | "streaming">): ChatTurn[] => {
+    const turn: ChatTurn = { id: current.id, role: "assistant", text: current.text, ...how };
     const rest = state.turns.filter((t) => t.id !== current.id);
     return [...rest, turn];
   };
@@ -39,7 +51,7 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
     run = undefined;
     if (current.frame !== undefined) dropFrame(current.frame);
     set({
-      turns: withReply(current, end),
+      turns: withReply(current, { ...(end && { end }) }),
       status: end === "failed" ? "failed" : "ready",
       ...(end === "failed" && { error: FAILED }),
     });
@@ -50,14 +62,13 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
     run = current;
     set({ turns: history, status: "waiting" });
     try {
-      const asked = history.filter((t) => t.text).map(({ role, text }) => ({ role, text }));
-      for await (const piece of store.reply(asked, { signal: current.controller.signal })) {
+      for await (const piece of store.reply(toAsk(history), { signal: current.controller.signal })) {
         if (run !== current) return;
         current.text += piece;
         if (!current.text.trim()) continue;
         current.frame ??= nextFrame(() => {
           current.frame = undefined;
-          set({ turns: withReply(current), status: "streaming" });
+          set({ turns: withReply(current, { streaming: true }), status: "streaming" });
         });
       }
       if (run !== current) return;

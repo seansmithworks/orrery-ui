@@ -106,6 +106,35 @@ it("leaves empty replies out of what it asks", async () => {
   ]);
 });
 
+it("never asks with an empty reply or two questions in a row", async () => {
+  const asked: unknown[] = [];
+  let mode: "fail" | "newlines" | "ok" = "fail";
+  const reply: Reply = async function* (turns) {
+    asked.push(turns);
+    if (mode === "fail") throw new Error("no");
+    yield mode === "newlines" ? "\n\n" : "ok";
+    if (mode === "newlines") await new Promise(() => {});
+  };
+  let source!: ChatSource;
+  function Screen() {
+    source = useReply(reply);
+    return null;
+  }
+  root = createRoot(host);
+  act(() => root!.render(<Screen />));
+  await act(async () => source.send("first"));
+  await settle();
+  mode = "newlines";
+  await act(async () => source.send("second"));
+  await settle();
+  await act(async () => source.stop());
+  mode = "ok";
+  await act(async () => source.send("third"));
+  await settle();
+  expect(asked.at(-1)).toEqual([{ role: "user", text: "first\n\nsecond\n\nthird" }]);
+  expect(source.turns.filter((t) => t.role === "user")).toHaveLength(3);
+});
+
 it("a first question sent on mount gets one reply under StrictMode", async () => {
   const signals: AbortSignal[] = [];
   const reply: Reply = async function* (_turns, { signal }) {

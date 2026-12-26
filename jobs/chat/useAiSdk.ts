@@ -1,85 +1,121 @@
 "use client";
 import { Fragment, createElement, useEffect, useRef, useState, type ReactNode } from "react";
-import { useLeaving } from "./leaving";
 import { Markdown } from "./Markdown";
 import { FAILED, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
 
 type Message = AiSdkChat["messages"][number];
-type Draw = (part: Message["parts"][number]) => ReactNode;
-/** How a reply ended, by the id of the question it answered: the SDK doesn't keep it. */
-type Ends = Readonly<Record<string, ChatTurn["end"]>>;
+type Part = Message["parts"][number];
+type Draw = (part: Part) => ReactNode;
 
-const words = (part: Message["parts"][number]) => (part.type === "text" ? ((part as { text?: string }).text ?? "") : "");
+/**
+ * How a reply ended, which the SDK doesn't keep, on the question it answered. The chat holds on to that message
+ * object, so a chat the app shares still reads "Stopped." when a screen comes back to it. Not after a reload, or if
+ * the app swaps in copies of its messages.
+ */
+const ENDS = new WeakMap<Message, ChatTurn["end"]>();
+/** Part types already warned about. */
+const warned = new Set<string>();
+
+const words = (part: Part) => (part.type === "text" ? ((part as { text?: string }).text ?? "") : "");
 const running = (status: AiSdkChat["status"]) => status === "submitted" || status === "streaming";
-const lastQuestion = (messages: AiSdkChat["messages"]) => [...messages].reverse().find((m) => m.role === "user")?.id;
+const lastQuestion = (messages: AiSdkChat["messages"]) => [...messages].reverse().find((m) => m.role === "user");
+/** A part that means the model did something: a tool, a file, a source, data. Running it again could do it twice. */
+const deed = (message: Message | undefined) =>
+  message?.parts.find((part) => !["text", "reasoning", "step-start"].includes(part.type))?.type;
 
-function toTurn(message: Message, draw?: Draw): ChatTurn {
-  const role = message.role as ChatTurn["role"];
-  const text = message.parts.map(words).filter(Boolean).join("\n\n");
+function toTurn(message: Message, draw: Draw | undefined, streaming: boolean): ChatTurn {
+  const turn: ChatTurn = {
+    id: message.id,
+    role: message.role as ChatTurn["role"],
+    text: message.parts.map(words).filter(Boolean).join("\n\n"),
+    ...(streaming && { streaming }),
+  };
   const drawn = message.parts.map((part) => (part.type === "text" ? null : (draw?.(part) ?? null)));
-  if (drawn.every((node) => node === null || node === false)) return { id: message.id, role, text };
-  const body = message.parts.map((part, i) =>
-    createElement(Fragment, { key: i }, part.type === "text" ? createElement(Markdown, { text: words(part) }) : drawn[i]),
+  if (drawn.every((node) => node === null || node === false)) return turn;
+  const last = message.parts.map((part) => part.type).lastIndexOf("text");
+  turn.body = message.parts.map((part, i) =>
+    createElement(
+      Fragment,
+      { key: i },
+      part.type === "text" ? createElement(Markdown, { text: words(part), streaming: streaming && i === last }) : drawn[i],
+    ),
   );
-  return { id: message.id, role, text, body };
+  return turn;
 }
 
-const nothing = (turn: ChatTurn | undefined) => !turn || (!turn.text.trim() && turn.body === undefined);
+const nothing = (turn: ChatTurn) => !turn.text.trim() && turn.body === undefined;
 
-/** The conversation as turns, and the reply to the last question if there is one. */
-function read(messages: AiSdkChat["messages"], draw?: Draw) {
+/**
+ * The conversation as turns, and the last question with its reply. A reply with nothing to draw has no turn, unless
+ * it ended early.
+ */
+function read(messages: AiSdkChat["messages"], status: AiSdkChat["status"], draw?: Draw) {
   const turns: ChatTurn[] = [];
-  const answers = new Map<string, number>();
-  let question: string | undefined;
-  for (const message of messages) {
-    if (message.role === "system") continue;
-    if (message.role === "user") question = message.id;
-    else if (question !== undefined) answers.set(question, turns.length);
-    turns.push(toTurn(message, draw));
-  }
-  const reply = question === undefined ? undefined : turns[answers.get(question) ?? -1];
-  return { turns, answers, question, reply };
+  let question: Message | undefined;
+  let reply: { message: Message; turn: ChatTurn } | undefined;
+  let shown: number | undefined;
+  const close = () => {
+    const end = question && ENDS.get(question);
+    if (!end) return;
+    if (shown === undefined) turns.push({ id: `${question!.id}-reply`, role: "assistant", text: "", end });
+    else turns[shown] = { ...turns[shown], end, streaming: false };
+  };
+  messages.forEach((message, i) => {
+    if (message.role === "system") return;
+    if (message.role === "user") {
+      close();
+      question = message;
+      reply = shown = undefined;
+      turns.push(toTurn(message, draw, false));
+      return;
+    }
+    const turn = toTurn(message, draw, running(status) && i === messages.length - 1);
+    reply = { message, turn };
+    if (nothing(turn)) return;
+    shown = turns.length;
+    turns.push(turn);
+  });
+  return { turns, question, reply, close };
 }
 
-/** A conversation over what useChat returns. */
+/**
+ * A conversation over what useChat returns. Closing the screen doesn't stop the reply here: useChat stops the chats it
+ * made itself, and one the app shares is the app's to stop.
+ */
 export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource {
-  const { turns, answers, question, reply } = read(chat.messages, options?.part);
-
   // Worked out while rendering, from how the status changed.
-  const [memo, setMemo] = useState<{ status: AiSdkChat["status"]; ends: Ends }>({ status: "ready", ends: {} });
-  if (memo.status !== chat.status) {
-    const ends = { ...memo.ends };
-    if (question !== undefined) {
-      if (chat.status === "submitted") delete ends[question];
-      else if (chat.status === "error") ends[question] ??= "failed";
-      else if (chat.status === "ready" && running(memo.status) && nothing(reply)) ends[question] ??= "failed";
+  const [before, setBefore] = useState<AiSdkChat["status"]>("ready");
+  const [, redraw] = useState(0);
+  const { turns, question, reply, close } = read(chat.messages, chat.status, options?.part);
+  const empty = !reply || nothing(reply.turn);
+  if (before !== chat.status) {
+    if (question) {
+      if (chat.status === "submitted") ENDS.delete(question);
+      else if (!ENDS.has(question)) {
+        const nothingCame = chat.status === "ready" && running(before) && empty && !deed(reply?.message);
+        if (chat.status === "error" || nothingCame) ENDS.set(question, "failed");
+      }
     }
-    setMemo({ status: chat.status, ends });
+    setBefore(chat.status);
   }
-  const mark = (id: string, end: ChatTurn["end"]) => setMemo((m) => ({ ...m, ends: { ...m.ends, [id]: end } }));
-
-  const out: ChatTurn[] = [];
-  const marked = new Map<number, ChatTurn["end"]>();
-  for (const [id, end] of Object.entries(memo.ends)) {
-    const at = answers.get(id);
-    if (at !== undefined) marked.set(at, end);
-  }
-  turns.forEach((turn, i) => {
-    const end = marked.get(i);
-    out.push(end ? { ...turn, end } : turn);
-    // An ended reply the SDK never made a message for.
-    const unanswered = turn.role === "user" && !answers.has(turn.id) && memo.ends[turn.id];
-    if (unanswered) out.push({ id: `${turn.id}-reply`, role: "assistant", text: "", end: unanswered });
-  });
+  // The last reply's mark goes on once the marks are up to date.
+  close();
 
   const busy = running(chat.status);
-  const stopped = question !== undefined && memo.ends[question] === "stopped";
-  const failed = chat.status === "error" || (chat.status === "ready" && question !== undefined && memo.ends[question] === "failed");
-  const status = failed ? "failed" : busy && !stopped ? (nothing(reply) ? "waiting" : "streaming") : "ready";
+  const end = question && ENDS.get(question);
+  const failed = chat.status === "error" || (chat.status === "ready" && end === "failed");
+  const status = failed ? "failed" : busy && end !== "stopped" ? (empty ? "waiting" : "streaming") : "ready";
 
   useEffect(() => {
     if (chat.error) console.error(chat.error);
   }, [chat.error]);
+
+  const unseen = chat.status === "ready" && !end && empty ? deed(reply?.message) : undefined;
+  useEffect(() => {
+    if (!unseen || warned.has(unseen)) return;
+    warned.add(unseen);
+    console.warn(`useAiSdk: a reply was only a "${unseen}" part and nothing draws it. Pass { part } to useAiSdk to show it.`);
+  }, [unseen]);
 
   const latest = useRef(chat);
   latest.current = chat;
@@ -89,13 +125,14 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
     asked.current = false;
   });
   const busyNow = () => asked.current || running(latest.current.status);
-
-  useLeaving(() => {
-    if (running(latest.current.status)) latest.current.stop();
-  });
+  const mark = (id: Message, how: ChatTurn["end"]) => {
+    if (how) ENDS.set(id, how);
+    else ENDS.delete(id);
+    redraw((n) => n + 1);
+  };
 
   return {
-    turns: out,
+    turns,
     status,
     ...(status === "failed" && { error: FAILED }),
     send(text) {
@@ -105,15 +142,16 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
     },
     stop() {
       if (!running(latest.current.status)) return;
-      const id = lastQuestion(latest.current.messages);
-      if (id !== undefined) mark(id, "stopped");
+      const last = lastQuestion(latest.current.messages);
+      if (last) mark(last, "stopped");
       latest.current.stop();
     },
     retry() {
-      const id = lastQuestion(latest.current.messages);
-      if (busyNow() || id === undefined) return;
+      const last = lastQuestion(latest.current.messages);
+      // Not a finished reply that used a tool and shows nothing: asking again would run the tool again.
+      if (busyNow() || !last || (unseen && latest.current.status === "ready")) return;
       asked.current = true;
-      mark(id, undefined);
+      mark(last, undefined);
       latest.current.regenerate();
     },
   };
