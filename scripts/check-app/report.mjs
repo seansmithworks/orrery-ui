@@ -219,7 +219,8 @@ export function textReport(pages, { open = false } = {}) {
     if (page.views.length && !page.absent) {
       const sizes = uniq([...page.views].sort(WIDTH_ORDER).map((v) => `${v.name} (${v.width})`)).join(" and ");
       const themes = uniq(page.views.map((v) => v.theme)).sort().reverse().join(" and ");
-      out.push(`Checked on ${sizes}, ${themes}: ${CHECKED}.`);
+      // A page cut short says above what was not done: nothing here claims it was.
+      if (!page.error) out.push(`Checked on ${sizes}, ${themes}: ${CHECKED}.`);
       out.push(`Not judged: ${NOT_JUDGED}.`);
       for (const note of page.skipped) out.push(`Not checked: ${note}`);
       if (!open) out.push("Menus and dialogs were not opened; add --open to check them (this computer's addresses only).");

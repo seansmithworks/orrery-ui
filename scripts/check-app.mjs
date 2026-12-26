@@ -384,6 +384,7 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
   const gone = kept.find((r) => r.absent)?.absent;
   const absent = gone && `${gone}${why ? ` A script on it crashed: ${why}.` : ""}`;
   const items = group(absent ? [] : [...kept.flatMap((r) => r.findings), ...crashed]);
+  const skipped = [];
 
   fs.mkdirSync(out, { recursive: true });
   const pictures = [];
@@ -396,12 +397,17 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
         .map((b) => (marked.add(item.n), { n: item.n, level: item.level, ...b })),
     );
     const save = (name, bytes) => (fs.writeFileSync(path.join(out, name), bytes), pictures.push(path.join(out, name)));
-    save(`${file}.png`, await mark(browser, { shot, width, height, scale: view.phone ? 2 : 1, phone: view.phone, edge: width > view.width ? view.width : null, marks, words }));
+    try {
+      save(`${file}.png`, await mark(browser, { shot, width, height, scale: view.phone ? 2 : 1, phone: view.phone, edge: width > view.width ? view.width : null, marks, words }));
+    } catch {
+      // A browser short of memory can refuse the drawing: the list and the plain picture are still worth having.
+      marks.forEach((m) => marked.delete(m.n));
+      skipped.push(`the numbers could not be drawn on the ${view.name} picture; see ${file}-clean.png`);
+    }
     save(`${file}-clean.png`, shot);
   }
 
   const most = (of) => Math.max(0, ...kept.map((r) => of(r) ?? 0));
-  const skipped = [];
   const note = (n, words) => n && skipped.push(words(n));
   note(most((r) => r.stopped), (n) => `anything that needed the ${n} ${n === 1 ? "thing" : "things"} the page tried to send or do after it had loaded; check-app stopped ${n === 1 ? "it" : "them"}`);
   note(most((r) => r.unjudged?.contrast), (n) => `the contrast of ${n} ${n === 1 ? "piece" : "pieces"} of text over a picture, a gradient or the like (look at those yourself)`);

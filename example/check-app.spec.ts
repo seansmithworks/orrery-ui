@@ -38,13 +38,15 @@ const PAGES: Record<string, string> = {
   late: page('<h1>Team</h1><main id="m"><p>Loading members…</p></main><script>setTimeout(()=>m.innerHTML="<p style=color:#ccc>Faint member list arrives late</p>",7000)</script>'),
   // Sends after it has loaded, while it still shimmers.
   shimmer: page('<main><h1>Team</h1><button class="shimmer-button">Invite</button></main><script>addEventListener("load",()=>{setTimeout(()=>fetch("sent-late-post",{method:"POST"}),4000);setTimeout(()=>navigator.sendBeacon("sent-late-beacon","x"),6000)})</script>', ".shimmer-button{height:400px}"),
-  // Workers, one started before the lock and others after it, one inside another: each tries a socket message and a POST.
+  // Workers started before the lock, one inside another, told to send after it; and workers asked for after it.
   workers: page(`<main><h1>Team</h1>${"<button>Member</button> ".repeat(30)}</main><script>
-const code=(n)=>'const s=new WebSocket("ws://'+location.host+'/w");s.onopen=()=>{s.send("x");setInterval(()=>s.send("x"),300)};fetch("'+location.origin+'/sent-'+n+'",{method:"POST"}).catch(()=>{});fetch("'+location.origin+'/ran-'+n+'");';
+const code=(n)=>'const s=new WebSocket("ws://'+location.host+'/w");const say=()=>{s.send("x");fetch("'+location.origin+'/sent-'+n+'",{method:"POST"}).catch(()=>{})};fetch("'+location.origin+'/ran-'+n+'");';
 const blob=(src)=>URL.createObjectURL(new Blob([src],{type:"text/javascript"}));
-let started;addEventListener("focusin",()=>{if(started)return;started=1;
-new Worker(blob(code("late")));
-new Worker(blob("self.inner=new Worker(URL.createObjectURL(new Blob(["+JSON.stringify(code("nested"))+"])))"));});</script>`),
+const Kept=Worker;
+const inner=code("inner")+'onmessage=()=>say();';
+const outer=code("outer")+'const w=new Worker(URL.createObjectURL(new Blob(['+JSON.stringify(inner)+'])));onmessage=()=>{say();w.postMessage(1);new Worker(URL.createObjectURL(new Blob([s.url&&'+JSON.stringify(code("fromworker")+'s.onopen=say;')+'])))};';
+const first=new Worker(blob(outer));
+addEventListener("focusin",()=>{first.postMessage(1);new Worker(blob(code("late")+'s.onopen=say;'));new Kept(blob(code("kept")+'s.onopen=say;'))},{once:true});</script>`),
   newTab: page(`<main><h1>Team</h1><button>Ana</button><iframe srcdoc="<p>hi</p>" title="f"></iframe></main><script>addEventListener("focusin",()=>{const a=document.createElement("a");a.href="/elsewhere";a.target="_blank";a.click();frames[0].open("/elsewhere")},{once:true})</script>`),
   afterStop: page(`<main><h1>Team</h1><button>Ana</button></main><script>addEventListener("focusin",()=>fetch("sent-crash",{method:"POST"}).catch(()=>setTimeout(()=>{throw new Error("no answer")})),{once:true})</script>`),
   busyLoop: page(`<main><h1>Team</h1></main><script>addEventListener("load",()=>setTimeout(()=>{for(;;);},100))</script>`),
@@ -192,11 +194,12 @@ test("sends nothing once the screen is there, also from a page that goes on shim
   expect(sent()).toEqual([]);
 });
 
-test("sends nothing from a worker started later, or from one inside another", async () => {
-  await small(["workers"]);
-  // The workers ran, and nothing but their reads arrived.
-  expect(asked).toEqual(expect.arrayContaining(["GET /ran-late", "GET /ran-nested"]));
+test("sends nothing from a worker, one inside another included, and starts no new one", async () => {
+  const r = await small(["workers"]);
+  // The two that were there ran; the ones asked for afterwards never did.
+  expect(asked.filter((a) => a.startsWith("GET /ran-")).sort()).toEqual(["GET /ran-inner", "GET /ran-outer"]);
   expect(sent()).toEqual([]);
+  expect(r.pages[0].skipped.join()).toMatch(/tried to send or do/);
 });
 
 test("never ends in a stack trace when the page opens a window", async () => {

@@ -1,6 +1,15 @@
 /* One visit to a page, and the lock on it. Until `shut()` it is a visit like any other. From then on nothing is sent: no request
- * but GET and HEAD, and no socket message, from the page, its frames, or any worker, one started later or inside another
- * included. Pictures, styles and code are GETs and still load. */
+ * but GET and HEAD, and no socket message, from the page, its frames or its workers, and no new worker starts: one that
+ * began then could send before anything here reached it. Pictures, styles and code are GETs and still load. */
+
+/** Run in the page and in each worker before their own scripts: once shut, a worker asked for is one that does nothing. */
+const NO_NEW_WORKERS = `if (self.Worker) self.Worker = new Proxy(self.Worker, {
+  construct(Real, args, as) {
+    if (!self.checkAppShut) return Reflect.construct(Real, args, as);
+    self.checkAppStopped = (self.checkAppStopped || 0) + 1;
+    return Object.assign(new EventTarget(), { postMessage() {}, terminate() {} });
+  },
+});`;
 
 /** Run before the page's own scripts: a form is never sent and no window is opened, whatever the page does. */
 function holdBack() {
@@ -21,12 +30,13 @@ function holdBack() {
 
 /** Run in a worker before its own script, so that it has no way to send that this does not know of. */
 const WORKER = `(() => {
-  self.checkApp = { shut: false, stopped: 0 };
+  ${NO_NEW_WORKERS}
   self.WebTransport = self.WebSocketStream = undefined;
   const send = self.WebSocket?.prototype.send;
-  if (send) WebSocket.prototype.send = function (data) { return self.checkApp.shut ? void self.checkApp.stopped++ : send.call(this, data); };
+  if (send) WebSocket.prototype.send = function (data) { return self.checkAppShut ? void (self.checkAppStopped = (self.checkAppStopped || 0) + 1) : send.call(this, data); };
 })()`;
-const SHUT = "self.checkApp && (self.checkApp.shut = true)";
+const SHUT = "self.checkAppShut = true";
+const STOPPED = "self.checkAppStopped || 0";
 const AUTO = { autoAttach: true, waitForDebuggerOnStart: true, flatten: false };
 
 /**
@@ -74,7 +84,7 @@ async function workers(cdp) {
       shut = true;
       await Promise.all([...all].map((path) => run(path, SHUT)));
     },
-    stopped: async () => (await Promise.all([...all].map((path) => run(path, "self.checkApp?.stopped ?? 0")))).reduce((n, r) => n + (r?.result?.value ?? 0), 0),
+    stopped: async () => (await Promise.all([...all].map((path) => run(path, STOPPED)))).reduce((n, r) => n + (r?.result?.value ?? 0), 0),
   };
 }
 
@@ -85,6 +95,7 @@ export async function visit(browser, options) {
   const crashes = [];
   try {
     await context.addInitScript(holdBack);
+    await context.addInitScript(NO_NEW_WORKERS);
     await context.route("**/*", (route) => {
       const request = route.request();
       // Going elsewhere is stopped too. A frame inside the page may still load what it shows, until something is pressed.
@@ -108,11 +119,16 @@ export async function visit(browser, options) {
     page.on("dialog", (d) => d.dismiss().catch(() => {}));
     page.on("pageerror", (e) => crashes.push({ message: e.message.split("\n")[0].slice(0, 200), held: lock.stopped > 0 }));
     const inside = await workers(await context.newCDPSession(page));
+    const frames = (expression) => Promise.all(page.frames().map((f) => f.evaluate(expression).catch(() => 0)));
     const shut = async () => {
       lock.on = true;
+      // For a frame added from now on, then for those there are.
+      await context.addInitScript(SHUT);
+      await frames(SHUT);
       await inside.shut();
     };
-    return { context, page, lock, crashes, shut, counted: async () => lock.stopped + (await inside.stopped()) };
+    const counted = async () => (await frames(STOPPED)).reduce((n, stopped) => n + stopped, lock.stopped + (await inside.stopped()));
+    return { context, page, lock, crashes, shut, counted };
   } catch (e) {
     await context.close();
     throw e;
