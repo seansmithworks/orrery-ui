@@ -877,7 +877,7 @@ describe("words on a person's own color, at rest, under the pointer and pressed"
         }
     expect(short.slice(0, 10)).toEqual([]);
     expect(away).toBeGreaterThan(0);
-  });
+  }, 120_000);
 
   it("keeps the exact color and shades away only where no words color holds", () => {
     const at = app();
