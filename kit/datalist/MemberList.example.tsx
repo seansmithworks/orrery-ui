@@ -49,51 +49,55 @@ function Invite({
   onInvite: (member: Member) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [refused, setRefused] = useState(false);
+  const [problem, setProblem] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const check = (email: string) => {
+    if (!email) return "Enter an email address.";
+    if (!/^\S+@\S+\.\S+$/.test(email))
+      return "Enter a full address, for example ada@northwind.example.";
+    return taken(email) ? "This address is already on the list." : "";
+  };
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        setRefused(false);
+        setProblem("");
       }}
     >
       <Dialog.Trigger variant="primary">
         <Icon name="plus" />
         Invite
       </Dialog.Trigger>
-      <Dialog.Popup narrow="sheet">
+      <Dialog.Popup narrow="sheet" initialFocus={field}>
         <Dialog.Header>
           <Dialog.Title>Invite someone</Dialog.Title>
           <Dialog.CloseIcon />
         </Dialog.Header>
         <Form.Root
+          // The checks are ours, not the browser's, which takes ada@northwind. Field.Error says aloud an error set this
+          // way, even when Enter found it and focus never left the field.
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
             const email = String(data.get("email")).trim().toLowerCase();
-            if (taken(email)) return setRefused(true);
+            const wrong = check(email);
+            if (wrong) return setProblem(wrong);
             onInvite({ email, role: data.get("role") as Role });
             setOpen(false);
           }}
         >
-          <Field.Root name="email" invalid={refused ? true : undefined}>
+          <Field.Root name="email" invalid={problem ? true : undefined}>
             <Field.Label>Email address</Field.Label>
             <Input
+              ref={field}
               type="email"
               autoComplete="off"
               required
-              onValueChange={() => setRefused(false)}
+              onValueChange={() => setProblem("")}
             />
-            <Field.Error match="valueMissing">
-              Enter an email address.
-            </Field.Error>
-            <Field.Error match="typeMismatch">
-              Enter a full address, for example ada@northwind.example.
-            </Field.Error>
-            <Field.Error match={refused}>
-              This address is already on the list.
-            </Field.Error>
+            <Field.Error match={!!problem}>{problem}</Field.Error>
           </Field.Root>
           <Field.Root name="role">
             <Field.Label>Role</Field.Label>
@@ -194,7 +198,7 @@ function Members() {
           <Invite
             taken={(email) => team.some((m) => m.email === email)}
             onInvite={(member) => {
-              setTeam([...team, member]);
+              setTeam((t) => [...t, member]);
               Toast.show.success(`Invited ${member.email}`);
             }}
           />
@@ -235,9 +239,11 @@ function Members() {
                         items={ROLES}
                         value={role}
                         onValueChange={(next) => {
-                          setTeam(
-                            team.map((m) =>
-                              m === member ? { ...m, role: next as Role } : m,
+                          setTeam((t) =>
+                            t.map((m) =>
+                              m.email === email
+                                ? { ...m, role: next as Role }
+                                : m,
                             ),
                           );
                           Toast.show.success(
@@ -262,7 +268,7 @@ function Members() {
                         member={member}
                         focusAfter={() => list.current}
                         onRemove={() => {
-                          setTeam(team.filter((m) => m !== member));
+                          setTeam((t) => t.filter((m) => m.email !== email));
                           Toast.show.success(
                             name
                               ? `Removed ${name}`
