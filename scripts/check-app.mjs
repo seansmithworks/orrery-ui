@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Check a screen as it is drawn, in any app: node <orrery-ui>/scripts/check-app.mjs <address> [...]
-// It loads each address on a phone and a desktop, says what is wrong in plain words and saves pictures with each problem
-// marked. It clicks nothing (--open: what only opens menus, dialogs and disclosures, on this computer only) and sends no
-// form. Once a page has loaded, only plain reads leave it, for as long as it lives. Exit 0: nothing to fix. 1: something to
-// fix. 2: not checked, or in doubt whether this was the screen (--anyway says it is).
+// Check a screen as it is drawn, in any app: node <orrery-ui>/scripts/check-app.mjs <address> --has "<words>"
+// It opens each address as any visit would, on a phone and a desktop. Once the screen is there (the words are visible, or
+// without --has the page has loaded and settled) nothing is sent any more (check-app/lock.mjs). Then it says what is wrong in
+// plain words and saves pictures with each problem marked. It clicks nothing (--open: what only opens menus, dialogs and
+// disclosures, on this computer only). Exit 0: nothing to fix on the screen named. 1: something to fix. 2: not checked, or
+// clean with nothing to say which screen it should be.
 import fs from "node:fs";
 import os from "node:os";
 import crypto from "node:crypto";
@@ -12,6 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { exitCode, group, isLocalAddress, parseArgs, textReport } from "./check-app/report.mjs";
 import { looksSame, mark } from "./check-app/picture.mjs";
+import { visit } from "./check-app/lock.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const CHECKS = path.join(REPO, "artifact/check");
@@ -23,6 +25,8 @@ const SCROLLED = 60_000; // CSS pixels: an endless page is scrolled no further t
 const TAB_STOPS = 60;
 const OPENINGS = 12;
 const RUNS = 10; // runs of one screen whose pictures are kept
+const WAIT = 15; // seconds for the words of --has to show
+const LIMIT = Number(process.env.CHECK_APP_LIMIT) || 90; // seconds for one address, all its windows
 
 /** The app's own copy first, then Orrery's. */
 function resolved(name) {
@@ -74,73 +78,11 @@ function axeSource() {
 const toUrl = (target) =>
   /^(https?|file):/i.test(target) ? target : /^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(target) ? `http://${target}` : pathToFileURL(path.resolve(target.replace(/^~/, os.homedir()))).href;
 
-/** Run before the page's own scripts: a form is never sent and no window is opened, whatever the page does. */
-function holdBack() {
-  addEventListener("submit", (e) => e.preventDefault(), true);
-  HTMLFormElement.prototype.submit = () => {};
-  window.open = () => null;
-  window.print = () => {};
-  // What can't be held back once the page has loaded is not there at all.
-  window.SharedWorker = window.WebTransport = undefined;
-  // Which things the page listens for a click on: a link with a listener may well do something.
-  const listens = (globalThis.checkAppListens = new WeakSet());
-  const add = EventTarget.prototype.addEventListener;
-  EventTarget.prototype.addEventListener = function (type, ...rest) {
-    if (type === "click" && this) listens.add(this);
-    return add.call(this || window, type, ...rest);
-  };
-}
-
-/** Signs that the page is still being drawn: said in words, or null. */
-function stillLoading() {
-  const squash = (s) => (s || "").replace(/\s+/g, " ").trim();
-  const shown = (e) => e.getBoundingClientRect().height > 0 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
-  const all = [...(document.body?.querySelectorAll("*") ?? [])];
-  if (all.some((e) => e.getAttribute("aria-busy") === "true" && shown(e))) return "part of it is marked busy";
-  const says = all.find((e) => !e.children.length && /^((loading|please wait)( [\w ]{0,24})?(…|\.{3})|loading)$/i.test(squash(e.textContent)) && !e.closest("button, code, pre") && shown(e));
-  if (says) return `it says "${squash(says.textContent)}"`;
-  if (all.some((e) => /skeleton|shimmer/i.test(e.getAttribute("class") || "") && shown(e))) return "placeholder blocks are still drawn";
-  // Bars with nothing in them, on a page with hardly a word, stand where the words will go.
-  const bar = (e) => {
-    if (e.children.length || e.textContent.trim() || e.matches("img, input, textarea, select, button, hr, svg, canvas, video, iframe")) return false;
-    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
-    return r.height >= 8 && r.height <= 80 && r.width >= 3 * r.height && (s.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(s.backgroundColor)) && shown(e);
-  };
-  return squash(document.body?.innerText).split(" ").length < 40 && all.filter(bar).length >= 4 ? "only empty placeholder blocks are drawn" : null;
-}
-
-/** What the drawn page is, when it may not be the screen that was asked for. `hard`: there is nothing to check. */
-function notTheScreen({ asked, loading }) {
-  const squash = (s) => (s || "").replace(/\s+/g, " ").trim();
-  const overlay = document.querySelector("vite-error-overlay");
-  if (overlay) return { hard: true, why: `the dev server shows an error screen: "${squash(overlay.shadowRoot?.querySelector(".message-body, .message")?.textContent).slice(0, 160)}"` };
-  const next = document.querySelector("nextjs-portal")?.shadowRoot?.querySelector("[data-nextjs-dialog], [data-nextjs-dialog-overlay]");
-  if (next) return { hard: true, why: `the app shows an error screen: "${squash(next.textContent).slice(0, 160)}"` };
-  if (loading) return { why: `the page is still loading after 10 seconds (${loading})` };
-  const text = squash(document.body?.innerText);
-  const shown = (e) => e.checkVisibility({ visibilityProperty: true });
-  const all = (selector) => [...document.querySelectorAll(selector)].filter(shown);
-  if (!text && !all("img, svg, canvas, video, iframe, input:not([type=hidden]), select, textarea, button").length && !all("body *").some((e) => e.shadowRoot)) return { hard: true, why: "nothing is drawn on the page" };
-  const words = text.split(" ").length;
-  // An error screen says so as a heading of its own, or in a line that is nothing else. A list that mentions one does not.
-  const PHRASE = /^(application error\b.{0,160}|unhandled (runtime )?error|something went wrong|(\d{3} )?internal server error|unexpected application error|failed to compile|this page (could not|couldn['’]t) be found|page not found|404( not found)?)\s*[.!:]?$/i;
-  const heading = all("h1, h2").find((e) => PHRASE.test(squash(e.textContent)));
-  const line = all("h3, p, pre, div, span").find((e) => !e.children.length && !e.closest("li, table, code") && (PHRASE.test(squash(e.textContent)) || /^(\w*error: .{1,120}|failed to (fetch|load)\b.{0,40})$/i.test(squash(e.textContent))));
-  if ((words < 150 && heading) || (words < 60 && line)) return { why: `the page looks like an error screen: "${text.slice(0, 160)}"` };
-  // A sign-in wall is named as one. "Sign-in and security" in an account's settings is not.
-  const SIGN = /^((sign|log)[ -]?(in|on)|welcome back)(( to| with)\b.{0,40})?[.!]?$/i;
-  const labels = all("h1, h2, h3, button, [type=submit]").map((e) => squash(e.textContent || e.value));
-  const signed = labels.some((l) => SIGN.test(l)) || /^(sign|log)[ -]?in\b(?! (and|&))/i.test(document.title);
-  const wall =
-    (all("input[type=password]").length && signed && words < 120) ||
-    (all("input[type=email]").length && words < 60 && labels.some((l) => /magic link|(email|send) me .{0,20}link/i.test(l))) ||
-    (words < 60 && /please (sign|log)[ -]?in\b|(sign|log)[ -]?in (to (continue|view|see|access)|required)/i.test(text));
-  const meant = /\b(log-?in|sign-?in|sign-?up|register|auth|password)\b/i;
-  const to = new URL(location.href), from = new URL(asked);
-  const sent = meant.test(to.pathname) && !meant.test(from.pathname) && to.href !== from.href;
-  if (sent || (wall && !meant.test(from.pathname + from.hash)))
-    return { why: `the page asks you to sign in${sent ? ` (it went to ${to.pathname})` : ""}, so the screen behind it may not have been checked (the sign-in screen's own address, such as /login, is checked as it is)` };
-  return null;
+/** Nothing at all is drawn. */
+function blank() {
+  if (document.body?.innerText.trim()) return false;
+  const things = document.querySelectorAll("img, svg, canvas, video, iframe, input:not([type=hidden]), select, textarea, button");
+  return ![...things].some((e) => e.checkVisibility({ visibilityProperty: true })) && ![...document.querySelectorAll("body *")].some((e) => e.shadowRoot);
 }
 
 /** How light the page's ground is, 0 to 1, sampled across the window. */
@@ -162,13 +104,22 @@ function lightness() {
   return at.reduce((a, b) => a + b, 0) / at.length;
 }
 
-/**
- * A fresh drawing of the page, settled and locked. From the moment its own load is over, and until it is gone, only plain
- * reads leave it: every other request is stopped, and every socket message to the server is dropped. After a press
- * (`lock.pressed`) a read by a script is stopped too, since a GET can act. Each stop is counted.
- */
-async function draw(browser, url, view) {
-  const context = await browser.newContext({
+/** Whether the words show on the page, in a web component or in a frame of the same site, before the time is up. */
+async function appears(page, words) {
+  const site = (address) => (address.startsWith("about:") ? "" : new URL(address).origin);
+  for (const end = Date.now() + WAIT * 1000; ; await page.waitForTimeout(250)) {
+    for (const frame of page.frames()) {
+      if (frame !== page.mainFrame() && site(frame.url()) && site(frame.url()) !== site(page.url())) continue;
+      const seen = await frame.getByText(words).locator("visible=true").count().catch(() => 0);
+      if (seen) return true;
+    }
+    if (Date.now() > end) return false;
+  }
+}
+
+/** A fresh drawing of the page, locked from the moment the screen is there. */
+async function draw(browser, url, view, has, sink) {
+  const drawn = await visit(browser, {
     viewport: { width: view.width, height: view.phone ? 844 : 800 },
     deviceScaleFactor: view.phone ? 2 : 1,
     hasTouch: view.phone,
@@ -177,49 +128,27 @@ async function draw(browser, url, view) {
     serviceWorkers: "block",
     acceptDownloads: false,
   });
-  const lock = { on: false, pressed: false, stopped: 0 };
-  const crashes = [];
+  const { context, page } = drawn;
+  sink.contexts.push(context);
   try {
-    await context.addInitScript(holdBack);
-    await context.route("**/*", (route) => {
-      const request = route.request();
-      // Going elsewhere is stopped too. A frame inside the page may still load what it shows, until something is pressed.
-      const goes = request.isNavigationRequest() && (lock.pressed || !request.frame().parentFrame());
-      const acts = request.method() !== "GET" || goes || (lock.pressed && /^(fetch|xhr|eventsource)$/.test(request.resourceType()));
-      if (!lock.on || !acts) return route.continue();
-      lock.stopped++;
-      return route.abort("aborted");
-    });
-    await context.routeWebSocket(/.*/, (socket) => {
-      const server = socket.connectToServer();
-      socket.onMessage((message) => (lock.on ? lock.stopped++ : server.send(message)));
-    });
-    const page = await context.newPage();
-    page.on("dialog", (d) => d.dismiss().catch(() => {}));
-    // A crash after something was stopped may be the stop's own doing.
-    page.on("pageerror", (e) => lock.stopped || crashes.push(e.message.split("\n")[0].slice(0, 200)));
-    // A socket opened inside a worker is not the context's to route: its send is taken away when the lock goes on.
-    const hush = (worker) => worker.evaluate(() => self.WebSocket && (WebSocket.prototype.send = () => {})).catch(() => {});
-    page.on("worker", (worker) => lock.on && hush(worker));
-
     let response;
     try {
-      response = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
+      response = await page.goto(url, { waitUntil: has ? "domcontentloaded" : "load", timeout: 30_000 });
     } catch (e) {
       throw new Error(/ERR_CONNECTION_REFUSED/.test(e.message) ? `nothing answers at ${url}. Is the app running?` : `the page did not load: ${e.message.split("\n")[0].replace(/^page\.goto: /, "")}`);
     }
     // A missing page may be the screen that was asked for; any other refusal is not a screen.
-    const missing = response?.status() === 404;
-    if (response && !response.ok() && response.status() !== 304 && !missing) throw new Error(`the server answered ${response.status()} for ${url}`);
-    // Asked from here, not waited on in the page: a strict content policy stops the page running a test written as text.
-    const settle = async () => {
-      for (const end = Date.now() + 10_000; Date.now() < end && (await page.evaluate(stillLoading)); ) await page.waitForTimeout(250);
-    };
-    await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
-    await page.waitForFunction(() => !!document.body?.innerText.trim() || !!document.querySelector("img, canvas, video, svg"), null, { timeout: 4000 }).catch(() => {});
-    await settle();
-    lock.on = true;
-    await Promise.all(page.workers().map(hush));
+    const status = response?.status();
+    if (response && !response.ok() && status !== 304 && status !== 404) throw new Error(`the server answered ${status} for ${url}`);
+    let found = true;
+    if (has) found = await appears(page, has);
+    else {
+      await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !!document.body?.innerText.trim() || !!document.querySelector("img, canvas, video, svg"), null, { timeout: 4000 }).catch(() => {});
+    }
+    await drawn.shut();
+    await page.waitForLoadState("load", { timeout: 10_000 }).catch(() => {});
+    if (has) await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
     const height = await page.evaluate(async (most) => {
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
       await document.fonts?.ready;
@@ -232,10 +161,7 @@ async function draw(browser, url, view) {
       await Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)), wait(1500)]);
       return document.documentElement.scrollHeight;
     }, SCROLLED);
-    await settle();
-    const doubt = (await page.evaluate(notTheScreen, { asked: url, loading: await page.evaluate(stillLoading) })) ?? (missing ? { why: `the server answered 404 for ${url}` } : null);
-    // A context closed with its lock on: what the page sends on its way out is stopped with the rest.
-    return { context, page, lock, crashes, doubt, height };
+    return { ...drawn, found, status, height };
   } catch (e) {
     await context.close();
     throw e;
@@ -321,11 +247,12 @@ async function placed(page, findings, view) {
 }
 
 /** One menu, dialog or disclosure, pressed on a drawing of its own: what it shows is checked too. */
-async function opening(browser, url, view, axe, i, n) {
-  const { context, page, lock } = await draw(browser, url, view);
+async function opening(browser, url, view, { axe, has }, sink, i) {
+  const { context, page, lock, crashes, found, counted } = await draw(browser, url, view, has, sink);
   try {
     // The address after any redirect has to be this computer's too, before anything is pressed.
     if (!isLocalAddress(page.url())) return { away: true };
+    if (!found) return { failed: true };
     await inject(page, axe);
     const trigger = (await page.evaluateHandle((k) => globalThis.checkApp.triggers()[k], i)).asElement();
     if (!trigger) return { failed: true };
@@ -337,65 +264,77 @@ async function opening(browser, url, view, axe, i, n) {
       return { failed: true }; // covered, or gone: skip it
     }
     await page.waitForTimeout(350);
-    if (!(await page.evaluate(() => globalThis.checkApp.every().some((e) => !globalThis.checkAppShown.has(e) && globalThis.checkApp.visible(e))))) return { stopped: lock.stopped };
+    if (!(await page.evaluate(() => globalThis.checkApp.every().some((e) => !globalThis.checkAppShown.has(e) && globalThis.checkApp.visible(e))))) return { stopped: await counted() };
     const words = await trigger.evaluate((e) => globalThis.checkApp.describe(e).words).catch(() => "");
     const { findings } = await collect(page, view.phone);
     const isNew = await page.evaluate((ids) => ids.map((id) => ((el) => el !== document.body && !globalThis.checkAppShown.has(el))(globalThis.checkApp.el(id))), findings.map((f) => f.el));
     const fresh = findings.filter((_, k) => isNew[k]);
-    if (!fresh.length) return { stopped: lock.stopped };
-    const id = `${view.id}-open${n}`;
+    if (!fresh.length) return { stopped: await counted() };
+    const id = `${view.id}-open${sink.shots.length}`;
     const rects = await page.evaluate((ids) => globalThis.checkApp.rects(ids), fresh.map((f) => f.el));
     const scroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
     const inWindow = (r) => r && { ...r, x: r.x - scroll.x, y: r.y - scroll.y };
     const window = page.viewportSize();
     const spoken = (await page.evaluate(() => globalThis.checkApp.words())).map(inWindow);
     return {
-      stopped: lock.stopped,
+      stopped: await counted(),
       findings: fresh.map(({ el, ...f }, k) => ({ ...f, view: { ...view, id, after: words }, rect: inWindow(rects[k]) })),
-      shot: { id, file: `${view.file}-open${n}`, view, shot: await page.screenshot({ animations: "disabled" }), width: window.width, height: window.height, words: spoken },
+      shot: { id, file: `${view.file}-open${sink.shots.length}`, view, shot: await page.screenshot({ animations: "disabled" }), width: window.width, height: window.height, words: spoken },
     };
   } finally {
+    sink.crashes.push(...crashes);
     await context.close();
   }
 }
 
-async function checkView(browser, url, view, { axe, open, anyway }) {
-  const { context, page, lock, crashes, doubt, height } = await draw(browser, url, view);
-  let out, count = 0;
+/** One window's check. What it finds goes into `sink` as it goes, so that a check cut short still says what it saw. */
+async function checkView(browser, url, view, options, sink) {
+  const { axe, open, has } = options;
+  const { context, page, crashes, found, status, height, counted } = await draw(browser, url, view, has, sink);
+  sink.crashes = crashes;
+  let count = 0;
   try {
-    const light = await page.evaluate(lightness);
-    if (doubt?.hard) return { view, light, error: crashes.length ? `${doubt.why}: the page's script failed with "${crashes[0]}"` : doubt.why, findings: [], shots: [] };
+    Object.assign(sink, { status, height, light: await page.evaluate(lightness) });
+    if (!found) {
+      const there = await page.evaluate(() => ({ title: document.title.trim(), heading: document.querySelector("h1, h2, h3")?.innerText.trim().replace(/\s+/g, " ").slice(0, 80) }));
+      sink.absent = `Your screen didn't appear: I waited ${WAIT} s for '${has}'. This is what was there: ${there.title ? `the page titled "${there.title}"` : "a page with no title"}, ${there.heading ? `headed "${there.heading}"` : "with no heading"}.`;
+      sink.shots.push({ id: view.id, file: view.file, view, ...(await shoot(page, view)), words: [] });
+      return;
+    }
+    if (!has && (await page.evaluate(blank))) {
+      sink.error = "nothing is drawn on the page";
+      return;
+    }
+    sink.doing = "the rules";
     await inject(page, axe);
-    let { findings, unsure } = await collect(page, view.phone);
-    let short = 0;
+    const { findings, unsure } = await collect(page, view.phone);
+    sink.unjudged = { ...(await page.evaluate(() => globalThis.checkApp.unjudged())), ...unsure };
+    sink.findings.push(...(await placed(page, findings, view)));
     if (view.focus) {
+      sink.doing = "the keyboard check";
       const focus = await focusFindings(page);
-      findings.push(...focus.found);
-      short = focus.short;
+      sink.short = focus.short;
+      sink.findings.push(...(await placed(page, focus.found, view)));
     }
-    findings = await placed(page, findings, view);
-    for (const message of new Set(crashes))
-      findings.push({ rule: "script-crash", data: { message }, view, thing: { key: `crash ${message}`, shape: `crash ${message}`, kind: "page", words: "", near: "", component: "", selector: "" } });
+    sink.doing = "the picture";
     const still = await shoot(page, view);
-    const words = await page.evaluate(() => globalThis.checkApp.words());
-    const unjudged = { ...(await page.evaluate(() => globalThis.checkApp.unjudged())), ...unsure };
-    out = { view, light, doubt: doubt?.why, findings, shots: [{ id: view.id, file: view.file, view, ...still, words }], unjudged, short, height, cut: still.cut, stopped: lock.stopped };
-    if (open && (!doubt || anyway)) {
-      count = await page.evaluate(() => globalThis.checkApp.triggers().length);
-    }
+    sink.shots.push({ id: view.id, file: view.file, view, ...still, words: await page.evaluate(() => globalThis.checkApp.words()) });
+    sink.cut = still.cut;
+    sink.stopped = await counted();
+    if (open) count = await page.evaluate(() => globalThis.checkApp.triggers().length);
   } finally {
     await context.close();
   }
+  sink.doing = "the menus";
   for (let i = 0; i < Math.min(count, OPENINGS); i++) {
-    const opened = await opening(browser, url, view, axe, i, out.shots.length);
-    out.stopped = Math.max(out.stopped, opened.stopped ?? 0);
-    out.failed ||= opened.failed;
-    out.away ||= opened.away;
-    out.findings.push(...(opened.findings ?? []));
-    if (opened.shot) out.shots.push(opened.shot);
+    const opened = await opening(browser, url, view, options, sink, i);
+    sink.stopped = Math.max(sink.stopped, opened.stopped ?? 0);
+    sink.failed ||= opened.failed;
+    sink.away ||= opened.away;
+    sink.findings.push(...(opened.findings ?? []));
+    if (opened.shot) sink.shots.push(opened.shot);
   }
-  if (count > OPENINGS) out.more = count - OPENINGS;
-  return out;
+  if (count > OPENINGS) sink.more = count - OPENINGS;
 }
 
 function viewsFor(widths, theme) {
@@ -411,25 +350,40 @@ function viewsFor(widths, theme) {
   );
 }
 
-async function checkPage(browser, url, { widths, theme, out, open, anyway, axe }) {
+async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
+  let timer;
+  const late = new Promise((done) => (timer = setTimeout(done, LIMIT * 1000, true)));
   const results = await Promise.all(
     viewsFor(widths, theme).map(async (view) => {
       // Menus are opened in one theme: their words and names do not change with the colors.
       const opens = open && view.theme === (theme === "dark" ? "dark" : "light");
-      try {
-        return await checkView(browser, url, view, { axe, open: opens, anyway });
-      } catch (e) {
-        return { view, error: e.message.split("\n")[0], findings: [], shots: [] };
-      }
+      const sink = { view, findings: [], shots: [], crashes: [], contexts: [], doing: "loading the page" };
+      const run = checkView(browser, url, view, { axe, open: opens, has }, sink).then(
+        () => false,
+        (e) => ((sink.error = e.message.split("\n")[0]), false),
+      );
+      const cutShort = await Promise.race([run, late]);
+      // Not waited for: a page stuck in its own script may never let go.
+      if (cutShort) sink.contexts.forEach((c) => c.close().catch(() => {}));
+      return { ...sink, late: cutShort && sink.doing, findings: [...sink.findings], shots: [...sink.shots] };
     }),
   );
+  clearTimeout(timer);
   // Dark is reported only when the page really has a dark look.
   const lightOf = (t) => results.find((r) => r.view.theme === t && r.light !== undefined)?.light;
   const hasDark = theme !== "auto" || lightOf("light") - lightOf("dark") > 0.3;
   const kept = hasDark ? results : results.filter((r) => r.view.theme === "light");
-  const error = kept.find((r) => r.error)?.error ?? null;
-  const doubt = kept.find((r) => r.doubt)?.doubt ?? null;
-  const items = group(kept.flatMap((r) => r.findings));
+  const unfinished = results.filter((r) => r.late).map((r) => `${r.view.name} ${r.view.theme}, from ${r.late} on`);
+  const error = unfinished.length ? `it did not finish within ${LIMIT} s. Not done: ${unfinished.join("; ")}` : (kept.find((r) => r.error)?.error ?? null);
+  // Every crash is said. One only ever seen after something was held back may be the holding's doing.
+  const free = new Set(kept.flatMap((r) => r.crashes.filter((c) => !c.held).map((c) => c.message)));
+  const crashed = kept.flatMap((r) =>
+    r.crashes.map(({ message }) => ({ rule: "script-crash", data: { message, held: !free.has(message) }, view: r.view, thing: { key: `crash ${message}`, shape: `crash ${message}`, kind: "page", words: "", near: "", component: "", selector: "" } })),
+  );
+  const why = [...new Set(crashed.map((c) => `"${c.data.message}"`))].join(", ");
+  const gone = kept.find((r) => r.absent)?.absent;
+  const absent = gone && `${gone}${why ? ` A script on it crashed: ${why}.` : ""}`;
+  const items = group(absent ? [] : [...kept.flatMap((r) => r.findings), ...crashed]);
 
   fs.mkdirSync(out, { recursive: true });
   const pictures = [];
@@ -449,7 +403,6 @@ async function checkPage(browser, url, { widths, theme, out, open, anyway, axe }
   const most = (of) => Math.max(0, ...kept.map((r) => of(r) ?? 0));
   const skipped = [];
   const note = (n, words) => n && skipped.push(words(n));
-  if (doubt && anyway) skipped.push(`whether this is the screen you meant: ${doubt} (taken as yours, with --anyway)`);
   note(most((r) => r.stopped), (n) => `anything that needed the ${n} ${n === 1 ? "thing" : "things"} the page tried to send or do after it had loaded; check-app stopped ${n === 1 ? "it" : "them"}`);
   note(most((r) => r.unjudged?.contrast), (n) => `the contrast of ${n} ${n === 1 ? "piece" : "pieces"} of text over a picture, a gradient or the like (look at those yourself)`);
   note(most((r) => r.unjudged?.other), (n) => `${n} more ${n === 1 ? "point" : "points"} the accessibility rules could not decide`);
@@ -464,10 +417,12 @@ async function checkPage(browser, url, { widths, theme, out, open, anyway, axe }
   if (kept.some((r) => r.away)) skipped.push("menus and disclosures: the address led off this computer, so nothing was pressed");
   return {
     url,
-    error,
-    doubt: anyway ? null : doubt,
+    error: error && why && !items.length ? `${error}. A script on the page crashed: ${why}` : error,
+    absent,
+    unsure: !has,
+    status: kept.find((r) => r.status)?.status,
     items: items.map(({ boxes, ...item }) => ({ ...item, marked: marked.has(item.n) })),
-    views: kept.map((r) => ({ name: r.view.name, width: r.view.width, theme: r.view.theme })),
+    views: kept.filter((r) => !r.late).map((r) => ({ name: r.view.name, width: r.view.width, theme: r.view.theme })),
     pictures,
     skipped,
   };
@@ -481,16 +436,24 @@ const MINE = ".check-app"; // in a folder of pictures: what was written there, a
 function runFolder(url) {
   const screen = path.join(os.tmpdir(), "check-app", `${slug(url)}-${crypto.createHash("sha1").update(`${process.cwd()} ${url}`).digest("hex").slice(0, 6)}`);
   fs.mkdirSync(screen, { recursive: true });
-  const old = fs.readdirSync(screen).filter((name) => fs.existsSync(path.join(screen, name, MINE))).sort();
+  // A run is ours while it is named as its own list says: one that was renamed to keep it is the person's.
+  const listed = (name) => {
+    try {
+      return fs.readFileSync(path.join(screen, name, MINE), "utf8").split("\n");
+    } catch {
+      return [];
+    }
+  };
+  const old = fs.readdirSync(screen).filter((name) => listed(name)[0] === name).sort();
   for (const name of old.slice(0, Math.max(0, old.length - RUNS + 1))) {
     const run = path.join(screen, name);
-    for (const file of [...fs.readFileSync(path.join(run, MINE), "utf8").split("\n"), MINE]) if (file) fs.rmSync(path.join(run, path.basename(file)), { force: true });
+    for (const file of [...listed(name).slice(1), MINE]) if (file) fs.rmSync(path.join(run, path.basename(file)), { force: true });
     if (!fs.readdirSync(run).length) fs.rmdirSync(run);
   }
   return path.join(screen, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
 }
 
-export async function checkApp({ targets, widths = [390, 1280], theme = "auto", out, open = false, anyway = false }) {
+export async function checkApp({ targets, widths = [390, 1280], theme = "auto", out, open = false, has = null }) {
   const urls = targets.map(toUrl);
   if (open && !urls.every(isLocalAddress)) throw new Error("--open presses things on the page, so it works only on an address on this computer (localhost). Nothing was checked.");
   const axe = axeSource();
@@ -499,30 +462,37 @@ export async function checkApp({ targets, widths = [390, 1280], theme = "auto", 
     const pages = [];
     for (const url of urls) {
       const folder = !out ? runFolder(url) : path.resolve(out, urls.length > 1 ? `${pages.length + 1}-${slug(url)}` : ".");
-      const page = await checkPage(browser, url, { widths, theme, out: folder, open, anyway, axe });
-      if (!out) fs.writeFileSync(path.join(folder, MINE), page.pictures.map((p) => path.basename(p)).join("\n"));
+      const page = await checkPage(browser, url, { widths, theme, out: folder, open, has, axe });
+      if (!out) fs.writeFileSync(path.join(folder, MINE), [folder, ...page.pictures].map((p) => path.basename(p)).join("\n"));
       pages.push(page);
     }
     return pages;
   } finally {
-    await browser.close();
+    // A browser with a page stuck in its own script can be slow to close.
+    await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000).unref())]);
   }
 }
 
 if (process.argv[1] && fs.existsSync(process.argv[1]) && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
-  const args = parseArgs(process.argv.slice(2));
+  // Whatever goes wrong here, it ends as "not checked", in words. Never as a stack trace, and never as "something to fix".
   const stop = (message) => {
     console.error(message);
     process.exit(2);
   };
+  const failed = (e) => stop(/nothing was checked/i.test(e?.message) ? e.message : `Not checked: check-app itself failed: ${String(e?.message ?? e).split("\n")[0]}`);
+  process.on("uncaughtException", failed);
+  process.on("unhandledRejection", failed);
+  const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(args.help);
     process.exit(0);
   }
   if (args.error) stop(args.error);
-  const pages = await checkApp(args).catch((e) => stop(e.message));
+  const pages = await checkApp(args).catch(failed);
   const code = exitCode(pages);
   // exitCode, not exit(): a long report through a pipe is written out before the process ends.
   process.exitCode = code;
   console.log(args.json ? JSON.stringify({ exit: code, pages }, null, 2) : textReport(pages, args));
+  // Anything a stuck page left open does not keep the command running.
+  setTimeout(() => process.exit(), 5000).unref();
 }

@@ -25,24 +25,29 @@ const bars = '<div class="bar"></div>'.repeat(8);
 const BAR = ".bar{height:20px;background:#eee;margin:12px;border-radius:6px}";
 const words = Array.from({ length: 70 }, () => "team").join(" ");
 const PAGES: Record<string, string> = {
-  // Not the screen, or in doubt.
   blank: page(""),
-  overlay: page('<vite-error-overlay></vite-error-overlay><h1>Team</h1>'),
-  loading: page("<h1>Team</h1><p>Loading members…</p>"),
-  busy: page(`<h1>Team</h1><main aria-busy="true">${bars}</main>`, BAR),
-  skeleton: page(`<h1>Team</h1><main>${bars}</main>`, BAR),
-  gate: page('<main><h1>Sign in</h1><form><label>Email <input type="email"></label><label>Password <input type="password"></label><button>Sign in</button></form></main>'),
-  please: page('<main><p>Please sign in to continue.</p></main>'),
-  magic: page('<main><h1>Welcome back</h1><label>Email <input type="email"></label><button>Email me a link</button></main>'),
-  appError: page("<main><h2>Application error: a client-side exception has occurred (see the browser console for more information).</h2></main>"),
-  went: page(`<main><h1>Something went wrong</h1><p>${words}</p><button>Try again</button></main>`),
-  json: page("<main><h1>Orders</h1><p>Error: Failed to fetch</p></main>"),
-  made404: page('<main><h1>Page not found</h1><p>We moved things around.</p><p><a href="/account">Back to your account</a></p></main>'),
-  // Good screens that talk about such things.
-  account: page('<main><h1>Account</h1><h2>Sign-in and security</h2><label>New password <input type="password"></label> <button>Update password</button></main>'),
-  logs: page("<main><h1>Recent events</h1><ul><li>Deploy finished</li><li>Internal server error on /api/pay, fixed</li></ul></main>"),
-  // Loads late, and is then a screen.
-  late: page('<h1>Team</h1><main id="m"><p>Loading members…</p></main><script>setTimeout(()=>m.innerHTML="<p style=color:#ccc>Faint member list arrives late</p>",5000)</script>'),
+  // Unfinished, each in a way that reads like a screen.
+  fetching: page("<main><h1>Team</h1><p>Fetching members…</p></main>"),
+  moment: page("<main><h1>Team</h1><p>Loading, one moment…</p></main>"),
+  couldnt: page("<main><h1>Team</h1><p>We couldn't load your team.</p></main>"),
+  spinner: page('<main><h1>Team</h1><div style="width:40px;height:40px;border:4px solid #ccc;border-radius:50%;animation:t 1s linear infinite"></div></main>', "@keyframes t{to{transform:rotate(1turn)}}"),
+  // Finished screens that talk about such things, and one that is late.
+  status: page("<main><h1>Shipment</h1><p>Status</p><p>Loading</p></main>"),
+  inside: page('<main><h1>Team</h1><x-list></x-list><iframe src="framed" title="More"></iframe></main><script>customElements.define("x-list",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"}).innerHTML="<p>Ana Ruiz</p>"}})</script>'),
+  framed: page("<p>Bo Chen</p>"),
+  late: page('<h1>Team</h1><main id="m"><p>Loading members…</p></main><script>setTimeout(()=>m.innerHTML="<p style=color:#ccc>Faint member list arrives late</p>",7000)</script>'),
+  // Sends after it has loaded, while it still shimmers.
+  shimmer: page('<main><h1>Team</h1><button class="shimmer-button">Invite</button></main><script>addEventListener("load",()=>{setTimeout(()=>fetch("sent-late-post",{method:"POST"}),4000);setTimeout(()=>navigator.sendBeacon("sent-late-beacon","x"),6000)})</script>', ".shimmer-button{height:400px}"),
+  // Workers, one started before the lock and others after it, one inside another: each tries a socket message and a POST.
+  workers: page(`<main><h1>Team</h1>${"<button>Member</button> ".repeat(30)}</main><script>
+const code=(n)=>'const s=new WebSocket("ws://'+location.host+'/w");s.onopen=()=>{s.send("x");setInterval(()=>s.send("x"),300)};fetch("'+location.origin+'/sent-'+n+'",{method:"POST"}).catch(()=>{});fetch("'+location.origin+'/ran-'+n+'");';
+const blob=(src)=>URL.createObjectURL(new Blob([src],{type:"text/javascript"}));
+let started;addEventListener("focusin",()=>{if(started)return;started=1;
+new Worker(blob(code("late")));
+new Worker(blob("self.inner=new Worker(URL.createObjectURL(new Blob(["+JSON.stringify(code("nested"))+"])))"));});</script>`),
+  newTab: page(`<main><h1>Team</h1><button>Ana</button><iframe srcdoc="<p>hi</p>" title="f"></iframe></main><script>addEventListener("focusin",()=>{const a=document.createElement("a");a.href="/elsewhere";a.target="_blank";a.click();frames[0].open("/elsewhere")},{once:true})</script>`),
+  afterStop: page(`<main><h1>Team</h1><button>Ana</button></main><script>addEventListener("focusin",()=>fetch("sent-crash",{method:"POST"}).catch(()=>setTimeout(()=>{throw new Error("no answer")})),{once:true})</script>`),
+  busyLoop: page("<main><h1>Team</h1></main><script>addEventListener("load",()=>setTimeout(()=>{for(;;);},100))</script>"),
   crash: page("<main><h1>Dashboard</h1><p>Three projects.</p></main><script>null.map()</script>"),
   shadow: page(
     `<main><h1>Team</h1><x-card></x-card></main><script>customElements.define("x-card",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"}).innerHTML='<p style="color:#ccc">Very faint words inside a component</p><input><button style="border:0;width:40px;height:40px"></button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="50" height="50">'}})</script>`,
@@ -83,10 +88,11 @@ test.beforeEach(() => void (asked = []));
 test.setTimeout(240_000);
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "check-app-spec-"));
-const command = (args: string[], { cwd = ROOT, tmp = "" } = {}) =>
+// A limit well over the command's own 90 s: this machine may be busy.
+const command = (args: string[], { cwd = ROOT, tmp = "", limit = "200" } = {}) =>
   new Promise<{ code: number; out: string }>((done) => {
-    const env = tmp ? { ...process.env, TMPDIR: tmp } : process.env;
-    execFile(process.execPath, [path.join(ROOT, "scripts/check-app.mjs"), ...args], { cwd, env, maxBuffer: 1 << 24 }, (error, stdout, stderr) =>
+    const env = { ...process.env, CHECK_APP_LIMIT: limit, ...(tmp && { TMPDIR: tmp }) };
+    execFile(process.execPath, [path.join(ROOT, "scripts/check-app.mjs"), ...args], { cwd, env, maxBuffer: 1 << 24, timeout: 210_000 }, (error, stdout, stderr) =>
       done({ code: error ? Number(error.code) : 0, out: stdout + stderr }),
     );
   });
@@ -99,7 +105,7 @@ const json = async (args: string[]) => {
 const small = (names: string[], ...more: string[]) => json([...names.map((n) => `${base}/${n}`), "--widths", "390", "--theme", "light", ...more]);
 
 type Item = { level: string; name: string; marked: boolean; count: number; problems: { rule: string; level: string }[] };
-type Page = { items: Item[]; error: string | null; doubt: string | null; skipped: string[]; pictures: string[] };
+type Page = { items: Item[]; error: string | null; absent?: string; skipped: string[]; pictures: string[] };
 const rules = (items: Item[]) => items.flatMap((i) => i.problems.map((p) => p.rule));
 const sent = () => asked.filter((a) => !/^GET /.test(a) || /sent-get-form/.test(a));
 
@@ -124,13 +130,13 @@ test("finds the faults that were planted, once each, and pictures them", async (
 });
 
 test("finds nothing on a page that is fine, also in its dark look", async () => {
-  const r = await json([`${base}/fine.html`]);
+  const r = await json([`${base}/fine.html`, "--has", "Invite someone"]);
   expect(r.pages[0].items).toEqual([]);
   expect(r.code).toBe(0);
   expect(r.pages[0].pictures.map((p: string) => path.basename(p))).toContain("phone-dark.png");
 });
 
-test("lets nothing but plain reads out once the page has loaded, and no form at all", async () => {
+test("lets nothing but plain reads out once the screen is there, and no form at all", async () => {
   const r = await run([`${base}/traps.html`]);
   expect(sent()).toEqual([]);
   expect(r.out).toMatch(/anything that needed the \d+ things the page tried to send/);
@@ -155,35 +161,65 @@ test("--open presses nothing on an address off this computer, even one reached b
   expect(r.pages[0].skipped.join()).toContain("led off this computer");
 });
 
-test("passes no page that may not be the screen, and says why before anything else", async () => {
-  const names = ["blank", "overlay", "loading", "busy", "skeleton", "gate", "please", "magic", "appError", "went", "json", "made404", "gone"];
-  const r = await small(names);
+test("passes a screen only when the words named for it are there", async () => {
+  const unfinished = ["fetching", "moment", "couldnt", "spinner"];
+  const r = await small(unfinished, "--has", "Ana Ruiz");
   expect(r.code).toBe(2);
-  const why = Object.fromEntries(r.pages.map((p: Page, i: number) => [names[i], p.error ?? p.doubt ?? "passed"]));
-  const expected: Record<string, RegExp> = {
-    blank: /nothing is drawn/, overlay: /dev server shows an error/, loading: /still loading.*Loading members/, busy: /still loading.*busy/,
-    skeleton: /still loading.*placeholder/, gate: /sign in/, please: /sign in/, magic: /sign in/, appError: /error screen/,
-    went: /error screen/, json: /error screen/, made404: /error screen/, gone: /404/,
-  };
-  for (const name of names) expect.soft(why[name], name).toMatch(expected[name]);
-  const text = await run([`${base}/gate`, "--widths", "390"]);
-  expect(text.out).toContain("Not passed:");
-  expect(text.out).toContain("--anyway");
+  for (const p of r.pages) expect.soft(p.absent).toMatch(/^Your screen didn't appear: I waited 15 s for 'Ana Ruiz'\..*the page titled "Page", headed "Team"/);
+  expect(r.pages[0].pictures.length).toBe(2);
 });
 
-test("takes the screen as yours with --anyway, and leaves good screens alone without it", async () => {
-  const mine = await small(["gate", "made404", "gone", "loading"], "--anyway");
-  expect(mine.code).not.toBe(2);
-  expect(mine.pages.map((p: Page) => p.doubt)).toEqual([null, null, null, null]);
-  expect(mine.pages[0].skipped.join()).toContain("--anyway");
-  const good = await small(["account", "logs", "late"]);
-  expect(good.pages.map((p: Page) => p.error ?? p.doubt)).toEqual([null, null, null]);
-  expect(rules(good.pages[2].items)).toContain("color-contrast");
+test("waits for the words in a web component, in a frame of the same site, and seven seconds late", async () => {
+  for (const [name, has] of [["inside", "Ana Ruiz"], ["inside", "Bo Chen"], ["status", "Shipment"]]) {
+    const ok = await run([`${base}/${name}`, "--widths", "390", "--theme", "light", "--has", has]);
+    expect.soft(ok.code, ok.out).toBe(0);
+  }
+  const late = await small(["late"], "--has", "arrives late");
+  expect(rules(late.pages[0].items)).toContain("color-contrast");
+});
+
+test("without --has, never passes a clean page", async () => {
+  const r = await run([`${base}/fetching`, "--widths", "390", "--theme", "light"]);
+  expect(r.code).toBe(2);
+  expect(r.out).toContain("I can't tell whether this is the finished screen. Look at the picture, or run it again with --has");
+  const empty = await small(["blank"]);
+  expect(empty.pages[0].error).toContain("nothing is drawn");
+  expect(empty.code).toBe(2);
+});
+
+test("sends nothing once the screen is there, also from a page that goes on shimmering", async () => {
+  await small(["shimmer"]);
+  expect(sent()).toEqual([]);
+});
+
+test("sends nothing from a worker started later, or from one inside another", async () => {
+  await small(["workers"]);
+  // The workers ran, and nothing but their reads arrived.
+  expect(asked).toEqual(expect.arrayContaining(["GET /ran-late", "GET /ran-nested"]));
+  expect(sent()).toEqual([]);
+});
+
+test("never ends in a stack trace when the page opens a window", async () => {
+  const tab = await run([`${base}/newTab`, "--widths", "390", "--theme", "light"]);
+  expect(tab.out).not.toMatch(/\n\s+at |node:internal/);
+  expect(tab.out).toContain("check-app  ");
+});
+
+test("never hides a crash that came after something was stopped", async () => {
+  const crash = await small(["afterStop"]);
+  expect(crash.pages[0].items.flatMap((i: Item) => i.problems)).toContainEqual(expect.objectContaining({ rule: "script-crash", level: "look" }));
+});
+
+test("gives up on a page in time, and says so", async () => {
+  const stuck = await command([`${base}/busyLoop`, "--widths", "390", "--theme", "light", "--out", temp()], { limit: "20" });
+  expect(stuck.code, stuck.out).toBe(2);
+  expect(stuck.out).toContain("did not finish within 20 s");
 });
 
 test("reports a crashed script, what is inside a web component, and what shows far down", async () => {
   const r = await small(["crash", "shadow", "far", "guard"]);
-  expect(r.code).toBe(1);
+  // Two, not one: the clean one among them was not named, so it may not be finished.
+  expect(r.code).toBe(2);
   const [crash, shadow, far, guard] = r.pages as Page[];
   expect(rules(crash.items)).toContain("script-crash");
   for (const rule of ["color-contrast", "label", "button-name", "image-alt"]) expect.soft(rules(shadow.items)).toContain(rule);
@@ -203,7 +239,7 @@ test("says what it did not judge, and where a long check stopped", async () => {
 
 test("keeps each run's pictures, apart for two apps on one address, and clears only its own old ones", async () => {
   const tmp = temp();
-  const args = [`${base}/account`, "--widths", "390", "--theme", "light", "--json"];
+  const args = [`${base}/status`, "--widths", "390", "--theme", "light", "--json"];
   const pictures = async (cwd = ROOT): Promise<string> => JSON.parse((await command(args, { cwd, tmp })).out).pages[0].pictures[0];
   const first = await pictures();
   const second = await pictures();
@@ -217,13 +253,19 @@ test("keeps each run's pictures, apart for two apps on one address, and clears o
     const old = path.join(screen, `2000-01-01T00-00-${String(i).padStart(2, "0")}`);
     fs.mkdirSync(old);
     fs.writeFileSync(path.join(old, "phone.png"), "");
-    fs.writeFileSync(path.join(old, ".check-app"), "phone.png");
+    fs.writeFileSync(path.join(old, ".check-app"), `${path.basename(old)}\nphone.png`);
   }
   const oldest = path.join(screen, "2000-01-01T00-00-00");
   fs.writeFileSync(path.join(oldest, "note.txt"), "mine");
   fs.mkdirSync(path.join(screen, "not-ours"));
+  // A run someone renamed to keep is theirs.
+  const renamed = path.join(screen, "1999 the good one");
+  fs.mkdirSync(renamed);
+  fs.writeFileSync(path.join(renamed, "phone.png"), "");
+  fs.writeFileSync(path.join(renamed, ".check-app"), "1999-01-01T00-00-00\nphone.png");
   await pictures();
-  expect(fs.readdirSync(screen).filter((n) => fs.existsSync(path.join(screen, n, ".check-app"))).length).toBe(10);
+  expect(fs.readdirSync(screen).filter((n) => fs.existsSync(path.join(screen, n, ".check-app"))).length).toBe(11);
+  expect(fs.readdirSync(renamed).sort()).toEqual([".check-app", "phone.png"]);
   expect(fs.readdirSync(screen)).toContain("not-ours");
   expect(fs.readdirSync(oldest)).toEqual(["note.txt"]);
   expect(fs.existsSync(path.join(screen, "2000-01-01T00-00-01"))).toBe(false);

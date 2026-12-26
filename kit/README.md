@@ -51,10 +51,12 @@ The copy brings a one-page guide (`orrery/AGENTS.md`), a list of every part and 
 `check-app` draws any page, Orrery or not, on a phone and a desktop, says what is wrong in plain words and saves pictures with each problem marked. From your app's folder, with the app running:
 
 ```bash
-node ../orrery-ui/scripts/check-app.mjs http://localhost:3000
+node ../orrery-ui/scripts/check-app.mjs http://localhost:3000 --has "words only your finished screen shows"
 ```
 
-It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run. It clicks nothing (`--open` opens menus and dialogs, on localhost only), sends no form, and once a page has loaded lets only plain reads leave it. A screen that looks like a sign-in, error or loading screen is not passed; `--anyway` says it is the one you made. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
+It waits up to 15 s for those words, then checks. Without `--has` it still reports, but never says a page passed. It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run.
+
+It opens the page as any visit would, so whatever the page does while it loads, it does. Once the screen is there, nothing is sent any more: only GET and HEAD requests leave, with no socket message and no beacon, from the page, its frames or its workers. Pictures and code the page still loads by GET after a scroll or a key press do go out. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
 
 ## A new app that is all Orrery
 

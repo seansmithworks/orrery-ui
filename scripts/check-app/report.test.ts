@@ -166,9 +166,19 @@ describe("after review", () => {
     expect(explain("reduced-motion", { detail: "the animation enter moves by transform under reduced motion" }).change).toBe('Turn off the "enter" animation, or keep only a fade, inside @media (prefers-reduced-motion: reduce).');
   });
 
-  it("takes --anyway, and a doubted page is not passed", () => {
-    expect(parseArgs(["localhost:3000", "--anyway"])).toMatchObject({ anyway: true });
-    expect(exitCode([{ error: null, doubt: "it asks you to sign in", items: [] }])).toBe(2);
+  it("takes --has, and passes a clean page only with it", () => {
+    expect(parseArgs(["localhost:3000", "--has", "Ana Ruiz"])).toMatchObject({ has: "Ana Ruiz" });
+    expect(parseArgs(["localhost:3000", "--has"]).error).toContain("--has needs the words");
+    expect(parseArgs(["localhost:3000", "--anyway"]).error).toContain("unknown option --anyway");
+    expect(exitCode([{ error: null, unsure: false, items: [] }])).toBe(0);
+    expect(exitCode([{ error: null, unsure: true, items: [] }])).toBe(2);
+    expect(exitCode([{ error: null, unsure: true, items: [{ level: "fix" }] }])).toBe(1);
+  });
+
+  it("keeps every number off the words, also with several on one row", () => {
+    const words = [{ x: 34, y: 0, width: 332, height: 600 }];
+    const boxes = [40, 140, 240].map((x) => ({ x, y: 100, width: 80, height: 30 }));
+    for (const spot of placeBadges(boxes, 26, { width: 400, height: 600 }, words)) expect([0, 374]).toContain(spot.x);
   });
 });
 
@@ -179,6 +189,7 @@ describe("the command in the guide", () => {
     expect(commandPath("/srv/apps/a/b/shop", file, "/home/ana")).toBe("~/code/orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/tmp/shop", file, "/home/ana")).toBe("~/code/orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/home/ana/My Code/shop", "/home/ana/My Code/orrery-ui/scripts/check-app.mjs", "/home/ana")).toBe("../orrery-ui/scripts/check-app.mjs");
+    expect(commandPath("/tmp/shop", "/srv/orrery-ui/scripts/check-app.mjs", "/home/ana")).toBe("../../srv/orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/srv/a/b/c", "/home/ana/My Code/check-app.mjs", "/home/ana")).toBe('~/"My Code/check-app.mjs"');
   });
 });

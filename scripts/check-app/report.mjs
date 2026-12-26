@@ -18,7 +18,10 @@ const said = (detail = "") => detail.replace(/ \(\d+ times\)$/, "");
 const link = (detail) => said(detail).replace(/^"[^"]*" /, "It ");
 
 const RULES = {
-  "script-crash": (d) => fix(99, "A script on this page crashed, so parts of it may be missing or dead.", `Fix the error: "${d.message}".`),
+  "script-crash": (d) =>
+    d.held
+      ? look(59, "A script on this page crashed, and check-app may have caused it by holding back what the page tried to send.", `If it happens without check-app too, fix the error: "${d.message}".`)
+      : fix(99, "A script on this page crashed, so parts of it may be missing or dead.", `Fix the error: "${d.message}".`),
   "error-viewport": () =>
     fix(95, "A real phone shows the whole page shrunk, with tiny words (the picture here can't show that).", 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page\'s head.'),
   "sideways-scroll": (d) =>
@@ -172,10 +175,15 @@ function nameOf({ kind, words, near }) {
   return `A ${kind} with no words`;
 }
 
-/** 2: a page was not checked. 1: something to fix. 0: nothing to fix, with or without things to look at. */
+const toFix = (page) => page.items.some((i) => i.level === "fix");
+/** Clean, but nobody said which screen this should be. */
+const unsure = (page) => page.unsure && !toFix(page);
+
+/** 2: a page was not checked, or it is clean and may not be the finished screen. 1: something to fix. 0: nothing to fix on
+ * the screen that was named. */
 export function exitCode(pages) {
-  if (pages.some((p) => p.error || p.doubt)) return 2;
-  return pages.some((p) => p.items.some((i) => i.level === "fix")) ? 1 : 0;
+  if (pages.some((p) => p.error || p.absent || unsure(p))) return 2;
+  return pages.some(toFix) ? 1 : 0;
 }
 
 const CHECKED = "readable contrast, names and labels, a visible focus ring when tabbing, sideways scrolling, links that go nowhere, crowding, and the standard accessibility rules";
@@ -186,16 +194,15 @@ export function textReport(pages, { open = false } = {}) {
   const out = [];
   for (const page of pages) {
     out.push(`check-app  ${page.url}`, "");
+    if (page.status === 404) out.push("The server answered 404 for this address.", "");
+    if (page.absent) out.push(page.absent, "");
     if (page.error) {
       out.push(`Not checked: ${page.error}`, "");
-      if (!page.items.length) continue;
-      out.push("What was found on what did load:", "");
+      if (page.items.length) out.push("What was found before that:", "");
     }
-    // The doubt comes first: the list under it may be of the wrong screen.
-    if (page.doubt) out.push(`Not passed: ${page.doubt}`, "If this is the screen you made, run it again with --anyway.", "", "It was checked all the same:", "");
     const fixes = page.items.filter((i) => i.level === "fix").length;
     const looks = page.items.length - fixes;
-    if (!page.error)
+    if (!page.error && !page.absent)
       out.push(
         fixes ? `Found ${things(fixes, "to fix")}${looks ? ` and ${looks} to look at` : ""}.` : looks ? `Nothing to fix. ${things(looks, "to look at")}.` : "Nothing to fix was found.",
         "",
@@ -209,7 +216,7 @@ export function textReport(pages, { open = false } = {}) {
       if (where) out.push(`   Where: ${where}`);
       out.push(`   Seen on: ${item.seen.widths.join(" and ")}${themes}${item.after !== undefined ? `, after opening "${short(item.after, 30)}"` : ""}${item.marked === false && item.selector ? " (not marked on a picture)" : ""}`, "");
     }
-    if (page.views.length) {
+    if (page.views.length && !page.absent) {
       const sizes = uniq([...page.views].sort(WIDTH_ORDER).map((v) => `${v.name} (${v.width})`)).join(" and ");
       const themes = uniq(page.views.map((v) => v.theme)).sort().reverse().join(" and ");
       out.push(`Checked on ${sizes}, ${themes}: ${CHECKED}.`);
@@ -217,7 +224,8 @@ export function textReport(pages, { open = false } = {}) {
       for (const note of page.skipped) out.push(`Not checked: ${note}`);
       if (!open) out.push("Menus and dialogs were not opened; add --open to check them (this computer's addresses only).");
     }
-    if (page.pictures.length) out.push("", "Pictures (the numbers match the list above):", ...page.pictures.map((p) => `  ${p}`));
+    if (page.pictures.length) out.push("", page.absent ? "Pictures:" : "Pictures (the numbers match the list above):", ...page.pictures.map((p) => `  ${p}`));
+    if (unsure(page) && !page.error && !page.absent) out.push("", "I can't tell whether this is the finished screen. Look at the picture, or run it again with --has \"words only your finished screen shows\".");
     out.push("");
   }
   return out.join("\n").trimEnd();
@@ -238,17 +246,18 @@ export function placeBadges(boxes, size, canvas, words = []) {
       [left, mid], [left, b.y], [b.x, above], [right, mid], [b.x, below], [left, above], [right, above], [left, below], [right, below],
       [b.x + b.width - size, above], [b.x + b.width - size, below], [left - size, mid], [right + size, mid],
     ].map(([x, y]) => ({ x: Math.round(x), y: Math.round(y), width: size, height: size }));
-    // In the picture's margin, level with its box: further off, but over nothing at all.
-    for (const x of [0, canvas.width - size]) spots.push({ x, y: Math.round(mid), width: size, height: size });
+    // In the picture's margin: further off, but never over words. Level with its box, or else as near to that as is free.
+    const margins = Array.from({ length: 16 }, (_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (size + 2)).flatMap((dy) =>
+      [0, canvas.width - size].map((x) => ({ x, y: Math.round(mid + dy), width: size, height: size })),
+    );
+    spots.push(...margins);
     const inside = (s) => s.x >= 0 && s.y >= 0 && s.x + size <= canvas.width && s.y + size <= canvas.height;
     const free = (s) => inside(s) && !placed.some((p) => hit(s, p)) && !words.some((w) => hit(s, w));
     const spot =
       spots.find((s) => free(s) && !boxes.some((o) => hit(s, o))) ??
       spots.find((s) => free(s) && !hit(s, b)) ??
-      spots.find((s) => inside(s) && !placed.some((p) => hit(s, p)) && !boxes.some((o) => hit(s, o))) ??
-      spots.find((s) => inside(s) && !placed.some((p) => hit(s, p)) && !hit(s, b)) ??
-      spots.find((s) => inside(s) && !hit(s, b)) ??
-      { x: Math.max(0, Math.min(canvas.width - size, Math.round(b.x))), y: Math.max(0, Math.round(b.y)), width: size, height: size };
+      // A crowded margin: numbers may then overlap each other, which hides less than covering what the page says.
+      { x: 0, y: Math.round(Math.max(0, Math.min(canvas.height - size, mid))), width: size, height: size };
     placed.push(spot);
     return { x: spot.x, y: spot.y };
   });
@@ -265,19 +274,20 @@ export function isLocalAddress(address) {
   return /^https?:$/.test(url.protocol) && /^(localhost|127(\.\d{1,3}){3}|\[::1\]|0\.0\.0\.0|.+\.localhost)$/.test(url.hostname);
 }
 
-export const USAGE = "usage: node check-app.mjs <address> [<address> ...] [--out <folder>] [--json] [--widths 390,1280] [--theme light|dark|both] [--open] [--anyway]";
+export const USAGE = "usage: node check-app.mjs <address> [<address> ...] [--out <folder>] [--json] [--widths 390,1280] [--theme light|dark|both] [--open] [--has \"words only the finished screen shows\"]";
 
 export function parseArgs(argv) {
-  const args = { targets: [], json: false, widths: [390, 1280], theme: "auto", open: false, anyway: false, out: null };
+  const args = { targets: [], json: false, widths: [390, 1280], theme: "auto", open: false, has: null, out: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => (argv[i + 1] === undefined || argv[i + 1].startsWith("--") ? null : argv[++i]);
     if (a === "--json") args.json = true;
     else if (a === "--open") args.open = true;
-    else if (a === "--anyway") args.anyway = true;
-    else if (a === "--help") return { help: USAGE };
+    else if (a === "--help") return { help: `${USAGE}\n\nExit 0: nothing to fix on the screen --has names. 1: something to fix. 2: not checked, or clean without --has.` };
     else if (a === "--out") {
       if (!(args.out = value())) return { error: `--out needs a folder\n${USAGE}` };
+    } else if (a === "--has") {
+      if (!(args.has = value())?.trim()) return { error: `--has needs the words\n${USAGE}` };
     } else if (a === "--theme") {
       args.theme = value();
       if (!["light", "dark", "both"].includes(args.theme)) return { error: `--theme takes light, dark or both\n${USAGE}` };
