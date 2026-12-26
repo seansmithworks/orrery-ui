@@ -36,6 +36,9 @@ export default defineConfig({
       "@orrery-ui/iris": resolve(import.meta.dirname, "../src/index.ts"),
     },
   },
+  // Look through every page for its packages when the server starts. Left to itself Vite reads only the built pages below,
+  // finds the test pages' packages when one first opens, and reloads whatever page a test is on.
+  optimizeDeps: { entries: ["**/*.html"] },
   server: {
     proxy: { "/widget": htmlReview, "/api": htmlReview },
   },
