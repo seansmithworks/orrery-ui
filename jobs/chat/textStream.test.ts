@@ -55,6 +55,31 @@ it("throws when there is no body", async () => {
   await expect(read(textStream("/x")(turns, { signal: signal() }))).rejects.toThrow("no body");
 });
 
+// A wrong answer with status 200 must not read as a finished reply.
+it.each(["text/html; charset=utf-8", "application/json", "application/problem+json", "text/event-stream"])(
+  "throws on %s, and says what arrived",
+  async (type) => {
+    answers(new Response("<p>Sign in</p>", { headers: { "content-type": type } }));
+    await expect(read(textStream("/x")(turns, { signal: signal() }))).rejects.toThrow(
+      new RegExp(`${type.split(";")[0].replace("+", "\\+")}.*text/plain.*useAiSdk`),
+    );
+  },
+);
+
+it("takes an answer with no content type", async () => {
+  answers(new Response(bytes([72, 105])));
+  expect(await read(textStream("/x")(turns, { signal: signal() }))).toEqual(["Hi"]);
+});
+
+it.each(["the app's", "ours"])("aborts on %s signal when both are given", async (which) => {
+  const app = new AbortController();
+  const ours = new AbortController();
+  const fetch = answers(new Response("x"));
+  await read(textStream("/x", { signal: app.signal })(turns, { signal: ours.signal }));
+  (which === "ours" ? ours : app).abort();
+  expect(fetch.mock.calls[0][1].signal!.aborted).toBe(true);
+});
+
 /** A real server, for what only a real connection shows. */
 async function served(run: (url: string) => Promise<void>, finish: "drop" | "hold") {
   const server = createServer((_request, response) => {
