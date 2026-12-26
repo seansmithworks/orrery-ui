@@ -8,7 +8,10 @@ import type { Reply } from "./source";
  * oldest first, ending with the question.
  *
  * The route answers with text/plain, and must break the connection if it fails partway: an answer it ends cleanly
- * reads as a whole reply. The AI SDK's own text answers (toTextStreamResponse, toTextStream) drop the error and end
+ * reads as a whole reply.
+ *
+ * For hosts where a route returns a web Response (a Next route handler, say). Node's pipeTextStreamToResponse ends
+ * cleanly on failure, so don't send the answer with it. The AI SDK's own text answers (toTextStreamResponse, toTextStream) drop the error and end
  * cleanly, so with that SDK either use useChat with useAiSdk, or write the route like this:
  *
  *   const { stream } = streamText({ model, messages, abortSignal: request.signal });

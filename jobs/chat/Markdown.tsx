@@ -2,6 +2,8 @@
  * A reply's markdown. Raw HTML stays text, javascript: and data: links are dropped, images are links (so a reply
  * can't load an outside address), headings start at h2 and nothing gets an id.
  *
+ * While streaming, a mark that is really text (__init, a file pattern with stars) can look like formatting until the reply finishes.
+ *
  * Tables and code are plain <table> and <pre><code>: Message's body styles them and makes wide ones scroll.
  *
  * markdown-to-jsx, not react-markdown: with remend it is 39 kB gzipped against 62 kB.
@@ -9,6 +11,27 @@
 import { Children, cloneElement, createElement, isValidElement, memo, type ComponentProps, type ReactNode } from "react";
 import MarkdownToJSX, { RuleType, type MarkdownToJSX as Types } from "markdown-to-jsx/react";
 import remend, { type RemendOptions } from "remend";
+
+/** Footnotes come as a footer of "label: words" divs. A rule and a numbered list are what a message already styles. */
+function Footnotes({ children }: ComponentProps<"footer">) {
+  return (
+    <>
+      <hr />
+      <ol>
+        {Children.map(children, (note) => {
+          if (!isValidElement<{ children?: ReactNode }>(note)) return null;
+          return <li>{Children.toArray(note.props.children).slice(1)}</li>;
+        })}
+      </ol>
+    </>
+  );
+}
+
+/** A reference's number is its place in that list. */
+const numbered = (refs: object, label: string) =>
+  Object.keys(refs)
+    .filter((key) => key.startsWith("^"))
+    .indexOf(`^${label}`) + 1;
 
 /** While words arrive, half-typed marks are closed. The repairs that take text away again are off. */
 const REPAIRS: RemendOptions = { htmlTags: false, katex: false, linkMode: "text-only" };
@@ -56,7 +79,11 @@ const OPTIONS: Types.Options = {
   wrapper: null,
   // A footnote's number, not a link: there is no id for it to go to.
   renderRule: (next, node, _renderChildren, state) =>
-    node.type === RuleType.footnoteReference ? <sup key={state.key}>{node.text}</sup> : next(),
+    node.type === RuleType.footnoteReference ? (
+      <sup key={state.key}>{numbered(state.refs ?? {}, node.text) || node.text}</sup>
+    ) : (
+      next()
+    ),
   overrides: {
     h1: heading(1),
     h2: heading(2),
@@ -64,8 +91,7 @@ const OPTIONS: Types.Options = {
     h4: heading(4),
     h5: heading(5),
     h6: heading(6),
-    // Footnotes at the end of a reply are divs with ids.
-    div: ({ id: _, ...props }: ComponentProps<"div">) => <div {...props} />,
+    footer: Footnotes,
     a: ({ href, title, children }: ComponentProps<"a">) => {
       const safe = address(href);
       return safe ? link(safe, title, unlinked(children)) : <>{children}</>;

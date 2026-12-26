@@ -51,7 +51,7 @@ block
 The end.`;
 
 const ALLOWED = new Set(
-  "H2 H3 H4 H5 H6 SUP FOOTER P STRONG EM DEL CODE PRE A UL OL LI INPUT TABLE THEAD TBODY TR TH TD BLOCKQUOTE HR BR".split(" "),
+  "H2 H3 H4 H5 H6 SUP P STRONG EM DEL CODE PRE A UL OL LI INPUT TABLE THEAD TBODY TR TH TD BLOCKQUOTE HR BR".split(" "),
 );
 
 function checkSafe(host: HTMLElement, at: number) {
@@ -225,4 +225,11 @@ it("draws no link for a scheme hidden behind spaces or tabs", () => {
   const host = draw("[a](java&#9;script:x) [b](&#32;javascript:x) [c](java&#10;script:x) [d](<javascript:x >) ![e](java&#9;script:x)");
   expect(host.querySelector("a")).toBeNull();
   expect(host.textContent).toBe("a b c d e");
+});
+
+it("draws footnotes as a plain list after a rule, which a message styles like any other", () => {
+  const host = draw("One[^1] two[^note].\n\nMore.\n\n[^1]: First **note**.\n[^note]: Second: with a colon.", false);
+  expect([...host.children].map((el) => el.tagName)).toEqual(["P", "P", "HR", "OL"]);
+  expect([...host.querySelectorAll("sup")].map((el) => el.textContent)).toEqual(["1", "2"]);
+  expect([...host.querySelectorAll("ol > li")].map((li) => li.textContent)).toEqual(["First note.", "Second: with a colon."]);
 });
