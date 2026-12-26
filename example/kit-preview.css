@@ -277,6 +277,17 @@
   }
 }
 
+/* kit/composer/composer.css */
+@layer orrery.kit {
+  .orr-composer__box:has(> .orr-textarea[data-preview~="focus"]) {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+  .orr-composer__box > .orr-textarea:not([data-disabled])[data-preview~="focus"] {
+    outline: none;
+  }
+}
+
 /* kit/voice/voice.css */
 @layer orrery.kit {
   .orr-voice-button[data-preview~="focus"],

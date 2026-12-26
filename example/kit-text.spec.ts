@@ -283,7 +283,12 @@ function focusedRing(args: { sentinel: string }) {
   const first = !el.dataset.tabStop;
   if (first) el.dataset.tabStop = String(Math.random()).slice(2);
   const win = el.ownerDocument.defaultView!;
-  const cs = win.getComputedStyle(el);
+  const own = win.getComputedStyle(el);
+  // A bare text box has no edge: the box it stands in is the field, and may draw the ring for it. No other stop's may.
+  const cs =
+    own.outlineStyle === "none" && el.matches("textarea[data-bare]")
+      ? win.getComputedStyle(el.parentElement!)
+      : own;
   // The nearest scope that sets the roles: the brand, a colored ground, or a Bleed's selected ground, where the ring is the mark's color.
   const scope = (el.closest(
     '[data-ground="selected"] .orr-bleed__over, [data-ground="accent"], [data-brand]',
@@ -358,6 +363,9 @@ test.describe("detectors", () => {
         .orr-button { font: inherit; min-width: 44px; min-height: 44px; }
         .orr-button:focus-visible { outline: var(--ring-width) solid var(--accent); }
         .orr-button.no-ring:focus-visible { outline: none; }
+        textarea { font: inherit; }
+        .field textarea:focus-visible { outline: none; }
+        .field.ringed:has(:focus-visible) { outline: var(--ring-width) solid var(--accent); }
         .tiny { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; }
         .orr-select__value { display: block; width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       </style>
@@ -369,6 +377,10 @@ test.describe("detectors", () => {
         <span class="orr-select__value">A long select value</span>
         <button class="orr-button no-ring">Ring</button>
         <button class="orr-button tiny" aria-label="Tiny"></button>
+        <div class="field ringed"><textarea data-bare aria-label="Bare, its box rings"></textarea></div>
+        <div class="field"><textarea data-bare aria-label="Bare, nothing rings"></textarea></div>
+        <div class="field ringed"><textarea aria-label="Not bare, its box rings"></textarea></div>
+        <div class="field ringed"><div><textarea data-bare aria-label="Bare, a box farther out rings"></textarea></div></div>
       </div>`);
     const text = await page.evaluate(scanText, { scope: "[data-example]" });
     expect(text.paragraphs, "lone word").toEqual([
@@ -390,9 +402,14 @@ test.describe("detectors", () => {
       expect.stringContaining('"Tiny" answers presses over'),
     ]);
     const rings = await tabStops(page);
-    expect(rings.stops).toBe(3);
+    expect(rings.stops).toBe(7);
     expect(rings.failures).toEqual([
       expect.stringContaining('"Ring" draws outline none'),
+      expect.stringContaining('"Bare, nothing rings" draws outline none'),
+      expect.stringContaining('"Not bare, its box rings" draws outline none'),
+      expect.stringContaining(
+        '"Bare, a box farther out rings" draws outline none',
+      ),
     ]);
   });
 });
