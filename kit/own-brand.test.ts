@@ -125,7 +125,9 @@ describe("a brand from a few answers", () => {
     mine(at, { "--page": "#f3f6f1", "--text": "#1c2a23", "--accent": "#2f4fd0" });
     const dark = json(at, "brand/modes/dark.tokens.json").color;
     for (const role of ["layer-1", "layer-2", "floating"]) expect(dark[role].$value).not.toBe(dark.page.$value);
-    expect(ratio(dark["accent-line"].$value, dark["layer-2"].$value)).toBeGreaterThanOrEqual(3);
+    const built = colorsOf(at, "dark");
+    const line = built["accent-line"] === "{color.accent}" ? built.accent : built["accent-line"];
+    expect(ratio(line, built["layer-2"])).toBeGreaterThanOrEqual(3);
   });
 
   it("uses the dark colors a person gives, as given", () => {
@@ -328,12 +330,28 @@ describe("the source stays in the app", () => {
 });
 
 /** The brand's light or dark colors, as written. */
-const colorsOf = (at: string, mode: string) =>
-  Object.fromEntries(
-    Object.entries<{ $value: string }>(json(at, `brand/modes/${mode}.tokens.json`).color)
-      .filter(([role]) => !role.startsWith("$"))
-      .map(([role, t]) => [role, t.$value]),
+/** The brand's colors as it builds them, mode by mode, a pointer written "{color.<role>}" as in the files. */
+const colorsOf = (at: string, mode: string): Record<string, string> => {
+  const css = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const { buildBrand } = await import(${JSON.stringify(path.join(repo, "tokens/lib/brand-folder.mjs"))});
+       process.stdout.write(buildBrand(${JSON.stringify(path.join(at, "brand"))}).css);`,
+    ],
+    { encoding: "utf8" },
+  ).stdout;
+  const block =
+    mode === "dark" && css.includes(':root[data-theme="dark"] {\n')
+      ? css.slice(css.indexOf(':root[data-theme="dark"]'))
+      : css.slice(css.indexOf(":root {"));
+  return Object.fromEntries(
+    [...block.slice(0, block.indexOf("}")).matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
+      ([, role, value]) => [role, value.replace(/^var\(--([\w-]+)\)$/, "{color.$1}")],
+    ),
   );
+};
 /** A brand made from the answers, then one of its files edited. */
 const edited = (file: string, edit: (doc: any) => void, over: Record<string, string> = {}) => {
   const at = app();
@@ -657,7 +675,10 @@ describe("what the second review found", () => {
 
 const GROUNDS = ["page", "layer-1", "layer-2", "field", "floating"];
 /** The edge a brand draws on its filled button: 1 or 0, the one value that turns it on or off. */
-const edgeOf = (at: string) => json(at, "brand/brand.tokens.json").kit["accent-edge"].$value;
+const edgeOf = (at: string) => {
+  expect(add(at, "--brand", "./brand").stderr).toBe("");
+  return Number(/--orrery-kit-accent-edge: (\d);/.exec(read(at, "src/orrery/brand/mine.system.css"))![1]);
+};
 
 describe("a brand color keeps its exact fill; rings and thin marks get a line color", () => {
   it.each([
@@ -829,6 +850,7 @@ describe("words on a person's own color, at rest, under the pointer and pressed"
       ["#ffffff", "#111111"],
       ["#f4f7f2", "#17261f"],
       ["#14171a", "#f2f4f5"],
+      ["#c1121f", "#ffffff"],
     ])
       for (const accent of accents)
         for (const m of colorsFor({ page, text, accent })) {
@@ -843,7 +865,15 @@ describe("words on a person's own color, at rest, under the pointer and pressed"
                 short.push(`${page} ${accent} ${m.id} ${role} ${words} at ${share}: ${got.toFixed(2)}`);
             }
           }
-          expect(m.color.accent).toMatch(/^#/);
+          // A pressed toggle as most brands draw it: a tint of the selected color over the page, under the text color.
+          const tint = blend(m.color.page, m.color.accent, 0.18);
+          const held = m.states.toggle ?? m.color.text;
+          for (const share of [0, 0.07, 0.12]) {
+            const got = ratio(m.color.text, blend(tint, held, share));
+            // A page whose words only just read can't be tinted at all: that is the rest state, not the press.
+            if (ratio(m.color.text, tint) >= 4.5 && got < 4.5)
+              short.push(`${page} ${accent} ${m.id} toggle at ${share}: ${got.toFixed(2)}`);
+          }
         }
     expect(short.slice(0, 10)).toEqual([]);
     expect(away).toBeGreaterThan(0);
@@ -874,6 +904,75 @@ describe("words on a person's own color, at rest, under the pointer and pressed"
     expect(out.stderr).toContain("words need 4.5:1");
     // Refused by the answer itself, with the flag to change, not later by the build.
     expect(out.stderr).toContain("Words that read on it: --on-accent");
+  });
+});
+
+describe("an app that runs its own dark mode", () => {
+  it("holds no dark rule of the system's in its brand files, and every dark value once", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#d13d5f", "--dark-accent": "#777777" });
+    expect(add(at, "--brand", "./brand", "--dark", "app").stderr).toBe("");
+    for (const f of ["mine.css", "mine.system.css"]) {
+      const css = read(at, "src/orrery/brand", f);
+      expect(css, f).not.toContain("prefers-color-scheme");
+      expect(css.match(/^\.dark, \[data-theme="dark"\] \{/gm) ?? [], f).toHaveLength(1);
+    }
+  });
+});
+
+describe("a value worked out at each build", () => {
+  const files = (at: string) =>
+    ["brand/modes/light.tokens.json", "brand/modes/dark.tokens.json", "brand/brand.tokens.json"].map((f) => read(at, f));
+  const change = (at: string, edit: (color: any) => void) => {
+    for (const mode of ["light", "dark"]) {
+      const file = path.join(at, `brand/modes/${mode}.tokens.json`);
+      const doc = json(file);
+      edit(doc.color);
+      fs.writeFileSync(file, JSON.stringify(doc));
+    }
+  };
+  const built = (at: string) => {
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    return read(at, "src/orrery/brand/mine.css") + read(at, "src/orrery/brand/mine.system.css");
+  };
+
+  it("leaves no old hex in the file to mislead", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+    for (const mode of ["light", "dark"]) {
+      const color = json(at, `brand/modes/${mode}.tokens.json`).color;
+      for (const role of ["accent-line", "on-negative", "scale-4"]) expect(color[role].$value, `${mode} ${role}`).toBeUndefined();
+    }
+  });
+
+  it.each<[string, (color: any) => void]>([
+    ["its $value", (c) => ["accent-line", "on-accent", "scale-4"].forEach((r) => delete c[r].$value)],
+    ["the whole entry", (c) => ["accent-line", "on-accent", "scale-4"].forEach((r) => delete c[r])],
+  ])("is worked out again when %s is deleted", (_, edit) => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+    const before = built(at);
+    change(at, edit);
+    // An entry put back comes last in its file, so the order of the lines may differ.
+    expect(built(at).split("\n").sort()).toEqual(before.split("\n").sort());
+  });
+
+  it("writes nothing back into the person's files", () => {
+    const at = app();
+    mine(at);
+    const before = files(at);
+    built(at);
+    expect(files(at)).toEqual(before);
+  });
+
+  it.each([
+    ["a pale accent gains the edge", "#2f8f6f", "#ffd400", 1],
+    ["an accent that reads loses it", "#ffd400", "#2f8f6f", 0],
+  ])("%s", (_, from, to, edge) => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": from });
+    change(at, (c) => (c.accent.$value = to));
+    expect(built(at)).toContain(`--orrery-kit-accent-edge: ${edge};`);
   });
 });
 

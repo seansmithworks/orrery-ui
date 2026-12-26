@@ -121,3 +121,135 @@ for (const [name, accent, page_, text] of [
     await info.attach("measured", { body: JSON.stringify(got) });
   });
 }
+
+// ---- The copy add-kit writes, on a page of its own: as an app holds it.
+
+/** A brand made from the answers, copied into an app: the copy's CSS, brand first, then the parts named. */
+function copy(accent: string, more: string[] = [], dark: "app" | "system" = "app") {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), "orrery-copy-"));
+  made.push(at);
+  fs.mkdirSync(path.join(at, "src"));
+  fs.writeFileSync(path.join(at, "package.json"), "{}");
+  const run = (script: string, args: string[]) =>
+    execFileSync(process.execPath, [path.join(REPO, script), ...args], {
+      cwd: at,
+      stdio: "pipe",
+    });
+  run("tokens/new-brand.mjs", [
+    "--mine",
+    "brand",
+    ...["--page", "#ffffff", "--text", "#111111", "--accent", accent, ...more],
+    ...["--font", "Arial", "--corners", "10"],
+  ]);
+  run("scripts/add-kit.mjs", ["--no-install", "--brand", "./brand", "--dark", dark]);
+  return [
+    "brand/mine.css",
+    "brand/mine.system.css",
+    "kit/kit.css",
+    "kit/control.css",
+    "kit/button/button.css",
+    "kit/chip/chip.css",
+    "kit/bleed/bleed.css",
+  ]
+    .map((f) => fs.readFileSync(path.join(at, "src/orrery", f), "utf8"))
+    .join("\n")
+    .replace(/@import [^;]+;\n/g, "");
+}
+
+async function show(page: Page, css: string, body: string) {
+  await page.setContent(
+    `<!doctype html><html><head><style>${css}
+      *, *::before, *::after { transition: none !important; }
+      body { background: var(--orrery-page); color: var(--orrery-text); padding: 40px; }
+    </style></head><body>${body}</body></html>`,
+  );
+}
+const SAVE = `<button class="orr-button" data-variant="primary">Save</button>`;
+
+for (const theme of ["light", "dark"])
+  for (const system of ["light", "dark"] as const)
+    for (const how of ["class", "data-theme"])
+      test(`an app that runs its own dark mode: ${theme} by ${how}, on a ${system} system`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme: system });
+        await show(page, copy("#d13d5f", ["--dark-accent", "#777777"]), SAVE);
+        await page.evaluate(
+          ([theme, how]) => {
+            const root = document.documentElement;
+            if (how === "data-theme") root.dataset.theme = theme;
+            else if (theme === "dark") root.classList.add("dark");
+          },
+          [theme, how],
+        );
+        const got = await states(page, page.locator(".orr-button"));
+        for (const [state, value] of Object.entries(got))
+          expect.soft(value, `${state}`).toBeGreaterThanOrEqual(4.5);
+      });
+
+/** The css block that follows "recolor one section" in a doc, as written. */
+function example(doc: string) {
+  const text = fs.readFileSync(path.join(REPO, doc), "utf8");
+  const from = text.indexOf("recolor one section");
+  return /```css\n([\s\S]*?)```/.exec(text.slice(from))?.[1] ?? "";
+}
+for (const doc of ["kit/README.md", "scripts/add-kit/guide.md"])
+  test(`the section recolor in ${doc}, pasted as written, reads`, async ({
+    page,
+  }) => {
+    const rule = example(doc);
+    const section = /^\s*\.([\w-]+)\s*\{/m.exec(rule)?.[1];
+    expect(section, "a css block for a section").toBeTruthy();
+    await show(
+      page,
+      copy("#ffd400") + rule,
+      `<div class="${section}">${SAVE}
+        <button class="orr-chip orr-control" data-selectable data-pressed>Near</button></div>`,
+    );
+    for (const selector of [".orr-button", ".orr-chip"]) {
+      const got = await states(page, page.locator(selector));
+      for (const [state, value] of Object.entries(got))
+        expect.soft(value, `${selector} ${state}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // The ring is the section's line color, and is seen on the page.
+    await page.locator(".orr-chip").focus();
+    await page.keyboard.press("Shift+Tab");
+    const ring = await page.locator(".orr-button:focus-visible").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return [s.outlineColor, getComputedStyle(document.body).backgroundColor];
+    });
+    expect(ratio(ring[0], ring[1]), ring.join(" on ")).toBeGreaterThanOrEqual(3);
+  });
+
+test("a button on a Bleed's picture shades with its own words, not the page's state ink", async ({
+  page,
+}) => {
+  // #d13d5f shades black on the page. On a selected Bleed the button is white with rose words.
+  await show(
+    page,
+    copy("#d13d5f"),
+    `<div class="orr-bleed" data-ground="selected"><div class="orr-bleed__over">${SAVE}</div></div>`,
+  );
+  const button = page.locator(".orr-button");
+  await button.hover();
+  await page.mouse.down();
+  const [r, g] = await button.evaluate((el) => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.fillStyle = getComputedStyle(el).backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data];
+  });
+  expect(r, "pressed fill leans to the rose words, not to gray").toBeGreaterThan(g + 8);
+});
+
+/** WCAG 2.2 contrast of two rgb() colors. */
+function ratio(a: string, b: string) {
+  const lum = (v: string) =>
+    (v.match(/\d+(\.\d+)?/g) ?? [])
+      .slice(0, 3)
+      .map((n) => Number(n) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
