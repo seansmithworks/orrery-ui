@@ -277,22 +277,34 @@ const Wrapped = () => (
   </RowList.Root>
 );
 
-/** The same two in the kit's Stack, one over the other. */
+/** The same two, one over the other: in the kit's Stack, and in an element of the caller's own. */
 const Stacked = () => (
   <RowList.Root
     data-stack=""
     aria-label="In a Stack"
     style={{ width: "var(--w, 320px)" }}
   >
-    {PEOPLE.map(([who, email]) => (
+    {PEOPLE.map(([who, email], i) => (
       <RowList.Row
         key={who}
         title={who}
         secondary={email}
         actions={
-          <Stack>
-            <Controls who={who} />
-          </Stack>
+          i % 2 ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "var(--space-12)",
+              }}
+            >
+              <Controls who={who} value="billing" />
+            </div>
+          ) : (
+            <Stack>
+              <Controls who={who} />
+            </Stack>
+          )
         }
       />
     ))}

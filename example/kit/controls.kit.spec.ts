@@ -262,7 +262,7 @@ test.describe("rows with controls", () => {
     expect(faults(await list.evaluate(measure), "", false)).toEqual([]);
   });
 
-  test("a Stack that is a column stands beside the text, or under it, and never squeezes it", async ({
+  test("a wrapper that is a column stands beside the text, or under it, and squeezes neither it nor the Select", async ({
     page,
   }) => {
     for (const [window, width] of [
@@ -286,6 +286,20 @@ test.describe("rows with controls", () => {
       });
       expect(off, `${window}`).toEqual([]);
       expect(spread(m.rows.map((r) => r.controls[0].start))).toBeLessThan(0.5);
+      const tall = (el: Element) => el.getBoundingClientRect().height;
+      const plain = await page
+        .locator('[data-list="ltr icons"] .orr-select')
+        .first()
+        .evaluate(tall);
+      expect(plain).toBe(32);
+      expect(
+        await page
+          .locator("[data-stack] .orr-select")
+          .evaluateAll((els) =>
+            els.map((el) => el.getBoundingClientRect().height),
+          ),
+        `Select heights at ${window}`,
+      ).toEqual(m.rows.map(() => plain));
     }
   });
 
