@@ -138,11 +138,9 @@ const LISTS: Record<string, ReactNode[]> = {
       <Quiet>Remove</Quiet>
     </>,
   ],
+  // No row holds a fragment: nothing but what is drawn says there are two.
   component: [
-    <>
-      Owner
-      {null}
-    </>,
+    "Owner",
     <Controls who="Marcus Bell" value="billing" />,
     <Controls who="Hana Kobayashi" />,
   ],
