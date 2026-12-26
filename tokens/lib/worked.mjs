@@ -52,6 +52,14 @@ export function statesOf(c, chosenFill) {
     const state = c[role] && c[`on-${role}`] && stateFor(c[`on-${role}`], c[role]);
     if (state) out[role] = state;
   }
-  if (out.selected && chosenFill > 0.5) out.toggle = out.selected;
+  if (chosenFill > 0.5) {
+    if (out.selected) out.toggle = out.selected;
+  } else if (c.selected && c.text) {
+    // Tinted, its words are the text color. Where the tint leaves them too little to press toward, it shades away. The
+    // screen lays a see-through tint over in rounded steps, so the margin is a step wider than 4.5.
+    const tinted = ['page', 'layer-1', 'layer-2', 'field', 'floating'].filter((g) => c[g]).map((g) => mix(c[g], c.selected, Math.min(1, chosenFill * 1.8)));
+    const weak = tinted.find((fill) => ratio(c.text, fill) >= 4.5 && held(c.text, fill) < 4.55);
+    if (weak) out.toggle = ratio(c.text, '#000000') > ratio(weak, '#000000') ? '#000000' : '#ffffff';
+  }
   return out;
 }
