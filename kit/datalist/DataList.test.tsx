@@ -30,8 +30,8 @@ describe("RowList actions", () => {
     renderToString(<RowList.Row title="Priya Raman" {...props} />);
   const cells = (actions: RowListRowProps["actions"]) =>
     html({ actions }).match(
-      /<span class="orr-row__action"[^>]*>.*?<\/span>/g,
-    ) ?? [];
+      /<span class="orr-row__actions">(.*)<\/span><\/li>/,
+    )?.[1];
 
   it("sit beside a row's link or button, never in it", () => {
     for (const props of [{ href: "#a" }, { onClick: () => {} }]) {
@@ -48,15 +48,21 @@ describe("RowList actions", () => {
           <i>Remove</i>
         </>,
       ),
-    ).toEqual([
-      '<span class="orr-row__action"></span>',
-      '<span class="orr-row__action"><i>Remove</i></span>',
-    ]);
+    ).toBe('<span class="orr-row__none"></span><i>Remove</i>');
+  });
+  it("are the same cells from a component as from a fragment", () => {
+    const controls = (
+      <>
+        <i>Member</i>
+        <i>Remove</i>
+      </>
+    );
+    const Controls = () => controls;
+    expect(cells(<Controls />)).toBe(cells(controls));
+    expect(cells(controls)).toBe("<i>Member</i><i>Remove</i>");
   });
   it("mark a word that stands in place of a control", () => {
-    expect(cells("Owner")).toEqual([
-      '<span class="orr-row__action" data-word="">Owner</span>',
-    ]);
+    expect(cells("Owner")).toBe('<span class="orr-row__word">Owner</span>');
   });
   it("let an address break after its @ and before a dot, only in a row with actions", () => {
     const secondary = "sam.ortiz@northwind.example";
@@ -67,6 +73,6 @@ describe("RowList actions", () => {
   });
   it("are left out when there are none", () => {
     for (const actions of [undefined, null, false])
-      expect(html({ actions })).not.toContain("orr-row__action");
+      expect(html({ actions })).not.toContain("orr-row__actions");
   });
 });

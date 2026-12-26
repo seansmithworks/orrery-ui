@@ -256,19 +256,19 @@
   }
 
   /* actions: controls at the end. The list is one grid that every row takes its columns from: the picture, the text,
-     then up to three controls, so a control stands in its column whatever the row beside it holds. A column nobody
-     uses is 0 wide; the gaps are margins, so it brings none.
+     then the controls (one to three; five fit), so a control stands in its column whatever the row beside it holds. A
+     column nobody uses is 0 wide; the gaps are margins, so it brings none.
 
      --orr-row-stacked is 0 while the controls sit beside the text. Where the list is too narrow it is 1: they go under
      it, the first takes the text's column and what is left, and the last ends at the edge. The widths are in em, the
      list's own text, so larger text stacks sooner. The list is a size container for that; one in a parent sized by
-     its content asks for five times --space-48, which fits any phone. */
+     its content asks for five times --space-48, which fits any phone, and any other is given the width there is. */
   .orr-rows:has(.orr-row__actions) {
     container: orr-rows / inline-size;
     contain-intrinsic-inline-size: calc(5 * var(--space-48));
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
-    max-width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) repeat(5, auto);
+    width: 100%;
 
     .orr-row {
       --orr-row-stacked: 0;
@@ -313,7 +313,7 @@
   }
 
   .orr-row:has(> .orr-row__actions) > .orr-row__main {
-    grid-column-end: calc(3 + 3 * var(--orr-row-stacked));
+    grid-column-end: calc(3 + 5 * var(--orr-row-stacked));
   }
   .orr-row:has(> .orr-row__actions) > .orr-row__main:not([data-interactive]) {
     padding-block-end: calc(
@@ -329,58 +329,68 @@
     margin-block-start: calc(var(--space-12) * var(--orr-row-stacked));
     padding-block-end: calc(var(--orr-row-below) * var(--orr-row-stacked));
   }
-  .orr-row__action {
-    display: flex;
+  /* The controls are the row's own cells, in the order they are drawn. Not counted: a popup's holder, and
+     the hidden input that carries a Select's value in a form. */
+  .orr-row > .orr-row__actions > * {
     grid-row: 1;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-12);
+    justify-self: start;
     min-width: 0;
     margin-inline-start: var(--space-12);
   }
-  .orr-row__action:empty {
-    display: none;
+  .orr-rows .orr-row > .orr-row__actions > .orr-row__none {
+    margin: 0;
   }
-  .orr-row__action:nth-child(1) {
+  .orr-row__actions
+    > :nth-child(
+      1 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
     grid-column: 1 / calc(2 + var(--orr-row-stacked));
     margin-inline-start: calc(var(--space-12) * (1 - var(--orr-row-stacked)));
   }
-  .orr-row__action:nth-child(2) {
-    grid-column: calc(2 + var(--orr-row-stacked));
-  }
-  .orr-row__action:nth-child(3) {
-    grid-column: calc(3 + var(--orr-row-stacked));
-  }
-  .orr-row__action:not(:last-child, :empty),
-  .orr-row__action[data-word] {
-    justify-content: flex-start;
+  .orr-row__actions
+    > :nth-last-child(
+      1 of :not(:where([class*="__positioner"], input:not([class])))
+    ):not(:where(.orr-row__word)) {
+    justify-self: end;
   }
 
-  /* A Select is as wide as the widest choice in its column, within reason: a choice does not move the column. */
-  .orr-row__action:has(> .orr-select) {
+  /* A Select is as wide as the widest choice in its column, within reason: a choice does not move the column. One in a
+     wrapper of the caller's own is held to the same least width. */
+  .orr-row__actions > .orr-select,
+  .orr-row__actions > * > .orr-select {
+    width: auto;
     min-width: calc(
       (var(--space-72) + var(--space-48)) * (1 - var(--orr-row-stacked))
     );
     max-width: calc(4 * var(--space-48) + 100cqi * var(--orr-row-stacked));
   }
-  .orr-row__action > .orr-select {
+  .orr-row__actions > * > .orr-select {
     flex: 1;
   }
-  /* Buttons with an edge are as wide as the widest in their column. */
-  .orr-row__action > .orr-button:not([data-icon], [data-variant="quiet"]) {
-    flex: 1 0 auto;
+  /* A Select, a wrapper around one, and a button with an edge fill their column. */
+  .orr-row__actions
+    > :is(
+      .orr-select,
+      :has(> .orr-select),
+      .orr-button:not([data-icon], [data-variant="quiet"])
+    ) {
+    justify-self: stretch;
   }
   /* A quiet button at the end is pulled out by the air inside it, so its ink meets the edge. */
-  .orr-row__action:last-child:has(> .orr-button[data-variant="quiet"]) {
+  .orr-row__actions
+    > .orr-button[data-variant="quiet"]:nth-last-child(
+      1 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
     margin-inline-end: calc(-1 * var(--space-12));
   }
-  .orr-row__action:last-child:has(
-      > .orr-button[data-variant="quiet"][data-icon][data-size="s"]
+  .orr-row__actions
+    > .orr-button[data-variant="quiet"][data-icon][data-size="s"]:nth-last-child(
+      1 of :not(:where([class*="__positioner"], input:not([class])))
     ) {
     margin-inline-end: calc(-1 * var(--space-8));
   }
   /* A word in place of a control is set as the words in the Selects above and below it, and lines up with them. */
-  .orr-row__action[data-word] {
+  .orr-row__word {
     padding-inline-start: calc(
       (var(--space-12) + var(--line-width)) * (1 - var(--orr-row-stacked))
     );
@@ -390,27 +400,60 @@
   }
 
   /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them
-     under 34em; three under 44em. */
+     under 34em; three under 44em. A wrapper's children count as the row's own do. */
   @container orr-rows (width < 23em) {
     .orr-rows:has(
-        .orr-row__action:nth-child(2),
-        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+        .orr-row__actions
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class]))),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class]))),
+        .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
     }
   }
   @container orr-rows (width < 34em) {
-    .orr-rows:has(.orr-row__action:nth-child(2)):has(
-        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+    .orr-rows:has(
+        .orr-row__actions
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class]))),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class])))
+      ):has(
+        .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
     }
   }
   @container orr-rows (width < 44em) {
-    .orr-rows:has(.orr-row__action:nth-child(3)):has(
-        .orr-row__action > :is(.orr-select, .orr-button:not([data-icon]))
+    .orr-rows:has(
+        .orr-row__actions
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class]))),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class])))
+          ~ :not(:where([class*="__positioner"], input:not([class])))
+      ):has(
+        .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
+        .orr-row__actions
+          > :not([class*="orr-"])
+          > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
@@ -418,37 +461,57 @@
   }
   /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. */
   @container orr-rows (width < 27em) {
-    .orr-rows:has(.orr-row__action:nth-child(3) > .orr-button:not([data-icon]))
+    .orr-rows:has(
+        .orr-row__actions
+          > .orr-button:not([data-icon]):nth-child(
+            3 of :not(:where([class*="__positioner"], input:not([class])))
+          )
+      )
       .orr-row__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-12);
 
-      .orr-row__action {
+      > * {
         margin-inline-start: 0;
       }
-      .orr-row__action:has(> .orr-select) {
+      > .orr-row__none {
+        display: none;
+      }
+      > .orr-select {
         flex: 1 0 100%;
       }
-      .orr-row__action:last-child {
+      > :nth-last-child(
+        1 of :not(:where([class*="__positioner"], input:not([class])))
+      ) {
         margin-inline-start: auto;
       }
     }
   }
   @container orr-rows (width < 16em) {
-    .orr-rows:has(.orr-row__action:nth-child(2) > .orr-button:not([data-icon]))
+    .orr-rows:has(
+        .orr-row__actions
+          > .orr-button:not([data-icon]):nth-child(
+            2 of :not(:where([class*="__positioner"], input:not([class])))
+          )
+      )
       .orr-row__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-12);
 
-      .orr-row__action {
+      > * {
         margin-inline-start: 0;
       }
-      .orr-row__action:has(> .orr-select) {
+      > .orr-row__none {
+        display: none;
+      }
+      > .orr-select {
         flex: 1 0 100%;
       }
-      .orr-row__action:last-child {
+      > :nth-last-child(
+        1 of :not(:where([class*="__positioner"], input:not([class])))
+      ) {
         margin-inline-start: auto;
       }
     }
@@ -540,6 +603,12 @@
   }
 
   /* focus: the one ring */
+  /* A list takes focus when the row that held it is gone. Its ring clears the pictures and a delete's own box. */
+  .orr-rows:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--space-8);
+    border-radius: var(--radius-control);
+  }
   .orr-row__main:focus-visible {
     outline: var(--ring-width) solid var(--accent);
     outline-offset: var(--ring-width);

@@ -96,7 +96,8 @@ export type RowListRowProps = Omit<
   /** A muted line under the trailing value, such as a time. */
   meta?: ReactNode;
   /**
-   * One to three controls at the end, in a fragment: a Select, a Button, an IconButton, a Menu, at size s. Each keeps
+   * One to three controls at the end, in a fragment or a component of your own that returns one: a Select, a Button, an
+   * IconButton, a Menu, at size s. Each keeps
    * its column from row to row, and a narrow list puts them under the text. null holds an empty place; a word stands
    * in for a control this row doesn't have, such as Owner. They sit outside the row's own link or button.
    */
@@ -251,19 +252,19 @@ function RowListRow({
       )}
       {acts && (
         <span className="orr-row__actions">
-          {/* Three columns: any more share the last. */}
-          {(places.length > 3
-            ? [places[0], places[1], Children.toArray(places.slice(2))]
-            : places
-          ).map((place, i) => (
-            <span
-              key={i}
-              className="orr-row__action"
-              data-word={typeof place === "string" ? "" : undefined}
-            >
-              {place}
-            </span>
-          ))}
+          {/* Each control is itself a cell of the list's grid, so the CSS counts what is on the page, whatever
+              component it came in. Only an empty place and a bare word need an element of their own. */}
+          {places.map((place, i) =>
+            place === null || place === "" ? (
+              <span key={i} className="orr-row__none" />
+            ) : typeof place === "string" || typeof place === "number" ? (
+              <span key={i} className="orr-row__word">
+                {place}
+              </span>
+            ) : (
+              <Fragment key={i}>{place}</Fragment>
+            ),
+          )}
         </span>
       )}
     </li>
