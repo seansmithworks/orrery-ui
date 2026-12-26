@@ -1,5 +1,5 @@
 // Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action.
-// ?view=<list|page|header>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
+// ?view=<list|page|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -42,7 +42,12 @@ const pages = import.meta.glob<{ default: ComponentType }>(
   { eager: true },
 );
 
-const ROLES = { owner: "Owner", admin: "Admin", member: "Member" };
+const ROLES = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+  billing: "Billing and invoices",
+};
 
 function Role({ who, value = "member" }: { who: string; value?: string }) {
   const [role, setRole] = useState(value);
@@ -71,6 +76,13 @@ const Trash = ({ who }: { who: string }) => (
     size="s"
     aria-label={`Remove ${who}`}
   />
+);
+/** What a row's own component returns: the row sees one element, and the page shows two controls. */
+const Controls = ({ who, value }: { who: string; value?: string }) => (
+  <>
+    <Role who={who} value={value} />
+    <Trash who={who} />
+  </>
 );
 const Quiet = ({ children }: { children: string }) => (
   <Button variant="quiet" size="s">
@@ -125,6 +137,14 @@ const LISTS: Record<string, ReactNode[]> = {
       {null}
       <Quiet>Remove</Quiet>
     </>,
+  ],
+  component: [
+    <>
+      Owner
+      {null}
+    </>,
+    <Controls who="Marcus Bell" value="billing" />,
+    <Controls who="Hana Kobayashi" />,
   ],
   one: [
     <Trash who="Priya Raman" />,
@@ -183,6 +203,75 @@ const Sized = () => (
     </RowList.Root>
   </div>
 );
+
+/** Two controls in an element of the caller's own, laid out by it. */
+const Wrapped = () => (
+  <RowList.Root
+    data-wrapped=""
+    aria-label="Wrapped"
+    style={{ width: "var(--w, 320px)" }}
+  >
+    {PEOPLE.slice(0, 2).map(([who, email]) => (
+      <RowList.Row
+        key={who}
+        title={who}
+        secondary={email}
+        actions={
+          <div style={{ display: "flex", gap: "var(--space-12)" }}>
+            <Controls who={who} />
+          </div>
+        }
+      />
+    ))}
+  </RowList.Root>
+);
+
+/** A list in a column that centers what is in it. */
+const Centered = () => (
+  <div
+    data-column=""
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      width: "100%",
+    }}
+  >
+    <RowList.Root data-centered="" aria-label="Centered">
+      <RowList.Row
+        title="Priya Raman"
+        secondary="priya@northwind.example"
+        actions={LISTS.icons[1]}
+      />
+    </RowList.Root>
+  </div>
+);
+
+/** A quiet delete in each of its states, and a plain toggle to hold the one that is on against. */
+const Buttons = () => {
+  const trash = {
+    icon: "trash",
+    variant: "quiet",
+    tone: "negative",
+  } as const;
+  return (
+    <div style={{ display: "flex", gap: "var(--space-24)" }}>
+      <IconButton {...trash} aria-label="rest" />
+      <IconButton {...trash} aria-label="on" pressed />
+      <IconButton icon="trash" variant="quiet" aria-label="plain on" pressed />
+      <IconButton {...trash} aria-label="disabled" disabled />
+      <IconButton {...trash} aria-label="disabled on" disabled pressed />
+      <IconButton {...trash} aria-label="sending" loading />
+      {/* As Menu and Popover mark the button whose popup is showing. */}
+      <IconButton
+        {...trash}
+        aria-label="opens"
+        aria-haspopup="dialog"
+        aria-expanded
+      />
+    </div>
+  );
+};
 
 const Headers = () => (
   <>
@@ -245,10 +334,14 @@ createRoot(document.getElementById("root")!).render(
         <h1 style={{ margin: 0 }}>{view}</h1>
         {view === "header" ? (
           <Headers />
+        ) : view === "buttons" ? (
+          <Buttons />
         ) : (
           <>
             <Lists />
+            <Wrapped />
             <Sized />
+            <Centered />
           </>
         )}
         <Toast.Region />

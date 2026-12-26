@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { TAGS } from "./kit-test";
@@ -17,8 +18,13 @@ const BRANDS = [
   ["console", "light"],
   ["solar", "dark"],
 ] as const;
+/** Every brand in the repo. */
+const FOLDER = new URL("../../tokens/brands/", import.meta.url);
+const EVERY = readdirSync(FOLDER).filter((brand) =>
+  existsSync(new URL(`${brand}/brand.tokens.json`, FOLDER)),
+);
 /** The lists in view, by what their rows end in. */
-const KINDS = ["icons", "words", "three", "one"];
+const KINDS = ["icons", "words", "three", "component", "one"];
 
 async function open(
   page: Page,
@@ -35,7 +41,7 @@ async function open(
     `/fixtures/kit-controls.html?view=${view}&brand=${brand}&theme=${theme}`,
   );
   await expect(
-    page.locator(".orr-pageheader, .orr-rows").first(),
+    page.locator(".orr-pageheader, .orr-rows, .orr-button").first(),
   ).toBeVisible();
 }
 const listWidth = (page: Page, w: number) =>
@@ -234,6 +240,32 @@ test.describe("rows with controls", () => {
     }
   });
 
+  test("controls in the caller's own element go under the text too, and its Select keeps a width", async ({
+    page,
+  }) => {
+    await open(page, "list", 1200);
+    const list = page.locator("[data-wrapped]");
+    await listWidth(page, 358);
+    expect(faults(await list.evaluate(measure), "", true)).toEqual([]);
+    await listWidth(page, 640);
+    expect(faults(await list.evaluate(measure), "", false)).toEqual([]);
+  });
+
+  test("a list in a column that centers takes the width there is", async ({
+    page,
+  }) => {
+    for (const width of [1200, 390]) {
+      await open(page, "list", width);
+      const [column, list] = await page
+        .locator("[data-column], [data-centered]")
+        .evaluateAll((els) =>
+          els.map((el) => el.getBoundingClientRect().width),
+        );
+      expect(column).toBeGreaterThan(300);
+      expect(list).toBe(column);
+    }
+  });
+
   test("a list sized by its content has a width", async ({ page }) => {
     await open(page, "list", 1200);
     const sized = page.locator("[data-sized]");
@@ -372,7 +404,7 @@ test.describe("rows with controls", () => {
       await open(page, "list", window, "console");
       await listWidth(page, width);
       const lists = page.locator('[data-list^="ltr"]');
-      await expect(lists).toHaveCount(8);
+      await expect(lists).toHaveCount(2 * KINDS.length);
       for (const list of await lists.all()) {
         await expect(
           list.locator(".orr-select, .orr-button").first(),
@@ -424,6 +456,104 @@ test.describe("a repeated delete", () => {
       await expect.poll(() => trash.evaluate(red)).toBeGreaterThan(rest + 0.15);
       await page.mouse.up();
     });
+});
+
+test.describe("a repeated delete, with no hover", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("takes the negative role while it is pressed", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "buttons", 390);
+    expect(await page.evaluate(() => matchMedia("(hover: none)").matches)).toBe(
+      true,
+    );
+    const trash = page.getByRole("button", { name: "rest" });
+    // Beside the button's own properties, so the mix it takes under a press reads the same.
+    const colors = await trash.evaluate((el) =>
+      [
+        "color-mix(in srgb, var(--negative) var(--orr-tone-share), var(--text))",
+        "var(--text-muted)",
+      ].map((color) => {
+        const probe = el.appendChild(document.createElement("i"));
+        probe.style.color = color;
+        const made = getComputedStyle(probe).color;
+        probe.remove();
+        return made;
+      }),
+    );
+    expect(colors[0]).not.toBe(colors[1]);
+    await expect(trash).toHaveCSS("color", colors[1]);
+    const box = (await trash.boundingBox())!;
+    await page.mouse.move(box.x + 16, box.y + 16);
+    await page.mouse.down();
+    await expect(trash).toHaveCSS("color", colors[0]);
+    await page.mouse.up();
+  });
+});
+
+test.describe("a quiet delete is muted at rest only", () => {
+  /** In-page: a button's ink and fill as painted over the page, and the contrast between them. */
+  const drawn = (el: Element) => {
+    const c = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true })!;
+    const paint = (...layers: string[]) => {
+      for (const layer of layers) {
+        c.fillStyle = layer;
+        c.fillRect(0, 0, 1, 1);
+      }
+      return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const x = v / 255;
+        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const own = getComputedStyle(el);
+    const page = getComputedStyle(document.querySelector("main")!);
+    const fill = paint(page.backgroundColor, own.backgroundColor);
+    const ink = paint(own.color);
+    const [hi, lo] = [light(fill), light(ink)].sort((a, b) => b - a);
+    return { ink, fill, contrast: (hi + 0.05) / (lo + 0.05) };
+  };
+  for (const brand of EVERY)
+    for (const theme of ["light", "dark"])
+      test(`${brand} ${theme}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, "buttons", 1200, brand, theme);
+        const button = (name: string) =>
+          page.locator(`.orr-button[aria-label="${name}"]`);
+        const look = (name: string) => button(name).evaluate(drawn);
+        const role = (name: string) =>
+          page.evaluate((name) => {
+            const probe = document.body.appendChild(
+              document.createElement("i"),
+            );
+            probe.style.color = `var(--${name})`;
+            return getComputedStyle(probe).color;
+          }, name);
+        const [muted, negative] = [
+          await role("text-muted"),
+          await role("negative"),
+        ];
+        for (const name of ["rest", "disabled", "disabled on", "sending"])
+          await expect(button(name), name).toHaveCSS("color", muted);
+
+        // On, it is any other toggle that is on, with the pointer over it too.
+        const on = await look("on");
+        expect(on).toEqual(await look("plain on"));
+        expect(on.contrast).toBeGreaterThanOrEqual(3);
+        await button("plain on").hover();
+        const plain = await look("plain on");
+        await button("on").hover();
+        expect(await look("on")).toEqual(plain);
+        expect(plain.contrast).toBeGreaterThanOrEqual(3);
+
+        // While what it opened shows, it is marked in its own role.
+        await expect(button("opens")).toHaveCSS("color", negative);
+        expect((await look("opens")).contrast).toBeGreaterThanOrEqual(3);
+      });
 });
 
 test.describe("PageHeader: the title and its action", () => {
@@ -514,7 +644,7 @@ for (const touch of [false, true])
       const role = await list.locator(".orr-select").first().evaluate(size);
       const name = await list.locator(".orr-row__title").first().evaluate(size);
       expect(role).toBeLessThanOrEqual(name);
-      expect(await list.locator("[data-word]").first().evaluate(size)).toBe(
+      expect(await list.locator(".orr-row__word").first().evaluate(size)).toBe(
         role,
       );
     });
@@ -573,6 +703,86 @@ test.describe("the member list", () => {
     await expect(row(page, "Marcus Bell")).toHaveCount(0);
     await expect(page.locator(".orr-toast")).toContainText("Marcus Bell");
     await expect(members(page)).toBeFocused();
+  });
+
+  test("a role that is not Owner is kept, and an invited owner does not free the last one", async ({
+    page,
+  }) => {
+    await open(page, "page", 1200);
+    const role = (who: string) =>
+      page.getByRole("combobox", { name: `Role for ${who}` });
+    const choose = async (who: string, name: string) => {
+      await role(who).click();
+      await page.getByRole("option", { name }).click();
+      await expect(role(who)).toHaveText(name);
+      await expect(page.getByRole("listbox")).toHaveCount(0);
+    };
+    await choose("Kenji Watanabe", "Admin");
+    await choose("sam.ortiz@northwind.example", "Owner");
+    await expect(
+      row(page, "Priya Raman").locator(".orr-select, .orr-button"),
+    ).toHaveCount(0);
+    await expect(role("Kenji Watanabe")).toHaveText("Admin");
+  });
+
+  test("the invite opens on its field, and an empty, a short or a malformed address is refused aloud", async ({
+    page,
+  }) => {
+    await open(page, "page", 1200);
+    const rows = members(page).getByRole("listitem");
+    const before = await rows.count();
+    await page.getByRole("button", { name: "Invite", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const email = dialog.getByLabel("Email address");
+    await expect(email).toBeFocused();
+    for (const [address, words] of [
+      ["", "Enter an email address."],
+      ["ada", "Enter a full address"],
+      ["ada@northwind", "Enter a full address"],
+      ["marcus@northwind.example", "already on the list"],
+    ]) {
+      await email.fill(address);
+      await expect(dialog.locator(".orr-field__error")).toHaveCount(0);
+      // From the field, so focus does not move and nothing reads it again but the announcement.
+      await email.press("Enter");
+      await expect(dialog.locator(".orr-field__error")).toContainText(words);
+      await expect(
+        page.locator("[data-ui-sdk-announcer]", { hasText: words }),
+      ).toHaveCount(1);
+      await expect(email).toBeFocused();
+      await expect(email).toHaveAttribute("aria-invalid", "true");
+      await expect(rows).toHaveCount(before);
+    }
+  });
+
+  test("canceling the invite in the last row takes it away; focus goes to the list, in the kit's ring", async ({
+    page,
+  }) => {
+    await open(page, "page", 1200);
+    const rows = members(page).getByRole("listitem");
+    const before = await rows.count();
+    await expect(rows.last()).toContainText("sam.ortiz@northwind.example");
+    await page
+      .getByRole("button", { name: "Cancel invite to sam.ortiz" })
+      .press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel invite" }).press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(rows).toHaveCount(before - 1);
+    await expect(row(page, "sam.ortiz")).toHaveCount(0);
+    await expect(page.locator(".orr-toast")).toContainText("Canceled");
+    await expect(members(page)).toBeFocused();
+    const [ring, accent] = await members(page).evaluate((el) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = "var(--accent)";
+      const { outlineStyle, outlineColor, outlineWidth } = getComputedStyle(el);
+      const width = getComputedStyle(el).getPropertyValue("--ring-width");
+      return [
+        [outlineStyle, outlineColor, outlineWidth],
+        ["solid", getComputedStyle(probe).color, width.trim()],
+      ];
+    });
+    expect(ring).toEqual(accent);
   });
 
   for (const [brand, theme] of BRANDS)
