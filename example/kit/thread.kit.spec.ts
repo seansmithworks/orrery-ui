@@ -10,6 +10,9 @@ import { doubleText, setBrand } from "./page-brand";
  *  - As it always was, with no `follow`: at the end it stays at the end, also when its own box shrinks.
  *  - follow="question": the question moves near the top and the answer fills in below it; scrolling away lets go; the
  *    arrow goes back to the end, and shows only while the end is out of view.
+ *  - What counts as sent, in both modes: a new user message at the end. Ids swapped, older messages over what is there and
+ *    a conversation loaded at once move nobody.
+ *  - A thread with no height of its own is as tall as its messages. follow can change while the thread is there.
  */
 
 async function open(page: Page, query = "") {
@@ -190,12 +193,14 @@ test.describe('follow="question"', () => {
     await expect(arrow(page)).toBeHidden();
   });
 
-  test("the arrow from the keyboard: a whole ring, 44px each way, and focus goes on to the log", async ({ page }) => {
+  test("the arrow from the keyboard: a whole ring, 44px each way, and focus goes on to the log", async ({ page, browserName }) => {
     await send(page);
     await say(page, 30);
     await settled(page);
     await page.getByRole("textbox").focus();
-    await page.keyboard.press("Shift+Tab");
+    // Safari's Tab key passes buttons by, unless the person asked for them.
+    if (browserName === "webkit") await arrow(page).focus();
+    else await page.keyboard.press("Shift+Tab");
     await expect(arrow(page)).toBeFocused();
     const ring = await focusRing(page, "");
     expect(ring.style).toBe("solid");
@@ -220,8 +225,11 @@ test.describe('follow="question"', () => {
     expect((await where(page)).under).toBeLessThanOrEqual(0);
   });
 
-  test("hidden, the arrow is not a tab stop", async ({ page }) => {
+  test("hidden, the arrow takes no focus", async ({ page, browserName }) => {
     await page.getByRole("textbox").focus();
+    await page.locator(".orr-thread__end button").evaluate((el: HTMLElement) => el.focus());
+    await expect(page.getByRole("textbox")).toBeFocused();
+    if (browserName === "webkit") return;
     await page.keyboard.press("Shift+Tab");
     await expect(page.getByRole("button", { name: "Retry" }).last()).toBeFocused();
   });
@@ -272,6 +280,200 @@ test.describe('follow="question"', () => {
     await expect(arrow(page)).toBeVisible();
     expect(await thread(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+});
+
+/** Scrolls the log by hand. */
+const wheel = async (page: Page, by: number) => {
+  await thread(page).hover();
+  await page.mouse.wheel(0, by);
+  await settled(page);
+};
+/** Where the first message with these words stands, from the log's top edge. */
+const at = (page: Page, text: string) =>
+  thread(page).evaluate((el, text) => {
+    const m = [...el.querySelectorAll(".orr-message")].find((n) => n.textContent!.includes(text))!;
+    return m.getBoundingClientRect().top - el.getBoundingClientRect().top;
+  }, text);
+
+for (const [mode, query] of [
+  ["end", ""],
+  ["question", QUESTION],
+] as const)
+  test.describe(`what counts as sent (follow="${mode}")`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 700 });
+      await open(page, query);
+    });
+
+    for (const which of ["question", "all"] as const)
+      test(`a reader stays put when ${which === "all" ? "every id is" : "the question's id is"} swapped`, async ({ page }) => {
+        await send(page);
+        await say(page, 30);
+        await settled(page);
+        await wheel(page, mode === "end" ? -400 : 300);
+        const before = await where(page);
+        await page.evaluate((w) => window.chat.rekey(w), which);
+        await settled(page);
+        expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+        // And words that follow the swap still move nothing.
+        await say(page, 5);
+        await settled(page);
+        expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+      });
+
+    for (const from of ["the top", "the middle"])
+      test(`older messages arrive above, and what is read at ${from} stays where it is`, async ({ page }) => {
+        const words = from === "the top" ? "Question 1" : "Question 3";
+        await thread(page).evaluate((el, top) => (el.scrollTop = top), from === "the top" ? 0 : 260);
+        await settled(page);
+        const log = () =>
+          thread(page).evaluate((el, words) => {
+            const own = [...el.querySelectorAll(".orr-message")].filter((n) => n.textContent!.includes(words)).at(-1)!;
+            return own.getBoundingClientRect().top - el.getBoundingClientRect().top;
+          }, words);
+        const before = await log();
+        await page.evaluate(() => window.chat.older(6));
+        await settled(page);
+        expect(Math.abs((await log()) - before)).toBeLessThanOrEqual(1);
+      });
+
+    test("a conversation loaded into an empty thread opens at its latest message", async ({ page }) => {
+      await thread(page).evaluate((el) => (el.scrollTop = 0));
+      await settled(page);
+      await page.evaluate(() => window.chat.clear());
+      await settled(page);
+      await page.evaluate(() => window.chat.older(30));
+      await expect.poll(async () => (await where(page)).under).toBeLessThanOrEqual(0);
+      await settled(page);
+      expect((await where(page)).under).toBeGreaterThan(-40);
+    });
+
+    test("an image over the reader loads late, and what they read stays where it is", async ({ page }) => {
+      let load = () => {};
+      const asked = new Promise<void>((done) => (load = done));
+      await page.route("**/late.svg", async (route) => {
+        await asked;
+        await route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300"/></svg>',
+        });
+      });
+      await thread(page).evaluate((el) => {
+        const image = new Image();
+        image.src = "/late.svg";
+        el.querySelector(".orr-message__body")!.append(image);
+        el.scrollTop = 200;
+      });
+      await settled(page);
+      const [before, tall] = [await at(page, "Question 3"), await thread(page).evaluate((el) => el.scrollHeight)];
+      load();
+      await expect.poll(() => thread(page).evaluate((el) => el.scrollHeight)).toBeGreaterThan(tall + 200);
+      await settled(page);
+      expect(Math.abs((await at(page, "Question 3")) - before)).toBeLessThanOrEqual(1);
+    });
+  });
+
+test.describe('follow="question", past the usual', () => {
+  test.beforeEach(({ page }) => page.setViewportSize({ width: 390, height: 700 }));
+
+  test("the question's id is swapped while it is at the top, and it stays there while words arrive", async ({ page }) => {
+    await open(page, QUESTION);
+    await send(page);
+    await say(page, 2);
+    await settled(page);
+    const before = await where(page);
+    for (const which of ["question", "all"] as const) {
+      await page.evaluate((w) => window.chat.rekey(w), which);
+      await say(page, 20);
+      await settled(page);
+      expect(Math.abs((await where(page)).question - before.question), which).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("scrolled up from a short answer, a shrinking box pulls nobody back", async ({ page }) => {
+    await open(page, QUESTION);
+    await send(page);
+    await say(page, 1);
+    await settled(page);
+    await wheel(page, -150);
+    const before = await where(page);
+    await page.evaluate(() => window.chat.height(520));
+    await settled(page);
+    expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+  });
+
+  test("with no height of its own the log is as tall as its messages, and stays so", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await open(page, `${QUESTION}&room=free`);
+    const spare = () =>
+      thread(page).evaluate((el) => el.offsetHeight - el.querySelector<HTMLElement>(".orr-thread__list")!.offsetHeight);
+    await send(page);
+    for (const n of [0, 3, 20]) {
+      await say(page, n);
+      await page.waitForTimeout(300);
+      expect(await spare(), `${n} parts`).toBeLessThanOrEqual(1);
+      expect(await thread(page).evaluate((el) => el.scrollTop)).toBe(0);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("with only a height it may not pass, the question rides up to the top as the answer grows", async ({ page }) => {
+    await open(page, `${QUESTION}&room=500`);
+    await page.evaluate(() => window.chat.clear());
+    await send(page, "First of all");
+    await say(page, 1);
+    await page.evaluate(() => window.chat.end("done"));
+    await send(page);
+    let last = (await where(page)).question;
+    for (let i = 0; i < 20; i++) {
+      await say(page, 1);
+      await settled(page);
+      const now = await where(page);
+      // Up a line or a paragraph at a time, never down and never in one leap.
+      expect(now.question).toBeLessThanOrEqual(last + 1);
+      expect(last - now.question).toBeLessThanOrEqual(100);
+      expect(now.height).toBeLessThanOrEqual(500);
+      last = now.question;
+    }
+    expect(last).toBeGreaterThanOrEqual(0);
+    expect(last).toBeLessThanOrEqual(40);
+  });
+
+  test("follow changes to end at the question: the newest words are followed from then on", async ({ page }) => {
+    await open(page, QUESTION);
+    await send(page);
+    await say(page, 30);
+    await settled(page);
+    await page.evaluate(() => window.chat.follow("end"));
+    await expect.poll(async () => (await where(page)).under).toBeLessThanOrEqual(0);
+    await say(page, 10);
+    await settled(page);
+    expect((await where(page)).under).toBeLessThanOrEqual(0);
+  });
+
+  test("follow changes to question while an answer is written: its question goes to the top", async ({ page }) => {
+    await open(page);
+    await send(page);
+    await say(page, 30);
+    await settled(page);
+    await page.evaluate(() => window.chat.follow("question"));
+    await say(page, 5);
+    await settled(page);
+    const m = await where(page);
+    expect(m.question).toBeGreaterThanOrEqual(0);
+    expect(m.question).toBeLessThanOrEqual(40);
+  });
+
+  test("follow changes while the arrow has the focus: the log takes it", async ({ page }) => {
+    await open(page, QUESTION);
+    await send(page);
+    await say(page, 30);
+    await settled(page);
+    await arrow(page).focus();
+    await page.evaluate(() => window.chat.follow("end"));
+    await expect(thread(page)).toBeFocused();
   });
 });
 

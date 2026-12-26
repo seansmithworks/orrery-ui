@@ -11,6 +11,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* Thread.tsx keeps what is read in place, the same in every browser. */
+    overflow-anchor: none;
     color: var(--text);
     font-family: var(--font-sans);
   }
@@ -42,6 +44,12 @@
     content: "";
     flex: 1;
     border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* The empty room under a short answer (follow="question"): it runs out of a box with no height, so the log scrolls to it
+     and is no taller for it. */
+  .orr-thread__room {
+    height: 0;
   }
 
   /* The arrow back to the end (follow="question"). It takes no height of its own and sticks over the log's last line,
