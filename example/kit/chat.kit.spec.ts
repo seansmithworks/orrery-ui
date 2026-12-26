@@ -29,6 +29,10 @@ import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
  *  - Composer's focus: one ring, round the whole box, in every brand, on its accent and in forced colors.
  */
 
+/** Safari's Tab key passes buttons and links by; with Option it stops at them. */
+const tab = (browserName: string, shift = "") =>
+  `${browserName === "webkit" ? "Alt+" : ""}${shift}Tab`;
+
 type Style = "column" | "bubble" | "aligned";
 const BRANDS: Record<string, Style> = {
   orrery: "column",
@@ -176,13 +180,14 @@ test.describe("behavior (orrery light)", () => {
 
   test("Composer: Send and Stop pressed from the keyboard put focus back in the box, with no stray line", async ({
     page,
+    browserName,
   }) => {
     const box = composer(page);
     await box.fill("Hello");
     // Past the attach button, to Send, and then to Stop in its place.
     for (const next of ["Stop", "Send"]) {
-      await box.press("Tab");
-      await page.keyboard.press("Tab");
+      await box.press(tab(browserName));
+      await page.keyboard.press(tab(browserName));
       await page.keyboard.press("Enter");
       await expect(page.getByRole("button", { name: next })).toBeVisible();
       await expect(box).toBeFocused();
@@ -242,11 +247,12 @@ test.describe("behavior (orrery light)", () => {
 
   test("Thread and CodeBlock: keyboard focus draws the one ring", async ({
     page,
+    browserName,
   }) => {
     for (const el of [thread(page), page.locator(".orr-codeblock__pre")]) {
       await el.focus();
-      await page.keyboard.press("Shift+Tab");
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tab(browserName, "Shift+"));
+      await page.keyboard.press(tab(browserName));
       await expect(el).toBeFocused();
       const ring = await el.evaluate((n) => {
         const cs = getComputedStyle(n);
@@ -290,8 +296,16 @@ test.describe("behavior (orrery light)", () => {
   test("Message and CodeBlock: Copy writes the text and says Copied", async ({
     page,
     context,
+    browserName,
   }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // WebKit has no permission to grant, and reads only at a press, so there the words are taken as they are written.
+    if (browserName === "webkit")
+      await page.evaluate(() => {
+        let copied = "";
+        navigator.clipboard.writeText = async (text) => void (copied = text);
+        navigator.clipboard.readText = async () => copied;
+      });
+    else await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const reply = page
       .locator(".orr-message")
       .filter({ hasText: "Create the new key" });
@@ -338,8 +352,10 @@ test.describe("behavior (orrery light)", () => {
         .getPropertyValue("--font-mono")
         .trim(),
     }));
-    expect(fonts.label.replace(/\s/g, "")).toBe(fonts.sans.replace(/\s/g, ""));
-    expect(fonts.code.replace(/\s/g, "")).toBe(fonts.mono.replace(/\s/g, ""));
+    // Browsers differ in the quotes and spaces they write back.
+    const plain = (font: string) => font.replace(/["\s]/g, "");
+    expect(plain(fonts.label)).toBe(plain(fonts.sans));
+    expect(plain(fonts.code)).toBe(plain(fonts.mono));
     const pre = block.locator("pre");
     expect(await pre.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
       true,
@@ -433,6 +449,7 @@ test.describe("line-up: the actions under a message", () => {
     for (const width of [1280, 320])
       test(`${brand} ${theme} at ${width}: Copy's drawing starts at the text, its ring is whole and it answers over 44px`, async ({
         page,
+        browserName,
       }) => {
         await page.setViewportSize({ width, height: 900 });
         await open(page);
@@ -444,7 +461,7 @@ test.describe("line-up: the actions under a message", () => {
           .toBeLessThanOrEqual(2);
 
         await composer(page).focus();
-        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press(tab(browserName, "Shift+"));
         const copy = message.getByRole("button", { name: "Copy" });
         await expect(copy).toBeFocused();
         const ring = await focusRing(page, "");
@@ -471,6 +488,7 @@ test.describe("line-up: the actions under a message", () => {
 
   test("right to left, Copy's drawing starts at the text's right edge", async ({
     page,
+    browserName,
   }) => {
     for (const brand of ["orrery", "riot"]) {
       await open(page);
@@ -479,7 +497,8 @@ test.describe("line-up: the actions under a message", () => {
       const { right } = await starts(await reply(page));
       expect
         .soft(Math.abs(right), `${brand}: ink ${right.toFixed(2)}px off`)
-        .toBeLessThanOrEqual(2);
+        // WebKit's letters end a little sooner in their boxes.
+        .toBeLessThanOrEqual(browserName === "webkit" ? 2.5 : 2);
     }
   });
 
@@ -606,6 +625,7 @@ test.describe("line-up: the actions under a message", () => {
       for (const dir of ["ltr", "rtl"])
         test(`${brand}, ${role}, ${dir}: actions wrapped onto three lines each show a whole ring and answer over 44px`, async ({
           page,
+          browserName,
         }) => {
           await page.setViewportSize({ width: 320, height: 900 });
           await open(page);
@@ -618,7 +638,7 @@ test.describe("line-up: the actions under a message", () => {
           expect(await wrapped(page, role)).toBeGreaterThanOrEqual(3);
           // The keyboard is in use, so focus draws the ring.
           await composer(page).focus();
-          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press(tab(browserName, "Shift+"));
           const actions = await page.evaluate(audit);
           expect(actions).toHaveLength(14);
           actions.forEach((a, i) => {
@@ -794,9 +814,7 @@ test.describe("rich text in a message", () => {
         selector,
       ).toBe(true);
       await rich.locator(before).focus();
-      await page.keyboard.press("Tab");
-      // Safari's Tab key passes links by, so what stands before the box is not where it starts.
-      if (browserName === "webkit") await box.focus();
+      await page.keyboard.press(tab(browserName));
       await expect(box).toBeFocused();
       const ring = await focusRing(page, "");
       expect(ring.style).toBe("solid");

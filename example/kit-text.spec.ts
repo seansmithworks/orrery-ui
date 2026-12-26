@@ -375,6 +375,10 @@ test.describe("detectors", () => {
         .orr-select__value { display: block; width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       </style>
       <div data-example="planted">
+        <div class="field ringed"><textarea data-bare aria-label="Bare, its box rings"></textarea></div>
+        <div class="field"><textarea data-bare aria-label="Bare, nothing rings"></textarea></div>
+        <div class="field ringed"><textarea aria-label="Not bare, its box rings"></textarea></div>
+        <div class="field ringed"><div><textarea data-bare aria-label="Bare, a box farther out rings"></textarea></div></div>
         <p class="narrow">aaaa bbbb cccc dddd eeeeeeee</p>
         <p class="narrow">aaaa bbbb cccc dd</p>
         <h2 class="narrow">Rename orbit now</h2>
@@ -382,10 +386,6 @@ test.describe("detectors", () => {
         <span class="orr-select__value">A long select value</span>
         <button class="orr-button no-ring">Ring</button>
         <button class="orr-button tiny" aria-label="Tiny"></button>
-        <div class="field ringed"><textarea data-bare aria-label="Bare, its box rings"></textarea></div>
-        <div class="field"><textarea data-bare aria-label="Bare, nothing rings"></textarea></div>
-        <div class="field ringed"><textarea aria-label="Not bare, its box rings"></textarea></div>
-        <div class="field ringed"><div><textarea data-bare aria-label="Bare, a box farther out rings"></textarea></div></div>
       </div>`);
     const text = await page.evaluate(scanText, { scope: "[data-example]" });
     expect(text.paragraphs, "lone word").toEqual([
@@ -409,12 +409,12 @@ test.describe("detectors", () => {
     const rings = await tabStops(page);
     expect(rings.stops).toBe(7);
     expect(rings.failures).toEqual([
-      expect.stringContaining('"Ring" draws outline none'),
       expect.stringContaining('"Bare, nothing rings" draws outline none'),
       expect.stringContaining('"Not bare, its box rings" draws outline none'),
       expect.stringContaining(
         '"Bare, a box farther out rings" draws outline none',
       ),
+      expect.stringContaining('"Ring" draws outline none'),
     ]);
   });
 

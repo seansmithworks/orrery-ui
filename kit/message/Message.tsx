@@ -76,6 +76,7 @@ const NAMED = "[aria-label], [aria-labelledby], [title]";
  * a line break, which would put the writing caret on a line of its own, so its place after the last character is measured.
  */
 function usePlainBlocks(body: RefObject<HTMLDivElement | null>) {
+  const measured = useRef<() => void>(undefined);
   // The attributes given here, and only these are changed or taken back: any other is the caller's.
   const given = useRef(new WeakMap<Element, Map<string, string>>());
   useLayoutEffect(() => {
@@ -119,13 +120,12 @@ function usePlainBlocks(body: RefObject<HTMLDivElement | null>) {
       if (el.closest('.orr-message[data-status="streaming"]'))
         placeCaret([...el.querySelectorAll("pre")].at(-1));
     };
-    measure();
-    // Not React's updates: a renderer inside may draw new words without this message knowing.
+    measured.current = measure;
+    // A renderer inside may draw new words without this message being drawn again.
     const words = new MutationObserver(measure);
     words.observe(el, {
       childList: true,
       characterData: true,
-      attributeFilter: ["checked"],
       subtree: true,
     });
     return () => {
@@ -133,6 +133,8 @@ function usePlainBlocks(body: RefObject<HTMLDivElement | null>) {
       resize?.disconnect();
     };
   }, [body]);
+  // A box that is ticked, say, changes no words.
+  useLayoutEffect(() => measured.current?.());
 }
 
 /** Tells the caret's rule in message.css where it goes: past the code's last character, measured from the corner of what scrolls. */
