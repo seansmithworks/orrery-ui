@@ -256,6 +256,20 @@ const tests = {
     has(bad, /^catalog: kit\/field\/Field\.example\.tsx could not be parsed$/);
   },
 
+  '[golden-example-valid] example: a whole page passes only when its folder names it, and it is held to the same rules'() {
+    const root = seededTree('pages');
+    const page = path.join(root, 'kit/button/Actions.example.tsx');
+    const named = seeded((f) => { f.button.pages = ['Actions.example.tsx']; });
+    fs.copyFileSync(path.join(root, 'kit/field/Field.example.tsx'), page);
+    has(exampleProblems(real, root), /Actions\.example\.tsx is an example .* does not name/);
+    assert.deepEqual(exampleProblems(named, root), []);
+    fs.writeFileSync(page, 'import { Button } from "./Button";\nexport default function Page() { return <Button>Save</Button>; }\n');
+    has(exampleProblems(named, root), /Actions\.example\.tsx imports \.\/Button; import the kit only from/);
+    fs.rmSync(page);
+    has(exampleProblems(named, root), /Actions\.example\.tsx does not exist/);
+    has(schemaProblems(seeded((f) => { f.button.pages = 'Actions.example.tsx'; })), /button\.catalog\.json: pages must list whole-page examples/);
+  },
+
   '[catalog-matches-kit] prose and schema: text past its limit and a prop with no description fail; at the limit it passes'() {
     const long = (n) => `${'A'.repeat(n - 1)}.`;
     const at = (n, i) => proseProblems(seeded((f) => { const b = f.button.components.Button; b.description = long(n); b.props.properties.size.description = long(n); b.a11y = [long(i)]; }));

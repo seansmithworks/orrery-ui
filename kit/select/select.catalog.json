@@ -84,7 +84,7 @@
                 "type": "string",
                 "enum": ["s", "m"],
                 "default": "m",
-                "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
+                "description": "m draws at the 44px hit target; s draws 32px for a dense header, toolbar or row and keeps a 44px hit area."
               }
             },
             "required": []
