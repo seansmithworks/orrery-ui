@@ -18,6 +18,7 @@ const said = (detail = "") => detail.replace(/ \(\d+ times\)$/, "");
 const link = (detail) => said(detail).replace(/^"[^"]*" /, "It ");
 
 const RULES = {
+  "script-crash": (d) => fix(99, "A script on this page crashed, so parts of it may be missing or dead.", `Fix the error: "${d.message}".`),
   "error-viewport": () =>
     fix(95, "A real phone shows the whole page shrunk, with tiny words (the picture here can't show that).", 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page\'s head.'),
   "sideways-scroll": (d) =>
@@ -69,8 +70,17 @@ const RULES = {
   "squeezed-text": (d) => look(57, "Text is squeezed into a very narrow column.", `${said(d.detail)}. Give it more width, or stack the columns on a phone.`),
   "long-lines": (d) => look(20, "Lines of text are very long and tiring to read.", `${said(d.detail)}. Limit the width of the text (about 70 characters).`),
   "current-mark": (d) => look(42, "It's hard to tell which one is selected.", `${said(d.detail)}. Mark it with a fill, a line or a bolder weight.`),
-  "reduced-motion": (d) => look(18, "This still moves for someone who asked their device for less motion.", `${said(d.detail)}. Stop it inside @media (prefers-reduced-motion: reduce).`),
-  crowding: (d) => look(41, "Things are packed so tight that they read as one.", `${said(d.detail)}. Add space between them.`),
+  "reduced-motion": (d) => {
+    const name = /the animation (\S+) moves/.exec(d.detail)?.[1];
+    return look(18, "This still moves for someone who asked their device for less motion.", `Turn off ${name ? `the "${name}" animation` : "the movement"}, or keep only a fade, inside @media (prefers-reduced-motion: reduce).`);
+  },
+  crowding: (d) => {
+    const touching = /^(.*?) is (\d+)px from the control beside it/.exec(said(d.detail));
+    const change = touching
+      ? `${/^"(input|select|textarea|button|a|div|span)"$/.test(touching[1]) ? "This control" : touching[1]} and the control next to it have ${touching[2] === "0" ? "no space" : `only ${touching[2]}px`} between them. Put at least 8px there.`
+      : `${said(d.detail)}. Add space between them.`;
+    return look(41, "Things are packed so tight that they read as one.", change);
+  },
 };
 
 const markup = (change) => () => look(25, "A screen reader is told something about this that doesn't fit, so it may read it wrongly or skip it.", change);
@@ -164,7 +174,7 @@ function nameOf({ kind, words, near }) {
 
 /** 2: a page was not checked. 1: something to fix. 0: nothing to fix, with or without things to look at. */
 export function exitCode(pages) {
-  if (pages.some((p) => p.error)) return 2;
+  if (pages.some((p) => p.error || p.doubt)) return 2;
   return pages.some((p) => p.items.some((i) => i.level === "fix")) ? 1 : 0;
 }
 
@@ -177,13 +187,12 @@ export function textReport(pages, { open = false } = {}) {
   for (const page of pages) {
     out.push(`check-app  ${page.url}`, "");
     if (page.error) {
-      out.push(`Not checked: ${page.error}`);
-      if (!page.items.length) {
-        out.push("");
-        continue;
-      }
+      out.push(`Not checked: ${page.error}`, "");
+      if (!page.items.length) continue;
       out.push("What was found on what did load:", "");
     }
+    // The doubt comes first: the list under it may be of the wrong screen.
+    if (page.doubt) out.push(`Not passed: ${page.doubt}`, "If this is the screen you made, run it again with --anyway.", "", "It was checked all the same:", "");
     const fixes = page.items.filter((i) => i.level === "fix").length;
     const looks = page.items.length - fixes;
     if (!page.error)
@@ -197,7 +206,8 @@ export function textReport(pages, { open = false } = {}) {
       if (item.others?.length) out.push(`   Also on: ${item.others.slice(0, 4).map((w) => `"${short(w, 24)}"`).join(", ")}${item.others.length > 4 ? ", and more" : ""}`);
       const where = [item.component && `the ${item.component} component`, item.selector].filter(Boolean).join(", ");
       const themes = page.views.some((v) => v.theme === "dark") ? `; ${item.seen.themes.join(" and ")}` : "";
-      out.push(`   Where: ${where}`, `   Seen on: ${item.seen.widths.join(" and ")}${themes}${item.after !== undefined ? `, after opening "${short(item.after, 30)}"` : ""}${item.marked === false ? " (not marked on a picture)" : ""}`, "");
+      if (where) out.push(`   Where: ${where}`);
+      out.push(`   Seen on: ${item.seen.widths.join(" and ")}${themes}${item.after !== undefined ? `, after opening "${short(item.after, 30)}"` : ""}${item.marked === false && item.selector ? " (not marked on a picture)" : ""}`, "");
     }
     if (page.views.length) {
       const sizes = uniq([...page.views].sort(WIDTH_ORDER).map((v) => `${v.name} (${v.width})`)).join(" and ");
@@ -217,7 +227,7 @@ export function textReport(pages, { open = false } = {}) {
  * A place for each box's number: beside its box and on top of no other marked box or number, or else beside its box
  * wherever it stays on the picture. Never on top of its own box, unless the box fills the picture.
  */
-export function placeBadges(boxes, size, canvas) {
+export function placeBadges(boxes, size, canvas, words = []) {
   const hit = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
   const placed = [];
   return boxes.map((b) => {
@@ -228,8 +238,13 @@ export function placeBadges(boxes, size, canvas) {
       [left, mid], [left, b.y], [b.x, above], [right, mid], [b.x, below], [left, above], [right, above], [left, below], [right, below],
       [b.x + b.width - size, above], [b.x + b.width - size, below], [left - size, mid], [right + size, mid],
     ].map(([x, y]) => ({ x: Math.round(x), y: Math.round(y), width: size, height: size }));
+    // In the picture's margin, level with its box: further off, but over nothing at all.
+    for (const x of [0, canvas.width - size]) spots.push({ x, y: Math.round(mid), width: size, height: size });
     const inside = (s) => s.x >= 0 && s.y >= 0 && s.x + size <= canvas.width && s.y + size <= canvas.height;
+    const free = (s) => inside(s) && !placed.some((p) => hit(s, p)) && !words.some((w) => hit(s, w));
     const spot =
+      spots.find((s) => free(s) && !boxes.some((o) => hit(s, o))) ??
+      spots.find((s) => free(s) && !hit(s, b)) ??
       spots.find((s) => inside(s) && !placed.some((p) => hit(s, p)) && !boxes.some((o) => hit(s, o))) ??
       spots.find((s) => inside(s) && !placed.some((p) => hit(s, p)) && !hit(s, b)) ??
       spots.find((s) => inside(s) && !hit(s, b)) ??
@@ -250,15 +265,16 @@ export function isLocalAddress(address) {
   return /^https?:$/.test(url.protocol) && /^(localhost|127(\.\d{1,3}){3}|\[::1\]|0\.0\.0\.0|.+\.localhost)$/.test(url.hostname);
 }
 
-export const USAGE = "usage: node check-app.mjs <address> [<address> ...] [--out <folder>] [--json] [--widths 390,1280] [--theme light|dark|both] [--open]";
+export const USAGE = "usage: node check-app.mjs <address> [<address> ...] [--out <folder>] [--json] [--widths 390,1280] [--theme light|dark|both] [--open] [--anyway]";
 
 export function parseArgs(argv) {
-  const args = { targets: [], json: false, widths: [390, 1280], theme: "auto", open: false, out: null };
+  const args = { targets: [], json: false, widths: [390, 1280], theme: "auto", open: false, anyway: false, out: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => (argv[i + 1] === undefined || argv[i + 1].startsWith("--") ? null : argv[++i]);
     if (a === "--json") args.json = true;
     else if (a === "--open") args.open = true;
+    else if (a === "--anyway") args.anyway = true;
     else if (a === "--help") return { help: USAGE };
     else if (a === "--out") {
       if (!(args.out = value())) return { error: `--out needs a folder\n${USAGE}` };

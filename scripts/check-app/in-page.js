@@ -10,6 +10,16 @@
     return ids.get(el);
   };
 
+  // Open shadow roots are part of the screen: what is inside a web component is walked, climbed and named like the rest.
+  const up = (el) => el.parentElement || el.getRootNode().host || null;
+  const every = (root = document.body) => [...root.querySelectorAll("*")].flatMap((e) => (e.shadowRoot ? [e, ...every(e.shadowRoot)] : [e]));
+  const deep = () => {
+    let e = document.activeElement;
+    while (e?.shadowRoot?.activeElement) e = e.shadowRoot.activeElement;
+    return e;
+  };
+  const visible = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+
   // screen.js and crowding.js name an element by asking orreryScreen.selector, at the moment they report it.
   const readableSelector = globalThis.orreryScreen.selector;
   globalThis.orreryScreen.selector = (el) => `#check-app:${hold(el)}`;
@@ -27,7 +37,7 @@
   const textOf = (el) => squash(el.innerText ?? el.textContent);
   const wordsOf = (el) => {
     if (el === document.body || el === document.documentElement) return "";
-    const byIds = squash((el.getAttribute("aria-labelledby") || "").split(" ").map((id) => document.getElementById(id)?.textContent || "").join(" "));
+    const byIds = squash((el.getAttribute("aria-labelledby") || "").split(" ").map((id) => el.getRootNode().getElementById?.(id)?.textContent || "").join(" "));
     const field = el.matches("input, select, textarea");
     return (
       squash(el.getAttribute("aria-label")) || byIds || (field ? squash([...(el.labels || [])].map(textOf).join(" ")) : textOf(el)) ||
@@ -35,7 +45,7 @@
     ).slice(0, 80);
   };
   const nearOf = (el) => {
-    for (let a = el.parentElement, i = 0; a && i < 4 && a !== document.body; i++, a = a.parentElement) {
+    for (let a = up(el), i = 0; a && i < 4 && a !== document.body; i++, a = up(a)) {
       const t = textOf(a);
       if (t) return t.split(/(?<=[.?!])\s|\n/)[0].slice(0, 60);
     }
@@ -47,7 +57,7 @@
   const pascal = (s) => s.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
   const WRAPPERS = /^(Primitive|Slot|Comp|Component|Anonymous|Root|Provider|Consumer|Fragment|Render|Element|Box)|(Provider|Context|Boundary|Router|Wrapper|Impl|Handler)$/;
   const componentOf = (el) => {
-    for (let a = el, i = 0; a && i < 2; i++, a = a.parentElement) {
+    for (let a = el, i = 0; a && i < 2; i++, a = up(a)) {
       const orr = /(?:^| )orr-([a-z]+(?:-[a-z]+)*)(?: |__|$)/.exec(a.getAttribute("class") || "");
       if (orr) return pascal(orr[1]);
       const slot = a.getAttribute("data-slot") || a.getAttribute("data-component");
@@ -64,29 +74,30 @@
   /** One element, apart from every other: the same in another window as long as the page is built the same. */
   const keyOf = (el) => {
     const parts = [];
-    for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement)
-      parts.unshift(`${e.localName}:${e.parentElement ? [...e.parentElement.children].indexOf(e) : 0}`);
+    for (let e = el; e && e !== document.body && e !== document.documentElement; e = up(e))
+      parts.unshift(`${e.localName}:${e.parentNode ? [...e.parentNode.children].indexOf(e) : 0}`);
     return parts.join("/") || "body";
   };
   /** What alike things share: ten rows' buttons have one shape. */
   const shapeOf = (el) => {
     const parts = [];
-    for (let e = el, i = 0; e && e !== document.body && i < 4; i++, e = e.parentElement) parts.unshift(`${e.localName}.${[...e.classList].sort().join(".")}${e.getAttribute("role") || ""}`);
+    for (let e = el, i = 0; e && e !== document.body && i < 4; i++, e = up(e)) parts.unshift(`${e.localName}.${[...e.classList].sort().join(".")}${e.getAttribute("role") || ""}`);
     return `${kindOf(el)} ${parts.join(">")}`;
   };
-  const describe = (el) => ({ key: keyOf(el), shape: shapeOf(el), kind: kindOf(el), words: wordsOf(el), near: wordsOf(el) ? "" : nearOf(el), component: componentOf(el), selector: el === document.documentElement ? "html" : readableSelector(el) });
+  const selectorOf = (el) => (el.getRootNode().host ? `${selectorOf(el.getRootNode().host)} (inside) ${readableSelector(el)}` : readableSelector(el));
+  const describe = (el) => ({ key: keyOf(el), shape: shapeOf(el), kind: kindOf(el), words: wordsOf(el), near: wordsOf(el) ? "" : nearOf(el), component: componentOf(el), selector: el === document.documentElement ? "html" : selectorOf(el) });
 
   /** A link that a script on the page may be handling: its address says nothing about what a click does. */
   const handled = (el) => {
     if (el.matches("[role], [aria-expanded], [aria-controls], [aria-haspopup], [data-toggle], [data-bs-toggle], [data-action], [data-target]")) return true;
-    const up = [];
-    for (let e = el; e; e = e.parentElement) up.push(e);
+    const above = [];
+    for (let e = el; e; e = up(e)) above.push(e);
     const listens = (e) => !!e.onclick || !!globalThis.checkAppListens?.has(e);
     // React hears every click at its root, so there only a handler it was given counts.
     const props = (e) => e[Object.keys(e).find((k) => k.startsWith("__reactProps"))];
-    if (props(el)) return listens(el) || up.some((e) => props(e)?.onClick);
+    if (props(el)) return listens(el) || above.some((e) => props(e)?.onClick);
     // Elsewhere one listener far up often serves many links. Not on the window: the browser driver has its own there.
-    return [...up, document].some(listens);
+    return [...above, document].some(listens);
   };
 
   /* Where screen.js is right for an Artifact page and wrong for an app, it is left out here. */
@@ -139,25 +150,74 @@
         return [one];
       });
     },
-    /** axe's violations, contrast with its numbers. Frames are someone else's page. */
+    /** axe's violations, contrast with its numbers, and how much it could not decide. Frames are someone else's page. */
     async axe() {
-      const { violations } = await globalThis.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, iframes: false, resultTypes: ["violations"] });
-      return violations.flatMap((v) =>
+      const { violations, incomplete } = await globalThis.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, iframes: false, resultTypes: ["violations", "incomplete"] });
+      // A target is one selector, or for a web component a list: each host's, then the element's inside it.
+      const elementOf = ({ target }) => {
+        if (target.length !== 1) return null;
+        let root = document, el = null;
+        try {
+          for (const step of [target[0]].flat()) [el, root] = [root.querySelector(step), root.querySelector(step)?.shadowRoot];
+        } catch {
+          return null; /* a selector the page cannot read back */
+        }
+        return el;
+      };
+      const unsure = { contrast: new Set(), other: new Set() };
+      for (const v of incomplete) for (const node of v.nodes) unsure[v.id === "color-contrast" ? "contrast" : "other"].add(String(node.target));
+      const findings = violations.flatMap((v) =>
         v.nodes.flatMap((node) => {
-          let el = null;
-          try {
-            el = node.target.length === 1 && typeof node.target[0] === "string" ? document.querySelector(node.target[0]) : null;
-          } catch {
-            /* a selector the page cannot read back */
-          }
+          const el = elementOf(node);
+          if (!el) return [];
+          const box = el.getBoundingClientRect();
+          if (v.id === "image-alt" && (box.width < 3 || box.height < 3)) return [];
           // The browser's own tick box and radio button, with their labels, are exempt from the size rule.
-          if (el && v.id === "image-alt" && (el.getBoundingClientRect().width < 3 || el.getBoundingClientRect().height < 3)) return [];
-          if (!el || (v.id === "target-size" && el.matches("input[type=checkbox], input[type=radio]"))) return [];
+          if (v.id === "target-size" && el.matches("input[type=checkbox], input[type=radio]")) return [];
+          // A library's focus guard: nothing to see or read, there only to send the focus back into a dialog or menu.
+          if (v.id === "aria-hidden-focus" && !squash(el.textContent) && !el.matches("a, button, input, select, textarea") && (box.width <= 1 || getComputedStyle(el).opacity === "0")) return [];
           const contrast = node.any.find((c) => c.id === "color-contrast")?.data;
           const data = contrast ? { ratio: Number(contrast.contrastRatio), need: parseFloat(contrast.expectedContrastRatio) } : { help: v.help };
           return [found(owner(el), v.id, data)];
         }),
       );
+      return { findings, unsure: { contrast: unsure.contrast.size, other: unsure.other.size } };
+    },
+    /** What nothing here judges, counted: empty fields' hint text, and web components, which screen.js does not look into. */
+    unjudged: () => ({
+      hints: every().filter((e) => e.matches("input[placeholder], textarea[placeholder]") && !e.value && e.placeholder.trim() && visible(e)).length,
+      components: every().filter((e) => e.shadowRoot && visible(e)).length,
+    }),
+    every,
+    up,
+    deep,
+    visible,
+    /** What only opens something: never a link of any kind, and never a button that sends a form. */
+    triggers: () =>
+      every().filter((e) => {
+        if (!e.matches('summary, [aria-haspopup="menu" i], [aria-haspopup="dialog" i], [aria-haspopup="listbox" i], [aria-haspopup="true" i], [aria-expanded="false"][aria-controls]')) return false;
+        for (let a = e; a; a = up(a)) {
+          if (a.matches("a, area, [role=link], :disabled, [aria-disabled=true]")) return false;
+          if (a.matches("input:not([type=button])") || (a.localName === "button" && a.type === "submit" && a.form)) return false;
+        }
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && visible(e);
+      }),
+    /** How many things the keyboard can reach. */
+    tabbable: () => every().filter((e) => e.tabIndex >= 0 && e.matches("a[href], area[href], button, input:not([type=hidden]), select, textarea, summary, iframe, [tabindex], [contenteditable=true]") && !e.matches(":disabled") && !e.closest("[inert]") && e.checkVisibility({ visibilityProperty: true })).length,
+    /** Where words are drawn on the whole page: a number on a picture keeps off them. */
+    words() {
+      const out = [];
+      for (const root of [document.body, ...every().flatMap((e) => e.shadowRoot ?? [])]) {
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n && out.length < 4000; n = walk.nextNode()) {
+          if (!n.data.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) out.push({ x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height });
+        }
+      }
+      return out;
     },
     /** Whether the page has a tag that fits it to a phone. */
     viewport: () => (document.querySelector('meta[name="viewport" i]') ? [] : [found(document.body, "error-viewport")]),
@@ -172,7 +232,7 @@
         // Scrolled or cut out of sight inside a box of its own: a number there would point at nothing.
         const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
         let fixed = false;
-        for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+        for (let a = el; a && a !== document.body && a !== document.documentElement; a = up(a)) {
           const s = getComputedStyle(a);
           fixed ||= s.position === "fixed";
           if (a === el || (s.overflowX === "visible" && s.overflowY === "visible")) continue;

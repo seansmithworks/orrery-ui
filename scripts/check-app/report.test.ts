@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exitCode, explain, group, isLocalAddress, parseArgs, placeBadges, textReport } from "./report.mjs";
+import { commandPath } from "../add-kit.mjs";
 
 const view = (name = "phone", theme = "light") => ({ id: `${name}-${theme}`, name, width: name === "phone" ? 390 : 1280, theme });
 const thing = (key: string, more = {}) => ({ key, shape: "button.x", kind: "button", words: "Remove", near: "", component: "Button", selector: "td > button.x", ...more });
@@ -143,5 +144,40 @@ describe("marks", () => {
       expect(at.x + 30).toBeLessThanOrEqual(520);
     });
     expect(new Set(placed.map((p) => `${p.x},${p.y}`)).size).toBe(3);
+  });
+});
+
+describe("after review", () => {
+  it("puts a number where it covers no words", () => {
+    const box = { x: 200, y: 100, width: 80, height: 30 };
+    const words = [{ x: 60, y: 90, width: 136, height: 50 }];
+    const [spot] = placeBadges([box], 30, { width: 600, height: 400 }, words);
+    const at = { ...spot, width: 30, height: 30 };
+    for (const w of [...words, box]) expect(at.x < w.x + w.width && at.x + 30 > w.x && at.y < w.y + w.height && at.y + 30 > w.y).toBe(false);
+  });
+
+  it("uses the margin when words are all round the box", () => {
+    const [spot] = placeBadges([{ x: 100, y: 100, width: 200, height: 30 }], 30, { width: 400, height: 300 }, [{ x: 34, y: 34, width: 332, height: 232 }]);
+    expect([0, 370]).toContain(spot.x);
+  });
+
+  it("says crowding and movement in plain words", () => {
+    expect(explain("crowding", { detail: '"Save" is 0px from the control beside it: they read as one' }).change).toBe('"Save" and the control next to it have no space between them. Put at least 8px there.');
+    expect(explain("reduced-motion", { detail: "the animation enter moves by transform under reduced motion" }).change).toBe('Turn off the "enter" animation, or keep only a fade, inside @media (prefers-reduced-motion: reduce).');
+  });
+
+  it("takes --anyway, and a doubted page is not passed", () => {
+    expect(parseArgs(["localhost:3000", "--anyway"])).toMatchObject({ anyway: true });
+    expect(exitCode([{ error: null, doubt: "it asks you to sign in", items: [] }])).toBe(2);
+  });
+});
+
+describe("the command in the guide", () => {
+  it("name the check command the short way beside the app, and without the home folder's name from further off", () => {
+    const file = "/home/ana/code/orrery-ui/scripts/check-app.mjs";
+    expect(commandPath("/home/ana/code/shop", file, "/home/ana")).toBe("../orrery-ui/scripts/check-app.mjs");
+    expect(commandPath("/srv/apps/a/b/shop", file, "/home/ana")).toBe("~/code/orrery-ui/scripts/check-app.mjs");
+    expect(commandPath("/home/ana/My Code/shop", "/home/ana/My Code/orrery-ui/scripts/check-app.mjs", "/home/ana")).toBe("../orrery-ui/scripts/check-app.mjs");
+    expect(commandPath("/srv/a/b/c", "/home/ana/My Code/check-app.mjs", "/home/ana")).toBe('~/"My Code/check-app.mjs"');
   });
 });
