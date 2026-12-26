@@ -22,7 +22,7 @@ NAME = re.compile(r"^[a-z0-9-]+$")
 FONT = re.compile(r"^[A-Za-z0-9 \-]+$")
 FONT_URL = re.compile(r"^https://fonts\.googleapis\.com/css2\?[A-Za-z0-9=:@;&+,.%-]+$")
 BRAND_TOKENS = ("accent", "on-accent")
-SURFACES = ("page", "layer-1", "layer-2")  # accent must read as a ring and fill against each
+SURFACES = ("page", "layer-1", "layer-2")  # the line color (ring, button edge) must read against each
 
 def lum(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -140,6 +140,7 @@ def apply_brand(tok, path):
             fail(f"{where}: alias {{{t}}} must point at a plain #rrggbb color (no alias-to-alias)")
         return r.lower()
 
+    lines = {}
     for th in ("light", "dark"):
         def get(n):
             v = vals[n][th] if n in vals else base[n][th]
@@ -147,11 +148,17 @@ def apply_brand(tok, path):
         acc, onacc = get("accent"), get("on-accent")
         if ratio(onacc, acc) < 4.5:
             fail(f"{th} on-accent {onacc} on accent {acc} is {ratio(onacc, acc):.2f}:1, needs 4.5:1")
-        for surf in SURFACES:
-            sv = get(surf)
-            if ratio(acc, sv) < 3.0:
-                fail(f"{th} accent {acc} against {surf} {sv} is {ratio(acc, sv):.2f}:1, needs 3:1")
+        # The fill is the client's color, however pale. Where it is under 3:1, the ring and the button's edge take it moved
+        # toward the text until it reads.
+        line, text = acc, get("text")
+        for step in range(1, 101):
+            if all(ratio(line, get(s)) >= 3.0 for s in SURFACES):
+                break
+            line = "#" + "".join(f"{round(a + (b - a) * step / 100):02x}" for a, b in zip(bytes.fromhex(acc[1:]), bytes.fromhex(text[1:])))
+        lines[th] = "{accent}" if line == acc else line
 
+    if "accent" in vals:
+        vals["accent-line"] = lines
     for t in tok["color"]["tokens"]:
         if t["name"] in vals:
             t["value"] = dict(vals[t["name"]])

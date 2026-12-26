@@ -55,11 +55,15 @@ node ../orrery-ui/scripts/add-kit.mjs --brand ./brand
 
 The first command writes `brand/`, your brand's source, with light and dark. The second builds it and copies it in with the kit. Both need only Node: nothing to install in `orrery-ui`.
 
-- `--page`, `--text`, `--accent`: the color behind everything, of words, and of the main button and focus ring, as hex.
+- `--page`, `--text`, `--accent`: the color behind everything, of words, and your own color, as hex. Buttons and ticked boxes are filled with your color exactly.
 - `--font`, `--heading-font`: a name your app already loads, a web address, or a `.woff2`, `.woff`, `.ttf` or `.otf` file. For a file, write its path, such as `--font ./fonts/MyFont-Regular.woff2`, and repeat the flag for more weights. The second is optional.
 - `--corners`: how round a button or field is, in pixels.
 - `--on-accent`, optional: the color of words on the accent.
 - `--dark-page`, `--dark-text`, `--dark-accent`, `--dark-on-accent`, optional: your dark mode. What you leave out is worked out from the light colors.
+
+Your color may be pale (a yellow, a pink, a lime). It stays the fill, and a second color, the line color, is worked out from it for the focus ring, tab lines, chart lines and the edges of fills. Ticked boxes and switches keep that edge. The main button and a pressed toggle are edged too; set `"accent-edge"` to `0` in `brand/brand.tokens.json` to leave theirs off.
+
+Dark mode keeps your color and moves only the line color; a colored page, such as a red one, stays that color, deeper. The one exception is a color with no hue that would disappear into the page (a black in dark, a white on a light page): your text color stands in, and `--dark-accent` or `--light-accent` keeps the exact one.
 
 Your colors and fonts are used as you give them. If one can't be read, nothing is written, and the message says which and names the nearest color that works. A page that is already dark makes a dark brand, unless you give both `--dark-page` and `--dark-text`.
 

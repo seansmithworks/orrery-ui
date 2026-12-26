@@ -199,6 +199,10 @@ export const groundDeclarations = (ground) => [
   ...Object.entries(ground.colors).map(([role, c]) => `--ground-accent-${role}: ${hexOf(c)};`),
   `--ground-accent-state: ${ground.state ? hexOf(ground.state) : 'currentColor'};`,
   `--ground-accent-tint: ${hexOf(ground.state ?? ground.ink)};`,
+  // An outline on the block is the whole line-strong, and a bare link and its ring take the ink.
+  '--ground-accent-edge: 100%;',
+  '--ground-accent-link: currentColor;',
+  '--ground-accent-ring: var(--ring-width) solid var(--ground-accent-text);',
   ...HOOKS.map((hook) => `--ground-accent-${hook}: ${ground.hooks[hook] ?? `var(--kit-${hook})`};`),
 ];
 

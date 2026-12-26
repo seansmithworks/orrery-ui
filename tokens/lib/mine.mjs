@@ -24,12 +24,13 @@ export const USAGE = `Makes your own brand from a few answers. Run it from your 
   --heading-font   a second typeface for titles, the same three ways
   --corners        how round a button or field is, in pixels; 0 is square
   --on-accent      the color of words on the accent; picked for you when left out
+  --light-accent   your accent kept exactly on a light page, where a white would otherwise give way to the text color
   --dark-page, --dark-text, --dark-accent, --dark-on-accent
                    your own dark mode; what you leave out is worked out from the light colors
   --name           what to call the brand (mine)`;
 
 const COLORS = ['page', 'text', 'accent', 'on-accent'];
-const FLAGS = [...COLORS, ...COLORS.map((c) => `dark-${c}`), 'font', 'heading-font', 'corners', 'name'];
+const FLAGS = [...COLORS, 'light-accent', ...COLORS.map((c) => `dark-${c}`), 'font', 'heading-font', 'corners', 'name'];
 const FONT_FILE = /\.(woff2?|ttf|otf)$/i;
 const WEIGHTS = { thin: 100, extralight: 200, light: 300, regular: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, heavy: 800, black: 900 };
 
@@ -58,7 +59,7 @@ function parse(args) {
   }
   const missing = ['page', 'text', 'accent', 'font', 'corners'].filter((f) => !(f in given));
   if (missing.length) throw new Ask(`still needed: ${missing.map((f) => `--${f}`).join(', ')}`);
-  for (const flag of Object.keys(given).filter((f) => COLORS.includes(f.replace(/^dark-/, '')))) {
+  for (const flag of Object.keys(given).filter((f) => COLORS.includes(f.replace(/^(?:dark|light)-/, '')))) {
     const hex = readHex(given[flag]);
     if (!hex) throw new Ask(`--${flag} is "${given[flag]}"; write it as a hex color, such as "#0f6b52"`);
     given[flag] = hex;
@@ -196,6 +197,21 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
   return { c, red };
 }
 
+/** A color with no hue that all but disappears into the page: a black on a dark one, a white on a light one. A button of it would read as no button. */
+const lost = (accent, page) => oklch(channels(accent))[1] < 0.04 && ratio(accent, page) < 1.5;
+
+/**
+ * The accent and the words on it for one mode. A color lost on the page gives way to the text color there, with the page's
+ * color for words, unless the person said otherwise: `keep` is their accent for this very mode, `words` the words they
+ * gave for this mode, which the text color has to carry or the accent stays.
+ */
+function fillOf({ accent, keep, words, anyWords, page, text }) {
+  const own = keep ?? accent;
+  const carries = (ink) => ratio(ink, text) >= 4.5;
+  if (keep || !lost(own, page) || (words && !carries(words))) return { accent: own, onAccent: words ?? anyWords };
+  return { accent: text, onAccent: [words, anyWords].find((ink) => ink && carries(ink)) ?? page, gaveWay: own };
+}
+
 /** A mode file: the given and worked-out colors. What is one color with another points at it, so one edit moves both. */
 function modeDoc(id, c) {
   const points = { selected: 'accent', 'on-selected': 'on-accent', 'selected-line': 'accent-line', 'field-border': 'text-muted' };
@@ -235,16 +251,17 @@ export function makeMine(folder, given, app = process.cwd()) {
   if (darkPage && darkGiven && !given['dark-page'])
     throw new Ask(`your --page ${given.page} is already dark, so the brand is dark as it is: take the --dark- answers out. For a second mode beside it, give --dark-page and --dark-text too`);
   const onlyDark = darkPage && !darkGiven;
-  const light = { page: given.page, text: given.text, accent: given.accent, onAccent: given['on-accent'] };
+  // A page that is already dark is theirs, and so is the accent they gave for it.
+  const light = { page: given.page, text: given.text, ...fillOf({ accent: given.accent, keep: given['light-accent'] ?? (darkPage ? given.accent : undefined), words: given['on-accent'], page: given.page, text: given.text }) };
   const modes = [{ id: onlyDark ? 'dark' : 'light', ...light }];
   const notes = [];
   if (!onlyDark) {
     const flip = turned(given.page, given.text);
     const page = given['dark-page'] ?? flip.page, text = given['dark-text'] ?? flip.text;
-    // The brand's color is the same color in dark: only the line beside it moves.
-    const accent = given['dark-accent'] ?? given.accent;
-    modes.push({ id: 'dark', page, text, accent, onAccent: given['dark-on-accent'] ?? given['on-accent'] });
-    const worked = [!given['dark-page'] && `page ${page}`, !given['dark-text'] && `text ${text}`, !given['dark-accent'] && `accent ${accent} (yours, unchanged)`].filter(Boolean);
+    // The brand's color is the same color in dark: only the line beside it moves, unless the color is lost on the dark page.
+    const fill = fillOf({ accent: given.accent, keep: given['dark-accent'], words: given['dark-on-accent'], anyWords: given['on-accent'], page, text });
+    modes.push({ id: 'dark', page, text, ...fill });
+    const worked = [!given['dark-page'] && `page ${page}`, !given['dark-text'] && `text ${text}`, !given['dark-accent'] && !fill.gaveWay && `accent ${fill.accent} (yours, unchanged)`].filter(Boolean);
     if (worked.length) notes.push(`Dark mode was worked out: ${worked.join(', ')}. Choose with --dark-page, --dark-text or --dark-accent.`);
   }
 
@@ -283,6 +300,9 @@ export function makeMine(folder, given, app = process.cwd()) {
   if (reds('stuck')) notes.push(`The error red is close to your accent, and no other red reads on your page, so a delete button and your main button look alike. Say what each does in its words.`);
   if (reds('page')) notes.push(`Your page is red, so a delete button can't stand out as solid red. It is filled ${reds('page')}; its word has to carry it. Look at it beside your main button.`);
   if (made.some((m) => m.c['layer-2'] === m.c.page)) notes.push(`Your text or accent only just reads on your page, so ${made.filter((m) => m.c['layer-2'] === m.c.page).map((m) => m.id).join(' and ')} panels are the page color.`);
+
+  for (const m of modes.filter((m) => m.gaveWay))
+    notes.push(`${m.id === 'dark' ? 'Dark' : 'Light'} mode: your accent ${m.gaveWay} all but disappears on the page ${m.page}, so the main button and ticked boxes there are your text color ${m.accent}. To keep the exact color: --${m.id}-accent "${m.gaveWay}".`);
 
   // Given and worked out, side by side, wherever the two differ.
   const paled = made.filter((m) => m.c['accent-line'] !== m.c.accent);

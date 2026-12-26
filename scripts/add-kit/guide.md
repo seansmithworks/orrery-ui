@@ -62,7 +62,7 @@ node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" -
 node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
 ```
 
-Use the colors and typeface the app already has; `--help` lists the other answers. A color that can't be read is refused with the nearest one that passes: ask the person before taking it. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
+Use the colors and typeface the app already has; `--help` lists the other answers. A pale accent is taken as it is: it stays the fill, and rings, thin marks and edges get a line color worked out from it (`accent-line`). Words that can't be read are refused with ones that pass: ask the person before taking them. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 

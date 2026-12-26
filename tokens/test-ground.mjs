@@ -132,12 +132,12 @@ export function groundTests({ tmp, run }) {
 
     '[colored-ground] kit/ground/ground.css turns exactly the roles the build writes, and gives each one back to what floats'() {
       const css = fs.readFileSync(path.join(REPO, 'kit/ground/ground.css'), 'utf8');
-      const reads = (kind) => [...new Set([...css.matchAll(new RegExp(`var\\(--ground-${kind}-([\\w-]+)\\)`, 'g'))].map((m) => m[1]))].sort();
+      const reads = (kind) => [...new Set([...css.matchAll(new RegExp(`var\\(--ground-${kind}-([\\w-]+)[,)]`, 'g'))].map((m) => m[1]))].sort();
       const built = fs.readFileSync(path.join(TOKENS, 'generated/css/launch.system.css'), 'utf8');
       const writes = (kind) => [...new Set([...built.matchAll(new RegExp(`--ground-${kind}-([\\w-]+):`, 'g'))].map((m) => m[1]))].sort();
       assert.deepEqual(reads('accent'), writes('accent'));
       assert.deepEqual(reads('page'), writes('page'));
-      assert.deepEqual(reads('accent').filter((r) => r !== 'state' && r !== 'tint'), reads('page'));
+      assert.deepEqual(reads('accent').filter((r) => !['state', 'tint', 'edge', 'link', 'ring'].includes(r)), reads('page'));
       const roles = Object.keys(readJson(path.join(TOKENS, 'base/roles.tokens.json')).color).filter((k) => !k.startsWith('$'));
       for (const role of roles) assert.ok(reads('accent').includes(role), `color.${role} is not turned on a colored ground`);
     },

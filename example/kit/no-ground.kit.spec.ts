@@ -40,7 +40,18 @@ async function open(page: Page, on: "accent" | "page", view = "states") {
   await page.getByTestId("ground").waitFor();
   // The fixture's own brand is the first style in the head; this one takes its place.
   await page.evaluate((css) => {
+    // The fixture and the kit load Orrery's own brand, which has a block. An app holds only its brand, so whatever
+    // else declares the block's variables goes.
+    const drop = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule && /^:root|data-brand/.test(rule.selectorText))
+          for (const name of [...rule.style])
+            if (/^--ground-(accent|page)-/.test(name)) rule.style.removeProperty(name);
+        if ("cssRules" in rule) drop((rule as CSSGroupingRule).cssRules);
+      }
+    };
     document.head.querySelector("style")!.textContent = css;
+    for (const sheet of document.styleSheets) drop(sheet.cssRules);
   }, brand);
   await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
 }
@@ -118,5 +129,5 @@ test("no colored block: the Ground part and its main button are readable", async
 }) => {
   await open(page, "accent", "block");
   const button = page.locator(`${ROOT} .orr-button[data-variant="primary"]`).first();
-  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/^(rgb\(255, 255, 255\)|color\(srgb 1 1 1\))$/);
 });

@@ -105,7 +105,7 @@
   {
     "id": "focus-ring-contrast",
     "layer": "floor",
-    "statement": "The accent role, which is the focus ring's color, meets 3:1 on page, layer-1 and layer-2 in every brand and mode, unless the brand opts out with a stated reason; this does not show that a component draws the ring.",
+    "statement": "The accent-line role, which is the focus ring's color, meets 3:1 on page, layer-1 and layer-2 in every brand and mode, unless the brand opts out with a stated reason; this does not show that a component draws the ring.",
     "applies": [
       "tokens"
     ],
@@ -156,7 +156,7 @@
   {
     "id": "focus-ring-drawn",
     "layer": "floor",
-    "statement": "On every kit golden example and the kit specimen at 375 and 1280 wide, every stop the Tab key reaches draws an outline of --ring-width in its scope's --accent; Artifact pages are not checked here (their checker finds a missing outline but only warns).",
+    "statement": "On every kit golden example and the kit specimen at 375 and 1280 wide, every stop the Tab key reaches draws an outline of --ring-width in its scope's --accent-line; Artifact pages are not checked here (their checker finds a missing outline but only warns).",
     "applies": [
       "page"
     ],
