@@ -46,6 +46,16 @@ The stylesheet comes with the import. Next's older `pages` folder allows that on
 
 The copy brings a one-page guide (`orrery/AGENTS.md`), a list of every part and when to use it (`PARTS.md`), and each part's props and example. Claude Code finds them through a skill in `.claude/skills/orrery`. For other agents, add `--agents`: it puts a short section in your `AGENTS.md` or `CLAUDE.md` and leaves the rest of the file alone.
 
+## Check a finished screen
+
+`check-app` draws any page, Orrery or not, on a phone and a desktop, says what is wrong in plain words and saves pictures with each problem marked. From your app's folder, with the app running:
+
+```bash
+node ../orrery-ui/scripts/check-app.mjs http://localhost:3000
+```
+
+It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
+
 ## A new app that is all Orrery
 
 Import `page.css` as well: it gives the page itself the brand's background, text and font.

@@ -49,9 +49,15 @@ export const pinned = () => {
 const darkOnly = (brand) => !read(path.join(BRANDS, `${brand}.css`)).includes("prefers-color-scheme");
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
-function copyOf({ brand, dark, layers, dir }) {
+function copyOf({ app, brand, dark, layers, dir }) {
   const names = tokenNames(brands().flatMap((b) => [`${b}.css`, `${b}.system.css`].map((f) => read(path.join(BRANDS, f)))));
-  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand);
+  // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
+  const check = path.relative(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs")).split(path.sep).join("/");
+  const say = (file) =>
+    read(path.join(WORDS, file))
+      .replaceAll("{{dir}}", dir)
+      .replaceAll("{{brand}}", brand)
+      .replaceAll("{{check}}", /^[\w./-]+$/.test(check) ? check : `"${check}"`);
   const catalog = JSON.parse(read(path.join(KIT, "catalog.json")));
   const folders = new Map(
     kitFiles()
@@ -165,7 +171,7 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, section } = copyOf({ brand, dark, layers: layers ?? found.layers ?? [], dir });
+  const { files, section } = copyOf({ app, brand, dark, layers: layers ?? found.layers ?? [], dir });
   const was = record?.files ?? {};
   const report = { target: dir, brand, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
   if (!layers) {

@@ -63,3 +63,18 @@ Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`
 2. Open the page in light, in dark, and 390px wide. Nothing scrolls sideways, nothing is cut off.
 3. Go through it with Tab: everything you can press shows a ring, and every field says its name.
 4. Look at a page that was there before. It hasn't changed.
+
+## Before you reply
+
+Run this from the app's folder, with the app running and the address of the screen you made:
+
+```bash
+node {{check}} http://localhost:3000/your-screen
+```
+
+1. It draws the page on a phone and a desktop, lists what is wrong and saves pictures with each problem numbered. It clicks nothing; `--open` also opens menus and dialogs (localhost only).
+2. Fix everything marked "Fix". Read each "Look at" against the picture, and fix it if you agree.
+3. Run it again until nothing is left to fix.
+4. Show the person the marked picture from your first run, and say in one line what you did: "found four problems, fixed four".
+
+"Nothing to fix" is about readability, names, focus and layout. It can't tell whether the screen looks good or says true things: look at the picture yourself. If it says the page wasn't checked, say that too.
