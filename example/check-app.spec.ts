@@ -47,7 +47,7 @@ new Worker(blob(code("late")));
 new Worker(blob("self.inner=new Worker(URL.createObjectURL(new Blob(["+JSON.stringify(code("nested"))+"])))"));});</script>`),
   newTab: page(`<main><h1>Team</h1><button>Ana</button><iframe srcdoc="<p>hi</p>" title="f"></iframe></main><script>addEventListener("focusin",()=>{const a=document.createElement("a");a.href="/elsewhere";a.target="_blank";a.click();frames[0].open("/elsewhere")},{once:true})</script>`),
   afterStop: page(`<main><h1>Team</h1><button>Ana</button></main><script>addEventListener("focusin",()=>fetch("sent-crash",{method:"POST"}).catch(()=>setTimeout(()=>{throw new Error("no answer")})),{once:true})</script>`),
-  busyLoop: page("<main><h1>Team</h1></main><script>addEventListener("load",()=>setTimeout(()=>{for(;;);},100))</script>"),
+  busyLoop: page(`<main><h1>Team</h1></main><script>addEventListener("load",()=>setTimeout(()=>{for(;;);},100))</script>`),
   crash: page("<main><h1>Dashboard</h1><p>Three projects.</p></main><script>null.map()</script>"),
   shadow: page(
     `<main><h1>Team</h1><x-card></x-card></main><script>customElements.define("x-card",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"}).innerHTML='<p style="color:#ccc">Very faint words inside a component</p><input><button style="border:0;width:40px;height:40px"></button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="50" height="50">'}})</script>`,
