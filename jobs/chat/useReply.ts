@@ -124,5 +124,6 @@ export function useReply(reply: Reply, options?: { initial?: ChatTurn[] }): Chat
   store.reply = reply;
   const state = useSyncExternalStore(store.subscribe, store.get, () => store.server);
   useLeaving(store.leave, store.back);
-  return { ...state, send: store.send, stop: store.stop, retry: store.retry };
+  const canRetry = (state.status === "ready" || state.status === "failed") && state.turns.some((t) => t.role === "user");
+  return { ...state, canRetry, send: store.send, stop: store.stop, retry: store.retry };
 }

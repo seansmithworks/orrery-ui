@@ -93,16 +93,17 @@ it("forgets a stop when the chat is asked again from outside", () => {
 });
 
 it("a saved conversation is not marked", () => {
-  draw(fake({ messages: [user] }));
+  // Its own message object: `user` has been streamed a reply by the tests above.
+  draw(fake({ messages: [{ ...user }] }));
   expect(source.status).toBe("ready");
   expect(source.turns).toHaveLength(1);
 });
 
 /** A real chat with no model behind it, fed by hand. */
 function sharedChat() {
-  const requests: { signal: AbortSignal; push(...chunks: UIMessageChunk[]): void; end(): void }[] = [];
+  const requests: { sent: UIMessage[]; signal: AbortSignal; push(...chunks: UIMessageChunk[]): void; end(): void; fail(): void }[] = [];
   const transport: ChatTransport<UIMessage> = {
-    async sendMessages({ abortSignal }) {
+    async sendMessages({ messages, abortSignal }) {
       let controller!: ReadableStreamDefaultController<UIMessageChunk>;
       let open = true;
       const stream = new ReadableStream<UIMessageChunk>({ start: (c) => void (controller = c) });
@@ -111,7 +112,12 @@ function sharedChat() {
         open = false;
       });
       requests.push({
+        sent: structuredClone(messages),
         signal: abortSignal!,
+        fail: () => {
+          if (open) controller.error(new Error("overloaded"));
+          open = false;
+        },
         push: (...chunks) => chunks.forEach((chunk) => open && controller.enqueue(chunk)),
         end: () => {
           if (open) controller.close();
@@ -210,4 +216,67 @@ it("has no reply turn while only reasoning has arrived, and offers a retry if th
   await step(() => requests[0].end());
   expect(source.status).toBe("failed");
   expect(show()).toEqual([["user", "think"], ["assistant", "", "failed"]]);
+});
+
+const toolStarted: UIMessageChunk[] = [{ type: "tool-input-available", toolCallId: "1", toolName: "sendEmail", input: {} }];
+const toolDone: UIMessageChunk[] = [...toolStarted, { type: "tool-output-available", toolCallId: "1", output: "sent" }];
+const drawTool: Part = (p) => (p.type === "tool-sendEmail" ? "EMAIL" : null);
+
+/** Every way a reply that used a tool can be left. */
+const endings = {
+  failed: (request: Awaited<ReturnType<typeof sharedChat>>["requests"][number]) => step(() => request.fail()),
+  stopped: () => step(() => source.stop()),
+  finished: async (request: Awaited<ReturnType<typeof sharedChat>>["requests"][number]) => {
+    await step(() => request.push({ type: "finish" }));
+    await step(() => request.end());
+  },
+};
+
+it.each(["failed", "stopped", "finished"] as const)(
+  "goes on from a tool's result after a %s reply, so the tool is not run again",
+  async (ending) => {
+    const { chat, requests } = sharedChat();
+    await view(chat, "a", drawTool);
+    await step(() => source.send("email them"));
+    await step(() => requests[0].push({ type: "start" }, ...toolDone));
+    await endings[ending](requests[0]);
+    expect(source.canRetry).toBe(true);
+    await step(() => source.retry());
+    expect(requests).toHaveLength(2);
+    expect(requests[1].sent.at(-1)!.parts).toContainEqual(
+      expect.objectContaining({ type: "tool-sendEmail", state: "output-available", output: "sent" }),
+    );
+    await step(() => requests[1].push(...said("Done.")));
+    expect(source.turns.map((t) => t.role)).toEqual(["user", "assistant"]);
+    expect(source.turns[1].text).toBe("Done.");
+    expect(source.turns[1].end).toBeUndefined();
+  },
+);
+
+it.each(["failed", "stopped"] as const)(
+  "offers no retry after a %s reply left a tool without a result",
+  async (ending) => {
+    const { chat, requests } = sharedChat();
+    await view(chat, "a", drawTool);
+    await step(() => source.send("email them"));
+    await step(() => requests[0].push({ type: "start" }, ...toolStarted));
+    await endings[ending](requests[0]);
+    expect(source.canRetry).toBe(false);
+    await step(() => source.retry());
+    expect(requests).toHaveLength(1);
+    expect(source.turns.at(-1)!.end).toBe(ending);
+  },
+);
+
+it("fails a reply that ended empty while no screen was open", async () => {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a");
+  await step(() => source.send("one"));
+  await step(() => root.render(null));
+  await step(() => requests[0].push({ type: "start" }, { type: "finish" }));
+  await step(() => requests[0].end());
+  await view(chat, "b");
+  expect(source.status).toBe("failed");
+  expect(source.canRetry).toBe(true);
+  expect(show()).toEqual([["user", "one"], ["assistant", "", "failed"]]);
 });

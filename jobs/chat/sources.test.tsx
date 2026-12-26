@@ -199,6 +199,23 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     expect(streaming()).toEqual([false, false, false, false]);
   });
 
+  it("says when a retry can be offered", async () => {
+    const chat = await open();
+    expect(chat.source.canRetry).toBe(false);
+    await chat.send("one");
+    expect(chat.source.canRetry).toBe(false);
+    await chat.push("Half");
+    expect(chat.source.canRetry).toBe(false);
+    await chat.end();
+    expect(chat.source.canRetry).toBe(true);
+    await chat.send("two");
+    await chat.stop();
+    expect(chat.source.canRetry).toBe(true);
+    await chat.send("three");
+    await chat.fail();
+    expect(chat.source.canRetry).toBe(true);
+  });
+
   it("stop aborts and keeps the words", async () => {
     const chat = await open();
     await chat.send("one");

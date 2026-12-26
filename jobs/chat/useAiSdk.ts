@@ -13,6 +13,8 @@ type Draw = (part: Part) => ReactNode;
  * the app swaps in copies of its messages.
  */
 const ENDS = new WeakMap<Message, ChatTurn["end"]>();
+/** Questions a screen has seen a reply being made for: not a saved one that was never answered. */
+const ASKED = new WeakSet<Message>();
 /** Part types already warned about. */
 const warned = new Set<string>();
 
@@ -22,6 +24,22 @@ const lastQuestion = (messages: AiSdkChat["messages"]) => [...messages].reverse(
 /** A part that means the model did something: a tool, a file, a source, data. Running it again could do it twice. */
 const deed = (message: Message | undefined) =>
   message?.parts.find((part) => !["text", "reasoning", "step-start"].includes(part.type))?.type;
+
+const isTool = (part: Part) => part.type === "dynamic-tool" || part.type.startsWith("tool-");
+const hasResult = (part: Part) => {
+  const { state, preliminary } = part as { state?: string; preliminary?: boolean };
+  return !!state?.startsWith("output-") && !preliminary;
+};
+
+/**
+ * How to ask again without running a tool twice: regenerating drops a reply's tool results, so one that has them is
+ * gone on with. Undefined when a tool started and has no result, as nothing says whether it ran.
+ */
+function howToRetry(reply: Message | undefined) {
+  const tools = reply?.parts.filter(isTool) ?? [];
+  if (!tools.every(hasResult)) return undefined;
+  return tools.length ? "continue" : "regenerate";
+}
 
 function toTurn(message: Message, draw: Draw | undefined, streaming: boolean): ChatTurn {
   const turn: ChatTurn = {
@@ -88,15 +106,15 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
   const [, redraw] = useState(0);
   const { turns, question, reply, close } = read(chat.messages, chat.status, options?.part);
   const empty = !reply || nothing(reply.turn);
+  if (question && running(chat.status)) ASKED.add(question);
   if (before !== chat.status) {
-    if (question) {
-      if (chat.status === "submitted") ENDS.delete(question);
-      else if (!ENDS.has(question)) {
-        const nothingCame = chat.status === "ready" && running(before) && empty && !deed(reply?.message);
-        if (chat.status === "error" || nothingCame) ENDS.set(question, "failed");
-      }
-    }
+    // A new reply is being asked for, so how the last one ended no longer holds.
+    if (question && chat.status === "submitted") ENDS.delete(question);
     setBefore(chat.status);
+  }
+  if (question && !ENDS.has(question)) {
+    const nothingCame = chat.status === "ready" && ASKED.has(question) && empty && !deed(reply?.message);
+    if (chat.status === "error" || nothingCame) ENDS.set(question, "failed");
   }
   // The last reply's mark goes on once the marks are up to date.
   close();
@@ -117,6 +135,9 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
     console.warn(`useAiSdk: a reply was only a "${unseen}" part and nothing draws it. Pass { part } to useAiSdk to show it.`);
   }, [unseen]);
 
+  // A finished reply that used a tool and shows nothing has nothing to retry.
+  const how = busy || !question || unseen ? undefined : howToRetry(reply?.message);
+
   const latest = useRef(chat);
   latest.current = chat;
   // Holds off a second press that arrives before the SDK's status has caught up.
@@ -125,12 +146,6 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
     asked.current = false;
   });
   const busyNow = () => asked.current || running(latest.current.status);
-  const mark = (id: Message, how: ChatTurn["end"]) => {
-    if (how) ENDS.set(id, how);
-    else ENDS.delete(id);
-    redraw((n) => n + 1);
-  };
-
   return {
     turns,
     status,
@@ -143,16 +158,18 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
     stop() {
       if (!running(latest.current.status)) return;
       const last = lastQuestion(latest.current.messages);
-      if (last) mark(last, "stopped");
+      if (last) {
+        ENDS.set(last, "stopped");
+        redraw((n) => n + 1);
+      }
       latest.current.stop();
     },
+    canRetry: how !== undefined,
     retry() {
-      const last = lastQuestion(latest.current.messages);
-      // Not a finished reply that used a tool and shows nothing: asking again would run the tool again.
-      if (busyNow() || !last || (unseen && latest.current.status === "ready")) return;
+      if (!how || busyNow()) return;
       asked.current = true;
-      mark(last, undefined);
-      latest.current.regenerate();
+      if (how === "continue") latest.current.sendMessage();
+      else latest.current.regenerate();
     },
   };
 }

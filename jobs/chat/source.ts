@@ -23,8 +23,16 @@ export type ChatSource = {
   /** Does nothing while a reply is on its way, or with only spaces. */
   send(text: string): void;
   stop(): void;
-  /** Replaces the last reply, or answers an unanswered question. */
+  /**
+   * Asks again for the last reply only: replaces it, goes on from a tool's result so the tool isn't run again, or
+   * answers an unanswered question.
+   */
   retry(): void;
+  /**
+   * False when retry() would do nothing, so offer no Retry and no Try again: while a reply is on its way, before any
+   * question, or when a tool started and may already have run.
+   */
+  canRetry: boolean;
 };
 
 /** The one function to write for any other source. Yields new pieces of text; throws when it fails. */
@@ -42,7 +50,8 @@ export type AiSdkChat = {
   }[];
   status: "submitted" | "streaming" | "ready" | "error";
   error?: Error;
-  sendMessage(message: { text: string }): unknown;
+  /** With no message it goes on with the last reply. */
+  sendMessage(message?: { text: string }): unknown;
   stop(): unknown;
   regenerate(): unknown;
 };
