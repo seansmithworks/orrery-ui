@@ -125,7 +125,12 @@ for (const [name, accent, page_, text] of [
 // ---- The copy add-kit writes, on a page of its own: as an app holds it.
 
 /** A brand made from the answers, copied into an app: the copy's CSS, brand first, then the parts named. */
-function copy(accent: string, more: string[] = [], dark: "app" | "system" = "app") {
+function copy(
+  accent: string,
+  more: string[] = [],
+  dark: "app" | "system" = "app",
+  [page, text] = ["#ffffff", "#111111"],
+) {
   const at = fs.mkdtempSync(path.join(os.tmpdir(), "orrery-copy-"));
   made.push(at);
   fs.mkdirSync(path.join(at, "src"));
@@ -138,7 +143,7 @@ function copy(accent: string, more: string[] = [], dark: "app" | "system" = "app
   run("tokens/new-brand.mjs", [
     "--mine",
     "brand",
-    ...["--page", "#ffffff", "--text", "#111111", "--accent", accent, ...more],
+    ...["--page", page, "--text", text, "--accent", accent, ...more],
     ...["--font", "Arial", "--corners", "10"],
   ]);
   run("scripts/add-kit.mjs", ["--no-install", "--brand", "./brand", "--dark", dark]);
@@ -240,6 +245,43 @@ test("a button on a Bleed's picture shades with its own words, not the page's st
     return [...ctx.getImageData(0, 0, 1, 1).data];
   });
   expect(r, "pressed fill leans to the rose words, not to gray").toBeGreaterThan(g + 8);
+});
+
+test("a tinted toggle that is on keeps its words on a red page", async ({
+  page,
+}) => {
+  await show(
+    page,
+    copy("#f5c01f", [], "app", ["#c1121f", "#ffffff"]),
+    `<button class="orr-button" data-variant="quiet" aria-pressed="true">Bold</button>`,
+  );
+  const toggle = page.locator(".orr-button");
+  // The tint may be see-through: it is read as the screen lays it over the page.
+  const read = () =>
+    toggle.evaluate((el) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      const paint = (...colors: string[]) => {
+        for (const color of colors) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      };
+      const fill = paint(
+        getComputedStyle(document.body).backgroundColor,
+        getComputedStyle(el).backgroundColor,
+      );
+      return [paint(getComputedStyle(el).color), fill];
+    });
+  const got: Record<string, number> = { rest: ratio(...((await read()) as [string, string])) };
+  await toggle.hover();
+  got.hover = ratio(...((await read()) as [string, string]));
+  await page.mouse.down();
+  got.press = ratio(...((await read()) as [string, string]));
+  console.log("toggle on a red page", JSON.stringify(got));
+  for (const [state, value] of Object.entries(got))
+    expect.soft(value, state).toBeGreaterThanOrEqual(4.5);
 });
 
 /** WCAG 2.2 contrast of two rgb() colors. */
