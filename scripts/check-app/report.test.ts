@@ -177,6 +177,7 @@ describe("the command in the guide", () => {
     const file = "/home/ana/code/orrery-ui/scripts/check-app.mjs";
     expect(commandPath("/home/ana/code/shop", file, "/home/ana")).toBe("../orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/srv/apps/a/b/shop", file, "/home/ana")).toBe("~/code/orrery-ui/scripts/check-app.mjs");
+    expect(commandPath("/tmp/shop", file, "/home/ana")).toBe("~/code/orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/home/ana/My Code/shop", "/home/ana/My Code/orrery-ui/scripts/check-app.mjs", "/home/ana")).toBe("../orrery-ui/scripts/check-app.mjs");
     expect(commandPath("/srv/a/b/c", "/home/ana/My Code/check-app.mjs", "/home/ana")).toBe('~/"My Code/check-app.mjs"');
   });

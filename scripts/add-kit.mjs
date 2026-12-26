@@ -50,12 +50,13 @@ export const pinned = () => {
 const darkOnly = (brand) => !read(path.join(BRANDS, `${brand}.css`)).includes("prefers-color-scheme");
 
 /** How the app's folder names a file of Orrery's, ready to paste into a shell. Beside the app, as the README clones it, that
- * is a short way. From further off it starts at the home folder, written as ~: the guide is committed with the app, and a
- * full path would carry the person's name into it. */
+ * is a short way. From further off, or from outside the home folder, it starts there, written as ~: the guide is committed
+ * with the app, and a way through /home or /Users would carry the person's name into it. */
 export function commandPath(app, file, home) {
   const way = path.relative(app, file);
   const inHome = path.relative(home, file);
-  const far = way.startsWith(`..${path.sep}..${path.sep}..`) && !inHome.startsWith("..");
+  const outside = path.relative(home, app).startsWith("..");
+  const far = (outside || way.startsWith(`..${path.sep}..${path.sep}..`)) && !inHome.startsWith("..");
   const rest = (far ? inHome : way).split(path.sep).join("/");
   return (far ? "~/" : "") + (/^[\w./-]+$/.test(rest) ? rest : `"${rest}"`);
 }
