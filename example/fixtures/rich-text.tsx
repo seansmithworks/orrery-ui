@@ -67,6 +67,7 @@ export function RichText() {
       <hr />
       <p>
         The log is at https://logs.example.com/staging/2026/12/25/rotation/a8f5f167f44f4964e6c998dee827110c/output
+        and it stays there for thirty days, so there is time to read it.
       </p>
     </>
   );
