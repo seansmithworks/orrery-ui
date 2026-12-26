@@ -472,18 +472,19 @@
       flex-wrap: wrap;
       gap: var(--space-12);
 
-      > * {
+      & > * {
         margin-inline-start: 0;
       }
-      > .orr-row__none {
+      & > .orr-row__none {
         display: none;
       }
-      > .orr-select {
+      & > .orr-select {
         flex: 1 0 100%;
       }
-      > :nth-last-child(
-        1 of :not(:where([class*="__positioner"], input:not([class])))
-      ) {
+      &
+        > :nth-last-child(
+          1 of :not(:where([class*="__positioner"], input:not([class])))
+        ) {
         margin-inline-start: auto;
       }
     }
@@ -500,18 +501,19 @@
       flex-wrap: wrap;
       gap: var(--space-12);
 
-      > * {
+      & > * {
         margin-inline-start: 0;
       }
-      > .orr-row__none {
+      & > .orr-row__none {
         display: none;
       }
-      > .orr-select {
+      & > .orr-select {
         flex: 1 0 100%;
       }
-      > :nth-last-child(
-        1 of :not(:where([class*="__positioner"], input:not([class])))
-      ) {
+      &
+        > :nth-last-child(
+          1 of :not(:where([class*="__positioner"], input:not([class])))
+        ) {
         margin-inline-start: auto;
       }
     }

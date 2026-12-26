@@ -1338,7 +1338,7 @@
               },
               "actions": {
                 "x-type": "node",
-                "description": "One to three size s controls in a fragment or a component of your own that returns one: Select, Button, IconButton, Menu. null keeps a column; a word stands in for a control."
+                "description": "One to three size s controls in a fragment or a component: Select, Button, Menu. null keeps a column; a word stands in for a control."
               },
               "href": {
                 "type": "string",
