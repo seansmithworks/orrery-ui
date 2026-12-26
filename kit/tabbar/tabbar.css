@@ -69,7 +69,7 @@
     background-color: color-mix(
       in srgb,
       transparent,
-      currentColor var(--orr-mix)
+      var(--ground-state, currentColor) var(--orr-mix)
     );
   }
   .orr-tabbar__icon svg {
