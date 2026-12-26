@@ -91,6 +91,7 @@ Your resets and base styles, then the kit, then your utilities, then your own cl
 - A Tailwind v4 utility or one class of yours on a part wins.
 - A rule about plain tags, such as `* { padding: 0 }` or `button { border: 0 }`, never reaches a part. One with a state, such as `button:hover`, still can: give it a class.
 - The brand's variables start with `--orrery-` in the copy, so yours keep their names: this repo's `--accent` is `--orrery-accent` there.
+- To recolor one section, set the line color with the fill: `--orrery-accent` with `--orrery-accent-line` (focus rings and the button's edge), and `--orrery-selected` with `--orrery-selected-line` (ticked boxes' edges, tab and chart lines). Set the fill alone and those keep the old color. On your own brand, hover and press may also shade a fill black or white so its words still read; put `--orrery-accent-state: initial` (and `--orrery-selected-state: initial`) on the section to go back to the usual shade.
 
 Tailwind v3 puts its utilities in no layer. They win over the kit too, but so does its reset for buttons, so use v4.
 
@@ -112,6 +113,7 @@ It follows whatever your app does. If your CSS has a dark class or `data-theme`,
 A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`--orrery-text`, `--orrery-page`).
 
 - For the whole page, set it on `<body>`. On `<html>` it does nothing, because the brand's own colors are set there.
+- A brand with no block (its words would not read on one, as on some red pages) leaves a plain page: `Ground` and `data-ground="accent"` change nothing there.
 - The block's colors are worked out when the brand is built, so that each one is sure to read. Changing `--orrery-accent` in your CSS leaves the block as it was. Set `accent` and `on-accent` in this repo's `tokens/brands/<name>/modes/` instead, run `npm run tokens:build`, then run the copy command again.
 
 ## Bring it up to date
