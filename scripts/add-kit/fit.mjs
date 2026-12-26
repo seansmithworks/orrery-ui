@@ -23,7 +23,8 @@ const DRAWN = ":is(svg, svg *, img, video, canvas)";
 
 /** The brand variables by name, without the dashes, from every brand: a brand may hold one the others don't. */
 export function tokenNames(files) {
-  const names = new Set(["color-scheme"]);
+  // The state inks are written only for a person's own brand, and the kit reads them in every copy.
+  const names = new Set(["color-scheme", "accent-state", "negative-state", "selected-state", "toggle-state"]);
   for (const css of files) for (const [, name] of css.matchAll(/^\s*--([a-z0-9-]+):/gm)) names.add(name);
   return names;
 }

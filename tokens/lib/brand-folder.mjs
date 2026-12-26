@@ -16,6 +16,7 @@ import { colorGate } from './gates.mjs';
 import { fontFallbackGate, modeGroundGate, ringGate, navMarkGate, kitScaleGate } from './limits.mjs';
 import { gridGate } from './grid.mjs';
 import { explain, readHex, srgb } from './readable.mjs';
+import { inks, lineOf, shadesOf, statesOf, wordsOn } from './worked.mjs';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
@@ -226,6 +227,48 @@ function readability(checks, b, m, say) {
 }
 const srgbHex = (c) => `#${c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
 
+const hexOfValue = (v) => (v?.components ? srgbHex(v.components) : String(v).toLowerCase());
+/** Marked as worked out, and not changed since. */
+const untouched = (token) => {
+  const worked = ext(token).worked;
+  return worked !== undefined && (typeof worked === 'number' ? token.$value === worked : hexOfValue(token.$value) === worked);
+};
+
+/**
+ * What a brand made from answers had worked out for it, worked out again from the colors as they are now: the words on
+ * the accent and on Delete, the line color, the chart shades, and whether the filled button is edged. A value the person
+ * has changed is left as theirs.
+ */
+function rework(modes) {
+  let paled = false;
+  for (const m of modes) {
+    const color = m.doc.color ?? {};
+    const marked = Object.keys(color).filter((role) => untouched(color[role]));
+    let now;
+    try {
+      now = resolve(m.doc);
+    } catch {
+      return; // said properly by the checks that follow
+    }
+    const c = Object.fromEntries(Object.entries(now).filter(([id, t]) => id.startsWith('color.') && t.value?.components).map(([id, t]) => [id.slice(6), srgbHex(t.value.components)]));
+    if (['page', 'text', 'accent', 'negative', 'layer-1', 'layer-2', 'field', 'floating'].some((role) => !c[role])) return;
+    const set = (role, hex) => {
+      if (marked.includes(role)) color[role].$value = srgb(hex);
+    };
+    set('on-accent', wordsOn(c.accent, inks(c)));
+    set('on-negative', wordsOn(c.negative, inks(c)));
+    const line = marked.includes('accent-line') ? lineOf(c) : c['accent-line'];
+    set('accent-line', line);
+    if (marked.includes('accent-line') && line === c.accent) color['accent-line'].$value = '{color.accent}';
+    for (const [role, hex] of Object.entries(shadesOf(c, line))) set(role, hex);
+    paled ||= line !== c.accent;
+  }
+  for (const m of modes) {
+    const edge = m.doc.kit?.['accent-edge'];
+    if (edge && untouched(edge)) edge.$value = paled ? 1 : 0;
+  }
+}
+
 const NO_GROUND = 'A solid block of your color (data-ground="accent", the Ground part) is off for this brand: some words on it could not be read. Everything else is built.';
 
 /**
@@ -257,6 +300,8 @@ export function buildBrand(folder, say = folder) {
         throw new Error(`${say}, ${m.id} mode: ${e.message}`);
       }
     };
+    const made = ext(top.find(([f]) => f === 'brand.tokens.json')[1]).answers === true;
+    if (made) rework(b.modes);
     const typeOf = baseTypes(root);
     stop(b.modes.flatMap((m) => valueGate(m.doc, resolved(m), say, typeOf)));
     stop([...checks.overrides(name), ...checks.source(b)]);
@@ -281,6 +326,11 @@ export function buildBrand(folder, say = folder) {
       };
       for (const [check, lines] of Object.entries(limits)) bad.push(...checks.waive(b, m, check, lines));
       // Their own brand has a colored ground too (data-ground="accent"), worked out as a brand of this repo's is.
+      // Words on their own color read while hovered and pressed too (worked.mjs).
+      if (made) {
+        const c = Object.fromEntries(Object.entries(m.tokens).filter(([id, t]) => id.startsWith('color.') && t.value?.components).map(([id, t]) => [id.slice(6), srgbHex(t.value.components)]));
+        m.states = statesOf(c, m.tokens['kit.chosen-fill']?.value ?? 0);
+      }
       m.ground = deriveGround(m.tokens);
       noGround.push(...checks.waive(b, m, 'colored-ground', groundGate(m.tokens, m.ground, where)));
     }

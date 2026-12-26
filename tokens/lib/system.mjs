@@ -161,7 +161,7 @@ export function systemCss(modes, brandName) {
     L.push(`  --elevation-${l.n}-shadow: none;`);
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
-  L.push('}', ...grid.steps, ...groundCss(modes));
+  L.push('}', ...grid.steps, ...groundCss(modes), ...stateCss(modes));
   return L.join('\n') + '\n';
 }
 
@@ -182,6 +182,20 @@ function groundCss(modes) {
   for (const m of rest) {
     L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...indent(groundDeclarations(m.ground), 4), '  }', '}');
     L.push(`:root[data-theme="${m.id}"] {`, ...indent(groundDeclarations(m.ground), 2), '}');
+  }
+  return L;
+}
+
+/** Which way hover and press shade a filled part whose words would not hold (lib/worked.mjs). Only a person's own brand has any. */
+export const STATES = ['accent', 'negative', 'selected', 'toggle'];
+function stateCss(modes) {
+  if (!modes.some((m) => Object.keys(m.states ?? {}).length)) return [];
+  const [first, ...rest] = modes;
+  const lines = (m, by) => STATES.map((name) => `${' '.repeat(by)}--${name}-state: ${m.states[name] ?? 'initial'};`);
+  const L = ['/* Where hover and press shade away from the words on a fill, so they still read. */', ':root {', ...lines(first, 2), '}'];
+  for (const m of rest) {
+    L.push(`@media (prefers-color-scheme: ${m.id}) {`, `  :root:not([data-theme="${first.id}"]) {`, ...lines(m, 4), '  }', '}');
+    L.push(`:root[data-theme="${m.id}"] {`, ...lines(m, 2), '}');
   }
   return L;
 }

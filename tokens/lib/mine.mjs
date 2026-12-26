@@ -8,6 +8,7 @@ import { TOKENS } from './source.mjs';
 import { checker, oklch, sameColor } from './checks.mjs';
 import { buildBrand, familyName } from './brand-folder.mjs';
 import { explain, hexOf, lightness, nearest, ratio, readHex, srgb, channels } from './readable.mjs';
+import { inks, lineOf, mix, shadesOf, statesOf, wordsOn } from './worked.mjs';
 import { placeIn } from '../../scripts/add-kit/place.mjs';
 
 export const USAGE = `Makes your own brand from a few answers. Run it from your app's folder:
@@ -106,11 +107,6 @@ function typeface(flag, values) {
 
 const stack = (family) => [family, ...(/\bmono\b/i.test(family) ? ['ui-monospace', 'monospace'] : ['ui-sans-serif', 'system-ui', 'sans-serif'])];
 
-/** `from` moved toward `to` by `share`, in sRGB. */
-const mix = (from, to, share) => {
-  const [a, b] = [channels(from), channels(to)];
-  return `#${a.map((v, i) => Math.round((v + (b[i] - v) * share) * 255).toString(16).padStart(2, '0')).join('')}`;
-};
 /** The furthest of `from` toward `to`, up to `most`, that still passes; `from` itself when none does. */
 const toward = (from, to, most, ok) => {
   for (let share = most; share > 0.001; share -= most / 30) if (ok(mix(from, to, share))) return mix(from, to, share);
@@ -159,8 +155,10 @@ function danger(from, { page, accent }, legible) {
 
 /** Every color role of one mode, from its page, text and accent. `orrery` is that mode of brand orrery, for the status hues. */
 function colors({ page, text, accent, onAccent }, dark, orrery) {
-  const on = (fill, first = [page, '#ffffff', text, '#000000']) => first.find((ink) => ratio(ink, fill) >= 4.5) ?? '#000000';
-  const c = { page, text, accent, 'on-accent': onAccent ?? on(accent), 'accent-line': accent };
+  const on = (fill) => inks({ page, text }).find((ink) => ratio(ink, fill) >= 4.5) ?? '#000000';
+  // The main button and Delete are pressed: their words are picked by all three states, not the resting one alone.
+  const pressed = (fill) => wordsOn(fill, inks({ page, text }));
+  const c = { page, text, accent, 'on-accent': onAccent ?? pressed(accent), 'accent-line': accent };
   // A layer is the page with a little of the text in it, and no more than the text can still be read on: and the accent,
   // where it shows on the page as it is. A pale one gets a line color of its own below, and holds nothing back.
   const shows = ratio(accent, page) >= 3;
@@ -171,10 +169,7 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
   c.floating = dark ? layer(0.08) : page;
   const grounds = (...roles) => roles.map((r) => c[r]);
   const reads = (need, on) => (hex) => on.every((g) => ratio(hex, g) >= need);
-  // The line color: the accent where it already reads, else the nearest shade of it that does.
-  const seen = reads(3, grounds('page', 'layer-1', 'layer-2', 'field', 'floating'));
-  c['accent-line'] = seen(accent) ? accent : (nearest(accent, seen) ?? text);
-  const line = c['accent-line'];
+  c['accent-line'] = lineOf(c);
   c['text-muted'] = toward(text, page, 0.38, reads(4.5, grounds('page', 'layer-1', 'field', 'floating')));
   const rule = reads(3, grounds('page', 'layer-1', 'layer-2', 'floating'));
   c['line-strong'] = nearest(mix(text, page, 0.45), rule) ?? c['text-muted'];
@@ -186,14 +181,9 @@ function colors({ page, text, accent, onAccent }, dark, orrery) {
     // A status color is never the brand's: where the accent is that red or green, the status takes another shade of it.
     if (status === 'negative') c[status] = (red = danger(from, c, legible)).hex;
     else c[status] = nearest(from, (hex) => legible(hex) && !sameColor(srgb(hex), srgb(accent))) ?? from;
-    c[`on-${status}`] = on(c[status]);
+    c[`on-${status}`] = status === 'negative' ? pressed(c[status]) : on(c[status]);
   }
-  // Chart shades are of the line color, so a bar is seen on the page however pale the accent is.
-  const ramp = [mix(page, line, 0.15), mix(page, line, 0.35), mix(page, line, 0.65), line, text];
-  ramp.forEach((hex, i) => {
-    c[`scale-${i + 1}`] = hex;
-    c[`scale-${i + 1}-ink`] = on(hex, [text, page, '#ffffff', '#000000']);
-  });
+  Object.assign(c, shadesOf(c, c['accent-line']));
   return { c, red };
 }
 
@@ -208,16 +198,22 @@ const lost = (accent, page) => oklch(channels(accent))[1] < 0.04 && ratio(accent
 function fillOf({ accent, keep, words, anyWords, page, text }) {
   const own = keep ?? accent;
   const carries = (ink) => ratio(ink, text) >= 4.5;
-  if (keep || !lost(own, page) || (words && !carries(words))) return { accent: own, onAccent: words ?? anyWords };
+  if (keep || !lost(own, page)) return { accent: own, onAccent: words ?? anyWords };
+  if (words && !carries(words)) return { accent: own, onAccent: words, stayed: true };
   return { accent: text, onAccent: [words, anyWords].find((ink) => ink && carries(ink)) ?? page, gaveWay: own };
 }
 
-/** A mode file: the given and worked-out colors. What is one color with another points at it, so one edit moves both. */
-function modeDoc(id, c) {
+/**
+ * A mode file: the given and worked-out colors. What is one color with another points at it, so one edit moves both.
+ * What was worked out and may follow an edit is marked with its value: while the two match, each build works it out again.
+ */
+function modeDoc(id, c, gaveWords) {
   const points = { selected: 'accent', 'on-selected': 'on-accent', 'selected-line': 'accent-line', 'field-border': 'text-muted' };
   if (c['accent-line'] === c.accent) points['accent-line'] = 'accent';
   const color = Object.fromEntries(Object.entries(c).map(([role, hex]) => [role, { $value: hex }]));
   for (const [role, to] of Object.entries(points)) color[role] = { $value: `{color.${to}}` };
+  const worked = ['accent-line', 'on-negative', ...(gaveWords ? [] : ['on-accent']), ...Object.keys(c).filter((role) => role.startsWith('scale-'))];
+  for (const role of worked) color[role].$extensions = { 'com.orrery': { worked: color[role].$value } };
   color.line = { $value: { ...srgb(c.text), alpha: id === 'dark' ? 0.12 : 0.1 } };
   delete color.line.$value.hex;
   return {
@@ -234,6 +230,23 @@ function turned(page, text) {
   // A page with a color of its own (a red one) stays that color, deeper.
   const deep = pageC >= 0.1 ? hexOf(0.28, Math.min(pageC, 0.13), pageH) : hexOf(0.19, Math.min(textC, 0.03), textH);
   return { page: deep, text: hexOf(0.95, Math.min(pageC, 0.015), pageH) };
+}
+
+/** The colors of a brand made from a page, text and accent, mode by mode, with no answers beyond those: [{ id, color, states }]. */
+export function colorsFor({ page, text, accent }) {
+  const status = (id) => {
+    const { color } = JSON.parse(fs.readFileSync(path.join(TOKENS, `brands/orrery/modes/${id}.tokens.json`), 'utf8'));
+    return Object.fromEntries(['positive', 'negative', 'caution'].map((r) => [r, color[r].$value.hex]));
+  };
+  const dark = lightness(page) < 0.5;
+  const flip = turned(page, text);
+  const modes = dark
+    ? [{ id: 'dark', page, text, accent }]
+    : [{ id: 'light', page, text, ...fillOf({ accent, page, text }) }, { id: 'dark', ...flip, ...fillOf({ accent, ...flip }) }];
+  return modes.map((m) => {
+    const { c } = colors(m, m.id === 'dark', status(m.id));
+    return { id: m.id, color: c, states: statesOf({ ...c, selected: c.accent, 'on-selected': c['on-accent'] }, 0.1) };
+  });
 }
 
 /** Writes the brand into `folder`, inside the app. Returns lines to print. Throws without writing when it can't. */
@@ -283,7 +296,7 @@ export function makeMine(folder, given, app = process.cwd()) {
       fix: (role, hex) => `  Replace your value with: ${flag(role)} "${hex}"`,
     });
     if (m.onAccent && ratio(m.onAccent, m.accent) < 4.5) {
-      const ink = [m.page, '#ffffff', m.text, '#000000'].find((hex) => ratio(hex, m.accent) >= 4.5) ?? '#000000';
+      const ink = wordsOn(m.accent, inks(m));
       said.push(`${mode}: your words color ${m.onAccent} on your accent ${m.accent} is ${(Math.floor(ratio(m.onAccent, m.accent) * 100) / 100).toFixed(2)}:1; words need 4.5:1.\n  Your accent stays as it is. Words that read on it: ${flag('on-accent')} "${ink}", or leave ${flag('on-accent')} out.`);
     }
     return said;
@@ -294,7 +307,7 @@ export function makeMine(folder, given, app = process.cwd()) {
     const { color } = JSON.parse(fs.readFileSync(path.join(TOKENS, `brands/orrery/modes/${id}.tokens.json`), 'utf8'));
     return Object.fromEntries(['positive', 'negative', 'caution'].map((r) => [r, color[r].$value.hex]));
   };
-  const made = modes.map((m) => ({ id: m.id, ...colors(m, m.id === 'dark', status(m.id)) }));
+  const made = modes.map((m) => ({ id: m.id, gaveWords: m.onAccent !== undefined && [given['on-accent'], given['dark-on-accent']].includes(m.onAccent), ...colors(m, m.id === 'dark', status(m.id)) }));
   const reds = (why) => made.filter((m) => m.red.why === why).map((m) => `${m.red.hex} (${m.id})`).join(' and ');
   if (reds('accent')) notes.push(`The error red is close to your accent, so delete and error use ${reds('accent')} instead, and Delete doesn't look like your main button.`);
   if (reds('stuck')) notes.push(`The error red is close to your accent, and no other red reads on your page, so a delete button and your main button look alike. Say what each does in its words.`);
@@ -303,6 +316,9 @@ export function makeMine(folder, given, app = process.cwd()) {
 
   for (const m of modes.filter((m) => m.gaveWay))
     notes.push(`${m.id === 'dark' ? 'Dark' : 'Light'} mode: your accent ${m.gaveWay} all but disappears on the page ${m.page}, so the main button and ticked boxes there are your text color ${m.accent}. To keep the exact color: --${m.id}-accent "${m.gaveWay}".`);
+
+  for (const m of modes.filter((m) => m.stayed))
+    notes.push(`${m.id === 'dark' ? 'Dark' : 'Light'} mode: your accent ${m.accent} all but disappears on the page ${m.page}. It stays, because your words color ${m.onAccent} can't be read on your text color ${m.text}. Leave --${m.id}-on-accent out to use your text color there, or name the color to use with --${m.id}-accent.`);
 
   // Given and worked out, side by side, wherever the two differ.
   const paled = made.filter((m) => m.c['accent-line'] !== m.c.accent);
@@ -314,8 +330,8 @@ export function makeMine(folder, given, app = process.cwd()) {
   const panel = Math.min(Math.round(n * 1.5), n + 8), tick = n && Math.min(4, Math.max(1, Math.round(n / 3)));
   const px = (value) => ({ $value: { value, unit: 'px' } });
   const brand = {
-    $description: `Your brand. Edit any value here or in modes/, then run add-kit again. Colors are "#rrggbb".`,
-    $extensions: { 'com.orrery': { name: given.name, modes: modes.map((m) => m.id), unlocked: ['*'] } },
+    $description: `Your brand. Edit any value here or in modes/, then run add-kit again. Colors are "#rrggbb". A value marked "worked" is worked out again at each build, until you change it.`,
+    $extensions: { 'com.orrery': { name: given.name, modes: modes.map((m) => m.id), unlocked: ['*'], answers: true } },
     font: {
       $type: 'fontFamily',
       $extensions: { 'com.orrery': { fonts: [...new Set([...body.fonts, ...(heading?.fonts ?? [])].map((f) => JSON.stringify(f)))].map((f) => JSON.parse(f)) } },
@@ -327,7 +343,7 @@ export function makeMine(folder, given, app = process.cwd()) {
     radius: { 'radius-control': px(n), 'radius-panel': px(panel), 'radius-tick': px(tick) },
     kit: {
       'radius-chip': { $value: '{radius.radius-control}' },
-      'accent-edge': { $value: paled.length ? 1 : 0 },
+      'accent-edge': { $value: paled.length ? 1 : 0, $extensions: { 'com.orrery': { worked: paled.length ? 1 : 0 } } },
       ...(heading ? { 'font-display': { $value: '{font.display}' } } : {}),
     },
   };
@@ -340,7 +356,7 @@ export function makeMine(folder, given, app = process.cwd()) {
   const files = {
     'brand.tokens.json': brand,
     'elevation.tokens.json': { elevation: { 'level-0': { $extensions: { 'com.orrery': { draw: 'fill' } }, fill: { $type: 'color', $value: '{color.page}' } }, 'level-1': level(1), 'level-2': level(2) } },
-    ...Object.fromEntries(made.map((m) => [`modes/${m.id}.tokens.json`, modeDoc(m.id, m.c)])),
+    ...Object.fromEntries(made.map((m) => [`modes/${m.id}.tokens.json`, modeDoc(m.id, m.c, m.gaveWords)])),
   };
 
   // Every file about to be written, looked at first: nothing is written over, and nothing lands outside the app.

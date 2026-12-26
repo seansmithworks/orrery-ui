@@ -803,3 +803,123 @@ describe("a color with no hue that disappears into a page", () => {
     expect(colorsOf(at, "dark").accent).toBe("#0b1f3a");
   });
 });
+
+/** `from` moved toward `to`, as CSS color-mix(in srgb) draws it, to the 8 bits a screen holds. */
+const blend = (from: string, to: string, share: number) =>
+  "#" +
+  [1, 3, 5]
+    .map((i) => {
+      const [a, b] = [from, to].map((h) => parseInt(h.slice(i, i + 2), 16));
+      return Math.round(a + (b - a) * share).toString(16).padStart(2, "0");
+    })
+    .join("");
+
+describe("words on a person's own color, at rest, under the pointer and pressed", () => {
+  it("read in all three for 400 seeded accents on a light, a tinted and a dark page, both modes", async () => {
+    const { colorsFor } = await import(path.join(repo, "tokens/lib/mine.mjs"));
+    let seed = 7;
+    const next = () => (seed = (seed * 48271) % 2147483647) % 256;
+    const hex = () =>
+      "#" + [next(), next(), next()].map((v) => v.toString(16).padStart(2, "0")).join("");
+    const accents = ["#d01f1f", "#d13d5f", "#ffd400", "#0b1f3a", "#000000", "#ffffff"];
+    while (accents.length < 406) accents.push(hex());
+    const short: string[] = [];
+    let away = 0;
+    for (const [page, text] of [
+      ["#ffffff", "#111111"],
+      ["#f4f7f2", "#17261f"],
+      ["#14171a", "#f2f4f5"],
+    ])
+      for (const accent of accents)
+        for (const m of colorsFor({ page, text, accent })) {
+          for (const role of ["accent", "negative"]) {
+            const fill = m.color[role],
+              words = m.color[`on-${role}`];
+            const state = m.states[role] ?? words;
+            if (m.states[role]) away++;
+            for (const share of [0, 0.07, 0.12]) {
+              const got = ratio(words, blend(fill, state, share));
+              if (got < 4.5)
+                short.push(`${page} ${accent} ${m.id} ${role} ${words} at ${share}: ${got.toFixed(2)}`);
+            }
+          }
+          expect(m.color.accent).toMatch(/^#/);
+        }
+    expect(short.slice(0, 10)).toEqual([]);
+    expect(away).toBeGreaterThan(0);
+  });
+
+  it("keeps the exact color and shades away only where no words color holds", () => {
+    const at = app();
+    mine(at, { "--page": "#ffffff", "--accent": "#d13d5f" });
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    const css = read(at, "src/orrery/brand/mine.system.css");
+    expect(css).toMatch(/--orrery-accent-state: #(000000|ffffff);/);
+    expect(read(at, "src/orrery/brand/mine.css")).toContain("--orrery-accent: #d13d5f;");
+  });
+
+  it("changes nothing for a copy of one of this repo's brands", () => {
+    const at = app();
+    fs.cpSync(path.join(repo, "tokens/brands/riot"), path.join(at, "brand"), { recursive: true });
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    expect(read(at, "src/orrery/brand/riot.system.css")).not.toMatch(
+      /--orrery-(accent|negative|selected|toggle)-state:/,
+    );
+  });
+
+  it("refuses a person's own words color under 4.5:1, even one that would pass 3:1", () => {
+    // #777777 on the page's white is 4.48:1.
+    const out = mine(app(), { "--accent": "#ffffff", "--on-accent": "#777777", "--page": "#14171a", "--text": "#f2f4f5" });
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain("words need 4.5:1");
+    // Refused by the answer itself, with the flag to change, not later by the build.
+    expect(out.stderr).toContain("Words that read on it: --on-accent");
+  });
+});
+
+describe("a line color worked out for you follows the accent you change", () => {
+  const rebuilt = (edit: (color: any) => void, over = { "--page": "#ffffff", "--accent": "#ffd400" }) => {
+    const at = app();
+    mine(at, over);
+    for (const mode of ["light", "dark"]) {
+      const file = path.join(at, `brand/modes/${mode}.tokens.json`);
+      const doc = json(file);
+      edit(doc.color);
+      fs.writeFileSync(file, JSON.stringify(doc));
+    }
+    expect(add(at, "--brand", "./brand").stderr).toBe("");
+    return read(at, "src/orrery/brand/mine.css");
+  };
+
+  it("derives the line, the chart shade and the words again when only the accent is edited", () => {
+    const worked = colorsOf(
+      (() => {
+        const at = app();
+        mine(at, { "--page": "#ffffff", "--accent": "#ffd400" });
+        return at;
+      })(),
+      "light",
+    );
+    const css = rebuilt((c) => (c.accent.$value = "#0f6b52"));
+    expect(css).not.toContain(worked["accent-line"]);
+    expect(css).toContain("--orrery-accent-line: var(--orrery-accent);");
+    expect(css).toContain("--orrery-scale-4: #0f6b52;");
+    expect(css).toContain("--orrery-on-accent: #ffffff;");
+  });
+
+  it("leaves a line the person set", () => {
+    const css = rebuilt((c) => {
+      c.accent.$value = "#ffc2d9";
+      c["accent-line"].$value = "#b64b76";
+    }, { "--page": "#ffffff", "--accent": "#ffd400" });
+    expect(css).toContain("--orrery-accent-line: #b64b76;");
+  });
+});
+
+describe("a lost accent that the words keep in place", () => {
+  it("says so and names --dark-accent", () => {
+    const out = mine(app(), { "--page": "#ffffff", "--accent": "#000000", "--dark-on-accent": "#ffffff" });
+    expect(out.stderr).toBe("");
+    expect(out.stdout).toMatch(/Dark mode: your accent #000000 all but disappears.*--dark-accent/);
+  });
+});

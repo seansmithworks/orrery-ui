@@ -131,6 +131,10 @@
     --negative: var(--orr-bleed-mark);
     --caution: var(--orr-bleed-mark);
     --on-accent: var(--orr-bleed-ground);
+    --accent-state: initial;
+    --negative-state: initial;
+    --selected-state: initial;
+    --toggle-state: initial;
     --on-selected: var(--orr-bleed-ground);
     --on-positive: var(--orr-bleed-ground);
     --on-negative: var(--orr-bleed-ground);
