@@ -65,39 +65,56 @@ function toDate(time: string | number) {
 
 /** The code and tables written as plain elements; the kit's own (CodeBlock, Table) see to themselves. */
 const PLAIN = ':is(pre, table):not([class*="orr-"])';
-/** The box of a task list, which a renderer leaves without a name. */
-const TASK = 'li input[type="checkbox"]:disabled:not([aria-label])';
+/** The box of a task list. */
+const TASK = 'li input[type="checkbox"]:disabled';
+/** What already names a box, besides a label. */
+const NAMED = "[aria-label], [aria-labelledby], [title]";
 
 /**
- * What CSS can't do for the plain elements in a message. A task's box gets a name. Code and tables wider than the
- * message scroll sideways, and while they do they are tab stops, as CodeBlock's code is. And a renderer ends code with a
- * line break, which would put the writing caret on a line of its own, so its place after the last character is measured.
+ * What CSS can't do for the plain elements in a message. A task's box says whether it is done. Code and tables wider than
+ * the message scroll sideways, and while they do they are tab stops, as CodeBlock's code is. And a renderer ends code with
+ * a line break, which would put the writing caret on a line of its own, so its place after the last character is measured.
  */
 function usePlainBlocks(body: RefObject<HTMLDivElement | null>) {
+  // The attributes given here, and only these are changed or taken back: any other is the caller's.
+  const given = useRef(new WeakMap<Element, Map<string, string>>());
   useLayoutEffect(() => {
     const el = body.current!;
+    /** Gives an element an attribute it doesn't have, or with null takes it back. */
+    const give = (to: Element, name: string, value: string | null) => {
+      const ours = given.current.get(to) ?? new Map<string, string>();
+      given.current.set(to, ours);
+      const has = to.getAttribute(name);
+      if (has !== null && has !== ours.get(name)) return;
+      if (value === null) {
+        if (has !== null) to.removeAttribute(name);
+        ours.delete(name);
+      } else if (has !== value) {
+        to.setAttribute(name, value);
+        ours.set(name, value);
+      }
+    };
     let resize: ResizeObserver | undefined;
     const measure = () => {
-      for (const task of el.querySelectorAll(TASK))
-        task.setAttribute("aria-label", "Done");
+      for (const task of el.querySelectorAll<HTMLInputElement>(TASK))
+        if (
+          given.current.has(task) ||
+          !(task.matches(NAMED) || task.labels?.length)
+        )
+          give(task, "aria-label", task.checked ? "Done" : "Not done");
       if (!el.querySelector("pre, table")) return;
       if (!resize) {
         resize = new ResizeObserver(measure);
         resize.observe(el);
       }
       for (const box of el.querySelectorAll<HTMLElement>(PLAIN)) {
-        // One with a tab stop of its caller's keeps it.
-        if (box.hasAttribute("tabindex") && !("scrolls" in box.dataset))
-          continue;
         const scrolls = box.scrollWidth > box.clientWidth;
-        box.toggleAttribute("data-scrolls", scrolls);
-        const set: [string, string][] = [["tabindex", "0"]];
+        give(box, "tabindex", scrolls ? "0" : null);
         // A table has a role and says its size; code needs both.
-        if (box.localName === "pre")
-          set.push(["role", "group"], ["aria-label", "Code"]);
-        for (const [name, value] of set)
-          if (scrolls) box.setAttribute(name, value);
-          else box.removeAttribute(name);
+        if (box.localName !== "pre") continue;
+        give(box, "role", scrolls ? "group" : null);
+        if (!box.hasAttribute("aria-labelledby"))
+          give(box, "aria-label", scrolls ? "Code" : null);
       }
       if (el.closest('.orr-message[data-status="streaming"]'))
         placeCaret([...el.querySelectorAll("pre")].at(-1));
@@ -105,7 +122,12 @@ function usePlainBlocks(body: RefObject<HTMLDivElement | null>) {
     measure();
     // Not React's updates: a renderer inside may draw new words without this message knowing.
     const words = new MutationObserver(measure);
-    words.observe(el, { childList: true, characterData: true, subtree: true });
+    words.observe(el, {
+      childList: true,
+      characterData: true,
+      attributeFilter: ["checked"],
+      subtree: true,
+    });
     return () => {
       words.disconnect();
       resize?.disconnect();

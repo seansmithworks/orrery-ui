@@ -1,10 +1,11 @@
-// Every kind of plain element a markdown renderer hands a Message, as react-markdown with remark-gfm writes them.
+// Every kind of plain element a markdown renderer hands a Message, as react-markdown with remark-gfm and
+// markdown-to-jsx (jobs/chat/Markdown.tsx) write them.
 export function RichText() {
   return (
     <>
       <h1>Rotate the staging keys</h1>
       <p>
-        Two of the five are <strong>older than ninety days</strong>. The <a href="#policy">rotation policy</a> says
+        Two of the five are <strong>older than ninety days</strong>.<sup>1</sup> The <a href="#policy">rotation policy</a> says
         they go first, and <code>ORBIT_KEY</code> is read in two places.
       </p>
       <h2>What to do today</h2>
@@ -69,6 +70,9 @@ export function RichText() {
         The log is at https://logs.example.com/staging/2026/12/25/rotation/a8f5f167f44f4964e6c998dee827110c/output
         and it stays there for thirty days, so there is time to read it.
       </p>
+      <footer>
+        <div>1: Counted on December 25, by the day each one was made.</div>
+      </footer>
     </>
   );
 }

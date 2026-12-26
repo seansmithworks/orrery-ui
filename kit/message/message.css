@@ -154,7 +154,7 @@
   .orr-message__body > * + * {
     margin-block-start: var(--space-12);
   }
-  .orr-message__body > * + :where(h1, h2, h3, h4, h5, h6, hr),
+  .orr-message__body > * + :where(h1, h2, h3, h4, h5, h6, hr, footer),
   .orr-message__body > :where(hr) + * {
     margin-block-start: var(--space-24);
   }
@@ -313,6 +313,18 @@
     height: auto;
   }
 
+  /* A footnote's number, raised without spreading its line, and the notes at the end of a reply. */
+  .orr-message__body :where(sup):where(:not([class*="orr-"])) {
+    font-size: var(--type-size-13);
+    line-height: 0;
+  }
+  .orr-message__body > :where(footer):where(:not([class*="orr-"])) {
+    max-width: var(--layout-measure);
+    color: var(--orr-message-quiet, var(--text-muted));
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+
   /* Code, in CodeBlock's box; a long line scrolls. Reads left to right in every script. */
   .orr-message__body :where(pre):where(:not([class*="orr-"])) {
     box-sizing: border-box;
@@ -393,7 +405,7 @@
     .orr-message__body:not(
       :has(
           > :is(
-              p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
+              p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table, footer,
               div:not([class*="orr-"]), .orr-codeblock
             ):last-child
         )
@@ -401,12 +413,12 @@
   .orr-message[data-status="streaming"]
     .orr-message__body
     :is(
-      p, h1, h2, h3, h4, h5, h6, li, blockquote,
-      div:not([class*="orr-"]), pre > code
+      p, h1, h2, h3, h4, h5, h6, li, blockquote, footer,
+      div:not([class*="orr-"]), pre > code, pre:not(:has(> code))
     ):last-child:not(
       :has(
         > :is(
-            p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
+            p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table, footer,
             div:not([class*="orr-"]), .orr-codeblock
           ):last-child
       ),
@@ -437,7 +449,9 @@
   .orr-message[data-status="streaming"] .orr-message__body pre {
     position: relative;
   }
-  .orr-message[data-status="streaming"] .orr-message__body pre > code::after {
+  .orr-message[data-status="streaming"]
+    .orr-message__body
+    :is(pre > code, pre:not(:has(> code)))::after {
     position: absolute;
     inset-block-start: var(--orr-caret-y, auto);
     inset-inline-start: var(--orr-caret-x, auto);

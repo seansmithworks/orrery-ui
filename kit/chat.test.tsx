@@ -2,6 +2,7 @@
 // What the chat parts say to a screen reader and where they put keyboard focus: Thread, Message, Composer, CodeBlock.
 import { act, createRef, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CodeBlock,
@@ -211,6 +212,50 @@ describe("Message", () => {
     expect(line("error")).toBe("This reply stopped before it finished.");
   });
 
+  it("leaves the names, roles and tab stops its caller gave the elements in it", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    const wide = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get");
+    const said = (selector: string) =>
+      ["role", "aria-label", "tabindex"].map((a) => $(selector).getAttribute(a));
+    const words = (text: string) => (
+      <Message>
+        <pre id="own" role="region" aria-label="Shell script" tabIndex={-1}>{text}</pre>
+        <pre id="named" aria-label="Shell script">{text}</pre>
+        <pre id="plain">{text}</pre>
+        <table id="table" role="presentation" tabIndex={-1}><tbody><tr><td>{text}</td></tr></tbody></table>
+      </Message>
+    );
+    for (const width of [100, 400, 100]) {
+      wide.mockReturnValue(width);
+      await act(async () => root.render(words(`ls ${Math.random()}`)));
+      expect(said("#own"), `${width}`).toEqual(["region", "Shell script", "-1"]);
+      expect(said("#table"), `${width}`).toEqual(["presentation", null, "-1"]);
+      const scrolls = width > 100;
+      expect(said("#named")).toEqual([scrolls ? "group" : null, "Shell script", scrolls ? "0" : null]);
+      expect(said("#plain")).toEqual(scrolls ? ["group", "Code", "0"] : [null, null, null]);
+    }
+  });
+
+  it("names a task's box by whether it is done, and only one that has no name", async () => {
+    const list = (done: boolean) => (
+      <Message>
+        <ul>
+          <li><input id="task" type="checkbox" disabled checked={done} readOnly /> New key made</li>
+          <li><label><input id="labelled" type="checkbox" disabled /> Accept terms</label></li>
+          <li><input id="by" type="checkbox" disabled aria-labelledby="words" /> <span id="words">Old key</span></li>
+          <li><input id="titled" type="checkbox" disabled title="Old key" /></li>
+          <li><input id="own" type="checkbox" disabled aria-label="Old key" /></li>
+        </ul>
+      </Message>
+    );
+    const name = (id: string) => $(`#${id}`).getAttribute("aria-label");
+    draw(list(false));
+    expect(name("task")).toBe("Not done");
+    await act(async () => root.render(list(true)));
+    expect(name("task")).toBe("Done");
+    expect(["labelled", "by", "titled", "own"].map(name)).toEqual([null, null, null, "Old key"]);
+  });
+
   it("holds one feedback at a time and takes it back", async () => {
     const onFeedback = vi.fn();
     draw(<Message onFeedback={onFeedback}>Hi</Message>);
@@ -301,6 +346,17 @@ describe("Composer", () => {
     draw(<Composer onSend={onSend} defaultValue="にほんご" />);
     key($("textarea"), { key: "Enter", keyCode: 229 });
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("marks its own hint in a server's page, where kit.css hides it on a touch screen, and not a caller's", () => {
+    const hint = (ui: ReactNode) => {
+      host.innerHTML = renderToString(ui);
+      return $(".orr-composer__hint");
+    };
+    expect(hint(<Composer />).textContent).toContain("Enter sends");
+    expect(hint(<Composer />).hasAttribute("data-default")).toBe(true);
+    expect(hint(<Composer hint="The keeper reads every message." />).hasAttribute("data-default")).toBe(false);
+    host.innerHTML = "";
   });
 
   it("gives inputRef the text box, once", () => {

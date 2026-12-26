@@ -1,5 +1,8 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { TAGS, focusRing, openSpecimen, panel } from "./kit-test";
 import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
 
@@ -23,6 +26,7 @@ import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
  *  - On example/fixtures/kit-thread.html?view=rich: rich text a markdown renderer writes, a stopped and a failed reply,
  *    and the writing caret after every kind of last block.
  *  - Composer on a touch screen: Enter starts a new line, the button sends, and no hint mentions Shift.
+ *  - Composer's focus: one ring, round the whole box, in every brand, on its accent and in forced colors.
  */
 
 type Style = "column" | "bubble" | "aligned";
@@ -775,6 +779,7 @@ test.describe("rich text in a message", () => {
 
   test("wide code and tables scroll inside the message, from the keyboard too, with the one ring", async ({
     page,
+    browserName,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await openRich(page);
@@ -790,12 +795,16 @@ test.describe("rich text in a message", () => {
       ).toBe(true);
       await rich.locator(before).focus();
       await page.keyboard.press("Tab");
+      // Safari's Tab key passes links by, so what stands before the box is not where it starts.
+      if (browserName === "webkit") await box.focus();
       await expect(box).toBeFocused();
       const ring = await focusRing(page, "");
       expect(ring.style).toBe("solid");
       expect(ring.width).toBe(ring.ringWidth);
       expect(ring.color).toBe(ring.accent);
       expect(ring.clippedBy).toEqual([]);
+      // Headless WebKit scrolls nothing sideways on an arrow key.
+      if (browserName === "webkit") continue;
       await page.keyboard.press("ArrowRight");
       await expect
         .poll(() => box.evaluate((el) => el.scrollLeft))
@@ -803,7 +812,8 @@ test.describe("rich text in a message", () => {
     }
     await expect(rich.getByRole("group", { name: "Code" })).toHaveCount(1);
     await expect(rich.getByRole("table")).toHaveCount(1);
-    await expect(rich.getByRole("checkbox", { name: "Done" })).toHaveCount(2);
+    await expect(rich.getByRole("checkbox", { name: "Done", exact: true })).toBeChecked();
+    await expect(rich.getByRole("checkbox", { name: "Not done" })).not.toBeChecked();
     // With room, neither scrolls, and neither stops the Tab key.
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect(rich.locator("table")).not.toHaveAttribute("tabindex", /.*/);
@@ -822,6 +832,21 @@ test.describe("rich text in a message", () => {
       pre.firstElementChild!.textContent = "x".repeat(200);
     });
     await expect(body.locator("pre")).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a footnote's number spreads no line, and its note is quieter than the reply", async ({ page }) => {
+    await openRich(page);
+    const m = await page.getByTestId("rich").evaluate((el) => {
+      const p = el.querySelector("p:has(sup)")!;
+      const tall = p.getBoundingClientRect().height;
+      const sup = p.querySelector("sup")!;
+      sup.replaceWith("1");
+      const flat = p.getBoundingClientRect().height;
+      const size = (n: Element) => parseFloat(getComputedStyle(n).fontSize);
+      return { spread: tall - flat, note: size(el.querySelector("footer")!), body: size(p) };
+    });
+    expect(Math.abs(m.spread)).toBeLessThanOrEqual(1);
+    expect(m.note).toBeLessThan(m.body);
   });
 
   test("a task list draws its boxes in place of the bullets, ticked apart from not", async ({
@@ -900,84 +925,122 @@ test.describe("the writing caret", () => {
     ["a heading", "<p>One</p><h2>Two</h2>", "h2"],
     ["code", "<p>One</p><pre><code>two\nthree four\n</code></pre>", "code"],
     ["code cut at an indent", "<pre><code>two {\n  </code></pre>", "code"],
+    ["code with no code element", "<p>One</p><pre>two\nthree four\n</pre>", "pre"],
     ["a table's last word", "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>one</td><td></td></tr></tbody></table>", "td"],
     ["a table's heads", "<table><thead><tr><th>A</th><th>Bee</th></tr></thead></table>", "th:last-child"],
+    ["a footnote", "<p>One</p><footer><div>1: One</div><div>2: Two</div></footer>", "div + div"],
     ["a wrapper", "<div><p>One</p><ul><li>two</li></ul></div>", "li"],
   ] as const;
+
+  /** Streams this HTML and waits for its caret to be placed. */
+  const stream = (page: Page, html: string) =>
+    page.getByTestId("failed").evaluate(async (el, html) => {
+      el.dataset.status = "streaming";
+      el.style.setProperty("--orr-caret", "rgb(255, 0, 255)");
+      el.querySelector(".orr-message__body")!.innerHTML = html;
+      el.scrollIntoView({ block: "center" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, html);
+
+  /** Every caret that is painted in the reply, in page pixels: they are magenta there, and nothing else is. */
+  async function carets(page: Page) {
+    const reply = page.getByTestId("failed").locator(".orr-message__body");
+    const from = (await reply.boundingBox())!;
+    // Beside a wide block the caret stands past it.
+    const clip = { x: from.x - 4, y: from.y - 8, width: from.width + 24, height: from.height + 16 };
+    const shot = (await page.screenshot({ clip })).toString("base64");
+    return page.evaluate(
+      async ({ shot, clip }) => {
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${shot}`;
+        await picture.decode();
+        const { width, height } = picture;
+        const canvas = Object.assign(document.createElement("canvas"), { width, height });
+        const pen = canvas.getContext("2d")!;
+        pen.drawImage(picture, 0, 0);
+        const { data } = pen.getImageData(0, 0, width, height);
+        const magenta = (i: number) => data[4 * i] > 180 && data[4 * i + 1] < 90 && data[4 * i + 2] > 180;
+        const seen = new Set<number>();
+        const boxes: { left: number; top: number; right: number; bottom: number }[] = [];
+        for (let start = 0; start < width * height; start++) {
+          if (seen.has(start) || !magenta(start)) continue;
+          const box = { left: width, top: height, right: 0, bottom: 0 };
+          const next = [start];
+          seen.add(start);
+          while (next.length) {
+            const i = next.pop()!;
+            const [x, y] = [i % width, Math.floor(i / width)];
+            box.left = Math.min(box.left, x);
+            box.top = Math.min(box.top, y);
+            box.right = Math.max(box.right, x + 1);
+            box.bottom = Math.max(box.bottom, y + 1);
+            for (const n of [i - width, i + width, x ? i - 1 : -1, x < width - 1 ? i + 1 : -1])
+              if (n >= 0 && n < width * height && !seen.has(n) && magenta(n)) {
+                seen.add(n);
+                next.push(n);
+              }
+          }
+          boxes.push(box);
+        }
+        const scale = width / clip.width;
+        return boxes.map((b) => ({
+          left: clip.x + b.left / scale,
+          top: clip.y + b.top / scale,
+          right: clip.x + b.right / scale,
+          bottom: clip.y + b.bottom / scale,
+        }));
+      },
+      { shot, clip },
+    );
+  }
+
   for (const [what, html, holder] of ENDS)
     test(`sits right after the last word of ${what}`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await openRich(page);
-      const found = await page
-        .getByTestId("failed")
-        .evaluate(
-          async (el, [html, holder]) => {
-            const body = el.querySelector(".orr-message__body")!;
-            el.dataset.status = "streaming";
-            body.innerHTML = html;
-            await new Promise((r) =>
-              requestAnimationFrame(() => requestAnimationFrame(r)),
-            );
-            const drawn = [body, ...body.querySelectorAll("*")].filter(
-              (n) => getComputedStyle(n, "::after").content === '""',
-            );
-            const last = holder.startsWith(".")
-              ? body
-              : body.querySelector(holder)!;
-            // Its last word, up to the last character that shows.
-            const texts = document.createTreeWalker(last, NodeFilter.SHOW_TEXT);
-            let text = texts.nextNode() as Text;
-            for (let n: Node | null = text; n; n = texts.nextNode())
-              if ((n as Text).data.trim()) text = n as Text;
-            const end = text.data.trimEnd().length;
-            const range = document.createRange();
-            range.setStart(text, end - 1);
-            range.setEnd(text, end);
-            const word = range.getBoundingClientRect();
-            el.scrollIntoView({ block: "center" });
-            const at = range.getBoundingClientRect();
-            return { carets: drawn.length, x: at.right, y: at.top + at.height / 2, h: word.height };
-          },
-          [html, holder] as const,
-        );
-      expect(found.carets).toBe(1);
-      // The pixel a caret's width and its gap past the word is the caret's, and the one past that is not.
-      const clip = { x: found.x + 1, y: found.y - 2, width: 20, height: 4 };
-      const shot = (await page.screenshot({ clip })).toString("base64");
-      const ink = await page.evaluate(async (shot) => {
-        const picture = new Image();
-        picture.src = `data:image/png;base64,${shot}`;
-        await picture.decode();
-        const canvas = document.createElement("canvas");
-        canvas.width = picture.width;
-        canvas.height = picture.height;
-        const pen = canvas.getContext("2d")!;
-        pen.drawImage(picture, 0, 0);
-        return Array.from({ length: 20 }, (_, x) => pen.getImageData(x, 2, 1, 1).data[0] < 128);
-      }, shot);
-      expect(ink.filter(Boolean).length, JSON.stringify(ink)).toBeGreaterThanOrEqual(7);
-      expect(ink.filter(Boolean).length).toBeLessThanOrEqual(9);
-      expect(ink.indexOf(true)).toBeLessThanOrEqual(5);
+      await stream(page, html);
+      const word = await page.getByTestId("failed").evaluate((el, holder) => {
+        const body = el.querySelector(".orr-message__body")!;
+        const last = holder.startsWith(".") ? body : body.querySelector(holder)!;
+        // Its last word, up to the last character that shows.
+        const texts = document.createTreeWalker(last, NodeFilter.SHOW_TEXT);
+        let text = texts.nextNode() as Text;
+        for (let n: Node | null = text; n; n = texts.nextNode()) if ((n as Text).data.trim()) text = n as Text;
+        const end = text.data.trimEnd().length;
+        const range = document.createRange();
+        range.setStart(text, end - 1);
+        range.setEnd(text, end);
+        const { right, top, bottom } = range.getBoundingClientRect();
+        return { right, top, bottom, em: parseFloat(getComputedStyle(text.parentElement!).fontSize) };
+      }, holder);
+      const drawn = await carets(page);
+      expect(drawn).toHaveLength(1);
+      const [caret] = drawn;
+      const said = JSON.stringify({ caret, word });
+      // A small gap after the word, on its line, and as tall as its letters.
+      expect(caret.left - word.right, said).toBeGreaterThanOrEqual(0);
+      expect(caret.left - word.right, said).toBeLessThanOrEqual(6);
+      expect(Math.abs((caret.top + caret.bottom) / 2 - (word.top + word.bottom) / 2), said).toBeLessThanOrEqual(word.em * 0.25);
+      expect(Math.abs(caret.bottom - caret.top - word.em), said).toBeLessThanOrEqual(2);
     });
 
   test("shows before the first word, and once under something that is not words", async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await openRich(page);
-    const carets = (html: string) =>
-      page.getByTestId("failed").evaluate((el, html) => {
-        const body = el.querySelector(".orr-message__body")!;
-        el.dataset.status = "streaming";
-        body.innerHTML = html;
-        return [body, ...body.querySelectorAll("*")]
-          .filter((n) => getComputedStyle(n, "::after").content === '""')
-          .map((n) => n.className || n.localName);
-      }, html);
-    expect(await carets("")).toEqual(["orr-message__body"]);
-    expect(await carets("<p>One</p><hr>")).toEqual(["orr-message__body"]);
-    expect(
-      await carets('<p>One</p><div class="orr-card"><p>Two</p></div>'),
-    ).toEqual(["orr-message__body"]);
+    for (const [html, over] of [
+      ["", null],
+      ["<p>One</p><hr>", "hr"],
+      ['<p>One</p><div class="orr-card"><p>Two</p></div>', ".orr-card"],
+    ] as const) {
+      await stream(page, html);
+      const drawn = await carets(page);
+      expect(drawn, html).toHaveLength(1);
+      if (!over) continue;
+      const box = (await page.getByTestId("failed").locator(over).boundingBox())!;
+      expect(drawn[0].top, html).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    }
   });
 });
 
@@ -1003,4 +1066,74 @@ test.describe("a touch screen", () => {
     ).toContainText("one");
     await expect(box).toHaveValue("");
   });
+
+  test("Composer: a page from the server draws no hint about keys before it starts", async ({ page }) => {
+    // What the server sends is chat.test.tsx's: the kit's own hint has data-default, a caller's has not.
+    const shown = () =>
+      page.evaluate(() => {
+        const form = document.createElement("form");
+        form.className = "orr-composer";
+        form.innerHTML =
+          '<p class="orr-composer__hint" data-default>Enter sends.</p><p class="orr-composer__hint">The keeper reads it.</p>';
+        document.body.append(form);
+        const shown = [...form.children].map((n) => getComputedStyle(n).display !== "none");
+        form.remove();
+        return shown;
+      });
+    await open(page);
+    expect(await shown()).toEqual([false, true]);
+  });
+});
+
+/** Every brand the kit ships, in both modes. */
+const EVERY_BRAND = readdirSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../tokens/generated/css"))
+  .filter((f) => f.endsWith(".system.css"))
+  .map((f) => f.replace(".system.css", ""));
+
+test.describe("the composer's focus", () => {
+  /** The outlines drawn from the text box up, and how the box's corner and field compare. */
+  const rings = (page: Page) =>
+    composer(page).evaluate((el) => {
+      const box = el.closest(".orr-composer__box")!;
+      const probe = document.createElement("span");
+      probe.style.color = "var(--accent)";
+      box.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      const read = (n: Element) => {
+        const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(n);
+        return outlineStyle === "none" ? "none" : `${outlineWidth} ${outlineOffset} ${outlineColor === accent ? "accent" : outlineColor}`;
+      };
+      return { text: read(el), box: read(box), ring: getComputedStyle(box).getPropertyValue("--ring-width").trim() };
+    });
+
+  for (const brand of EVERY_BRAND)
+    test(`${brand}: one ring, round the whole box, for the text and not for its buttons`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 700 });
+      for (const [theme, query, forced] of [
+        ["light", "", "none"],
+        ["dark", "", "none"],
+        ["light", "?ground=accent", "none"],
+        ["light", "", "active"],
+      ] as const) {
+        const look = `${theme} ${query} ${forced}`;
+        await page.emulateMedia({ forcedColors: forced });
+        await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: "text/css", body: "" }));
+        await page.goto(`/fixtures/kit-thread.html${query}`);
+        await expect(composer(page)).toBeVisible();
+        await setBrand(page, brand, theme);
+        expect((await rings(page)).box, look).toBe("none");
+        await composer(page).fill("Hello");
+        const on = await rings(page);
+        expect(on, look).toEqual({ text: "none", box: `${on.ring} ${on.ring} accent`, ring: on.ring });
+        // Nothing cuts it: at the edge of the page it still has its whole width.
+        const room = await composer(page).evaluate((el) => {
+          const r = el.closest(".orr-composer__box")!.getBoundingClientRect();
+          return Math.min(r.left, innerWidth - r.right, innerHeight - r.bottom);
+        });
+        expect(room, look).toBeGreaterThanOrEqual(2 * parseFloat(on.ring));
+        await sendButton(page).focus();
+        expect((await rings(page)).box, look).toBe("none");
+      }
+    });
 });
