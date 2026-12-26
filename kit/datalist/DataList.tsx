@@ -96,10 +96,11 @@ export type RowListRowProps = Omit<
   /** A muted line under the trailing value, such as a time. */
   meta?: ReactNode;
   /**
-   * One to three controls at the end, in a fragment or a component of your own that returns one: a Select, a Button, an
-   * IconButton, a Menu, at size s. Each keeps
+   * One to three controls at the end, in a fragment: a Select, a Button, an IconButton, a Menu, at size s. Each keeps
    * its column from row to row, and a narrow list puts them under the text. null holds an empty place; a word stands
    * in for a control this row doesn't have, such as Owner. They sit outside the row's own link or button.
+   * A component of your own may return the fragment, leave out its first controls, or return one word. A null at its
+   * end, or a word beside a control, holds a place only in the fragment passed here.
    */
   actions?: ReactNode;
   /**

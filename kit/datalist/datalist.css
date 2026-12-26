@@ -256,8 +256,9 @@
   }
 
   /* actions: controls at the end. The list is one grid that every row takes its columns from: the picture, the text,
-     then the controls (one to three; five fit), so a control stands in its column whatever the row beside it holds. A
-     column nobody uses is 0 wide; the gaps are margins, so it brings none.
+     then the controls (one to three; five fit). They are placed from the end, so the last control of every row is in
+     the last column, whatever is missing before it. A column nobody uses is 0 wide; the gaps are margins, so it
+     brings none.
 
      --orr-row-stacked is 0 while the controls sit beside the text. Where the list is too narrow it is 1: they go under
      it, the first takes the text's column and what is left, and the last ends at the edge. The widths are in em, the
@@ -333,6 +334,8 @@
      the hidden input that carries a Select's value in a form. */
   .orr-row > .orr-row__actions > * {
     grid-row: 1;
+    grid-column: calc(-1 - var(--orr-row-place)) /
+      calc(-1 * var(--orr-row-place));
     justify-self: start;
     min-width: 0;
     margin-inline-start: var(--space-12);
@@ -341,10 +344,43 @@
     margin: 0;
   }
   .orr-row__actions
+    > :nth-last-child(
+      1 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
+    --orr-row-place: 1;
+  }
+  .orr-row__actions
+    > :nth-last-child(
+      2 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
+    --orr-row-place: 2;
+  }
+  .orr-row__actions
+    > :nth-last-child(
+      3 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
+    --orr-row-place: 3;
+  }
+  .orr-row__actions
+    > :nth-last-child(
+      4 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
+    --orr-row-place: 4;
+  }
+  .orr-row__actions
+    > :nth-last-child(
+      5 of :not(:where([class*="__positioner"], input:not([class])))
+    ) {
+    --orr-row-place: 5;
+  }
+  .orr-row__actions
     > :nth-child(
       1 of :not(:where([class*="__positioner"], input:not([class])))
     ) {
-    grid-column: 1 / calc(2 + var(--orr-row-stacked));
+    grid-column-start: calc(
+      (-1 - var(--orr-row-place)) * (1 - var(--orr-row-stacked)) - 7 *
+        var(--orr-row-stacked)
+    );
     margin-inline-start: calc(var(--space-12) * (1 - var(--orr-row-stacked)));
   }
   .orr-row__actions
@@ -355,7 +391,7 @@
   }
 
   /* A Select is as wide as the widest choice in its column, within reason: a choice does not move the column. One in a
-     wrapper of the caller's own is held to the same least width. */
+     wrapper is held to the same least width. */
   .orr-row__actions > .orr-select,
   .orr-row__actions > * > .orr-select {
     width: auto;
@@ -389,31 +425,44 @@
     ) {
     margin-inline-end: calc(-1 * var(--space-8));
   }
-  /* A word in place of a control is set as the words in the Selects above and below it, and lines up with them. */
+  /* A word in place of a control is set as the words in the Selects above and below it, and lines up with them. Alone,
+     it starts where the first column in use does: over the unused ones, which are 0 wide. A component that returns only
+     a word leaves it bare, and then the cell is set as the word. */
   .orr-row__word {
     padding-inline-start: calc(
       (var(--space-12) + var(--line-width)) * (1 - var(--orr-row-stacked))
     );
+  }
+  .orr-row__actions > .orr-row__word:only-child {
+    grid-column-start: 1;
+  }
+  .orr-row__actions:not(:has(> *)) {
+    display: block;
+    padding-inline-start: calc(
+      (2 * var(--space-12) + var(--line-width)) * (1 - var(--orr-row-stacked))
+    );
+  }
+  .orr-row__word,
+  .orr-row__actions:not(:has(> *)) {
     color: var(--text-muted);
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
   }
 
   /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them
-     under 34em; three under 44em. A wrapper's children count as the row's own do. */
+     under 34em; three under 44em. The Selects and Buttons in a wrapper, the caller's own element or
+     a kit Stack, count as the row's own do. */
   @container orr-rows (width < 23em) {
     .orr-rows:has(
         .orr-row__actions
           > :not(:where([class*="__positioner"], input:not([class])))
           ~ :not(:where([class*="__positioner"], input:not([class]))),
         .orr-row__actions
-          > :not([class*="orr-"])
-          > :not(:where([class*="__positioner"], input:not([class])))
-          ~ :not(:where([class*="__positioner"], input:not([class]))),
+          > *
+          > :is(.orr-select, .orr-button)
+          ~ :is(.orr-select, .orr-button),
         .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
-        .orr-row__actions
-          > :not([class*="orr-"])
-          > :is(.orr-select, .orr-button:not([data-icon]))
+        .orr-row__actions > * > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
@@ -425,14 +474,12 @@
           > :not(:where([class*="__positioner"], input:not([class])))
           ~ :not(:where([class*="__positioner"], input:not([class]))),
         .orr-row__actions
-          > :not([class*="orr-"])
-          > :not(:where([class*="__positioner"], input:not([class])))
-          ~ :not(:where([class*="__positioner"], input:not([class])))
+          > *
+          > :is(.orr-select, .orr-button)
+          ~ :is(.orr-select, .orr-button)
       ):has(
         .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
-        .orr-row__actions
-          > :not([class*="orr-"])
-          > :is(.orr-select, .orr-button:not([data-icon]))
+        .orr-row__actions > * > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
@@ -445,15 +492,13 @@
           ~ :not(:where([class*="__positioner"], input:not([class])))
           ~ :not(:where([class*="__positioner"], input:not([class]))),
         .orr-row__actions
-          > :not([class*="orr-"])
-          > :not(:where([class*="__positioner"], input:not([class])))
-          ~ :not(:where([class*="__positioner"], input:not([class])))
-          ~ :not(:where([class*="__positioner"], input:not([class])))
+          > *
+          > :is(.orr-select, .orr-button)
+          ~ :is(.orr-select, .orr-button)
+          ~ :is(.orr-select, .orr-button)
       ):has(
         .orr-row__actions > :is(.orr-select, .orr-button:not([data-icon])),
-        .orr-row__actions
-          > :not([class*="orr-"])
-          > :is(.orr-select, .orr-button:not([data-icon]))
+        .orr-row__actions > * > :is(.orr-select, .orr-button:not([data-icon]))
       )
       .orr-row {
       --orr-row-stacked: 1;
