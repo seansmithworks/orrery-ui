@@ -91,7 +91,21 @@ Your resets and base styles, then the kit, then your utilities, then your own cl
 - A Tailwind v4 utility or one class of yours on a part wins.
 - A rule about plain tags, such as `* { padding: 0 }` or `button { border: 0 }`, never reaches a part. One with a state, such as `button:hover`, still can: give it a class.
 - The brand's variables start with `--orrery-` in the copy, so yours keep their names: this repo's `--accent` is `--orrery-accent` there.
-- To recolor one section, set the line color with the fill: `--orrery-accent` with `--orrery-accent-line` (focus rings and the button's edge), and `--orrery-selected` with `--orrery-selected-line` (ticked boxes' edges, tab and chart lines). Set the fill alone and those keep the old color. On your own brand, hover and press may also shade a fill black or white so its words still read; put `--orrery-accent-state: initial` (and `--orrery-selected-state: initial`) on the section to go back to the usual shade.
+- To recolor one section, set all of these on it. Set each pair together: the fill, the words on it (`--orrery-on-accent`, `--orrery-on-selected`) and the line color (`--orrery-accent-line`: focus rings and the button's edge; `--orrery-selected-line`: ticked boxes' edges, tab and chart lines). The `-state` lines drop the black or white shade your own brand may put on hover and press. The line color must show on your page at 3:1, so under dark mode give a lighter one.
+
+  ```css
+  .promo {
+    --orrery-accent: #0b1f3a;
+    --orrery-on-accent: #ffffff;
+    --orrery-accent-line: #0b1f3a;
+    --orrery-selected: #0b1f3a;
+    --orrery-on-selected: #ffffff;
+    --orrery-selected-line: #0b1f3a;
+    --orrery-accent-state: initial;
+    --orrery-selected-state: initial;
+    --orrery-toggle-state: initial;
+  }
+  ```
 
 Tailwind v3 puts its utilities in no layer. They win over the kit too, but so does its reset for buttons, so use v4.
 

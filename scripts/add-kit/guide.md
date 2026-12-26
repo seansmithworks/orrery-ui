@@ -62,7 +62,23 @@ node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" -
 node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
 ```
 
-Use the colors and typeface the app already has; `--help` lists the other answers. To recolor one section, set `--orrery-accent-line` with `--orrery-accent`, and `--orrery-selected-line` with `--orrery-selected`: rings and thin marks don't follow the fill on their own. A pale accent is taken as it is: it stays the fill, and rings, thin marks and edges get a line color worked out from it (`accent-line`). Words that can't be read are refused with ones that pass: ask the person before taking them. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
+Use the colors and typeface the app already has; `--help` lists the other answers. A pale accent is taken as it is: it stays the fill, and rings, thin marks and edges get a line color worked out from it (`accent-line`). Words that can't be read are refused with ones that pass: ask the person before taking them. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
+
+To recolor one section, set all of these on it. Set each pair together: the fill, the words on it (`--orrery-on-accent`, `--orrery-on-selected`) and the line color (`--orrery-accent-line`: focus rings and the button's edge; `--orrery-selected-line`: ticked boxes' edges, tab and chart lines). The `-state` lines drop the black or white shade your own brand may put on hover and press. The line color must show on your page at 3:1, so under dark mode give a lighter one.
+
+```css
+.promo {
+  --orrery-accent: #0b1f3a;
+  --orrery-on-accent: #ffffff;
+  --orrery-accent-line: #0b1f3a;
+  --orrery-selected: #0b1f3a;
+  --orrery-on-selected: #ffffff;
+  --orrery-selected-line: #0b1f3a;
+  --orrery-accent-state: initial;
+  --orrery-selected-state: initial;
+  --orrery-toggle-state: initial;
+}
+```
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 
