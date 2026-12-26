@@ -191,3 +191,4 @@ export {
   type AvatarSize,
   type AvatarStackProps,
 } from "./avatar/Avatar";
+export { Ground, type GroundProps } from "./ground/Ground";

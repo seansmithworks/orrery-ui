@@ -1,0 +1,57 @@
+/* The action block and its fixture page (ground-block.tsx, ../fixtures/kit-ground.tsx): layout only. Tokens, never literals. */
+
+.ground-block__main {
+  flex: 1 1 auto;
+}
+.ground-page {
+  padding: var(--space-24) var(--space-16);
+  font-family: var(--font-sans);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+.ground-states {
+  display: grid;
+  gap: var(--space-24);
+  justify-items: start;
+}
+.ground-states > [data-case] {
+  max-width: 100%;
+}
+
+/* The Ground specimen. */
+.ground-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* A row of switches answers a press 12px above itself, so the row over it stands further off than that. */
+  gap: var(--space-16) var(--space-12);
+}
+.ground-list {
+  display: grid;
+  gap: var(--space-20);
+}
+.ground-frame {
+  min-height: calc(var(--space-72) * 4);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+.ground-frame__body {
+  padding: var(--space-16);
+}
+.ground-frame__block {
+  min-height: calc(var(--space-72) * 2);
+}
+/* A held-open popup is placed and sized by the picture, as in menu.specimen.css. */
+.ground-frame__body .orr-menu__popup {
+  top: calc(
+    var(--space-16) + var(--kit-card-padding) + var(--hit-target-min) +
+      var(--orr-menu-offset)
+  ) !important;
+  left: calc(var(--space-16) + var(--kit-card-padding)) !important;
+  --available-height: calc(
+    var(--orr-menu-max-height) + var(--orr-menu-offset)
+  ) !important;
+  width: calc(var(--space-72) * 3);
+  min-width: 0;
+}

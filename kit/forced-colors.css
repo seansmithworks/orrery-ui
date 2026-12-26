@@ -132,6 +132,11 @@
       .orr-message__body:not(:has(> *))::after {
       background-color: CanvasText;
     }
+    /* A colored ground is only a fill, and it ends somewhere. */
+    :where([data-ground="accent"]) {
+      outline: var(--line-width) solid CanvasText;
+      outline-offset: calc(-1 * var(--line-width));
+    }
     /* A bubble is only a fill: the brands that draw one get its edge. */
     .orr-message__body {
       outline: calc(var(--orr-message-bubble) * var(--line-width)) solid

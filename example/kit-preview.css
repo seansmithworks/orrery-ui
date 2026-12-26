@@ -316,7 +316,7 @@
     .orr-table__body .orr-table__row[data-preview~="hover"] {
       --orr-row-fill: color-mix(
       in srgb,
-      var(--text) var(--orr-row-hover-mix),
+      var(--ground-tint, var(--text)) var(--orr-row-hover-mix),
       transparent
       );
     }
@@ -420,6 +420,14 @@
 @layer orrery.kit {
   .orr-toast[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+}
+
+/* kit/ground/ground.css */
+@layer orrery.kit {
+  :where([data-ground="accent"] a:not([class*="orr-"]))[data-preview~="focus"] {
+    outline: var(--ground-ring, revert-layer);
     outline-offset: var(--ring-width);
   }
 }
