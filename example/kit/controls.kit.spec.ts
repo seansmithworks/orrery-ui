@@ -402,10 +402,10 @@ test.describe("rows with controls", () => {
     }
   });
 
-  test("text at 200%: nothing leaves the list, at 1200, 390 and 320", async ({
-    page,
-  }) => {
-    for (const [brand, theme] of BRANDS)
+  for (const [brand, theme] of BRANDS)
+    test(`text at 200%, ${brand} ${theme}: nothing leaves the list, at 1200, 390 and 320`, async ({
+      page,
+    }) => {
       for (const [window, width] of [
         [1200, 1120],
         [390, 358],
@@ -442,7 +442,7 @@ test.describe("rows with controls", () => {
         );
         expect(out, `${brand} ${window}`).toEqual([]);
       }
-  });
+    });
 
   test("a row that is a link keeps its controls outside it, and both work", async ({
     page,
