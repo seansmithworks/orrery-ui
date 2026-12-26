@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that records clicks</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; padding: 24px; color: #111; background: #fff; } button, summary { font: inherit; padding: 8px 12px; margin: 4px; } #panel { color: #bbb; }</style>
+</head>
+<body>
+<main>
+  <h1>Projects</h1>
+  <button type="button" id="delete">Delete project</button>
+  <form action="/sent" method="post">
+    <button aria-expanded="false" id="submits">Save</button>
+    <input type="submit" value="Send" aria-haspopup="true">
+  </form>
+  <button type="button" aria-expanded="false" id="more">More options</button>
+  <div id="panel" hidden><p>Words that are far too light to read once opened.</p></div>
+</main>
+<script>
+  const tell = (what) => fetch("/clicked?" + what);
+  addEventListener("click", (e) => { const t = e.target.closest("button, input, summary"); if (t) tell(t.id || t.value); }, true);
+  addEventListener("submit", () => tell("submitted"), true);
+  more.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    more.setAttribute("aria-expanded", String(!panel.hidden));
+    fetch("/written", { method: "POST" }).catch(() => {});
+  });
+</script>
+</body>
+</html>

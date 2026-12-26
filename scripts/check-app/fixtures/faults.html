@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page with known faults</title>
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+  .faint { color: #bbb; }
+  .flat, .flat:focus { outline: none; border: 0; background: #eee; color: #111; padding: 8px 16px; }
+  .wide { width: 600px; white-space: nowrap; }
+  table td { padding: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Team</h1>
+  <p class="faint">This sentence is far too light to read.</p>
+  <p><a href="#">Read the plans</a></p>
+  <p><input type="text" name="q7"></p>
+  <p><button class="flat" type="button">Save changes</button></p>
+  <table>
+    <caption>Members</caption>
+    <tbody>
+      <tr><td>Ana Ruiz</td><td><button type="button" class="row faint">Remove</button></td></tr>
+      <tr><td>Ben Cole</td><td><button type="button" class="row faint">Remove</button></td></tr>
+      <tr><td>Cy Nash</td><td><button type="button" class="row faint">Remove</button></td></tr>
+      <tr><td>Dee Park</td><td><button type="button" class="row faint">Remove</button></td></tr>
+    </tbody>
+  </table>
+  <p class="wide">A line that does not wrap and is wider than a phone, so the page goes sideways.</p>
+</main>
+</body>
+</html>
