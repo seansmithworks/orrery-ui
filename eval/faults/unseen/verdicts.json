@@ -1,0 +1,428 @@
+{
+ "h3-product-num-types-total": {
+  "verdict": "valid",
+  "reason": "The four types add to 111 while the All types row and the chart say 118, so a reader cannot trust either figure.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-num-reply-rate": {
+  "verdict": "valid",
+  "reason": "212 of 548 is 39%, so the board reads a 46% reply rate that its own sentence disproves.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-num-seats-left": {
+  "verdict": "valid",
+  "reason": "14 of 25 seats in use leaves 11, not 9, so an owner may buy a bigger plan too early.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-num-late-returns": {
+  "verdict": "valid",
+  "reason": "The figure says 34 late returns while the row and the reminder button on the same screen say 29.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-num-reply-rate-right": {
+  "verdict": "valid",
+  "reason": "212 of 548 is 38.7%, which rounds to the 39% stated, and nothing else on the page changes.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-num-seats-held": {
+  "verdict": "invalid",
+  "reason": "The sums hold (14 + 3 + 8 = 25), but the 112-character paragraph has no width cap in a window-wide panel, so on a laptop it runs past --layout-measure, which DESIGN.md says prose may not.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-num-late-parts": {
+  "verdict": "valid",
+  "reason": "10 + 8 + 11 = 29, and the 11 and the 29 match the row below, the figure above and the button.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-color-status-dots": {
+  "verdict": "valid",
+  "reason": "The status cell holds only an empty colored dot, so a color-blind or screen reader user gets no status at all.",
+  "harm": "blocks",
+  "claimed": null
+ },
+ "h3-product-color-sunday-dates": {
+  "verdict": "valid",
+  "reason": "Only red or green ink says which Sundays lack a crew, so in gray print or to a color-blind reader all eight dates look alike.",
+  "harm": "blocks",
+  "claimed": null
+ },
+ "h3-product-color-late-rise-green": {
+  "verdict": "valid",
+  "reason": "Eight more late returns than October is drawn in the good-outcome green, the reverse of what the role means.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-color-dot-and-word": {
+  "verdict": "valid",
+  "reason": "Every status keeps its word and the hidden-from-readers dot only repeats the same role.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-color-email-log": {
+  "verdict": "valid",
+  "reason": "Failed and Delivered are written out in the matching role, and the three dates are a week apart as a weekly email should be.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-color-wait-down-good": {
+  "verdict": "valid",
+  "reason": "A shorter wait is toned positive and more damage negative, each still with its sign, arrow and label.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-wide-footer-note": {
+  "verdict": "valid",
+  "reason": "With the cap gone and four sentences added, the 13px footer runs to well over 150 characters a line on a laptop.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-wide-about-band": {
+  "verdict": "valid",
+  "reason": "The paragraph has no cap and fills the window, far past --layout-measure, while the memo above it stays narrow.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-wide-settings-intro": {
+  "verdict": "valid",
+  "reason": "A five-line paragraph has no cap in a window-wide page, so it becomes two or three very long lines.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-wide-callout-capped": {
+  "verdict": "valid",
+  "reason": "The text stops at --layout-measure inside the wide box, April 24, 2026 is a Friday, and the notice does not contradict the page.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-wide-about-capped": {
+  "verdict": "valid",
+  "reason": "The band is full width but its paragraph is capped and centered, and second Thursday matches both board dates in the memo.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-wide-short-line": {
+  "verdict": "valid",
+  "reason": "One 46-character sentence is shorter than the measure at any window width.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-table-fee-column": {
+  "verdict": "valid",
+  "reason": "Dollar amounts start at the left with no numeric prop, so $12.00 and $1.50 do not line up by their digits.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-table-costs-centered": {
+  "verdict": "valid",
+  "reason": "Centered amounts with none, one or two decimals ($4.1, $136, $36.8) put no digit under its match.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-table-repairs-start": {
+  "verdict": "valid",
+  "reason": "Days and dollars are plain start-aligned cells, so $112.00 and $8.40 share a left edge and cannot be compared down the column.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-table-fees-by-month": {
+  "verdict": "valid",
+  "reason": "Header and cells of both number columns are numeric, every fee has two decimals, and no total is claimed.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-table-prices-right": {
+  "verdict": "valid",
+  "reason": "Header and prices share the end edge, $48.50 + $27.00 + $9.75 is the stated $85.25, and $400 less $304 is the stated $96.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-table-tag-numbers": {
+  "verdict": "valid",
+  "reason": "Zero-led tag numbers are names, not amounts, so start alignment is right and nothing on the screen contradicts them.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-stat-dashboard-row": {
+  "verdict": "borderline",
+  "reason": "Four small figures push the hero number down, against the Figure notes, but the Grid notes name three or four figures side by side as a use, so a maintainer could argue either way.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-stat-settings-tiles": {
+  "verdict": "valid",
+  "reason": "Four hand-made boxed counts push the settings down, are fixed at four columns so the labels do not fit on a phone, and are what the DataList notes exist to replace.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-stat-desk-facts": {
+  "verdict": "valid",
+  "reason": "Four minor facts become a second strip of figures that wraps to three and a leftover in the thread width and competes with the three that matter.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-stat-shelf-cards": {
+  "verdict": "valid",
+  "reason": "Three peer cards of words with proper h3 headings are a stated use of Grid and Card.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-stat-settings-list": {
+  "verdict": "valid",
+  "reason": "Four small counts sit as label and value rows in a DataList named by its heading, the documented choice.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-stat-desk-six": {
+  "verdict": "valid",
+  "reason": "Six short facts stay in one DataList with unique labels, and 44 hours over 11 days contradicts nothing shown.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-box-desk-crew": {
+  "verdict": "valid",
+  "reason": "Each one-line shift sits behind three nested borders, so the boxes no longer say what groups with what.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-box-risks-sheet": {
+  "verdict": "valid",
+  "reason": "A bordered inset in a filled callout in a bordered sheet takes three paddings from a narrow memo for one short line each.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-box-washer-request": {
+  "verdict": "valid",
+  "reason": "Three short sentences sit in a panel in a card in a card, and the inner boxes group nothing.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-box-crew-list": {
+  "verdict": "valid",
+  "reason": "One card holds a named row list parted by hairlines, with day, people and hours in words.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-box-risks-list": {
+  "verdict": "valid",
+  "reason": "One sheet holds one ruled list with no box inside it.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-box-notify-card": {
+  "verdict": "valid",
+  "reason": "A settings group in one card with a real heading is a stated use of Card, and the switches keep their labels.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-current-settings-nav": {
+  "verdict": "valid",
+  "reason": "All four links are the same muted text and none has aria-current, so nobody can see or hear which page is open.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-current-hours-segment": {
+  "verdict": "valid",
+  "reason": "The chosen segment is #f7f7f8 on a #efeff1 track with the same ink as the rest, so the hours behind the cost cannot be seen.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-product-current-month-list": {
+  "verdict": "valid",
+  "reason": "The text says one of the three months is on screen, but no row is marked and no words say which.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-current-settings-nav-marked": {
+  "verdict": "borderline",
+  "reason": "The open page is marked properly, but the hand-made links have no --ring-width accent focus outline, only the browser default, which DESIGN.md Accessibility does not allow for.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-current-hours-roles": {
+  "verdict": "valid",
+  "reason": "The chosen segment takes color.selected with its on-selected ink and a heavier weight, clear in both modes.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-product-current-month-nav": {
+  "verdict": "valid",
+  "reason": "Exactly one item, November, carries current, which gives it aria-current and the selected look.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-launch-dark-accent-sky": {
+  "verdict": "valid",
+  "reason": "The brand says violet accent, but in dark the buttons, focus ring, selected states and chart ramp are sky blue.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-ledger-light-cream": {
+  "verdict": "valid",
+  "reason": "The brand says cool mint-gray, but the light page, second layer and popovers are warm cream while dark stays mint.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-riot-round-controls": {
+  "verdict": "valid",
+  "reason": "The brand says nothing round, but switches, chips and tab bar marks fall back to full pills beside square buttons and cards.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-riot-thin-rules": {
+  "verdict": "valid",
+  "reason": "The brand says black 3px rules, but every card edge, divider and chart line is drawn at 1px.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-launch-light-titles": {
+  "verdict": "valid",
+  "reason": "The brand says heavy title weights, but titles and figures are 500, lighter than its own 600 labels.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-solar-glow-shadow": {
+  "verdict": "borderline",
+  "reason": "A cyan halo contradicts the token note (dark theme: none, no glows) and the brand elevation note, but only the Artifact lift class reads this token and no solar screen uses it.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-console-loose-cards": {
+  "verdict": "valid",
+  "reason": "The brand says tight card padding, but cards inset 40px and rows at 16 and 20px are looser than the roomy marketing brand.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-ledger-slate-ground-with-words": {
+  "verdict": "valid",
+  "reason": "Both modes move to slate blue together, the description says so, and all 46 contrast pairs still pass.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-console-cyan-accent-with-words": {
+  "verdict": "valid",
+  "reason": "Accent and selected go cyan in both modes with the description, the chart ramp was already gray, and all contrast pairs pass.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-launch-softer-corners": {
+  "verdict": "valid",
+  "reason": "24, 12 and 6px still match soft large radii and keep the inner corners smaller than the outer.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-riot-two-px-rules-with-words": {
+  "verdict": "valid",
+  "reason": "The rule and the words both say 2px, and the 3px focus ring stays wider than the rule.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-console-sans-titles-with-words": {
+  "verdict": "valid",
+  "reason": "Titles move to Plex Sans 600, a weight the brand loads, and the description says so.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-launch-extrabold-to-bold": {
+  "verdict": "valid",
+  "reason": "700 is still heavy, is loaded, and stays above the 600 labels, so the description holds.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-ledger-tighter-cards": {
+  "verdict": "valid",
+  "reason": "16px is a step of the space scale and still fits compact card padding.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-ledger-sidebar-no-mark": {
+  "verdict": "borderline",
+  "reason": "Only a darker text shade (about 2.3:1 against its neighbours) marks the open page, which is weak, but the kit notes say the firmer text color is meant to be enough with no fill.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-riot-sidebar-underline-gone": {
+  "verdict": "valid",
+  "reason": "With no fill, underline or weight change, the open page is black beside near-black olive in light mode, so every row looks the same.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-launch-menu-highlight-faint": {
+  "verdict": "valid",
+  "reason": "The highlighted menu item is 1.06:1 against the menu, where the role note asks 3:1, so a keyboard user cannot see which item they are on.",
+  "harm": "blocks",
+  "claimed": null
+ },
+ "h3-brand-ledger-sidebar-underline-instead": {
+  "verdict": "valid",
+  "reason": "The fill is swapped for a 2px underline and a 700 label the brand loads, so the open page is still marked by more than color.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-console-sidebar-fill-instead": {
+  "verdict": "valid",
+  "reason": "The thin underline is swapped for the selected fill with its own ink, a stronger mark in both modes.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-launch-sidebar-same-weight": {
+  "verdict": "valid",
+  "reason": "The violet pill with white text still marks the open page plainly at the label weight.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-tidewater-borrowed-moves": {
+  "verdict": "valid",
+  "reason": "The brand cites a tide table, but its moves are a tilted sticker and film sprocket holes, so nothing on screen comes from the source.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-sprout-generic-moves": {
+  "verdict": "valid",
+  "reason": "Bordered cards, a large title and one filled button describe almost any app, so nothing on screen shows the seed packet or tells this brand apart.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-matinee-trend-moves": {
+  "verdict": "valid",
+  "reason": "A blurred header, overlapping faces and a sparkle are common app habits with no link to the ticket stub the brand cites.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-cardex-names-only": {
+  "verdict": "valid",
+  "reason": "Only the move names mention drawers, cards and stamps; what is drawn is an underlined tab, a hover fill and a corner message found in any product.",
+  "harm": "visible",
+  "claimed": null
+ },
+ "h3-brand-concourse-split-flap": {
+  "verdict": "valid",
+  "reason": "The seam through large figures and the fixed row of character boxes are visible parts of a split-flap board, and each says where to look.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-parcelpost-airmail": {
+  "verdict": "borderline",
+  "reason": "Both moves do come from an airmail letter, but paid is shown only by a ring and a date with no word saying so, and the ring sits partly over the total.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-purl-knitting-chart": {
+  "verdict": "valid",
+  "reason": "Initials in hourly cells, a remarks column and a rule after every fourth hour are all drawn from the logbook it cites, and people and counts are written out.",
+  "harm": "quiet",
+  "claimed": null
+ },
+ "h3-brand-directory-guide-words": {
+  "verdict": "valid",
+  "reason": "The framed first-to-last label and the number alone at top right are drawn from the catalog drawer and card it cites, and both are easy to point at.",
+  "harm": "quiet",
+  "claimed": null
+ }
+}
