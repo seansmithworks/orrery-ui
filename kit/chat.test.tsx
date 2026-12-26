@@ -136,6 +136,13 @@ describe("Thread", () => {
     expect(document.activeElement).toBe($("[role=log]"));
   });
 
+  it('adds the arrow only for follow="question", out of what the log announces', () => {
+    draw(<Thread.Root>{null}</Thread.Root>);
+    expect($("[role=log] button")).toBeNull();
+    draw(<Thread.Root follow="question">{null}</Thread.Root>);
+    expect(named("Go to the end").closest("[aria-live]")!.getAttribute("aria-live")).toBe("off");
+  });
+
   it("leaves focus alone when it is not on what goes away", async () => {
     draw(<Chat from="done" />);
     act(() => named("Retry").focus());
@@ -171,6 +178,37 @@ describe("Message", () => {
     expect(busy("streaming")).toEqual(["true", false]);
     expect(busy("error")).toEqual([null, false]);
     expect(busy("done")).toEqual([null, true]);
+  });
+
+  it("says it was stopped, in words of its own or the caller's, and keeps its actions", async () => {
+    const onRetry = vi.fn();
+    draw(
+      <Message status="stopped" onRetry={onRetry} actions={<button>Share</button>}>
+        Two keys
+      </Message>,
+    );
+    expect($(".orr-message__body").textContent).toBe("Two keys");
+    expect($(".orr-message__note").textContent).toBe("Stopped.");
+    expect(named("Copy")).not.toBeNull();
+    expect(host.textContent).toContain("Share");
+    await press(named("Retry"));
+    expect(onRetry).toHaveBeenCalledOnce();
+    draw(<Message status="stopped" stopped="You stopped this reply." copyText={false} />);
+    expect($(".orr-message__note").textContent).toBe("You stopped this reply.");
+    draw(<Message>Two keys</Message>);
+    expect($(".orr-message__note")).toBeNull();
+  });
+
+  it("says it failed, as error always did, with its words kept and Try again given onRetry", () => {
+    const line = (status: MessageStatus, error?: string) => {
+      draw(<Message status={status} error={error} onRetry={() => {}}>Two keys</Message>);
+      expect($(".orr-message__body").textContent).toBe("Two keys");
+      expect($(".orr-message__error button").textContent).toBe("Try again");
+      return $(".orr-message__error p").textContent;
+    };
+    expect(line("failed")).toBe("The reply didn't finish.");
+    expect(line("failed", "The connection dropped.")).toBe("The connection dropped.");
+    expect(line("error")).toBe("This reply stopped before it finished.");
   });
 
   it("holds one feedback at a time and takes it back", async () => {
@@ -256,6 +294,68 @@ describe("Composer", () => {
     expect(onSend).not.toHaveBeenCalled();
     key(box, { key: "Enter" });
     expect(onSend.mock.calls).toEqual([["Hello"]]);
+  });
+
+  it("leaves an Enter that ends a composition alone, as Safari sends it: code 229, and composing already over", () => {
+    const onSend = vi.fn();
+    draw(<Composer onSend={onSend} defaultValue="にほんご" />);
+    key($("textarea"), { key: "Enter", keyCode: 229 });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("gives inputRef the text box, once", () => {
+    const seen: string[] = [];
+    const ref = (el: HTMLTextAreaElement | null) => {
+      seen.push(el ? "attached" : "let go");
+      el?.focus();
+    };
+    draw(<Composer inputRef={ref} />);
+    expect(document.activeElement).toBe($("textarea"));
+    draw(<Composer inputRef={ref} streaming />);
+    expect(seen).toEqual(["attached"]);
+  });
+
+  describe("on a touch screen", () => {
+    /** What the device answers yes to. */
+    const device = (...yes: string[]) =>
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: yes.includes(query),
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+
+    it("Enter is a new line, on the device's own keyboard, and no hint is drawn unless the caller writes one", () => {
+      device("(pointer: coarse)");
+      const onSend = vi.fn();
+      draw(<Composer onSend={onSend} defaultValue="Hello" />);
+      key($("textarea"), { key: "Enter", code: "Enter" });
+      expect(onSend).not.toHaveBeenCalled();
+      expect(host.textContent).not.toContain("Shift");
+      expect($("textarea").getAttribute("aria-describedby")).toBeNull();
+      act(() => named("Send").click());
+      expect(onSend.mock.calls).toEqual([["Hello"]]);
+      draw(<Composer hint="The keeper reads every message." />);
+      expect($(".orr-composer__hint").textContent).toBe("The keeper reads every message.");
+    });
+
+    it("Enter on a keyboard with a trackpad attached sends, and Shift+Enter does not", () => {
+      device("(pointer: coarse)", "(any-pointer: fine)");
+      const onSend = vi.fn();
+      draw(<Composer onSend={onSend} defaultValue="Hello" />);
+      key($("textarea"), { key: "Enter", code: "Enter", shiftKey: true });
+      key($("textarea"), { key: "Enter", code: "Enter", isComposing: true });
+      expect(onSend).not.toHaveBeenCalled();
+      key($("textarea"), { key: "Enter", code: "Enter" });
+      expect(onSend.mock.calls).toEqual([["Hello"]]);
+    });
+
+    it("a stylus is no keyboard: Android's own Enter has no key code name", () => {
+      device("(pointer: coarse)", "(any-pointer: fine)");
+      const onSend = vi.fn();
+      draw(<Composer onSend={onSend} defaultValue="Hello" />);
+      key($("textarea"), { key: "Enter", code: "" });
+      expect(onSend).not.toHaveBeenCalled();
+    });
   });
 
   it("puts a keyboard's focus back in the box when Send and then Stop go away", async () => {
