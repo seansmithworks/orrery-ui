@@ -216,7 +216,8 @@ async function hitTarget(rs, cell, condition, scenario) {
 
 /**
  * What a machine can judge about the finished screen without taste: artifact/check/screen.js at both widths, for a person who
- * asked for less motion, before and after the scenario's steps. Score: the share of its checks with no finding.
+ * asked for less motion, before and after the scenario's steps. Score: the share of its checks with no finding, without the ones that
+ * only an Artifact page can fail: they would be free passes here.
  */
 export async function screen(rs, cell, condition, scenario) {
   const found = new Map(); // finding -> where it was seen
@@ -226,7 +227,7 @@ export async function screen(rs, cell, condition, scenario) {
     const { page, context, loadError } = await open(rs, cell, condition, 'orrery-light', width, { reducedMotion: 'reduce' });
     if (loadError) { await context.close(); return { score: 0, pass: false, details: [`load: ${loadError}`] }; }
     await page.evaluate(SCREEN_JS);
-    total = await page.evaluate(() => globalThis.orreryScreen.CHECKS.length);
+    total = await page.evaluate(() => globalThis.orreryScreen.CHECKS.filter((c) => !globalThis.orreryScreen.ARTIFACT.includes(c)).length);
     for (const state of scenario.steps?.length ? ['page', 'after steps'] : ['page']) {
       if (state === 'after steps') await runSteps(page, scenario.steps, new Set());
       for (const f of await page.evaluate((phone) => globalThis.orreryScreen(document, { phone }), width === 375)) {

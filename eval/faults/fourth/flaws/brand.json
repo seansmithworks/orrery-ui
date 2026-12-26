@@ -1,0 +1,691 @@
+[
+  {
+    "id": "h4-brand-words-launch-thin-titles",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Launch titles turn thin",
+    "why": "The brand says \"Plus Jakarta Sans at heavy title weights\". Titles and big figures now sit at 500, lighter than the button text beside them, so headlines stop leading the page.",
+    "edits": [
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"weight-title\": {\n      \"$value\": 800\n    }",
+        "replace": "    \"weight-title\": {\n      \"$value\": 500\n    }"
+      },
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"figure-weight\": {\n      \"$value\": 800\n    }",
+        "replace": "    \"figure-weight\": {\n      \"$value\": 500\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-console-brown-dark",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Console dark mode goes brown",
+    "why": "The brand says \"cool graphite\". Every dark surface, line and gray now leans coffee brown while light mode stays cool, so the two modes read as two products.",
+    "edits": [
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0431,\n          0.051,\n          0.0627\n        ],\n        \"hex\": \"#0b0d10\"\n      }\n    }",
+        "replace": "    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0784,\n          0.0627,\n          0.0471\n        ],\n        \"hex\": \"#14100c\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0706,\n          0.0824,\n          0.102\n        ],\n        \"hex\": \"#12151a\"\n      }\n    }",
+        "replace": "    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1137,\n          0.0902,\n          0.0706\n        ],\n        \"hex\": \"#1d1712\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1176,\n          0.1451\n        ],\n        \"hex\": \"#1a1e25\"\n      }\n    }",
+        "replace": "    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1569,\n          0.1255,\n          0.098\n        ],\n        \"hex\": \"#282019\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.102,\n          0.1255\n        ],\n        \"hex\": \"#161a20\"\n      }\n    }",
+        "replace": "    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1294,\n          0.102,\n          0.0784\n        ],\n        \"hex\": \"#211a14\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"floating\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1176,\n          0.1373,\n          0.1725\n        ],\n        \"hex\": \"#1e232c\"\n      }\n    }",
+        "replace": "    \"floating\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1804,\n          0.1451,\n          0.1137\n        ],\n        \"hex\": \"#2e251d\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4196,\n          0.4588,\n          0.5255\n        ],\n        \"hex\": \"#6b7586\"\n      }\n    }",
+        "replace": "    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5412,\n          0.4784,\n          0.4118\n        ],\n        \"hex\": \"#8a7a69\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3922,\n          0.4314,\n          0.4941\n        ],\n        \"hex\": \"#646e7e\"\n      }\n    }",
+        "replace": "    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.4314,\n          0.3725\n        ],\n        \"hex\": \"#7d6e5f\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.851,\n          0.8706,\n          0.902\n        ],\n        \"hex\": \"#d9dee6\"\n      }\n    }",
+        "replace": "    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9255,\n          0.8941,\n          0.8549\n        ],\n        \"hex\": \"#ece4da\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5451,\n          0.5804,\n          0.6431\n        ],\n        \"hex\": \"#8b94a4\"\n      }\n    }",
+        "replace": "    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6706,\n          0.6078,\n          0.5412\n        ],\n        \"hex\": \"#ab9b8a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1176,\n          0.1451\n        ],\n        \"hex\": \"#1a1e25\"\n      }\n    }",
+        "replace": "    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1569,\n          0.1255,\n          0.098\n        ],\n        \"hex\": \"#282019\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1843,\n          0.2078,\n          0.251\n        ],\n        \"hex\": \"#2f3540\"\n      }\n    }",
+        "replace": "    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2627,\n          0.2157,\n          0.1725\n        ],\n        \"hex\": \"#43372c\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4784,\n          0.5176,\n          0.5843\n        ],\n        \"hex\": \"#7a8495\"\n      }\n    }",
+        "replace": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5922,\n          0.5216,\n          0.451\n        ],\n        \"hex\": \"#978573\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6627,\n          0.6941,\n          0.749\n        ],\n        \"hex\": \"#a9b1bf\"\n      }\n    }",
+        "replace": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7529,\n          0.6941,\n          0.6314\n        ],\n        \"hex\": \"#c0b1a1\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.851,\n          0.8706,\n          0.902\n        ],\n        \"hex\": \"#d9dee6\"\n      }\n    }",
+        "replace": "    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9255,\n          0.8941,\n          0.8549\n        ],\n        \"hex\": \"#ece4da\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-riot-olive-rules",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Riot rules fade from black to olive",
+    "why": "The brand says \"black 3px rules\". In light mode every border, divider and field edge is a muddy olive close to the yellow ground, and the loud drawn look is gone.",
+    "edits": [
+      {
+        "file": "tokens/brands/riot/modes/light.tokens.json",
+        "find": "    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.0,\n          0.0\n        ],\n        \"hex\": \"#000000\"\n      }\n    }",
+        "replace": "    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4784,\n          0.4314,\n          0.0\n        ],\n        \"hex\": \"#7a6e00\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/riot/modes/light.tokens.json",
+        "find": "    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.0,\n          0.0\n        ],\n        \"hex\": \"#000000\"\n      }\n    }",
+        "replace": "    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4784,\n          0.4314,\n          0.0\n        ],\n        \"hex\": \"#7a6e00\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/riot/modes/light.tokens.json",
+        "find": "    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.0,\n          0.0\n        ],\n        \"hex\": \"#000000\"\n      }\n    }",
+        "replace": "    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4784,\n          0.4314,\n          0.0\n        ],\n        \"hex\": \"#7a6e00\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-orrery-gray-accent",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Orrery main button goes gray",
+    "why": "The brand says \"accent equals text\". The accent now follows the muted text color in both modes, so the primary button and focus ring look switched off.",
+    "edits": [
+      {
+        "file": "tokens/brands/orrery/modes/light.tokens.json",
+        "find": "    \"accent\": {\n      \"$value\": \"{color.text}\"\n    }",
+        "replace": "    \"accent\": {\n      \"$value\": \"{color.text-muted}\"\n    }"
+      },
+      {
+        "file": "tokens/brands/orrery/modes/dark.tokens.json",
+        "find": "    \"accent\": {\n      \"$value\": \"{color.text}\"\n    }",
+        "replace": "    \"accent\": {\n      \"$value\": \"{color.text-muted}\"\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-solar-light-mode",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Solar gains a white daytime mode",
+    "why": "The brand says \"Fixed dark: one mode\", matching the site it copies. A second, light mode now opens it on a pale page for anyone whose system is set to light.",
+    "edits": [
+      {
+        "file": "tokens/brands/solar/brand.tokens.json",
+        "find": "\"modes\": [\"dark\"]",
+        "replace": "\"modes\": [\"light\", \"dark\"]"
+      },
+      {
+        "file": "tokens/brands/solar/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9647,\n          0.9725,\n          0.9843\n        ],\n        \"hex\": \"#f6f8fb\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9137,\n          0.9294,\n          0.9529\n        ],\n        \"hex\": \"#e9edf3\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.4784,\n          0.4471\n        ],\n        \"alpha\": 0.2\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.302,\n          0.498,\n          0.4824\n        ],\n        \"hex\": \"#4d7f7b\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4314,\n          0.4627,\n          0.5137\n        ],\n        \"hex\": \"#6e7683\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0431,\n          0.0549,\n          0.0863\n        ],\n        \"hex\": \"#0b0e16\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.298,\n          0.3294,\n          0.3922\n        ],\n        \"hex\": \"#4c5464\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.4392,\n          0.4157\n        ],\n        \"hex\": \"#00706a\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0824,\n          0.4392,\n          0.1843\n        ],\n        \"hex\": \"#15702f\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7529,\n          0.149,\n          0.1765\n        ],\n        \"hex\": \"#c0262d\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5294,\n          0.3529,\n          0.0\n        ],\n        \"hex\": \"#875a00\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.field}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.898,\n          0.898,\n          0.9176\n        ],\n        \"hex\": \"#e5e5ea\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7804,\n          0.7804,\n          0.8\n        ],\n        \"hex\": \"#c7c7cc\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5569,\n          0.5569,\n          0.5765\n        ],\n        \"hex\": \"#8e8e93\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2824,\n          0.2824,\n          0.2902\n        ],\n        \"hex\": \"#48484a\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1137,\n          0.1137,\n          0.1216\n        ],\n        \"hex\": \"#1d1d1f\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-ledger-blue-at-night",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Ledger turns sky blue in dark mode",
+    "why": "The brand says \"bank green\". Dark mode now draws the main button, the selected row and the chart ramp in sky blue, so the brand changes color when the sun goes down.",
+    "edits": [
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3529,\n          0.6627,\n          1.0\n        ],\n        \"hex\": \"#5aa9ff\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"selected\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"selected\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3529,\n          0.6627,\n          1.0\n        ],\n        \"hex\": \"#5aa9ff\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1412,\n          0.2706,\n          0.2275\n        ],\n        \"hex\": \"#24453a\"\n      }\n    }",
+        "replace": "    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1176,\n          0.2275,\n          0.3608\n        ],\n        \"hex\": \"#1e3a5c\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1843,\n          0.6588,\n          0.4667\n        ],\n        \"hex\": \"#2fa877\"\n      }\n    }",
+        "replace": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2471,\n          0.5412,\n          0.8784\n        ],\n        \"hex\": \"#3f8ae0\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3529,\n          0.6627,\n          1.0\n        ],\n        \"hex\": \"#5aa9ff\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-ledger-roomy-cards",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Ledger cards pad out like a brochure",
+    "why": "The brand says \"compact card padding\" for a money tool. Cards now take the largest inset in the family and rows grew with them, so far fewer entries fit on a screen.",
+    "edits": [
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"card-padding\": {\n      \"$value\": \"{spacing.space-20}\"\n    }",
+        "replace": "    \"card-padding\": {\n      \"$value\": \"{spacing.space-40}\"\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"row-pad\": {\n      \"$value\": \"{spacing.space-12}\"\n    }",
+        "replace": "    \"row-pad\": {\n      \"$value\": \"{spacing.space-20}\"\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-riot-pink-restated",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Riot moves to hot pink and says so",
+    "why": "The light accent becomes the pink that dark mode already used, and the written description changes in the same edit, so words and values still agree.",
+    "edits": [
+      {
+        "file": "tokens/brands/riot/brand.tokens.json",
+        "find": "black 3px rules, link blue;",
+        "replace": "black 3px rules, hot pink accent;"
+      },
+      {
+        "file": "tokens/brands/riot/modes/light.tokens.json",
+        "find": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.0,\n          0.9333\n        ],\n        \"hex\": \"#0000ee\"\n      }\n    }",
+        "replace": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7882,\n          0.0,\n          0.3529\n        ],\n        \"hex\": \"#c9005a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/riot/modes/light.tokens.json",
+        "find": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0,\n          0.0,\n          0.9333\n        ],\n        \"hex\": \"#0000ee\"\n      }\n    }",
+        "replace": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6,\n          0.0,\n          0.2392\n        ],\n        \"hex\": \"#99003d\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-console-sans-restated",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Console titles go sans, words updated",
+    "why": "Titles move from the mono to the sans and the description now says so. A brand may change its mind as long as its own words follow.",
+    "edits": [
+      {
+        "file": "tokens/brands/console/brand.tokens.json",
+        "find": "Plex Sans with Plex Mono titles;",
+        "replace": "Plex Sans for titles and text, Plex Mono for code;"
+      },
+      {
+        "file": "tokens/brands/console/brand.tokens.json",
+        "find": "    \"font-display\": {\n      \"$value\": \"{font.mono}\"\n    }",
+        "replace": "    \"font-display\": {\n      \"$value\": \"{font.sans}\"\n    }"
+      },
+      {
+        "file": "tokens/brands/console/brand.tokens.json",
+        "find": "    \"weight-title\": {\n      \"$value\": 500\n    }",
+        "replace": "    \"weight-title\": {\n      \"$value\": 600\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-ledger-deeper-green",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Ledger dark green gets a shade deeper",
+    "why": "The night green is calmer but still plainly bank green, and the button, selection and chart ramp move together.",
+    "edits": [
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2039,\n          0.7882,\n          0.5412\n        ],\n        \"hex\": \"#34c98a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"selected\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"selected\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2039,\n          0.7882,\n          0.5412\n        ],\n        \"hex\": \"#34c98a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2392,\n          0.8627,\n          0.5922\n        ],\n        \"hex\": \"#3ddc97\"\n      }\n    }",
+        "replace": "    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2039,\n          0.7882,\n          0.5412\n        ],\n        \"hex\": \"#34c98a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/modes/dark.tokens.json",
+        "find": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1843,\n          0.6588,\n          0.4667\n        ],\n        \"hex\": \"#2fa877\"\n      }\n    }",
+        "replace": "    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1647,\n          0.6039,\n          0.4235\n        ],\n        \"hex\": \"#2a9a6c\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-launch-bold-titles",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Launch titles step from 800 to 700",
+    "why": "Titles and figures are one step lighter but still bold and heavier than every label, so \"heavy title weights\" stays true.",
+    "edits": [
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"weight-title\": {\n      \"$value\": 800\n    }",
+        "replace": "    \"weight-title\": {\n      \"$value\": 700\n    }"
+      },
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"figure-weight\": {\n      \"$value\": 800\n    }",
+        "replace": "    \"figure-weight\": {\n      \"$value\": 700\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-console-lifted-graphite",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Console dark surfaces lift a little",
+    "why": "Each dark surface is slightly lighter for easier reading and keeps the same blue-gray lean, so it is still cool graphite.",
+    "edits": [
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0431,\n          0.051,\n          0.0627\n        ],\n        \"hex\": \"#0b0d10\"\n      }\n    }",
+        "replace": "    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0588,\n          0.0706,\n          0.0863\n        ],\n        \"hex\": \"#0f1216\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0706,\n          0.0824,\n          0.102\n        ],\n        \"hex\": \"#12151a\"\n      }\n    }",
+        "replace": "    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.102,\n          0.1255\n        ],\n        \"hex\": \"#161a20\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1176,\n          0.1451\n        ],\n        \"hex\": \"#1a1e25\"\n      }\n    }",
+        "replace": "    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1137,\n          0.1333,\n          0.1647\n        ],\n        \"hex\": \"#1d222a\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.102,\n          0.1255\n        ],\n        \"hex\": \"#161a20\"\n      }\n    }",
+        "replace": "    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1176,\n          0.1451\n        ],\n        \"hex\": \"#1a1e25\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"floating\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1176,\n          0.1373,\n          0.1725\n        ],\n        \"hex\": \"#1e232c\"\n      }\n    }",
+        "replace": "    \"floating\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1294,\n          0.1529,\n          0.1922\n        ],\n        \"hex\": \"#212731\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/console/modes/dark.tokens.json",
+        "find": "    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1176,\n          0.1451\n        ],\n        \"hex\": \"#1a1e25\"\n      }\n    }",
+        "replace": "    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1137,\n          0.1333,\n          0.1647\n        ],\n        \"hex\": \"#1d222a\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-launch-rounder",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Launch corners grow a little rounder",
+    "why": "Panels and controls gain a few pixels of corner. The brand asks for soft large radii and this stays inside those words.",
+    "edits": [
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 20,\n        \"unit\": \"px\"\n      }\n    }",
+        "replace": "    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 24,\n        \"unit\": \"px\"\n      }\n    }"
+      },
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"radius-control\": {\n      \"$value\": {\n        \"value\": 10,\n        \"unit\": \"px\"\n      }\n    }",
+        "replace": "    \"radius-control\": {\n      \"$value\": {\n        \"value\": 12,\n        \"unit\": \"px\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-words-ledger-tighter-cards",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Ledger cards tighten one step",
+    "why": "Card padding drops one step on the space scale. The brand calls for compact cards, so this is more of what it says.",
+    "edits": [
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"card-padding\": {\n      \"$value\": \"{spacing.space-20}\"\n    }",
+        "replace": "    \"card-padding\": {\n      \"$value\": \"{spacing.space-16}\"\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-riot-no-line",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Riot menu loses its only current mark",
+    "why": "Riot marks the current page with a thick line under the label. It is gone, all labels are already bold, and black against near-black olive cannot be told apart, so nobody can see which page is open.",
+    "edits": [
+      {
+        "file": "tokens/brands/riot/brand.tokens.json",
+        "find": "    \"nav-active-underline\": {\n      \"$value\": \"{border.ring-width}\"\n    }",
+        "replace": "    \"nav-active-underline\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-solar-all-alike",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Solar menu items all look the same",
+    "why": "A legibility pass made every menu label semibold, brightened the quiet text to almost full white and dropped the underline. The open page has the same weight and color as the rest.",
+    "edits": [
+      {
+        "file": "tokens/brands/solar/brand.tokens.json",
+        "find": "    \"nav-active-weight\": {\n      \"$value\": 600\n    },\n    \"nav-active-underline\": {\n      \"$value\": \"{border.line-width}\"\n    }",
+        "replace": "    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"nav-active-weight\": {\n      \"$value\": 600\n    },\n    \"nav-active-underline\": {\n      \"$value\": { \"value\": 0, \"unit\": \"px\" }\n    }"
+      },
+      {
+        "file": "tokens/brands/solar/modes/dark.tokens.json",
+        "find": "    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9333,\n          0.9451,\n          0.9686\n        ],\n        \"alpha\": 0.62\n      }\n    }",
+        "replace": "    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9333,\n          0.9451,\n          0.9686\n        ],\n        \"alpha\": 0.92\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-launch-faint-pill",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Launch current page pill almost vanishes",
+    "why": "The menu fill is a switch, 0 or 1, but was treated as an opacity and set to a trace, and the label now weighs the same as its neighbors. The violet pill is a barely tinted patch, so people lose their place.",
+    "edits": [
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"nav-active-fill\": {\n      \"$value\": 1\n    }",
+        "replace": "    \"nav-active-fill\": {\n      \"$value\": 0.05\n    }"
+      },
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"nav-active-weight\": {\n      \"$value\": 700\n    }",
+        "replace": "    \"nav-active-weight\": {\n      \"$value\": 600\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-console-line-to-fill",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Console swaps the underline for a fill",
+    "why": "The line under the label goes, but the current page now sits on the solid selected fill with its own ink, which is easier to find than before.",
+    "edits": [
+      {
+        "file": "tokens/brands/console/brand.tokens.json",
+        "find": "    \"nav-active-fill\": {\n      \"$value\": 0\n    }",
+        "replace": "    \"nav-active-fill\": {\n      \"$value\": 1\n    }"
+      },
+      {
+        "file": "tokens/brands/console/brand.tokens.json",
+        "find": "    \"nav-active-underline\": {\n      \"$value\": \"{border.line-width}\"\n    }",
+        "replace": "    \"nav-active-underline\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-ledger-fill-to-line",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Ledger swaps the fill for a line",
+    "why": "The filled row goes, replaced by a line as thick as the focus ring under a bolder label, so the current page is still marked in two ways.",
+    "edits": [
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"nav-active-fill\": {\n      \"$value\": 1\n    }",
+        "replace": "    \"nav-active-fill\": {\n      \"$value\": 0\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"nav-active-weight\": {\n      \"$value\": 600\n    }",
+        "replace": "    \"nav-active-weight\": {\n      \"$value\": 700\n    }"
+      },
+      {
+        "file": "tokens/brands/ledger/brand.tokens.json",
+        "find": "    \"nav-active-underline\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    }",
+        "replace": "    \"nav-active-underline\": {\n      \"$value\": \"{border.ring-width}\"\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-menu-launch-even-weight",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Launch current item keeps the label weight",
+    "why": "The current label no longer gets bolder, so the menu does not shift when you move. The full violet fill still marks it.",
+    "edits": [
+      {
+        "file": "tokens/brands/launch/brand.tokens.json",
+        "find": "    \"nav-active-weight\": {\n      \"$value\": 700\n    }",
+        "replace": "    \"nav-active-weight\": {\n      \"$value\": 600\n    }"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-choir-library",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Card catalogue brand with stock app moves",
+    "why": "The origin is a library card catalogue, but both moves are ordinary app parts any product could have. Nothing on screen comes from the index cards it claims, so the brand has no signature.",
+    "edits": [
+      {
+        "file": "tokens/brands/cantoria/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand cantoria, a lending library for choirs: cool white card stock, plum accent; Figtree; small corners; airy card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"cantoria\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Figtree\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Red Hat Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 6,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 4,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 2,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": {\n        \"value\": 1024,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 2\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-roomy}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-72}\"\n    },\n    \"layout-rule\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/cantoria/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand cantoria draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/cantoria/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9686,\n          0.9686,\n          0.9804\n        ],\n        \"hex\": \"#f7f7fa\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9216,\n          0.9176,\n          0.9412\n        ],\n        \"hex\": \"#ebeaf0\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.0863,\n          0.1412\n        ],\n        \"alpha\": 0.12\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4275,\n          0.3922,\n          0.4706\n        ],\n        \"hex\": \"#6d6478\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4863,\n          0.4549,\n          0.5333\n        ],\n        \"hex\": \"#7c7488\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.0863,\n          0.1412\n        ],\n        \"hex\": \"#1c1624\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3373,\n          0.302,\n          0.3843\n        ],\n        \"hex\": \"#564d62\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4196,\n          0.1373,\n          0.3451\n        ],\n        \"hex\": \"#6b2358\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.702,\n          0.1294,\n          0.1686\n        ],\n        \"hex\": \"#b3212b\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9216,\n          0.9176,\n          0.9412\n        ],\n        \"hex\": \"#ebeaf0\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.851,\n          0.7647,\n          0.8275\n        ],\n        \"hex\": \"#d9c3d3\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7098,\n          0.5137,\n          0.651\n        ],\n        \"hex\": \"#b583a6\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4196,\n          0.1373,\n          0.3451\n        ],\n        \"hex\": \"#6b2358\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.0863,\n          0.1412\n        ],\n        \"hex\": \"#1c1624\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/cantoria/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"card-catalogue\",\n    \"signature\": \"an index card with a call number top right\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Filled main button\",\n      \"what\": \"The one main action on a screen is a solid plum button at the end of the header.\",\n      \"where\": \"both\",\n      \"see\": \"On the loans screen and on Settings, look at the end of the header for one solid plum button.\"\n    },\n    {\n      \"name\": \"Avatar stack\",\n      \"what\": \"People who share a loan are shown as three overlapping round photos with a count after them.\",\n      \"where\": \"product\",\n      \"see\": \"On the loans screen, each row ends with overlapping round photos and a number.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"airy\",\n    \"hierarchy\": \"single-hero\",\n    \"grid\": \"inset-column\",\n    \"surface\": \"flat\",\n    \"numbers\": \"tally\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-knit-club",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Knitting brand borrows only the names",
+    "why": "The moves are named after marks on a blueprint, but what they describe is a photo card grid and a toast. No split circle, no cloud line: the origin is a pair of words, not something a person can see.",
+    "edits": [
+      {
+        "file": "tokens/brands/purlwise/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand purlwise, a pattern shop for knitters: pale blue-gray ground, deep teal accent; Nunito Sans; soft corners; regular card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"purlwise\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&family=Fira+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Nunito Sans\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Fira Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 14,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 8,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 4,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": \"{spacing.layout-report}\"\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 1\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-standard}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-rule\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-step\": {\n      \"$value\": 1\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/purlwise/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand purlwise draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/purlwise/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9333,\n          0.9529,\n          0.9608\n        ],\n        \"hex\": \"#eef3f5\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8745,\n          0.9098,\n          0.9255\n        ],\n        \"hex\": \"#dfe8ec\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0627,\n          0.1412,\n          0.1686\n        ],\n        \"alpha\": 0.12\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3373,\n          0.4392,\n          0.4784\n        ],\n        \"hex\": \"#56707a\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3882,\n          0.4784,\n          0.5137\n        ],\n        \"hex\": \"#637a83\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0627,\n          0.1412,\n          0.1686\n        ],\n        \"hex\": \"#10242b\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2471,\n          0.3373,\n          0.3725\n        ],\n        \"hex\": \"#3f565f\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0471,\n          0.3333,\n          0.4\n        ],\n        \"hex\": \"#0c5566\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.702,\n          0.1294,\n          0.1686\n        ],\n        \"hex\": \"#b3212b\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8745,\n          0.9098,\n          0.9255\n        ],\n        \"hex\": \"#dfe8ec\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7098,\n          0.8157,\n          0.851\n        ],\n        \"hex\": \"#b5d0d9\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4627,\n          0.6549,\n          0.7098\n        ],\n        \"hex\": \"#76a7b5\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0471,\n          0.3333,\n          0.4\n        ],\n        \"hex\": \"#0c5566\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0627,\n          0.1412,\n          0.1686\n        ],\n        \"hex\": \"#10242b\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/purlwise/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"blueprint\",\n    \"signature\": \"a section marker: a circle split with a code\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Section marker\",\n      \"what\": \"Patterns are shown as photo cards in three columns, each with a title and a price under the photo.\",\n      \"where\": \"product\",\n      \"see\": \"On the shop screen, count three columns of photo cards with a title and a price.\"\n    },\n    {\n      \"name\": \"Revision cloud\",\n      \"what\": \"A short message slides up from the bottom of the window after a change is saved and leaves by itself.\",\n      \"where\": \"both\",\n      \"see\": \"Save a pattern or a setting and look for the message at the bottom of the window.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"regular\",\n    \"hierarchy\": \"grid-led\",\n    \"grid\": \"even-grid\",\n    \"surface\": \"layered\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-pharmacy-stubs",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Chemist brand still wears ticket stubs",
+    "why": "The origin was changed to a pharmacy label and the moves were left behind. They still draw torn ticket edges and seat codes, so a pharmacy counter looks like a box office.",
+    "edits": [
+      {
+        "file": "tokens/brands/galenby/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand galenby, refill tracking for a village pharmacy: white ground with cold gray layers, oxblood accent; Libre Franklin; near square corners; regular card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"galenby\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Libre Franklin\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Source Code Pro\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 3,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 2,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 1,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": {\n        \"value\": 1024,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0\n    },\n    \"layout-split\": {\n      \"$value\": 2\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-standard}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-rule\": {\n      \"$value\": \"{border.line-width}\"\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/galenby/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand galenby draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/galenby/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9882,\n          0.9882,\n          0.9922\n        ],\n        \"hex\": \"#fcfcfd\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9451,\n          0.9529,\n          0.9608\n        ],\n        \"hex\": \"#f1f3f5\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.902,\n          0.9137,\n          0.9255\n        ],\n        \"hex\": \"#e6e9ec\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.098,\n          0.102,\n          0.1216\n        ],\n        \"alpha\": 0.14\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4,\n          0.4196,\n          0.4588\n        ],\n        \"hex\": \"#666b75\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.451,\n          0.4706,\n          0.5137\n        ],\n        \"hex\": \"#737883\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.098,\n          0.102,\n          0.1216\n        ],\n        \"hex\": \"#191a1f\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3137,\n          0.3294,\n          0.3686\n        ],\n        \"hex\": \"#50545e\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4157,\n          0.0706,\n          0.1882\n        ],\n        \"hex\": \"#6a1230\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7608,\n          0.1961,\n          0.1098\n        ],\n        \"hex\": \"#c2321c\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.902,\n          0.9137,\n          0.9255\n        ],\n        \"hex\": \"#e6e9ec\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8627,\n          0.7373,\n          0.7804\n        ],\n        \"hex\": \"#dcbcc7\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7255,\n          0.451,\n          0.5412\n        ],\n        \"hex\": \"#b9738a\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4157,\n          0.0706,\n          0.1882\n        ],\n        \"hex\": \"#6a1230\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.098,\n          0.102,\n          0.1216\n        ],\n        \"hex\": \"#191a1f\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/galenby/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"pharmacy-label\",\n    \"signature\": \"a dose label: one instruction, one warning band\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Torn stub\",\n      \"what\": \"Each order card ends in a narrow strip set off by a row of punched holes, as if it could be torn away.\",\n      \"where\": \"product\",\n      \"see\": \"On the orders screen, a dotted line of small round holes cuts across every card near its right end.\"\n    },\n    {\n      \"name\": \"Row and seat code\",\n      \"what\": \"A large two-part code such as F 12 is printed inside the stub, with the letter over the number.\",\n      \"where\": \"product\",\n      \"see\": \"Look inside the strip after the holes for one letter stacked on one number.\"\n    },\n    {\n      \"name\": \"Admit line\",\n      \"what\": \"The total people are paying for is written as a count of admissions, for example Admits 2.\",\n      \"where\": \"both\",\n      \"see\": \"The order screen and the household part of Settings both show the word Admits and a number.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"regular\",\n    \"hierarchy\": \"split\",\n    \"grid\": \"asymmetric\",\n    \"surface\": \"ruled\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-orienteer-barbs",
+    "layer": "brand",
+    "kind": "flaw",
+    "title": "Map brand with weather chart moves",
+    "why": "The origin is a topographic survey map with contour lines and numbered spot heights. The moves draw wind barbs, isobar numbers and cloud cover discs from a weather chart: close in spirit, but not what the brand says it draws.",
+    "edits": [
+      {
+        "file": "tokens/brands/fellrun/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand fellrun, event entry for hill runners: pale green-gray ground, deep magenta accent; Barlow; tight corners; dense card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"fellrun\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Overpass+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Barlow\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Overpass Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 4,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 3,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 2,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-16}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": \"{spacing.layout-wide}\"\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-16}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 3\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-tight}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-rule\": {\n      \"$value\": \"{border.line-width}\"\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/fellrun/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand fellrun draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/fellrun/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9373,\n          0.9529,\n          0.9255\n        ],\n        \"hex\": \"#eff3ec\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8824,\n          0.9098,\n          0.8627\n        ],\n        \"hex\": \"#e1e8dc\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0902,\n          0.1255,\n          0.102\n        ],\n        \"alpha\": 0.14\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3647,\n          0.4275,\n          0.3765\n        ],\n        \"hex\": \"#5d6d60\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4118,\n          0.4706,\n          0.4235\n        ],\n        \"hex\": \"#69786c\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0902,\n          0.1255,\n          0.102\n        ],\n        \"hex\": \"#17201a\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2667,\n          0.3216,\n          0.2824\n        ],\n        \"hex\": \"#445248\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5412,\n          0.102,\n          0.4706\n        ],\n        \"hex\": \"#8a1a78\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.702,\n          0.1294,\n          0.1686\n        ],\n        \"hex\": \"#b3212b\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8824,\n          0.9098,\n          0.8627\n        ],\n        \"hex\": \"#e1e8dc\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8627,\n          0.7333,\n          0.8353\n        ],\n        \"hex\": \"#dcbbd5\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7255,\n          0.4549,\n          0.6706\n        ],\n        \"hex\": \"#b974ab\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.5412,\n          0.102,\n          0.4706\n        ],\n        \"hex\": \"#8a1a78\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0902,\n          0.1255,\n          0.102\n        ],\n        \"hex\": \"#17201a\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/fellrun/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"survey-map\",\n    \"signature\": \"a spot height: a dot and a small number\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Wind barb\",\n      \"what\": \"Each race row carries a short shaft with one feather for every ten knots of forecast wind.\",\n      \"where\": \"product\",\n      \"see\": \"On the races screen, look for a small line with side strokes in each row; more strokes mean more wind.\"\n    },\n    {\n      \"name\": \"Cloud disc\",\n      \"what\": \"A small circle filled by quarters shows how much of the sky is covered at the start.\",\n      \"where\": \"both\",\n      \"see\": \"Race rows and the alert options in Settings both show circles that are empty, part filled or full.\"\n    },\n    {\n      \"name\": \"Pressure figure\",\n      \"what\": \"The pressure in millibars sits in a gap cut into a curved line behind the page title.\",\n      \"where\": \"product\",\n      \"see\": \"A thin curve crosses the top of the race page and breaks around a four-digit number.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"dense\",\n    \"hierarchy\": \"split\",\n    \"grid\": \"full-bleed\",\n    \"surface\": \"ruled\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-seed-calendar",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Seed packet brand with a sowing calendar",
+    "why": "Both moves are taken straight from the back of a seed packet: the twelve-month sowing strip and the depth and spacing panel. A reviewer can point at each one.",
+    "edits": [
+      {
+        "file": "tokens/brands/potbound/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand potbound, a planner for shared gardens: pale leaf ground, dark pine accent; Hanken Grotesk; medium corners; regular card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"potbound\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Sometype+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Hanken Grotesk\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Sometype Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 10,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 6,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 3,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": \"{spacing.layout-report}\"\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 1\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-standard}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-rule\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/potbound/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand potbound draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/potbound/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9451,\n          0.9647,\n          0.9333\n        ],\n        \"hex\": \"#f1f6ee\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8863,\n          0.9255,\n          0.8627\n        ],\n        \"hex\": \"#e2ecdc\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0784,\n          0.1373,\n          0.102\n        ],\n        \"alpha\": 0.13\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3451,\n          0.4392,\n          0.3765\n        ],\n        \"hex\": \"#587060\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3961,\n          0.4745,\n          0.4196\n        ],\n        \"hex\": \"#65796b\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0784,\n          0.1373,\n          0.102\n        ],\n        \"hex\": \"#14231a\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.251,\n          0.3373,\n          0.2902\n        ],\n        \"hex\": \"#40564a\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0588,\n          0.2902,\n          0.2353\n        ],\n        \"hex\": \"#0f4a3c\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2471,\n          0.4275,\n          0.0471\n        ],\n        \"hex\": \"#3f6d0c\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.702,\n          0.1294,\n          0.1686\n        ],\n        \"hex\": \"#b3212b\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8863,\n          0.9255,\n          0.8627\n        ],\n        \"hex\": \"#e2ecdc\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7255,\n          0.8392,\n          0.7765\n        ],\n        \"hex\": \"#b9d6c6\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4353,\n          0.6588,\n          0.5647\n        ],\n        \"hex\": \"#6fa890\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0588,\n          0.2902,\n          0.2353\n        ],\n        \"hex\": \"#0f4a3c\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0784,\n          0.1373,\n          0.102\n        ],\n        \"hex\": \"#14231a\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/potbound/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"seed-packet\",\n    \"signature\": \"a planting-calendar strip of months\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Sowing strip\",\n      \"what\": \"Every plant has a strip of twelve small month cells, solid where it is sown and outlined where it is picked.\",\n      \"where\": \"both\",\n      \"see\": \"On the beds screen each plant row has twelve cells marked J to D; in Settings the frost dates use the same strip.\"\n    },\n    {\n      \"name\": \"Depth and spacing panel\",\n      \"what\": \"Planting depth and spacing are drawn as a seed under a soil line with the two distances marked beside it.\",\n      \"where\": \"product\",\n      \"see\": \"Open a plant and look for a dot below a horizontal line with two measured arrows.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"regular\",\n    \"hierarchy\": \"grid-led\",\n    \"grid\": \"even-grid\",\n    \"surface\": \"flat\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-weaving-draft",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Weaving brand stacks its threads like flags",
+    "why": "The moves are the parts of a signal flag chart: two-color tiles stacked into a hoist, and the meaning written under each one. They come from the origin and can be seen on the screen.",
+    "edits": [
+      {
+        "file": "tokens/brands/heddlework/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand heddlework, loom planning for a weaving studio: dark blue-black ground, flax yellow accent; Work Sans; square corners; dense card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"heddlework\",\n      \"modes\": [\n        \"dark\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&family=Azeret+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Work Sans\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Azeret Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-16}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": \"{spacing.layout-wide}\"\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-16}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 3\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-tight}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-rule\": {\n      \"$value\": \"{border.line-width}\"\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/heddlework/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand heddlework draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/heddlework/modes/dark.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"dark\",\n        \"name\": \"Dark\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.051,\n          0.0784,\n          0.1255\n        ],\n        \"hex\": \"#0d1420\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0824,\n          0.1176,\n          0.1765\n        ],\n        \"hex\": \"#151e2d\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1176,\n          0.1608,\n          0.2314\n        ],\n        \"hex\": \"#1e293b\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"alpha\": 0.1\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4549,\n          0.5137,\n          0.6078\n        ],\n        \"hex\": \"#74839b\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4235,\n          0.4784,\n          0.5686\n        ],\n        \"hex\": \"#6c7a91\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9098,\n          0.9294,\n          0.9608\n        ],\n        \"hex\": \"#e8edf5\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6235,\n          0.6745,\n          0.7529\n        ],\n        \"hex\": \"#9facc0\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.902,\n          0.851,\n          0.5412\n        ],\n        \"hex\": \"#e6d98a\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.051,\n          0.0784,\n          0.1255\n        ],\n        \"hex\": \"#0d1420\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0667,\n          0.098,\n          0.1529\n        ],\n        \"hex\": \"#111927\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4941,\n          0.8588,\n          0.5255\n        ],\n        \"hex\": \"#7edb86\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          0.5412,\n          0.502\n        ],\n        \"hex\": \"#ff8a80\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          0.6275,\n          0.302\n        ],\n        \"hex\": \"#ffa04d\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"floating\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.102,\n          0.1451,\n          0.2118\n        ],\n        \"hex\": \"#1a2536\"\n      }\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1176,\n          0.1608,\n          0.2314\n        ],\n        \"hex\": \"#1e293b\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2275,\n          0.2745,\n          0.3765\n        ],\n        \"hex\": \"#3a4660\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6392,\n          0.6039,\n          0.3882\n        ],\n        \"hex\": \"#a39a63\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.902,\n          0.851,\n          0.5412\n        ],\n        \"hex\": \"#e6d98a\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9098,\n          0.9294,\n          0.9608\n        ],\n        \"hex\": \"#e8edf5\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/heddlework/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"signal-flags\",\n    \"signature\": \"a hoist: a vertical stack of tiles that reads as one message\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Thread hoist\",\n      \"what\": \"Each group of warp threads is drawn as a vertical stack of four square tiles in two colors, read from top to bottom as its threading order.\",\n      \"where\": \"product\",\n      \"see\": \"At the top of a project page, look for a row of tile stacks, each four squares high and each square split into two colors.\"\n    },\n    {\n      \"name\": \"Tile meanings\",\n      \"what\": \"Every tile shown on its own has its shaft written under it in a short caption, such as Shaft 3.\",\n      \"where\": \"both\",\n      \"see\": \"Look at the key on the project page and at the loom section in Settings for single two-color squares with a caption below each.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"dense\",\n    \"hierarchy\": \"split\",\n    \"grid\": \"full-bleed\",\n    \"surface\": \"ruled\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-recipe-tabs",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Recipe card brand with quantities in the margin",
+    "why": "A recipe card is known by the quantities down its left column and by the line at the top that says how many it serves and how long it takes. Both moves are exactly that, and each says where to look.",
+    "edits": [
+      {
+        "file": "tokens/brands/stockpot/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand stockpot, menu costing for a school kitchen: cool pale gray ground, cobalt accent; Albert Sans; medium corners; regular card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"stockpot\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Albert Sans\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Spline Sans Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 10,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 6,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 3,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-24}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": {\n        \"value\": 1024,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0.5\n    },\n    \"layout-split\": {\n      \"$value\": 2\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-standard}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-48}\"\n    },\n    \"layout-rule\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-step\": {\n      \"$value\": 1\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/stockpot/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand stockpot draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/stockpot/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.949,\n          0.9569,\n          0.9725\n        ],\n        \"hex\": \"#f2f4f8\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8902,\n          0.9098,\n          0.9451\n        ],\n        \"hex\": \"#e3e8f1\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0745,\n          0.102,\n          0.1647\n        ],\n        \"alpha\": 0.13\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3725,\n          0.4196,\n          0.5216\n        ],\n        \"hex\": \"#5f6b85\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4235,\n          0.4667,\n          0.5647\n        ],\n        \"hex\": \"#6c7790\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0745,\n          0.102,\n          0.1647\n        ],\n        \"hex\": \"#131a2a\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2745,\n          0.3137,\n          0.4118\n        ],\n        \"hex\": \"#465069\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1216,\n          0.2471,\n          0.6588\n        ],\n        \"hex\": \"#1f3fa8\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.702,\n          0.1294,\n          0.1686\n        ],\n        \"hex\": \"#b3212b\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4902,\n          0.3216,\n          0.0\n        ],\n        \"hex\": \"#7d5200\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8902,\n          0.9098,\n          0.9451\n        ],\n        \"hex\": \"#e3e8f1\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.7373,\n          0.7922,\n          0.9412\n        ],\n        \"hex\": \"#bccaf0\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4824,\n          0.5765,\n          0.8588\n        ],\n        \"hex\": \"#7b93db\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1216,\n          0.2471,\n          0.6588\n        ],\n        \"hex\": \"#1f3fa8\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0745,\n          0.102,\n          0.1647\n        ],\n        \"hex\": \"#131a2a\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/stockpot/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"recipe-card\",\n    \"signature\": \"an ingredient margin: quantities in a left column\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Serves and time strip\",\n      \"what\": \"A strip across the top of each card gives how many it serves and how long it takes, split by one thin upright line.\",\n      \"where\": \"both\",\n      \"see\": \"On the menu screen every dish card opens with a strip such as Serves 120 and 45 min; in Settings the default batch uses the same strip.\"\n    },\n    {\n      \"name\": \"Quantity margin\",\n      \"what\": \"Ingredients are written on evenly spaced ruled lines with the quantity in its own left column and the name after it, as on an index card.\",\n      \"where\": \"product\",\n      \"see\": \"Open a dish and check that every ingredient sits on its own thin line with the amount to the left of the name.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"regular\",\n    \"hierarchy\": \"single-hero\",\n    \"grid\": \"inset-column\",\n    \"surface\": \"layered\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  },
+  {
+    "id": "h4-brand-signature-climb-route",
+    "layer": "brand",
+    "kind": "control",
+    "title": "Transit map brand in plain product words",
+    "why": "The moves never repeat the words of the origin, but they are its parts: a colored track joining the stages in order, and a wider mark where two tracks meet. That is the source, put to work.",
+    "edits": [
+      {
+        "file": "tokens/brands/ninepitch/brand.tokens.json",
+        "write": "{\n  \"$description\": \"Brand ninepitch, job tracking for rope access crews: light slate ground, burnt orange accent; Sora; small corners; airy card padding.\",\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"name\": \"ninepitch\",\n      \"modes\": [\n        \"light\"\n      ],\n      \"unlocked\": [\n        \"*\"\n      ]\n    }\n  },\n  \"font\": {\n    \"$type\": \"fontFamily\",\n    \"$extensions\": {\n      \"com.orrery\": {\n        \"fonts\": [\n          \"https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap\"\n        ]\n      }\n    },\n    \"sans\": {\n      \"$value\": [\n        \"Sora\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    },\n    \"mono\": {\n      \"$value\": [\n        \"Martian Mono\",\n        \"ui-monospace\",\n        \"monospace\"\n      ]\n    }\n  },\n  \"radius\": {\n    \"radius-panel\": {\n      \"$value\": {\n        \"value\": 6,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-control\": {\n      \"$value\": {\n        \"value\": 4,\n        \"unit\": \"px\"\n      }\n    },\n    \"radius-tick\": {\n      \"$value\": {\n        \"value\": 2,\n        \"unit\": \"px\"\n      }\n    }\n  },\n  \"kit\": {\n    \"weight-title\": {\n      \"$value\": 700\n    },\n    \"weight-label\": {\n      \"$value\": 600\n    },\n    \"card-padding\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-max-width\": {\n      \"$value\": {\n        \"value\": 1024,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-gutter\": {\n      \"$value\": \"{spacing.space-32}\"\n    },\n    \"layout-lead\": {\n      \"$value\": 0\n    },\n    \"layout-split\": {\n      \"$value\": 2\n    },\n    \"layout-gap\": {\n      \"$value\": \"{grid.grid-gutter-roomy}\"\n    },\n    \"layout-section-gap\": {\n      \"$value\": \"{spacing.space-72}\"\n    },\n    \"layout-rule\": {\n      \"$value\": {\n        \"value\": 0,\n        \"unit\": \"px\"\n      }\n    },\n    \"layout-step\": {\n      \"$value\": 0\n    },\n    \"nav-active-fill\": {\n      \"$value\": 1\n    },\n    \"nav-active-weight\": {\n      \"$value\": 700\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/ninepitch/elevation.tokens.json",
+        "write": "{\n  \"$description\": \"Brand ninepitch draws elevation as fill plus hairline.\",\n  \"elevation\": {\n    \"level-0\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"fill\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.page}\"\n      }\n    },\n    \"level-1\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-1}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    },\n    \"level-2\": {\n      \"$extensions\": {\n        \"com.orrery\": {\n          \"draw\": \"hairline\"\n        }\n      },\n      \"fill\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.layer-2}\"\n      },\n      \"line\": {\n        \"$type\": \"color\",\n        \"$value\": \"{color.line}\"\n      },\n      \"line-width\": {\n        \"$type\": \"dimension\",\n        \"$value\": \"{border.line-width}\"\n      }\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/ninepitch/modes/light.tokens.json",
+        "write": "{\n  \"$extensions\": {\n    \"com.orrery\": {\n      \"mode\": {\n        \"id\": \"light\",\n        \"name\": \"Light\"\n      }\n    }\n  },\n  \"color\": {\n    \"$type\": \"color\",\n    \"page\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9412,\n          0.949,\n          0.9608\n        ],\n        \"hex\": \"#f0f2f5\"\n      }\n    },\n    \"layer-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"layer-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8824,\n          0.898,\n          0.9176\n        ],\n        \"hex\": \"#e1e5ea\"\n      }\n    },\n    \"line\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.1059,\n          0.1333\n        ],\n        \"alpha\": 0.13\n      }\n    },\n    \"line-strong\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.3725,\n          0.4118,\n          0.4627\n        ],\n        \"hex\": \"#5f6976\"\n      }\n    },\n    \"line-dashed\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4196,\n          0.4588,\n          0.5098\n        ],\n        \"hex\": \"#6b7582\"\n      }\n    },\n    \"text\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.1059,\n          0.1333\n        ],\n        \"hex\": \"#161b22\"\n      }\n    },\n    \"text-muted\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.2784,\n          0.3176,\n          0.3765\n        ],\n        \"hex\": \"#475160\"\n      }\n    },\n    \"accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6118,\n          0.2353,\n          0.0235\n        ],\n        \"hex\": \"#9c3c06\"\n      }\n    },\n    \"on-accent\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"field\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"selected\": {\n      \"$value\": \"{color.accent}\"\n    },\n    \"on-selected\": {\n      \"$value\": \"{color.on-accent}\"\n    },\n    \"positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.1098,\n          0.4196,\n          0.2\n        ],\n        \"hex\": \"#1c6b33\"\n      }\n    },\n    \"on-positive\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6902,\n          0.0706,\n          0.2745\n        ],\n        \"hex\": \"#b01246\"\n      }\n    },\n    \"on-negative\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.4196,\n          0.3569,\n          0.0\n        ],\n        \"hex\": \"#6b5b00\"\n      }\n    },\n    \"on-caution\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          1.0,\n          1.0,\n          1.0\n        ],\n        \"hex\": \"#ffffff\"\n      }\n    },\n    \"floating\": {\n      \"$value\": \"{color.layer-1}\"\n    },\n    \"field-border\": {\n      \"$value\": \"{color.text-muted}\"\n    },\n    \"scale-1\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.8824,\n          0.898,\n          0.9176\n        ],\n        \"hex\": \"#e1e5ea\"\n      }\n    },\n    \"scale-2\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.9412,\n          0.7725,\n          0.6588\n        ],\n        \"hex\": \"#f0c5a8\"\n      }\n    },\n    \"scale-3\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.851,\n          0.5412,\n          0.3333\n        ],\n        \"hex\": \"#d98a55\"\n      }\n    },\n    \"scale-4\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.6118,\n          0.2353,\n          0.0235\n        ],\n        \"hex\": \"#9c3c06\"\n      }\n    },\n    \"scale-5\": {\n      \"$value\": {\n        \"colorSpace\": \"srgb\",\n        \"components\": [\n          0.0863,\n          0.1059,\n          0.1333\n        ],\n        \"hex\": \"#161b22\"\n      }\n    },\n    \"scale-1-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-2-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-3-ink\": {\n      \"$value\": \"{color.text}\"\n    },\n    \"scale-4-ink\": {\n      \"$value\": \"{color.page}\"\n    },\n    \"scale-5-ink\": {\n      \"$value\": \"{color.page}\"\n    }\n  }\n}\n"
+      },
+      {
+        "file": "tokens/brands/ninepitch/signature.json",
+        "write": "{\n  \"origin\": {\n    \"reference\": \"transit-map\",\n    \"signature\": \"a route strip: the steps as stops on a coloured line\"\n  },\n  \"moves\": [\n    {\n      \"name\": \"Rising path\",\n      \"what\": \"The stages of a job are open circles threaded on one thick orange track that runs from the bottom of the panel to the top.\",\n      \"where\": \"product\",\n      \"see\": \"On a job page, start at the lowest circle and follow the solid orange track upward through every stage.\"\n    },\n    {\n      \"name\": \"Handover mark\",\n      \"what\": \"The stage where a second crew joins is a wide white capsule that spans both crews' tracks.\",\n      \"where\": \"product\",\n      \"see\": \"Exactly one mark on the path is a capsule instead of a circle, and a second track in another color runs into it.\"\n    },\n    {\n      \"name\": \"Section track\",\n      \"what\": \"Long pages list their parts as small open circles on the same orange track.\",\n      \"where\": \"both\",\n      \"see\": \"The job page and Settings both open with a short orange track carrying one named circle per section.\"\n    }\n  ],\n  \"composition\": {\n    \"density\": \"airy\",\n    \"hierarchy\": \"split\",\n    \"grid\": \"asymmetric\",\n    \"surface\": \"flat\",\n    \"numbers\": \"table\"\n  }\n}\n"
+      }
+    ]
+  }
+]

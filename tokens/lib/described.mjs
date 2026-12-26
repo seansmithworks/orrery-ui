@@ -5,7 +5,11 @@
 // left alone. What else is read, and only of a description in the list form, stands under PROMISES below. The way out is to make the two agree: put
 // the value back, or rewrite the description. Run by tokens/check.mjs. Every function returns failure lines.
 import { colorOklch, contrastRatio } from './checks.mjs';
+import { notesGate } from './notes.mjs';
+import { originGate } from './origin.mjs';
 import { readClasses } from './round.mjs';
+
+export { originGate };
 
 // Hue ranges in OKLCH, wide on purpose: a word covers every shade a person would call by it. `PALE` words are met by a tint, or by a shade near black.
 const HUES = {
@@ -400,43 +404,19 @@ export function navStrengthGate(tokens, where) {
   return apart >= COLOR_ALONE ? [] : [`current page barely marked: ${where} draws the current navigation item with no fill, no underline and the weight of every other label, and its text is only ${apart.toFixed(1)}:1 from theirs; set kit.nav-active-fill, kit.nav-active-underline or a kit.nav-active-weight a step up`];
 }
 
-const PLAIN = new Set('the that this with from into each every other than their them they which where when only same used uses sets drawn small large light bold main first last left right accent color colour column columns row rows line lines number numbers figure figures card cards panel item items block label text title page screen screens list corner corners border button heading headings value values mark marks strip section state states'.split(' '));
-const stems = (t) => new Set((String(t).toLowerCase().match(/[a-z]{4,}/g) ?? []).map((w) => ({ w, s: w.replace(/(?:ies|es|s)$/, '') })).map(({ w, s }) => (PLAIN.has(w) || PLAIN.has(s) ? `(${s})` : s)));
-// The words a move is made of when it says only what any product has: "content sits in cards with the same radius", "headings are larger".
-// The last block is the furniture of any site or dashboard; words that can draw an origin (number, column, strip, time, badge, banner, centered) stay out.
-const ANY = new Set((`a an the that this these those with without from into in on of to for at by and or but as its it is are be has have than their them they which where when while only not no one two each every all any more most less
-there here other others some same consistent consistently clean clear clearly simple simply modern friendly easy nice plain subtle good great primary secondary main brand branded product site app website page pages screen screens view views layout grid section sections
-content text body copy type title titles heading headings label labels card cards panel panels box boxes button buttons action actions link links item items row rows list lists icon icons field fields form forms table tables menu
-color colors colour colours accent white black blue green red purple gray grey light dark space spacing spaced whitespace padding margin margins room roomy plenty generous comfortable tight gap gaps
-corner corners radius rounded round border borders shadow shadows soft line lines size sizes large larger largest big bigger small smaller bold bolder heavy heavier weight weights
-use uses used using sit sits set sets put look looks looking stay stays keep keeps stand stands out filled fill fills change changes hover focus around between below above under over throughout across everywhere always
-read readable reading legible hierarchy consistency contrast well also very state states user users
-hero headline headlines feature features benefit benefits testimonial testimonials pricing cta tile tiles stat stats metric metrics kpi kpis dashboard overview
-filter filters toolbar sidebar navigation nav modal dialog toast tooltip dropdown input inputs`).split(/\s+/));
-/**
- * A signature draws something of the origin it names. It fails only when no move shares a telling word with the origin (or two of its plain ones,
- * "bold", "column") and every move is made of words any product's rules would use; a move in words of its own passes, whatever they are.
- */
-export function originGate(doc, brand) {
-  if (!doc?.origin?.signature || !Array.isArray(doc.moves) || !doc.moves.length) return [];
-  const origin = stems(`${doc.origin.signature} ${String(doc.origin.reference).replace(/-/g, ' ')}`);
-  const carries = doc.moves.some((m) => { const shared = [...stems(`${m.name} ${m.what} ${m.see}`)].filter((s) => origin.has(s)); return shared.some((s) => !s.startsWith('(')) || shared.length > 1; });
-  if (carries || !doc.moves.every((m) => (`${m.name} ${m.what}`.toLowerCase().match(/[a-z]+|\d+/g) ?? []).every((w) => ANY.has(w)))) return [];
-  return [`signature without its origin: brand ${brand}: signature.json comes from ${JSON.stringify(doc.origin.signature)} (${doc.origin.reference}), and its moves (${doc.moves.map((m) => m.name).join(', ')}) draw none of it and are what any product has; write the move that does, or name the origin these come from`];
-}
-
-/** The three gates on every brand. `load(name)` gives { description, modes, signature }. No brands, or one with no description, is a failure: nothing was read. */
+/** The gates on every brand. `load(name)` gives { description, elevation, modes, signature }. No brands, or one with no description, is a failure: nothing was read. */
 export async function brandsGate(names, load) {
   if (!names.length) return ['check failed: no brand folder in tokens/brands, so no description was read'];
   const bad = [];
   for (const name of names) {
     try {
-      const { description, modes, signature } = await load(name);
+      const { description, elevation, modes, signature } = await load(name);
       if (!modes?.length) bad.push(`check failed: brand ${name} has no modes, so none of its values were read`);
       if (!description?.trim()) bad.push(`no description: brand ${name} has no $description in its brand.tokens.json; say in a line what it looks like`);
-      bad.push(...describedGate(description ?? '', modes, name));
+      const told = describedGate(description ?? '', modes, name);
+      bad.push(...told, ...await notesGate({ description, elevation, modes, signature }, name, async (n) => (await load(n)).modes, told));
       for (const m of modes) bad.push(...navStrengthGate(m.tokens, `brand ${name}, mode ${m.id}`));
-      if (signature) bad.push(...originGate(signature, name));
+      if (signature) bad.push(...originGate(signature, name, description));
     } catch (e) {
       bad.push(`check failed: brand ${name}: ${e.message.split('\n')[0]}`);
     }

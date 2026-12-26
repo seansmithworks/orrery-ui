@@ -241,6 +241,7 @@
       }
     },
     "scale-1": {
+      "$description": "The first of the five flag cloths. In dark the five run from pale to deep, toward the page, so they name things and do not rank them.",
       "$value": {
         "colorSpace": "srgb",
         "components": [

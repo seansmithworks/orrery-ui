@@ -32,6 +32,9 @@ beforeAll(() => {
       const [l, w] = (el.getAttribute("data-text") ?? `${b.left} ${Math.min(b.width, 7 * this.toString().trim().length)}`).split(" ").map(Number);
       return [rect(l, b.top, w, 20)] as unknown as DOMRectList;
     }
+    // Elsewhere the words fill their box, unless data-text says where they stand.
+    const text = el.getAttribute("data-text")?.split(" ").map(Number);
+    if (text) return [rect(text[0], b.top, text[1], 20)] as unknown as DOMRectList;
     return Array.from({ length: lines }, (_, i) => rect(b.left, b.top + i * 20, b.width, 20)) as unknown as DOMRectList;
   };
 });
@@ -1435,5 +1438,441 @@ describe("sums a page explains", () => {
     "<table><thead><tr><th>Item</th><th>Qty</th><th>Price</th></tr></thead><tbody><tr><td>Mug</td><td>2</td><td>$14</td></tr><tr><td>Kettle</td><td>1</td><td>$62</td></tr><tr><td>Teapot</td><td>1</td><td>$48</td></tr><tr><td>Filters</td><td>2</td><td>$6</td></tr><tr><td>Shipping</td><td></td><td>$8</td></tr><tr><td>Total</td><td></td><td>$158</td></tr></tbody></table>",
   ])("silent: %s", (html) => {
     expect(checks(run(html)).filter((c) => /-off$/.test(c))).toEqual([]);
+  });
+});
+
+// The same mistakes in the kit's own parts and in other markup. Values are the kit's: a card pads 24, a panel 8 and 12, a compact one 4 and 8, all with a line.
+describe("layout in the kit's parts and in plain boxes", () => {
+  const KIT =
+    ".orr-card, .orr-panel, .orr-callout, .os-sheet, .os-inset, .b { border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 10px } .orr-card { padding: 24px } .orr-panel { padding: 8px 12px } .orr-panel[data-density=compact] { padding: 4px 8px } .orr-callout, .os-inset { padding: 12px 16px } .os-sheet { padding: 40px } .os-callout { border: 1px solid transparent; border-radius: 10px; padding: 20px 24px; background: rgb(239, 239, 241) } .b { padding: 16px } .w { background: rgb(240, 240, 240); border-radius: 8px; padding: 16px } .n { font-size: 28px } .orr-figure__value { font-size: 22px } .l, .orr-figure__label { font-size: 14px } .c { text-align: center } .e { text-align: end } .hd { font-weight: 600 }";
+  const on = (html: string, o = {}, css = "") => {
+    document.head.innerHTML = `<style>${TOKENS}${KIT}${css}</style>`;
+    document.body.innerHTML = html;
+    return orreryScreen(document, o).map((f) => f.check).filter((c) => /^(number-|tile-|nested|box-)/.test(c));
+  };
+  const PAGE = { artifact: true };
+  beforeEach(() => vi.stubGlobal("innerWidth", 1280));
+
+  const table = (head: string[], rows: string[][], cls = "") =>
+    `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${i ? cls : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  // A table of boxes: columns 200 wide, letters 7. `side` is where the words of a cell stand.
+  type Side = "start" | "center" | "end";
+  const cell = (t: string, i: number, y: number, side: Side, more = "") => {
+    const w = 7 * t.length, x = i * 200;
+    return `<div ${more} data-box="${x} ${y} 200 20" data-text="${side === "start" || !i ? x : side === "end" ? x + 200 - w : x + 100 - w / 2} ${w}">${t}</div>`;
+  };
+  const boxes = (all: string[][], side: Side, flat = false, role = false) => {
+    const rows = all.map((r, y) => r.map((t, i) => cell(t, i, y * 24, side, `${y ? "" : 'class="hd"'} ${role ? `role="${y ? "cell" : "columnheader"}"` : ""}`)).join(""));
+    if (flat) return `<div style="display: grid; grid-template-columns: repeat(${all[0].length}, 1fr)">${rows.join("")}</div>`;
+    return `<div ${role ? 'role="table"' : ""}>${rows.map((r) => `<div ${role ? 'role="row"' : ""} style="display: grid">${r}</div>`).join("")}</div>`;
+  };
+  const RENT = [["Unit", "Tenant", "Rent"], ["4B", "Osei", "$1,450"], ["2A", "Lund", "$980"], ["7C", "Park", "$12,100"]];
+
+  it("number-center: amounts in the middle of a column on an Artifact page", () => {
+    const costs = [["Heat", "$4.1"], ["Lights", "$1.15"], ["Hall", "$36"]];
+    expect(on(table(["Bill", "Cost"], costs, "c"), PAGE)).toEqual(["number-center"]);
+    expect(on(table(["District", "Letters"], [["North", "7"], ["East", "48"], ["South", "1,302"]], "c"), PAGE)).toEqual(["number-center"]);
+    expect(on(boxes([["Bill", "Cost"], ...costs], "center"), PAGE)).toEqual(["number-center"]);
+    expect(on(table(["Bill", "Cost"], costs, "c"))).toEqual(["number-align"]);
+  });
+  it("number-center is silent: start and end, two amounts, counts a digit apart, codes, words, a plan's facts, weights in two units", () => {
+    for (const [head, rows, cls] of [
+      ["Cost", ["$4.10", "$131.20", "$36.80"], ""],
+      ["Cost", ["$4.10", "$131.20", "$36.80"], "e"],
+      ["Cost", ["$7", "$1,300"], "c"],
+      ["Votes", ["7", "10", "3"], "c"],
+      ["Room", ["12", "1104", "9"], "c"],
+      ["Night", ["$80", "On request", "$1,120"], "c"],
+      ["Basic", ["5", "10 GB", "3"], "c"],
+      ["Weight", ["174 g", "1.2 kg"], "c"],
+      ["When", ["May 3", "June 14", "2027"], "c"],
+      ["Year", ["1890", "2004", "1970"], "c"],
+      ["Cost", ["$10-20", "$100-120", "$5"], "c"],
+    ] as [string, string[], string][])
+      expect(on(table(["Name", head], rows.map((x, i) => ["abcd"[i], x]), cls), PAGE), `${head} ${rows}`).toEqual([]);
+  });
+
+  it("number-align: a table made of boxes, in rows, in one grid, with roles", () => {
+    for (const side of ["start", "center"] as Side[]) for (const [flat, role] of [[false, false], [true, false], [false, true]]) expect(on(boxes(RENT, side, flat, role)), `${side} ${flat} ${role}`).toEqual(["number-align"]);
+    expect(on(boxes(RENT, "end")), "at the end").toEqual([]);
+    expect(on(boxes(RENT, "start"), PAGE), "an Artifact page starts its numbers at the start").toEqual([]);
+  });
+  it("number-align: a total with a merged cell does not hide the column, titles in two tiers do", () => {
+    const rows = '<tr><td>Oil</td><td>Ana</td><td>$48.00</td></tr><tr><td>Pads</td><td>Rui</td><td>$1,240.00</td></tr>';
+    const total = '<tr><td colspan="2">All work</td><td>$1,288.00</td></tr>';
+    expect(on(`<table><thead><tr><th>Work</th><th>By</th><th>Charge</th></tr></thead><tbody>${rows}${total}</tbody></table>`)).toEqual(["number-align"]);
+    expect(on(`<table><thead><tr><th rowspan="2">Name</th><th colspan="2">Ticket</th></tr><tr><th>Seat</th><th>Row</th></tr></thead><tbody><tr><td>Ada</td><td>4</td><td>12</td></tr><tr><td>Bo</td><td>31</td><td>104</td></tr></tbody></table>`)).toEqual([]);
+  });
+  it.each([
+    ["a month", table(["Mon", "Tue", "Wed"], [["1", "2", "3"], ["8", "9", "10"], ["15", "16", "17"]], "c")],
+    ["a game card with no names", table(["B", "I", "N"], [["5", "16", "31"], ["12", "2", "44"], ["1", "29", "38"]], "c")],
+    ["seats", `<table><tbody>${["1", "2", "10"].map((r) => `<tr><td>${r}A</td><td>${r}B</td></tr>`).join("")}</tbody></table>`],
+    ["a size chart in even steps", table(["Size", "Chest"], [["S", "88"], ["M", "96"], ["L", "104"]], "c")],
+    ["how many of each, first", table(["Qty", "Item"], [["2", "Soap"], ["10", "Rope"]])],
+    ["a plan's facts", table(["Feature", "Basic"], [["Seats", "5"], ["Storage", "10 GB"], ["Projects", "100"]], "c")],
+    ["rows stacked on a phone", `<style>tr, td { display: block }</style>${table(["Bill", "Cost"], [["Heat", "$4.10"], ["Light", "$131.20"]])}`],
+    ["boxes: settings and their values", boxes([["Variable", "Value"], ["PORT", "8080"], ["TIMEOUT", "30"], ["RETRIES", "5"]], "start")],
+    ["boxes: a price list with no titles", boxes([["Starter", "Free"], ["Team", "$8"], ["Studio", "$14"], ["Company", "$120"]], "start")],
+    ["boxes: facts of one thing", boxes([["Seats", "25"], ["Storage", "120 GB"], ["Price", "$1,240"], ["Users", "7"]], "start")],
+    ["boxes: desks", boxes([["Name", "Seat"], ["Ada", "4"], ["Bo", "118"], ["Cy", "31"]], "start")],
+    ["boxes: two rows", boxes([["Lamp", "Price"], ["Desk", "$4"], ["Hall", "$600"]], "start")],
+    ["a role on something empty", '<span role="grid"></span><span role="img" aria-label="Map"></span><div style="display: grid"></div>'],
+  ])("number-align is silent: %s", (_, html) => {
+    expect(on(html)).toEqual([]);
+  });
+
+  const figure = (n: string, l: string, x: number, y: number) => `<div class="orr-figure" data-size="s" data-box="${x} ${y} 290 60"><div class="orr-figure__value"><span>${n}</span></div><div class="orr-figure__label">${l}</div></div>`;
+  const facts = [["11", "Days open"], ["21 of 22", "Shifts filled"], ["14", "Tools repaired"], ["$212", "Donations"]];
+  it("tile-grid: four of the kit's own figures, however they wrap", () => {
+    expect(on(`<div class="orr-grid">${facts.map(([n, l], i) => figure(n, l, (i % 2) * 310, Math.floor(i / 2) * 80)).join("")}</div>`)).toEqual(["tile-grid"]);
+    expect(on(`<div><div>${figure("11", "Days open", 0, 0)}${figure("9", "Rooms", 310, 0)}</div><div>${figure("3", "Keys lost", 0, 80)}${figure("7", "Check-ins", 310, 80)}</div></div>`)).toEqual(["tile-grid"]);
+    // One under another, and two under each of two titles, they are no strip.
+    expect(on(`<div>${facts.map(([n, l], i) => figure(n, l, 0, i * 80)).join("")}</div>`)).toEqual([]);
+    expect(on(`<div>${[0, 310].map((x) => `<section><h2>May</h2>${figure("11", "Days open", x, 40)}${figure("9", "Rooms", x, 120)}</section>`).join("")}</div>`)).toEqual([]);
+  });
+  const tile = (n: string, l: string, x: number, tag = "div") => `<${tag} data-box="${x} 0 180 80"><p class="n">${n}</p><p class="l">${l}</p></${tag}>`;
+  const strip = (all: string[][], tag = "div", between = "") => all.map(([n, l], i) => tile(n, l, i * 200, tag)).join(between);
+  const plain = [["41", "Hives"], ["6", "Swarms"], ["220", "Jars"], ["3", "Keepers"]];
+  it("tile-row: with a rule between the tiles, and as a table of one row", () => {
+    expect(on(`<div>${strip(plain, "div", '<hr data-box="190 0 1 80">')}</div>`)).toEqual(["tile-row"]);
+    expect(on(`<table><tbody><tr>${strip(plain, "td")}</tr></tbody></table>`)).toEqual(["tile-row"]);
+    expect(on(`<table><tbody><tr>${strip([["14", "Mon"], ["15", "Tue"], ["13", "Wed"], ["15", "Thu"]], "td")}</tr></tbody></table>`)).toEqual([]);
+    expect(on(`<div>${["Oak", "Elm", "Ash", "Fir"].map((n, i) => `<div data-box="${i * 200} 0 180 90"><h3>${n}</h3><p>Sleeps two, dogs are welcome here</p><p class="n">$${90 + i * 15}</p></div>`).join("")}</div>`)).toEqual([]);
+  });
+  it("tile-grid on an Artifact page: a title that says it, not three kinds of number side by side", () => {
+    const mixed = [["58", "Saturday loans"], ["21 min", "Saturday wait"], ["$304", "Extra cost"], ["16", "Extra shifts"]];
+    expect(on(`<div>${strip(mixed)}</div>`, PAGE)).toEqual([]);
+    for (const title of ["Quick stats", "Key figures"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual(["tile-grid"]);
+    for (const title of ["The cabin at a glance", "The school in numbers"]) expect(on(`<section><h2>${title}</h2><div>${strip(plain)}</div></section>`, PAGE), title).toEqual([]);
+    for (const all of [plain, [["$12", "Mug"], ["$45", "Bowl"], ["$120", "Vase"], ["$9", "Spoon"]], [["$12", "Adult"], ["$8", "Child"], ["$6", "Senior"], ["50%", "Members"]], [["12 km", "Out"], ["9 km", "Back"], ["4", "Bridges"], ["2", "Huts"]]]) expect(on(`<div>${strip(all)}</div>`, PAGE), String(all)).toEqual([]);
+  });
+
+  const part = (cls: string, inner: string, h: number, w = 600, x = 0, tag = "div", more = "") => `<${tag} class="${cls}" ${more} data-box="${x} 0 ${w} ${h}">${inner}</${tag}>`;
+  const line = (t: string, w = 500, x = 0) => part("orr-panel", t, 30, w, x, "div", 'data-density="compact"');
+  const inner = (t: string, w = 550, x = 0, tag = "div") => part("orr-card", `<h3>${t}</h3><div data-box="${x} 0 ${w - 50} 30">${line("Priya and Wendell, 4:00 to 7:00 PM", w - 50, x)}</div>`, 120, w, x, tag);
+  it("nested-cards: a card of cards that each hold a panel one line high", () => {
+    expect(on(part("orr-card", inner("Thursday") + inner("Friday"), 300))).toEqual(["nested-cards"]);
+    expect(on(part("orr-card", inner("Mon", 300, 0) + inner("Tue", 300, 320) + inner("Wed", 300, 640), 300, 1000)), "three across").toEqual(["nested-cards"]);
+    expect(on(part("orr-card", inner("Mon"), 300, 1184)), "as wide as the page's column").toEqual(["nested-cards"]);
+    expect(on(part("orr-card", `<ul>${inner("Order one", 550, 0, "li")}${inner("Order two", 550, 0, "li")}</ul>`, 300)), "in a list").toEqual(["nested-cards"]);
+  });
+  it("nested-cards: filled boxes with a title count when there are two of them, each with a box", () => {
+    const well = (t: string, y: number, box = part("b", "The board looks at it in June", 60, 540)) => `<div class="w" data-box="0 ${y} 570 140"><h3>${t}</h3>${box}</div>`;
+    expect(on(part("b", well("Heating", 0) + well("Roof", 160), 340))).toEqual(["nested-cards"]);
+    expect(on(part("b", well("Heating", 0), 340)), "one of them").toEqual([]);
+    expect(on(part("b", well("Heating", 0, "") + well("Roof", 160, ""), 340)), "no box inside").toEqual([]);
+    expect(on(part("b", (well("Heating", 0) + well("Roof", 160)).replaceAll("h3", "p"), 340)), "messages").toEqual([]);
+    expect(on(part("b", (well("Now", 0) + well("Next", 0)).replaceAll("570", "270"), 340)), "side by side").toEqual([]);
+  });
+  it.each([
+    ["one inset", part("orr-card", line("Card ending in 4242, expires in May"), 120)],
+    ["stacked cards with an inset each", ["A", "B", "C"].map((t) => inner(t)).join("")],
+    ["a chip", part("orr-card", part("orr-card", `<span class="b" style="display: flex; border-radius: 999px" data-box="0 0 500 32">Ready for pick up at noon</span>`, 100, 550), 200)],
+    ["a tag narrower than its card", part("orr-card", part("orr-card", line("The one most teams pick", 180), 100, 550), 200)],
+    ["a line with a button", part("orr-card", part("orr-card", line("example.com, a link to share <button>Copy</button>", 500), 100, 550), 200)],
+    ["a week with one thing a day", part("b", ["Mon", "Tue", "Wed"].map((d, i) => part("b", `<h3>${d}</h3>${part("b", "9:00 Standup with Ana and Bo", 60, 250)}`, 300, 290, i * 310)).join(""), 400, 1000)],
+    ["an app's own frame", part("b", part("orr-card", line("Renews on the first of May"), 120, 1100), 760, 1200)],
+    ["a list in a card in a card", part("orr-card", part("orr-card", `<ul>${part("b", "Turn the soil before the frost", 60, 500, 0, "li")}</ul>`, 100, 550), 200)],
+    ["an accordion", part("orr-card", part("b", part("b", "On weekdays from nine to five", 60, 500), 100, 550, 0, "details", "open"), 200)],
+  ])("nested-cards is silent: %s", (_, html) => {
+    vi.stubGlobal("innerHeight", 800);
+    expect(on(html)).toEqual([]);
+  });
+
+  it("box-in-box: an Artifact page's surfaces three deep", () => {
+    const inset = part("os-inset", "<p>We judge the trial on the whole eight weeks.</p>", 46, 470);
+    const sheet = (x: string) => part("os-sheet", x, 400);
+    expect(on(sheet(part("os-callout", `<h3>Nobody comes</h3>${inset}`, 130, 518)), PAGE)).toEqual(["box-in-box"]);
+    expect(on(part("b", part("b", part("b", "One more of the same", 60, 500), 100, 550), 200), PAGE)).toEqual(["box-in-box"]);
+    for (const html of [
+      sheet(inset),
+      sheet(part("os-callout", "<p>Rain</p>", 60, 518)),
+      part("os-callout", inset, 130, 518),
+      part("os-decisions b", `<ol><li class="os-dec">${part("os-sheet", inset, 100, 520)}</li></ol>`, 400),
+      `${part("orr-card", part("orr-card", "One", 60) + part("orr-card", "Two", 60), 200)}${part("orr-card", part("orr-card", "Three", 60), 200)}`,
+    ])
+      expect(on(html, PAGE), html).toEqual([]);
+  });
+
+  it("a long page costs no more than its length", () => {
+    const many = (f: (i: number) => string) => Array.from({ length: 1500 }, (_, i) => f(i)).join("");
+    const t = performance.now();
+    on(`<div>${many((i) => `<div style="display: grid"><div>${i ? `Tool ${i}` : "Tool"}</div><div>${i ? (i * 7) % 1311 : "Loans"}</div></div>`)}</div>`);
+    on(part("b", many((i) => part("b", `Card number ${i}`, 60)), 9000));
+    expect(performance.now() - t).toBeLessThan(20000);
+  });
+});
+
+describe("figures that contradict each other on one screen", () => {
+  const table = (head: string, ...rows: string[]) => `<table><thead><tr>${head.split("|").map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.split("|").map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const sec = (title: string, body: string, text = "") => `<section><div><h2>${title}</h2>${text && `<p>${text}</p>`}</div><div>${body}</div></section>`;
+  const two = (rows: string[], f: (a: string, b: string, c: string) => string) => rows.map((r) => r.split("|")).map(([a, b, c]) => f(a, b, c)).join("");
+  const dl = (...rows: string[]) => `<dl>${two(rows, (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>`;
+  // The kit's own row: a title, a line under it, and a count at the end.
+  const rows = (...r: string[]) => `<ul aria-label="Records behind this answer">${two(r, (a, b, c) => `<li><a href="/x"><span><span>${a}</span>${b && `<span>${b}</span>`}</span><span><span>${c}</span></span></a></li>`)}</ul>`;
+  const fig = (v: string, label: string, change = "", since = "") => `<div class="orr-figure"><div><data>${v}</data></div><div>${label}</div>${change && `<div><span><svg></svg>${change}</span><span>${since}</span></div>`}</div>`;
+  const big = (v: string, label: string) => `<div><div style="font-size:28px">${v}</div><div style="font-size:12px">${label}</div></div>`;
+  const page = (...x: string[]) => `<main>${x.join("")}</main>`;
+  const p = (t: string) => `<p>${t}</p>`;
+  const found = (html: string) => run(html).filter((f) => /-off$|^number-clash$/.test(f.check)).map((f) => `${f.check}: ${f.detail}`);
+  const april = "April was strong: 512 orders, up 6.1% on March.";
+
+  it.each([
+    // The last row says that it is all of them.
+    [sec("Trips by vehicle", table("Type|Trips", "Vans|64", "Bikes|38", "Trucks|21", "All types|131")), "total-off", "come to 123"],
+    [sec("Repairs in March", table("Size|Repairs", "Small|22", "Medium|31", "Large|9", "All sizes|70"), "Medium took most of the bench."), "total-off", "come to 62"],
+    [sec("Bookings by room", table("Room|Bookings", "Oak|18", "Elm|25", "Birch|14", "All three|63")), "total-off", "come to 57"],
+    [sec("Calls by shift", table("Shift|Calls", "Morning|112", "Afternoon|96", "Night|41", "All shifts|239")), "total-off", "come to 249"],
+    [sec("Hours by day", table("Day|Hours", "Monday|8", "Tuesday|7.5", "Wednesday|8", "Thursday|6", "Friday|7", "All days|34.5")), "total-off", "come to 36.5"],
+    [sec("Invoices", table("Days late|Invoices", "1 to 30|24", "31 to 60|11", "61 or more|6", "Total|45")), "total-off", "come to 41"],
+    [sec("How long people waited", dl("Under 5 minutes|41", "5 to 10 minutes|28", "More than 10 minutes|12", "All patients|88")), "total-off", "come to 81"],
+    // A rate in the sentence that has its counts.
+    [p("We invited 320 people and 96 replied, a 45% response rate."), "share-off", "96 of 320 is 30%, not 45%"],
+    [p("118 of 240 customers answered, a 62% reply rate, up from last year."), "share-off", "is 49.2%, not 62%"],
+    [p("Of the 64 applicants, 48 passed, a pass rate of 85%."), "share-off", "is 75%, not 85%"],
+    [p("86 of 140 households voted, or 71%."), "share-off", "is 61.4%, not 71%"],
+    [p("Turnout was 58%: 1,300 of 2,600 members voted."), "share-off", "is 50%, not 58%"],
+    [sec("Survey", dl("Invited|400", "Answered|120", "Response rate|42%")), "share-off", "is 30%, not 42%"],
+    [sec("Campaigns", table("Campaign|Sent|Opened|Open rate", "Spring|400|100|25%", "Summer|500|150|30%", "Autumn|800|160|20%", "Winter|600|240|52%")), "share-off", "240 of 600 is 40%, as the other rows count it"],
+    [sec("Sources", table("Source|Visits|Share", "Search|500|50%", "Email|250|25%", "Social|150|28%", "Direct|100|10%")), "share-off", "150 of 1,000 is 15%, as the other rows count it"],
+    // Less left than there is.
+    [sec("Licenses", p("31 of your 40 licenses are in use. You can add 5 more people before you need a bigger plan.")), "left-off", "leaves 9, not 5"],
+    [page(p("You have used 6 of your 10 seats. 2 seats left.")), "left-off", "leaves 4, not 2"],
+    [sec("Licenses", dl("Total licenses|30", "In use|18", "Available|9")), "left-off", "30 less 18 is 12"],
+    [p("Your team uses 14 of 25 seats. 13 seats left."), "left-off", "leaves 11, not 13"],
+    // One name, two numbers.
+    [page(p("Here is how the clinic did in June."), fig("46", "Missed visits", "+9", "vs May"), sec("Look closer", rows("Missed visits|Twelve are from new patients|38", "Rota|Two gaps next week|2 open"))), "number-clash", "say how the two differ"],
+    [page(sec("At a glance", big("9", "Failed payments") + big("412", "Payments")), sec("More details", dl("Failed payments|12", "Payments|412"))), "number-clash", "say how the two differ"],
+    [page(fig("27", "Loads due out today"), p("Nine of the 31 have left the yard, and the rest go before 6:00 PM.")), "number-clash", "the words under it count 31"],
+    [page(p(april), fig("521", "Orders", "+6.1%", "vs March")), "number-clash", april],
+    [page(p(april), fig("512", "Orders", "+9.4%", "vs March")), "number-clash", april],
+    [page(big("14", "Overdue invoices"), p("There are 11 overdue invoices.")), "number-clash", 'beside it says "14"'],
+  ].map(([html, check, end]) => ({ html, check, end })))("$check: $html", ({ html, check, end }) => {
+    const [one, ...more] = found(html);
+    expect(more).toEqual([]);
+    expect(one).toMatch(new RegExp(`^${check}: `));
+    expect(one).toContain(end.slice(-40));
+  });
+
+  it.each([
+    // Overlap, a list that is cut off, rows that are not counts of one thing.
+    sec("Trips by vehicle", table("Type|Trips", "Vans|64", "Bikes|38", "Trucks|21", "All types|123")),
+    sec("Visits by country", table("Country|Visits", "United States|412", "Germany|188", "France|97", "All countries|1,204")),
+    sec("Issues by label", table("Label|Issues", "Bug|40", "Design|22", "Docs|9", "All labels|58")),
+    sec("Orders by category", table("Category|Orders", "Books|40", "Toys|30", "Games|22", "All categories|71")),
+    sec("Visitors by day", table("Day|Visitors", "Mon|120", "Tue|130", "Wed|98", "All days|240")),
+    sec("Appointments by type", table("Type|Appointments", "Checkup|40", "Cleaning|62", "Surgery|4", "All types|98")),
+    sec("Trips by month", table("Month|Trips", "January|12", "February|14", "March|15", "All months|45")),
+    sec("Longest shifts", table("Shift|Hours", "Harvest|14", "Storm|13", "Move|12", "All shifts|48")),
+    sec("Five busiest", table("Kind|Rentals", "Kayak|41", "Canoe|30", "Board|22", "Bike|8", "Helmet|6", "All kinds|109")),
+    sec("Rentals", table("Kind|Rentals", "Kayak|41", "Canoe|30", "Board|22", "Bike|8", "Helmet|6", "All kinds|109")),
+    sec("Machine hours", table("Machine|Hours", "Lathe|22", "Mill|31", "Press|18", "All three|72")),
+    sec("Fares", table("Size|Price", "Small|$4", "Medium|$6", "Large|$8", "All three|$15")),
+    sec("Wait", table("Shift|Minutes", "Morning|12", "Noon|21", "Night|6", "All shifts|14")),
+    sec("Jobs by status", table("Status|Jobs", "Done|40", "Running|3", "Failed|2", "All jobs|51")),
+    sec("Loans by type", table("Type|Loans", "Power tools|47", "Garden|31", "Ladders|24", "All types|118"), "Hand tools are counted from May, so they are not shown."),
+    sec("Wash loads", table("Kind|Jobs", "White|14", "Color|22", "Wool|4", "All kinds|46"), "Mixed loads go under neither color."),
+    sec("Loans by type", table("Type|Loans", "Power tools|47", "Garden|31", "Ladders|24", "All types|118") + p("Hand tools are new.")),
+    sec("Late returns", dl("1 to 3 days|10", "4 to 7 days|8", "More than a week|11", "All late returns|29")),
+    sec("Late returns", dl("1 to 3 days|10", "8 to 14 days|8", "More than 14 days|11", "All late returns|33")),
+    sec("Members by age", dl("Under 18|40", "18 to 34|122", "35 or more|80", "All members|260")),
+    // The rate of something else, or with some left out.
+    p("212 of 548 members answered, a 39% reply rate."),
+    p("212 of 548 answered, a 40% reply rate."),
+    p("212 of 548 members answered, a 46% reply rate among those we could reach."),
+    p("We sent 548 emails and 212 were opened, an 8% click rate."),
+    p("9 of 120 failed, a 92.5% pass rate."),
+    p("We asked 548 members and 212 answered, a 12% rise on last year."),
+    p("30 of 90 joined, a 50% sign-up rate, if you skip the no-shows."),
+    `${p("300 of 900 opened it, a 38% open rate.")}${p("Bounced addresses are left out.")}`,
+    p("Nine of 36 bids won, or 40% by value."),
+    sec("Survey", dl("Invited|400", "Bounced|80", "Answered|120", "Response rate|38%")),
+    sec("Shops", table("Shop|Visits|Sales|Conversion rate", "A|100|10|10%", "B|200|30|15%", "C|300|60|20%", "D|150|18|18%") + p("Shop D counts returning visitors once.")),
+    sec("Clinics", table("Clinic|Booked|Came|Show-up rate", "A|40|36|90%", "B|50|40|80%", "C|20|14|70%", "All clinics|110|90|80%")),
+    sec("Goals", table("Goal|Saved|Target|Share", "Car|$2,000|$8,000|25%", "Trip|$900|$1,800|50%", "Roof|$600|$6,000|10%", "Fund|$5,000|$4,000|100%")),
+    "<dl><div>x</div><div></div><div><dd>5%</dd></div></dl>",
+    // Seats that are held, broken, or not a program's.
+    sec("Seats", p("14 of your 25 seats are in use and 3 are held for invites. You can invite 8 more people.")),
+    sec("Seats", `${p("14 of your 25 seats are in use. You can invite 9 more people.")}<ul><li>Sam Ortiz, invite sent Monday</li></ul>`),
+    page(p("12 of your 20 seats are used. 6 seats left."), dl("Editors|12", "Admins|2")),
+    p("40 of 50 tickets sold, 8 left."),
+    p("Row C: 8 of 12 seats used, 3 left, one broken."),
+    p("Room 4 has 20 seats. 14 are used by the choir and 4 are free."),
+    p("You have used 12 of your 25 vacation days. 8 days left to plan."),
+    // The same name for another time, place or part.
+    page(sec("Overview", big("140", "Open tickets")), sec("My queue", dl("Open tickets|120", "First reply|2 h"))),
+    page(sec("Today", fig("34", "New orders")), sec("This week", dl("New orders|40"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", dl("Open repairs|21", "Repairs on hold|3"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", dl("Open repairs|21", "Last repair|May 2") + p("Bikes from the old shed."))),
+    page(sec("Overview", fig("24", "Open repairs") + fig("9", "Late repairs")), sec("Details", dl("Open repairs|21", "Late repairs|7"))),
+    page(sec("Overview", fig("24", "Open repairs")), sec("Details", `<div role="tablist"><button role="tab">Shed A</button><button role="tab">Shed B</button></div>${dl("Open repairs|21")}`)),
+    page(sec("Overview", fig("24", "Open repairs")), `<section aria-label="Bikes"><h2>Details</h2>${dl("Open repairs|21")}</section>`),
+    page(sec("Overview", fig("$18.40", "Unit cost")), sec("Details", dl("Unit cost|$18.42"))),
+    page(sec("Overview", fig("46", "Missed visits")), sec("Details", rows("Missed visits|New patients|38", "Rota||2 open"))),
+    page(`<aside>${dl("Unread mail|30")}</aside>`, big("41", "Unread mail")),
+    page(p(april), fig("521", "Orders", "+6.1%", "vs last April")),
+    page(p("April was strong: 512 orders, up 6% on March."), fig("512", "Orders", "+6.1%", "vs March")),
+    page(p("Online we had 512 orders, up 6% on March."), fig("640", "Orders", "+6%", "vs March")),
+    page(fig("18", "Tools due back today"), p("Six of the 12 members we called have a tool to bring.")),
+    page(fig("90", "Runners signed up"), p("We sent 75 bibs by mail. Sixty of the 75 have arrived.")),
+    page(big("14", "Overdue invoices"), p("There are 3 overdue invoices over 60 days late.")),
+  ])("silent: %s", (html) => {
+    expect(found(html)).toEqual([]);
+  });
+});
+
+// Written by a second cold reader, and neighbours of what they found. A row is "name|value|good or bad"; "x" stands for a right page, silent.
+describe("values that say their own state, lines to copy, two things side by side, a reason on the page", () => {
+  const css =
+    ".good { color: var(--positive) } .bad { color: var(--negative) } .c { border: 1px solid rgb(220, 220, 224); padding: 16px } .n { font-size: 28px } .l { font-size: 13px } .m { font-family: ui-monospace, Menlo, monospace } td, th { text-align: center }";
+  const found = (html: string) => checks(run(html, css));
+  const of = (check: string, html: string) => found(html).filter((c) => c === check).length;
+  const list = (rows: string) => `<ul>${rows.split("; ").map((r) => r.split("|")).map(([a, b, c]) => `<li><span>${a}</span> <span class="${c}">${b}</span></li>`).join("")}</ul>`;
+  const marks = (all: string) => `<ul>${all.split(", ").map((t, i) => `<li class="${i % 2 ? "bad" : "good"}">${t}</li>`).join("")}</ul>`;
+  const p = (...t: string[]) => t.map((x) => `<p>${x}</p>`).join("");
+
+  it.each([
+    "Mill Lane|3-1|good; Old Forge|0-2|bad; Eastfield|2-0|good; Castle Park|1-4|bad; Harbour|2-1|good",
+    "Kitchen|5 of 5|good; Bar|3 of 5|bad; Patio|4 of 4|good; Cellar|1 of 6|bad",
+    "Birds|9/10|good; Trees|4/10|bad; Rocks|8/10|good; Stars|3/10|bad",
+    "auth|12/12|good; billing|9/14|bad; search|8/8|good; mail|3/7|bad",
+    "Ana|1h 5m|good; Bo|4h 20m|bad; Cy|0h 40m|good; Di|5h 10m|bad",
+    "Ana|1 hr 5 min|good; Bo|4 hr 20 min|bad; Cy|1 hr 40 min|good; Di|6 hr 1 min|bad",
+    "Ito|7:12|good; Kay|8:31|bad; Lam|7:20|good; Moe|8:44|bad; Ned|7:25|good",
+    "Lions|24:11|good; Bears|9:22|bad; Hawks|19:12|good; Seals|7:30|bad",
+    "Harbor Cafe|May 3|bad; Lind Bakery|June 12|good; Mill Shop|May 9|bad; Oak Dental|June 2|good",
+    "api.example|12/04/2026|bad; www.example|03/19/2027|good; mail.example|12/11/2026|bad; cdn.example|05/02/2027|good",
+    "Mill Lane|W 3-1|good; Old Forge|L 0-2|bad; Eastfield|W 2-0|good; Castle Park|L 1-4|bad",
+  ])("color-alone is silent: %s", (rows) => {
+    expect(of("color-alone", list(rows))).toBe(0);
+  });
+  it("color-alone is silent: a pressure and its limit, floors in red that say how far they are", () => {
+    expect(of("color-alone", p("Your doctor asked you to stay under 135/85.") + list("Monday|118/76|good; Tuesday|142/91|bad; Wednesday|121/79|good; Thursday|146/94|bad; Friday|119/78|good"))).toBe(0);
+    expect(of("color-alone", `<section>${p("Floors in red are behind.")}<ul>${["3 of 9", "8 of 8", "2 of 7", "9 of 9"].map((t, i) => `<li class="${i % 2 ? "" : "bad"}">${t}</li>`).join("")}</ul></section>`)).toBe(0);
+  });
+  it.each(["Bay 1, Bay 2, Bay 3, Bay 4, Bay 5", "Locker 11, Locker 12, Locker 13, Locker 14", "B4, B5, B6, B7", "May 3, May 10, May 17, May 24", "11/28, 12/5, 12/12, 12/19", "24/11, 1/12, 8/12, 15/12", "8:00, 8:20, 8:45, 9:10, 9:25", "1, 2, 3, 4, 5, 6"])("color-alone: %s", (all) => {
+    expect(of("color-alone", marks(all))).toBe(1);
+  });
+
+  const deep = (line: string, more = "", height = 36) => `<div class="c" data-box="0 0 600 300"><div class="c" data-box="0 0 560 160"><h3>Connect</h3><div class="c ${more}" data-box="0 0 526 ${height}">${line}</div></div></div>`;
+  it.each([
+    ["https://tide.example.com/join/harbor-7f2a", ""],
+    ["harbor-museum.tide.page/spring-2027/visit", ""],
+    ["npm install @tide/sdk --save", "m"],
+    ["pip install harbor-tools --upgrade", ""],
+    ["select name from boats limit 5", "m"],
+    ['<span class="m">npm create tide@latest my-shop</span>', ""],
+    ["Harbor House Guest 5G", ""],
+  ])("nested-cards is silent: a line to copy, %s", (line, more) => {
+    expect(of("nested-cards", deep(line, more)), "one line").toBe(0);
+    if (!/^Harbor/.test(line)) expect(of("nested-cards", deep(line, more, 60)), "a tall one").toBe(0);
+  });
+  it("nested-cards: a sentence in the innermost box, with an address or a code in it too", () => {
+    for (const line of ["Save your recovery codes before you travel", "See harbor.example/visit for the opening hours", 'Give the code <span class="m">9F27</span> at the desk']) expect(of("nested-cards", deep(line)), line).toBe(1);
+  });
+
+  const cards = (...all: string[][]) => `<div>${all.map((c) => `<div>${p(...c)}</div>`).join("")}</div>`;
+  it.each([
+    cards(["2 left", "Spin", "18 of 20 booked"], ["6 left", "Boxing", "10 of 16 booked"]),
+    cards(["Seats", "18 of 25 used"], ["40 left", "Exports"]),
+    cards(["12 GB left", "Phone", "116 of 128 GB used"], ["200 GB left", "Laptop", "312 of 512 GB used"]),
+    cards(["Level 1", "40 of 60 taken"], ["55 free", "Level 2"]),
+    cards(["Bikes", "30 of 44 rented"], ["18 of 20 booked", "Vans"], ["25 left", "Scooters"]),
+    `<div>${["Friday", "180 of 200 sold", "20 left", "Saturday", "120 of 200 sold", "80 left"].map((t) => `<div>${t}</div>`).join("")}</div>`,
+    `<ul><li>Spin: 18 of 20 booked</li><li>6 left: Boxing</li></ul>`,
+    `<section><p>120 of 200 tickets sold</p></section><section><p>95 left</p><p>Quiz night seats</p></section>`,
+    `<div>${["Yoga", "7 left"].map((t, i) => `<a href="/x"><span>${i ? t : "9 of 10 booked"}</span> <b>${i ? "Dance" : t}</b></a>`).join("")}</div>`,
+  ])("left-off is silent: %s", (html) => {
+    expect(of("left-off", `<main>${html}</main>`)).toBe(0);
+  });
+  it("left-off: one card, in a list of them too, and with a link under it", () => {
+    expect(of("left-off", cards(["Spin", "14 of 20 places taken", "8 left"]))).toBe(1);
+    expect(of("left-off", cards(["Pool", "7 of 10 visits used", "5 left"], ["Sauna", "1 of 5 visits used", "4 left"]))).toBe(1);
+    expect(of("left-off", '<div><p>12 of 16 desks booked</p><div><p>7 left</p><a href="/book">Book a desk</a></div></div>')).toBe(1);
+  });
+
+  it.each([
+    p("We emailed 548 members and 212 answered, a 46% reply rate. 87 addresses no longer work."),
+    p("Of 1,200 subscribers, 480 opened it, a 44% open rate.", "110 were sent back."),
+    p("Turnout was 60%: 540 of 1,000 members voted.", "100 joined after the roll closed."),
+    p("We emailed 500 people and 176 replied, a 44% reply rate. 60 mails were refused, and 40 people had left."),
+    p("We asked 400 members and 140 answered, a 45% reply rate.", "40 more told us by phone."),
+    p("We mailed 548 members and 212 answered, a 46% reply rate.", "461 letters got there."),
+    p("We asked sixty people and eighteen answered, a 45% reply rate.", "Twenty never got the letter."),
+    p("9 of 12 answered (90%).", "Two are away until May."),
+  ])("share-off is silent, the page gives the reason: %s", (html) => {
+    expect(of("share-off", html)).toBe(0);
+  });
+  it("share-off: another number on the page that explains nothing", () => {
+    expect(of("share-off", p("We asked 548 members and 212 answered, a 46% reply rate.", "The next one goes out on June 12."))).toBe(1);
+    expect(of("share-off", p("We invited 320 people and 96 replied, a 45% response rate.", "We ran 14 workshops and saw 1,204 visitors."))).toBe(1);
+  });
+
+  const tiles = (all: string, title = "") => `<section>${title && `<h2>${title}</h2>`}<div>${all.split("; ").map((x) => x.split("=")).map(([l, n], i) => `<div data-box="${(i % 3) * 200} ${Math.floor(i / 3) * 100} 180 80"><p class="n">${n}</p><p class="l">${l}</p></div>`).join("")}</div></section>`;
+  it.each([
+    ["Range=80 km; Weight=18 kg; Charge time=4 h; Gears=11; Load=120 kg; Hills=15%"],
+    ["Distance=10.2 km; Time=52 min; Climb=120 m; Calories=640; Heart rate=151; Steps=9,810"],
+    ["Rent=$1,450; Bedrooms=2; Baths=1; Square meters=64; Floor=3; Humidity=45%"],
+    ["You get=$8,000; Rate=6.1%; Months=36; A month=$244; Fee=$0; Payments a year=12"],
+    ["Limit=$5,000; Back=2%; Yearly fee=$95; Lounges=1,200; Foreign fee=0%"],
+    ["Pupils=412; Teachers=28; Class size=22; Go on to college=81%; Fees=$0"],
+    ["Length=4 m; Weight=22 kg; Load=140 kg; Hatches=2; Price=$890", "At a glance"],
+  ])("tile-grid is silent, facts of one thing: %s", (all, title = "") => {
+    expect(found(tiles(all, title))).toEqual([]);
+  });
+  it("tile-grid: three kinds of number with no title are left alone (a spec sheet has them too)", () => {
+    expect(found(tiles("Loans=364; Late fees=$88; On time=94%; Tools out=57; Repairs=14"))).toEqual([]);
+    expect(found(tiles("Seen=118; Paid in=$14,200; No-shows=6%; Wait=14 min; Calls=212"))).toEqual([]);
+  });
+
+  const heat = (paint: (v: number, row: number, i: number) => string, mark = (v: number, s: string) => `<td style="${s}">${v}</td>`) =>
+    `<table><thead><tr><th></th><th>Early</th><th>Late</th><th>Night</th></tr></thead><tbody>${[["Mon", 112, 96, 4], ["Tue", 98, 101, 9], ["Wed", 7, 88, 12]].map(([d, ...v], k) => `<tr><th>${d}</th>${v.map((x, i) => mark(Number(x), paint(Number(x), k, i))).join("")}</tr>`).join("")}</tbody></table>`;
+  it("number-align: a heat map is read by its color, a painted column, row or best value is not one", () => {
+    const shade = (v: number) => `background: rgba(20, 60, 140, ${(v / 112).toFixed(2)})`;
+    expect(of("number-align", heat(shade))).toBe(0);
+    expect(of("number-align", heat((v) => `background: ${v < 20 ? "rgb(239, 246, 255)" : "rgb(147, 197, 253)"}`)), "two tones").toBe(0);
+    expect(of("number-align", heat(shade, (v, s) => `<td><div style="${s}">${v}</div></td>`)), "painted inside the cell").toBe(0);
+    for (const paint of [() => "", (_: number, __: number, i: number) => (i ? "" : "background: rgb(250, 250, 250)"), (_: number, row: number) => `background: rgb(${200 + row}, 240, 240)`, (v: number) => (v === 112 ? "background: rgb(200, 250, 200)" : v === 4 ? "background: rgb(250, 200, 200)" : "")])
+      expect(of("number-align", heat(paint)), String(paint)).toBeGreaterThan(0);
+  });
+
+  const months = `<table><thead><tr><th>Branch</th><th>Orders</th></tr></thead><tbody><tr><td>North</td><td>412</td></tr><tr><td>Creek</td><td>318</td></tr></tbody></table>`;
+  it.each([
+    `<h1>Branches</h1><h2>November</h2>${months}<h2>Right now</h2><p>North has 31 orders and two drivers out sick.</p>`,
+    `<h1>Branches</h1><h2>October</h2>${months}<h2>This week</h2><p>Creek has 290 orders and a new manager.</p>`,
+    `<h1>Branches</h1><p>Creek has 290 orders and a new manager.</p>${months.replace("<thead>", "<caption>November 2026</caption><thead>")}`,
+    `<h1>Branches</h1>${months}<p>North has three orders and a call with Halden on the list for the afternoon.</p>`,
+    `<h1>Branches</h1>${months}<p>North has 31 orders and two drivers out sick.</p>`,
+    `<section><div class="n">0.2%</div><div>Refund rate</div></section><p>About 20% of refunds are for lost parcels, and the rest are for damage.</p>`,
+    `<section><div class="n">0.9%</div><div>Return rate</div></section><p>Wrong size is behind 90% of our returns.</p>`,
+    `<section><div class="n">0.6%</div><div>Error rate</div></section><p>We page someone when the error rate is over 60% for an hour.</p>`,
+  ])("number-clash is silent: %s", (html) => {
+    expect(of("number-clash", `<main>${html}</main>`)).toBe(0);
+  });
+  it("number-clash: under the page's own title, a plain heading, and a rate said of something else", () => {
+    expect(of("number-clash", `<h1>November</h1><h2>Summary</h2><p>North has 389 orders and leads the rest.</p><h2>By branch</h2>${months}`)).toBe(1);
+    expect(of("number-clash", `<section><div class="n">0.2%</div><div>Refund rate</div></section><p>The refund rate is 20%, the lowest since May.</p>`)).toBe(1);
+    expect(of("number-clash", `<section><div class="n">0.04%</div><div>Refunds</div></section><p>Buyers asked for refunds on 4% of orders in May.</p>`)).toBe(1);
+  });
+
+  const fig = (l: string, v: string) => `<div class="orr-figure"><div>${l}</div><div class="n">${v}</div></div>`;
+  const desk = (...between: string[]) => `<main><h1>Front desk</h1>${fig("Overdue tools", "14")}${between.join("")}<ul><li><span>Overdue tools</span> <span>11</span></li><li><span>Holds waiting</span> <span>9</span></li></ul></main>`;
+  it("number-clash: a figure and a list under the page's own title", () => {
+    expect(of("number-clash", desk("<h2>Details</h2>"))).toBe(1);
+    for (const between of [["<h2>Riverside</h2>"], ["<h2>Riverside</h2>", "<h3>Details</h3>"], ["<h2>Details</h2>", "<p>Riverside branch</p>"], ["<h2>Details</h2>", '<img alt="Mara Quill" src="m.jpg">'], []]) expect(of("number-clash", desk(...between)), between.join("")).toBe(0);
+  });
+});
+
+describe("what a second cold review found on ordinary pages", () => {
+  const checks = (html: string, options = {}) => { document.body.innerHTML = html; return orreryScreen(document, options).map((f) => f.check); };
+  it("current-mark: topic links over a front page whose first part has the name of one", () => {
+    const nav = `<nav aria-label="Topics"><ul>${["News", "Sport", "Culture", "Letters"].map((n) => `<li><a href="/${n}">${n}</a></li>`).join("")}</ul></nav>`;
+    expect(checks(`<main>${nav}<h2>News</h2><p>The bridge opens in May.</p><h2>Sport</h2><p>Two wins at home.</p></main>`)).toEqual([]);
+    expect(checks(`<main>${nav}<h2>News</h2><p>The bridge opens in May.</p></main>`)).toEqual(["current-mark"]);
+    expect(checks(`<main><h1>Blue mug</h1><nav aria-label="Popular mugs"><a href="/1">Blue mug</a><a href="/2">Red mug</a><a href="/3">Tall mug</a></nav></main>`)).toEqual([]);
+  });
+  it("left-off: seats to buy are not seats left", () => {
+    expect(checks(`<p>4 of 5 included seats used. You can add 10 more on this plan.</p>`)).toEqual([]);
+    expect(checks(`<p>5 seats. 4 are in use, and you can buy 5 more.</p>`)).toEqual([]);
   });
 });

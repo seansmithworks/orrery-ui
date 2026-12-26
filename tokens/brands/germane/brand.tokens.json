@@ -94,6 +94,7 @@
       "$value": { "value": 0, "unit": "px" }
     },
     "layout-rule": {
+      "$description": "Surface: no rule between regions; the sheets themselves are ruled, at `line-width`.",
       "$value": { "value": 0, "unit": "px" }
     },
     "layout-step": {
