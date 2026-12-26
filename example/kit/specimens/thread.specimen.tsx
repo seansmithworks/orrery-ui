@@ -4,9 +4,12 @@ import type { SpecimenProps } from "../specimen";
 export const block = "Thread";
 export const note = "strawman";
 
-/** Read from its start, so its end is out of view and the arrow shows. */
+/** Read from its start, so its end is out of view and the arrow shows. A frame after the thread opened at its end. */
 const toTop = (el: HTMLDivElement | null) => {
-  if (el) requestAnimationFrame(() => (el.scrollTop = 0));
+  if (el)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => (el.scrollTop = 0)),
+    );
 };
 
 export default function ThreadSpecimen(_: SpecimenProps) {
