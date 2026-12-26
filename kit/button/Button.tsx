@@ -18,7 +18,8 @@ export type ButtonProps = Omit<
     variant?: ButtonVariant;
     /**
      * negative: the action destroys something. primary fills with the negative role, for the button that confirms it;
-     * secondary and quiet keep their fill and set the label in it, for the button that leads there.
+     * secondary and quiet keep their fill and set the label in it, for the button that leads there. A quiet IconButton,
+     * the delete each row of a list repeats, stays muted until it is pointed at or pressed.
      */
     tone?: ButtonTone;
     /** m is the hit target (44px); s draws 32px and keeps a 44px hit area; l is the one act a phone screen is for. */

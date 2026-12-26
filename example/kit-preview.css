@@ -9,7 +9,7 @@
     .orr-button:not([data-disabled])[data-preview~="hover"] {
       --orr-mix: var(--orr-hover-mix);
     }
-    .orr-button[data-tone="negative"]:not( [data-variant="primary"], [data-disabled] )[data-preview~="hover"] {
+    .orr-button[data-tone="negative"]:not( [data-variant="primary"], [aria-pressed="true"], [data-disabled] )[data-preview~="hover"] {
       color: color-mix(
       in srgb,
       var(--negative) var(--orr-tone-share),
@@ -24,6 +24,13 @@
   .orr-button:not([data-disabled])[data-preview~="active"] {
     --orr-mix: var(--orr-press-mix);
     transform: scale(var(--orr-press-scale));
+  }
+  .orr-button[data-variant="quiet"][data-tone="negative"][data-icon]:not( [aria-pressed="true"], [data-disabled] )[data-preview~="active"] {
+    color: color-mix(
+    in srgb,
+    var(--negative) var(--orr-tone-share),
+    var(--text)
+    );
   }
   .orr-button[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
@@ -303,6 +310,11 @@
   }
   .orr-row[data-tone] > .orr-row__main[data-interactive]:not([data-current])[data-preview~="active"] :is(.orr-row__leading, .orr-row__trailing) {
     color: var(--orr-row-firm);
+  }
+  .orr-rows[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--space-8);
+    border-radius: var(--radius-control);
   }
   .orr-row__main[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent);
