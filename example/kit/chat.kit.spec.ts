@@ -586,8 +586,9 @@ test.describe("line-up: the actions under a message", () => {
     await action.focus();
     // Past the fill's own fade.
     await page.waitForTimeout(250);
-    const ring = await action.evaluate((el) =>
-      parseFloat(getComputedStyle(el).outlineWidth),
+    // In the screenshot's own pixels.
+    const ring = await action.evaluate(
+      (el) => parseFloat(getComputedStyle(el).outlineWidth) * devicePixelRatio,
     );
     const shot = (await action.screenshot()).toString("base64");
     return page.evaluate(

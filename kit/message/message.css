@@ -315,8 +315,11 @@
 
   /* A footnote's number, raised without spreading its line, and the notes at the end of a reply. */
   .orr-message__body :where(sup):where(:not([class*="orr-"])) {
+    position: relative;
+    inset-block-start: calc(-1 * var(--space-4));
     font-size: var(--type-size-13);
-    line-height: 0;
+    line-height: var(--type-line-height-13);
+    vertical-align: baseline;
   }
   .orr-message__body > :where(footer):where(:not([class*="orr-"])) {
     max-width: var(--layout-measure);
