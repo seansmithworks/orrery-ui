@@ -50,6 +50,7 @@ function Invite({
 }) {
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState("");
+  const [tries, setTries] = useState(0);
   const field = useRef<HTMLInputElement>(null);
   const check = (email: string) => {
     if (!email) return "Enter an email address.";
@@ -83,6 +84,7 @@ function Invite({
             const data = new FormData(event.currentTarget);
             const email = String(data.get("email")).trim().toLowerCase();
             const wrong = check(email);
+            setTries((n) => n + 1);
             if (wrong) return setProblem(wrong);
             onInvite({ email, role: data.get("role") as Role });
             setOpen(false);
@@ -97,7 +99,10 @@ function Invite({
               required
               onValueChange={() => setProblem("")}
             />
-            <Field.Error match={!!problem}>{problem}</Field.Error>
+            {/* A new one for each try, so the same problem is said again. */}
+            <Field.Error key={tries} match={!!problem}>
+              {problem}
+            </Field.Error>
           </Field.Root>
           <Field.Root name="role">
             <Field.Label>Role</Field.Label>
