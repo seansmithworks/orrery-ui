@@ -426,6 +426,9 @@ const BROKEN = [
   ['Brand x: Borderless, shadowless.',{shadow:[[10,30,0.3]]}],
   ['Brand x: Tight rows, dense layout.',{pad:40,kit:{'row-pad':24,'layout-gap':32,'layout-section-gap':96}}],
 ];
+/** Every color of a brand's own (OWN in lib/described.mjs) set to one: breaks a color promised with no role. */
+const ownColors = (hex) => Object.fromEntries(['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'].map((r) => [`color.${r}`, color(hex)]));
+
 // Every promise in the real brands' descriptions: the whole phrase that makes it, as written between commas and semicolons, and values that
 // break the token it speaks of. `in` names one mode; without it, both. Rewrite a description and update its phrase here, or skip it below.
 const REAL = {
@@ -439,7 +442,7 @@ const REAL = {
   ],
   launch: [
     ['lilac-white and deep indigo', { 'color.page': color('#fffbeb') }, 'light'], ['lilac-white and deep indigo', { 'color.page': color('#f1f5f9') }, 'light'], ['violet accent', { 'color.accent': color('#0a6b4d') }, 'light'],
-    ['lilac-white and deep indigo', Object.fromEntries(['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'].map((r) => [`color.${r}`, color('#222222')]))],
+    ['lilac-white and deep indigo', ownColors('#222222')],
     ['Plus Jakarta Sans at heavy title weights', { 'font.sans': F('Manrope'), 'kit.font-display': F('Manrope') }], ['Plus Jakarta Sans at heavy title weights', { 'kit.font-display': serif }], ['Plus Jakarta Sans at heavy title weights', { 'font.sans': serif }], ['Plus Jakarta Sans at heavy title weights', { 'kit.weight-title': 500 }],
     ['soft large radii', { 'radius.radius-panel': px(4), 'radius.radius-control': px(3) }], ['roomy card padding', { 'kit.card-padding': px(16) }], ['roomy card padding', { 'kit.card-padding': px(24) }],
   ],
@@ -453,13 +456,13 @@ const REAL = {
     ['nothing round', { 'radius.radius-panel': px(8) }], ['nothing round', { 'kit.radius-chip': px(9999) }], ['square radios and switches', { 'radius.radius-round': px(9999) }],
   ],
   cotterpin: [
-    ['a race-pink ground', { 'color.page': color('#cdeccd') }, 'light'], ['2px ink outlines', { 'border.line-width': px(1) }], ['soft corners', { 'radius.radius-panel': px(0), 'radius.radius-control': px(0) }], ['Grandstander lettering over Nunito Sans', { 'font.sans': inter }],
+    ['a race-pink ground', { 'color.page': color('#cdeccd') }], ['2px ink outlines', { 'border.line-width': px(1) }], ['soft corners', { 'radius.radius-panel': px(0), 'radius.radius-control': px(0) }], ['Grandstander lettering over Nunito Sans', { 'font.sans': inter }],
   ],
   germane: [
-    ['white sheets ruled in green ink on a mid-tone sage ground', { 'color.page': color('#ffffff') }, 'light'], ['Source Serif 4 for names', { 'kit.font-display': inter }], ['Red Hat Text for the work', { 'font.sans': inter }], ['square and dense', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }],
+    ['white sheets ruled in green ink on a mid-tone sage ground', { 'color.page': color('#ffffff') }], ['Source Serif 4 for names', { 'kit.font-display': inter }], ['Red Hat Text for the work', { 'font.sans': inter }], ['square and dense', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }],
   ],
   skerrow: [
-    ['square', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }], ['ruled', { 'border.line-width': px(0) }], ['flag blue on pale water or night water', { 'color.page': color('#ffe0ea') }, 'light'], ['Jost over Source Sans 3', { 'kit.font-display': inter }], ['Jost over Source Sans 3', { 'font.sans': inter }],
+    ['square', { 'radius.radius-panel': px(16), 'radius.radius-control': px(12) }], ['ruled', { 'border.line-width': px(0) }], ['flag blue on pale water or night water', ownColors('#d01010')], ['Jost over Source Sans 3', { 'kit.font-display': inter }], ['Jost over Source Sans 3', { 'font.sans': inter }],
   ],
   solar: [['the fixed dark look of seansmithdesign.com/solar', { 'color.page': color('#ffffff') }]],
 };
@@ -467,11 +470,10 @@ const REAL = {
 // Promises that do not run, each with why: 'console: lime signal accent': 'the accent is no longer named'. One is skipped when its phrase
 // is gone from the description, or is still there and the gate no longer reads it. Without a line here, either one fails.
 const SKIPPED = {
-  'cotterpin: a race-pink ground': 'the gate does not know this name for a color', 'cotterpin: 2px ink outlines': 'the gate reads rules, lines and borders, not outlines',
-  'cotterpin: Grandstander lettering over Nunito Sans': 'the gate does not read lettering as a face', 'germane: white sheets ruled in green ink on a mid-tone sage ground': 'a sentence, not one of the phrases the gate reads',
+  'cotterpin: 2px ink outlines': 'the gate reads rules, lines and borders, not outlines',
+  'cotterpin: Grandstander lettering over Nunito Sans': 'the gate does not read lettering as a face', 
   'germane: Source Serif 4 for names': 'the gate does not read what a face is for', 'germane: Red Hat Text for the work': 'the gate does not read what a face is for',
   'germane: square and dense': 'the gate needs the thing that is square', 'skerrow: square': 'the gate needs the thing that is square', 'skerrow: ruled': 'the gate needs the thing that is ruled',
-  'skerrow: flag blue on pale water or night water': 'the gate does not know these names for a color',
 };
 /** The phrases of a description: what follows the brand's name, parted at semicolons, commas and full stops. */
 const phrases = (description) => description.replace(/^Brand [^:(]*(?:\([^()]*\)[^:]*)?:/, '').split(/[;,]|\.(?=\s|$)/).map((x) => x.trim()).filter(Boolean);
@@ -517,6 +519,17 @@ export function promiseTests() {
       assert.deepEqual(gone(claims, written.replace('lime signal accent', 'lime signal accnt')), ['lime signal accent']);
       // A word that also stands elsewhere is not the promise.
       assert.deepEqual(gone(claims, written.replace('with Plex Mono titles', 'throughout, Plex Mono for code')), ['Plex Sans with Plex Mono titles']);
+    },
+    async 'describedGate: the reference a description comes from is not a promise, and does not silence the list after it'() {
+      const base = await real('orrery'), all = (accent) => Object.fromEntries(['page', 'layer-1', 'layer-2', 'text', 'text-muted', 'accent', 'selected', 'field', 'floating', 'line-strong'].map((r) => [r, accent]));
+      const red = brand(base, { light: all('#d01010'), dark: all('#d01010'), r: [12, 8] });
+      // "chart" and "icon" name what a color is for, in the list; in the reference or in what the brand is for, they say nothing about it.
+      for (const head of ['Brand kite (a ferry app), from a signal flag chart:', 'Brand kite (example product: a chart maker):', 'Brand kite (example product: a chart maker), from an icon sheet:']) {
+        assert.match(describedGate(`${head} flag blue on pale water.`, red, 'x').join('\n'), /says "blue"/, head);
+        assert.match(describedGate(`${head} square corners.`, red, 'x').join('\n'), /says "square corners"/, head);
+      }
+      const honest = brand(base, { light: { page: '#ffffff', accent: '#1746c4' }, dark: { page: '#101010', accent: '#86c5fa' }, r: [0, 0] });
+      for (const text of ['Brand kite (a ferry app), from a signal flag chart: blue accent; square cards.', 'Brand kite (a directory), from a yellow page: square cards.', 'Brand kite (a directory), from a yellow page: square.']) assert.deepEqual(describedGate(text, honest, 'x'), [], text);
     },
     async 'promisesGate: an honest list passes, and prose is left alone, also behind a brand\'s name'() {
       const base = await real('orrery');

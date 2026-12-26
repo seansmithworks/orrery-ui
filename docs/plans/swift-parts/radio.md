@@ -1,0 +1,63 @@
+# Radio
+**Web source:** `kit/radio/Radio.tsx`, `radio.css`, `radio.catalog.json`, `example/kit/radio.kit.spec.ts` (its browser tests). Base: `@ui-sdk/react` 0.1.0-beta.7, read from its docs.
+**Native base:** the system `Picker` with `.orreryPicker()`. Mac: `.pickerStyle(.radioGroup)`, the system's radio buttons. iPhone and iPad: `.pickerStyle(.inline)` inside a `List` or `Form`, the system's list of choices with a checkmark; there is no system radio there. Keep it inside a `List` or `Form`: outside one the inline style can turn into a wheel (from memory, not checked).
+**iPhone / Mac:** the Mac shows rings with a dot; iPhone shows rows with a checkmark. Same value, same rules.
+## What it does
+Picks exactly one of two to five options, all visible at once, taking effect when the form is sent (`radio.catalog.json`, useWhen). Longer lists use the menu picker.
+## Inputs
+| Web prop | Swift (proposed) | Must do |
+|---|---|---|
+| Group `value`, `onValueChange` | `selection: Binding<Value?>` | nil means none chosen; the web uses "" (`Radio.tsx:17`) |
+| Group `defaultValue` | not needed: the caller's `@State` starts it | Unset means none chosen, never the first option (`radio.catalog.json`) |
+| Group `disabled` | `.disabled(_:)` on the picker | Blocks every option |
+| Group `required` | `isRequired` on `OrreryRadioState` | A submit with nothing chosen is blocked and shows the error (`radio.kit.spec.ts:384`). Proposed: a disabled group never blocks |
+| Group `orientation` | `.horizontalRadioGroupLayout()` on the Mac; not on iPhone | One row that wraps on the web (`radio.css:22`). The Mac layout is not known to wrap (not checked): use it only for a few short options |
+| Group `loop`, `readOnly` (base, passed through) | not needed: the system decides how arrows move | |
+| Group `name`, `form` | not needed: no form post on Apple | |
+| Item `value` | `.tag(Optional(value))` | Tag type must match the optional selection, or nothing shows as chosen |
+| Item `children` | the option's `Text` | A press on the text chooses it (`Radio.tsx:78`) |
+| Item `disabled` | `.selectionDisabled()` on the option | Cannot be chosen, text muted. Whether a `Picker` option honors it was not checked |
+| `className`, `render` | not needed | |
+## States
+| State | Enters when | Leaves when | Must be true |
+|---|---|---|---|
+| None chosen | start with nil | a choice | No option marked. No press returns to it; only the caller does |
+| Chosen | a choice | another option is chosen | Exactly one; choosing it again keeps it (`radio.kit.spec.ts:128`) |
+| Invalid | submit with none chosen, or the caller sets it on the field | a choice, or the caller clears it | Belongs to the group, not one option; error in words shows |
+| Disabled group or option | caller | caller | A chosen one still shows as chosen |
+
+Focus, hover and press are the system's.
+## Keyboard and pointer
+The system `Picker` keeps its own keys. The web differs: one Tab stop on the chosen option (else the first), arrows move and choose, wrap at both ends and skip disabled options, Space chooses and Enter never does (`radio.kit.spec.ts:71`). Swift keeps the system's way; add no key handling.
+## VoiceOver
+| Item | Rule |
+|---|---|
+| Group label | The picker's label, from the field label (`radio.catalog.json`, a11y). Pass it even when it is hidden on screen |
+| Description, error | The web ties both to the group. A hint on a group may never be read, and hints can be turned off: proposed, keep each as its own text element. On screen the error takes the description's place; VoiceOver still gets both (`Field.tsx`, `field.css`) |
+| Option label, trait | Its text; selected when chosen. The system says position ("2 of 3") on the Mac; not checked on iPhone |
+| Required | Web sets `aria-required` on the group. Proposed: say "required" in the group's label |
+| Order | Label, description, options, error: as in `Radio.example.tsx:28` |
+| Announcements | None on a choice. On a blocked submit, move VoiceOver focus to the error text (proposed: on iPhone a group is not itself an element that can take it). No separate announcement |
+| Custom actions | None: no swipe or drag |
+## Dynamic Type
+Option text wraps to any number of lines, long words break, and nothing truncates (`radio.css:43`; `radio.kit.spec.ts:346`). Proposed: at accessibility sizes a horizontal group becomes vertical.
+## Reduced motion
+The system picker handles its own.
+## Touch size
+iPhone: each row at least `theme.hitTarget` high, the whole row responds. Mac: system size.
+## Tokens
+| Role | Web | Theme |
+|---|---|---|
+| Chosen fill, dot | `--selected`, `--on-selected` | `colors.selected` (tint), `colors.onSelected` (no native hook) |
+| Option text; muted when disabled | `--text`, `--text-muted` | `colors.text`, `colors.textMuted` |
+| Label, description, error | 13 | `typography.caption` |
+| Option text | 14 | `typography.bodySm` |
+
+The system draws the rings. Web values with no native hook: gap from ring to text `spacing.space12` (`radio.css:35`), invalid edge `colors.negative` (`radio.css:128`).
+## Different from the web
+- No ring on iPhone: a checkmark row is what the system uses for one choice of a few.
+- "" for none: use nil.
+- Name, form post and hidden inputs: nothing posts a form.
+- Arrow keys, Tab entry and wrapping are the system's, as above.
+## Open for the design owner
+1. None chosen: SwiftUI may log a warning for a nil selection with no nil tag (from memory, not checked). Accept it, or always start with a choice?

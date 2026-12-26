@@ -99,6 +99,9 @@
     "layout-gap": {
       "$value": "{grid.grid-gutter-standard}"
     },
+    "layout-header-gap": {
+      "$value": "{spacing.space-40}"
+    },
     "layout-section-gap": {
       "$value": "{spacing.space-72}"
     },

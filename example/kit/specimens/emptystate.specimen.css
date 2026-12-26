@@ -1,0 +1,5 @@
+/* EmptyState block layout only. */
+
+.spec-emptystate {
+  grid-column: 1 / -1;
+}

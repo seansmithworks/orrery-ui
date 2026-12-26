@@ -20,6 +20,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 **Grid**
 - Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
 - The columns and the phone margin are shared by every brand. How tight the grid is, how wide it grows, where it sits and how two panes divide are the brand's, through `kit.layout-gap`, `kit.layout-gutter`, `kit.layout-max-width`, `kit.layout-lead` and `kit.layout-split`. Rule: `grid-tokens`.
+- A page's spaces step up: `kit.layout-gap` from a title to its content, `kit.layout-header-gap` under the page's header, `kit.layout-section-gap` between sections. `kit.layout-seam` parts Split's two panes, more than the gutter parts columns. A phone keeps the order and less of each. Rule: `grid-tokens`.
 - Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns. Rule: `grid-system`.
 
 **Type**
@@ -27,7 +28,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - A `--type-size-*` always travels with its own `--type-line-height-*`; never set a line height by hand. Rule: `type-line-height-pair`.
 - Letter-spacing comes from `--tracking-tight` (large type), `--tracking-normal` (running text and labels) or `--tracking-wide` (a brand's own short uppercase text; no Orrery role uses it), never set by hand. Rule: `tracking-scale`.
 - Prose caps at `--layout-measure`. Rule: `prose-measure`.
-- Headings balance. Paragraphs never end on a lone word. Labels, buttons and tabs are one line; they never wrap or truncate. Rules: `text-wrap-rendered`, `labels-one-line-source`.
+- Headings balance. Paragraphs never end on a lone word. Labels, buttons and tabs are one line; they never wrap or truncate. One exception: a field label or a Form.Actions button wider than its form, or than its column in one, wraps rather than scroll the page sideways. Rules: `text-wrap-rendered`, `labels-one-line-source`.
 - Families come only from the font tokens, `--font-sans`, `--font-mono` and `--font-display`, which the brand sets. `--font-display` is the brand's display face for titles and the hero, usable in page CSS: a brand sets `font.display`, and without one it is the kit's title face, `--kit-font-display`. Rules: `font-family-token`, `font-fallback`.
 - Mono is for literal code, hashes, file paths and commands only. Numbers, dates, IDs, labels, metadata and headings are the sans; `data` is the sans with tabular numerals. A brand that wants mono data sets it and waives the anti-default tell with its reason. Rules: `mono-code-only`, `anti-default-tokens`.
 - No small mono labels, no tracked caps labels, and no eyebrows: nothing sits directly above a heading or a stat to categorize, date or restate it, in any type. `label` is sentence case at normal tracking and heads data (table and tally headers, row keys, scale steps), never a heading. Rule: `no-eyebrow-kickers`.

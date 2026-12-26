@@ -23,6 +23,8 @@
     max-width: var(--layout-read);
     margin-inline: auto;
     padding: var(--space-24) var(--space-8);
+    /* A Message's actions reach out by these --space-8 to line up, so nothing is left past them for a hit area. */
+    --orr-message-spare: 0px;
   }
 
   /* A day: its name in the muted caption, between two hairlines. */

@@ -1,0 +1,310 @@
+/* Toast. Every value is a role, a token, a kit-local property from kit.css or one declared here.
+   The surface is the floating level's drawing: the .orr-floating class in kit/floating.css, which Toast.tsx adds.
+   States: neutral, positive, caution, negative, loading, focus-visible, entering, leaving, swiped.
+
+   The region is in the browser's top layer, above an open dialog, so it needs no z-index. UI SDK measures each toast
+   and writes its height and the heights of those in front of it. The newest sits on top and the oldest at the
+   bottom, where the next to leave is: a toast that arrives moves none of the others, so a button never slides out
+   from under a press. */
+
+@layer orrery.kit {
+  .orr-toasts {
+    --orr-toast-gap: var(--space-8);
+    /* UN-DIALED: five 72px steps. No width token fits a toast. */
+    --orr-toast-width: calc(var(--space-72) * 5);
+    /* The screen's own sides, the larger of the two on both, so either end is clear in every script. */
+    --orr-toast-side: max(
+      var(--space-24),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+    --orr-toast-edge: var(--space-24);
+    --orr-toast-over: calc(var(--space-16) + env(safe-area-inset-top));
+    --orr-toast-under: calc(
+      var(--orr-toast-edge) +
+        max(
+          var(--orr-toast-lift, 0px) + env(safe-area-inset-bottom),
+          var(--keyboard-inset, 0px)
+        )
+    );
+    position: fixed;
+    inset-block: auto var(--orr-toast-under);
+    inset-inline: auto var(--orr-toast-side);
+    box-sizing: border-box;
+    width: min(
+      var(--orr-toast-width),
+      calc(100% - 2 * var(--orr-toast-side))
+    );
+    max-width: none;
+    height: auto;
+    /* No taller than the room over it, so the newest is always on screen. */
+    max-height: max(
+      var(--space-72),
+      calc(100% - var(--orr-toast-under) - var(--orr-toast-over))
+    );
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+  /* --orr-toast-lift: how far to rise over a bar along the bottom of the page. A page with a bar of its own sets it.
+     A TabBar's is its icon, label, padding and rule (tabbar.css); its safe area is already counted. */
+  :root:has(.orr-tabbar):not(:has(.orr-shell__tabbar)) .orr-toasts {
+    --orr-toast-lift: calc(
+      var(--space-32) + var(--space-4) + var(--type-size-11) *
+        var(--type-line-height-11) + 2 * var(--space-8) + var(--line-width)
+    );
+  }
+  /* The shell shows its TabBar only under 768px. */
+  @media (max-width: 767px) {
+    :root:has(.orr-shell__tabbar) .orr-toasts {
+      --orr-toast-lift: calc(
+        var(--space-32) + var(--space-4) + var(--type-size-11) *
+          var(--type-line-height-11) + 2 * var(--space-8) + var(--line-width)
+      );
+    }
+  }
+
+  .orr-toasts > [data-slot="toast-list"] {
+    position: relative;
+    flex: none;
+    height: calc(
+      var(--toast-stack-height, 0px) + max(0, var(--toast-count, 0) - 1) *
+        var(--orr-toast-gap)
+    );
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .orr-toast {
+    /* Up from the bottom of the stack by the toasts under it. */
+    --orr-toast-y: calc(
+      var(--toast-offset, 0px) + var(--toast-height, 0px) -
+        var(--toast-stack-height, 0px) - (var(--toast-count, 1) - 1 - var(--toast-index, 0)) *
+        var(--orr-toast-gap)
+    );
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: var(--toast-index, 0);
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+    padding-block: var(--space-12);
+    padding-inline: var(--space-16) var(--space-8);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+    translate: 0 var(--orr-toast-y);
+  }
+
+  /* While a dialog is open (Toast.tsx puts the region's side at top) the stack has one place: the top of the screen, no
+     more than a third of what a keyboard leaves of it. There it hangs from its top edge, the newest first. */
+  .orr-toasts[data-side="top"] {
+    inset-block: var(--orr-toast-over) auto;
+    max-height: max(
+      var(--space-72),
+      calc(var(--visual-viewport-height, 100dvh) / 3)
+    );
+  }
+  .orr-toasts[data-side="top"] .orr-toast {
+    --orr-toast-y: calc(
+      var(--toast-offset, 0px) + var(--toast-index, 0) * var(--orr-toast-gap)
+    );
+    inset-block: 0 auto;
+  }
+  /* The dialog makes the room: no taller than what is left under the stack, and lower only when its top edge would be
+     in it. Whatever is in the dialog, and however it grows, it scrolls inside that. At once: it is not motion. */
+  :root[data-orr-toasts="top"] .orr-dialog {
+    --orr-toast-strip: calc(
+      var(--orr-toast-stack, 0px) + var(--space-16) +
+        env(safe-area-inset-top) + var(--space-8)
+    );
+    max-height: calc(100% - var(--orr-toast-strip) - var(--space-8));
+    translate: -50% max(-50%, calc(var(--orr-toast-strip) - 50dvh));
+  }
+  @media (max-width: 479px) {
+    :root[data-orr-toasts="top"] .orr-dialog[data-narrow="sheet"] {
+      max-height: min(
+        100% - var(--space-48),
+        100% - var(--orr-toast-strip)
+      );
+      translate: none;
+    }
+  }
+
+  /* The sign, the first line and the buttons share one row, as tall as a button. */
+  .orr-toast__sign {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-20);
+    height: var(--space-32);
+    color: var(--text-muted);
+  }
+  .orr-toast[data-tone="positive"] .orr-toast__sign {
+    color: var(--positive);
+  }
+  .orr-toast[data-tone="caution"] .orr-toast__sign {
+    color: var(--caution);
+  }
+  .orr-toast[data-tone="negative"] .orr-toast__sign {
+    color: var(--negative);
+  }
+  .orr-toast__spinner {
+    box-sizing: border-box;
+    width: var(--space-16);
+    height: var(--space-16);
+    border: var(--ring-width) solid currentColor;
+    border-block-start-color: transparent;
+    border-radius: var(--radius-round);
+  }
+
+  /* The action stands beside the words while both fit on a line, else under them. */
+  .orr-toast__body {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4) var(--space-12);
+    min-width: 0;
+  }
+  .orr-toast__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-block: calc((var(--space-32) - 1lh) / 2);
+    overflow-wrap: anywhere;
+  }
+  .orr-toast__title {
+    font-weight: var(--kit-weight-label);
+  }
+  .orr-toast__description {
+    color: var(--text-muted);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+
+  .orr-toast:focus-visible {
+    outline: var(--ring-width) solid var(--accent);
+    outline-offset: var(--ring-width);
+  }
+
+  /* A phone: the width of the screen, less its margin. */
+  @media (max-width: 479px) {
+    .orr-toasts {
+      --orr-toast-width: 100%;
+      --orr-toast-side: max(
+        var(--space-16),
+        env(safe-area-inset-left),
+        env(safe-area-inset-right)
+      );
+      --orr-toast-edge: var(--space-16);
+    }
+  }
+
+  /* A stack taller than its room scrolls, with space for the ring at its edges. A finger going up or down then
+     scrolls it and sideways still dismisses; !important because UI SDK writes touch-action on the toast itself. */
+  .orr-toasts[data-scrolls] {
+    margin: calc(-1 * var(--space-4));
+    padding: var(--space-4);
+    box-sizing: content-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .orr-toasts[data-scrolls] .orr-toast {
+    touch-action: pan-y !important;
+  }
+
+  /* Motion, all of it transitions, so toasts that come fast retarget and never restart. One comes up from the bottom
+     by its own height, from behind those already there. It goes back down the same way with no rule of its own: the
+     stack stops counting it, which puts its place one toast and one gap lower, and those over it follow.
+     Reduced motion is opacity only. */
+  .orr-toasts,
+  .orr-toast {
+    transition: opacity var(--orr-dur) var(--orr-ease);
+  }
+  /* A dialog opened or closed: they fade in at the other place (Toast.tsx). */
+  .orr-toasts[data-arriving],
+  .orr-toasts[data-arriving] .orr-toast {
+    transition: none;
+  }
+  .orr-toasts[data-arriving] {
+    opacity: 0;
+  }
+  .orr-toast[data-ending-style] {
+    opacity: 0;
+  }
+  @starting-style {
+    .orr-toast {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-toast {
+      transition:
+        opacity var(--orr-dur) var(--orr-ease),
+        translate var(--orr-dur) var(--orr-ease),
+        transform var(--orr-dur) var(--orr-ease);
+    }
+    @starting-style {
+      .orr-toast {
+        translate: 0 calc(var(--orr-toast-y) + 100%);
+      }
+    }
+    /* At the top it comes from over the edge, and goes back there. */
+    @starting-style {
+      .orr-toasts[data-side="top"] .orr-toast {
+        translate: 0 calc(var(--orr-toast-y) - 100%);
+      }
+    }
+    .orr-toasts[data-side="top"]
+      .orr-toast[data-ending-style]:not([data-swipe-direction]) {
+      translate: 0 calc(var(--orr-toast-y) - 100%);
+    }
+    .orr-toast[data-swiping] {
+      transition: none;
+    }
+    .orr-toast__spinner {
+      animation: orr-spin var(--orr-spin-dur) linear infinite;
+    }
+  }
+  /* Swiped or flicked: on the way it was going, past its own size (Toast.tsx, FLIES). Sideways it keeps its height on
+     the screen, so the lower place it is given is taken off again. */
+  .orr-toast[data-swipe-direction="down"] {
+    --orr-toast-fly-y: 100%;
+  }
+  .orr-toast:is([data-swipe-direction="right"], [data-swipe-direction="left"]) {
+    --orr-toast-fly-x: 100%;
+    --orr-toast-fly-y: calc(-1 * (100% + var(--orr-toast-gap)));
+  }
+  .orr-toast[data-swipe-direction="left"] {
+    --orr-toast-fly-x: -100%;
+  }
+  .orr-toast[data-swipe-direction="up"] {
+    --orr-toast-fly-y: -100%;
+  }
+  .orr-toasts[data-side="top"]
+    .orr-toast:is([data-swipe-direction="right"], [data-swipe-direction="left"]) {
+    --orr-toast-fly-y: 0px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Under a finger it still follows; let go, it fades there. */
+    .orr-toast[data-swipe-direction] {
+      --orr-toast-fly-x: initial;
+      --orr-toast-fly-y: initial;
+    }
+    /* It fades where it stood: its own height and gap make up for the place the stack took back. */
+    .orr-toast[data-ending-style] {
+      margin-block-end: calc(var(--toast-height, 0px) + var(--orr-toast-gap));
+    }
+  }
+  /* A key is quicker than any motion: the toast is gone, and those over it are already in place (Toast.tsx, still). */
+  .orr-toasts[data-by-key] .orr-toast {
+    transition: none;
+  }
+}

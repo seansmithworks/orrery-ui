@@ -1,0 +1,92 @@
+{
+  "example": "Avatar.example.tsx",
+  "components": {
+    "Avatar": {
+      "description": "A person or team as a picture, or as initials while it loads, when it fails and when there is none.",
+      "parts": {
+        "Root": {
+          "description": "One person or team, in a box that never changes size.",
+          "passthrough": "@ui-sdk/react/avatar#Avatar",
+          "props": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The full name. Screen readers read it, and the initials come from it, in any script."
+              },
+              "src": {
+                "type": "string",
+                "format": "uri-reference",
+                "x-loads": true,
+                "description": "The picture's URL. Leave it out when there is none: the initials show."
+              },
+              "size": {
+                "type": "string",
+                "enum": ["s", "m", "l"],
+                "description": "s 24px in a dense row, m 32px in a list or a header, l 48px on a profile. Unset, the Stack's, else m."
+              },
+              "decorative": {
+                "type": "boolean",
+                "description": "The name is written beside it, so screen readers skip the avatar."
+              }
+            },
+            "required": ["name"]
+          }
+        },
+        "Stack": {
+          "description": "A few people as one named list, side by side, ending in a count such as +3.",
+          "passthrough": "react#ComponentPropsWithRef<\"ul\">",
+          "slots": ["default"],
+          "props": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "What the people have in common, such as Reviewers. It names the list."
+              },
+              "max": {
+                "type": "number",
+                "description": "The most avatars drawn; the rest become one count. Unset, all are drawn."
+              },
+              "size": {
+                "type": "string",
+                "enum": ["s", "m", "l"],
+                "default": "m",
+                "description": "The size of every avatar in it."
+              },
+              "moreLabel": {
+                "x-type": "function",
+                "description": "What a screen reader hears for the count, given the number. Default: 3 more."
+              },
+              "children": {
+                "x-type": "node",
+                "description": "Avatar.Root elements, the people who matter most first."
+              }
+            },
+            "required": ["label", "children"]
+          }
+        }
+      },
+      "requiredParts": ["Root"],
+      "useWhen": [
+        "A person or team beside their name: a row's leading slot, a comment, an account.",
+        "Who is on something, at a glance: a Stack of reviewers or crew."
+      ],
+      "avoidWhen": [
+        {
+          "text": "A thing rather than a person: a file, a payment, a setting.",
+          "instead": "Icon"
+        },
+        {
+          "text": "A picture people should look at.",
+          "instead": "Image"
+        }
+      ],
+      "a11y": [
+        "Set decorative when the name is written beside it, or the name is read twice.",
+        "To make one a link or a button, put a decorative one inside a control that has a name.",
+        "A Stack's count does not say who is left out: link to the full list when that matters."
+      ]
+    }
+  }
+}

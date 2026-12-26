@@ -26,6 +26,19 @@ export function shownDigits(
   );
 }
 
+/**
+ * The number to hand to the format: a true zero for one that the format rounds to zero, which it would write as "-0".
+ * signDisplay: "negative" says the same, but throws in browsers the kit supports.
+ */
+export function unsigned(
+  value: number,
+  format: Intl.NumberFormatOptions | undefined,
+) {
+  if (value > 0) return value;
+  const text = new Intl.NumberFormat("en-US", format);
+  return text.format(-value) === text.format(0) ? 0 : value;
+}
+
 /** What to draw this frame. Spread it on a Figure. */
 export type Counting = { value: number; format?: Intl.NumberFormatOptions };
 
@@ -69,8 +82,7 @@ export function useCount(
       glide.put(total);
       setPassing(null);
     };
-    // + 0 turns -0 into 0, which a format would draw with a minus sign.
-    const round = (n: number) => Number(n.toFixed(digits)) + 0;
+    const round = (n: number) => Number(n.toFixed(digits));
     const drawn = (n: number) => draw(round(n), format);
     if (
       reduced ||
@@ -86,29 +98,36 @@ export function useCount(
     const goal = round(total);
     // A number that turns around mid-count carries on past `from` first, as anything with speed does.
     const rising = total > from;
+    // A spring that bounces comes back past the total. Once the total is drawn it stays.
+    let there = false;
     setPassing(round(from));
     glide.go(total, roles.count, { onRest: land });
     unwatch.current = glide.value.on("change", (latest) => {
       if (fits?.(drawn(latest)) === false) return land();
       const next = round(latest);
-      setPassing((rising ? next >= goal : next <= goal) ? null : next);
+      there ||= rising ? next >= goal : next <= goal;
+      setPassing(there ? null : next);
     });
   });
 
   useEffect(
     () => () => {
+      // Hidden is not always gone: shown again (an Activity), it is at its total, not where it was stopped.
       unwatch.current?.();
-      glide.stop();
+      glide.put(heading.current);
+      setPassing(null);
     },
     [glide],
   );
-  return passing === null ? { value: total, format } : draw(passing, format);
+  return passing === null
+    ? { value: unsigned(total, format), format }
+    : draw(passing, format);
 }
 
 const draw = (
   value: number,
   format: Intl.NumberFormatOptions | undefined,
-): Counting =>
-  format?.style === "currency"
-    ? { value, format: { ...format, ...WHOLE } }
-    : { value, format };
+): Counting => {
+  const drawn = format?.style === "currency" ? { ...format, ...WHOLE } : format;
+  return { value: unsigned(value, drawn), format: drawn };
+};

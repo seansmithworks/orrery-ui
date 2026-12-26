@@ -250,17 +250,24 @@
       const paint = [s.backgroundColor, ...(el.namespaceURI === "http://www.w3.org/2000/svg" ? [s.fill] : [])];
       for (const role of ["positive", "negative", "caution"]) {
         if (!s.getPropertyValue(`--${role}`).trim()) continue;
-        const c = resolve(el, `var(--${role})`);
+        const c = resolve(el, role);
         if (c && paint.includes(c)) return role;
       }
       return null;
     };
-    const resolve = (el, value) => {
+    // A probe makes the browser style the whole page again, so each answer is kept. It turns
+    // on what the probe inherits: the role's own value, and the color and scheme that value may refer to.
+    const resolved = new Map();
+    const resolve = (el, role) => {
+      const at = (el.closest("svg") || el).parentElement, s = cs(at), value = s.getPropertyValue(`--${role}`).trim();
+      const key = value && [value, s.color, s.colorScheme].join("|");
+      if (key && resolved.has(key)) return resolved.get(key);
       const probe = doc.createElement("span");
-      probe.style.cssText = `position:absolute;visibility:hidden;color:${value}`;
-      (el.closest("svg") || el).parentElement.append(probe);
+      probe.style.cssText = `position:absolute;visibility:hidden;color:var(--${role})`;
+      at.append(probe);
       const c = cs(probe).color;
       probe.remove();
+      if (key) resolved.set(key, c);
       return c;
     };
     const reported = new Set(); // marks reported here, so that a list of them is not reported again below
@@ -314,12 +321,10 @@
       }
       return "";
     };
-    const inks = new Map();
     /** Which of the status colors `color` is, as `el` has them. */
     const roleOf = (color, el) => clear(color) ? null : ["positive", "negative", "caution"].find((r) => {
       const value = cs(el).getPropertyValue(`--${r}`).trim();
-      if (value && !inks.has(value)) inks.set(value, resolve(el, `var(--${r})`));
-      return value && inks.get(value) === color;
+      return value && resolve(el, r) === color;
     }) || null;
     /** The status color of a small mark with no words: a dot, an icon, a dot typed as a character or drawn by ::before. */
     const dotRole = (el) => {
@@ -522,7 +527,7 @@
       // A class or tone called negative on "-0.4%" or "Down 4% from last month" may only mean the sign.
       if (!/\d/.test(readable(el))) says ||= named;
       if (!says || !seen(el)) continue;
-      const [good, bad] = ["positive", "negative"].map((r) => resolve(el, `var(--${r})`));
+      const [good, bad] = ["positive", "negative"].map((r) => resolve(el, r));
       if (!good || !bad || good === bad) continue;
       const wrong = says === "good" ? bad : good;
       if (!(text && s.color === wrong) && s.backgroundColor !== wrong && !(s.borderTopColor === wrong && parseFloat(s.borderTopWidth))) continue;

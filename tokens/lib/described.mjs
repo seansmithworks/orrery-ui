@@ -37,12 +37,18 @@ const GROUND = /^(ground|page|paper|sheet|background|canvas)$/;
 
 const px = (v) => (v.unit === 'px' ? v.value : v.value * 16);
 
+// How a description in the list form opens: "Brand <name> (<what it is for>), from a <reference>: ", the bracket and the reference each left out or
+// not. A reference stands only after the bracket and holds no full stop, colon or semicolon. It says where the look comes from and promises nothing.
+const HEAD = /^(\s*Brand [\w-]+(?: [\w-]+)?(?:\s*\([^()]*\))?)(?:(?<=\)), from an? [^:;.]+)?:\s+/;
+/** The description without its reference: "from a yellow page" colors nothing, and "from a flag chart" does not make the list about charts. */
+const unreferenced = (description) => String(description).replace(HEAD, '$1: ');
+
 /** The part of the text `at` stands in, from one full stop, semicolon or colon to the next, and where in it. */
 const clause = (text, at) => {
   const from = Math.max(...['.', ';', ':', '('].map((c) => text.lastIndexOf(c, at - 1))) + 1, rest = text.slice(from), end = rest.search(/[.;)](?!\d)/);
   // What a colon or a bracket opens belongs to the noun before it: "status colors: green, amber, red", "charts (teal to orange)". Not to the
   // opening words that only say whose description it is: "Brand atlas (charts and maps): violet accent".
-  const start = /^\s*(?:Brand\b[^:]*|[A-Z]\w*\s*\([^)]*\))\s*:/.exec(text)?.[0].length ?? 0;
+  const start = (HEAD.exec(text) ?? /^\s*(?:Brand\b[^:]*|[A-Z]\w*\s*\([^)]*\))\s*:/.exec(text))?.[0].length ?? 0;
   const lead = /[:(]/.test(text[from - 1] ?? '') && from > start && !text.slice(from, at).includes(')') ? text.slice(start, from - 1).split(/[.;](?!\d)/).pop() : '';
   return { led: TOPIC.test(lead), used: TOPIC.test(lead) || USES.test(end < 0 ? rest : rest.slice(0, end)), before: text.slice(from, at) };
 };
@@ -55,7 +61,7 @@ const aside = (text, at) => clause(text, at).led || USES.test(phrase(text, at));
 
 /** The colors a description promises, as [{ word, role, faint }]: role is accent or page when the words beside it say so, null for any of its own. */
 export function colorWords(description) {
-  const text = String(description), out = [];
+  const text = unreferenced(description), out = [];
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
     const word = m[0].toLowerCase(), after = text.slice(m.index + m[0].length);
     if (!(Object.hasOwn(HUES, word) || Object.hasOwn(PALE, word)) || denied(text, m.index)) continue;
@@ -97,7 +103,7 @@ export function describedGate(description, modes, brand) {
     const hex = modes.map((m) => `${m.tokens[`color.${role ?? 'accent'}`]?.value.hex ?? 'a color'} in ${m.id}`).join(', ');
     fail(role ? `${word} ... ${role}` : word, role ? `its color.${role} is ${hex}` : `none of its own colors is (color.accent is ${hex})`);
   }
-  const text = String(description), t = modes[0]?.tokens ?? {};
+  const text = unreferenced(description), t = modes[0]?.tokens ?? {};
   const line = t['border.line-width']?.value, panel = t['radius.radius-panel']?.value, control = t['radius.radius-control']?.value;
   const gone = [['color.accent', t['color.accent']], ['color.page', t['color.page']], ['border.line-width', line], ['radius.radius-panel', panel], ['radius.radius-control', control]].filter(([, x]) => x === undefined).map(([n]) => n);
   if (gone.length) bad.push(`description not checked: brand ${brand} has no ${gone.join(', ')}; describedGate (tokens/lib/described.mjs) reads it`);
@@ -137,10 +143,9 @@ export function describedGate(description, modes, brand) {
 }
 
 // PROMISES. What a description says of the page, the corners, the type, the shadows, the room and the rules is read from one form only, the one the
-// brands here are written in: "Brand <name> (<what it is for>), from a <reference>:", the reference left out or not, and then a list of short phrases, parted by semicolons or full stops into items and
+// brands here are written in: HEAD above ("Brand <name> (<what it is for>), from a <reference>:") and then a list of short phrases, parted by semicolons or full stops into items and
 // by commas, "and", "with" or "over" into parts. A part is judged when the whole of it is one of the phrases below, every other part of its item is
 // a phrase of the same kind in known words, and no other part speaks of the same thing. All else, and all free prose, is left alone.
-const HEAD = /^\s*Brand [\w-]+(?: [\w-]+)?(?:\s*\([^()]*\)(?:, from an? [^:;.]+)?)?:\s+/;
 const DARK = 'black near-black off-black charcoal graphite midnight dark inky'.split(' '), LIGHT = 'white off-white light pale cream ivory linen parchment ecru eggshell'.split(' ');
 const NEUTRAL = '(?:gr[ae]ys?|graphite|charcoal|slate|stone|neutrals?)', GROUNDS = '(?:pages?|ground|background|canvas|paper)';
 const WEIGHTS = { thin: [0, 300], light: [0, 400], regular: [400, 500], medium: [400, 600], semibold: [500, 700], bold: [600, 900], heavy: [600, 1000], 'extra-bold': [700, 1000] };

@@ -88,7 +88,7 @@
       "$value": "{radius.radius-tick}"
     },
     "layout-section-gap": {
-      "$value": "{spacing.space-24}"
+      "$value": "{spacing.space-48}"
     },
     "chart-grid": {
       "$value": { "value": 0, "unit": "px" }

@@ -1,0 +1,60 @@
+/* EmptyState. Every value is a role, a token or a kit hook. No states: its buttons have their own.
+
+   It takes the place of the content, so it starts on the content's own edge: not centered, no box, no picture. Only
+   error draws a sign, the one kind where something is wrong.
+   It is a size container, so its actions stack by its own width, in a side pane as on a phone. */
+
+@layer orrery.kit {
+  .orr-emptystate {
+    container: orr-emptystate / inline-size;
+    box-sizing: border-box;
+    /* A size container has no width of its own to give a flex parent. */
+    width: 100%;
+    min-width: 0;
+    padding-block: var(--space-32);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+
+  .orr-emptystate__sign {
+    display: block;
+    margin-block-end: var(--space-12);
+    color: var(--negative);
+  }
+
+  /* UN-DIALED: a short column reads as one thought; no width token is this narrow. */
+  .orr-emptystate__title,
+  .orr-emptystate__description {
+    max-width: calc(var(--space-72) * 6);
+  }
+  .orr-emptystate__title {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: var(--type-size-17);
+    line-height: var(--type-line-height-17);
+    font-weight: var(--kit-weight-title);
+  }
+  .orr-emptystate__description {
+    margin: var(--space-4) 0 0;
+    color: var(--text-muted);
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  .orr-emptystate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    margin-block-start: var(--space-20);
+  }
+
+  /* Narrow: each action as wide as the state, the main one first. */
+  @container orr-emptystate (width < 440px) {
+    .orr-emptystate__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+}

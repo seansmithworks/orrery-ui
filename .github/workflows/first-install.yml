@@ -8,7 +8,11 @@ on:
       - "kit/**"
       - "tokens/generated/css/**"
       - "scripts/add-kit.mjs"
+      - "scripts/add-kit/**"
       - "scripts/first-install.mjs"
+      - "scripts/existing-app.mjs"
+      - "scripts/existing-app/**"
+      - "scripts/lib/test-app.mjs"
       - "package-lock.json"
       - ".github/workflows/first-install.yml"
 concurrency:
@@ -33,3 +37,20 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run first-install -- ${{ matrix.app }}
+  existing:
+    # Orrery added to an app that already has Tailwind and shadcn/ui: its pages stay the same to the pixel.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [next, vite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run existing-app -- ${{ matrix.app }}

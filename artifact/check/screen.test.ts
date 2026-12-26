@@ -1207,6 +1207,11 @@ describe("status-swap: a change, a budget, a target", () => {
   const G = "color: var(--positive)", R = "color: var(--negative)";
   const fig = (label: string, change: string, style: string, after = "vs October") => `<div><p>${label}</p><p>29</p><p><span style="${style}">${change}</span> <span>${after}</span></p></div>`;
   const swaps = (html: string) => run(html).filter((f) => f.check === "status-swap");
+  it("a color set on one mark is not taken for the page's own", () => {
+    const rise = (mark = "") => `<div><span>Revenue</span> <span>$10</span> <span style="color: var(--negative)${mark}">+4%</span></div>`;
+    const own = "--negative: rgb(0, 0, 255)";
+    expect(swaps(`<section>${rise(`; ${own}`)}</section><article style="${own}">${rise()}</article>`)).toHaveLength(1);
+  });
   it.each([
     ["more late returns in green", fig("Late returns", "+8", G)],
     ["errors up", fig("Errors", "\u25b2 12%", G)],

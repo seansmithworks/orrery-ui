@@ -19,7 +19,8 @@ export type GridScan = {
  *
  * A row counts as a layout when two or more of its cells are at least 64px tall, so buttons, chips and lines of text in a
  * row are not measured. It stops at anything with its own side padding or border (a card, a table cell): what is inside
- * sits on that part's inset, not on the page. A kit Grid inside a Split divides its pane evenly, so its cells follow the pane,
+ * sits on that part's inset, not on the page. A Split's main pane is the exception: its padding is the seam, so what is
+ * inside still starts on the page's columns and may end where the pane's room does. A kit Grid inside a Split divides its pane evenly, so its cells follow the pane,
  * not the page. data-off-grid="<reason>" leaves a block and its contents out.
  */
 export function scanGrid(): GridScan {
@@ -66,12 +67,21 @@ export function scanGrid(): GridScan {
       const by = x - lines[i];
       return Math.abs(by) > NEAR ? `${edge} ${px(Math.abs(by))} ${by > 0 ? "after" : "before"} column ${i + 1} ${line}` : null;
     };
+    // Whether a block's edge is where the room of the main pane it sits in begins or ends.
+    const flush = (el: Element, side: "left" | "right") => {
+      const pane = el.parentElement!.closest(".orr-split__main");
+      if (!pane) return false;
+      const p = pane.getBoundingClientRect();
+      const pad = getComputedStyle(pane);
+      const edge = side === "left" ? p.left + parseFloat(pad.paddingLeft) : p.right - parseFloat(pad.paddingRight);
+      return Math.abs(el.getBoundingClientRect()[side] - edge) <= NEAR;
+    };
     const check = (el: Element, where: string, both: boolean) => {
       out.blocks++;
       const r = el.getBoundingClientRect();
       const why = [
-        miss(r.left, starts, "starts", "starts"),
-        both ? miss(r.right, ends, "ends", "ends") : r.right > left + width + NEAR ? `runs ${px(r.right - left - width)} past the last column` : null,
+        flush(el, "left") ? null : miss(r.left, starts, "starts", "starts"),
+        both ? (flush(el, "right") ? null : miss(r.right, ends, "ends", "ends")) : r.right > left + width + NEAR ? `runs ${px(r.right - left - width)} past the last column` : null,
       ].filter(Boolean);
       if (why.length) out.off.push(`${where}: ${name(el)} ${why.join(" and ")}`);
     };
@@ -98,7 +108,7 @@ export function scanGrid(): GridScan {
       for (const c of cells) {
         const k = getComputedStyle(c);
         const inset = [k.paddingLeft, k.paddingRight, k.borderLeftWidth, k.borderRightWidth].some((v) => parseFloat(v) > 0);
-        if (!inset || c.hasAttribute("data-off-grid")) walk(c);
+        if (!inset || c.matches(".orr-split__main") || c.hasAttribute("data-off-grid")) walk(c);
       }
     };
     const all = page.getBoundingClientRect();

@@ -59,7 +59,9 @@ export function createGlide(initial: number): Glide {
         : { ...SPRINGS[travel.spring], type: spring, velocity: speed }),
       onUpdate: (latest) => value.set(latest),
       onComplete: () => {
-        if (run === next) run = null;
+        // Something watching the value may have sent it elsewhere on this very frame: then it did not arrive.
+        if (run !== next) return;
+        run = null;
         options.onRest?.();
       },
     });
