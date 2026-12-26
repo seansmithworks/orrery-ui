@@ -61,9 +61,11 @@ if (kind === "vite") {
   write(`${src}app/toasts.tsx`, toasts.replace(/"…\/[^"]*"/, '"../orrery"'));
   edit(layout, /^/, 'import { Toasts } from "./toasts";\n');
   edit(layout, /\{children\}/, "{children}<Toasts />");
+  // A page of the app's own that raises one.
+  write(`${src}app/toast/page.tsx`, '"use client";\nimport { Button, Toast } from "../../orrery";\nexport default function Page() {\n  return <Button onClick={() => Toast.show("Message archived")}>Archive</Button>;\n}\n');
   run("npm", ["run", "build"]);
   start = () => serve("npx", ["next", "start", "-p", String(PORT)], app, base);
-  urls = ["/", "/all"];
+  urls = ["/", "/all", "/toast"];
 } else {
   // A plain folder, then one with a src, where the copy goes there.
   fs.mkdirSync(app);
@@ -125,6 +127,22 @@ for (const url of urls) {
   if (chosen.page !== light.page) wrong.push(`${url}: data-theme="light" lost to a dark system: ${JSON.stringify(chosen)}`);
   console.log(`${url}: light ${light.page}, dark ${dark.page}, button padding ${light.padding}px, ${await tab.locator("[data-part]").count()} examples`);
   if (kind === "next" && !(await tab.locator('[data-slot="toast-region"]').count())) wrong.push(`${url}: no toast region`);
+  if (url === "/toast") {
+    // Drawn, and on top: a press at its center lands in it.
+    await tab.getByRole("button", { name: "Archive" }).click();
+    const words = tab.locator('[data-slot="toast-region"]').getByText("Message archived", { exact: true });
+    const shown = await words.waitFor({ timeout: 5000 }).then(() => tab.waitForTimeout(600)).then(
+      () =>
+        words.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return Boolean(el.closest('[data-slot="toast-region"]').contains(document.elementFromPoint(x + width / 2, y + height / 2)));
+        }),
+      () => false,
+    );
+    console.log(`${url}: the toast ${shown ? "appears" : "does not appear"}`);
+    if (!shown) wrong.push(`${url}: no toast appeared after a press`);
+    if (process.env.PICTURE) await tab.screenshot({ path: process.env.PICTURE });
+  }
   await tab.close();
 }
 await browser.close();
