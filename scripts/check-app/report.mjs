@@ -7,17 +7,19 @@
 const LEVELS = { fix: "Fix", look: "Look at" };
 
 /** A contrast this far under what is needed is one a person agrees with; nearer than that is a look. */
-const CLEARLY_FAINT = 0.85;
+const CLEARLY_FAINT = 0.8;
 
 const fix = (weight, what, change) => ({ level: "fix", weight, what, change });
 const look = (weight, what, change) => ({ level: "look", weight, what, change });
 
 /** screen.js and crowding.js write their detail for the Artifact page checker; "(3 times)" and color talk aside, it is plain. */
 const said = (detail = "") => detail.replace(/ \(\d+ times\)$/, "");
+/** A link's words are the entry's name already, and screen.js has none for a link drawn by its own boxes. */
+const link = (detail) => said(detail).replace(/^"[^"]*" /, "It ");
 
 const RULES = {
   "error-viewport": () =>
-    fix(95, "A phone shows the whole page shrunk, with tiny words.", 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page\'s head.'),
+    fix(95, "A real phone shows the whole page shrunk, with tiny words (the picture here can't show that).", 'Add <meta name="viewport" content="width=device-width, initial-scale=1"> to the page\'s head.'),
   "sideways-scroll": (d) =>
     /^the page scrolls sideways/.test(d.detail)
       ? fix(100, "The page slides sideways.", `Make this fit the window (${said(d.detail).replace("the page scrolls sideways: ", "")}): let it wrap, shrink, or scroll inside its own box.`)
@@ -44,8 +46,8 @@ const RULES = {
       : fix(75, "Tabbing to this shows nothing, so a keyboard user can't tell where they are.", "Give it a visible focus ring (:focus-visible); don't remove the outline without putting something in its place."),
   "dead-link": (d) =>
     d.handled || /runs a script|nothing on the page has that id/.test(d.detail)
-      ? look(50, "This link may not go anywhere.", `${said(d.detail)}. Point it at a real address, or make it a button if it does something on this page.`)
-      : fix(68, "Clicking this link does nothing.", `${said(d.detail)}. Point it at a real address, or make it a button if it does something on this page.`),
+      ? look(50, "This link may not go anywhere.", `${link(d.detail)}. Point it at a real address, or make it a button if it does something on this page.`)
+      : fix(68, "Clicking this link does nothing.", `${link(d.detail)}. Point it at a real address, or make it a button if it does something on this page.`),
   "meta-viewport": () => fix(64, "People can't zoom in on a phone.", "Take user-scalable=no and maximum-scale out of the viewport tag."),
   "document-title": () => fix(35, "The browser tab has no name.", "Give the page a <title>."),
   "html-has-lang": () => fix(30, "A screen reader may read the page in the wrong language.", 'Set the language on the page: <html lang="en">.'),
@@ -135,7 +137,7 @@ export function group(raws) {
       others: uniq(set.slice(1).map((t) => t.words).filter((w) => w && w !== first.words)),
       problems: problems.map(({ weight, ...p }) => p),
       component: first.component,
-      selector: first.selector,
+      selector: first.selector.length > 100 ? `…${first.selector.slice(-99)}` : first.selector,
       // Only ever seen with a menu or dialog open: which one.
       after: views.every((v) => v.after !== undefined) ? views[0].after : undefined,
       seen: {

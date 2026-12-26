@@ -44,7 +44,7 @@ const json = async (args: string[]) => {
   return { code: r.code, ...JSON.parse(r.out) };
 };
 
-type Item = { level: string; name: string; count: number; problems: { rule: string; level: string }[] };
+type Item = { level: string; name: string; marked: boolean; count: number; problems: { rule: string; level: string }[] };
 const rules = (items: Item[]) => items.flatMap((i) => i.problems.map((p) => p.rule));
 
 test("finds the faults that were planted, once each, and pictures them", async () => {
@@ -56,6 +56,11 @@ test("finds the faults that were planted, once each, and pictures them", async (
   expect(rows).toHaveLength(1);
   expect(rows[0].count).toBe(4);
   expect(items.filter((i) => i.name.includes("Save changes"))).toHaveLength(1);
+  // A link nothing listens for is certainly dead; one a script listens for is a look.
+  const level = (name: string) => items.find((i) => i.name.includes(name))?.level;
+  expect([level("Read the plans"), level("Open help")]).toEqual(["fix", "look"]);
+  // What has scrolled out of sight in its own box is listed, and no number points at the empty place.
+  expect(items.find((i) => i.problems.some((p) => p.rule === "image-alt"))?.marked).toBe(false);
   // No dark look, so no dark pictures.
   const names = r.pages[0].pictures.map((p: string) => path.basename(p)).sort();
   expect(names).toEqual(["desktop-clean.png", "desktop.png", "phone-clean.png", "phone.png"]);

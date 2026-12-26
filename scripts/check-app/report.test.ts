@@ -18,6 +18,17 @@ describe("levels and words", () => {
   it("only asks for a look at a near miss", () => {
     expect(explain("color-contrast", { ratio: 4.34, need: 4.5 }).level).toBe("look");
   });
+  it("only asks for a look at a common blue a little under the standard", () => {
+    expect(explain("color-contrast", { ratio: 3.63, need: 4.5 }).level).toBe("look");
+    expect(explain("color-contrast", { ratio: 3.33, need: 4.5 }).level).toBe("fix");
+  });
+  it("does not repeat a link's words, which the entry already names", () => {
+    expect(explain("dead-link", { detail: '"" has href="#", which goes nowhere' }).change).not.toContain('""');
+  });
+  it("cuts a selector too long to read", () => {
+    const [item] = group([raw("color-contrast", "a", faint, { selector: `div#${"x".repeat(300)} > a` })]);
+    expect(item.selector.length).toBeLessThanOrEqual(100);
+  });
   it("says fix for a link that goes nowhere, and look when a script may be handling it", () => {
     expect(explain("dead-link", { detail: '"Pricing" has href="#", which goes nowhere' }).level).toBe("fix");
     expect(explain("dead-link", { detail: '"Pricing" has href="#", which goes nowhere', handled: true }).level).toBe("look");

@@ -52,7 +52,10 @@ const darkOnly = (brand) => !read(path.join(BRANDS, `${brand}.css`)).includes("p
 function copyOf({ app, brand, dark, layers, dir }) {
   const names = tokenNames(brands().flatMap((b) => [`${b}.css`, `${b}.system.css`].map((f) => read(path.join(BRANDS, f)))));
   // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
-  const check = path.relative(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs")).split(path.sep).join("/");
+  // Beside the app, as the README clones it, that is a short way; from further off the full path says it better.
+  const file = path.join(fs.realpathSync(REPO), "scripts/check-app.mjs");
+  const way = path.relative(app, file);
+  const check = (way.startsWith(`..${path.sep}..${path.sep}..`) ? file : way).split(path.sep).join("/");
   const say = (file) =>
     read(path.join(WORDS, file))
       .replaceAll("{{dir}}", dir)

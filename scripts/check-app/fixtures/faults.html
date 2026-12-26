@@ -17,6 +17,8 @@
   <h1>Team</h1>
   <p class="faint">This sentence is far too light to read.</p>
   <p><a href="#">Read the plans</a></p>
+  <!-- A script listens for this one: it may well do something. -->
+  <div id="help"><p><a href="#">Open help</a></p></div>
   <p><input type="text" name="q7"></p>
   <p><button class="flat" type="button">Save changes</button></p>
   <table>
@@ -29,6 +31,11 @@
     </tbody>
   </table>
   <p class="wide">A line that does not wrap and is wider than a phone, so the page goes sideways.</p>
+  <!-- A picture with no description, below the fold of its own scroll box, and a link there that Tab scrolls to. -->
+  <div style="height: 40px; overflow: auto">
+    <div style="margin-top: 80px"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="20" height="20"> <a href="/fine.html">Older notes</a></div>
+  </div>
 </main>
+<script>document.getElementById("help").addEventListener("click", (e) => e.preventDefault());</script>
 </body>
 </html>

@@ -628,6 +628,13 @@ describe("the guides", () => {
     expect(block).toMatch(/^"use client";\n[^]*Toast\.Region/);
   });
 
+  it("give the check command as the app's folder reaches it", () => {
+    const [, to] = read(copy, "AGENTS.md").match(/^node "?(.*?check-app\.mjs)"? http/m) ?? [];
+    expect(fs.existsSync(path.resolve(app, to))).toBe(true);
+    // A path that climbs further than a sibling folder is given in full instead.
+    expect(to).not.toMatch(/^\.\.\/\.\.\/\.\./);
+  });
+
   it("point only to files and variables that were copied, with nothing left to fill in", () => {
     const listed = read(copy, "PARTS.md");
     for (const name of parts) expect(listed).toContain(`## ${name}\n`);

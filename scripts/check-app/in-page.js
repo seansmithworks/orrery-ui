@@ -78,17 +78,42 @@
 
   /** A link that a script on the page may be handling: its address says nothing about what a click does. */
   const handled = (el) => {
-    const props = Object.keys(el).find((k) => k.startsWith("__reactProps"));
-    return !!(el.onclick || (props && el[props].onClick) || el.matches("[role], [aria-expanded], [aria-controls], [aria-haspopup], [data-toggle], [data-bs-toggle], [data-action], [data-target]"));
+    if (el.matches("[role], [aria-expanded], [aria-controls], [aria-haspopup], [data-toggle], [data-bs-toggle], [data-action], [data-target]")) return true;
+    const up = [];
+    for (let e = el; e; e = e.parentElement) up.push(e);
+    const listens = (e) => !!e.onclick || !!globalThis.checkAppListens?.has(e);
+    // React hears every click at its root, so there only a handler it was given counts.
+    const props = (e) => e[Object.keys(e).find((k) => k.startsWith("__reactProps"))];
+    if (props(el)) return listens(el) || up.some((e) => props(e)?.onClick);
+    // Elsewhere one listener far up often serves many links. Not on the window: the browser driver has its own there.
+    return [...up, document].some(listens);
   };
 
   /* Where screen.js is right for an Artifact page and wrong for an app, it is left out here. */
   const CONTROL = "button, a[href], summary, [role=button], [role=tab], [role=switch], [role=menuitem]";
-  const needless = (el, check, detail) =>
-    // A list drawn as a button, outside a form, shows its own choice ("Admin" in a member's row), as a native one does.
-    (check === "hidden-label" && el.matches("button") && !el.closest("form") && squash(el.textContent) !== "") ||
-    // A tooltip on a control that has words of its own only adds to them: a shortcut, a longer explanation.
-    (check === "hover-only" && /^the title /.test(detail) && squash(el.closest(CONTROL)?.textContent) !== "" && !!el.closest(CONTROL));
+  const shown = (el) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
+  /** A menu that shows on hover and also opens when its button is pressed. */
+  const pressable = (el) => {
+    for (let e = el, i = 0; e && i < 3; i++, e = e.parentElement) if (e.parentElement?.querySelector(":scope > [aria-expanded], :scope > [aria-haspopup]")) return true;
+    return false;
+  };
+  const needless = (el, check, detail) => {
+    // A link nobody sees now is not on the screen.
+    if (check === "dead-link") return !shown(el);
+    if (check === "hidden-label")
+      // A list drawn as a button, outside a form, shows its own choice ("Admin" in a member's row), as a native one does.
+      // A box drawn see-through is a button in disguise, and what is drawn in its place says what it is.
+      return (el.matches("button") && !el.closest("form") && squash(el.textContent) !== "") || (el.matches("[type=checkbox], [type=radio]") && getComputedStyle(el).opacity === "0");
+    if (check !== "hover-only") return false;
+    if (!/^the title /.test(detail)) return pressable(el);
+    // In a control it is the control's name, or adds to it: a shortcut, a longer explanation.
+    if (el.closest(CONTROL)) return true;
+    const title = el.getAttribute("title") || "";
+    return (
+      // Round a control, it is the control's name over again. With nothing drawn, or written for a machine, it is data.
+      !!el.querySelector(CONTROL) || !squash(el.textContent) && el.getBoundingClientRect().width < 8 || /\w=[^ ]*&/.test(title)
+    );
+  };
 
   const found = (el, rule, data = {}) => ({ rule, data, el: hold(el), thing: describe(el) });
 
@@ -126,6 +151,7 @@
             /* a selector the page cannot read back */
           }
           // The browser's own tick box and radio button, with their labels, are exempt from the size rule.
+          if (el && v.id === "image-alt" && (el.getBoundingClientRect().width < 3 || el.getBoundingClientRect().height < 3)) return [];
           if (!el || (v.id === "target-size" && el.matches("input[type=checkbox], input[type=radio]"))) return [];
           const contrast = node.any.find((c) => c.id === "color-contrast")?.data;
           const data = contrast ? { ratio: Number(contrast.contrastRatio), need: parseFloat(contrast.expectedContrastRatio) } : { help: v.help };
@@ -143,6 +169,17 @@
         if (el === document.body || el === document.documentElement) return null;
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1 || (el.checkVisibility && !el.checkVisibility())) return null;
+        // Scrolled or cut out of sight inside a box of its own: a number there would point at nothing.
+        const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+        let fixed = false;
+        for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          fixed ||= s.position === "fixed";
+          if (a === el || (s.overflowX === "visible" && s.overflowY === "visible")) continue;
+          const b = a.getBoundingClientRect();
+          if (x < b.left || x > b.right || y < b.top || y > b.bottom) return null;
+        }
+        if (fixed && (y < 0 || y > innerHeight)) return null;
         return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
       }),
   };

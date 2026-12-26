@@ -15,6 +15,9 @@
   input, button { font: inherit; padding: 8px 12px; }
   nav a[aria-current] { font-weight: 700; text-decoration: underline; }
   nav a { margin-right: 16px; text-decoration: none; }
+  input:focus-visible + span { outline: 2px solid #36c; }
+  .fly .menu { opacity: 0; visibility: hidden; }
+  .fly:hover .menu, .fly button[aria-expanded="true"] + .menu { opacity: 1; visibility: visible; }
 </style>
 </head>
 <body>
@@ -33,6 +36,13 @@
     <label style="margin: 0"><input type="radio" name="shape" style="margin: 0"> Square</label>
   </fieldset>
   <p><button type="button" style="outline: 3px solid #36c">Shown as focused</button></p>
+  <div class="fly"><button type="button" aria-expanded="false">Languages</button><div class="menu"><a href="/fine.html">French</a></div></div>
+  <span title="ctx_ver=Z39.88-2004&amp;rft_val_fmt=book">&nbsp;</span>
+  <div title="Main menu"><button type="button" aria-label="Open">=</button></div>
+  <p style="position: relative"><input type="checkbox" aria-label="Sidebar" style="position: absolute; opacity: 0; width: 40px; height: 32px"><span aria-hidden="true">&#9776;</span></p>
+  <a href="#" style="display: none">Kept for later</a>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="0" height="10">
+  <div><a href="/faults.html" style="display: inline-block"><div title="upvote" style="width: 24px; height: 24px; background: #555"></div></a></div>
 </main>
 </body>
 </html>

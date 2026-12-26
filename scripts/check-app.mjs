@@ -70,6 +70,13 @@ function holdBack() {
   HTMLFormElement.prototype.submit = () => {};
   window.open = () => null;
   window.print = () => {};
+  // Which things the page listens for a click on: a link with a listener may well do something.
+  const listens = (globalThis.checkAppListens = new WeakSet());
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (type === "click" && this) listens.add(this);
+    return add.call(this || window, type, ...rest);
+  };
 }
 
 /** What the drawn page is, when it is not the screen that was asked for. */
@@ -159,6 +166,8 @@ async function focusFindings(page) {
   const found = [];
   const picture = () => page.screenshot({ animations: "disabled", caret: "hide" });
   await page.evaluate(() => (document.activeElement?.blur(), scrollTo({ top: 0, behavior: "instant" })));
+  // Tabbing scrolls the boxes it goes into: where each stood is put back before the picture is taken.
+  await page.evaluate(() => (globalThis.checkAppScrolled = [...document.querySelectorAll("body *")].filter((e) => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth).map((e) => [e, e.scrollLeft, e.scrollTop])));
   const stops = new Set();
   for (let i = 0; i < TAB_STOPS; i++) {
     await page.keyboard.press("Tab");
@@ -186,7 +195,11 @@ async function focusFindings(page) {
     // Back where it was, so that the next Tab goes on from here.
     await page.evaluate((id) => globalThis.checkApp.el(id).focus({ preventScroll: true }), stop.id);
   }
-  await page.evaluate(() => (document.activeElement?.blur(), scrollTo({ top: 0, behavior: "instant" })));
+  await page.evaluate(() => {
+    document.activeElement?.blur();
+    for (const [e, left, top] of globalThis.checkAppScrolled) e.scrollTo({ left, top, behavior: "instant" });
+    scrollTo({ top: 0, behavior: "instant" });
+  });
   return found;
 }
 
