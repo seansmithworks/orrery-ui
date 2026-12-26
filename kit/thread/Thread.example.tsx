@@ -1,6 +1,6 @@
 // Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under
-// it sends. A sent message joins the thread, and a streaming reply follows it until Stop finishes it. No timers:
-// the reply's words are fixed, so the example is the same every time. The page gives the thread its height.
+// it sends. A sent message moves near the top of the thread (follow="question"), and a streaming reply fills in below it
+// until Stop ends it. No timers: the reply's words are fixed, so the example is the same every time. The page gives the thread its height.
 import { useState } from "react";
 import { CodeBlock, Composer, Message, Thread } from "../index";
 
@@ -8,7 +8,7 @@ type Turn = {
   id: number;
   role: "user" | "assistant";
   text: string;
-  status?: "done" | "streaming";
+  status?: "streaming" | "stopped";
 };
 
 export default function SupportChat() {
@@ -30,7 +30,7 @@ export default function SupportChat() {
     ]);
   const stop = () =>
     setTurns((all) =>
-      all.map((t) => (t.status === "streaming" ? { ...t, status: "done" } : t)),
+      all.map((t) => (t.status === "streaming" ? { ...t, status: "stopped" } : t)),
     );
 
   return (
@@ -42,7 +42,7 @@ export default function SupportChat() {
         height: "calc(var(--space-72) * 8)",
       }}
     >
-      <Thread.Root style={{ flex: 1 }}>
+      <Thread.Root follow="question" style={{ flex: 1 }}>
         <Thread.Day dateTime="2026-12-19">Today</Thread.Day>
         {turns.slice(0, 1).map((t) => (
           <Message key={t.id} role={t.role} time="2026-12-19T09:12:00">

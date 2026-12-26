@@ -4,6 +4,11 @@ import type { SpecimenProps } from "../specimen";
 export const block = "Thread";
 export const note = "strawman";
 
+/** Read from its start, so its end is out of view and the arrow shows. */
+const toTop = (el: HTMLDivElement | null) => {
+  if (el) requestAnimationFrame(() => (el.scrollTop = 0));
+};
+
 export default function ThreadSpecimen(_: SpecimenProps) {
   return (
     <div className="spec-fields">
@@ -33,6 +38,24 @@ export default function ThreadSpecimen(_: SpecimenProps) {
           tabIndex={-1}
         >
           <Message role="assistant">A log that holds no button still scrolls from the keyboard.</Message>
+        </Thread.Root>
+      </div>
+      <div className="spec-cell" data-cell="arrow to the end">
+        <span className="spec-label" aria-hidden="true">
+          arrow to the end
+        </span>
+        <Thread.Root
+          ref={toTop}
+          aria-label="Long specimen conversation"
+          follow="question"
+          style={{ height: "calc(var(--space-72) * 4)" }}
+        >
+          <Message role="user">How do I rotate the key without downtime?</Message>
+          <Message role="assistant">
+            <p>Create the new key first, and store it next to the old one.</p>
+            <p>Redeploy both services that read it, one after the other, and check that each one starts.</p>
+            <p>Then revoke the old key. It stops working in an hour, so nothing in flight is cut off.</p>
+          </Message>
         </Thread.Root>
       </div>
     </div>
