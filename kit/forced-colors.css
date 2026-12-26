@@ -99,6 +99,7 @@
     @media (hover: hover) {
       .orr-switch[data-checked]:not([data-disabled], [data-readonly]):hover {
         --orr-switch-on-fill: Highlight;
+        --orr-switch-on-edge: Highlight;
       }
     }
 

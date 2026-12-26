@@ -115,6 +115,27 @@ test.describe("a pale brand color", () => {
   });
 });
 
+test("forced colors: a switch that is on keeps the selection color on its edge under the pointer", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await openSpecimen(page);
+  await page.addStyleTag({
+    content: "*, *::before, *::after { transition: none !important; }",
+  });
+  const on = page
+    .locator(
+      '[data-panel="orrery-light"] .orr-switch[data-checked]:not([data-disabled], [data-readonly], [data-invalid], [data-ground] *, .orr-bleed *)',
+    )
+    .first();
+  await on.hover();
+  const [edge, fill] = await on.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return [s.borderTopColor, s.backgroundColor];
+  });
+  expect(edge).toBe(fill);
+});
+
 /** WCAG 2.2 contrast of two rgb() colors. */
 function ratio(a: string, b: string) {
   const lum = (v: string) =>

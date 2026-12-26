@@ -96,11 +96,12 @@
         [data-readonly],
         [data-invalid]
       ):hover {
-      border-color: color-mix(
+      --orr-switch-on-edge: color-mix(
         in srgb,
         var(--orr-selected-line),
         var(--orr-selected-mark) var(--orr-hover-mix)
       );
+      border-color: var(--orr-switch-on-edge);
     }
   }
 
