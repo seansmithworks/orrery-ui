@@ -12,6 +12,7 @@ import * as designmd from '../lib/designmd.mjs';
 import * as signature from '../lib/signature.mjs';
 import * as limits from '../lib/limits.mjs';
 import * as grid from '../lib/grid.mjs';
+import * as ground from '../lib/ground.mjs';
 import { CHECKS } from './check-source.mjs';
 
 export const RULES_FILE = path.join(REPO, 'tokens/rules/rules.json');
@@ -20,9 +21,9 @@ const KINDS = ['token-gate', 'source-check', 'artifact-checker', 'test'];
 const LAYERS = ['floor', 'house'];
 const APPLIES = ['tokens', 'source', 'page'];
 // Token gates live in these modules. A ref is `<file>#<export>` or `<file>#<export>.<method>` (a method on what the export returns).
-const MODULES = { 'tokens/lib/system.mjs': system, 'tokens/lib/checks.mjs': checks, 'tokens/lib/gates.mjs': gates, 'tokens/lib/bridge.mjs': bridge, 'tokens/lib/designmd.mjs': designmd, 'tokens/lib/signature.mjs': signature, 'tokens/lib/limits.mjs': limits, 'tokens/lib/grid.mjs': grid };
+const MODULES = { 'tokens/lib/system.mjs': system, 'tokens/lib/checks.mjs': checks, 'tokens/lib/gates.mjs': gates, 'tokens/lib/bridge.mjs': bridge, 'tokens/lib/designmd.mjs': designmd, 'tokens/lib/signature.mjs': signature, 'tokens/lib/limits.mjs': limits, 'tokens/lib/grid.mjs': grid, 'tokens/lib/ground.mjs': ground };
 // Seeded-failure tests are found by name in these files.
-const TEST_FILES = ['tokens/test.mjs', 'tokens/test-checks.mjs', 'tokens/rules/test-rules.mjs'];
+const TEST_FILES = ['tokens/test.mjs', 'tokens/test-checks.mjs', 'tokens/test-ground.mjs', 'tokens/rules/test-rules.mjs'];
 // Files whose test titles may open with a rule id in brackets. A title whose rule is gone means the rule was dropped and its check left behind.
 const TAGGED_FILES = [...TEST_FILES, 'kit/catalog/test.mjs', 'artifact/check/core.test.ts'];
 const ARTIFACT_CHECK = 'artifact/check/check.mjs';
