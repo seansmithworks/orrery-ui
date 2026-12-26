@@ -24,7 +24,18 @@ const EVERY = readdirSync(FOLDER).filter((brand) =>
   existsSync(new URL(`${brand}/brand.tokens.json`, FOLDER)),
 );
 /** The lists in view, by what their rows end in. */
-const KINDS = ["icons", "words", "three", "component", "one"];
+const KINDS = [
+  "icons",
+  "words",
+  "three",
+  "component",
+  "missing first",
+  "missing last",
+  "own word",
+  "stack",
+  "stack of one",
+  "one",
+];
 
 async function open(
   page: Page,
@@ -196,7 +207,7 @@ test.describe("rows with controls", () => {
               const list = page.locator(`[data-list="${name}"]`);
               const m = await list.evaluate(measure);
               // One small button never needs a line of its own.
-              const stacked = window < 1200 && kind !== "one";
+              const stacked = window < 1200 && !/one$/.test(kind);
               found.push(...faults(m, name, stacked));
               if (picturesOff(m.rows)) found.push(`${name}: a picture is low`);
             }
@@ -249,6 +260,86 @@ test.describe("rows with controls", () => {
     expect(faults(await list.evaluate(measure), "", true)).toEqual([]);
     await listWidth(page, 640);
     expect(faults(await list.evaluate(measure), "", false)).toEqual([]);
+  });
+
+  test("a Stack that is a column stands beside the text, or under it, and never squeezes it", async ({
+    page,
+  }) => {
+    for (const [window, width] of [
+      [1200, 1120],
+      [390, 358],
+      [320, 288],
+    ]) {
+      await open(page, "list", window);
+      await listWidth(page, width);
+      const m = await page.locator("[data-stack]").evaluate(measure);
+      const off = m.rows.filter(({ text, controls: [role, trash] }) => {
+        const clear =
+          window === 1200 ? role.start >= text.end : role.top >= text.bottom;
+        return !(
+          clear &&
+          text.end - text.start > 200 &&
+          role.end - role.start > 100 &&
+          role.end < width + 0.5 &&
+          trash.top >= role.bottom
+        );
+      });
+      expect(off, `${window}`).toEqual([]);
+      expect(spread(m.rows.map((r) => r.controls[0].start))).toBeLessThan(0.5);
+    }
+  });
+
+  test("a word in a control's place is set and placed as the roles are, wherever it was written", async ({
+    page,
+  }) => {
+    for (const [window, width] of [
+      [1200, 1120],
+      [390, 358],
+      [320, 288],
+    ]) {
+      await open(page, "list", window);
+      await listWidth(page, width);
+      const quiet = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.color = "var(--text-muted)";
+        return getComputedStyle(probe).color;
+      });
+      for (const dir of ["ltr", "rtl"])
+        for (const kind of ["icons", "component", "own word"]) {
+          const at = await page
+            .locator(`[data-list="${dir} ${kind}"]`)
+            .evaluate((list, stacked) => {
+              const text = (el: Element) => {
+                const walk = document.createTreeWalker(
+                  el,
+                  NodeFilter.SHOW_TEXT,
+                );
+                const range = document.createRange();
+                range.selectNodeContents(walk.nextNode()!);
+                const box = range.getBoundingClientRect();
+                const rtl = getComputedStyle(list).direction === "rtl";
+                return { start: rtl ? -box.right : box.left, top: box.top };
+              };
+              const cell = list.querySelector(".orr-row__actions")!;
+              const own = getComputedStyle(cell.firstElementChild ?? cell);
+              // Beside the text it lines up with the roles, and under it with the text.
+              const beside = list.querySelector(
+                stacked ? ".orr-row__title" : ".orr-select__value",
+              )!;
+              return {
+                off: Math.abs(text(cell).start - text(beside).start),
+                color: own.color,
+                size: own.fontSize,
+                role: getComputedStyle(list.querySelector(".orr-select")!)
+                  .fontSize,
+              };
+            }, window < 1200);
+          const name = `${window} ${dir} ${kind}`;
+          expect(at.off, name).toBeLessThan(0.6);
+          expect(at.color, name).toBe(quiet);
+          expect(at.size, name).toBe(at.role);
+        }
+    }
   });
 
   test("a list in a column that centers takes the width there is", async ({
@@ -752,6 +843,21 @@ test.describe("the member list", () => {
       await expect(email).toBeFocused();
       await expect(email).toHaveAttribute("aria-invalid", "true");
       await expect(rows).toHaveCount(before);
+      // Again, with nothing changed: it is said again.
+      const again = page.evaluate(
+        () =>
+          new Promise<string>((said) => {
+            const region = document.querySelector(
+              '[data-ui-sdk-announcer=""]',
+            )!;
+            new MutationObserver(
+              () => region.textContent && said(region.textContent),
+            ).observe(region, { childList: true, characterData: true });
+          }),
+      );
+      await email.press("Enter");
+      expect(await again).toContain(words);
+      await expect(email).toBeFocused();
     }
   });
 

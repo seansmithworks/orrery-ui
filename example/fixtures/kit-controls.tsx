@@ -9,6 +9,7 @@ import {
   PageHeader,
   RowList,
   Select,
+  Stack,
   Toast,
 } from "../../kit";
 import "../../kit/kit.css";
@@ -84,6 +85,15 @@ const Controls = ({ who, value }: { who: string; value?: string }) => (
     <Trash who={who} />
   </>
 );
+/** A component that leaves out the control an owner doesn't have, and one that says the word in its place. */
+const NoRole = ({ who, owner }: { who: string; owner?: boolean }) => (
+  <>
+    {owner ? null : <Role who={who} />}
+    <Trash who={who} />
+  </>
+);
+const Word = ({ who, owner }: { who: string; owner?: boolean }) =>
+  owner ? "Owner" : <Controls who={who} />;
 const Quiet = ({ children }: { children: string }) => (
   <Button variant="quiet" size="s">
     {children}
@@ -143,6 +153,49 @@ const LISTS: Record<string, ReactNode[]> = {
     "Owner",
     <Controls who="Marcus Bell" value="billing" />,
     <Controls who="Hana Kobayashi" />,
+  ],
+  "missing first": [
+    <NoRole who="Priya Raman" owner />,
+    <NoRole who="Marcus Bell" />,
+    <NoRole who="Hana Kobayashi" />,
+  ],
+  "missing last": [
+    <>
+      <Role who="Priya Raman" />
+      {null}
+    </>,
+    <>
+      <Role who="Marcus Bell" value="billing" />
+      <Trash who="Marcus Bell" />
+    </>,
+    <Controls who="Hana Kobayashi" />,
+  ],
+  "own word": [
+    <Word who="Priya Raman" owner />,
+    <Word who="Marcus Bell" />,
+    <Word who="Hana Kobayashi" />,
+  ],
+  stack: [
+    <Stack direction="row">
+      <NoRole who="Priya Raman" owner />
+    </Stack>,
+    <Stack direction="row">
+      <Controls who="Marcus Bell" value="billing" />
+    </Stack>,
+    <Stack direction="row">
+      <Controls who="Hana Kobayashi" />
+    </Stack>,
+  ],
+  "stack of one": [
+    <Stack direction="row">
+      <Trash who="Priya Raman" />
+    </Stack>,
+    <Stack>
+      <Trash who="Marcus Bell" />
+    </Stack>,
+    <Stack direction="row">
+      <Trash who="Hana Kobayashi" />
+    </Stack>,
   ],
   one: [
     <Trash who="Priya Raman" />,
@@ -218,6 +271,28 @@ const Wrapped = () => (
           <div style={{ display: "flex", gap: "var(--space-12)" }}>
             <Controls who={who} />
           </div>
+        }
+      />
+    ))}
+  </RowList.Root>
+);
+
+/** The same two in the kit's Stack, one over the other. */
+const Stacked = () => (
+  <RowList.Root
+    data-stack=""
+    aria-label="In a Stack"
+    style={{ width: "var(--w, 320px)" }}
+  >
+    {PEOPLE.map(([who, email]) => (
+      <RowList.Row
+        key={who}
+        title={who}
+        secondary={email}
+        actions={
+          <Stack>
+            <Controls who={who} />
+          </Stack>
         }
       />
     ))}
@@ -338,6 +413,7 @@ createRoot(document.getElementById("root")!).render(
           <>
             <Lists />
             <Wrapped />
+            <Stacked />
             <Sized />
             <Centered />
           </>
