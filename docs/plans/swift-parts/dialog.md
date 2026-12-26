@@ -40,6 +40,7 @@ It already gives the content its theme again (`Sheet.swift:32`). A system alert 
 | CloseIcon `label` | `closeLabel: String = "Close"` | the spoken name |
 
 Trigger and Close take `tone`, `negative` for a delete (here: `role: .destructive`); buttons have a size `l`; and `narrow="sheet"` sits the dialog on the bottom edge of a small screen with the main button lowest.
+A delete repeated on every row of a list opens its dialog from a quiet button: a muted trash icon named for its row, or an item in the row's menu. The red word is for a delete that stands alone; solid red stays on the confirming button.
 ## States
 | State | Enters when | Leaves when | Must be true |
 |---|---|---|---|

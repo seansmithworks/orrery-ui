@@ -7,7 +7,7 @@
 //   3. defaults   a stated default equals the destructuring initializer in the component function, and every initializer is stated.
 //   4. parts      a compound entry's parts are exactly the compound object's members; inside and requiredParts name real parts.
 //   5. example    the folder's golden example exists, default-exports a component, imports the kit only from "../index", and uses
-//                 every component in its folder and every required part.
+//                 every component in its folder and every required part. A page listed under "pages" does all but the last.
 //   6. prose      length and count limits, `instead` resolves, and the repo's em-dash rule over the JSON text.
 //   7. aggregate  kit/catalog.json equals what kit/catalog/build.mjs builds from the folder files.
 // The schema is defined here (no JSON Schema validator): schemaProblems rejects any key or value shape this file does not know.
@@ -277,8 +277,9 @@ export function schemaProblems(catalog) {
     const at = `catalog: ${c.file}`;
     if (c.error) { bad.push(`${at} is not valid JSON: ${c.error}`); continue; }
     if (!isObj(c.data)) { bad.push(`${at} must be { "example": "<File>.example.tsx", "components": {} }`); continue; }
-    for (const k of Object.keys(c.data)) if (!['example', 'components'].includes(k)) bad.push(`${at} has unknown key ${k}`);
+    for (const k of Object.keys(c.data)) if (!['example', 'pages', 'components'].includes(k)) bad.push(`${at} has unknown key ${k}`);
     if (typeof c.data.example !== 'string' || !c.data.example.endsWith('.example.tsx')) bad.push(`${at}: example must name a <File>.example.tsx in kit/${c.folder}/`);
+    if (c.data.pages !== undefined && !(Array.isArray(c.data.pages) && c.data.pages.length && c.data.pages.every((p) => typeof p === 'string' && p.endsWith('.example.tsx') && p !== c.data.example))) bad.push(`${at}: pages must list whole-page examples, each a <File>.example.tsx in kit/${c.folder}/`);
     if (!isObj(c.data.components) || !Object.keys(c.data.components).length) { bad.push(`${at}: components must name at least one component`); continue; }
     for (const [n, e] of Object.entries(c.data.components)) bad.push(...entryShape(e, `${at} ${n}`, false));
   }
@@ -424,34 +425,38 @@ export function partsProblems(kit, catalog) {
 
 // ---- 5. Golden example.
 
-/** Failure lines for each folder's example. `read(rel)` returns a file's text or null (a seeded test passes its own). */
+/** Failure lines for each folder's example and whole pages. `read(rel)` returns a file's text or null (a seeded test passes its own). */
 export function exampleProblems(catalog, root = REPO, read = (f) => (fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), 'utf8') : null)) {
   const bad = [];
   for (const c of catalog) {
     if (typeof c.data?.example !== 'string') continue;
-    const file = `kit/${c.folder}/${c.data.example}`, at = `catalog: ${file}`;
-    const strays = fs.existsSync(path.join(root, 'kit', c.folder)) ? fs.readdirSync(path.join(root, 'kit', c.folder)).filter((f) => f.endsWith('.example.tsx') && f !== c.data.example) : [];
+    const strays = fs.existsSync(path.join(root, 'kit', c.folder)) ? fs.readdirSync(path.join(root, 'kit', c.folder)).filter((f) => f.endsWith('.example.tsx') && f !== c.data.example && !c.data.pages?.includes(f)) : [];
     for (const s of strays) bad.push(`catalog: kit/${c.folder}/${s} is an example ${c.file} does not name; each folder has one golden example`);
-    const text = read(file);
-    if (text === null) { bad.push(`${at} does not exist (named by ${c.file})`); continue; }
-    const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    if (sf.parseDiagnostics.length) { bad.push(`${at} could not be parsed`); continue; }
-    const fns = new Set(sf.statements.filter(ts.isFunctionDeclaration).map((f) => f.name?.text));
-    const isDefault = (s) => s.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
-    const def = sf.statements.find((s) => (ts.isFunctionDeclaration(s) && isDefault(s)) || (ts.isExportAssignment(s) && !s.isExportEquals));
-    const component = def && (ts.isFunctionDeclaration(def) ? /^[A-Z]/.test(def.name?.text ?? '') : ts.isIdentifier(def.expression) && fns.has(def.expression.text) && /^[A-Z]/.test(def.expression.text));
-    if (!component) bad.push(`${at} must default-export a component (export default function Name() {...})`);
-    for (const s of sf.statements.filter(ts.isImportDeclaration)) {
-      const spec = s.moduleSpecifier.text;
-      if (spec.startsWith('.') && spec !== '../index') bad.push(`${at} imports ${spec}; import the kit only from "../index", the way a consumer sees it`);
-    }
-    const tags = new Set();
-    const walk = (n) => { if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) tags.add(n.tagName.getText(sf)); ts.forEachChild(n, walk); };
-    walk(sf);
-    const roots = new Set([...tags].map((t) => t.split('.')[0]));
-    for (const [name, entry] of Object.entries(c.data.components ?? {})) {
-      if (!roots.has(name)) bad.push(`${at} does not use ${name}; the golden example uses every component in its folder`);
-      for (const p of entry?.requiredParts ?? []) if (!tags.has(`${name}.${p}`)) bad.push(`${at} does not use ${name}.${p}, a required part`);
+    for (const name of [c.data.example, ...(c.data.pages ?? [])]) {
+      const file = `kit/${c.folder}/${name}`, at = `catalog: ${file}`;
+      const text = read(file);
+      if (text === null) { bad.push(`${at} does not exist (named by ${c.file})`); continue; }
+      const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      if (sf.parseDiagnostics.length) { bad.push(`${at} could not be parsed`); continue; }
+      const fns = new Set(sf.statements.filter(ts.isFunctionDeclaration).map((f) => f.name?.text));
+      const isDefault = (s) => s.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
+      const def = sf.statements.find((s) => (ts.isFunctionDeclaration(s) && isDefault(s)) || (ts.isExportAssignment(s) && !s.isExportEquals));
+      const component = def && (ts.isFunctionDeclaration(def) ? /^[A-Z]/.test(def.name?.text ?? '') : ts.isIdentifier(def.expression) && fns.has(def.expression.text) && /^[A-Z]/.test(def.expression.text));
+      if (!component) bad.push(`${at} must default-export a component (export default function Name() {...})`);
+      for (const s of sf.statements.filter(ts.isImportDeclaration)) {
+        const spec = s.moduleSpecifier.text;
+        if (spec.startsWith('.') && spec !== '../index') bad.push(`${at} imports ${spec}; import the kit only from "../index", the way a consumer sees it`);
+      }
+      // A whole page uses what it needs; the golden example, all of its folder.
+      if (name !== c.data.example) continue;
+      const tags = new Set();
+      const walk = (n) => { if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) tags.add(n.tagName.getText(sf)); ts.forEachChild(n, walk); };
+      walk(sf);
+      const roots = new Set([...tags].map((t) => t.split('.')[0]));
+      for (const [part, entry] of Object.entries(c.data.components ?? {})) {
+        if (!roots.has(part)) bad.push(`${at} does not use ${part}; the golden example uses every component in its folder`);
+        for (const p of entry?.requiredParts ?? []) if (!tags.has(`${part}.${p}`)) bad.push(`${at} does not use ${part}.${p}, a required part`);
+      }
     }
   }
   return bad;

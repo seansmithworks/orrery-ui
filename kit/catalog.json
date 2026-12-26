@@ -408,7 +408,8 @@
         ]
       },
       "useWhen": [
-        "A familiar action in a toolbar or a dense row where the icon alone is understood: close, undo, more."
+        "A familiar action in a toolbar or a dense row where the icon alone is understood: close, undo, more.",
+        "A delete that every row offers: icon trash, quiet, tone negative. It is muted until pointed at or pressed."
       ],
       "avoidWhen": [
         {
@@ -1329,11 +1330,15 @@
               },
               "trailing": {
                 "x-type": "node",
-                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip."
+                "description": "The value at the end in tabular numerals: an amount, a count, a static Chip. A control goes in actions."
               },
               "meta": {
                 "x-type": "node",
                 "description": "A muted line under the trailing value, such as a time."
+              },
+              "actions": {
+                "x-type": "node",
+                "description": "One to three size s controls in a fragment: Select, Button, Menu. null keeps a column, a word stands in; both go in the fragment itself."
               },
               "href": {
                 "type": "string",
@@ -1350,7 +1355,7 @@
               },
               "opens": {
                 "type": "boolean",
-                "description": "Ends the row in a chevron. On for a link unless current is passed; set it on an onClick row that opens something."
+                "description": "Ends the row in a chevron. On for a link unless current or actions is passed; set it on an onClick row that opens something."
               },
               "tone": {
                 "type": "string",
@@ -1377,7 +1382,8 @@
       ],
       "useWhen": [
         "A feed of records with a name and a value: recent payments, members, deploys.",
-        "A list where each row opens its item: give every row href, or every row onClick."
+        "A list where each row opens its item: give every row href, or every row onClick.",
+        "A list to manage, with a role or a delete on each row: pass actions. MemberList.example.tsx is the whole page."
       ],
       "avoidWhen": [
         {
@@ -1391,7 +1397,8 @@
       ],
       "a11y": [
         "Name the list with aria-label or aria-labelledby pointing at its heading.",
-        "Do not put a Button or link inside a row that has href or onClick; the row is already the control.",
+        "Put a Button, Select or Menu in actions, never in title or trailing: a row with href or onClick is itself a control.",
+        "Name each control for its row: Role for Priya Raman, Remove Priya Raman.",
         "Give an interactive row a title that names where it goes; the whole row's text is its name."
       ],
       "example": {
@@ -1671,7 +1678,7 @@
       ],
       "example": {
         "file": "kit/dialog/Dialog.example.tsx",
-        "code": "// Golden example: confirm before deleting an orbit. Close the dialog any way but Delete and focus returns to\n// its trigger, the default: set no finalFocus for that, on a Dialog, Menu or Popover. Only Delete removes the\n// row, and the trigger with it, so only then does finalFocus send focus to the list heading. Spacing is token\n// variables only.\nimport { useRef, useState } from \"react\";\nimport { Dialog } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <ul\n        style={{\n          display: \"flex\",\n          flexDirection: \"column\",\n          gap: \"var(--space-12)\",\n          margin: 0,\n          padding: 0,\n          listStyle: \"none\",\n        }}\n      >\n        {orbits.map((orbit) => (\n          <li\n            key={orbit.id}\n            style={{\n              display: \"flex\",\n              alignItems: \"center\",\n              justifyContent: \"space-between\",\n              gap: \"var(--space-16)\",\n            }}\n          >\n            <span>{orbit.name}</span>\n            <Dialog.Root>\n              <Dialog.Trigger\n                tone=\"negative\"\n                aria-label={`Delete ${orbit.name}`}\n              >\n                Delete\n              </Dialog.Trigger>\n              {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n              <Dialog.Popup\n                finalFocus={() =>\n                  deleting.current === orbit.id ? heading.current : undefined\n                }\n              >\n                <Dialog.Header>\n                  <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                  <Dialog.CloseIcon />\n                </Dialog.Header>\n                <Dialog.Description>\n                  Its {orbit.moons} moons and their notes go with it. This\n                  cannot be undone.\n                </Dialog.Description>\n                <Dialog.Actions>\n                  <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                  <Dialog.Close\n                    variant=\"primary\"\n                    tone=\"negative\"\n                    onClick={() => {\n                      deleting.current = orbit.id;\n                      setOrbits((all) => all.filter((o) => o.id !== orbit.id));\n                    }}\n                  >\n                    Delete orbit\n                  </Dialog.Close>\n                </Dialog.Actions>\n              </Dialog.Popup>\n            </Dialog.Root>\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
+        "code": "// Golden example: confirm before deleting an orbit. Every row can be deleted, so the button that offers it is a quiet\n// icon, and the red waits for the button that confirms. A delete that stands alone, as at the foot of a settings page,\n// says it in red words: <Dialog.Trigger tone=\"negative\">Delete orbit</Dialog.Trigger>.\n// Close the dialog any way but Delete and focus returns to its trigger, the default: set no finalFocus for that, on a\n// Dialog, Menu or Popover. Only Delete removes the row, and the trigger with it, so only then does finalFocus send\n// focus to the list heading.\nimport { useRef, useState } from \"react\";\nimport { Dialog, IconButton, RowList } from \"../index\";\n\nconst ORBITS = [\n  { id: \"kepler\", name: \"Kepler\", moons: 12 },\n  { id: \"vesta\", name: \"Vesta\", moons: 3 },\n];\n\nexport default function DeleteOrbit() {\n  const [orbits, setOrbits] = useState(ORBITS);\n  const heading = useRef<HTMLHeadingElement>(null);\n  // The orbit being deleted, read when its dialog closes.\n  const deleting = useRef<string | null>(null);\n\n  return (\n    <section aria-labelledby=\"orbits-heading\">\n      <h2 id=\"orbits-heading\" ref={heading} tabIndex={-1} style={{ margin: 0 }}>\n        Orbits\n      </h2>\n      <RowList.Root aria-labelledby=\"orbits-heading\">\n        {orbits.map((orbit) => (\n          <RowList.Row\n            key={orbit.id}\n            title={orbit.name}\n            secondary={`${orbit.moons} moons`}\n            actions={\n              <Dialog.Root>\n                <Dialog.Trigger\n                  render={\n                    <IconButton\n                      icon=\"trash\"\n                      size=\"s\"\n                      variant=\"quiet\"\n                      tone=\"negative\"\n                      aria-label={`Delete ${orbit.name}`}\n                    />\n                  }\n                />\n                {/* Unset or undefined, finalFocus is the trigger. Override it only when the trigger is gone at close. */}\n                <Dialog.Popup\n                  finalFocus={() =>\n                    deleting.current === orbit.id ? heading.current : undefined\n                  }\n                >\n                  <Dialog.Header>\n                    <Dialog.Title>Delete {orbit.name}?</Dialog.Title>\n                    <Dialog.CloseIcon />\n                  </Dialog.Header>\n                  <Dialog.Description>\n                    Its {orbit.moons} moons and their notes go with it. This\n                    cannot be undone.\n                  </Dialog.Description>\n                  <Dialog.Actions>\n                    <Dialog.Close variant=\"secondary\">Keep orbit</Dialog.Close>\n                    <Dialog.Close\n                      variant=\"primary\"\n                      tone=\"negative\"\n                      onClick={() => {\n                        deleting.current = orbit.id;\n                        setOrbits((all) =>\n                          all.filter((o) => o.id !== orbit.id),\n                        );\n                      }}\n                    >\n                      Delete orbit\n                    </Dialog.Close>\n                  </Dialog.Actions>\n                </Dialog.Popup>\n              </Dialog.Root>\n            }\n          />\n        ))}\n      </RowList.Root>\n    </section>\n  );\n}\n"
       }
     },
     "EmptyState": {
@@ -4120,7 +4127,7 @@
                   "m"
                 ],
                 "default": "m",
-                "description": "m draws at the 44px hit target; s draws 32px for a dense header or toolbar and keeps a 44px hit area."
+                "description": "m draws at the 44px hit target; s draws 32px for a dense header, toolbar or row and keeps a 44px hit area."
               }
             },
             "required": []

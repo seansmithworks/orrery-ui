@@ -107,7 +107,8 @@
         ]
       },
       "useWhen": [
-        "A familiar action in a toolbar or a dense row where the icon alone is understood: close, undo, more."
+        "A familiar action in a toolbar or a dense row where the icon alone is understood: close, undo, more.",
+        "A delete that every row offers: icon trash, quiet, tone negative. It is muted until pointed at or pressed."
       ],
       "avoidWhen": [
         {

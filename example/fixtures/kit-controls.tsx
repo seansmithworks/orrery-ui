@@ -1,0 +1,425 @@
+// Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action.
+// ?view=<list|page|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
+import { useState, type ComponentType, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Avatar,
+  Button,
+  IconButton,
+  PageHeader,
+  RowList,
+  Select,
+  Stack,
+  Toast,
+} from "../../kit";
+import "../../kit/kit.css";
+
+const params = new URLSearchParams(location.search);
+const view = params.get("view") ?? "list";
+const brand = params.get("brand") ?? "orrery";
+document.documentElement.dataset.brand = brand;
+document.documentElement.dataset.theme = params.get("theme") ?? "light";
+// The brand's tokens, without the system's mode block, so data-theme alone picks the mode.
+const tokens = import.meta.glob<string>("../../tokens/generated/css/*.css", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+const style = document.createElement("style");
+style.textContent = [`${brand}.css`, `${brand}.system.css`]
+  .map((file) =>
+    tokens[`../../tokens/generated/css/${file}`].replace(
+      /@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g,
+      "",
+    ),
+  )
+  .join("\n");
+document.head.prepend(style);
+// Else the browser's 8px pushes the lists 8px into the page's own 16px gutter.
+document.body.style.margin = "0";
+// Not a plain import: the page is newer than this file.
+const pages = import.meta.glob<{ default: ComponentType }>(
+  "../../kit/datalist/MemberList.example.tsx",
+  { eager: true },
+);
+
+const ROLES = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+  billing: "Billing and invoices",
+};
+
+function Role({ who, value = "member" }: { who: string; value?: string }) {
+  const [role, setRole] = useState(value);
+  return (
+    <Select.Root
+      items={ROLES}
+      value={role}
+      onValueChange={(next) => setRole(String(next))}
+    >
+      <Select.Trigger size="s" aria-label={`Role for ${who}`} />
+      <Select.Popup align="end">
+        {Object.entries(ROLES).map(([id, label]) => (
+          <Select.Item key={id} value={id}>
+            {label}
+          </Select.Item>
+        ))}
+      </Select.Popup>
+    </Select.Root>
+  );
+}
+const Trash = ({ who }: { who: string }) => (
+  <IconButton
+    icon="trash"
+    variant="quiet"
+    tone="negative"
+    size="s"
+    aria-label={`Remove ${who}`}
+  />
+);
+/** What a row's own component returns: the row sees one element, and the page shows two controls. */
+const Controls = ({ who, value }: { who: string; value?: string }) => (
+  <>
+    <Role who={who} value={value} />
+    <Trash who={who} />
+  </>
+);
+/** A component that leaves out the control an owner doesn't have, and one that says the word in its place. */
+const NoRole = ({ who, owner }: { who: string; owner?: boolean }) => (
+  <>
+    {owner ? null : <Role who={who} />}
+    <Trash who={who} />
+  </>
+);
+const Word = ({ who, owner }: { who: string; owner?: boolean }) =>
+  owner ? "Owner" : <Controls who={who} />;
+const Quiet = ({ children }: { children: string }) => (
+  <Button variant="quiet" size="s">
+    {children}
+  </Button>
+);
+
+const LONG = "hana.kobayashi@contractors.northwind.example";
+/** What each list's four rows end in. The last row has none. */
+const LISTS: Record<string, ReactNode[]> = {
+  icons: [
+    <>
+      Owner
+      {null}
+    </>,
+    <>
+      <Role who="Marcus Bell" value="admin" />
+      <Trash who="Marcus Bell" />
+    </>,
+    <>
+      <Role who="Hana Kobayashi" />
+      <Trash who="Hana Kobayashi" />
+    </>,
+  ],
+  words: [
+    <>
+      <Role who="Priya Raman" value="owner" />
+      <Quiet>Remove</Quiet>
+    </>,
+    <>
+      {null}
+      <Quiet>Remove</Quiet>
+    </>,
+    <>
+      <Role who="Hana Kobayashi" />
+      <Quiet>Cancel invite</Quiet>
+    </>,
+  ],
+  three: [
+    <>
+      <Role who="Priya Raman" />
+      <Button size="s">Resend</Button>
+      <Quiet>Remove</Quiet>
+    </>,
+    <>
+      <Role who="Marcus Bell" />
+      <Button size="s">Send again</Button>
+      <Quiet>Cancel invite</Quiet>
+    </>,
+    <>
+      <Role who="Hana Kobayashi" />
+      {null}
+      <Quiet>Remove</Quiet>
+    </>,
+  ],
+  // No row holds a fragment: nothing but what is drawn says there are two.
+  component: [
+    "Owner",
+    <Controls who="Marcus Bell" value="billing" />,
+    <Controls who="Hana Kobayashi" />,
+  ],
+  "missing first": [
+    <NoRole who="Priya Raman" owner />,
+    <NoRole who="Marcus Bell" />,
+    <NoRole who="Hana Kobayashi" />,
+  ],
+  "missing last": [
+    <>
+      <Role who="Priya Raman" />
+      {null}
+    </>,
+    <>
+      <Role who="Marcus Bell" value="billing" />
+      <Trash who="Marcus Bell" />
+    </>,
+    <Controls who="Hana Kobayashi" />,
+  ],
+  "own word": [
+    <Word who="Priya Raman" owner />,
+    <Word who="Marcus Bell" />,
+    <Word who="Hana Kobayashi" />,
+  ],
+  stack: [
+    <Stack direction="row">
+      <NoRole who="Priya Raman" owner />
+    </Stack>,
+    <Stack direction="row">
+      <Controls who="Marcus Bell" value="billing" />
+    </Stack>,
+    <Stack direction="row">
+      <Controls who="Hana Kobayashi" />
+    </Stack>,
+  ],
+  "stack of one": [
+    <Stack direction="row">
+      <Trash who="Priya Raman" />
+    </Stack>,
+    <Stack>
+      <Trash who="Marcus Bell" />
+    </Stack>,
+    <Stack direction="row">
+      <Trash who="Hana Kobayashi" />
+    </Stack>,
+  ],
+  one: [
+    <Trash who="Priya Raman" />,
+    <Trash who="Marcus Bell" />,
+    <Trash who="Hana Kobayashi" />,
+  ],
+};
+const PEOPLE = [
+  ["Priya Raman", "priya@northwind.example"],
+  ["Marcus Bell", "marcus@northwind.example"],
+  ["Hana Kobayashi", LONG],
+  ["Tom Lindqvist", "tom@northwind.example"],
+];
+
+const Lists = () =>
+  (["ltr", "rtl"] as const).map((dir) =>
+    Object.entries(LISTS).flatMap(([kind, actions]) =>
+      [false, true].map((href) => {
+        const name = [dir, kind, href && "links"].filter(Boolean).join(" ");
+        return (
+          <RowList.Root
+            key={name}
+            dir={dir}
+            data-list={name}
+            aria-label={name}
+            style={{ width: "var(--w, 320px)" }}
+          >
+            {PEOPLE.map(([who, email], i) => (
+              <RowList.Row
+                key={who}
+                // One row has no picture: its words still stand in line.
+                leading={
+                  i === 1 ? undefined : <Avatar.Root name={who} decorative />
+                }
+                title={who}
+                secondary={email}
+                href={href ? `#${who}` : undefined}
+                actions={actions[i]}
+              />
+            ))}
+          </RowList.Root>
+        );
+      }),
+    ),
+  );
+
+/** A list in a parent that takes its width from it. */
+const Sized = () => (
+  <div style={{ display: "flex" }}>
+    <RowList.Root data-sized="" aria-label="Sized by its content">
+      <RowList.Row
+        title="Priya Raman"
+        secondary="priya@northwind.example"
+        actions={LISTS.icons[1]}
+      />
+    </RowList.Root>
+  </div>
+);
+
+/** Two controls in an element of the caller's own, laid out by it. */
+const Wrapped = () => (
+  <RowList.Root
+    data-wrapped=""
+    aria-label="Wrapped"
+    style={{ width: "var(--w, 320px)" }}
+  >
+    {PEOPLE.slice(0, 2).map(([who, email]) => (
+      <RowList.Row
+        key={who}
+        title={who}
+        secondary={email}
+        actions={
+          <div style={{ display: "flex", gap: "var(--space-12)" }}>
+            <Controls who={who} />
+          </div>
+        }
+      />
+    ))}
+  </RowList.Root>
+);
+
+/** The same two in the kit's Stack, one over the other. */
+const Stacked = () => (
+  <RowList.Root
+    data-stack=""
+    aria-label="In a Stack"
+    style={{ width: "var(--w, 320px)" }}
+  >
+    {PEOPLE.map(([who, email]) => (
+      <RowList.Row
+        key={who}
+        title={who}
+        secondary={email}
+        actions={
+          <Stack>
+            <Controls who={who} />
+          </Stack>
+        }
+      />
+    ))}
+  </RowList.Root>
+);
+
+/** A list in a column that centers what is in it. */
+const Centered = () => (
+  <div
+    data-column=""
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      width: "100%",
+    }}
+  >
+    <RowList.Root data-centered="" aria-label="Centered">
+      <RowList.Row
+        title="Priya Raman"
+        secondary="priya@northwind.example"
+        actions={LISTS.icons[1]}
+      />
+    </RowList.Root>
+  </div>
+);
+
+/** A quiet delete in each of its states, and a plain toggle to hold the one that is on against. */
+const Buttons = () => {
+  const trash = {
+    icon: "trash",
+    variant: "quiet",
+    tone: "negative",
+  } as const;
+  return (
+    <div style={{ display: "flex", gap: "var(--space-24)" }}>
+      <IconButton {...trash} aria-label="rest" />
+      <IconButton {...trash} aria-label="on" pressed />
+      <IconButton icon="trash" variant="quiet" aria-label="plain on" pressed />
+      <IconButton {...trash} aria-label="disabled" disabled />
+      <IconButton {...trash} aria-label="disabled on" disabled pressed />
+      <IconButton {...trash} aria-label="sending" loading />
+      {/* As Menu and Popover mark the button whose popup is showing. */}
+      <IconButton
+        {...trash}
+        aria-label="opens"
+        aria-haspopup="dialog"
+        aria-expanded
+      />
+    </div>
+  );
+};
+
+const Headers = () => (
+  <>
+    <div data-header="short">
+      <PageHeader
+        title="Members"
+        description="7 people, 1 invited"
+        actions={<Button variant="primary">Invite</Button>}
+      />
+    </div>
+    <div data-header="wordy">
+      <PageHeader
+        title="Members"
+        description="Invite people, set their roles, and remove access."
+        actions={<Button variant="primary">Invite</Button>}
+      />
+    </div>
+    <div data-header="long title">
+      <PageHeader
+        title="Everyone in the Aberdeen office"
+        description="7 people, 1 invited"
+        actions={<Button variant="primary">Invite</Button>}
+      />
+    </div>
+    <div data-header="two">
+      <PageHeader
+        title="Members"
+        description="7 people, 1 invited"
+        actions={
+          <>
+            <Button>Export everyone</Button>
+            <Button variant="primary">Invite people</Button>
+          </>
+        }
+      />
+    </div>
+  </>
+);
+
+const Page = Object.values(pages)[0]?.default ?? (() => null);
+
+createRoot(document.getElementById("root")!).render(
+  <main
+    style={{
+      display: view === "page" ? "block" : "grid",
+      justifyItems: view === "list" ? "start" : undefined,
+      gap: "var(--space-32)",
+      padding: view === "page" ? 0 : "var(--space-32) var(--space-16)",
+      minHeight: "100vh",
+      boxSizing: "border-box",
+      background: "var(--page)",
+      color: "var(--text)",
+      fontFamily: "var(--font-sans)",
+    }}
+  >
+    {view === "page" ? (
+      <Page />
+    ) : (
+      <>
+        <h1 style={{ margin: 0 }}>{view}</h1>
+        {view === "header" ? (
+          <Headers />
+        ) : view === "buttons" ? (
+          <Buttons />
+        ) : (
+          <>
+            <Lists />
+            <Wrapped />
+            <Stacked />
+            <Sized />
+            <Centered />
+          </>
+        )}
+        <Toast.Region />
+      </>
+    )}
+  </main>,
+);
