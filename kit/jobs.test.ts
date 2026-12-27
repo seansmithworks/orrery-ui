@@ -686,3 +686,89 @@ describe("an import that may not load the stylesheet", () => {
     expect(page(ok(repo, at, "--job", "chat"))).not.toContain(".css");
   });
 });
+
+describe("orrery.css and the job stylesheets that are there", () => {
+  const IMPORT = '@import "./jobs/chat/chat.css";';
+  const at = (app: string, f = "") => path.join(app, "src/orrery", f);
+  const sheet = (app: string) => read(at(app, "orrery.css"));
+  const added = () => {
+    const app = vite();
+    ok(repo, app, "--job", "chat");
+    return app;
+  };
+  /** The copy's orrery.css as the person has it, with this where the job's import was. */
+  const theirs = (app: string, line: string) => fs.writeFileSync(at(app, "orrery.css"), sheet(app).replace(IMPORT, line));
+
+  it.each([
+    ["single quotes", "@import './jobs/chat/chat.css';"],
+    ["url() and quotes", '@import url("./jobs/chat/chat.css");'],
+    ["url() bare", "@import url(./jobs/chat/chat.css);"],
+    ["no ./", "@import 'jobs/chat/chat.css';"],
+  ])("names the very line to take out of the person's, and doesn't say it was taken: %s", (_, line) => {
+    const app = added();
+    theirs(app, line);
+    fs.rmSync(at(app, "jobs/chat"), { recursive: true });
+    const said = ok(repo, app);
+    expect(said).toContain(`take ${line} out of it`);
+    expect(said).not.toContain("import out of orrery.css");
+    expect(sheet(app)).toContain(line);
+  });
+
+  it.each([["single quotes", "@import './jobs/chat/chat.css';"], ["url()", '@import url("./jobs/chat/chat.css");']])(
+    "asks for no import that is there already: %s",
+    (_, line) => {
+      const app = added();
+      theirs(app, line);
+      expect(ok(repo, app)).not.toContain("to it.");
+    },
+  );
+
+  it("takes no notice of an import in a comment", () => {
+    const app = added();
+    theirs(app, `/* ${IMPORT} */`);
+    expect(ok(repo, app)).toContain(`add ${IMPORT} to it`);
+    fs.rmSync(at(app, "jobs/chat"), { recursive: true });
+    expect(ok(repo, app)).not.toContain("out of it");
+  });
+
+  it("imports nothing that isn't there when only the person's own file is left in the job's folder", () => {
+    const app = added();
+    fs.rmSync(at(app, "jobs/chat"), { recursive: true });
+    put(at(app), { "jobs/chat/mine.css": "a {}\n" });
+    const said = ok(repo, app);
+    expect(said).toContain("src/orrery/orrery.css no longer imports ./jobs/chat/chat.css, which isn't there.");
+    expect(sheet(app)).not.toContain("jobs/");
+    expect(read(at(app, "jobs/chat/mine.css"))).toBe("a {}\n");
+    expect(JSON.parse(read(at(app, "orrery.json"))).jobs).toEqual(["chat"]);
+    // Put back, it is imported again.
+    ok(repo, app, "--force");
+    expect(sheet(app)).toContain(IMPORT);
+  });
+
+  it("drops the import of a single stylesheet the person deleted", () => {
+    const app = added();
+    fs.rmSync(at(app, "jobs/chat/chat.css"));
+    expect(ok(repo, app)).toContain("no longer imports ./jobs/chat/chat.css");
+    expect(sheet(app)).not.toContain("jobs/");
+  });
+
+  it("imports nothing that isn't there with --force, a deleted folder and a package out of range", () => {
+    const app = having({});
+    ok(repo, app, "--job", "chat");
+    fs.rmSync(at(app, "jobs/chat"), { recursive: true });
+    put(app, { "package.json": '{"name":"x","dependencies":{"markdown-to-jsx":"^10.0.0"}}' });
+    const npm = listening();
+    const { status, stdout } = run(repo, app, ["--force"], npm.env);
+    expect(status).toBe(0);
+    expect(stdout).toContain("wasn't renewed");
+    expect(stdout).toContain("no longer imports ./jobs/chat/chat.css");
+    expect(sheet(app)).not.toContain("jobs/");
+  });
+
+  it("says nothing of it for --status, which changes nothing", () => {
+    const app = added();
+    fs.rmSync(at(app, "jobs/chat/chat.css"));
+    expect(ok(repo, app, "--status")).not.toContain("imports");
+    expect(sheet(app)).toContain(IMPORT);
+  });
+});

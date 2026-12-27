@@ -69,6 +69,10 @@ function canDo(has, tested) {
   return major === needs[0] && (minor > needs[1] || (minor === needs[1] && patch >= needs[2]));
 }
 
+/** The job stylesheets a stylesheet imports, outside its comments: each import as written, and the file it names. */
+const jobImports = (css) =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@import\s+(?:url\(\s*)?["']?(?:\.\/)?(jobs\/[^"')\s;]+)[^;]*;/g)].map(([line, file]) => ({ line, file }));
+
 /** Recorded jobs whose whole folder the person deleted. */
 const deletedJobs = (folder, record) =>
   (record?.jobs ?? []).filter((job) => !fs.existsSync(path.join(folder, "jobs", job)) && Object.keys(record.files).some((f) => f.startsWith(`jobs/${job}/`)));
@@ -126,7 +130,7 @@ export function commandPath(app, file, home) {
 }
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
-function copyOf({ app, brand: built, dark, layers, dir, jobs, held }) {
+function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
   const brand = built.name;
   // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
   const check = commandPath(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs"), fs.realpathSync(os.homedir()));
@@ -154,14 +158,15 @@ function copyOf({ app, brand: built, dark, layers, dir, jobs, held }) {
   for (const font of built.fonts) out.set(`brand/fonts/${font.name}`, fs.readFileSync(font.from));
   out.set("fit.css", fitCss);
   out.set("layers.css", layersCss(layerOrder(layers)));
-  const sheets = [...out.keys(), ...held].filter((f) => f.startsWith("jobs/") && f.endsWith(".css")).sort();
-  out.set("orrery.css", orreryCss(brand, (built.css.match(FONTS) ?? []).join(""), sheets));
+  // Which job stylesheets it imports is known only once it is decided what stays on disk. This holds its place.
+  const orrery = (sheets) => orreryCss(brand, (built.css.match(FONTS) ?? []).join(""), sheets);
+  out.set("orrery.css", orrery([]));
   out.set("page.css", pageCss);
   out.set("index.ts", 'import "./orrery.css";\nexport * from "./kit";\n');
   out.set("AGENTS.md", words(say("guide.md")));
   out.set("PARTS.md", prefix(partsMd(catalog, (name) => folders.get(name)), names));
   out.set(SKILL, say("skill.md"));
-  return { files: out, sheets, section: say("section.md").trimEnd() };
+  return { files: out, orrery, section: say("section.md").trimEnd() };
 }
 
 /** Writes files so that all of it can be taken back. */
@@ -235,7 +240,7 @@ To update it, put ${record.source}/ back and run this again, or pass --brand <na
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, sheets, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs: jobs.filter((name) => !stays.includes(name)), held });
+  const { files, orrery, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs: jobs.filter((name) => !stays.includes(name)) });
   const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
   report.held = stays.map((name) =>
     Object.hasOwn(blocked, name) ? `${blocked[name]}, so ${dir}/jobs/${name} wasn't renewed.` : `This Orrery has no job "${name}", so ${dir}/jobs/${name} stays as it is.`,
@@ -254,8 +259,17 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     files.delete(SKILL);
     report.notes.push(`${SKILL} was left out: ${error.message.split(". Nothing")[0]}.`);
   }
+  // A file that isn't part of this copy any more, such as another brand's, goes if it is as it came. If the person
+  // changed it, it stays, and so does its line in the record: when it is part of the copy again it is still theirs.
+  const gone = Object.keys(was).filter((f) => !files.has(f) && f !== SKILL && !held.includes(f) && isFile(place(f)));
+  report.left = gone.filter((f) => hash(fs.readFileSync(place(f))) !== was[f]);
+  const drop = gone.filter((f) => !report.left.includes(f));
   const plan = [];
-  for (const [f, text] of files) {
+  const onDisk = (f) => plan.some(([planned]) => planned === f) || (isFile(path.join(given, f)) && !drop.includes(f));
+  // The job stylesheets that are Orrery's. The job's files come before orrery.css, so they are decided by then.
+  const sheets = [...files.keys(), ...held].filter((f) => f.startsWith("jobs/") && f.endsWith(".css")).sort();
+  for (let [f, text] of files) {
+    if (f === "orrery.css") files.set(f, (text = orrery(sheets.filter(onDisk))));
     const now = isFile(place(f)) ? hash(fs.readFileSync(place(f))) : null;
     if (now === hash(text)) continue;
     if (now !== null && !was[f]) {
@@ -271,16 +285,21 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     }
     plan.push([f, text]);
   }
-  if (!force && report.changed.includes("orrery.css")) {
-    const theirs = read(place("orrery.css"));
-    for (const f of sheets.filter((f) => !theirs.includes(`./${f}`))) report.notes.push(`${dir}/orrery.css is yours, so it stays: add @import "./${f}"; to it.`);
-  }
+  // orrery.css against what will be there. Ours is rewritten to match; in the person's, the lines to change are named.
+  const sheet = place("orrery.css");
+  const imports = isFile(sheet) ? jobImports(read(sheet)) : [];
+  const missing = imports.filter(({ file }) => !onDisk(file));
+  const written = plan.some(([f]) => f === "orrery.css");
+  const taken = written && !status ? missing.map(({ file }) => file) : [];
   for (const name of deleted.filter((name) => name !== job)) {
-    // An orrery.css of the person's isn't rewritten, so its import is theirs to take out.
-    const theirs = report.changed.includes("orrery.css") && !force ? read(place("orrery.css")) : "";
-    const imports = theirs.match(new RegExp(`@import "\\./jobs/${name}/[^"]+";`, "g")) ?? [];
-    report.held.push(`${dir}/jobs/${name} is gone, so the ${name} job was taken out of orrery.json${imports.length ? "" : " and its import out of orrery.css"}.`);
-    for (const line of imports) report.held.push(`${dir}/orrery.css is yours, so it stays: take ${line} out of it.`);
+    const out = taken.some((f) => f.startsWith(`jobs/${name}/`));
+    report.held.push(`${dir}/jobs/${name} is gone, so the ${name} job was taken out of orrery.json${out ? " and its import out of orrery.css" : ""}.`);
+  }
+  for (const file of taken.filter((f) => !deleted.some((name) => f.startsWith(`jobs/${name}/`)))) report.held.push(`${dir}/orrery.css no longer imports ./${file}, which isn't there.`);
+  if (!written) {
+    for (const { line } of missing) report.held.push(`${dir}/orrery.css is yours, so it stays: take ${line} out of it.`);
+    if (isFile(sheet))
+      for (const f of sheets.filter((f) => onDisk(f) && !imports.some(({ file }) => file === f))) report.notes.push(`${dir}/orrery.css is yours, so it stays: add @import "./${f}"; to it.`);
   }
   const old = !record && isFile(path.join(given, "orrery.css")) && fs.existsSync(path.join(given, "kit"));
   if (status && !record) throw new Error(old ? unrecorded(dir, report.overwrote, files.size - report.overwrote.length) : `${named} has no ${RECORD}, so there is nothing to compare it with`);
@@ -290,11 +309,6 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
         ? unrecorded(dir, report.overwrote, plan.length - report.overwrote.length)
         : `${report.overwrote.length} of these files are already in ${named}, ${report.overwrote[0]} among them. Nothing was copied; pass --force to overwrite them`,
     );
-  // A file that isn't part of this copy any more, such as another brand's, goes if it is as it came. If the person
-  // changed it, it stays, and so does its line in the record: when it is part of the copy again it is still theirs.
-  const gone = Object.keys(was).filter((f) => !files.has(f) && f !== SKILL && !held.includes(f) && isFile(place(f)));
-  report.left = gone.filter((f) => hash(fs.readFileSync(place(f))) !== was[f]);
-  const drop = gone.filter((f) => !report.left.includes(f));
   if (status) return report;
   const words = agents ? sectionFor(app, section, record?.section) : null;
   if (words?.note) report.notes.push(words.note);
