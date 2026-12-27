@@ -289,11 +289,21 @@ function focusedRing(args: { sentinel: string }) {
   if (first) el.dataset.tabStop = String(Math.random()).slice(2);
   const win = el.ownerDocument.defaultView!;
   const own = win.getComputedStyle(el);
-  // A bare text box has no edge: the box it stands in is the field, and may draw the ring for it. No other stop's may.
-  const cs =
+  // A bare text box has no edge: the box it stands in is the field, and may draw the ring for it, if it is drawn at all
+  // and has no outline without the focus. No other stop's may.
+  const box =
     own.outlineStyle === "none" && el.matches("textarea[data-bare]")
-      ? win.getComputedStyle(el.parentElement!)
-      : own;
+      ? el.parentElement!
+      : null;
+  let quiet = true;
+  if (box) {
+    el.blur();
+    quiet =
+      win.getComputedStyle(box).display !== "contents" &&
+      win.getComputedStyle(box).outlineStyle === "none";
+    el.focus({ preventScroll: true });
+  }
+  const cs = box ? win.getComputedStyle(box) : own;
   // The nearest scope that sets the roles: the brand, a colored ground, or a Bleed's selected ground, where the ring is the mark's color.
   const scope = (el.closest(
     '[data-ground="selected"] .orr-bleed__over, [data-ground="accent"], [data-brand]',
@@ -308,6 +318,7 @@ function focusedRing(args: { sentinel: string }) {
     .getPropertyValue("--ring-width")
     .trim();
   const ok =
+    quiet &&
     cs.outlineStyle !== "none" &&
     cs.outlineWidth === ringWidth &&
     cs.outlineColor === accent;
@@ -326,7 +337,7 @@ function focusedRing(args: { sentinel: string }) {
     revisit: !first,
     sentinel: false,
     ok,
-    why: `${where}: <${el.tagName.toLowerCase()} class="${el.className}"> "${name}" draws outline ${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}, expected solid ${ringWidth} ${accent}`,
+    why: `${where}: <${el.tagName.toLowerCase()} class="${el.className}"> "${name}" draws outline ${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}, expected solid ${ringWidth} ${accent}${quiet ? "" : ", on a box that is drawn, and only with the focus"}`,
   };
 }
 
@@ -371,6 +382,7 @@ test.describe("detectors", () => {
         textarea { font: inherit; }
         .field textarea:focus-visible { outline: none; }
         .field.ringed:has(:focus-visible) { outline: var(--ring-width) solid var(--accent); }
+        .always { outline: var(--ring-width) solid var(--accent); }
         .tiny { width: 20px; height: 20px; min-width: 0; min-height: 0; padding: 0; }
         .orr-select__value { display: block; width: 60px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       </style>
@@ -379,6 +391,8 @@ test.describe("detectors", () => {
         <div class="field"><textarea data-bare aria-label="Bare, nothing rings"></textarea></div>
         <div class="field ringed"><textarea aria-label="Not bare, its box rings"></textarea></div>
         <div class="field ringed"><div><textarea data-bare aria-label="Bare, a box farther out rings"></textarea></div></div>
+        <div class="field ringed" style="display: contents"><textarea data-bare aria-label="Bare, its box is not drawn"></textarea></div>
+        <div class="field always"><textarea data-bare aria-label="Bare, its box is always ringed"></textarea></div>
         <p class="narrow">aaaa bbbb cccc dddd eeeeeeee</p>
         <p class="narrow">aaaa bbbb cccc dd</p>
         <h2 class="narrow">Rename orbit now</h2>
@@ -407,13 +421,15 @@ test.describe("detectors", () => {
       expect.stringContaining('"Tiny" answers presses over'),
     ]);
     const rings = await tabStops(page);
-    expect(rings.stops).toBe(7);
+    expect(rings.stops).toBe(9);
     expect(rings.failures).toEqual([
       expect.stringContaining('"Bare, nothing rings" draws outline none'),
       expect.stringContaining('"Not bare, its box rings" draws outline none'),
       expect.stringContaining(
         '"Bare, a box farther out rings" draws outline none',
       ),
+      expect.stringContaining('"Bare, its box is not drawn" draws outline'),
+      expect.stringContaining('"Bare, its box is always ringed" draws outline'),
       expect.stringContaining('"Ring" draws outline none'),
     ]);
   });
