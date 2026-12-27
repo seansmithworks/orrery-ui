@@ -837,6 +837,41 @@ test.describe("PageHeader: the title and its action", () => {
     expect(all).toEqual({});
   });
 
+  for (const font of ["", "Verdana"])
+    test(`on a phone a short title stays whole, in ${font || "the default font"}`, async ({
+      page,
+    }) => {
+      for (const width of [320, 360, 375, 390]) {
+        await open(page, "header", width);
+        // Wide, as the font on a Linux machine is.
+        if (font)
+          await page.addStyleTag({
+            content: `* { font-family: ${font} !important }`,
+          });
+        // One button, one with an icon, and two wide ones; then the same in a card's narrower room.
+        for (const room of [width, 263 + width - 375]) {
+          const found = await page.locator("[data-header]").evaluateAll(
+            (els, room) =>
+              els
+                .filter((el) => /^(long words|icon|too wide)$/.test((el as HTMLElement).dataset.header!))
+                .map((el) => {
+                  (el as HTMLElement).style.maxWidth = `${room}px`;
+                  const words = document.createRange();
+                  words.selectNodeContents(el.querySelector("h1")!);
+                  return `${(el as HTMLElement).dataset.header}: ${words.getClientRects().length} line`;
+                }),
+            room,
+          );
+          expect(found, `${room} at ${width}`).toEqual([
+            "long words: 1 line",
+            "icon: 1 line",
+            "too wide: 1 line",
+          ]);
+        }
+        expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+      }
+    });
+
   test("on a phone a long title wraps beside one button or two, and its first line is theirs", async ({
     page,
   }) => {

@@ -146,8 +146,8 @@
   }
 
   /* Phone (under breakpoint-480, as Page): the title, the actions and the description are one wrapping row's items. The
-     title gives way first: it asks for two fifths of the row, or its longest word, and wraps in what the actions
-     leave it. Its first line centers on a button's height. Actions that don't fit beside that go under it. The
+     title gives way first: it asks for eight characters of its own font, or its longest word, and wraps in what the
+     actions leave it, so a short title is never broken to keep them beside it. Its first line centers on a button's height. Actions that don't fit beside that go under it. The
      description is last, the header's full width. */
   @media (width < 480px) {
     .orr-pageheader:has(.orr-pageheader__description):has(
@@ -161,7 +161,7 @@
         display: contents;
       }
       .orr-pageheader__title {
-        flex: 1 1 40%;
+        flex: 1 1 8ch;
         min-height: var(--hit-target-min);
         padding-block-start: max(0px, calc((var(--hit-target-min) - 1lh) / 2));
         box-sizing: border-box;

@@ -1,6 +1,6 @@
 // Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action. Also
 // records.kit.spec.ts: a Table that draws records where it is narrow.
-// ?view=<list|page|keys|records|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
+// ?view=<list|page|keys|records|header|matrix|sticky|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -8,6 +8,7 @@ import {
   Button,
   Checkbox,
   DataList,
+  Icon,
   IconButton,
   PageHeader,
   RowList,
@@ -398,6 +399,13 @@ const Headers = () => (
     </div>
     {(
       [
+        [
+          "icon",
+          <Button variant="primary">
+            <Icon name="plus" />
+            Create key
+          </Button>,
+        ],
         [
           "in a column",
           <div
