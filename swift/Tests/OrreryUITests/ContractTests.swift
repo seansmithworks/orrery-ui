@@ -14,8 +14,8 @@ import Testing
     static func roles(_ c: OrreryTheme.Colors) -> [String: Color] {
         [
             "page": c.page, "layer-1": c.layer1, "layer-2": c.layer2, "line": c.line, "line-strong": c.lineStrong,
-            "line-dashed": c.lineDashed, "text": c.text, "text-muted": c.textMuted, "accent": c.accent,
-            "on-accent": c.onAccent, "field": c.field, "field-border": c.fieldBorder, "selected": c.selected, "on-selected": c.onSelected,
+            "line-dashed": c.lineDashed, "text": c.text, "text-muted": c.textMuted, "accent": c.accent, "accent-line": c.accentLine,
+            "on-accent": c.onAccent, "field": c.field, "field-border": c.fieldBorder, "selected": c.selected, "on-selected": c.onSelected, "selected-line": c.selectedLine,
             "positive": c.positive, "on-positive": c.onPositive, "negative": c.negative, "on-negative": c.onNegative,
             "caution": c.caution, "on-caution": c.onCaution,
             "floating": c.floating, "scale-1": c.scale1, "scale-2": c.scale2, "scale-3": c.scale3, "scale-4": c.scale4,

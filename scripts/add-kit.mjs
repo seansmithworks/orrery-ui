@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Adds Orrery to a React app, or updates the copy that is there. Run it from the app's folder:
-//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name>] [--dark system|app] [--layers <names>] [--agents] [--status] [--force] [--no-install]
-// It needs no install in this repo: the kit is source and the brand CSS is committed. What it changes on the way: add-kit/fit.mjs.
+//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name or folder>] [--dark system|app] [--layers <names>] [--agents] [--status] [--force] [--no-install]
+// It needs no install in this repo: the kit is source, the brand CSS is committed, and your own brand is built by plain Node. What it changes on the way: add-kit/fit.mjs.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildBrand } from "../tokens/lib/brand-folder.mjs";
 import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
+import { landing, placeIn, within } from "./add-kit/place.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const KIT = path.join(REPO, "kit");
@@ -45,13 +47,43 @@ export const pinned = () => {
   return ["@ui-sdk/react", "@ui-sdk/core"].map((name) => `${name}@${packages[`node_modules/${name}`].version}`);
 };
 
-/** Is it dark in both modes? Then its parts are dark in a light app too. */
-const darkOnly = (brand) => !read(path.join(BRANDS, `${brand}.css`)).includes("prefers-color-scheme");
+/** A brand of this repo, by name: its committed CSS. */
+const shipped = (name) => {
+  const css = read(path.join(BRANDS, `${name}.css`));
+  // Dark in both modes? Then its parts are dark in a light app too.
+  return { name, css, systemCss: read(path.join(BRANDS, `${name}.system.css`)), fonts: [], darkOnly: !css.includes("prefers-color-scheme") };
+};
+
+/**
+ * The brand asked for: a name from this repo, or else a folder in the app holding the source of the person's own
+ * (tokens/lib/brand-folder.mjs builds it). `source` is that folder as the app names it, and goes in the record.
+ */
+function brandOf(asked, app) {
+  if (brands().includes(asked)) return shipped(asked);
+  if (!asked.trim()) throw new Error("the brand's name is empty");
+  const folder = path.resolve(app, asked);
+  if (!/[\\/]|^\./.test(asked) && !fs.existsSync(folder)) throw new Error(`no brand "${asked}". Brands: ${brands().join(", ")}. Or name a folder holding your own, such as ./brand`);
+  // The source stays in the app: the same rule as for every write.
+  placeIn(app, asked, app, "Nothing was copied", "copy the folder into your app, such as to ./brand, and name that");
+  const source = path.relative(app, folder).split(path.sep).join("/") || ".";
+  const built = buildBrand(folder, source);
+  // What the file says about itself, so nobody edits the copy when the source is theirs.
+  const css = built.css.replace(/^\/\*[^\n]*\*\/\n/, `/* Orrery tokens, brand ${built.name}, built from ${source.replaceAll("*/", "* /")}/. Edit it there and run add-kit again. */\n`);
+  return { ...built, css, source };
+}
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
-function copyOf({ brand, dark, layers, dir }) {
-  const names = tokenNames(brands().flatMap((b) => [`${b}.css`, `${b}.system.css`].map((f) => read(path.join(BRANDS, f)))));
-  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand);
+function copyOf({ brand: built, dark, layers, dir }) {
+  const brand = built.name;
+  const names = tokenNames([built, ...brands().map(shipped)].flatMap((b) => [b.css, b.systemCss]));
+  // Where the look is changed. The person's source and the copy built from it are both called brand, so both get a path.
+  const copied = `${dir}/brand`;
+  const edit = built.source
+    ? `It is your own. Its source is the folder \`./${built.source}/\`, counted from your app's folder: edit a value there and run \`node <orrery-ui>/scripts/add-kit.mjs ${dir}\` again, which rebuilds the copy. Don't edit \`${copied}/\`: it is what gets rebuilt.`
+    : `It is one of Orrery's. To change to another, run \`node <orrery-ui>/scripts/add-kit.mjs ${dir} --brand <name>\`. To make it your own, see below; editing \`${copied}/${brand}.css\` also works, for this copy only.`;
+  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand).replace("{{edit}}", () => edit);
+  // In a guide, a command's flags, such as --page or --text, are not variables: commands stay as written.
+  const words = (md) => md.split(/(```bash\n[^]*?```|`node [^`]*`)/).map((part, i) => (i % 2 ? part : prefix(part, names))).join("");
   const catalog = JSON.parse(read(path.join(KIT, "catalog.json")));
   const folders = new Map(
     kitFiles()
@@ -63,48 +95,17 @@ function copyOf({ brand, dark, layers, dir }) {
     const text = read(path.join(KIT, f));
     out.set(`kit/${f}`, prefix(f.endsWith(".css") ? kitCss(f, text) : text, names));
   }
-  for (const f of [`${brand}.css`, `${brand}.system.css`]) out.set(`brand/${f}`, prefix(brandCss(read(path.join(BRANDS, f)).replace(FONTS, ""), dark), names));
+  for (const [f, css] of [[`${brand}.css`, built.css], [`${brand}.system.css`, built.systemCss]]) out.set(`brand/${f}`, prefix(brandCss(css.replace(FONTS, ""), dark), names));
+  for (const font of built.fonts) out.set(`brand/fonts/${font.name}`, fs.readFileSync(font.from));
   out.set("fit.css", fitCss);
   out.set("layers.css", layersCss(layerOrder(layers)));
-  out.set("orrery.css", orreryCss(brand, (read(path.join(BRANDS, `${brand}.css`)).match(FONTS) ?? []).join("")));
+  out.set("orrery.css", orreryCss(brand, (built.css.match(FONTS) ?? []).join("")));
   out.set("page.css", pageCss);
   out.set("index.ts", 'import "./orrery.css";\nexport * from "./kit";\n');
-  out.set("AGENTS.md", prefix(say("guide.md"), names));
+  out.set("AGENTS.md", words(say("guide.md")));
   out.set("PARTS.md", prefix(partsMd(catalog, (name) => folders.get(name)), names));
   out.set(SKILL, say("skill.md"));
   return { files: out, section: say("section.md").trimEnd() };
-}
-
-/** Where a write to `file` would land: every link on the way followed, also one to something that isn't there yet. */
-function landing(file) {
-  const root = path.parse(file).root;
-  let steps = file.slice(root.length).split(path.sep);
-  let at = root;
-  for (let links = 0; steps.length; ) {
-    const step = steps.shift();
-    if (!step || step === ".") continue;
-    const next = step === ".." ? path.dirname(at) : path.join(at, step);
-    if (!fs.lstatSync(next, { throwIfNoEntry: false })?.isSymbolicLink()) {
-      at = next;
-      continue;
-    }
-    if (++links > 40) throw new Error(`${file} is a link that goes round in a circle. Nothing was copied`);
-    const to = fs.readlinkSync(next);
-    if (path.isAbsolute(to)) at = path.parse(to).root;
-    steps = [...to.slice(path.parse(to).root.length).split(path.sep), ...steps];
-  }
-  return at;
-}
-const within = (folder, file) => {
-  const way = path.relative(folder, file);
-  return way !== ".." && !way.startsWith(`..${path.sep}`) && !path.isAbsolute(way);
-};
-/** The one rule for everything written here: where it really lands is inside the app, and inside `folder` when given. */
-function placeIn(app, file, folder = app) {
-  const real = landing(path.resolve(app, file));
-  const where = !within(app, real) ? "your app" : !within(folder, real) ? path.relative(app, folder) : null;
-  if (where) throw new Error(`${file}${real === path.resolve(app, file) ? "" : ` leads to ${real}, which`} is outside ${where}. Nothing was copied; put a real folder or file there`);
-  return real;
 }
 
 /** Writes files so that all of it can be taken back. */
@@ -155,19 +156,24 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
   const recordFile = place(RECORD);
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
   const found = readApp(app, given);
-  brand ??= record?.brand ?? "orrery";
+  // A recorded folder stays a folder, even one called what a brand of this repo is.
+  if (!brand && record?.source && !fs.existsSync(path.resolve(app, record.source)))
+    throw new Error(`${dir} was built from ${record.source}/, which isn't there any more. To keep the copy as it is, do nothing: it works without that folder.
+To update it, put ${record.source}/ back and run this again, or pass --brand <name> for one of Orrery's, which replaces your brand's files in the copy.`);
+  const asked = brand ?? (record?.source ? `./${record.source}` : record?.brand) ?? "orrery";
   dark ??= record?.dark ?? found.dark;
   layers ??= record?.layers;
-  if (!brands().includes(brand)) throw new Error(`no brand "${brand}". Brands: ${brands().join(", ")}`);
+  const built = brandOf(asked, app);
   if (!["system", "app"].includes(dark)) throw new Error(`--dark is "system" or "app", not "${dark}"`);
   if (!layers && !found.layers && !status)
     throw new Error(`Orrery has to take its place among your CSS layers, and their order can't be read from your files.
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, section } = copyOf({ brand, dark, layers: layers ?? found.layers ?? [], dir });
+  const { files, section } = copyOf({ brand: built, dark, layers: layers ?? found.layers ?? [], dir });
   const was = record?.files ?? {};
-  const report = { target: dir, brand, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
+  const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
+  report.notes.push(...(built.notes ?? []));
   if (!layers) {
     for (const what of found.unread) report.notes.push(`${what}, which can't be read. If it sets CSS layers, give their order, lowest first: --layers "<names>"`);
     for (const { what, order } of found.web ?? []) report.notes.push(`${what}, which is on the web, so it wasn't read. If it sets CSS layers, put their names in this and run it again: --layers "${order}"`);
@@ -230,7 +236,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
     report.agents = words?.note ? null : words?.name;
     const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
-    disk.write(recordFile, `${JSON.stringify({ brand, dark, layers, installed, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
+    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
     then?.();
   } catch (error) {
     disk.undo();
@@ -296,7 +302,8 @@ const USAGE = `Adds Orrery to your React app, or updates the copy that is there.
   node <orrery-ui>/scripts/add-kit.mjs [folder] [options]
 
   folder           src/orrery when the app has a src folder, else orrery
-  --brand <name>   ${brands().join(", ")} (default orrery)
+  --brand <name>   ${brands().join(", ")} (default orrery),
+                   or a folder in your app holding your own, such as ./brand (make one with tokens/new-brand.mjs --mine)
   --dark <who>     who picks dark mode: system, or app (class="dark" or data-theme="dark"). Read from your CSS when left out
   --layers <names> your CSS layers, lowest first, such as "reset, base, components, utilities". Read from your CSS when left out
   --agents         also adds a short section to your AGENTS.md or CLAUDE.md
@@ -388,7 +395,7 @@ function main(args) {
   if (left.length) console.log(`Not part of this copy any more, but you changed them, so they stay:\n${list(left)}`);
   for (const note of notes) console.log(note);
   console.log(`Dark mode follows ${report.dark === "system" ? "the system" : 'your app: class="dark" or data-theme="dark"'} (--dark changes it).`);
-  if (darkOnly(report.brand)) console.log(`${report.brand} is a dark brand: its parts are dark in light mode too.`);
+  if (report.darkOnly) console.log(`${report.brand} is a dark brand: its parts are dark in light mode too.`);
   if (theirs.length) console.log(`\nYour app has ${theirs.join(" and ")} already, so nothing was installed. Orrery is tested on the versions below, and its parts may break on others.`);
   if (packages?.length && !install) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command.join(" ")}`);
   const outside = [...[...packageFiles(app)].filter(([f, now]) => before.get(f) !== now).map(([f]) => f), ...report.outside];

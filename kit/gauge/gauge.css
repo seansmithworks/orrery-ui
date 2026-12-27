@@ -69,7 +69,7 @@
   }
 
   .orr-gauge {
-    --orr-gauge-ink: var(--selected);
+    --orr-gauge-ink: var(--selected-line);
   }
   .orr-gauge[data-tone="positive"] {
     --orr-gauge-ink: var(--positive);

@@ -86,6 +86,9 @@
         "hex": "#2a0610"
       }
     },
+    "accent-line": {
+      "$value": "{color.accent}"
+    },
     "line": {
       "$value": {
         "colorSpace": "srgb",
@@ -173,6 +176,9 @@
         ],
         "hex": "#2a0610"
       }
+    },
+    "selected-line": {
+      "$value": "{color.selected}"
     },
     "positive": {
       "$value": {

@@ -172,7 +172,7 @@
   }
   /* highlighted from the keyboard: the one ring too, on the highlight's edge, since a tint alone is faint */
   .orr-menu__item[data-highlighted]:not([data-disabled]):focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * (var(--ring-width) + var(--orr-menu-inset)));
   }
 

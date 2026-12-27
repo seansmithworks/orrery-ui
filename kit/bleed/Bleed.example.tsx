@@ -27,7 +27,7 @@ function Relief() {
       <path
         d="M70 230C120 150 200 170 250 120S330 200 220 220 110 250 70 230z"
         fill="none"
-        stroke="var(--accent)"
+        stroke="var(--accent-line)"
         strokeWidth="3"
       />
     </svg>
