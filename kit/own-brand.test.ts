@@ -29,6 +29,7 @@ beforeAll(() => {
     "tokens",
     "scripts",
     "artifact",
+    "jobs",
     "package.json",
     "package-lock.json",
   ])
@@ -518,7 +519,8 @@ describe("the commands as they are written", () => {
     const at = path.join(root, "app");
     fs.mkdirSync(path.join(at, "src"), { recursive: true });
     const { packages } = json(repo, "package-lock.json");
-    const dependencies = Object.fromEntries(["@ui-sdk/react", "@ui-sdk/core"].map((n) => [n, packages[`node_modules/${n}`].version]));
+    // The chat's too: the guide's commands add it, and nothing here may install.
+    const dependencies = Object.fromEntries(["@ui-sdk/react", "@ui-sdk/core", "markdown-to-jsx", "remend"].map((n) => [n, packages[`node_modules/${n}`].version]));
     fs.writeFileSync(path.join(at, "package.json"), JSON.stringify({ dependencies }));
     return at;
   };
@@ -552,11 +554,13 @@ describe("the commands as they are written", () => {
     // In an app that has no brand yet: the commands make one, then point the copy at it.
     const at = beside();
     expect(add(at).stderr).toBe("");
+    expect(commands.filter((command) => command.includes("--job chat"))).toHaveLength(1);
     for (const command of commands) {
       const out = sh(at, command.replaceAll("<orrery-ui>", "../orrery-ui").replaceAll("<name>", "launch"));
       expect(out.stderr, command).toBe("");
       expect(out.status, command).toBe(0);
     }
+    expect(fs.existsSync(path.join(at, "src/orrery/jobs/chat/chat.md"))).toBe(true);
   });
 
   it("names the two brand folders so they can't be mixed up", () => {

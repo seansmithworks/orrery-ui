@@ -42,6 +42,10 @@ export default function App() {
 
 The stylesheet comes with the import. Next's older `pages` folder allows that only in `_app`: take the first line out of `orrery/index.ts` and import `orrery/orrery.css` there.
 
+## A chat
+
+`node ../orrery-ui/scripts/add-kit.mjs --job chat` also copies a finished chat screen and prints the page to paste. `jobs/chat/chat.md`, in the copy, says where to put it and how to connect a model.
+
 ## Your brand
 
 Have colors and a typeface already? Say them once, from your app's folder:
