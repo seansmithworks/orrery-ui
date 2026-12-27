@@ -110,7 +110,7 @@ export const layersCss = (order) => `/* The order the layers go in, whichever fi
     this line anywhere lower, and the brand shows in a fallback font. */
 export const FONTS = /^@import url\([^)]*\);\n/gm;
 
-export const orreryCss = (brand, fonts = "") => `${fonts}/* Orrery, brand ${brand}. The one stylesheet: index.ts imports it, so you don't have to.
+export const orreryCss = (brand, fonts = "", sheets = []) => `${fonts}/* Orrery, brand ${brand}. The one stylesheet: index.ts imports it, so you don't have to.
 
    How it shares a page with your CSS. The kit sits in Tailwind's components layer, so
      your resets and base styles  <  the kit  <  your utilities  <  your own classes
@@ -122,7 +122,7 @@ export const orreryCss = (brand, fonts = "") => `${fonts}/* Orrery, brand ${bran
 @import "./brand/${brand}.css";
 @import "./brand/${brand}.system.css";
 @import "./kit/kit.css";
-`;
+${sheets.map((f) => `@import "./${f}";\n`).join("")}`;
 
 export const pageCss = `/* For an app that is all Orrery: orrery.css, and the page itself in the brand. Import it once, where the app starts.
    Leave it out of an app that has its own look. */
@@ -226,6 +226,113 @@ export function partsMd(catalog, folderOf) {
         `## ${name}\n\`kit/${folderOf(name)}/\` ${c.description}\n${(c.useWhen ?? []).map((u) => `- Use: ${line(u)}\n`).join("")}${(c.avoidWhen ?? []).map((u) => `- Not: ${line(u)}\n`).join("")}`,
     )
     .join("\n")}`;
+}
+
+/** tsconfig's `paths` that end in /*, from these files: each alias without its ending, and the folder it means. */
+function aliases(app, configs) {
+  return configs.flatMap((config) => {
+    const file = path.join(app, config);
+    if (!fs.existsSync(file)) return [];
+    // Without its comments and trailing commas; a string that looks like either stays.
+    const json = fs.readFileSync(file, "utf8").replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g, "$1");
+    let options;
+    try {
+      options = JSON.parse(json).compilerOptions;
+    } catch {
+      return [];
+    }
+    return Object.entries(options?.paths ?? {}).flatMap(([alias, [to]]) =>
+      alias.endsWith("/*") && to?.endsWith("/*") ? [[alias.slice(0, -2), path.resolve(app, options.baseUrl ?? ".", to.slice(0, -2))]] : [],
+    );
+  });
+}
+
+/** How a page in `from`, a folder of the app, names a file of the copy. Next reads tsconfig's paths by itself, so their
+    alias is used there; any other bundler may not, and a relative path works everywhere. */
+function importer(app, dir, from, next) {
+  for (const [alias, to] of next ? aliases(app, ["tsconfig.json", "jsconfig.json"]) : []) {
+    const way = path.relative(to, path.resolve(app, dir)).split(path.sep).join("/");
+    if (!way.startsWith("..")) return (file) => [alias, way, file].filter(Boolean).join("/");
+  }
+  const way = path.relative(path.resolve(app, from), path.resolve(app, dir)).split(path.sep).join("/");
+  return (file) => `${way.startsWith("..") ? "" : "./"}${way ? `${way}/` : ""}${file}`;
+}
+
+/** Does a file the whole app loads bring in the copy's stylesheet already? An entry file of `router`'s, or a global
+    stylesheet. Only an import for its effect counts, and only one whose path leads to the copy: a named import may be
+    of types alone, and another folder may have the same name. When unsure, no: the line twice does no harm. */
+function loadedEverywhere(app, dir, router) {
+  const entries = { app: ["app/layout"], pages: ["pages/_app"], none: ["main", "index", "app/root", "routes/__root"] }[router];
+  const styles = ["index", "app", "globals", "style", "styles", "app/globals", "styles/globals"];
+  const files = ["", "src/"].flatMap((src) => [
+    ...entries.flatMap((f) => ["tsx", "ts", "jsx", "js"].map((end) => `${src}${f}.${end}`)),
+    ...styles.map((f) => `${src}${f}.css`),
+  ]);
+  const copy = path.resolve(app, dir);
+  const sheets = ["orrery.css", "page.css"].map((f) => path.join(copy, f));
+  const index = path.join(copy, "index.ts");
+  // The folder's own index.ts loads it too, unless that line was taken out.
+  if (fs.existsSync(index) && /^import "\.\/orrery\.css";/m.test(fs.readFileSync(index, "utf8"))) sheets.push(copy, path.join(copy, "index"), index);
+  const known = aliases(app, ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"]);
+  return files.some((f) => {
+    const file = path.join(app, f);
+    if (!fs.existsSync(file)) return false;
+    const css = f.endsWith(".css");
+    const text = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const imports = css ? /(?:^|[;}])\s*@import\s+(?:url\(\s*)?["']?([^"'()\s;]+)/gm : /(?:^|;)\s*import\s*["']([^"'\n]+)["']/gm;
+    return [...text.matchAll(imports)].some(([, spec]) => {
+      const alias = known.find(([name]) => spec.startsWith(`${name}/`));
+      // In CSS a bare path is beside the file; in code it is a package's.
+      const at = alias ? path.join(alias[1], spec.slice(alias[0].length)) : css || spec.startsWith(".") ? path.resolve(path.dirname(file), spec) : null;
+      return sheets.includes(at);
+    });
+  });
+}
+
+/** What `--job` prints once the job is in: the one page the person owns, with this app's import paths. */
+export function jobPage(app, dir, job) {
+  if (job !== "chat") return;
+  const has = (f) => fs.existsSync(path.join(app, f));
+  const manifest = has("package.json") ? JSON.parse(fs.readFileSync(path.join(app, "package.json"), "utf8")) : {};
+  const next = Boolean(manifest.dependencies?.next ?? manifest.devDependencies?.next);
+  const routes = next && ["src/app", "app", "src/pages", "pages"].find(has);
+  const router = routes ? (routes.endsWith("app") ? "app" : "pages") : "none";
+  const file = routes ? `${routes}/${router === "app" ? "chat/page.tsx" : "chat.tsx"}` : `${has("src") ? "src/" : ""}ChatPage.tsx`;
+  const from = importer(app, dir, path.posix.dirname(file), next);
+  const styled = loadedEverywhere(app, dir, router);
+  const sheet = `import "${from("orrery.css")}";`;
+  const after = [];
+  // Next's pages folder takes a global stylesheet in _app and nowhere else.
+  if (!styled && router === "pages") {
+    const found = ["tsx", "ts", "jsx", "js"].map((end) => `${routes}/_app.${end}`).find(has);
+    after.push(`Next's pages folder takes a stylesheet only in _app, so add this line to ${found ?? `${routes}/_app.tsx`}:
+  ${sheet}${found ? "" : "\nThere is no _app yet: make one that renders <Component {...pageProps} />."}
+If you import parts from ${dir} too, take the first line out of ${dir}/index.ts, for the same reason.`);
+  }
+  if (!styled && router !== "pages") after.push("If your app already loads orrery.css or page.css everywhere, leave that line out.");
+  return `For the chat, paste this into a new file, such as ${file}${routes ? "" : ", and show <ChatPage /> where your app starts"}. Then write its title and suggestions for your app:
+
+${next && router !== "pages" ? '"use client";\n' : ""}${styled || router === "pages" ? "" : `${sheet}\n`}import { Chat } from "${from("jobs/chat/Chat")}";
+import { standIn } from "${from("jobs/chat/standIn")}";
+import { useReply } from "${from("jobs/chat/useReply")}";
+
+export default function ChatPage() {
+  const source = useReply(standIn);
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Chat
+        source={source}
+        title="Ask us anything"
+        suggestions={["What can you do?", "How do I get started?", "Show me an example"]}
+        note="Sample reply. No model is connected yet."
+      />
+    </div>
+  );
+}
+
+${after.map((line) => `${line}\n`).join("")}The chat fills its box: under a header, give the box the height that is left.
+For a real model, replace standIn with textStream("/api/chat") from ${from("jobs/chat/textStream")}, or use useAiSdk
+from ${from("jobs/chat/useAiSdk")} with the AI SDK's useChat. Then take the note out.`;
 }
 
 /** The app's own files that say something about its look. A copy of Orrery, this one or another, is not the app's. */
