@@ -363,12 +363,15 @@ test.describe("PageHeader: the actions line up with the title block", () => {
   function header(args: { size: "m" | "l"; described: boolean }) {
     const el = document.querySelector<HTMLElement>(".orr-pageheader")!;
     el.dataset.size = args.size;
-    const words = el.querySelector<HTMLElement>(
-      ".orr-pageheader__description",
-    )!;
-    words.style.display = args.described ? "" : "none";
-    // Phone, with a description: the title and the description each stand on their own, and the title is measured.
     const block = el.querySelector(".orr-pageheader__titles")!;
+    // Out of the page, not hidden, as a header with no description has it. The window keeps it for the next call.
+    const kept = window as unknown as { words?: Element };
+    const words = (kept.words ??= el.querySelector(
+      ".orr-pageheader__description",
+    )!);
+    if (args.described) block.append(words);
+    else words.remove();
+    // Phone, with a description: the title and the description each stand on their own, and the title is measured.
     const titles = (
       getComputedStyle(block).display === "contents" ? el.querySelector("h1")! : block
     ).getBoundingClientRect();
