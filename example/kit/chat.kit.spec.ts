@@ -1,5 +1,8 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { TAGS, focusRing, openSpecimen, panel } from "./kit-test";
 import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
 
@@ -20,7 +23,15 @@ import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
  *  - Line-up: the first action's drawing starts at the text's edge, or the last one ends at the bubble's or the words'
  *    under a message set at the end; the log never cuts an action's focus ring or hit area, on any line they wrap to; Cotterpin's thread keeps to its composer's lines.
  *  - axe on every brand and mode.
+ *  - On example/fixtures/kit-thread.html?view=rich: rich text a markdown renderer writes, a stopped and a failed reply,
+ *    and the writing caret after every kind of last block.
+ *  - Composer on a touch screen: Enter starts a new line, the button sends, and no hint mentions Shift.
+ *  - Composer's focus: one ring, round the whole box, in every brand, on its accent and in forced colors.
  */
+
+/** Safari's Tab key passes buttons and links by; with Option it stops at them. */
+const tab = (browserName: string, shift = "") =>
+  `${browserName === "webkit" ? "Alt+" : ""}${shift}Tab`;
 
 type Style = "column" | "bubble" | "aligned";
 const BRANDS: Record<string, Style> = {
@@ -169,13 +180,14 @@ test.describe("behavior (orrery light)", () => {
 
   test("Composer: Send and Stop pressed from the keyboard put focus back in the box, with no stray line", async ({
     page,
+    browserName,
   }) => {
     const box = composer(page);
     await box.fill("Hello");
     // Past the attach button, to Send, and then to Stop in its place.
     for (const next of ["Stop", "Send"]) {
-      await box.press("Tab");
-      await page.keyboard.press("Tab");
+      await box.press(tab(browserName));
+      await page.keyboard.press(tab(browserName));
       await page.keyboard.press("Enter");
       await expect(page.getByRole("button", { name: next })).toBeVisible();
       await expect(box).toBeFocused();
@@ -235,11 +247,12 @@ test.describe("behavior (orrery light)", () => {
 
   test("Thread and CodeBlock: keyboard focus draws the one ring", async ({
     page,
+    browserName,
   }) => {
     for (const el of [thread(page), page.locator(".orr-codeblock__pre")]) {
       await el.focus();
-      await page.keyboard.press("Shift+Tab");
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tab(browserName, "Shift+"));
+      await page.keyboard.press(tab(browserName));
       await expect(el).toBeFocused();
       const ring = await el.evaluate((n) => {
         const cs = getComputedStyle(n);
@@ -283,8 +296,16 @@ test.describe("behavior (orrery light)", () => {
   test("Message and CodeBlock: Copy writes the text and says Copied", async ({
     page,
     context,
+    browserName,
   }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // WebKit has no permission to grant, and reads only at a press, so there the words are taken as they are written.
+    if (browserName === "webkit")
+      await page.evaluate(() => {
+        let copied = "";
+        navigator.clipboard.writeText = async (text) => void (copied = text);
+        navigator.clipboard.readText = async () => copied;
+      });
+    else await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const reply = page
       .locator(".orr-message")
       .filter({ hasText: "Create the new key" });
@@ -331,8 +352,10 @@ test.describe("behavior (orrery light)", () => {
         .getPropertyValue("--font-mono")
         .trim(),
     }));
-    expect(fonts.label.replace(/\s/g, "")).toBe(fonts.sans.replace(/\s/g, ""));
-    expect(fonts.code.replace(/\s/g, "")).toBe(fonts.mono.replace(/\s/g, ""));
+    // Browsers differ in the quotes and spaces they write back.
+    const plain = (font: string) => font.replace(/["\s]/g, "");
+    expect(plain(fonts.label)).toBe(plain(fonts.sans));
+    expect(plain(fonts.code)).toBe(plain(fonts.mono));
     const pre = block.locator("pre");
     expect(await pre.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
       true,
@@ -426,6 +449,7 @@ test.describe("line-up: the actions under a message", () => {
     for (const width of [1280, 320])
       test(`${brand} ${theme} at ${width}: Copy's drawing starts at the text, its ring is whole and it answers over 44px`, async ({
         page,
+        browserName,
       }) => {
         await page.setViewportSize({ width, height: 900 });
         await open(page);
@@ -437,7 +461,7 @@ test.describe("line-up: the actions under a message", () => {
           .toBeLessThanOrEqual(2);
 
         await composer(page).focus();
-        await page.keyboard.press("Shift+Tab");
+        await page.keyboard.press(tab(browserName, "Shift+"));
         const copy = message.getByRole("button", { name: "Copy" });
         await expect(copy).toBeFocused();
         const ring = await focusRing(page, "");
@@ -464,6 +488,7 @@ test.describe("line-up: the actions under a message", () => {
 
   test("right to left, Copy's drawing starts at the text's right edge", async ({
     page,
+    browserName,
   }) => {
     for (const brand of ["orrery", "riot"]) {
       await open(page);
@@ -472,7 +497,8 @@ test.describe("line-up: the actions under a message", () => {
       const { right } = await starts(await reply(page));
       expect
         .soft(Math.abs(right), `${brand}: ink ${right.toFixed(2)}px off`)
-        .toBeLessThanOrEqual(2);
+        // WebKit's letters end a little sooner in their boxes.
+        .toBeLessThanOrEqual(browserName === "webkit" ? 2.5 : 2);
     }
   });
 
@@ -560,8 +586,9 @@ test.describe("line-up: the actions under a message", () => {
     await action.focus();
     // Past the fill's own fade.
     await page.waitForTimeout(250);
-    const ring = await action.evaluate((el) =>
-      parseFloat(getComputedStyle(el).outlineWidth),
+    // In the screenshot's own pixels.
+    const ring = await action.evaluate(
+      (el) => parseFloat(getComputedStyle(el).outlineWidth) * devicePixelRatio,
     );
     const shot = (await action.screenshot()).toString("base64");
     return page.evaluate(
@@ -599,6 +626,7 @@ test.describe("line-up: the actions under a message", () => {
       for (const dir of ["ltr", "rtl"])
         test(`${brand}, ${role}, ${dir}: actions wrapped onto three lines each show a whole ring and answer over 44px`, async ({
           page,
+          browserName,
         }) => {
           await page.setViewportSize({ width: 320, height: 900 });
           await open(page);
@@ -611,7 +639,7 @@ test.describe("line-up: the actions under a message", () => {
           expect(await wrapped(page, role)).toBeGreaterThanOrEqual(3);
           // The keyboard is in use, so focus draws the ring.
           await composer(page).focus();
-          await page.keyboard.press("Shift+Tab");
+          await page.keyboard.press(tab(browserName, "Shift+"));
           const actions = await page.evaluate(audit);
           expect(actions).toHaveLength(14);
           actions.forEach((a, i) => {
@@ -682,5 +710,479 @@ test.describe("line-up: the actions under a message", () => {
       });
       for (const i of [0, 1])
         expect(Math.abs(m.card[i] - m.composer[i])).toBeLessThanOrEqual(0.5);
+    });
+});
+
+/** A message that holds every kind of rich text, then the ways a reply can end. */
+async function openRich(page: Page, query = "") {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    route.fulfill({ contentType: "text/css", body: "" }),
+  );
+  await page.goto(`/fixtures/kit-thread.html?view=rich${query}`);
+  await expect(page.getByTestId("rich")).toBeVisible();
+}
+const RICH_LOOKS = [
+  ["orrery", "light", ""],
+  ["orrery", "dark", ""],
+  ["riot", "light", ""],
+  ["riot", "dark", ""],
+  ["launch", "light", ""],
+  ["ledger", "dark", ""],
+  ["console", "light", ""],
+  ["cotterpin", "light", ""],
+  ["cotterpin", "dark", ""],
+  ["orrery", "light", "&ground=accent"],
+  ["launch", "dark", "&ground=accent"],
+  ["riot", "light", "&ground=accent"],
+] as const;
+
+test.describe("rich text in a message", () => {
+  for (const [brand, theme, ground] of RICH_LOOKS)
+    test(`${brand} ${theme}${ground && " on its accent"}: axe, and nothing widens a 320px page`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 900 });
+      await openRich(page, ground);
+      await setBrand(page, brand, theme);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+      const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      expect(
+        result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+      ).toEqual([]);
+      await doubleText(page);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    });
+
+  test("headings step down to the body, in the brand's title face, and group with what follows", async ({
+    page,
+  }) => {
+    for (const brand of ["orrery", "riot"]) {
+      await openRich(page);
+      await setBrand(page, brand, "light");
+      const m = await page.getByTestId("rich").evaluate((el) => {
+        const px = (n: Element, p: string) =>
+          parseFloat(getComputedStyle(n).getPropertyValue(p));
+        const heads = [...el.querySelectorAll("h1, h2, h3, h4")];
+        const probe = document.createElement("span");
+        probe.style.cssText =
+          "font-family: var(--kit-font-display); font-weight: var(--kit-weight-title)";
+        el.append(probe);
+        const { fontFamily, fontWeight } = getComputedStyle(probe);
+        const face = fontFamily + fontWeight;
+        probe.remove();
+        return {
+          sizes: heads.map((h) => px(h, "font-size")),
+          body: px(el.querySelector("p")!, "font-size"),
+          faces: heads.every((h) => {
+            const cs = getComputedStyle(h);
+            return cs.fontFamily + cs.fontWeight === face;
+          }),
+          room: heads.slice(1).map((h) => {
+            const at = h.getBoundingClientRect();
+            return {
+              above: at.top - h.previousElementSibling!.getBoundingClientRect().bottom,
+              below: h.nextElementSibling!.getBoundingClientRect().top - at.bottom,
+            };
+          }),
+        };
+      });
+      for (let i = 1; i < 4; i++)
+        expect(m.sizes[i], brand).toBeLessThan(m.sizes[i - 1]);
+      expect(m.sizes[3]).toBeGreaterThanOrEqual(m.body);
+      expect(m.faces).toBe(true);
+      for (const r of m.room) expect(r.above).toBeGreaterThan(r.below * 1.5);
+    }
+  });
+
+  test("wide code and tables scroll inside the message, from the keyboard too, with the one ring", async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openRich(page);
+    const rich = page.getByTestId("rich");
+    for (const [selector, before] of [
+      ["pre", "a"],
+      ["table", "pre"],
+    ]) {
+      const box = rich.locator(selector);
+      expect(
+        await box.evaluate((el) => el.scrollWidth > el.clientWidth),
+        selector,
+      ).toBe(true);
+      await rich.locator(before).focus();
+      await page.keyboard.press(tab(browserName));
+      await expect(box).toBeFocused();
+      const ring = await focusRing(page, "");
+      expect(ring.style).toBe("solid");
+      expect(ring.width).toBe(ring.ringWidth);
+      expect(ring.color).toBe(ring.accent);
+      expect(ring.clippedBy).toEqual([]);
+      // Headless WebKit scrolls nothing sideways on an arrow key.
+      if (browserName === "webkit") continue;
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => box.evaluate((el) => el.scrollLeft))
+        .toBeGreaterThan(0);
+    }
+    await expect(rich.getByRole("group", { name: "Code" })).toHaveCount(1);
+    await expect(rich.getByRole("table")).toHaveCount(1);
+    await expect(rich.getByRole("checkbox", { name: "Done", exact: true })).toBeChecked();
+    await expect(rich.getByRole("checkbox", { name: "Not done" })).not.toBeChecked();
+    // With room, neither scrolls, and neither stops the Tab key.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(rich.locator("table")).not.toHaveAttribute("tabindex", /.*/);
+  });
+
+  test("a table and code that arrive later, from a component of their own, become tab stops too", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openRich(page);
+    const body = page.getByTestId("failed").locator(".orr-message__body");
+    await body.evaluate((el) => {
+      const pre = document.createElement("pre");
+      pre.innerHTML = "<code></code>";
+      el.append(pre);
+      pre.firstElementChild!.textContent = "x".repeat(200);
+    });
+    await expect(body.locator("pre")).toHaveAttribute("tabindex", "0");
+  });
+
+  test("a footnote's number spreads no line, and a caller's own <sup> and <footer> keep their looks", async ({ page }) => {
+    await openRich(page);
+    const m = await page.getByTestId("rich").evaluate((el) => {
+      const p = el.querySelector("p:has(sup)")!;
+      const tall = p.getBoundingClientRect().height;
+      const sup = p.querySelector("sup")!;
+      sup.replaceWith("1");
+      const flat = p.getBoundingClientRect().height;
+      // The same elements, in a message with no footnotes and outside of any.
+      const looks = (html: string) => {
+        const read = (parent: Element) => {
+          const { font, color } = getComputedStyle(parent);
+          const box = document.createElement("div");
+          box.innerHTML = html;
+          const n = box.firstElementChild as HTMLElement;
+          parent.append(box);
+          box.style.cssText = `font: ${font}; color: ${color}`;
+          const cs = getComputedStyle(n);
+          const look = [cs.fontSize, cs.lineHeight, cs.color, cs.position, cs.top, cs.verticalAlign, cs.maxWidth].join();
+          box.remove();
+          return look;
+        };
+        const body = document.querySelector<HTMLElement>('[data-testid="stopped"] .orr-message__body')!;
+        const outside = document.createElement("div");
+        const { font, color } = getComputedStyle(body);
+        outside.style.cssText = `font: ${font}; color: ${color}`;
+        document.body.append(outside);
+        const was = body.innerHTML;
+        body.innerHTML = "";
+        const pair = [read(body), read(outside)];
+        body.innerHTML = was;
+        outside.remove();
+        return pair;
+      };
+      return {
+        spread: tall - flat,
+        sup: looks("<sup>2</sup>"),
+        footer: looks("<footer>Sent by the keeper</footer>"),
+      };
+    });
+    expect(Math.abs(m.spread)).toBeLessThanOrEqual(1);
+    expect(m.sup[0]).toBe(m.sup[1]);
+    expect(m.footer[0]).toBe(m.footer[1]);
+  });
+
+  test("a task list draws its boxes in place of the bullets, ticked apart from not", async ({
+    page,
+  }) => {
+    await openRich(page);
+    for (const forced of ["none", "active"] as const) {
+      await page.emulateMedia({ forcedColors: forced });
+      const items = page.getByTestId("rich").locator(".task-list-item");
+      await expect(items.first()).toHaveCSS("list-style-type", "none");
+      const shots = await Promise.all(
+        [0, 1].map((i) => items.nth(i).locator("input").screenshot()),
+      );
+      expect(shots[0].equals(shots[1]), forced).toBe(false);
+    }
+  });
+
+  test("a kit part inside a message keeps its own look", async ({ page }) => {
+    await page.goto("/fixtures/kit-chat.html");
+    const pre = page.locator(".orr-message .orr-codeblock__pre");
+    await expect(pre).toHaveCSS("border-top-width", "0px");
+  });
+});
+
+test.describe("how a reply ends", () => {
+  test.beforeEach(({ page }) => openRich(page));
+
+  test("stopped: it keeps its words, says Stopped in words, and offers Copy and Retry", async ({
+    page,
+  }) => {
+    const reply = page.getByTestId("stopped");
+    await expect(reply).toContainText("older than ninety days");
+    await expect(reply.getByText("Stopped.")).toBeVisible();
+    await expect(reply.getByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(reply.getByRole("button", { name: "Copy" })).toBeVisible();
+    await expect(reply).not.toHaveAttribute("aria-busy", /.*/);
+    // Quiet: the muted text role, never a status color.
+    const [note, muted] = await reply.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--text-muted)";
+      el.append(probe);
+      const muted = getComputedStyle(probe).color;
+      probe.remove();
+      return [
+        getComputedStyle(el.querySelector(".orr-message__note")!).color,
+        muted,
+      ];
+    });
+    expect(note).toBe(muted);
+  });
+
+  test("failed: it keeps its words, says so, and offers Try again", async ({
+    page,
+  }) => {
+    const reply = page.getByTestId("failed");
+    await expect(reply).toContainText("Start with the two");
+    await expect(reply.getByText("The reply didn't finish.")).toBeVisible();
+    await expect(
+      reply.getByRole("button", { name: "Try again" }),
+    ).toBeVisible();
+  });
+});
+
+test.describe("the writing caret", () => {
+  /** [what the reply ends on, its body's HTML, the element that holds the last word]. */
+  const ENDS = [
+    ["a paragraph", "<p>One two</p>", "p"],
+    ["plain text", "One two", ".orr-message__body"],
+    ["text after a bold word", "One <b>two</b> three", ".orr-message__body"],
+    ["a bold word", "<p>One <b>two</b></p>", "b"],
+    ["a list", "<p>One</p><ul><li>two</li><li>three</li></ul>", "li:last-child"],
+    ["a loose list", "<ol><li><p>two</p></li><li><p>three</p></li></ol>", "li:last-child p"],
+    ["a nested list", "<ul><li>two<ul><li>three</li></ul></li></ul>", "li li"],
+    ["a word after a nested list's item", "<ul><li>two<ul><li>three</li></ul></li><li>four</li></ul>", "li + li"],
+    ["a quote", "<blockquote><p>One two</p></blockquote>", "p"],
+    ["a heading", "<p>One</p><h2>Two</h2>", "h2"],
+    ["code", "<p>One</p><pre><code>two\nthree four\n</code></pre>", "code"],
+    ["code cut at an indent", "<pre><code>two {\n  </code></pre>", "code"],
+    ["code with no code element", "<p>One</p><pre>two\nthree four\n</pre>", "pre"],
+    ["a table's last word", "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>one</td><td></td></tr></tbody></table>", "td"],
+    ["a table's heads", "<table><thead><tr><th>A</th><th>Bee</th></tr></thead></table>", "th:last-child"],
+    ["a footnote", "<p>One<sup>1</sup></p><hr><ol><li>One</li><li>Two</li></ol>", "li + li"],
+    ["a wrapper", "<div><p>One</p><ul><li>two</li></ul></div>", "li"],
+  ] as const;
+
+  /** Streams this HTML and waits for its caret to be placed. */
+  const stream = (page: Page, html: string) =>
+    page.getByTestId("failed").evaluate(async (el, html) => {
+      el.dataset.status = "streaming";
+      el.style.setProperty("--orr-caret", "rgb(255, 0, 255)");
+      el.querySelector(".orr-message__body")!.innerHTML = html;
+      el.scrollIntoView({ block: "center" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }, html);
+
+  /** Every caret that is painted in the reply, in page pixels: they are magenta there, and nothing else is. */
+  async function carets(page: Page) {
+    const reply = page.getByTestId("failed").locator(".orr-message__body");
+    const from = (await reply.boundingBox())!;
+    // Beside a wide block the caret stands past it.
+    const clip = { x: from.x - 4, y: from.y - 8, width: from.width + 24, height: from.height + 16 };
+    const shot = (await page.screenshot({ clip })).toString("base64");
+    return page.evaluate(
+      async ({ shot, clip }) => {
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${shot}`;
+        await picture.decode();
+        const { width, height } = picture;
+        const canvas = Object.assign(document.createElement("canvas"), { width, height });
+        const pen = canvas.getContext("2d")!;
+        pen.drawImage(picture, 0, 0);
+        const { data } = pen.getImageData(0, 0, width, height);
+        const magenta = (i: number) => data[4 * i] > 180 && data[4 * i + 1] < 90 && data[4 * i + 2] > 180;
+        const seen = new Set<number>();
+        const boxes: { left: number; top: number; right: number; bottom: number }[] = [];
+        for (let start = 0; start < width * height; start++) {
+          if (seen.has(start) || !magenta(start)) continue;
+          const box = { left: width, top: height, right: 0, bottom: 0 };
+          const next = [start];
+          seen.add(start);
+          while (next.length) {
+            const i = next.pop()!;
+            const [x, y] = [i % width, Math.floor(i / width)];
+            box.left = Math.min(box.left, x);
+            box.top = Math.min(box.top, y);
+            box.right = Math.max(box.right, x + 1);
+            box.bottom = Math.max(box.bottom, y + 1);
+            for (const n of [i - width, i + width, x ? i - 1 : -1, x < width - 1 ? i + 1 : -1])
+              if (n >= 0 && n < width * height && !seen.has(n) && magenta(n)) {
+                seen.add(n);
+                next.push(n);
+              }
+          }
+          boxes.push(box);
+        }
+        const scale = width / clip.width;
+        return boxes.map((b) => ({
+          left: clip.x + b.left / scale,
+          top: clip.y + b.top / scale,
+          right: clip.x + b.right / scale,
+          bottom: clip.y + b.bottom / scale,
+        }));
+      },
+      { shot, clip },
+    );
+  }
+
+  for (const [what, html, holder] of ENDS)
+    test(`sits right after the last word of ${what}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openRich(page);
+      await stream(page, html);
+      const word = await page.getByTestId("failed").evaluate((el, holder) => {
+        const body = el.querySelector(".orr-message__body")!;
+        const last = holder.startsWith(".") ? body : body.querySelector(holder)!;
+        // Its last word, up to the last character that shows.
+        const texts = document.createTreeWalker(last, NodeFilter.SHOW_TEXT);
+        let text = texts.nextNode() as Text;
+        for (let n: Node | null = text; n; n = texts.nextNode()) if ((n as Text).data.trim()) text = n as Text;
+        const end = text.data.trimEnd().length;
+        const range = document.createRange();
+        range.setStart(text, end - 1);
+        range.setEnd(text, end);
+        const { right, top, bottom } = range.getBoundingClientRect();
+        return { right, top, bottom, em: parseFloat(getComputedStyle(text.parentElement!).fontSize) };
+      }, holder);
+      const drawn = await carets(page);
+      expect(drawn).toHaveLength(1);
+      const [caret] = drawn;
+      const said = JSON.stringify({ caret, word });
+      // A small gap after the word, on its line, and as tall as its letters.
+      expect(caret.left - word.right, said).toBeGreaterThanOrEqual(0);
+      expect(caret.left - word.right, said).toBeLessThanOrEqual(6);
+      expect(Math.abs((caret.top + caret.bottom) / 2 - (word.top + word.bottom) / 2), said).toBeLessThanOrEqual(word.em * 0.25);
+      expect(Math.abs(caret.bottom - caret.top - word.em), said).toBeLessThanOrEqual(2);
+    });
+
+  test("shows before the first word, and once under something that is not words", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openRich(page);
+    for (const [html, over] of [
+      ["", null],
+      ["<p>One</p><hr>", "hr"],
+      ['<p>One</p><div class="orr-card"><p>Two</p></div>', ".orr-card"],
+    ] as const) {
+      await stream(page, html);
+      const drawn = await carets(page);
+      expect(drawn, html).toHaveLength(1);
+      if (!over) continue;
+      const box = (await page.getByTestId("failed").locator(over).boundingBox())!;
+      expect(drawn[0].top, html).toBeGreaterThanOrEqual(box.y + box.height - 1);
+    }
+  });
+});
+
+test.describe("a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+  test("Composer: Enter starts a new line, the button sends, and nothing mentions Shift", async ({
+    page,
+  }) => {
+    await open(page);
+    const box = composer(page);
+    await box.tap();
+    await page.keyboard.type("one");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("two");
+    await expect(box).toHaveValue("one\ntwo");
+    await expect(page.locator('.orr-message[data-role="user"]')).toHaveCount(2);
+    await expect(page.locator(".orr-composer")).not.toContainText("Shift");
+    expect(await box.getAttribute("aria-describedby")).toBeNull();
+    await sendButton(page).tap();
+    await expect(
+      page.locator('.orr-message[data-role="user"]').last(),
+    ).toContainText("one");
+    await expect(box).toHaveValue("");
+  });
+
+  test("Composer: a page from the server draws no hint about keys before it starts", async ({ page }) => {
+    // What the server sends is chat.test.tsx's: the kit's own hint has data-default, a caller's has not.
+    const shown = () =>
+      page.evaluate(() => {
+        const form = document.createElement("form");
+        form.className = "orr-composer";
+        form.innerHTML =
+          '<p class="orr-composer__hint" data-default>Enter sends.</p><p class="orr-composer__hint">The keeper reads it.</p>';
+        document.body.append(form);
+        const shown = [...form.children].map((n) => getComputedStyle(n).display !== "none");
+        form.remove();
+        return shown;
+      });
+    await open(page);
+    expect(await shown()).toEqual([false, true]);
+  });
+});
+
+/** Every brand the kit ships, in both modes. */
+const EVERY_BRAND = readdirSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../tokens/generated/css"))
+  .filter((f) => f.endsWith(".system.css"))
+  .map((f) => f.replace(".system.css", ""));
+
+test.describe("the composer's focus", () => {
+  /** The outlines drawn from the text box up, and how the box's corner and field compare. */
+  const rings = (page: Page) =>
+    composer(page).evaluate((el) => {
+      const box = el.closest(".orr-composer__box")!;
+      const probe = document.createElement("span");
+      probe.style.color = "var(--accent-line)";
+      box.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      const read = (n: Element) => {
+        const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(n);
+        return outlineStyle === "none" ? "none" : `${outlineWidth} ${outlineOffset} ${outlineColor === accent ? "accent" : outlineColor}`;
+      };
+      return { text: read(el), box: read(box), ring: getComputedStyle(box).getPropertyValue("--ring-width").trim() };
+    });
+
+  for (const brand of EVERY_BRAND)
+    test(`${brand}: one ring, round the whole box, for the text and not for its buttons`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 700 });
+      for (const [theme, query, forced] of [
+        ["light", "", "none"],
+        ["dark", "", "none"],
+        ["light", "?ground=accent", "none"],
+        ["light", "", "active"],
+      ] as const) {
+        const look = `${theme} ${query} ${forced}`;
+        await page.emulateMedia({ forcedColors: forced });
+        await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: "text/css", body: "" }));
+        await page.goto(`/fixtures/kit-thread.html${query}`);
+        await expect(composer(page)).toBeVisible();
+        await setBrand(page, brand, theme);
+        expect((await rings(page)).box, look).toBe("none");
+        await composer(page).fill("Hello");
+        const on = await rings(page);
+        expect(on, look).toEqual({ text: "none", box: `${on.ring} ${on.ring} accent`, ring: on.ring });
+        // Nothing cuts it: at the edge of the page it still has its whole width.
+        const room = await composer(page).evaluate((el) => {
+          const r = el.closest(".orr-composer__box")!.getBoundingClientRect();
+          return Math.min(r.left, innerWidth - r.right, innerHeight - r.bottom);
+        });
+        expect(room, look).toBeGreaterThanOrEqual(2 * parseFloat(on.ring));
+        await sendButton(page).focus();
+        expect((await rings(page)).box, look).toBe("none");
+      }
     });
 });

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { IconButton, Message } from "../../../kit";
+import { RichText } from "../../fixtures/rich-text";
 import type { SpecimenProps } from "../specimen";
 import "./message.specimen.css";
 
@@ -79,6 +80,30 @@ export default function MessageSpecimen(_: SpecimenProps) {
       <Cell name="error">
         <Message role="assistant" status="error" onRetry={noop}>
           <p>The build stopped at the type check.</p>
+        </Message>
+      </Cell>
+      <Cell name="stopped">
+        <Message role="assistant" status="stopped" onRetry={noop}>
+          <p>The build stopped at the type check.</p>
+        </Message>
+      </Cell>
+      <Cell name="failed">
+        <Message role="assistant" status="failed" onRetry={noop}>
+          <p>The build stopped at the type check.</p>
+        </Message>
+      </Cell>
+      <Cell name="streaming a list">
+        <Message role="assistant" status="streaming">
+          <p>Two files:</p>
+          <ul>
+            <li>Settings page</li>
+            <li>Invoice</li>
+          </ul>
+        </Message>
+      </Cell>
+      <Cell name="rich text">
+        <Message role="assistant">
+          <RichText />
         </Message>
       </Cell>
       <Cell name="user, bubble tokens" vars={BUBBLE}>

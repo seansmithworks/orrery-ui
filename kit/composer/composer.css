@@ -1,5 +1,5 @@
 /* Composer. Every value is a token or a kit-local property from kit.css.
-   States: empty (Send disabled), filled, streaming (Stop), disabled. Focus is the bare Textarea's own ring.
+   States: empty (Send disabled), filled, streaming (Stop), disabled. Focus on the text rings the whole box.
 
    Centered at --layout-read with --space-8 inside, so it lines up with a Thread's messages above it.
    One box, drawn as the Input draws a field (field fill, field-border), holds the bare Textarea and the bar.
@@ -34,6 +34,15 @@
     max-height: 8lh;
     font-size: var(--type-size-16);
     line-height: var(--type-line-height-16);
+  }
+
+  /* focus: the one ring, drawn by the box, as the text has no edge of its own */
+  .orr-composer__box:has(> .orr-textarea:focus-visible) {
+    outline: var(--ring-width) solid var(--accent-line);
+    outline-offset: var(--ring-width);
+  }
+  .orr-composer__box > .orr-textarea:not([data-disabled]):focus-visible {
+    outline: none;
   }
 
   .orr-composer__bar {
@@ -77,6 +86,14 @@
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     text-align: center;
+  }
+
+  /* The kit's own hint is about keys. A page from the server can't know it opens on a touch screen, so it is hidden here
+     until the part has started and left it out. */
+  @media (pointer: coarse) {
+    .orr-composer__hint[data-default] {
+      display: none;
+    }
   }
 
   /* disabled: the box steps back to the first layer, as a disabled field does */
