@@ -481,10 +481,100 @@ test.describe("line-up: the actions under a message", () => {
           return { from, to };
         });
         expect(reach.from + reach.to).toBeGreaterThanOrEqual(43);
-        // Beside the author's column there is room on both sides, so it is centered too.
-        if (brand === "orrery")
+        // Beside the author's column there is room on both sides, so it is centered too. A narrow message has no column.
+        if (brand === "orrery" && width === 1280)
           expect(Math.min(reach.from, reach.to)).toBeGreaterThanOrEqual(21);
       });
+
+  for (const [brand, width] of [["orrery", 390], ["orrery", 1280], ["riot", 390], ["riot", 1280]] as const)
+    test(`${brand} at ${width}: every action answers over 44px of its own, and each after the first 22px to both sides`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      await setBrand(page, brand, "light");
+      const message = await reply(page);
+      // Every kit action, as a chat with Retry and feedback draws them.
+      await message.locator(".orr-message__actions").evaluate((el) => {
+        for (const name of ["Retry", "Good reply", "Bad reply"].slice(el.children.length - 1)) {
+          const more = el.querySelector("button")!.cloneNode(true) as HTMLElement;
+          more.setAttribute("aria-label", name);
+          el.append(more);
+        }
+      });
+      const areas = await message.locator(".orr-message__actions").evaluate((el) =>
+        [...el.querySelectorAll("button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+          const reach = (dir: number) => {
+            let to = 0;
+            while (to < 60 && b.contains(document.elementFromPoint(x + dir * (to + 0.25), y))) to += 0.25;
+            return to;
+          };
+          return { left: reach(-1), right: reach(1), from: x - reach(-1), to: x + reach(1) };
+        }),
+      );
+      expect(areas).toHaveLength(4);
+      areas.forEach((a, i) => {
+        expect(a.left + a.right, `${i}`).toBeGreaterThanOrEqual(43.5);
+        if (!i) return;
+        expect(a.left, `${i}`).toBeGreaterThanOrEqual(21.5);
+        expect(a.right, `${i}`).toBeGreaterThanOrEqual(21.5);
+        // Clear of the one before: the edge between them presses neither.
+        expect(a.from - areas[i - 1].to, `${i}`).toBeGreaterThan(0);
+      });
+    });
+
+  /** Each message's name and words, from its own top and start, and the space to the message under it. */
+  const places = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".orr-message")].map((el, i, all) => {
+        const of = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+        const [own, name, words] = [el.getBoundingClientRect(), of(".orr-message__author"), of(".orr-message__main")];
+        return {
+          name: { left: name.left - own.left, top: name.top - own.top, bottom: name.bottom - own.top, height: name.height },
+          words: { left: words.left - own.left, top: words.top - own.top, short: own.width - words.width },
+          next: i < all.length - 1 ? all[i + 1].getBoundingClientRect().top - own.bottom : Infinity,
+        };
+      }),
+    );
+  for (const brand of ["orrery", "console"])
+    test(`${brand}: a narrow message has its name on its own line over the words, a wide one beside them`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await open(page, brand);
+      for (const m of await places(page)) {
+        expect(m.words.left).toBe(0);
+        expect(m.words.short).toBe(0);
+        expect(m.name.left).toBe(0);
+        expect(m.name.height).toBeGreaterThan(10);
+        const gap = m.words.top - m.name.bottom;
+        expect(gap).toBe(4);
+        // The name belongs to the words under it, not to the message over it.
+        expect(m.next).toBeGreaterThanOrEqual(4 * gap);
+      }
+      await page.setViewportSize({ width: 900, height: 900 });
+      for (const m of await places(page)) {
+        expect(m.words.left).toBe(88);
+        expect(m.words.top).toBe(0);
+      }
+      // Either side of the turn, and a hair under it: over the words or beside them, never between.
+      for (const [width, left] of [[479.5, 0], [479.8, 0], [479.95, 0], [480, 88], [480.05, 88]]) {
+        await page.locator(".orr-message").evaluateAll((all, w) => all.forEach((el) => ((el as HTMLElement).style.width = `${w}px`)), width);
+        for (const m of await places(page)) expect(m.words.left, `${width}`).toBe(left);
+      }
+      await page.locator(".orr-message").evaluateAll((all) => all.forEach((el) => ((el as HTMLElement).style.width = "")));
+      // By the message's own width, not the window's.
+      await thread(page).evaluate((el) => (el.style.width = "360px"));
+      for (const m of await places(page)) expect(m.words.left).toBe(0);
+    });
+
+  for (const brand of ["riot", "launch", "ledger"])
+    test(`${brand}: a hidden name takes no line in a narrow message`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await open(page, brand);
+      for (const m of await places(page)) {
+        expect(m.name.height).toBe(0);
+        expect(m.words).toEqual({ left: 0, top: 0, short: 0 });
+      }
+    });
 
   test("right to left, Copy's drawing starts at the text's right edge", async ({
     page,

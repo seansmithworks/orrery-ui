@@ -5,7 +5,7 @@ import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
 import { StrictMode, act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FAILED, type ChatSource, type Reply } from "./source";
+import { CUT_OFF, FAILED, type ChatSource, type Reply } from "./source";
 import { textStream } from "./textStream";
 import { useAiSdk } from "./useAiSdk";
 import { useReply } from "./useReply";
@@ -246,7 +246,7 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     await chat.push("Half");
     await chat.fail();
     expect(chat.source.status).toBe("failed");
-    expect(chat.source.error).toBe(FAILED);
+    expect(chat.source.error).toBe(CUT_OFF);
     expect(chat.turns).toEqual([["user", "one"], ["assistant", "Half", "failed"]]);
     expect(vi.mocked(console.error).mock.calls.flat().map(String).join()).toContain(SECRET);
   });
@@ -260,6 +260,8 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     expect(chat.source.status).toBe("ready");
     expect(chat.source.error).toBeUndefined();
     expect(chat.turns).toEqual([["user", "one"], ["assistant", "Half", "failed"], ["user", "two"], ["assistant", "Whole"]]);
+    // And it keeps the words it failed with.
+    expect(chat.source.turns[1].error).toBe(CUT_OFF);
   });
 
   it("an empty reply is a failed one", async () => {

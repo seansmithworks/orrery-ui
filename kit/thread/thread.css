@@ -7,6 +7,8 @@
 
 @layer orrery.kit {
   .orr-thread {
+    /* What a message places by itself, such as Copy's hidden status, scrolls with the log and never lengthens the page. */
+    position: relative;
     box-sizing: border-box;
     min-height: 0;
     overflow-y: auto;
