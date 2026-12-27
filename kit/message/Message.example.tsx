@@ -1,6 +1,6 @@
 // Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline
 // code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply
-// that the next press finishes, so every state shows. How the two roles differ comes from the brand's tokens.
+// that the next press stops: it keeps its words and says so. How the two roles differ comes from the brand's tokens.
 import { useState } from "react";
 import { Button, Message } from "../index";
 
@@ -8,7 +8,7 @@ const ASKED = "2026-12-19T14:02:00";
 const ANSWERED = "2026-12-19T14:02:20";
 
 export default function DeployAnswer() {
-  const [status, setStatus] = useState<"done" | "streaming" | "error">("done");
+  const [status, setStatus] = useState<"done" | "streaming" | "stopped">("done");
 
   return (
     <div
@@ -27,7 +27,6 @@ export default function DeployAnswer() {
         author="Orbit"
         time={ANSWERED}
         status={status}
-        error="The reply stopped: the build log was too large to read."
         onRetry={() => setStatus("streaming")}
         onFeedback={() => {}}
       >
@@ -46,7 +45,7 @@ export default function DeployAnswer() {
       </Message>
       {status === "streaming" && (
         <div>
-          <Button size="s" onClick={() => setStatus("error")}>
+          <Button size="s" onClick={() => setStatus("stopped")}>
             Stop the reply
           </Button>
         </div>

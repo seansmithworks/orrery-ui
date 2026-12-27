@@ -22,12 +22,12 @@
           },
           "onSend": {
             "x-type": "function",
-            "description": "Called with the draft on Send or Enter. Never with an empty draft, and never while streaming."
+            "description": "Called with the draft on Send or Enter (on a touch screen, Enter starts a new line). Never with an empty draft, and never while streaming."
           },
           "streaming": {
             "type": "boolean",
             "default": false,
-            "description": "A reply is being written: Send becomes Stop (given onStop) and Enter sends nothing."
+            "description": "A reply is being written: Send becomes Stop (given onStop), Enter sends nothing, and the draft stays editable."
           },
           "onStop": {
             "x-type": "function",
@@ -45,8 +45,11 @@
           },
           "hint": {
             "type": "string",
-            "default": "Enter sends. Shift+Enter starts a new line.",
-            "description": "The line under the box, read as the box's description. An empty string removes it."
+            "description": "The line under the box, its description. Left out, it says how Enter sends, and a touch screen draws none. An empty string removes it."
+          },
+          "inputRef": {
+            "x-type": "object",
+            "description": "The text box itself: focus it when a suggested prompt goes away with its press."
           },
           "tools": {
             "x-type": "node",

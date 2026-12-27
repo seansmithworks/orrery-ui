@@ -1,5 +1,5 @@
 /* Thread. Every value is a token or a kit-local property from kit.css.
-   States: focus-visible (the log takes focus so it scrolls from the keyboard).
+   States: focus-visible (the log takes focus so it scrolls from the keyboard); the arrow to the end: hidden, shown.
 
    The thread scrolls; the caller gives it a height (a flex child with min-height 0, or a fixed block). The list
    is centered at --layout-read, with --space-8 inside the scroll area on every side, room for a child's focus
@@ -11,6 +11,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* Thread.tsx keeps what is read in place, the same in every browser. */
+    overflow-anchor: none;
     color: var(--text);
     font-family: var(--font-sans);
   }
@@ -42,6 +44,51 @@
     content: "";
     flex: 1;
     border-block-start: var(--line-width) solid var(--line);
+  }
+
+  /* The empty room under a short answer (follow="question"): it runs out of a box with no height, so the log scrolls to it
+     and is no taller for it. */
+  .orr-thread__room {
+    height: 0;
+  }
+
+  /* The arrow back to the end (follow="question"). It takes no height of its own and sticks over the log's last line,
+     solid, so words pass under it. Its box is the composer's: the field fill and edge. Hidden, it takes no press and
+     no tab stop. */
+  .orr-thread__end {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--orr-dur) var(--orr-ease);
+  }
+  .orr-thread__end[data-shown] {
+    visibility: visible;
+    opacity: 1;
+  }
+  .orr-thread__end .orr-button[data-variant] {
+    --orr-fill: var(--field);
+    /* Off the log's edge, and at the end of the content its hit area stays inside it, or the log would scroll that far. */
+    margin-block-end: var(--space-12);
+    border-color: var(--field-border);
+    border-radius: var(--radius-round);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .orr-thread__end {
+      scale: var(--orr-enter-scale);
+      transition:
+        opacity var(--orr-dur) var(--orr-ease),
+        scale var(--orr-dur) var(--orr-ease),
+        visibility var(--orr-dur);
+    }
+    .orr-thread__end[data-shown] {
+      scale: 1;
+    }
   }
 
   /* focus: the one ring, drawn inside the log so a parent that clips does not cut it */
