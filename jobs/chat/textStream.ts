@@ -22,6 +22,12 @@ import type { Reply } from "./source";
  *     },
  *   }));
  *   return createTextStreamResponse({ stream: text });
+ *
+ * With useChat and tools instead:
+ * - The route must call convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }), or a chat stopped
+ *   while a tool runs fails on every later message (AI_MissingToolResultsError). The model isn't told that tool may
+ *   have run.
+ * - An app that uses sendAutomaticallyWhen needs a cap, or an empty answer after a tool loops.
  */
 export function textStream(url: string, init?: RequestInit): Reply {
   return async function* (turns, { signal }) {

@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Markdown } from "./Markdown";
-import { FAILED, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
+import { FAILED, STOPPED_EARLY, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
 
 type Message = AiSdkChat["messages"][number];
 type Part = Message["parts"][number];
@@ -32,13 +32,16 @@ const hasResult = (part: Part) => {
 };
 
 /**
- * How to ask again without running a tool twice: regenerating drops a reply's tool results, so one that has them is
- * gone on with. Undefined when a tool started and has no result, as nothing says whether it ran.
+ * How to ask again without running a tool twice. Regenerating drops a reply's tool results, so one that ends on a
+ * result is gone on with. Undefined when neither is safe: a tool with no result may have run, and going on from words
+ * that follow a result sends a request ending in the reply's own words, which current Claude models refuse.
  */
 function howToRetry(reply: Message | undefined) {
-  const tools = reply?.parts.filter(isTool) ?? [];
-  if (!tools.every(hasResult)) return undefined;
-  return tools.length ? "continue" : "regenerate";
+  const parts = reply?.parts.filter((part) => part.type !== "step-start" && part.type !== "reasoning") ?? [];
+  const tools = parts.filter(isTool);
+  if (!tools.length) return "regenerate";
+  if (tools.every(hasResult) && isTool(parts[parts.length - 1])) return "continue";
+  return undefined;
 }
 
 function toTurn(message: Message, draw: Draw | undefined, streaming: boolean): ChatTurn {
@@ -149,7 +152,7 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
   return {
     turns,
     status,
-    ...(status === "failed" && { error: FAILED }),
+    ...(status === "failed" && { error: how ? FAILED : STOPPED_EARLY }),
     send(text) {
       if (busyNow() || !text.trim()) return;
       asked.current = true;

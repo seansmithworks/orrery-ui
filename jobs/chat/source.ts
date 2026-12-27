@@ -30,7 +30,7 @@ export type ChatSource = {
   retry(): void;
   /**
    * False when retry() would do nothing, so offer no Retry and no Try again: while a reply is on its way, before any
-   * question, or when a tool started and may already have run.
+   * question, or when asking again could run a tool twice or would be refused.
    */
   canRetry: boolean;
 };
@@ -67,3 +67,5 @@ export type ChatProps = {
 };
 
 export const FAILED = "The reply didn't arrive. Try again.";
+/** A failed reply with no retry to offer. */
+export const STOPPED_EARLY = "The reply stopped early. Send a message to continue.";

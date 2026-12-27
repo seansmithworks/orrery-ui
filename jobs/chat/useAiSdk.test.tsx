@@ -7,7 +7,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FAILED, type AiSdkChat, type ChatSource } from "./source";
 import { useAiSdk } from "./useAiSdk";
 import { Chat, useChat } from "@ai-sdk/react";
-import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
+import { convertToModelMessages, jsonSchema, streamText, tool, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -279,4 +280,97 @@ it("fails a reply that ended empty while no screen was open", async () => {
   expect(source.status).toBe("failed");
   expect(source.canRetry).toBe(true);
   expect(show()).toEqual([["user", "one"], ["assistant", "", "failed"]]);
+});
+
+const TRY_AGAIN = "The reply didn't arrive. Try again.";
+const SEND_MORE = "The reply stopped early. Send a message to continue.";
+
+// Asked again, the model would be sent a request that ends on these words, which current Claude models refuse.
+it.each(["failed", "finished"] as const)("offers no retry when words follow a tool's result in a %s reply", async (ending) => {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a", drawTool);
+  await step(() => source.send("email them"));
+  await step(() => requests[0].push({ type: "start" }, ...toolDone, ...said("The email was ").slice(1)));
+  await endings[ending](requests[0]);
+  expect(source.canRetry).toBe(false);
+  await step(() => source.retry());
+  expect(requests).toHaveLength(1);
+  expect(source.error).toBe(ending === "failed" ? SEND_MORE : undefined);
+});
+
+it("says to send a message when a tool was left unfinished, and to try again when a retry can be offered", async () => {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a", drawTool);
+  await step(() => source.send("email them"));
+  await step(() => requests[0].push({ type: "start" }, ...toolStarted));
+  await step(() => requests[0].fail());
+  expect(source.error).toBe(SEND_MORE);
+  await step(() => source.send("hello?"));
+  await step(() => requests[1].fail());
+  expect(source.canRetry).toBe(true);
+  expect(source.error).toBe(TRY_AGAIN);
+});
+
+it("takes a preliminary tool output for no result yet", async () => {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a", drawTool);
+  await step(() => source.send("email them"));
+  await step(() =>
+    requests[0].push({ type: "start" }, ...toolStarted, {
+      type: "tool-output-available",
+      toolCallId: "1",
+      output: "sending",
+      preliminary: true,
+    }),
+  );
+  await step(() => requests[0].fail());
+  expect(source.canRetry).toBe(false);
+  await step(() => source.retry());
+  expect(requests).toHaveLength(1);
+});
+
+it("goes on after two finished steps when the third fails with no words, running each tool once", async () => {
+  const ran: string[] = [];
+  const run = (name: string) =>
+    tool({ inputSchema: jsonSchema({ type: "object", properties: {} }), execute: async () => (ran.push(name), "ok") });
+  const tools = { sendEmail: run("sendEmail"), pay: run("pay") };
+  const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
+  const finish = (unified: string) => ({ type: "finish", finishReason: { unified, raw: unified }, usage });
+  const call = (id: string, toolName: string) => [{ type: "tool-call", toolCallId: id, toolName, input: "{}" }, finish("tool-calls")];
+  const script = [
+    call("1", "sendEmail"),
+    call("2", "pay"),
+    [{ type: "error", error: new Error("overloaded") }],
+    [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Both done." }, { type: "text-end", id: "t" }, finish("stop")],
+  ];
+  const model = new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({ chunks: [{ type: "stream-start", warnings: [] }, ...script.shift()!] as never }),
+    }),
+  });
+  const transport: ChatTransport<UIMessage> = {
+    async sendMessages({ messages, abortSignal }) {
+      const result = streamText({
+        model,
+        tools,
+        abortSignal,
+        messages: await convertToModelMessages(messages, { tools }),
+        stopWhen: ({ steps }) => steps.length >= 4,
+        onError: () => {},
+      });
+      return result.toUIMessageStream({ originalMessages: messages });
+    },
+    reconnectToStream: async () => null,
+  };
+  const chat = new Chat({ transport });
+  await view(chat, "a", drawTool);
+  await step(() => source.send("email them and pay"));
+  await settle();
+  expect(source.status).toBe("failed");
+  expect(source.canRetry).toBe(true);
+  expect(source.error).toBe(TRY_AGAIN);
+  await step(() => source.retry());
+  await settle();
+  expect(source.turns.at(-1)!.text).toBe("Both done.");
+  expect(ran).toEqual(["sendEmail", "pay"]);
 });
