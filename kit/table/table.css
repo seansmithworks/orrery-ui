@@ -57,11 +57,18 @@
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
   }
-  .orr-table[data-sticky-header] .orr-table__header {
+  .orr-table[data-sticky-header] > .orr-table__head .orr-table__header {
     position: sticky;
     top: 0;
     z-index: 1;
     background-color: var(--orr-table-fill);
+  }
+  /* What the Tab key reaches in the body stops clear of the header that sticks: its height, at one line of words or
+     of controls. */
+  .orr-table[data-sticky-header] > .orr-table__body * {
+    scroll-margin-block-start: calc(
+      2 * var(--kit-table-cell-pad) + var(--hit-target-min)
+    );
   }
 
   .orr-table__cell {
@@ -284,8 +291,8 @@
   .orr-table__row:has(> .orr-table__cell[data-actions]) > * {
     vertical-align: middle;
   }
-  /* Read out, drawn nowhere. */
-  .orr-table__said {
+  /* Words alone are read out and drawn nowhere. */
+  .orr-table__said:not(:has(*)) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -293,6 +300,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .orr-table__header:has(> .orr-table__said > *),
   .orr-table__cell[data-actions] {
     text-align: end;
     white-space: nowrap;
@@ -346,6 +354,13 @@
       top: 0;
       z-index: 1;
       background-color: var(--orr-table-fill);
+    }
+    /* Its headers may take two lines here. */
+    .orr-table[data-narrow][data-sticky-header] > .orr-table__body * {
+      scroll-margin-block-start: calc(
+        4 * var(--kit-table-cell-pad) + 2 * var(--type-line-height-13) *
+          var(--type-size-13) + var(--space-8)
+      );
     }
     .orr-table[data-narrow] > .orr-table__head > .orr-table__row {
       display: flex;

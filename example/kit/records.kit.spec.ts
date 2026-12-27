@@ -384,3 +384,60 @@ test.describe("other records", () => {
       expect(violations.map((v) => v.id)).toEqual([]);
     });
 });
+
+for (const width of [390, 900])
+  test.describe(`a header that sticks, at ${width}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page, "sticky", width);
+      await page.setViewportSize({ width, height: 400 });
+    });
+
+    /** In-page: is it what is drawn at its own top, middle and bottom. */
+    const seen = (el: Element) => {
+      const b = el.getBoundingClientRect();
+      return [b.top + 2, (b.top + b.bottom) / 2, b.bottom - 2].every((y) =>
+        el.contains(document.elementFromPoint((b.left + b.right) / 2, y)),
+      );
+    };
+
+    test("a row's own header stays in its row", async ({ page }) => {
+      const row = page.locator("tbody tr").nth(5);
+      const within = () =>
+        row.evaluate((el) => {
+          const name = el.querySelector("th")!.getBoundingClientRect();
+          return Math.round(name.top - el.getBoundingClientRect().top);
+        });
+      const before = await within();
+      await row.evaluate((el) =>
+        window.scrollTo(
+          0,
+          scrollY +
+            el.getBoundingClientRect().top +
+            el.getBoundingClientRect().height / 2,
+        ),
+      );
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+      expect(await within()).toBe(before);
+    });
+
+    test("Shift+Tab never stops behind it", async ({ page, browserName }) => {
+      const button = (n: number) =>
+        page.getByRole("button", { name: `Remove Build ${n}`, exact: true });
+      await button(12).focus();
+      for (let n = 11; n; n--) {
+        await page.keyboard.press(
+          `${browserName === "webkit" ? "Alt+" : ""}Shift+Tab`,
+        );
+        await expect(button(n)).toBeFocused();
+        expect(await button(n).evaluate(seen), `build ${n}`).toBe(true);
+      }
+    });
+
+    test("a button among the controls' own words is drawn", async ({
+      page,
+    }) => {
+      expect(
+        await page.getByRole("button", { name: "Add a build" }).evaluate(seen),
+      ).toBe(true);
+    });
+  });

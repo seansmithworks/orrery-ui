@@ -469,6 +469,95 @@ const Headers = () => (
   </>
 );
 
+/** Every kind of actions beside every kind of title: nothing in a header may touch anything else. */
+const MatrixActions: Record<string, ReactNode> = {
+  one: <Button variant="primary">Deploy</Button>,
+  two: (
+    <>
+      <Button>Export</Button>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  three: (
+    <>
+      <Button>Export</Button>
+      <Button>Import</Button>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  "a select and a button": (
+    <>
+      <Select.Root items={{ all: "All" }} defaultValue="all">
+        <Select.Trigger aria-label="Show" />
+        <Select.Popup>
+          <Select.Item value="all">All</Select.Item>
+        </Select.Popup>
+      </Select.Root>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  "a column": (
+    <div>
+      <Button>Export</Button>
+      <br />
+      <Button variant="primary">Deploy</Button>
+    </div>
+  ),
+  large: (
+    <Button size="l" variant="primary">
+      Deploy
+    </Button>
+  ),
+};
+const Matrix = () =>
+  Object.entries(MatrixActions).flatMap(([name, actions]) =>
+    ["Deployments", "Everyone in the Aberdeen office"].flatMap((title) =>
+      (["m", "l"] as const).map((size) => (
+        <div
+          key={name + title + size}
+          data-header={`${name}, ${title}, ${size}`}
+        >
+          <PageHeader
+            size={size}
+            title={title}
+            description="Every build of this project, newest first. Choose one to see its logs or roll back to it."
+            actions={actions}
+          />
+        </div>
+      )),
+    ),
+  );
+
+/** A table longer than the window, whose header sticks and whose rows have a header and a button of their own. */
+const Sticky = () => (
+  <Table.Root aria-label="Builds" narrow="list" stickyHeader>
+    <Table.Head>
+      <Table.Row>
+        <Table.Header>Build</Table.Header>
+        <Table.Header sort="ascending" onSort={() => {}}>
+          When
+        </Table.Header>
+        <Table.Header>Took</Table.Header>
+        <Table.Header actions>
+          <Quiet>Add a build</Quiet>
+        </Table.Header>
+      </Table.Row>
+    </Table.Head>
+    <Table.Body>
+      {Array.from({ length: 12 }, (_, i) => `Build ${i + 1}`).map((name) => (
+        <Table.Row key={name}>
+          <Table.Header scope="row">{name}</Table.Header>
+          <Table.Cell label="When">Dec 28, 2026</Table.Cell>
+          <Table.Cell label="Took">48 s</Table.Cell>
+          <Table.Cell actions>
+            <Trash who={name} />
+          </Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
+);
+
 /** Tables that draw records where they are narrow: one to sort and choose from, and one whose controls have words. */
 const Records = () => (
   <>
@@ -618,6 +707,10 @@ createRoot(document.getElementById("root")!).render(
           <Buttons />
         ) : view === "records" ? (
           <Records />
+        ) : view === "matrix" ? (
+          <Matrix />
+        ) : view === "sticky" ? (
+          <Sticky />
         ) : (
           <>
             <Lists />
