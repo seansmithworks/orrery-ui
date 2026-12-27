@@ -235,9 +235,18 @@ test.describe('follow="question"', () => {
 
   test("a phone keyboard: the end stays in view for whoever is there, the start for whoever reads it", async ({ page }) => {
     await send(page);
-    await say(page, 6);
-    await settled(page);
-    expect((await where(page)).under).toBeLessThanOrEqual(0);
+    // An answer that fits under its question, in any font, and no longer does with the keyboard up. One that didn't fit
+    // would go past the end, as the question is what stays.
+    for (let part = 0; (await where(page)).under + part <= 0; ) {
+      const { under } = await where(page);
+      await say(page, 1);
+      await settled(page);
+      part = (await where(page)).under - under;
+    }
+    const full = await where(page);
+    expect(full.question).toBeLessThanOrEqual(40);
+    expect(full.under).toBeLessThanOrEqual(0);
+    expect(full.under).toBeGreaterThan(-150);
     await page.evaluate(() => window.chat.height(400));
     await expect.poll(async () => (await where(page)).under).toBeLessThanOrEqual(0);
     await page.evaluate(() => window.chat.height(null));
