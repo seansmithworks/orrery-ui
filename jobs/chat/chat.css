@@ -1,0 +1,96 @@
+/* The chat screen (Chat.tsx). Every value is a token; how messages look is the brand's, in kit/message.
+   It fills a parent that has a height, and never more than what is left to see of the window: max-height counts only
+   under a parent with one. Chat.tsx measures the room and how much of the chat's top is out of sight. */
+
+@layer orrery.kit {
+  .orr-chat {
+    container: orr-chat / inline-size;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: var(--orr-chat-room, 100dvh);
+    min-height: 0;
+    max-height: 100%;
+    padding-block-start: var(--orr-chat-hidden, 0px);
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  /* The three share one column: --space-8 here and the same again inside each part. Padding, so a scrollbar stays at
+     the chat's own edge. */
+  .orr-chat__log,
+  .orr-chat__start,
+  .orr-chat__box {
+    padding-inline: var(--space-8);
+  }
+
+  .orr-chat__log {
+    flex: 1 1 0;
+  }
+
+  /* Empty: the words and the suggestions sit low, just above the box. In a short window they scroll. */
+  .orr-chat__start {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .orr-chat__words {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    max-width: var(--layout-read);
+    margin-inline: auto;
+    padding: var(--space-24) var(--space-8) var(--space-16);
+  }
+
+  /* A suggestion is a sentence, so it may take more than one line, from its start. */
+  .orr-chat__suggestions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-8);
+    margin-block-start: var(--space-16);
+  }
+  .orr-chat .orr-chat__suggestion {
+    justify-content: flex-start;
+    height: auto;
+    min-height: var(--hit-target-min);
+    padding-block: var(--space-8);
+    text-align: start;
+    white-space: normal;
+  }
+  @container orr-chat (width < 480px) {
+    .orr-chat__suggestions {
+      align-items: stretch;
+    }
+  }
+
+  /* The person's own line breaks. */
+  .orr-chat__question {
+    white-space: pre-wrap;
+  }
+  .orr-chat__waiting {
+    color: var(--text-muted);
+  }
+
+  .orr-chat__box {
+    flex: none;
+    padding-block: var(--space-8)
+      max(var(--space-16), env(safe-area-inset-bottom));
+  }
+
+  /* For a screen reader only. */
+  .orr-chat__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

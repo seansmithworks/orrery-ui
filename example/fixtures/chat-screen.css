@@ -1,0 +1,58 @@
+/* The page around the chat, which an app brings. The chat takes no style here. */
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+.app-head {
+  flex: none;
+  box-sizing: border-box;
+  padding: var(--space-16);
+  border-block-end: var(--line-width) solid var(--line);
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+  font-weight: var(--kit-weight-label);
+}
+.app[data-layout="page"] {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.app[data-layout="page"] > .app-chat {
+  flex: 1;
+  min-height: 0;
+}
+/* No height anywhere, and room of its own at the bottom, as an app's main often has. */
+.app[data-layout="loose"] > .app-chat {
+  padding-block-end: var(--space-24);
+}
+.app[data-layout="panel"] {
+  display: flex;
+  height: 100dvh;
+}
+.app[data-layout="panel"] > .app-page {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-32);
+}
+.app[data-layout="panel"] > .app-page p {
+  max-width: var(--layout-measure);
+}
+.app[data-layout="panel"] > .app-chat {
+  flex: none;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: 100%;
+  border-inline-start: var(--line-width) solid var(--line);
+}
+/* On a phone the panel is the screen. */
+@media (width < 768px) {
+  .app[data-layout="panel"] > .app-page {
+    display: none;
+  }
+  .app[data-layout="panel"] > .app-chat {
+    width: 100%;
+    border: 0;
+  }
+}

@@ -1,0 +1,411 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { TAGS } from "./kit-test";
+
+/**
+ * chat-screen.kit.spec.ts: the finished chat screen (jobs/chat/Chat.tsx) in an app's page, on
+ * example/fixtures/chat-screen.html, where the test says what each reply does (window.reply).
+ *
+ *  - Every state, on a phone and a desktop, light and dark, in brand orrery and brand riot: what it shows, axe, and that
+ *    the page itself never scrolls either way.
+ *  - The box: under a header, in a parent with no height, in a 360px panel. The empty screen's words sit just above it.
+ *  - A phone keyboard: a shorter window, and Safari's, which only shrinks and pushes up the visible area.
+ *  - Focus after send, stop and retry; keyboard only; reduced motion.
+ * What it says to a screen reader is in jobs/chat/Chat.test.tsx. How a Thread scrolls is in thread.kit.spec.ts.
+ */
+
+const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1200, height: 800 } };
+
+const LONG = [
+  "October is a good month for anything that likes to **root before winter**.",
+  "## In the ground\n\n- Garlic, 5 cm deep\n- Broad beans, in a sheltered bed\n- Tulips, once it is cold",
+  ...Array.from(
+    { length: 9 },
+    (_, i) =>
+      `Week ${i + 1}. Water in the morning, check the leaves for spots, and move the pots a little closer to the wall as the nights get colder.`,
+  ),
+].join("\n\n");
+const WIDE = [
+  "Here is the plan:",
+  "| Bed | Plant | Sow | Water | Harvest | Sun needed | Good neighbor |\n| --- | --- | --- | --- | --- | --- | --- |\n| North | Garlic | October | Once a week | July | Six hours or more | Strawberries |\n| South | Broad beans | November | When dry | June | Half a day | Potatoes |",
+  "```ts\nconst schedule = beds.filter((bed) => bed.dry).map((bed) => ({ bed: bed.name, liters: bed.area * 5, at: \"07:00\" }));\n```",
+].join("\n\n");
+
+async function open(page: Page, query = "") {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: "text/css", body: "" }));
+  await page.goto(`/fixtures/chat-screen.html?reply=script${query}`);
+  await expect(box(page)).toBeVisible();
+}
+const box = (page: Page) => page.getByRole("textbox", { name: "Message" });
+const log = (page: Page) => page.getByRole("log", { name: "Conversation" });
+const arrow = (page: Page) => page.getByRole("button", { name: "Go to the end" });
+const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+const say = (page: Page, text: string) => page.evaluate((t) => window.reply.say(t), text);
+const end = (page: Page) => page.evaluate(() => window.reply.end());
+const fail = (page: Page) => page.evaluate(() => window.reply.fail());
+const status = (page: Page) => page.locator(".orr-chat__status");
+/** Two frames, then until the log's place and height hold for ten. */
+const settled = (page: Page) =>
+  log(page).evaluate(
+    (el) =>
+      new Promise<void>((done) => {
+        let last = "";
+        let still = 0;
+        const look = () => {
+          const now = `${el.scrollTop} ${el.clientHeight} ${el.scrollHeight}`;
+          still = now === last ? still + 1 : 0;
+          last = now;
+          if (still > 10) done();
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(look));
+      }),
+  );
+async function ask(page: Page, text = "What can I plant in October?") {
+  await box(page).fill(text);
+  await box(page).press("Enter");
+  await expect(status(page)).toHaveText("Writing a reply");
+}
+const answer = async (page: Page, text: string) => {
+  await say(page, text);
+  await end(page);
+  await expect(status(page)).toHaveText("");
+  await settled(page);
+};
+/** Pixels down the window. */
+const where = (page: Page) =>
+  page.evaluate(() => {
+    const at = (selector: string) => [...document.querySelectorAll(selector)].at(-1)?.getBoundingClientRect();
+    const log = document.querySelector(".orr-thread")!.getBoundingClientRect();
+    return {
+      question: at('.orr-message[data-role="user"]')!.top - log.top,
+      /** How far the last words are under the log's bottom edge. */
+      under: at(".orr-message")!.bottom - log.bottom,
+      log: log.height,
+      box: at(".orr-composer")!,
+    };
+  });
+/** How far the page, not the chat, can scroll. */
+const pageScroll = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.documentElement;
+    return [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
+  });
+async function sound(page: Page) {
+  await settled(page);
+  expect(await pageScroll(page)).toEqual([0, 0]);
+  expect(await log(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target.join(" "))])).toEqual([]);
+}
+
+for (const [size, viewport] of Object.entries(SIZES))
+  for (const brand of ["orrery", "riot"])
+    for (const theme of ["light", "dark"])
+      test.describe(`${size}, ${brand} ${theme}`, () => {
+        test.use({ viewport });
+        test.beforeEach(({ page }) => open(page, `&brand=${brand}&theme=${theme}`));
+
+        test("empty, waiting, streaming, stopped, retried", async ({ page }) => {
+          await expect(page.getByRole("heading", { name: "Ask about your garden" })).toBeVisible();
+          await sound(page);
+          await press(page, "What can I plant in October?");
+          await expect(page.getByRole("heading")).toHaveCount(0);
+          await expect(page.locator('[data-status="streaming"]')).toContainText("Writing a reply");
+          await sound(page);
+
+          await say(page, "Garlic, broad beans and");
+          await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic, broad beans and");
+          await expect(page.getByRole("button", { name: "Send" })).toHaveCount(0);
+          await box(page).fill("And in November?");
+          await sound(page);
+
+          await press(page, "Stop");
+          await expect(page.locator('[data-status="stopped"]')).toContainText("Garlic, broad beans and");
+          await expect(page.locator(".orr-message__note")).toHaveText("Stopped.");
+          await expect(status(page)).toHaveText("Stopped.");
+          await expect(box(page)).toHaveValue("And in November?");
+          await sound(page);
+
+          await press(page, "Retry");
+          await expect(status(page)).toHaveText("Writing a reply");
+          await answer(page, "Garlic.");
+          await expect(page.locator(".orr-message")).toHaveCount(2);
+          await expect(page.getByRole("button", { name: "Copy" })).toHaveCount(1);
+          await sound(page);
+        });
+
+        test("failed, with no words and with some", async ({ page }) => {
+          await ask(page);
+          await fail(page);
+          await expect(page.locator('[data-status="failed"]')).toContainText("The reply didn't arrive. Try again.");
+          await expect(status(page)).toHaveText("The reply didn't arrive. Try again.");
+          await sound(page);
+          await press(page, "Try again");
+          await say(page, "Garlic, broad");
+          await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic, broad");
+          await fail(page);
+          await expect(page.locator('[data-status="failed"]')).toContainText("Garlic, broad");
+          await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+          await sound(page);
+        });
+
+        test("a long answer from its start, scrolled up with the arrow, a second question", async ({ page }) => {
+          await ask(page);
+          await say(page, LONG);
+          await expect(arrow(page)).toBeVisible();
+          await settled(page);
+          const long = await where(page);
+          expect(long.question).toBeGreaterThanOrEqual(0);
+          expect(long.question).toBeLessThanOrEqual(40);
+          expect(long.under).toBeGreaterThan(50);
+          await sound(page);
+          await end(page);
+          await arrow(page).click();
+          await settled(page);
+          expect((await where(page)).under).toBeLessThanOrEqual(0);
+          await expect(arrow(page)).toBeHidden();
+
+          await ask(page, "And in November?");
+          await say(page, "Tulips and bare-root roses.");
+          await settled(page);
+          const next = await where(page);
+          expect(next.question).toBeGreaterThanOrEqual(0);
+          expect(next.question).toBeLessThanOrEqual(40);
+          await log(page).hover();
+          // Past the short answer and the whole window under it.
+          await page.mouse.wheel(0, -900);
+          await expect(arrow(page)).toBeVisible();
+          await sound(page);
+        });
+
+        test("a wide table and wide code scroll by themselves", async ({ page }) => {
+          await ask(page);
+          await answer(page, WIDE);
+          if (size === "phone")
+            for (const block of ["table", "pre"])
+              expect(await page.locator(block).evaluate((el) => el.scrollWidth > el.clientWidth), block).toBe(true);
+          await sound(page);
+        });
+      });
+
+test.describe("the box", () => {
+  for (const layout of ["page", "loose", "panel"])
+    for (const [size, viewport] of Object.entries(SIZES)) {
+      test(`${layout}, ${size}: the chat scrolls, never the page, and the box is at the bottom of the window`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await open(page, `&layout=${layout}`);
+        const start = await where0(page);
+        expect(await pageScroll(page)).toEqual([0, 0]);
+        // The words of the empty screen are just above the box.
+        expect(start.box.top - start.last).toBeLessThanOrEqual(48);
+        expect(viewport.height - start.box.bottom).toBeLessThanOrEqual(48);
+        await ask(page);
+        await answer(page, LONG);
+        expect((await where(page)).box.bottom).toBe(start.box.bottom);
+        expect(await log(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+        await sound(page);
+      });
+    }
+
+  test("the panel is 360px wide, and its suggestions wrap inside it", async ({ page }) => {
+    await page.setViewportSize(SIZES.desktop);
+    await open(page, "&layout=panel");
+    const wide = await page.getByRole("button", { name: /^Make a watering plan/ }).evaluate((el) => {
+      const chat = el.closest(".orr-chat")!.getBoundingClientRect();
+      const own = el.getBoundingClientRect();
+      return { chat: chat.width, in: own.left >= chat.left && own.right <= chat.right, tall: own.height, over: el.scrollWidth - el.clientWidth };
+    });
+    expect(wide.chat).toBeLessThanOrEqual(360);
+    expect(wide).toMatchObject({ in: true, over: 0 });
+    expect(wide.tall).toBeGreaterThan(44);
+    await ask(page);
+    await answer(page, WIDE);
+    await sound(page);
+  });
+
+  test("a header that grows after the page has opened takes from the chat, not from the page", async ({ page }) => {
+    await page.setViewportSize(SIZES.phone);
+    await open(page, "&layout=loose");
+    await page.locator(".app-head").evaluate((el) => (el.style.paddingBottom = "120px"));
+    await expect.poll(() => pageScroll(page)).toEqual([0, 0]);
+  });
+
+  test("a short window: the empty screen scrolls in itself, and the box stays", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 360 });
+    await open(page);
+    expect(await pageScroll(page)).toEqual([0, 0]);
+    expect((await where0(page)).box.bottom).toBeLessThanOrEqual(360);
+    await page.getByRole("heading", { name: "Ask about your garden" }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { name: "Ask about your garden" })).toBeInViewport();
+  });
+});
+/** The empty screen: the last suggestion's bottom, and the box. */
+const where0 = (page: Page) =>
+  page.evaluate(() => ({
+    last: document.querySelector(".orr-chat__suggestions")!.lastElementChild!.getBoundingClientRect().bottom,
+    box: document.querySelector(".orr-composer")!.getBoundingClientRect(),
+  }));
+
+test.describe("a phone keyboard", () => {
+  test.use({ viewport: SIZES.phone, hasTouch: true });
+
+  for (const layout of ["page", "loose"])
+    test(`${layout}: the window shrinks, and the box and the last words stay in view`, async ({ page }) => {
+      await open(page, `&layout=${layout}`);
+      await ask1(page);
+      await answer(page, "Garlic, broad beans, tulips.\n\n".repeat(6));
+      expect((await where(page)).under).toBeLessThanOrEqual(0);
+      await page.setViewportSize({ width: 390, height: 500 });
+      await expect.poll(async () => (await where(page)).box.bottom).toBeLessThanOrEqual(500);
+      await expect.poll(async () => (await where(page)).under).toBeLessThanOrEqual(0);
+      expect(await pageScroll(page)).toEqual([0, 0]);
+    });
+
+  /** Safari leaves the window as it is: only the visible area gets shorter, and it may be pushed down the page. */
+  for (const layout of ["page", "loose"])
+    test(`${layout}: Safari's keyboard, which only covers the page`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const view = Object.assign(new EventTarget(), { width: 390, height: 844, offsetTop: 0, offsetLeft: 0, scale: 1 });
+        Object.defineProperty(window, "visualViewport", { value: view });
+      });
+      const see = (height: number, offsetTop: number, scale = 1) =>
+        page.evaluate((to) => {
+          Object.assign(window.visualViewport!, to);
+          window.visualViewport!.dispatchEvent(new Event("resize"));
+        }, { height, offsetTop, scale });
+      const edges = () =>
+        page.evaluate(() => {
+          const of = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          return { log: of(".orr-thread").top, head: of(".app-head").bottom, box: of(".orr-composer").bottom };
+        });
+      await open(page, `&layout=${layout}`);
+      await ask1(page);
+      await answer(page, LONG);
+      const before = await edges();
+
+      await see(508, 0);
+      await settled(page);
+      let now = await edges();
+      expect(now.box).toBeLessThanOrEqual(508);
+      expect(now.box).toBeGreaterThan(440);
+      expect(now.log).toBe(now.head);
+
+      // Pushed up by 200: the whole chat stands in what is left to see.
+      await see(508, 200);
+      await settled(page);
+      now = await edges();
+      expect(now.box).toBeLessThanOrEqual(708);
+      expect(now.box).toBeGreaterThan(640);
+      expect(now.log).toBe(200);
+      expect((await where(page)).question).toBeLessThanOrEqual(40);
+
+      await see(844, 0);
+      await settled(page);
+      expect(await edges()).toEqual(before);
+
+      // Zoomed in with two fingers is not a keyboard.
+      await see(422, 100, 2);
+      await settled(page);
+      expect(await edges()).toEqual(before);
+    });
+
+  test("Enter is a new line and the button sends", async ({ browser, baseURL, browserName }) => {
+    test.skip(browserName === "firefox", "no mobile emulation");
+    const context = await browser.newContext({ baseURL, viewport: SIZES.phone, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await open(page);
+    // Desktop engines keep a fine pointer; a phone says so itself.
+    test.skip(!(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)), "this engine emulates no touch screen");
+    await page.getByRole("button", { name: "What can I plant in October?" }).tap();
+    await expect(log(page)).toBeFocused();
+    await answer(page, "Garlic.");
+    await box(page).tap();
+    await page.keyboard.type("And");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("in November?");
+    await expect(box(page)).toHaveValue("And\nin November?");
+    await page.getByRole("button", { name: "Send" }).tap();
+    await expect(page.locator('.orr-message[data-role="user"]').last()).toContainText("in November?");
+    await expect(box(page)).toHaveValue("");
+    await context.close();
+  });
+});
+/** Asks with the button, as a phone does. */
+async function ask1(page: Page) {
+  await box(page).fill("What can I plant in October?");
+  await press(page, "Send");
+  await expect(status(page)).toHaveText("Writing a reply");
+}
+
+test.describe("focus and the keyboard", () => {
+  test("from the keyboard alone: a suggestion, stop, retry, a question", async ({ page, browserName }) => {
+    // Safari's Tab key passes buttons by; with Option it stops at them.
+    const tab = `${browserName === "webkit" ? "Alt+" : ""}Tab`;
+    await open(page);
+    const first = page.getByRole("button", { name: "What can I plant in October?" });
+    // The first stop is the first suggestion: an empty log is none.
+    await page.keyboard.press(tab);
+    await expect(first).toBeFocused();
+    const ring = await first.evaluate((el) => {
+      const own = getComputedStyle(el);
+      const reach = parseFloat(own.outlineWidth) + parseFloat(own.outlineOffset);
+      const clip = el.closest(".orr-chat__start")!.getBoundingClientRect();
+      return { style: own.outlineStyle, whole: el.getBoundingClientRect().left - reach >= clip.left };
+    });
+    expect(ring).toEqual({ style: "solid", whole: true });
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toBeFocused();
+
+    await say(page, "Garlic and");
+    await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic and");
+    await page.keyboard.press(tab);
+    await expect(page.getByRole("button", { name: "Stop" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toBeFocused();
+
+    await page.keyboard.press(`${tab.replace("Tab", "Shift+Tab")}`);
+    await expect(page.getByRole("button", { name: "Retry" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(log(page)).toBeFocused();
+    await answer(page, "Garlic.");
+
+    await box(page).focus();
+    await page.keyboard.type("And in November?");
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toBeFocused();
+    await expect(box(page)).toHaveValue("");
+    await expect(page.locator(".orr-message")).toHaveCount(4);
+  });
+
+  test("no Retry and no Try again from a source that can't", async ({ page }) => {
+    await open(page, "&retry=no");
+    await ask(page);
+    await say(page, "Garlic");
+    await fail(page);
+    await expect(page.locator('[data-status="failed"]')).toContainText("The reply stopped early. Send a message to continue.");
+    await expect(page.getByRole("button", { name: /try again|retry/i })).toHaveCount(0);
+  });
+
+  test("reduced motion: nothing runs, the caret included", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page);
+    await ask(page);
+    await say(page, LONG);
+    await expect(arrow(page)).toBeVisible();
+    const moving = await page.evaluate(() =>
+      document.getAnimations().filter((a) => a instanceof CSSAnimation || (a as CSSTransition).transitionProperty !== "opacity").length,
+    );
+    expect(moving).toBe(0);
+  });
+});
+
+test("the stand-in answers with nothing set up, under its own line", async ({ page }) => {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ contentType: "text/css", body: "" }));
+  await page.goto("/fixtures/chat-screen.html");
+  await expect(page.getByText("No model is connected yet.")).toBeVisible();
+  await press(page, "What can I plant in October?");
+  await expect(status(page)).toHaveText("Writing a reply");
+  await expect(status(page)).toHaveText("", { timeout: 15_000 });
+  await expect(page.locator(".orr-message li")).toHaveCount(3);
+});
