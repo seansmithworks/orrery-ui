@@ -42,6 +42,33 @@ export default function App() {
 
 The stylesheet comes with the import. Next's older `pages` folder allows that only in `_app`: take the first line out of `orrery/index.ts` and import `orrery/orrery.css` there.
 
+## Your brand
+
+Have colors and a typeface already? Say them once, from your app's folder:
+
+```bash
+node ../orrery-ui/tokens/new-brand.mjs --mine \
+  --page "#f4f7f2" --text "#17261f" --accent "#0f6b52" \
+  --font "https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&display=swap" --corners 10
+node ../orrery-ui/scripts/add-kit.mjs --brand ./brand
+```
+
+The first command writes `brand/`, your brand's source, with light and dark. The second builds it and copies it in with the kit. Both need only Node: nothing to install in `orrery-ui`.
+
+- `--page`, `--text`, `--accent`: the color behind everything, of words, and your own color, as hex. Buttons and ticked boxes are filled with your color exactly.
+- `--font`, `--heading-font`: a name your app already loads, a web address, or a `.woff2`, `.woff`, `.ttf` or `.otf` file. For a file, write its path, such as `--font ./fonts/MyFont-Regular.woff2`, and repeat the flag for more weights. The second is optional.
+- `--corners`: how round a button or field is, in pixels.
+- `--on-accent`, optional: the color of words on the accent.
+- `--dark-page`, `--dark-text`, `--dark-accent`, `--dark-on-accent`, optional: your dark mode. What you leave out is worked out from the light colors.
+
+Your color may be pale (a yellow, a pink, a lime). It stays the fill, and a second color, the line color, is worked out from it for the focus ring, tab lines, chart lines and the edges of fills. Ticked boxes and switches keep that edge. The main button and a pressed toggle are edged too; set `"accent-edge"` to `0` in `brand/brand.tokens.json` to leave theirs off.
+
+Dark mode keeps your color and moves only the line color; a colored page, such as a red one, stays that color, deeper. The one exception is a color with no hue that would disappear into the page (a black in dark, a white on a light page): your text color stands in, and `--dark-accent` or `--light-accent` keeps the exact one.
+
+Your colors and fonts are used as you give them. If one can't be read, nothing is written, and the message says which and names the nearest color that works. A page that is already dark makes a dark brand, unless you give both `--dark-page` and `--dark-text`.
+
+To change something later, edit `brand/` and run `add-kit.mjs` again: it remembers where your brand is. A color is `"#rrggbb"`. Keep `brand/` in your repo; the copy in `src/orrery` is made from it.
+
 ## Your coding agent
 
 The copy brings a one-page guide (`orrery/AGENTS.md`), a list of every part and when to use it (`PARTS.md`), and each part's props and example. Claude Code finds them through a skill in `.claude/skills/orrery`. For other agents, add `--agents`: it puts a short section in your `AGENTS.md` or `CLAUDE.md` and leaves the rest of the file alone.
@@ -64,6 +91,21 @@ Your resets and base styles, then the kit, then your utilities, then your own cl
 - A Tailwind v4 utility or one class of yours on a part wins.
 - A rule about plain tags, such as `* { padding: 0 }` or `button { border: 0 }`, never reaches a part. One with a state, such as `button:hover`, still can: give it a class.
 - The brand's variables start with `--orrery-` in the copy, so yours keep their names: this repo's `--accent` is `--orrery-accent` there.
+- To recolor one section, set all of these on it. Set each pair together: the fill, the words on it (`--orrery-on-accent`, `--orrery-on-selected`) and the line color (`--orrery-accent-line`: focus rings and the button's edge; `--orrery-selected-line`: ticked boxes' edges, tab and chart lines). The `-state` lines drop the black or white shade your own brand may put on hover and press. The line color must show on your page at 3:1, so under dark mode give a lighter one.
+
+  ```css
+  .promo {
+    --orrery-accent: #0b1f3a;
+    --orrery-on-accent: #ffffff;
+    --orrery-accent-line: #0b1f3a;
+    --orrery-selected: #0b1f3a;
+    --orrery-on-selected: #ffffff;
+    --orrery-selected-line: #0b1f3a;
+    --orrery-accent-state: initial;
+    --orrery-selected-state: initial;
+    --orrery-toggle-state: initial;
+  }
+  ```
 
 Tailwind v3 puts its utilities in no layer. They win over the kit too, but so does its reset for buttons, so use v4.
 
@@ -85,6 +127,7 @@ It follows whatever your app does. If your CSS has a dark class or `data-theme`,
 A menu, popover, dialog, select list, tooltip or toast opened from it has its normal colors. For a block that runs edge to edge, or a `Panel` or `Section` you already have, set `data-ground="accent"` on the element: it gets the colors, and keeps its own padding and corners. In your own CSS on the block, read the same roles as ever (`--orrery-text`, `--orrery-page`).
 
 - For the whole page, set it on `<body>`. On `<html>` it does nothing, because the brand's own colors are set there.
+- A brand with no block (its words would not read on one, as on some red pages) leaves a plain page: `Ground` and `data-ground="accent"` change nothing there.
 - The block's colors are worked out when the brand is built, so that each one is sure to read. Changing `--orrery-accent` in your CSS leaves the block as it was. Set `accent` and `on-accent` in this repo's `tokens/brands/<name>/modes/` instead, run `npm run tokens:build`, then run the copy command again.
 
 ## Bring it up to date

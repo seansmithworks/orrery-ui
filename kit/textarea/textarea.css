@@ -42,7 +42,7 @@
 
   /* focus: the one ring */
   .orr-textarea:not([data-disabled]):focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

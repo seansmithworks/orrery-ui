@@ -110,8 +110,8 @@
   }
   .orr-steps__step[data-status="current"]
     .orr-steps__marker:not([data-drawn]) {
-    border-color: var(--selected);
-    box-shadow: inset 0 0 0 var(--line-width) var(--selected);
+    border-color: var(--selected-line);
+    box-shadow: inset 0 0 0 var(--line-width) var(--selected-line);
   }
 
   /* done: the selected pair, and the connector after it */
@@ -119,13 +119,13 @@
     color: var(--text-muted);
   }
   .orr-steps__step[data-status="done"] .orr-steps__marker:not([data-drawn]) {
-    border-color: var(--selected);
+    border-color: var(--selected-line);
     background-color: var(--selected);
     color: var(--on-selected);
   }
   .orr-steps__step[data-status="done"]
     .orr-steps__connector:not([data-drawn])::before {
-    border-color: var(--selected);
+    border-color: var(--selected-line);
   }
 
   /* a row the reader ticks: a native checkbox the size of the marker that draws it, which answers over the whole row */
@@ -154,7 +154,7 @@
     }
   }
   .orr-steps__input:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

@@ -105,7 +105,7 @@
 
   /* selected */
   .orr-radio[data-checked] {
-    border-color: var(--orr-selected-fill);
+    border-color: var(--orr-selected-line);
     background-color: var(--orr-selected-fill);
   }
 
@@ -118,7 +118,7 @@
 
   /* focus: the one ring */
   .orr-radio:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

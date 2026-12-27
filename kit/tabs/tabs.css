@@ -93,7 +93,7 @@
       var(--active-tab-left) + var(--active-tab-width) + var(--active-tab-right)
     );
     height: var(--orr-tabs-bar-weight);
-    background-color: var(--orr-selected-fill);
+    background-color: var(--selected-line);
     clip-path: inset(
       0 calc(var(--active-tab-right) + var(--orr-tabs-reach)) 0
         calc(var(--active-tab-left) + var(--orr-tabs-reach))
@@ -117,7 +117,7 @@
   .orr-tabs__tab:focus-visible {
     /* The offset eats into the corner, so the corner grows by as much and the ring keeps a control's. */
     border-radius: calc(var(--radius-control) + var(--space-4));
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * var(--space-4));
   }
 
@@ -142,7 +142,7 @@
 
   /* focus: the panel is in the tab order after its tab, so it takes the ring too */
   .orr-tabs__panel:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
 

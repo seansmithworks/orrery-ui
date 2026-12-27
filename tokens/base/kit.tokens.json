@@ -272,6 +272,11 @@
       "$type": "number",
       "$value": 0,
       "$description": "Whether a filled surface (a filled secondary Button, a tinted Callout) also draws its hairline, 0 or 1. 0 lets the fill do the work."
+    },
+    "accent-edge": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Whether the primary Button and a pressed toggle draw a hairline in the line color around their fill, 0 or 1. 1 is for a pale brand color, whose fill has no edge of its own against the page."
     }
   }
 }

@@ -50,7 +50,7 @@
 
   /* focus: the one ring, inside the box so the block's own edge does not hide it */
   .orr-codeblock__pre:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(var(--ring-width) * -1);
   }
 }
