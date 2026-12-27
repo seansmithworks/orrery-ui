@@ -2,13 +2,13 @@
 import { memo, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Button, Composer, Heading, Message, Text, Thread } from "../../kit";
 import { Markdown } from "./Markdown";
-import type { ChatProps, ChatTurn } from "./source";
+import { CUT_OFF, FAILED, type ChatProps, type ChatTurn } from "./source";
 
 const WRITING = "Writing a reply";
 /** Holds the reply's place until its first words. */
 const AWAITED: ChatTurn = { id: "awaited", role: "assistant", text: "", streaming: true };
 
-type ReplyProps = Omit<ChatTurn, "id" | "role"> & { author?: string; error?: string; onRetry?: () => void };
+type ReplyProps = Omit<ChatTurn, "id" | "role"> & { author?: string; onRetry?: () => void };
 
 /** Drawn again only when something in it changes: each word that arrives redraws the screen. */
 const Reply = memo(function Reply({ text, end, streaming, body, ...rest }: ReplyProps) {
@@ -34,49 +34,86 @@ const Reply = memo(function Reply({ text, end, streaming, body, ...rest }: Reply
   );
 });
 
+const px = (value: string) => parseFloat(value) || 0;
+
 /**
- * Keeps the chat inside what can be seen of the window. A parent with a height still caps it (chat.css); this is for one
- * without, and for an iPhone, whose keyboard covers the page, and pushes it up, but leaves its height as it was.
+ * What the page around the chat takes from the window's height: all that is above it, and the paddings and margins under
+ * it. Read from the layout, so where a scroll or a sliding sheet has it now makes no difference. Only a chat in a parent
+ * with no height uses it (chat.css).
  */
-function useVisibleHeight(chat: RefObject<HTMLDivElement | null>) {
+function useTaken(chat: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
     const el = chat.current!;
-    const view = window.visualViewport;
-    const fit = () => {
-      // Hidden, or zoomed in with two fingers, which shows less of the page and is no reason to change it.
-      if (!el.offsetWidth || (view && view.scale > 1.01)) return;
-      const [from, tall] = view ? [view.offsetTop, view.height] : [0, window.innerHeight];
-      const top = Math.max(0, el.getBoundingClientRect().top);
-      let under = 0;
+    const measure = () => {
+      if (!el.offsetWidth) return;
+      let taken = 0;
+      for (let at: Element | null = el; at instanceof HTMLElement; at = at.offsetParent) taken += at.offsetTop + (at === el ? 0 : at.clientTop);
+      let margin = px(getComputedStyle(el).marginBottom);
       for (let box = el.parentElement; box; box = box.parentElement) {
-        const { paddingBottom, borderBottomWidth, position, overflowY } = getComputedStyle(box);
-        under += parseFloat(paddingBottom) + parseFloat(borderBottomWidth);
+        const { paddingBottom, borderBottomWidth, marginBottom, position, overflowY, display } = getComputedStyle(box);
+        const edge = px(paddingBottom) + px(borderBottomWidth);
+        // Two bottom margins with nothing between them are one, the larger.
+        const joined = !edge && display === "block" && overflowY === "visible" && box !== document.documentElement;
+        taken += joined ? 0 : margin + edge;
+        margin = joined ? Math.max(margin, px(marginBottom)) : px(marginBottom);
         if (position === "fixed" || overflowY !== "visible") break;
       }
-      const hidden = Math.max(0, from - top);
-      // Far down a page there is no room left to fill: it takes half the window.
-      const room = Math.max(from + tall - top - under, hidden + tall / 2);
-      el.style.setProperty("--orr-chat-room", `${room}px`);
-      el.style.setProperty("--orr-chat-hidden", `${hidden}px`);
+      el.style.setProperty("--orr-chat-taken", `${taken}px`);
     };
-    fit();
+    measure();
     // A header that grows moves the chat and changes the page's height.
     let frame = 0;
     const moved = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(measure);
     });
     moved.observe(el);
     moved.observe(document.body);
-    window.addEventListener("resize", fit);
-    view?.addEventListener("resize", fit);
-    view?.addEventListener("scroll", fit);
+    window.addEventListener("resize", measure);
     return () => {
       cancelAnimationFrame(frame);
       moved.disconnect();
-      window.removeEventListener("resize", fit);
-      view?.removeEventListener("resize", fit);
-      view?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", measure);
+    };
+  }, [chat]);
+}
+
+/**
+ * A phone's keyboard covers the page, and may push it up, but leaves its height as it was. While someone writes in the
+ * chat, this says how much of it is out of sight at each end, wherever its box moves.
+ */
+function useKeyboard(chat: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = chat.current!;
+    const view = window.visualViewport;
+    if (!view) return;
+    let frame = 0;
+    let was = "";
+    const set = (above: number, below: number) => {
+      if (was === (was = `${above} ${below}`)) return;
+      el.style.setProperty("--orr-chat-above", `${Math.max(0, above)}px`);
+      el.style.setProperty("--orr-chat-below", `${Math.max(0, below)}px`);
+    };
+    const look = () => {
+      cancelAnimationFrame(frame);
+      // Zoomed in with two fingers shows less of the page too, and is no reason to change it.
+      if (view.scale > 1.01) return;
+      const up = document.documentElement.clientHeight - view.height > 1;
+      if (!up || !el.matches(":focus-within")) return set(0, 0);
+      const { top, bottom } = el.getBoundingClientRect();
+      set(view.offsetTop - top, bottom - view.offsetTop - view.height);
+      // A sheet can still be on its way, and tells no one when it arrives.
+      frame = requestAnimationFrame(look);
+    };
+    look();
+    view.addEventListener("resize", look);
+    view.addEventListener("scroll", look);
+    el.addEventListener("focusin", look);
+    return () => {
+      cancelAnimationFrame(frame);
+      view.removeEventListener("resize", look);
+      view.removeEventListener("scroll", look);
+      el.removeEventListener("focusin", look);
     };
   }, [chat]);
 }
@@ -96,7 +133,8 @@ export function Chat({ source, title, description, suggestions, author, note }: 
   const log = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  useVisibleHeight(chat);
+  useTaken(chat);
+  useKeyboard(chat);
 
   const waiting = status === "waiting";
   const busy = waiting || status === "streaming";
@@ -110,66 +148,78 @@ export function Chat({ source, title, description, suggestions, author, note }: 
     line.current!.textContent = busy ? WRITING : ([...ends].at(-1)?.textContent ?? "");
   }, [busy, last?.end, error]);
 
-  const suggest = (text: string, fromKeyboard: boolean) => {
-    // The button goes with its press. On a touch screen the text box would open the keyboard over the answer.
+  // The button goes with its press. On a touch screen the text box would open the keyboard over the answer, unless it
+  // is open already.
+  const keepFocus = (fromKeyboard: boolean) => {
+    if (document.activeElement === box.current) return;
     if (!fromKeyboard && window.matchMedia?.("(pointer: coarse)").matches) log.current!.focus({ preventScroll: true });
     else box.current!.focus();
+  };
+  const suggest = (text: string, fromKeyboard: boolean) => {
+    keepFocus(fromKeyboard);
     source.send(text);
+  };
+  const stop = () => {
+    source.stop();
+    keepFocus(false);
   };
 
   return (
     <div ref={chat} className="orr-chat">
-      {/* Here from the start: it finds the question that was sent by what it held before. */}
-      <Thread.Root ref={log} follow="question" className="orr-chat__log" tabIndex={empty ? -1 : 0}>
-        {shown.map((turn, i) => {
-          if (turn.role === "user")
+      <div className="orr-chat__in">
+        {/* Here from the start: it finds the question that was sent by what it held before. */}
+        <Thread.Root ref={log} follow="question" className="orr-chat__log" tabIndex={empty ? -1 : 0}>
+          {shown.map((turn, i) => {
+            if (turn.role === "user")
+              return (
+                <Message key={turn.id} role="user">
+                  {turn.body ?? <p className="orr-chat__question">{turn.text}</p>}
+                </Message>
+              );
+            const newest = turn === last;
+            const { id, role, ...reply } = turn;
             return (
-              <Message key={turn.id} role="user">
-                {turn.body ?? <p className="orr-chat__question">{turn.text}</p>}
-              </Message>
+              <Reply
+                key={keyOf(shown, i)}
+                {...reply}
+                author={author}
+                // A saved reply may not carry its words.
+                error={(newest && error) || turn.error || (turn.text.trim() ? CUT_OFF : FAILED)}
+                onRetry={newest && canRetry ? retry : undefined}
+              />
             );
-          const newest = turn === last;
-          const { id, role, ...reply } = turn;
-          return (
-            <Reply
-              key={keyOf(shown, i)}
-              {...reply}
-              author={author}
-              error={newest ? error : undefined}
-              onRetry={newest && canRetry ? retry : undefined}
-            />
-          );
-        })}
-      </Thread.Root>
-      {empty && (
-        <div className="orr-chat__start">
-          <div className="orr-chat__words">
-            <Heading level={2}>{title}</Heading>
-            {description && (
-              <Text size="l" tone="muted">
-                {description}
-              </Text>
-            )}
-            {suggestions.length > 0 && (
-              <div role="group" aria-label="Suggested messages" className="orr-chat__suggestions">
-                {suggestions.map((text) => (
-                  <Button
-                    key={text}
-                    className="orr-chat__suggestion"
-                    onClick={(event) => suggest(text, event.currentTarget.matches(":focus-visible"))}
-                  >
-                    {text}
-                  </Button>
-                ))}
-              </div>
-            )}
+          })}
+        </Thread.Root>
+        {empty && (
+          <div className="orr-chat__start">
+            <div className="orr-chat__words">
+              <Heading level={2}>{title}</Heading>
+              {description && (
+                <Text size="l" tone="muted">
+                  {description}
+                </Text>
+              )}
+              {suggestions.length > 0 && (
+                <div role="group" aria-label="Suggested messages" className="orr-chat__suggestions">
+                  {suggestions.map((text) => (
+                    <Button
+                      key={text}
+                      className="orr-chat__suggestion"
+                      onClick={(event) => suggest(text, event.currentTarget.matches(":focus-visible"))}
+                    >
+                      {text}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+        )}
+        <div className="orr-chat__box">
+          <Composer compact inputRef={box} hint={note} streaming={busy} onSend={source.send} onStop={stop} />
         </div>
-      )}
-      <div className="orr-chat__box">
-        <Composer compact inputRef={box} hint={note} streaming={busy} onSend={source.send} onStop={source.stop} />
+        <p ref={line} role="status" className="orr-chat__status" />
       </div>
-      <p ref={line} role="status" className="orr-chat__status" />
     </div>
   );
 }

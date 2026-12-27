@@ -8,6 +8,8 @@ export type ChatTurn = {
   text: string;
   /** A reply that didn't finish. It can have no words at all. */
   end?: "stopped" | "failed";
+  /** What a failed reply says, for as long as it is shown. */
+  error?: string;
   /** This reply is still arriving: draw it with <Markdown streaming>. */
   streaming?: boolean;
   /** Drawn instead of text: a tool, a file. */

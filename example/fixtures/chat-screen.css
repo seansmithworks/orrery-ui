@@ -27,6 +27,14 @@ body {
 .app[data-layout="loose"] > .app-chat {
   padding-block-end: var(--space-24);
 }
+.app[data-layout="shell"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.app[data-layout="shell"] > .app-chat {
+  flex: 1;
+}
 .app[data-layout="panel"] {
   display: flex;
   height: 100dvh;
@@ -55,4 +63,53 @@ body {
     width: 100%;
     border: 0;
   }
+}
+
+/* Boxes with a height of their own that are not all in the window when the page opens. */
+.app[data-layout="sheet"] > .app-chat {
+  position: fixed;
+  inset: 0;
+  animation: app-up 0.3s ease-out;
+}
+.app[data-layout="drawer"] > .app-chat {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(360px, 100%);
+  animation: app-in 0.3s ease-out;
+}
+@keyframes app-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes app-in {
+  from {
+    transform: translate(100%, 50%);
+  }
+}
+.app[data-layout="card"] > .app-chat {
+  height: 600px;
+  margin-block: 1000px;
+}
+.app[data-layout="grow"] > .app-chat {
+  height: 600px;
+  animation: app-grow 0.3s ease-out;
+}
+@keyframes app-grow {
+  from {
+    height: 0;
+  }
+}
+.app[data-layout="dialog"] > .app-chat {
+  box-sizing: border-box;
+  width: min(360px, 100%);
+  height: 500px;
+  padding: 0;
+  border: 0;
+}
+.app[data-layout="grid"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
 }

@@ -486,28 +486,41 @@ test.describe("line-up: the actions under a message", () => {
           expect(Math.min(reach.from, reach.to)).toBeGreaterThanOrEqual(21);
       });
 
-  for (const [brand, width] of [["orrery", 390], ["orrery", 1280], ["riot", 390]] as const)
-    test(`${brand} at ${width}: every action answers over 44px, clear of the next one`, async ({ page }) => {
+  for (const [brand, width] of [["orrery", 390], ["orrery", 1280], ["riot", 390], ["riot", 1280]] as const)
+    test(`${brand} at ${width}: every action answers over 44px of its own, and each after the first 22px to both sides`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/fixtures/chat-screen.html?reply=script&brand=" + brand);
-      await page.getByRole("textbox").fill("What can I plant?");
-      await page.getByRole("textbox").press("Enter");
-      await page.evaluate(() => window.reply.say("Garlic."));
-      await page.evaluate(() => window.reply.end());
-      await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
-      const areas = await page.locator(".orr-message__actions").last().evaluate((el) => {
-        const log = el.closest(".orr-thread")!.getBoundingClientRect();
-        return [...el.querySelectorAll("button")].map((b) => {
-          const r = b.getBoundingClientRect();
-          const after = getComputedStyle(b, "::after");
-          const line = parseFloat(getComputedStyle(b).borderLeftWidth);
-          const right = r.right - line - parseFloat(after.right);
-          return { left: Math.max(log.left, r.left + line + parseFloat(after.left)), right };
-        });
+      await open(page);
+      await setBrand(page, brand, "light");
+      const message = await reply(page);
+      // Every kit action, as a chat with Retry and feedback draws them.
+      await message.locator(".orr-message__actions").evaluate((el) => {
+        for (const name of ["Retry", "Good reply", "Bad reply"].slice(el.children.length - 1)) {
+          const more = el.querySelector("button")!.cloneNode(true) as HTMLElement;
+          more.setAttribute("aria-label", name);
+          el.append(more);
+        }
       });
-      expect(areas).toHaveLength(2);
-      for (const a of areas) expect(a.right - a.left).toBeGreaterThanOrEqual(44);
-      expect(areas[1].left - areas[0].right).toBeGreaterThan(0);
+      const areas = await message.locator(".orr-message__actions").evaluate((el) =>
+        [...el.querySelectorAll("button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+          const reach = (dir: number) => {
+            let to = 0;
+            while (to < 60 && b.contains(document.elementFromPoint(x + dir * (to + 0.25), y))) to += 0.25;
+            return to;
+          };
+          return { left: reach(-1), right: reach(1), from: x - reach(-1), to: x + reach(1) };
+        }),
+      );
+      expect(areas).toHaveLength(4);
+      areas.forEach((a, i) => {
+        expect(a.left + a.right, `${i}`).toBeGreaterThanOrEqual(43.5);
+        if (!i) return;
+        expect(a.left, `${i}`).toBeGreaterThanOrEqual(21.5);
+        expect(a.right, `${i}`).toBeGreaterThanOrEqual(21.5);
+        // Clear of the one before: the edge between them presses neither.
+        expect(a.from - areas[i - 1].to, `${i}`).toBeGreaterThan(0);
+      });
     });
 
   /** Each message's name and words, from its own top and start, and the space to the message under it. */
@@ -542,6 +555,12 @@ test.describe("line-up: the actions under a message", () => {
         expect(m.words.left).toBe(88);
         expect(m.words.top).toBe(0);
       }
+      // Either side of the turn, and a hair under it: over the words or beside them, never between.
+      for (const [width, left] of [[479.5, 0], [479.8, 0], [479.95, 0], [480, 88], [480.05, 88]]) {
+        await page.locator(".orr-message").evaluateAll((all, w) => all.forEach((el) => ((el as HTMLElement).style.width = `${w}px`)), width);
+        for (const m of await places(page)) expect(m.words.left, `${width}`).toBe(left);
+      }
+      await page.locator(".orr-message").evaluateAll((all) => all.forEach((el) => ((el as HTMLElement).style.width = "")));
       // By the message's own width, not the window's.
       await thread(page).evaluate((el) => (el.style.width = "360px"));
       for (const m of await places(page)) expect(m.words.left).toBe(0);

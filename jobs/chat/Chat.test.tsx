@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Chat } from "./Chat";
-import { FAILED, STOPPED_EARLY, type ChatProps, type ChatSource, type ChatTurn } from "./source";
+import { CUT_OFF, FAILED, STOPPED_EARLY, type ChatProps, type ChatSource, type ChatTurn } from "./source";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // jsdom has no layout: an observer that never fires is enough for what is read here.
@@ -133,6 +133,17 @@ it("stopped before a word: nothing to copy", () => {
   draw({ turns: [question, { ...answer, text: "", end: "stopped" }], canRetry: true });
   expect(buttons("Copy")).toEqual([]);
   expect(buttons("Retry")).toHaveLength(1);
+});
+
+it("an older failed reply keeps its words, and one saved without them says what it can see", () => {
+  const next: ChatTurn[] = [{ ...question, id: "u2" }, { ...answer, id: "a9" }];
+  const older = (turn: Partial<ChatTurn>) => {
+    draw({ turns: [question, { ...answer, end: "failed", ...turn }, ...next] });
+    return messages()[1].querySelector(".orr-message__error p")!.textContent;
+  };
+  expect(older({ error: STOPPED_EARLY })).toBe(STOPPED_EARLY);
+  expect(older({})).toBe(CUT_OFF);
+  expect(older({ text: "" })).toBe(FAILED);
 });
 
 it("failed: the source's own words, said once, and Try again", () => {

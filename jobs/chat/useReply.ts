@@ -39,7 +39,7 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
   };
 
   /** The turns with this run's reply as it stands. */
-  const withReply = (current: Run, how: Pick<ChatTurn, "end" | "streaming">): ChatTurn[] => {
+  const withReply = (current: Run, how: Pick<ChatTurn, "end" | "error" | "streaming">): ChatTurn[] => {
     const turn: ChatTurn = { id: current.id, role: "assistant", text: current.text, ...how };
     const rest = state.turns.filter((t) => t.id !== current.id);
     return [...rest, turn];
@@ -50,10 +50,11 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
     const current = run!;
     run = undefined;
     if (current.frame !== undefined) dropFrame(current.frame);
+    const failed = end === "failed" && { error: current.text.trim() ? CUT_OFF : FAILED };
     set({
-      turns: withReply(current, { ...(end && { end }) }),
-      status: end === "failed" ? "failed" : "ready",
-      ...(end === "failed" && { error: current.text.trim() ? CUT_OFF : FAILED }),
+      turns: withReply(current, { ...(end && { end }), ...failed }),
+      status: failed ? "failed" : "ready",
+      ...failed,
     });
   };
 

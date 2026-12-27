@@ -149,6 +149,10 @@ for (const [size, viewport] of Object.entries(SIZES))
           await expect(status(page)).toHaveText("The reply was cut off.");
           await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
           await sound(page);
+          // It keeps its words once the conversation has gone on.
+          await ask(page, "And in November?");
+          await answer(page, "Tulips.");
+          await expect(page.locator('[data-status="failed"]')).toContainText("The reply was cut off.");
         });
 
         test("a long answer from its start, scrolled up with the arrow, a second question", async ({ page }) => {
@@ -240,7 +244,7 @@ for (const [size, viewport] of Object.entries(SIZES))
     });
 
 test.describe("the box", () => {
-  for (const layout of ["page", "loose", "panel"])
+  for (const layout of ["page", "loose", "shell", "panel"])
     for (const [size, viewport] of Object.entries(SIZES)) {
       test(`${layout}, ${size}: the chat scrolls, never the page, and the box is at the bottom of the window`, async ({ page }) => {
         await page.setViewportSize(viewport);
@@ -257,6 +261,69 @@ test.describe("the box", () => {
         await sound(page);
       });
     }
+
+  /** The chat's height, its parent's, and how far the message box ends above the chat's end. */
+  const fill = (page: Page) =>
+    page.evaluate(() => {
+      const chat = document.querySelector(".orr-chat")!;
+      const own = chat.getBoundingClientRect();
+      return {
+        chat: own.height,
+        parent: chat.parentElement!.getBoundingClientRect().height,
+        under: own.bottom - document.querySelector(".orr-composer")!.getBoundingClientRect().bottom,
+      };
+    });
+  for (const [size, viewport] of Object.entries(SIZES))
+    for (const [layout, tall] of [
+      ["sheet", viewport.height],
+      ["drawer", viewport.height],
+      ["card", 600],
+      ["grow", 600],
+      ["dialog", 500],
+      ["grid", undefined],
+    ] as const)
+      test(`${layout}, ${size}: the chat is as tall as its box, wherever the box was when the page opened`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        if (layout === "dialog") {
+          await page.route(/fonts\./, (route) => route.fulfill({ contentType: "text/css", body: "" }));
+          await page.goto("/fixtures/chat-screen.html?reply=script&layout=dialog");
+          await page.locator("dialog").evaluate((el: HTMLDialogElement) => el.showModal());
+        } else await open(page, `&layout=${layout}`);
+        const head = await page.locator(".app-head").evaluate((el) => el.getBoundingClientRect().height);
+        const full = async () => {
+          await expect.poll(async () => (await fill(page)).parent).toBeCloseTo(tall ?? viewport.height - head, 1);
+          const now = await fill(page);
+          expect(now.chat).toBeCloseTo(now.parent, 1);
+          expect(now.under).toBeLessThanOrEqual(48);
+        };
+        await full();
+        if (layout === "card") {
+          await page.evaluate(() => scrollTo(0, 1000));
+          await full();
+        }
+        await ask(page);
+        await answer(page, LONG);
+        await full();
+        expect(await log(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      });
+
+  test("a page with the browser's own margins, and more in the app: the page doesn't scroll", async ({ page }) => {
+    await page.setViewportSize(SIZES.phone);
+    await open(page, "&layout=loose&margin=8");
+    const fits = async () => {
+      await expect.poll(() => pageScroll(page)).toEqual([0, 0]);
+      // And it leaves no more empty than the margins do.
+      const bottom = await page.locator(".orr-chat").evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(bottom).toBeCloseTo(SIZES.phone.height - under, 0);
+    };
+    let under = 8 + 24;
+    await fits();
+    // Margins with nothing between them, the body's too, are one: the largest.
+    await page.addStyleTag({ content: ".app > .app-chat { padding: 0 !important; margin-block-end: 20px } .orr-chat { margin-block-end: 12px }" });
+    under = 20;
+    await page.evaluate(() => dispatchEvent(new Event("resize")));
+    await fits();
+  });
 
   test("the panel is 360px wide, and its suggestions wrap inside it", async ({ page }) => {
     await page.setViewportSize(SIZES.desktop);
@@ -334,6 +401,7 @@ test.describe("a phone keyboard", () => {
       await answer(page, LONG);
       const before = await edges();
 
+      await box(page).focus();
       await see(508, 0);
       await settled(page);
       let now = await edges();
@@ -359,6 +427,29 @@ test.describe("a phone keyboard", () => {
       await settled(page);
       expect(await edges()).toEqual(before);
     });
+
+  test("a sheet: Safari's keyboard comes while it still slides up, and the box ends above it", async ({ page }) => {
+    await page.addInitScript(() => {
+      const view = Object.assign(new EventTarget(), { width: 390, height: 844, offsetTop: 0, offsetLeft: 0, scale: 1 });
+      Object.defineProperty(window, "visualViewport", { value: view });
+    });
+    await open(page, "&layout=sheet");
+    await box(page).focus();
+    await page.locator(".app-chat").evaluate((el) => {
+      const slide = el.animate([{ transform: "translateY(100%)" }, { transform: "none" }], 400);
+      Object.assign(window.visualViewport!, { height: 508 });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+      return slide.finished.then(() => {});
+    });
+    const bottom = () => page.locator(".orr-composer").evaluate((el) => el.getBoundingClientRect().bottom);
+    await expect.poll(bottom).toBeLessThanOrEqual(508);
+    expect(await bottom()).toBeGreaterThan(440);
+    await page.evaluate(() => {
+      Object.assign(window.visualViewport!, { height: 844 });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+    });
+    await expect.poll(bottom).toBeGreaterThan(780);
+  });
 
   test("Enter is a new line and the button sends", async ({ browser, baseURL, browserName }) => {
     test.skip(browserName === "firefox", "no mobile emulation");
@@ -426,6 +517,28 @@ test.describe("focus and the keyboard", () => {
     await expect(box(page)).toBeFocused();
     await expect(box(page)).toHaveValue("");
     await expect(page.locator(".orr-message")).toHaveCount(4);
+  });
+
+  test("a click on Stop leaves the focus in the message box", async ({ page }) => {
+    await open(page);
+    await ask(page);
+    await say(page, "Garlic and");
+    await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic and");
+    await press(page, "Stop");
+    await expect(status(page)).toHaveText("Stopped.");
+    await expect(box(page)).toBeFocused();
+  });
+
+  test("a tap on Stop opens no keyboard", async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (q.includes("pointer: coarse") ? Object.assign(new EventTarget(), { matches: true, media: q }) as MediaQueryList : real(q));
+    });
+    await open(page);
+    await ask1(page);
+    await press(page, "Stop");
+    await expect(status(page)).toHaveText("Stopped.");
+    await expect(log(page)).toBeFocused();
   });
 
   test("no Retry and no Try again from a source that can't", async ({ page }) => {

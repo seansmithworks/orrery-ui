@@ -3,7 +3,13 @@
 //   ?brand=riot  ?theme=dark
 //   ?layout=page   under a header, in a box with a height (the default)
 //   ?layout=loose  under a header, in a parent with no height
+//   ?layout=shell  under a header, in an app at least as tall as the window, as many starters are
 //   ?layout=panel  a side panel 360px wide
+//   ?layout=sheet  a full-screen sheet that slides up;  ?layout=drawer  a side panel that slides in
+//   ?layout=card   600px tall, 1000px down a page;      ?layout=grow    its height grows from 0 to 600px
+//   ?layout=dialog 500px tall, in a dialog the page opens later
+//   ?layout=grid   a header and the chat in a grid the height of the window
+//   ?margin=8      the body's own margin, which a browser gives a page with no styles
 //   ?reply=script  replies arrive as window.reply says them
 //   ?retry=no      a source that can't be asked again
 import { StrictMode } from "react";
@@ -30,6 +36,7 @@ style.textContent = (riot ? [riotCss, riotSystemCss] : [orreryCss, orrerySystemC
   .map((css) => css.replace(/@import [^;]+;\n/g, "").replace(/@media \(prefers-color-scheme: [a-z]+\) \{[\s\S]*?\n\}\n/g, ""))
   .join("\n");
 document.head.prepend(style);
+if (params.has("margin")) document.body.style.margin = `${params.get("margin")}px`;
 
 declare global {
   interface Window {
@@ -61,9 +68,15 @@ function App() {
   const made = useReply(scripted ? script : standIn);
   const source: ChatSource =
     params.get("retry") === "no"
-      ? { ...made, canRetry: false, ...(made.error && { error: STOPPED_EARLY }) }
+      ? {
+          ...made,
+          canRetry: false,
+          turns: made.turns.map((t) => (t.end === "failed" ? { ...t, error: STOPPED_EARLY } : t)),
+          ...(made.error && { error: STOPPED_EARLY }),
+        }
       : made;
   const layout = params.get("layout") ?? "page";
+  const Box = layout === "dialog" ? "dialog" : "div";
   return (
     <div className="app" data-layout={layout}>
       {layout === "panel" ? (
@@ -74,7 +87,7 @@ function App() {
       ) : (
         <header className="app-head">Greenhouse</header>
       )}
-      <div className="app-chat">
+      <Box className="app-chat">
         <Chat
           source={source}
           title="Ask about your garden"
@@ -87,7 +100,7 @@ function App() {
           author="Fern"
           note={scripted ? undefined : "Sample reply. No model is connected yet."}
         />
-      </div>
+      </Box>
     </div>
   );
 }

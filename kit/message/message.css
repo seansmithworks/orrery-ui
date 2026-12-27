@@ -14,7 +14,8 @@
    so a chat that swaps its ids would throw a reader to the top.
 
    Layout rule: the actions are size s IconButtons, --space-16 apart: at --space-12 their 44px hit areas meet
-   edge to edge, and a press on that edge goes to the neighbor. */
+   edge to edge, and a press on that edge goes to the neighbor. At the start of the words they are --space-4 further
+   apart, since each then reaches past 44px at its end. */
 
 /* Registered so a brand's unitless 0 is a length, and min() below can compare it with a space token. */
 @property --kit-message-label-width {
@@ -29,8 +30,8 @@
     --orr-message-bubble: 0;
     /* Narrow is under 30 letter heights (480px at the usual text size), where the column would leave the words fewer than
        about 50 letters a line. Read by the name and the words, where 100% is the message: past any width when it is
-       narrow, below 0 when it is not. */
-    --orr-message-narrow: calc((var(--type-size-16) * 30 - 100%) * 999);
+       narrow, by the smallest part of a pixel too, and below 0 when it is not. */
+    --orr-message-narrow: calc((var(--type-size-16) * 30 - 100%) * 100000);
     display: flex;
     flex-wrap: wrap;
     align-content: start;
@@ -535,6 +536,9 @@
   .orr-message__actions:first-child {
     --orr-message-pull: calc((var(--space-32) - var(--space-16)) / 2);
     --orr-message-room: var(--space-8);
+    column-gap: calc(
+      var(--space-16) + (1 - var(--orr-message-align)) * var(--space-4)
+    );
     margin-inline: calc(
         var(--orr-message-align) * var(--orr-message-room) -
           (1 - var(--orr-message-align)) * var(--orr-message-pull)
@@ -545,21 +549,28 @@
       );
   }
   /* That puts the button's box where a Thread clips, unless the author's column stands before it. So a hit area is whole
-     without the side it lines up with: it takes all it needs on the other side, where a full line leaves --space-8 for it.
-     On the side it lines up with it reaches as far as there may be room, which is lost where the name stands over the
-     words, and after another action stays clear of that one's. Outside a Thread nothing clips, and there is always room. */
+     without the side it lines up with: all it needs is on the other side, where a full line leaves --space-8 for it. Set
+     at the start, it also reaches as far to that side as if it were centered, which is lost only past the Thread's
+     edge. Set at the end, it does so where there is room. Outside a Thread nothing clips, and there is always room. */
   .orr-message__actions:first-child > :not(:first-child) {
-    --orr-message-before: calc(var(--space-4) / 2);
+    --orr-message-before: var(--hit-target-min);
   }
   .orr-message__actions:first-child .orr-button::after {
     --orr-message-reach: min(0px, calc(100% - var(--hit-target-min)));
+    /* All of it at one side, from the button's own edge: percentages here are of the box inside its border. */
+    --orr-message-whole: max(
+      var(--orr-message-reach),
+      var(--orr-message-reach) / 2 -
+        (var(--hit-target-min) - var(--space-32)) / 2
+    );
     --orr-message-start: max(
       var(--orr-message-reach) / 2,
       -1 *
-        min(
-          var(--orr-message-spare, var(--hit-target-min)) +
-            var(--kit-message-label-width),
-          var(--orr-message-before, var(--hit-target-min))
+        (
+          var(
+              --orr-message-before,
+              var(--orr-message-spare, var(--hit-target-min))
+            ) + var(--kit-message-label-width)
         )
     );
     --orr-message-end: max(
@@ -573,7 +584,7 @@
       )
       calc(
         var(--orr-message-align) * var(--orr-message-end) +
-          (1 - var(--orr-message-align)) * var(--orr-message-reach)
+          (1 - var(--orr-message-align)) * var(--orr-message-whole)
       );
   }
   .orr-message__actions .orr-button[data-variant="quiet"] {

@@ -260,6 +260,8 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     expect(chat.source.status).toBe("ready");
     expect(chat.source.error).toBeUndefined();
     expect(chat.turns).toEqual([["user", "one"], ["assistant", "Half", "failed"], ["user", "two"], ["assistant", "Whole"]]);
+    // And it keeps the words it failed with.
+    expect(chat.source.turns[1].error).toBe(CUT_OFF);
   });
 
   it("an empty reply is a failed one", async () => {

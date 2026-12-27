@@ -1,23 +1,36 @@
 /* The chat screen (Chat.tsx). Every value is a token; how messages look is the brand's, in kit/message.
-   It fills a parent that has a height, and never more than what is left to see of the window: max-height counts only
-   under a parent with one. Chat.tsx measures the room and how much of the chat's top is out of sight. */
+   A parent with a height is filled, and only CSS decides that: 100% of no height is auto. There the chat is as tall as
+   what the page leaves of the window, or half of it far down a page: the height of a spacer, capped by the parent's.
+   Chat.tsx measures what the page takes (--orr-chat-taken), and what a phone's keyboard hides of the chat's two ends
+   (--orr-chat-above, --orr-chat-below), which stays inside the chat as padding. */
 
 @layer orrery.kit {
   .orr-chat {
-    container: orr-chat / inline-size;
     position: relative;
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
     width: 100%;
     min-width: 0;
-    height: var(--orr-chat-room, 100dvh);
+    height: 100%;
     min-height: 0;
-    max-height: 100%;
-    padding-block-start: var(--orr-chat-hidden, 0px);
     background-color: var(--page);
     color: var(--text);
     font-family: var(--font-sans);
+  }
+
+  .orr-chat::before {
+    content: "";
+    display: block;
+    height: max(50dvh, 100dvh - var(--orr-chat-taken, 0px));
+    max-height: 100%;
+  }
+  /* Pinned to the chat's edges, so what it holds never makes the chat taller. */
+  .orr-chat__in {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--orr-chat-above, 0px) var(--orr-chat-below, 0px);
   }
 
   /* The three share one column: --space-8 here and the same again inside each part. Padding, so a scrollbar stays at
@@ -56,17 +69,14 @@
     margin-block-start: var(--space-16);
   }
   .orr-chat .orr-chat__suggestion {
+    /* The full width when there is less than 480px of it. */
+    min-width: clamp(0px, (480px - 100%) * 100000, 100%);
     justify-content: flex-start;
     height: auto;
     min-height: var(--hit-target-min);
     padding-block: var(--space-8);
     text-align: start;
     white-space: normal;
-  }
-  @container orr-chat (width < 480px) {
-    .orr-chat__suggestions {
-      align-items: stretch;
-    }
   }
 
   /* The person's own line breaks. */
