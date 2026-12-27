@@ -144,4 +144,35 @@
   .orr-pageheader__tabs {
     min-width: 0;
   }
+
+  /* Phone (under breakpoint-480, as Page): the title, the actions and the description are one wrapping row's items. The
+     title gives way first: it asks for eight characters of its own font, or its longest word, and wraps in what the
+     actions leave it, so a short title is never broken to keep them beside it. Its first line centers on a button's
+     height. Actions that don't fit beside that go under it. The description is last, the header's full width. */
+  @media (width < 480px) {
+    .orr-pageheader:has(.orr-pageheader__description):has(
+        .orr-pageheader__actions
+      ) {
+      .orr-pageheader__row {
+        align-items: flex-start;
+        row-gap: var(--space-8);
+      }
+      .orr-pageheader__titles {
+        display: contents;
+      }
+      .orr-pageheader__title {
+        flex: 1 1 8ch;
+        min-height: var(--hit-target-min);
+        padding-block-start: max(0px, calc((var(--hit-target-min) - 1lh) / 2));
+        box-sizing: border-box;
+      }
+      .orr-pageheader__actions {
+        min-height: var(--hit-target-min);
+      }
+      .orr-pageheader__description {
+        order: 1;
+        flex: 0 0 100%;
+      }
+    }
+  }
 }

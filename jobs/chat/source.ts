@@ -8,6 +8,8 @@ export type ChatTurn = {
   text: string;
   /** A reply that didn't finish. It can have no words at all. */
   end?: "stopped" | "failed";
+  /** What a failed reply says, for as long as it is shown. */
+  error?: string;
   /** This reply is still arriving: draw it with <Markdown streaming>. */
   streaming?: boolean;
   /** Drawn instead of text: a tool, a file. */
@@ -66,6 +68,9 @@ export type ChatProps = {
   note?: string;
 };
 
-export const FAILED = "The reply didn't arrive. Try again.";
+/** Nothing came. Try again stands beside it. */
+export const FAILED = "The reply didn't arrive.";
+/** Some of it came. Try again stands beside it. */
+export const CUT_OFF = "The reply was cut off.";
 /** A failed reply with no retry to offer. */
 export const STOPPED_EARLY = "The reply stopped early. Send a message to continue.";

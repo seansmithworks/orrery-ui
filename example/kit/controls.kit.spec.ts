@@ -665,14 +665,14 @@ test.describe("PageHeader: the title and its action", () => {
   /** In-page: is the action under the title, how wide is the line under the title. */
   const header = (el: Element) => {
     const at = (s: string) => el.querySelector(s)!.getBoundingClientRect();
-    const [titles, actions, words] = [
-      at(".orr-pageheader__titles"),
+    const [title, actions, words] = [
+      at("h1"),
       at(".orr-pageheader__actions"),
       at(".orr-pageheader__description"),
     ];
     const edge = el.getBoundingClientRect();
     return {
-      below: actions.top >= titles.bottom,
+      below: actions.top >= title.bottom,
       atEnd: Math.abs(actions.right - edge.right) < 1,
       words: words.width,
     };
@@ -694,7 +694,8 @@ test.describe("PageHeader: the title and its action", () => {
           });
           expect(h.words).toBeGreaterThanOrEqual(120);
         }
-        expect((await at(page, "long title")).below).toBe(true);
+        // A long title wraps before the action goes under it.
+        expect((await at(page, "long title")).below).toBe(false);
         expect((await at(page, "two")).below).toBe(true);
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
       }
@@ -709,6 +710,262 @@ test.describe("PageHeader: the title and its action", () => {
         );
       expect((await at(page, "short")).below).toBe(false);
       expect((await at(page, "two")).below).toBe(true);
+    });
+
+  /** In-page: the boxes the header draws, from its top left corner. */
+  const boxes = (el: Element) => {
+    const edge = el.getBoundingClientRect();
+    const box = (s: string) => {
+      const found = el.querySelector(s);
+      if (!found) return null;
+      const b = found.getBoundingClientRect();
+      return {
+        left: b.left - edge.left,
+        right: edge.right - b.right,
+        top: b.top - edge.top,
+        bottom: b.bottom - edge.top,
+        center: (b.top + b.bottom) / 2 - edge.top,
+      };
+    };
+    return {
+      title: box("h1")!,
+      titles: box(".orr-pageheader__titles")!,
+      words: box(".orr-pageheader__description"),
+      action: box(".orr-button")!,
+    };
+  };
+  /** Fonts differ by machine, and Verdana is as wide as any: what a test expects is measured, never assumed. */
+  const FONTS = ["", "Verdana"];
+  const use = async (page: Page, font: string) => {
+    if (font)
+      await page.addStyleTag({
+        content: `* { font-family: ${font} !important }`,
+      });
+  };
+  /** In-page: does what the title asks for, eight characters or its longest word, fit the row beside the actions. */
+  const fits = (el: Element) => {
+    const title = el.querySelector("h1")!;
+    const row = el.querySelector(".orr-pageheader__row")!;
+    const actions = el.querySelector<HTMLElement>(".orr-pageheader__actions")!;
+    const probe = (width: string, text = "") => {
+      const span = title.appendChild(document.createElement("span"));
+      span.style.cssText = `position: absolute; width: ${width}`;
+      span.textContent = text;
+      const w = span.getBoundingClientRect().width;
+      span.remove();
+      return w;
+    };
+    const asks = Math.max(
+      probe("8ch"),
+      probe("min-content", title.textContent!),
+    );
+    actions.style.cssText = "position: absolute; width: max-content";
+    const taken = actions.getBoundingClientRect().width;
+    actions.style.cssText = "";
+    const gap = parseFloat(getComputedStyle(row).columnGap);
+    return asks + gap + taken <= row.getBoundingClientRect().width;
+  };
+  /** The actions are whole, under the title, from the row's start, and the description is under them. */
+  const expectUnder = async (page: Page, name: string, what: string) => {
+    const el = page.locator(`[data-header="${name}"]`);
+    const { title, words, action } = await el.evaluate(boxes);
+    expect(action.top, what).toBeGreaterThanOrEqual(title.bottom);
+    expect(Math.abs(action.left), what).toBeLessThan(1);
+    const bottom = await el
+      .locator(".orr-pageheader__actions")
+      .evaluate(
+        (a) =>
+          a.getBoundingClientRect().bottom -
+          a.closest("[data-header]")!.getBoundingClientRect().top,
+      );
+    expect(words!.top, what).toBeGreaterThanOrEqual(bottom);
+    expect(Math.abs(words!.left), what).toBeLessThan(1);
+    expect(Math.abs(words!.right), what).toBeLessThan(1);
+  };
+  for (const [brand, theme, font] of [
+    ...BRANDS.map(([brand, theme]) => [brand, theme, ""]),
+    ["orrery", "light", "Verdana"],
+  ])
+    test(`${brand} ${theme}${font && ` in ${font}`}: on a phone the description runs the full width under both`, async ({
+      page,
+    }) => {
+      for (const width of [320, 390, 479, 768, 1200]) {
+        await open(page, "header", width, brand, theme);
+        await use(page, font);
+        const look = (name: string) =>
+          page.locator(`[data-header="${name}"]`).evaluate(boxes);
+        for (const name of ["long words", "long words l"]) {
+          const { title, titles, words, action } = await look(name);
+          const what = `${name} at ${width}`;
+          if (width < 480) {
+            const beside = await page
+              .locator(`[data-header="${name}"]`)
+              .evaluate(fits);
+            // From 390 the two have room in any font, so a header that always drops the action fails here.
+            if (width >= 390) expect(beside, what).toBe(true);
+            if (!beside) {
+              await expectUnder(page, name, what);
+              continue;
+            }
+          }
+          expect(Math.abs(action.right), what).toBeLessThan(1);
+          if (width < 480) {
+            // From 440 an l title is 3px taller than a button, so the two centers are 1.5px apart.
+            expect(Math.abs(title.center - action.center), what).toBeLessThan(
+              width === 479 && name === "long words l" ? 2 : 1,
+            );
+            expect(Math.abs(words!.left), what).toBeLessThan(1);
+            expect(Math.abs(words!.right), what).toBeLessThan(1);
+            expect(words!.top, what).toBeGreaterThanOrEqual(action.bottom);
+          } else {
+            // As it was: the words stay in the title's column, and the action centers on both (l stands on the foot).
+            expect(words!.right, what).toBeGreaterThan(action.right + 60);
+            expect(
+              Math.abs(
+                name === "long words"
+                  ? titles.center - action.center
+                  : titles.bottom - action.bottom,
+              ),
+              what,
+            ).toBeLessThan(1);
+          }
+        }
+        // With no words there is nothing to move: the title is its own height, the action centered on it.
+        const { title, titles, action } = await look("no words");
+        expect(title.bottom - title.top).toBeCloseTo(
+          titles.bottom - titles.top,
+        );
+        expect(title.bottom - title.top).toBeLessThan(44);
+        expect(Math.abs(title.center - action.center)).toBeLessThan(1);
+        expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+      }
+    });
+
+  test("on a phone nothing in it prints over anything else, whatever the actions are", async ({
+    page,
+  }) => {
+    /** In-page: every pair that touches, and how the description lies. */
+    const faults = (els: Element[]) =>
+      els.flatMap((el) => {
+        const name = (el as HTMLElement).dataset.header;
+        const edge = el.getBoundingClientRect();
+        const rect = (e: Element) => e.getBoundingClientRect();
+        const actions = el.querySelector(".orr-pageheader__actions");
+        const description = el.querySelector(".orr-pageheader__description");
+        if (!actions || !description) return [];
+        const title = el.querySelector("h1")!;
+        const words = document.createRange();
+        words.selectNodeContents(title);
+        const parts: [string, DOMRect][] = [
+          ["the title", words.getBoundingClientRect()],
+          ["the description", rect(description)],
+          ...[...actions.querySelectorAll(".orr-button, .orr-select")].map(
+            (e): [string, DOMRect] => [e.textContent || "the select", rect(e)],
+          ),
+        ];
+        const found = parts.flatMap(([a, p], i) =>
+          parts
+            .slice(i + 1)
+            .filter(
+              ([, q]) =>
+                p.left < q.right - 0.5 &&
+                q.left < p.right - 0.5 &&
+                p.top < q.bottom - 0.5 &&
+                q.top < p.bottom - 0.5,
+            )
+            .map(([b]) => `${name}: ${a} and ${b} overlap`),
+        );
+        const last = rect(description);
+        if (parts.some(([, p]) => p.bottom > last.bottom + 0.5))
+          found.push(`${name}: the description is not last`);
+        if (
+          Math.abs(last.left - edge.left) > 1 ||
+          Math.abs(last.right - edge.right) > 1
+        )
+          found.push(`${name}: the description is not the full width`);
+        if (parts.some(([, p]) => p.right > edge.right + 1))
+          found.push(`${name}: past the edge`);
+        return found;
+      });
+    const all: Record<number, string[]> = {};
+    for (const width of [320, 390, 440, 479])
+      for (const view of ["matrix", "header"]) {
+        await open(page, view, width);
+        const headers = page.locator("[data-header]");
+        expect(await headers.count()).toBeGreaterThan(9);
+        const found = await headers.evaluateAll(faults);
+        if (found.length) all[width] = [...(all[width] ?? []), ...found];
+        expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+      }
+    expect(all).toEqual({});
+  });
+
+  for (const font of FONTS)
+    test(`on a phone a short title stays whole, in ${font || "the default font"}`, async ({
+      page,
+    }) => {
+      for (const width of [320, 360, 375, 390]) {
+        await open(page, "header", width);
+        await use(page, font);
+        // One button, one with an icon, and two wide ones; then the same in a card's narrower room.
+        for (const room of [width, 263 + width - 375]) {
+          const found = await page.locator("[data-header]").evaluateAll(
+            (els, room) =>
+              els
+                .filter((el) => /^(long words|icon|too wide)$/.test((el as HTMLElement).dataset.header!))
+                .map((el) => {
+                  (el as HTMLElement).style.maxWidth = `${room}px`;
+                  const words = document.createRange();
+                  words.selectNodeContents(el.querySelector("h1")!);
+                  return `${(el as HTMLElement).dataset.header}: ${words.getClientRects().length} line`;
+                }),
+            room,
+          );
+          expect(found, `${room} at ${width}`).toEqual([
+            "long words: 1 line",
+            "icon: 1 line",
+            "too wide: 1 line",
+          ]);
+        }
+        expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+      }
+    });
+
+  for (const font of FONTS)
+    test(`on a phone a long title wraps beside one button or two, and its first line is theirs, in ${font || "the default font"}`, async ({
+      page,
+    }) => {
+      await open(page, "matrix", 390);
+      await use(page, font);
+      for (const count of ["one", "two"])
+        for (const size of ["m", "l"]) {
+          const name = `${count}, Everyone in the Aberdeen office, ${size}`;
+          const el = page.locator(`[data-header="${name}"]`);
+          const beside = await el.evaluate(fits);
+          // One button has room in any font; two may not.
+          if (count === "one") expect(beside, name).toBe(true);
+          if (!beside) {
+            await expectUnder(page, name, name);
+            continue;
+          }
+          const { lines, title, buttons } = await el.evaluate((el) => {
+            const h1 = el.querySelector("h1")!;
+            const words = document.createRange();
+            words.selectNodeContents(h1);
+            const middle = (b: DOMRect) => (b.top + b.bottom) / 2;
+            const lines = [...words.getClientRects()].map(middle);
+            return {
+              lines: lines.length,
+              title: lines[0],
+              buttons: [...el.querySelectorAll(".orr-button")].map((b) =>
+                middle(b.getBoundingClientRect()),
+              ),
+            };
+          });
+          expect(lines, name).toBeGreaterThan(1);
+          for (const button of buttons)
+            expect(Math.abs(button - title), name).toBeLessThan(1.5);
+        }
     });
 });
 
@@ -926,7 +1183,9 @@ test.describe("the member list", () => {
 
   test("forced colors: each control is drawn, and axe is clean", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName === "webkit", "WebKit has no forced colors");
     await page.emulateMedia({ forcedColors: "active" });
     await open(page, "page", 390);
     const trash = page.getByRole("button", { name: "Remove Marcus Bell" });

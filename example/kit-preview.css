@@ -396,6 +396,14 @@
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
+  @container orr-table (width < 40em) {
+    @media (hover: hover) {
+      .orr-table[data-narrow] > .orr-table__body > .orr-table__row[data-preview~="hover"],
+      .orr-table[data-narrow] > .orr-table__body > .orr-table__row[data-preview~="hover"] + .orr-table__row {
+        border-block-start-color: transparent;
+      }
+    }
+  }
 }
 
 /* kit/pageheader/pageheader.css */

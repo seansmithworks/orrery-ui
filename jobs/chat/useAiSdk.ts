@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Markdown } from "./Markdown";
-import { FAILED, STOPPED_EARLY, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
+import { CUT_OFF, FAILED, STOPPED_EARLY, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
 
 type Message = AiSdkChat["messages"][number];
 type Part = Message["parts"][number];
@@ -44,6 +44,10 @@ function howToRetry(reply: Message | undefined) {
   return undefined;
 }
 
+/** What a failed reply says: by its words, and whether it can be asked for again. */
+const failure = (reply: { message: Message; turn: ChatTurn } | undefined) =>
+  !howToRetry(reply?.message) ? STOPPED_EARLY : reply?.turn.text.trim() ? CUT_OFF : FAILED;
+
 function toTurn(message: Message, draw: Draw | undefined, streaming: boolean): ChatTurn {
   const turn: ChatTurn = {
     id: message.id,
@@ -78,8 +82,9 @@ function read(messages: AiSdkChat["messages"], status: AiSdkChat["status"], draw
   const close = () => {
     const end = question && ENDS.get(question);
     if (!end) return;
-    if (shown === undefined) turns.push({ id: `${question!.id}-reply`, role: "assistant", text: "", end });
-    else turns[shown] = { ...turns[shown], end, streaming: false };
+    const how = { end, ...(end === "failed" && { error: failure(reply) }) };
+    if (shown === undefined) turns.push({ id: `${question!.id}-reply`, role: "assistant", text: "", ...how });
+    else turns[shown] = { ...turns[shown], ...how, streaming: false };
   };
   messages.forEach((message, i) => {
     if (message.role === "system") return;
@@ -152,7 +157,7 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
   return {
     turns,
     status,
-    ...(status === "failed" && { error: how ? FAILED : STOPPED_EARLY }),
+    ...(status === "failed" && { error: failure(reply) }),
     send(text) {
       if (busyNow() || !text.trim()) return;
       asked.current = true;

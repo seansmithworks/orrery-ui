@@ -195,7 +195,8 @@ function Members() {
   const owners = joined.filter((m) => m.role === "owner");
 
   return (
-    <Page>
+    // The page's one <main>. Leave render out where AppShell or the app's layout has it already.
+    <Page render={<main />}>
       <PageHeader
         title="Members"
         description={`${joined.length} ${joined.length === 1 ? "person" : "people"}${invited ? `, ${invited} invited` : ""}`}

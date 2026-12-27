@@ -1,15 +1,20 @@
-// Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action.
-// ?view=<list|page|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
+// Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action. Also
+// records.kit.spec.ts: a Table that draws records where it is narrow.
+// ?view=<list|page|keys|records|header|matrix|sticky|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Avatar,
   Button,
+  Checkbox,
+  DataList,
+  Icon,
   IconButton,
   PageHeader,
   RowList,
   Select,
   Stack,
+  Table,
   Toast,
 } from "../../kit";
 import "../../kit/kit.css";
@@ -39,7 +44,10 @@ document.head.prepend(style);
 document.body.style.margin = "0";
 // Not a plain import: the page is newer than this file.
 const pages = import.meta.glob<{ default: ComponentType }>(
-  "../../kit/datalist/MemberList.example.tsx",
+  [
+    "../../kit/datalist/MemberList.example.tsx",
+    "../../kit/table/KeyList.example.tsx",
+  ],
   { eager: true },
 );
 
@@ -374,6 +382,79 @@ const Headers = () => (
         actions={<Button variant="primary">Invite</Button>}
       />
     </div>
+    <div data-header="long words">
+      <PageHeader
+        title="API keys"
+        description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
+    <div data-header="long words l">
+      <PageHeader
+        size="l"
+        title="Keys"
+        description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
+    {(
+      [
+        [
+          "icon",
+          <Button variant="primary">
+            <Icon name="plus" />
+            Create key
+          </Button>,
+        ],
+        [
+          "in a column",
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-8)",
+            }}
+          >
+            <Button variant="primary">Create key</Button>
+            <Button>Import</Button>
+          </div>,
+        ],
+        [
+          "in a row",
+          <Stack direction="row" gap={12}>
+            <Button>Import a key</Button>
+            <Button variant="primary">Create key</Button>
+          </Stack>,
+        ],
+        [
+          "too wide",
+          <Stack direction="row" gap={12}>
+            <Button>Import from a file</Button>
+            <Button variant="primary">Create key</Button>
+          </Stack>,
+        ],
+        [
+          "large",
+          <Button size="l" variant="primary">
+            Create key
+          </Button>,
+        ],
+      ] as [string, ReactNode][]
+    ).map(([name, actions]) => (
+      <div key={name} data-header={name}>
+        <PageHeader
+          title="API keys"
+          description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+          actions={actions}
+        />
+      </div>
+    ))}
+    <div data-header="no words">
+      <PageHeader
+        title="API keys"
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
     <div data-header="long title">
       <PageHeader
         title="Everyone in the Aberdeen office"
@@ -396,15 +477,226 @@ const Headers = () => (
   </>
 );
 
-const Page = Object.values(pages)[0]?.default ?? (() => null);
+/** Every kind of actions beside every kind of title: nothing in a header may touch anything else. */
+const MatrixActions: Record<string, ReactNode> = {
+  one: <Button variant="primary">Deploy</Button>,
+  two: (
+    <>
+      <Button>Export</Button>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  three: (
+    <>
+      <Button>Export</Button>
+      <Button>Import</Button>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  "a select and a button": (
+    <>
+      <Select.Root items={{ all: "All" }} defaultValue="all">
+        <Select.Trigger aria-label="Show" />
+        <Select.Popup>
+          <Select.Item value="all">All</Select.Item>
+        </Select.Popup>
+      </Select.Root>
+      <Button variant="primary">Deploy</Button>
+    </>
+  ),
+  "a column": (
+    <div>
+      <Button>Export</Button>
+      <br />
+      <Button variant="primary">Deploy</Button>
+    </div>
+  ),
+  large: (
+    <Button size="l" variant="primary">
+      Deploy
+    </Button>
+  ),
+};
+const Matrix = () =>
+  Object.entries(MatrixActions).flatMap(([name, actions]) =>
+    ["Deployments", "Everyone in the Aberdeen office"].flatMap((title) =>
+      (["m", "l"] as const).map((size) => (
+        <div
+          key={name + title + size}
+          data-header={`${name}, ${title}, ${size}`}
+        >
+          <PageHeader
+            size={size}
+            title={title}
+            description="Every build of this project, newest first. Choose one to see its logs or roll back to it."
+            actions={actions}
+          />
+        </div>
+      )),
+    ),
+  );
+
+/** A table longer than the window, whose header sticks and whose rows have a header and a button of their own. */
+const Sticky = () => (
+  <Table.Root aria-label="Builds" narrow="list" stickyHeader>
+    <Table.Head>
+      <Table.Row>
+        <Table.Header>Build</Table.Header>
+        <Table.Header sort="ascending" onSort={() => {}}>
+          When
+        </Table.Header>
+        <Table.Header>Took</Table.Header>
+        <Table.Header actions>
+          <Quiet>Add a build</Quiet>
+        </Table.Header>
+      </Table.Row>
+    </Table.Head>
+    <Table.Body>
+      {Array.from({ length: 12 }, (_, i) => `Build ${i + 1}`).map((name) => (
+        <Table.Row key={name}>
+          <Table.Header scope="row">{name}</Table.Header>
+          <Table.Cell label="When">Dec 28, 2026</Table.Cell>
+          <Table.Cell label="Took">48 s</Table.Cell>
+          <Table.Cell actions>
+            <Trash who={name} />
+          </Table.Cell>
+        </Table.Row>
+      ))}
+    </Table.Body>
+  </Table.Root>
+);
+
+/** Tables that draw records where they are narrow: one to sort and choose from, and one whose controls have words. */
+const Records = () => (
+  <>
+    <Table.Root aria-label="Invoices" narrow="list" stickyHeader>
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Client</Table.Header>
+          <Table.Header sort="ascending" onSort={() => {}}>
+            Due
+          </Table.Header>
+          <Table.Header numeric sort="none" onSort={() => {}}>
+            Amount
+          </Table.Header>
+          <Table.Header>State</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["Northwind Traders", "Kiln & Co.", "Harbor Supply"].map((name, i) => (
+          <Table.Row key={name} selected={i === 1}>
+            <Table.Cell>{name}</Table.Cell>
+            <Table.Cell label="Due">Dec 28, 2026</Table.Cell>
+            <Table.Cell numeric label="Amount">
+              $1,280.00
+            </Table.Cell>
+            <Table.Cell label="State" tone={i ? "neutral" : "negative"}>
+              {i ? "Sent" : "Overdue"}
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Deployments" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Branch</Table.Header>
+          <Table.Header>Commit</Table.Header>
+          <Table.Header>When</Table.Header>
+          <Table.Header>Took</Table.Header>
+          <Table.Header actions>Actions</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["main", "fix/a-branch-with-a-long-name-of-its-own"].map((name) => (
+          <Table.Row key={name}>
+            <Table.Cell>{name}</Table.Cell>
+            <Table.Cell>
+              <code>3f9c21ab</code>
+            </Table.Cell>
+            <Table.Cell label="When">Dec 28, 2026</Table.Cell>
+            <Table.Cell numeric label="Took">
+              48 s
+            </Table.Cell>
+            <Table.Cell actions>
+              <Button size="s">Roll back</Button>
+              <Quiet>Open logs</Quiet>
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Files" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>
+            <Checkbox aria-label="Select all" />
+          </Table.Header>
+          <Table.Header>
+            <a href="#by-name">Name</a>
+          </Table.Header>
+          <Table.Header>Size</Table.Header>
+          <Table.Header>Kind</Table.Header>
+          <Table.Header actions>Actions</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["Alpha report", "Beta report"].map((name) => (
+          <Table.Row key={name}>
+            <Table.Cell>
+              <Checkbox aria-label={`Select ${name}`} />
+            </Table.Cell>
+            <Table.Header scope="row">{name}</Table.Header>
+            <Table.Cell label="Size">3 MB</Table.Cell>
+            <Table.Cell label="Kind">PDF</Table.Cell>
+            <Table.Cell actions>
+              <Trash who={name} />
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Days" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Day</Table.Header>
+          <Table.Header numeric>Orders</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        <Table.Row>
+          <Table.Header scope="row">Monday</Table.Header>
+          <Table.Cell numeric label="Orders">
+            4
+          </Table.Cell>
+        </Table.Row>
+      </Table.Body>
+    </Table.Root>
+    <RowList.Root aria-label="Commits">
+      <RowList.Row title="Fix the menu" secondary={<code>3f9c21ab</code>} />
+    </RowList.Root>
+    <DataList.Root>
+      <DataList.Item label="Webhook" value={<code>whsec_…8dKe</code>} />
+    </DataList.Root>
+  </>
+);
+
+const WHOLE: Record<string, string | undefined> = {
+  page: "../../kit/datalist/MemberList.example.tsx",
+  keys: "../../kit/table/KeyList.example.tsx",
+};
+const whole = WHOLE[view];
+const Whole = whole && pages[whole]?.default;
+// A whole page brings its own <main>.
+const Frame = whole ? "div" : "main";
 
 createRoot(document.getElementById("root")!).render(
-  <main
+  <Frame
     style={{
-      display: view === "page" ? "block" : "grid",
+      display: whole ? "block" : "grid",
       justifyItems: view === "list" ? "start" : undefined,
       gap: "var(--space-32)",
-      padding: view === "page" ? 0 : "var(--space-32) var(--space-16)",
+      padding: whole ? 0 : "var(--space-32) var(--space-16)",
       minHeight: "100vh",
       boxSizing: "border-box",
       background: "var(--page)",
@@ -412,8 +704,8 @@ createRoot(document.getElementById("root")!).render(
       fontFamily: "var(--font-sans)",
     }}
   >
-    {view === "page" ? (
-      <Page />
+    {Whole ? (
+      <Whole />
     ) : (
       <>
         <h1 style={{ margin: 0 }}>{view}</h1>
@@ -421,6 +713,12 @@ createRoot(document.getElementById("root")!).render(
           <Headers />
         ) : view === "buttons" ? (
           <Buttons />
+        ) : view === "records" ? (
+          <Records />
+        ) : view === "matrix" ? (
+          <Matrix />
+        ) : view === "sticky" ? (
+          <Sticky />
         ) : (
           <>
             <Lists />
@@ -433,5 +731,5 @@ createRoot(document.getElementById("root")!).render(
         <Toast.Region />
       </>
     )}
-  </main>,
+  </Frame>,
 );

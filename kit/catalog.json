@@ -1386,11 +1386,11 @@
       "useWhen": [
         "A feed of records with a name and a value: recent payments, members, deploys.",
         "A list where each row opens its item: give every row href, or every row onClick.",
-        "A list to manage, with a role or a delete on each row: pass actions. MemberList.example.tsx is the whole page."
+        "Members or devices to manage, one or two facts each: pass actions. MemberList.example.tsx is the whole page."
       ],
       "avoidWhen": [
         {
-          "text": "Records compared column by column, or sorted by a column.",
+          "text": "Records with three or more facts each, compared column by column, or sorted by a column.",
           "instead": "Table"
         },
         {
@@ -2649,7 +2649,8 @@
         }
       ],
       "a11y": [
-        "Page adds no landmark; AppShell's main is the landmark. Give the page one h1, usually through PageHeader."
+        "Page adds no landmark. With no main around it, in AppShell or the app's layout, pass render={<main />}: one per page.",
+        "Give the page one h1, usually through PageHeader."
       ],
       "example": {
         "file": "kit/layout/Layout.example.tsx",
@@ -4898,6 +4899,13 @@
               "stickyHeader": {
                 "type": "boolean",
                 "description": "Keeps the header row at the top of the nearest scrolling ancestor, filled with the page or card color."
+              },
+              "narrow": {
+                "type": "string",
+                "enum": [
+                  "list"
+                ],
+                "description": "list: too narrow for its columns, as on a phone, each row is a record: name and actions, then labeled facts."
               }
             },
             "required": []
@@ -4976,13 +4984,17 @@
               "onSort": {
                 "x-type": "function",
                 "description": "Makes the header a sort button, called on press. Flip sort and reorder the rows here."
+              },
+              "actions": {
+                "type": "boolean",
+                "description": "The header over the rows' controls. Its words, such as Actions, are read out and not drawn."
               }
             },
             "required": []
           }
         },
         "Cell": {
-          "description": "A td whose text wraps, except a numeric cell, which stays on one line.",
+          "description": "A td whose text wraps, except a numeric cell; a key, a token or a hash goes in <code>, the brand's fixed-width font.",
           "inside": "Row",
           "passthrough": "react#ComponentPropsWithRef<\"td\">",
           "slots": [
@@ -5005,6 +5017,14 @@
                 ],
                 "default": "neutral",
                 "description": "The status role the cell's words read, for a state such as Overdue. Set it only on the states someone should look at."
+              },
+              "label": {
+                "x-type": "node",
+                "description": "The column's name, drawn over the value in a narrow list. Leave it out and the value has its own line."
+              },
+              "actions": {
+                "type": "boolean",
+                "description": "The row's controls, one to three at size s: a Button, an IconButton, a Menu. Always the last cell."
               }
             },
             "required": []
@@ -5020,7 +5040,8 @@
         "Cell"
       ],
       "useWhen": [
-        "Records with the same fields, compared down columns: invoices, deploys, members.",
+        "Records with three or more facts to compare: keys, invoices, deploys. KeyList.example.tsx is the whole page.",
+        "A table also read on a phone: narrow=\"list\", the name first or after a Checkbox, a label on each fact's cell.",
         "A column the person sorts: pass sort and onSort and reorder the rows yourself."
       ],
       "avoidWhen": [
@@ -5029,7 +5050,7 @@
           "instead": "DataList"
         },
         {
-          "text": "Rows that each open an item and show only a name and a value.",
+          "text": "Items with one or two facts each, such as members and devices, or rows that each open one.",
           "instead": "RowList"
         },
         {
@@ -5040,7 +5061,8 @@
       "a11y": [
         "Name the table with aria-label or aria-labelledby pointing at its heading.",
         "Give a sortable header sort on every render, none when another column is sorted, so aria-sort stays true.",
-        "Set numeric on the header and every cell of a number column, so the column lines up."
+        "Set numeric on the header and every cell of a number column, so the column lines up.",
+        "Name each control for its row: Rename Staging server, Revoke Staging server."
       ],
       "example": {
         "file": "kit/table/Table.example.tsx",

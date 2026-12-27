@@ -283,6 +283,18 @@ test.describe('follow="question"', () => {
     expect(Math.abs(await spare())).toBeLessThanOrEqual(1);
   });
 
+  test("a long answer with a Copy button scrolls the log, never the page", async ({ page }) => {
+    await send(page);
+    await say(page, 40);
+    await page.evaluate(() => window.chat.end("done"));
+    await expect(page.getByRole("button", { name: "Copy" }).last()).toBeAttached();
+    for (const top of [0, 100000]) {
+      await thread(page).evaluate((el, top) => (el.scrollTop = top), top);
+      await settled(page);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `at ${top}`).toBe(0);
+    }
+  });
+
   test("at 320 wide and 200% text nothing scrolls sideways and the arrow still shows", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await doubleText(page);

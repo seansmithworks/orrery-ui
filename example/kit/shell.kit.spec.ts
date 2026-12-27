@@ -363,13 +363,18 @@ test.describe("PageHeader: the actions line up with the title block", () => {
   function header(args: { size: "m" | "l"; described: boolean }) {
     const el = document.querySelector<HTMLElement>(".orr-pageheader")!;
     el.dataset.size = args.size;
-    const words = el.querySelector<HTMLElement>(
+    const block = el.querySelector(".orr-pageheader__titles")!;
+    // Out of the page, not hidden, as a header with no description has it. The window keeps it for the next call.
+    const kept = window as unknown as { words?: Element };
+    const words = (kept.words ??= el.querySelector(
       ".orr-pageheader__description",
-    )!;
-    words.style.display = args.described ? "" : "none";
-    const titles = el
-      .querySelector(".orr-pageheader__titles")!
-      .getBoundingClientRect();
+    )!);
+    if (args.described) block.append(words);
+    else words.remove();
+    // Phone, with a description: the title and the description each stand on their own, and the title is measured.
+    const titles = (
+      getComputedStyle(block).display === "contents" ? el.querySelector("h1")! : block
+    ).getBoundingClientRect();
     const buttons = [
       ...el.querySelectorAll(".orr-pageheader__actions > *"),
     ].map((b) => b.getBoundingClientRect());
@@ -380,6 +385,7 @@ test.describe("PageHeader: the actions line up with the title block", () => {
       gap: top - titles.bottom,
       center: (top + bottom) / 2 - (titles.top + titles.bottom) / 2,
       bottom: bottom - titles.bottom,
+      words: words.getBoundingClientRect().top - bottom,
     };
   }
 
@@ -389,15 +395,18 @@ test.describe("PageHeader: the actions line up with the title block", () => {
       const l = await page.evaluate(header, { size: "l", described });
       const what = described ? "with a description" : "without one";
       expect(m.wrapped, what).toBe(wrapped);
-      if (wrapped) close(m.gap, 16, 0.5);
+      // With a description they sit between it and the title, --space-8 from each.
+      const gap = described ? 8 : 16;
+      if (wrapped) close(m.gap, gap, 0.5);
       else close(m.center, 0, 0.5);
-      if (l.wrapped) close(l.gap, 16, 0.5);
+      if (wrapped && described) close(m.words, gap, 0.5);
+      if (l.wrapped) close(l.gap, gap, 0.5);
       else close(l.bottom, 0, 0.5);
     }
   };
 
   for (const [brand, theme] of LINEUP_BRANDS)
-    test(`${brand} ${theme}: centered on a desktop, --space-16 below on a phone, size l on the title's foot`, async ({
+    test(`${brand} ${theme}: centered on a desktop, below on a phone, size l on the title's foot`, async ({
       page,
     }) => {
       await open(page, brand, theme, 1280);
