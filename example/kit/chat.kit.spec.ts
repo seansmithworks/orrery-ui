@@ -853,7 +853,7 @@ test.describe("rich text in a message", () => {
     await expect(body.locator("pre")).toHaveAttribute("tabindex", "0");
   });
 
-  test("a footnote's number spreads no line, and its note is quieter than the reply", async ({ page }) => {
+  test("a footnote's number spreads no line, and a caller's own <sup> and <footer> keep their looks", async ({ page }) => {
     await openRich(page);
     const m = await page.getByTestId("rich").evaluate((el) => {
       const p = el.querySelector("p:has(sup)")!;
@@ -861,11 +861,41 @@ test.describe("rich text in a message", () => {
       const sup = p.querySelector("sup")!;
       sup.replaceWith("1");
       const flat = p.getBoundingClientRect().height;
-      const size = (n: Element) => parseFloat(getComputedStyle(n).fontSize);
-      return { spread: tall - flat, note: size(el.querySelector("footer")!), body: size(p) };
+      // The same elements, in a message with no footnotes and outside of any.
+      const looks = (html: string) => {
+        const read = (parent: Element) => {
+          const { font, color } = getComputedStyle(parent);
+          const box = document.createElement("div");
+          box.innerHTML = html;
+          const n = box.firstElementChild as HTMLElement;
+          parent.append(box);
+          box.style.cssText = `font: ${font}; color: ${color}`;
+          const cs = getComputedStyle(n);
+          const look = [cs.fontSize, cs.lineHeight, cs.color, cs.position, cs.top, cs.verticalAlign, cs.maxWidth].join();
+          box.remove();
+          return look;
+        };
+        const body = document.querySelector<HTMLElement>('[data-testid="stopped"] .orr-message__body')!;
+        const outside = document.createElement("div");
+        const { font, color } = getComputedStyle(body);
+        outside.style.cssText = `font: ${font}; color: ${color}`;
+        document.body.append(outside);
+        const was = body.innerHTML;
+        body.innerHTML = "";
+        const pair = [read(body), read(outside)];
+        body.innerHTML = was;
+        outside.remove();
+        return pair;
+      };
+      return {
+        spread: tall - flat,
+        sup: looks("<sup>2</sup>"),
+        footer: looks("<footer>Sent by the keeper</footer>"),
+      };
     });
     expect(Math.abs(m.spread)).toBeLessThanOrEqual(1);
-    expect(m.note).toBeLessThan(m.body);
+    expect(m.sup[0]).toBe(m.sup[1]);
+    expect(m.footer[0]).toBe(m.footer[1]);
   });
 
   test("a task list draws its boxes in place of the bullets, ticked apart from not", async ({
@@ -947,7 +977,7 @@ test.describe("the writing caret", () => {
     ["code with no code element", "<p>One</p><pre>two\nthree four\n</pre>", "pre"],
     ["a table's last word", "<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>one</td><td></td></tr></tbody></table>", "td"],
     ["a table's heads", "<table><thead><tr><th>A</th><th>Bee</th></tr></thead></table>", "th:last-child"],
-    ["a footnote", "<p>One</p><footer><div>1: One</div><div>2: Two</div></footer>", "div + div"],
+    ["a footnote", "<p>One<sup>1</sup></p><hr><ol><li>One</li><li>Two</li></ol>", "li + li"],
     ["a wrapper", "<div><p>One</p><ul><li>two</li></ul></div>", "li"],
   ] as const;
 

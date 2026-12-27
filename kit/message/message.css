@@ -154,7 +154,7 @@
   .orr-message__body > * + * {
     margin-block-start: var(--space-12);
   }
-  .orr-message__body > * + :where(h1, h2, h3, h4, h5, h6, hr, footer),
+  .orr-message__body > * + :where(h1, h2, h3, h4, h5, h6, hr),
   .orr-message__body > :where(hr) + * {
     margin-block-start: var(--space-24);
   }
@@ -313,19 +313,14 @@
     height: auto;
   }
 
-  /* A footnote's number, raised without spreading its line, and the notes at the end of a reply. */
-  .orr-message__body :where(sup):where(:not([class*="orr-"])) {
+  /* A footnote's number, raised without spreading its line, in a reply that has the notes: a rule, then a numbered list
+     (jobs/chat/Markdown.tsx). Any other <sup> is the caller's. */
+  .orr-message__body:where(:has(hr + ol)) :where(sup:not([class])) {
     position: relative;
     inset-block-start: calc(-1 * var(--space-4));
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     vertical-align: baseline;
-  }
-  .orr-message__body > :where(footer):where(:not([class*="orr-"])) {
-    max-width: var(--layout-measure);
-    color: var(--orr-message-quiet, var(--text-muted));
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
   }
 
   /* Code, in CodeBlock's box; a long line scrolls. Reads left to right in every script. */
@@ -408,7 +403,7 @@
     .orr-message__body:not(
       :has(
           > :is(
-              p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table, footer,
+              p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
               div:not([class*="orr-"]), .orr-codeblock
             ):last-child
         )
@@ -416,12 +411,12 @@
   .orr-message[data-status="streaming"]
     .orr-message__body
     :is(
-      p, h1, h2, h3, h4, h5, h6, li, blockquote, footer,
+      p, h1, h2, h3, h4, h5, h6, li, blockquote,
       div:not([class*="orr-"]), pre > code, pre:not(:has(> code))
     ):last-child:not(
       :has(
         > :is(
-            p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table, footer,
+            p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table,
             div:not([class*="orr-"]), .orr-codeblock
           ):last-child
       ),
