@@ -56,7 +56,7 @@ node ../orrery-ui/scripts/check-app.mjs http://localhost:3000 --has "words only 
 
 It waits up to 15 s for those words, then checks. Without `--has` it still reports, but never says a page passed. It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run.
 
-It opens the page as any visit would, so whatever the page does while it loads, it does. Once the screen is there, nothing is sent any more: only GET and HEAD requests leave, with no socket message and no beacon, from the page, its frames or its workers, and the page can start no new worker. WebRTC is not held back. Pictures and code the page still loads by GET after a scroll or a key press do go out. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
+It opens the page as any visit would, so whatever the page does while it loads, it does. Once the screen is there, nothing is sent any more: only GET and HEAD requests leave, with no socket message and no beacon, from the page, its frames or its workers, and the page can start no new worker. WebRTC is not held back. A cover that lets clicks through (`pointer-events: none`) is not noticed, and a cookie banner over your words wherever the page is scrolled counts as hiding them. Pictures and code the page still loads by GET after a scroll or a key press do go out. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
 
 ## A new app that is all Orrery
 

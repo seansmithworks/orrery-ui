@@ -122,16 +122,34 @@ async function appears(page, words) {
 }
 
 /**
- * Whether a person can see this: not see-through at any step up, and once scrolled to, the point at its middle is itself,
- * something in it or something it is in. Below the fold is fine; off the side that no scrolling reaches is not.
+ * Whether a person can see this: not see-through at any step up, and once scrolled to, nothing paints over the point at its
+ * middle. A clear thing on top, such as a link laid over a card, is looked through. Below the fold is fine; off the side
+ * that no scrolling reaches is not.
  */
 async function inSight(element) {
   const up = (node) => node.parentElement ?? node.getRootNode().host;
-  for (let e = element; e; e = up(e)) if (Number(getComputedStyle(e).opacity) < 0.05) return false;
+  const faded = (node) => {
+    for (let e = node; e; e = up(e)) if (Number(getComputedStyle(e).opacity) < 0.05) return true;
+    return false;
+  };
+  if (faded(element)) return false;
   const holds = (outer, inner) => {
     for (let e = inner; e; e = up(e)) if (e === outer) return true;
     return false;
   };
+  const paints = (e) => {
+    const s = getComputedStyle(e);
+    // The last number of a color with an alpha; a color without one is solid.
+    const alpha = /(?:^rgba\([^)]*,|\/)\s*([\d.]+%?)\)$/.exec(s.backgroundColor)?.[1];
+    return /^(img|video|canvas|iframe)$/.test(e.localName) || s.backgroundImage !== "none" || s.backdropFilter !== "none" || alpha === undefined || parseFloat(alpha) > 0;
+  };
+  // Whether a thing lying over the words hides them: it, or a box around it that is not around them too, paints.
+  const covers = (hit) => {
+    for (let e = hit; e && !holds(e, element); e = up(e)) if (paints(e)) return !faded(hit);
+    return false;
+  };
+  // Everything at a point, topmost first, what is inside web components included.
+  const stack = (root, x, y) => root.elementsFromPoint(x, y).filter((e) => e.getRootNode() === root).flatMap((e) => (e.shadowRoot ? [...stack(e.shadowRoot, x, y), e] : [e]));
   // In the middle of the window first, then at its top or bottom, clear of whatever stays in the middle.
   for (const block of ["center", "start", "end"]) {
     element.scrollIntoView({ block, inline: "nearest", behavior: "instant" });
@@ -141,9 +159,10 @@ async function inSight(element) {
     const box = [...range.getClientRects(), element.getBoundingClientRect()].find((r) => r.width && r.height);
     if (!box) return false;
     const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-    let hit = document.elementFromPoint(x, y);
-    for (let inner; (inner = hit?.shadowRoot?.elementFromPoint(x, y)) && inner !== hit; ) hit = inner;
-    if (hit && (holds(element, hit) || holds(hit, element))) return true;
+    for (const hit of stack(document, x, y)) {
+      if (holds(element, hit) || holds(hit, element)) return true;
+      if (covers(hit)) break;
+    }
   }
   return false;
 }

@@ -54,6 +54,9 @@ addEventListener("focusin",()=>{first.postMessage(1);new Worker(blob(code("late"
   vanish: page('<main id="m"><h1>Team</h1><p>Ana Ruiz</p></main><script>addEventListener("load",()=>setTimeout(()=>m.innerHTML="<h1>Something went wrong</h1>",600))</script>'),
   seeThrough: page('<h1>Team</h1><p>Loading your team…</p><main style="opacity:0"><ul><li>Ana Ruiz</li></ul></main>'),
   covered: page('<main><h1>Team</h1><p>Ana Ruiz</p></main><div style="position:fixed;inset:0;background:#fff;padding:24px">Loading your team…</div>'),
+  halfCovered: page('<main><h1>Team</h1><p>Ana Ruiz</p></main><div style="position:fixed;inset:0;background:rgba(255,255,255,.6);padding-top:300px">Loading your team…</div>'),
+  // A list row with a clear link laid over it, in both the usual ways.
+  stretched: page('<main><h1>Team</h1><ul><li style="position:relative"><span>Ana Ruiz</span> <a href="/ana" aria-label="Open Ana" style="position:absolute;inset:0"></a></li><li style="position:relative"><span>Bo Chen</span> <a class="s" href="/bo">Open</a></li></ul></main>', ".s::after{content:'';position:absolute;inset:0}"),
   offside: page('<main><h1>Team</h1><p style="position:absolute;left:-9999px">Ana Ruiz</p><p>Loading your team…</p></main>'),
   wide: page('<main><h1>Team</h1><p class="w">Ana Ruiz</p></main>', "@media (max-width:600px){.w{display:none}}"),
   // Finished screens whose words are further down, under a header that stays.
@@ -190,13 +193,14 @@ test("waits for the words in a web component, in a frame of the same site, and s
 });
 
 test("passes only while the words are still there to be seen", async () => {
-  const names = ["vanish", "seeThrough", "covered", "offside"];
+  const names = ["vanish", "seeThrough", "covered", "offside", "halfCovered"];
   const r = await small(names, "--has", "Ana Ruiz");
   const said = Object.fromEntries(r.pages.map((p: Page, i: number) => [names[i], p.absent ?? "passed"]));
   expect.soft(said.vanish).toContain("Your words went away on the phone (390 px wide)");
   expect.soft(said.seeThrough).toContain("Your words are hidden on the phone (390 px wide)");
   expect.soft(said.covered).toContain("Your words are hidden on the phone (390 px wide)");
   expect.soft(said.offside).toContain("Your words are hidden on the phone (390 px wide)");
+  expect.soft(said.halfCovered).toContain("Your words are hidden on the phone (390 px wide)");
   expect(r.code).toBe(2);
   const wide = await run([`${base}/wide`, "--theme", "light", "--has", "Ana Ruiz"]);
   expect(wide.code).toBe(2);
@@ -207,6 +211,13 @@ test("passes words below the fold, also under a header that stays", async () => 
   const r = await small(["below", "sticky"], "--has", "Ana Ruiz");
   expect(r.pages.map((p: Page) => p.absent ?? "passed")).toEqual(["passed", "passed"]);
   expect(r.code).toBe(0);
+});
+
+test("passes words under a clear link laid over their row", async () => {
+  for (const has of ["Ana Ruiz", "Bo Chen"]) {
+    const r = await small(["stretched"], "--has", has);
+    expect.soft(r.pages[0].absent ?? "passed").toBe("passed");
+  }
 });
 
 test("without --has, never passes a clean page", async () => {
