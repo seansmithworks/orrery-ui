@@ -251,10 +251,14 @@ test.describe('follow="question"', () => {
     await expect.poll(async () => (await where(page)).under).toBeLessThanOrEqual(0);
     await page.evaluate(() => window.chat.height(null));
 
+    // The composer sends nothing while a reply is written.
+    await page.evaluate(() => window.chat.end("done"));
     await send(page, "And then?");
     await say(page, 40);
     await settled(page);
     const before = await where(page);
+    expect(before.question).toBeGreaterThanOrEqual(0);
+    expect(before.question).toBeLessThanOrEqual(40);
     await page.evaluate(() => window.chat.height(400));
     await settled(page);
     expect(Math.abs((await where(page)).question - before.question)).toBeLessThanOrEqual(1);
