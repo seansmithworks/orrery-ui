@@ -14,6 +14,19 @@ it("finds the examples", () => {
   expect(examples.length).toBeGreaterThan(35);
 });
 
+// A whole page (a catalog's "pages") and a screen in the app's frame have the one <main>; a part has none of its own.
+it.each([
+  ["MemberList.example.tsx", 1],
+  ["KeyList.example.tsx", 1],
+  ["AppShell.example.tsx", 1],
+  ["Layout.example.tsx", 0],
+])("%s has %i <main>", (file, count) => {
+  const Example = examples.find(([name]) => name === file)?.[1];
+  expect(Example, file).toBeDefined();
+  const html = renderToString(Example ? <Example /> : null);
+  expect(html.match(/<main\b/g) ?? []).toHaveLength(count);
+});
+
 it.each(examples)("%s renders with no window", (_, Example) => {
   expect(typeof window).toBe("undefined");
   expect(renderToString(<Example />)).toContain("orr-");

@@ -142,11 +142,11 @@
       "useWhen": [
         "A feed of records with a name and a value: recent payments, members, deploys.",
         "A list where each row opens its item: give every row href, or every row onClick.",
-        "A list to manage, with a role or a delete on each row: pass actions. MemberList.example.tsx is the whole page."
+        "Members or devices to manage, one or two facts each: pass actions. MemberList.example.tsx is the whole page."
       ],
       "avoidWhen": [
         {
-          "text": "Records compared column by column, or sorted by a column.",
+          "text": "Records with three or more facts each, compared column by column, or sorted by a column.",
           "instead": "Table"
         },
         {

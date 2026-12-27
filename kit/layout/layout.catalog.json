@@ -27,7 +27,8 @@
         }
       ],
       "a11y": [
-        "Page adds no landmark; AppShell's main is the landmark. Give the page one h1, usually through PageHeader."
+        "Page adds no landmark. With no main around it, in AppShell or the app's layout, pass render={<main />}: one per page.",
+        "Give the page one h1, usually through PageHeader."
       ]
     },
     "Stack": {
