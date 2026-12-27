@@ -334,6 +334,22 @@ for (const [mode, query] of [
       expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
     });
 
+    test("the answer gets shorter under someone who scrolled up, and they are still not followed", async ({ page }) => {
+      await send(page);
+      await say(page, 30);
+      await settled(page);
+      await thread(page).evaluate((el) => (el.scrollTop = el.scrollHeight - el.clientHeight - 150));
+      await settled(page);
+      await page.evaluate((w) => window.chat.write(w), words(20).join("\n"));
+      await settled(page);
+      // The end came up to meet them.
+      const before = await where(page);
+      expect(Math.abs(before.under)).toBeLessThanOrEqual(40);
+      await say(page, 10);
+      await settled(page);
+      expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+    });
+
     /** The question just sent is in view: at the end with its answer, or near the top. */
     const atTheSend = async (page: Page) => {
       await settled(page);

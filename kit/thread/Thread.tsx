@@ -231,6 +231,16 @@ function Root({
       el.focus({ preventScroll: true });
   };
 
+  /** Shorter content, or a taller box, since it was last measured moves the log to meet the end: not the person's scroll. */
+  const pushed = () => {
+    const el = scroller.current!;
+    const { box, list: tall } = heights.current;
+    return (
+      (list.current!.offsetHeight < tall || el.clientHeight > box) &&
+      el.scrollHeight - el.scrollTop - el.clientHeight <= 1
+    );
+  };
+
   /** Where the log came to rest is what it holds from here. */
   const settle = () => {
     look();
@@ -277,6 +287,8 @@ function Root({
     // the composer over it): what is held stays in place, and someone at the end stays there.
     const resize = new ResizeObserver(() => {
       const was = heights.current;
+      // The scroll event for it comes after this in Chrome, and before it in Safari.
+      if (pushed()) put.current = box.scrollTop;
       heights.current = { box: box.clientHeight, list: el.offsetHeight };
       makeRoom();
       if (
@@ -345,13 +357,7 @@ function Root({
       }}
       onScroll={(event) => {
         const el = scroller.current!;
-        // Shorter content, or a taller box, pushes the end up to meet it: not the person's scroll, and what is held is put
-        // back when the change is measured.
-        const pushed =
-          (list.current!.offsetHeight < heights.current.list ||
-            el.clientHeight > heights.current.box) &&
-          el.scrollHeight - el.scrollTop - el.clientHeight <= 1;
-        if (el.scrollTop === put.current || pushed) look();
+        if (el.scrollTop === put.current || pushed()) look();
         else {
           put.current = null;
           if (!hold.current) keepReading();
