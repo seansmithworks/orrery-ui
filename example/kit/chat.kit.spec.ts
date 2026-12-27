@@ -1145,7 +1145,7 @@ test.describe("the composer's focus", () => {
     composer(page).evaluate((el) => {
       const box = el.closest(".orr-composer__box")!;
       const probe = document.createElement("span");
-      probe.style.color = "var(--accent)";
+      probe.style.color = "var(--accent-line)";
       box.append(probe);
       const accent = getComputedStyle(probe).color;
       probe.remove();

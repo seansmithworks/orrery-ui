@@ -38,7 +38,7 @@
 
   /* focus: the one ring, drawn by the box, as the text has no edge of its own */
   .orr-composer__box:has(> .orr-textarea:focus-visible) {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
   .orr-composer__box > .orr-textarea:not([data-disabled]):focus-visible {

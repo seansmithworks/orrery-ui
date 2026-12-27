@@ -74,6 +74,32 @@ test.describe("a pale brand color", () => {
     );
   });
 
+  test("draws the ring round a composer's box and on a message's link, the person's too, in the line color", async ({
+    page,
+  }) => {
+    await pale(page);
+    await page.locator(`${panel} .orr-composer .orr-textarea:enabled`).first().focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    expect(
+      await color(page, `${panel} .orr-composer__box:has(:focus)`, "outline-color"),
+    ).toBe(LINE);
+    const link = page.locator(`${panel} .orr-message__body a[href]`).first();
+    for (const role of ["assistant", "user"]) {
+      await link.evaluate((el, role) => {
+        el.closest<HTMLElement>(".orr-message")!.dataset.role = role;
+      }, role);
+      await link.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      expect(
+        await color(page, `${panel} .orr-message__body a:focus`, "outline-color"),
+        role,
+      ).toBe(LINE);
+    }
+  });
+
   test("the button's edge is one variable", async ({ page }) => {
     await pale(page, 0);
     const primary = `${panel} .orr-button[data-variant="primary"]:not([data-disabled], [data-tone])`;

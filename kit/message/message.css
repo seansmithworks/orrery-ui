@@ -221,7 +221,7 @@
   }
   .orr-message__body
     :where(a, pre, table):where(:not([class*="orr-"])):focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
   .orr-message[data-role="user"]
@@ -230,7 +230,7 @@
     outline-color: color-mix(
       in srgb,
       var(--on-selected) var(--orr-message-solid),
-      var(--accent)
+      var(--accent-line)
     );
   }
 
