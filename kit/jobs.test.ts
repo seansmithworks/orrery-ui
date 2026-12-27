@@ -1,5 +1,6 @@
 // `add-kit --job chat`: a finished screen, copied with the kit. The rest of the installer is in install.test.ts.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -48,7 +49,6 @@ const ok = (repo: string, cwd: string, ...args: string[]) => {
 const SAMPLE = {
   "Chat.tsx": `import { Button } from "../../kit";
 import type { ChatProps } from "./source";
-import "./chat.css";
 
 export function Chat({ source, title, suggestions, note }: ChatProps) {
   return (
@@ -421,5 +421,154 @@ describe("what goes wrong", () => {
     expect(JSON.parse(read(app, "chat/orrery.json"))).not.toHaveProperty(
       "jobs",
     );
+  });
+});
+
+/** An npm that writes down what it was asked. */
+const listening = () => {
+  const bin = folder({ npm: '#!/bin/sh\necho "$@" > "$(dirname "$0")/asked"\n' });
+  fs.chmodSync(path.join(bin, "npm"), 0o755);
+  return {
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    asked: () => (fs.existsSync(path.join(bin, "asked")) ? read(bin, "asked") : ""),
+  };
+};
+/** An app that depends on these, and has these versions in node_modules. */
+const having = (dependencies: Record<string, string>, modules: Record<string, string> = {}) =>
+  folder({
+    "src/a.ts": "",
+    "package.json": JSON.stringify({ name: "x", dependencies }),
+    "package-lock.json": "{}",
+    ...Object.fromEntries(Object.entries(modules).map(([name, version]) => [`node_modules/${name}/package.json`, JSON.stringify({ name, version })])),
+  });
+const UI_SDK = ["@ui-sdk/react@", "@ui-sdk/core@"];
+
+describe("a job package the app has already", () => {
+  it.each([
+    ["installed", { "markdown-to-jsx": "^7.7.0" }, { "markdown-to-jsx": "7.7.0" }, "markdown-to-jsx 7.7.0", "markdown-to-jsx@9.12.0"],
+    ["declared only", { "markdown-to-jsx": "^7.7.0" }, {}, "markdown-to-jsx ^7.7.0", "markdown-to-jsx@9.12.0"],
+    ["installed, older than tested", { "markdown-to-jsx": "^9.0.0" }, { "markdown-to-jsx": "9.11.0" }, "markdown-to-jsx 9.11.0", "markdown-to-jsx@9.12.0"],
+    ["a later major", { remend: "^2.0.0" }, { remend: "2.0.0" }, "remend 2.0.0", "remend@1.5.3"],
+    ["a range that says nothing", { remend: "latest" }, {}, "remend latest", "remend@1.5.3"],
+  ])("stops before writing when it can't do the job: %s", (_, dependencies, modules, has, needs) => {
+    const app = having(dependencies, modules as Record<string, string>);
+    const before = tree(app);
+    const npm = listening();
+    const { status, stderr } = run(repo, app, ["--job", "chat"], npm.env);
+    expect(status).toBe(1);
+    expect(stderr).toContain(`Your app has ${has}, and the chat job needs ${needs.replace("@", " ")}`);
+    expect(stderr).toContain("may affect your app's own use of it");
+    expect(stderr).toContain("Nothing was copied");
+    expect(npm.asked()).toBe("");
+    expect(tree(app)).toEqual(before);
+  });
+
+  it.each([
+    ["declared", { "markdown-to-jsx": "^9.12.0" }, {}],
+    ["installed", { "markdown-to-jsx": "^9.0.0" }, { "markdown-to-jsx": "9.14.0" }],
+  ])("leaves one that can, and installs what else is missing: %s", (_, dependencies, modules) => {
+    const app = having(dependencies, modules as Record<string, string>);
+    const npm = listening();
+    const { status, stdout } = run(repo, app, ["--job", "chat"], npm.env);
+    expect(status).toBe(0);
+    for (const name of [...UI_SDK, "remend@1.5.3"]) expect(npm.asked()).toContain(name);
+    expect(npm.asked()).not.toContain("markdown-to-jsx");
+    expect(stdout).not.toContain("nothing was installed");
+  });
+
+  it("still installs the job's packages beside the app's own UI SDK", () => {
+    const app = having({ "@ui-sdk/react": "0.0.1" });
+    const npm = listening();
+    const { status, stdout } = run(repo, app, ["--job", "chat"], npm.env);
+    expect(status).toBe(0);
+    for (const name of PACKAGES) expect(npm.asked()).toContain(name);
+    expect(npm.asked()).not.toContain("@ui-sdk");
+    expect(stdout).toContain("Your app has @ui-sdk/react@0.0.1 already, so UI SDK was not installed.");
+  });
+
+  it("asks nothing of it without the job", () => {
+    const app = having({ "markdown-to-jsx": "^7.7.0" });
+    const npm = listening();
+    expect(run(repo, app, [], npm.env).status).toBe(0);
+    for (const name of UI_SDK) expect(npm.asked()).toContain(name);
+  });
+});
+
+describe("the job's stylesheet", () => {
+  it("is loaded by the copy's own, after the kit's, only with the job", () => {
+    const app = vite();
+    ok(repo, app);
+    expect(read(app, "src/orrery/orrery.css")).not.toContain("jobs/");
+    ok(repo, app, "--job", "chat");
+    expect(read(app, "src/orrery/orrery.css")).toContain('@import "./kit/kit.css";\n@import "./jobs/chat/chat.css";\n');
+  });
+
+  it("is asked for by name when the copy's orrery.css is the person's", () => {
+    const app = vite();
+    ok(repo, app);
+    fs.appendFileSync(path.join(app, "src/orrery/orrery.css"), "/* mine */\n");
+    expect(ok(repo, app, "--job", "chat")).toContain('add @import "./jobs/chat/chat.css"; to it');
+  });
+});
+
+describe("the page's stylesheet", () => {
+  const LINE = 'import "../orrery/orrery.css";';
+
+  it("is left to _app in a Next pages folder", () => {
+    const at = folder({ "package.json": '{"dependencies":{"next":"16"}}', "src/pages/index.tsx": "" });
+    const said = ok(repo, at, "--job", "chat");
+    expect(page(said)).not.toContain(".css");
+    expect(said).toContain(`add this line to src/pages/_app.tsx:\n  ${LINE}`);
+    expect(said).toContain("src/orrery/index.ts");
+  });
+
+  it.each([
+    ["Next's root layout", { "package.json": '{"dependencies":{"next":"16"}}', "src/app/layout.tsx": 'import "../orrery/orrery.css";\n' }],
+    ["_app", { "package.json": '{"dependencies":{"next":"16"}}', "pages/_app.jsx": 'import "../orrery/page.css";\n' }],
+    ["the entry of a Vite app", { "package.json": "{}", "src/main.tsx": 'import "./orrery";\n' }],
+    ["a global stylesheet", { "package.json": "{}", "src/index.css": '@import "./orrery/orrery.css";\n' }],
+  ])("isn't asked for again when the app loads it everywhere: %s", (_, files) => {
+    const said = ok(repo, folder(files), "--job", "chat");
+    expect(page(said)).not.toContain(".css");
+    expect(said).not.toContain("leave that line out");
+    expect(said).not.toContain("add this line to");
+  });
+
+  it("is in the page otherwise, with a word on when to leave it out", () => {
+    const said = ok(repo, vite(), "--job", "chat");
+    expect(page(said)).toContain('import "./orrery/orrery.css";');
+    expect(said).toContain("leave that line out");
+  });
+});
+
+describe("a job name from nowhere", () => {
+  it.each(["constructor", "toString", "__proto__"])("gets the same plain sentence: %s", (job) => {
+    const app = vite();
+    const { status, stderr } = run(repo, app, ["--no-install", "--job", job]);
+    expect(status).toBe(1);
+    expect(stderr).toBe(`add-kit: there is no job "${job}". The jobs are: chat. Nothing was copied\n`);
+  });
+
+  it("in the record blocks neither an update nor --status, and its files stay as they are", () => {
+    const app = vite();
+    ok(repo, app, "--job", "chat");
+    const recordFile = path.join(app, "src/orrery/orrery.json");
+    // As if a later Orrery had added a job this one doesn't have.
+    const record = JSON.parse(read(recordFile));
+    record.jobs.push("voice");
+    const later = { "jobs/voice/Voice.tsx": "export {};\n", "jobs/voice/voice.css": "@layer components.orrery.kit {}\n" };
+    put(path.join(app, "src/orrery"), later);
+    for (const [f, text] of Object.entries(later)) record.files[f] = createHash("sha256").update(text).digest("hex");
+    fs.writeFileSync(recordFile, JSON.stringify(record));
+    const line = 'This Orrery has no job "voice", so src/orrery/jobs/voice stays as it is.';
+    expect(ok(repo, app, "--status")).toContain(line);
+    const said = ok(repo, app);
+    expect(said).toContain(line);
+    expect(said).not.toContain("not part of this copy");
+    for (const [f, text] of Object.entries(later)) expect(read(app, "src/orrery", f)).toBe(text);
+    expect(read(app, "src/orrery/orrery.css")).toContain('@import "./jobs/voice/voice.css";');
+    const after = JSON.parse(read(recordFile));
+    expect(after.jobs).toEqual(["chat", "voice"]);
+    expect(Object.keys(after.files)).toContain("jobs/voice/Voice.tsx");
   });
 });

@@ -45,21 +45,43 @@ export const kitFiles = () => filesIn(KIT).filter((f) => !OWN.test(f));
 
 /** The whole screens `--job` can add, each a folder of jobs/. */
 export const jobNames = () =>
-  fs
-    .readdirSync(JOBS, { withFileTypes: true })
-    .filter((f) => f.isDirectory())
-    .map((f) => f.name)
-    .sort();
+  fs.existsSync(JOBS)
+    ? fs
+        .readdirSync(JOBS, { withFileTypes: true })
+        .filter((f) => f.isDirectory())
+        .map((f) => f.name)
+        .sort()
+    : [];
 /** A job's tests, specs and fixtures stay here too. */
 const jobFiles = (job) => filesIn(path.join(JOBS, job)).filter((f) => !OWN.test(f) && !/\.(spec|fixture)\.|(^|\/)fixtures?[/.]/.test(f));
 /** The packages a job's files import, beyond what the parts need. An app that uses useAiSdk has `ai` already, and no file imports it. */
 const JOB_PACKAGES = { chat: ["markdown-to-jsx", "remend"] };
+// Own names only: a job may be asked for by any word, "constructor" too.
+const packagesOf = (job) => (Object.hasOwn(JOB_PACKAGES, job) ? JOB_PACKAGES[job] : []);
+
+/** Can the app's own version of a job's package do the job? The tested major, and at least the tested version. A range
+    counts by its lowest version, and one that doesn't say it, such as "latest", doesn't count. */
+function canDo(has, tested) {
+  const [, ...found] = /^[\^~=]?v?(\d+)\.(\d+)\.(\d+)$/.exec(has) ?? [];
+  if (!found.length) return false;
+  const [major, minor, patch] = found.map(Number);
+  const needs = tested.split(".").map(Number);
+  return major === needs[0] && (minor > needs[1] || (minor === needs[1] && patch >= needs[2]));
+}
+
+/** The version in node_modules, looked for from the app's folder up to its repo. */
+function installedVersion(app, name) {
+  for (const at of upwards(app)) {
+    const manifest = path.join(at, "node_modules", name, "package.json");
+    if (isFile(manifest)) return JSON.parse(read(manifest)).version;
+  }
+}
 
 /** The exact versions this kit is built and tested on. UI SDK is a beta in two packages, and npm pairs an older react
     package with the newest core, which breaks parts at render, so both are pinned. */
 export const pinned = (jobs = []) => {
   const { packages } = JSON.parse(read(path.join(REPO, "package-lock.json")));
-  return ["@ui-sdk/react", "@ui-sdk/core", ...jobs.flatMap((job) => JOB_PACKAGES[job] ?? [])].map((name) => `${name}@${packages[`node_modules/${name}`].version}`);
+  return ["@ui-sdk/react", "@ui-sdk/core", ...jobs.flatMap(packagesOf)].map((name) => `${name}@${packages[`node_modules/${name}`].version}`);
 };
 
 /** A brand of this repo, by name: its committed CSS. */
@@ -100,7 +122,7 @@ export function commandPath(app, file, home) {
 }
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
-function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
+function copyOf({ app, brand: built, dark, layers, dir, jobs, held }) {
   const brand = built.name;
   // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
   const check = commandPath(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs"), fs.realpathSync(os.homedir()));
@@ -128,13 +150,14 @@ function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
   for (const font of built.fonts) out.set(`brand/fonts/${font.name}`, fs.readFileSync(font.from));
   out.set("fit.css", fitCss);
   out.set("layers.css", layersCss(layerOrder(layers)));
-  out.set("orrery.css", orreryCss(brand, (built.css.match(FONTS) ?? []).join("")));
+  const sheets = [...out.keys(), ...held].filter((f) => f.startsWith("jobs/") && f.endsWith(".css")).sort();
+  out.set("orrery.css", orreryCss(brand, (built.css.match(FONTS) ?? []).join(""), sheets));
   out.set("page.css", pageCss);
   out.set("index.ts", 'import "./orrery.css";\nexport * from "./kit";\n');
   out.set("AGENTS.md", words(say("guide.md")));
   out.set("PARTS.md", prefix(partsMd(catalog, (name) => folders.get(name)), names));
   out.set(SKILL, say("skill.md"));
-  return { files: out, section: say("section.md").trimEnd() };
+  return { files: out, sheets, section: say("section.md").trimEnd() };
 }
 
 /** Writes files so that all of it can be taken back. */
@@ -185,10 +208,13 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
   const recordFile = place(RECORD);
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
   const found = readApp(app, given);
-  // A job stays once added, so a plain update renews it.
+  const available = jobNames();
+  if (job !== undefined && !available.includes(job)) throw new Error(`there is no job "${job}". The jobs are: ${available.join(", ")}. Nothing was copied`);
+  // A job stays once added, so a plain update renews it. One this Orrery doesn't have keeps its files as they are.
   const jobs = [...new Set([...(record?.jobs ?? []), ...(job === undefined ? [] : [job])])].sort();
-  const unknown = jobs.find((name) => !jobNames().includes(name));
-  if (unknown !== undefined) throw new Error(`there is no job "${unknown}". The jobs are: ${jobNames().join(", ")}. Nothing was copied`);
+  const absent = jobs.filter((name) => !available.includes(name));
+  const was = record?.files ?? {};
+  const held = Object.keys(was).filter((f) => absent.some((name) => f.startsWith(`jobs/${name}/`)));
   // A recorded folder stays a folder, even one called what a brand of this repo is.
   if (!brand && record?.source && !fs.existsSync(path.resolve(app, record.source)))
     throw new Error(`${dir} was built from ${record.source}/, which isn't there any more. To keep the copy as it is, do nothing: it works without that folder.
@@ -203,9 +229,9 @@ To update it, put ${record.source}/ back and run this again, or pass --brand <na
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs });
-  const was = record?.files ?? {};
+  const { files, sheets, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs: jobs.filter((name) => available.includes(name)), held });
   const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
+  report.held = absent.map((name) => `This Orrery has no job "${name}", so ${dir}/jobs/${name} stays as it is.`);
   report.notes.push(...(built.notes ?? []));
   if (!layers) {
     for (const what of found.unread) report.notes.push(`${what}, which can't be read. If it sets CSS layers, give their order, lowest first: --layers "<names>"`);
@@ -237,6 +263,10 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     }
     plan.push([f, text]);
   }
+  if (!force && report.changed.includes("orrery.css")) {
+    const theirs = read(place("orrery.css"));
+    for (const f of sheets.filter((f) => !theirs.includes(`./${f}`))) report.notes.push(`${dir}/orrery.css is yours, so it stays: add @import "./${f}"; to it.`);
+  }
   const old = !record && isFile(path.join(given, "orrery.css")) && fs.existsSync(path.join(given, "kit"));
   if (status && !record) throw new Error(old ? unrecorded(dir, report.overwrote, files.size - report.overwrote.length) : `${named} has no ${RECORD}, so there is nothing to compare it with`);
   if (!force && report.overwrote.length)
@@ -247,7 +277,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     );
   // A file that isn't part of this copy any more, such as another brand's, goes if it is as it came. If the person
   // changed it, it stays, and so does its line in the record: when it is part of the copy again it is still theirs.
-  const gone = Object.keys(was).filter((f) => !files.has(f) && f !== SKILL && isFile(place(f)));
+  const gone = Object.keys(was).filter((f) => !files.has(f) && f !== SKILL && !held.includes(f) && isFile(place(f)));
   report.left = gone.filter((f) => hash(fs.readFileSync(place(f))) !== was[f]);
   const drop = gone.filter((f) => !report.left.includes(f));
   if (status) return report;
@@ -268,7 +298,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     if (words?.text) disk.write(words.file, words.text);
     report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
     report.agents = words?.note ? null : words?.name;
-    const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
+    const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...[...report.left, ...held].map((f) => [f, was[f]])];
     disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, jobs: jobs.length ? jobs : undefined, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
     then?.();
   } catch (error) {
@@ -377,6 +407,8 @@ function main(args) {
   target ??= fs.existsSync(path.join(app, "src")) ? "src/orrery" : "orrery";
 
   let packages = null;
+  // Those of them this run installs.
+  let adding = [];
   // A version of UI SDK that Orrery didn't put there is the app's, on every run: changing it could change its pages.
   let theirs = [];
   let installed = {};
@@ -388,14 +420,28 @@ function main(args) {
     const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : {};
     const mine = record.installed || {};
     const split = (p) => [p.slice(0, p.lastIndexOf("@")), p.slice(p.lastIndexOf("@") + 1)];
-    packages = pinned([...new Set([...(record.jobs ?? []), options.job])]).filter((p) => all[split(p)[0]] !== split(p)[1]);
-    theirs = packages.map((p) => split(p)[0]).filter((name) => all[name] && all[name] !== mine[name]).map((name) => `${name}@${all[name]}`);
-    if (theirs.length) install = false;
-    installed = Object.fromEntries([...Object.entries(mine).filter(([name, version]) => all[name] === version), ...(install ? packages.map(split) : [])]);
+    const jobs = [...new Set([...(record.jobs ?? []), options.job])];
+    const jobFor = (name) => jobs.find((job) => packagesOf(job).includes(name));
+    const own = (name) => Boolean(all[name]) && all[name] !== mine[name];
+    packages = pinned(jobs)
+      .filter((p) => all[split(p)[0]] !== split(p)[1])
+      .filter((p) => {
+        const [name, tested] = split(p);
+        if (!jobFor(name) || !own(name)) return true;
+        const has = installedVersion(app, name) ?? all[name];
+        if (canDo(has, tested)) return false;
+        if (options.status) return true;
+        throw new Error(`Your app has ${name} ${has}, and the ${jobFor(name)} job needs ${name} ${tested} or a later ${tested.split(".")[0]}. Nothing was copied.
+Upgrading it may affect your app's own use of it. If that is fine, run "${[...installer(app), p].join(" ")}" and then this again.`);
+      });
+    theirs = packages.map((p) => split(p)[0]).filter((name) => !jobFor(name) && own(name)).map((name) => `${name}@${all[name]}`);
+    // UI SDK is one pair, so one of the app's own leaves both; a job's packages go in whatever it has.
+    adding = theirs.length ? packages.filter((p) => jobFor(split(p)[0])) : packages;
+    installed = Object.fromEntries([...Object.entries(mine).filter(([name, version]) => all[name] === version), ...(install ? adding.map(split) : [])]);
   }
-  const command = [...installer(app), ...(packages ?? [])];
+  const command = (names) => [...installer(app), ...names];
   // An installer writes too, so it gets the same rule. Here, since only it can be left to the person.
-  const linked = install && packages?.length && !options.status && ["package.json", "node_modules", ...Object.keys(LOCKS)].find((f) => !within(app, landing(path.join(app, f))));
+  const linked = install && adding.length && !options.status && ["package.json", "node_modules", ...Object.keys(LOCKS)].find((f) => !within(app, landing(path.join(app, f))));
   if (linked) throw new Error(`${linked} leads to ${landing(path.join(app, linked))}, which is outside your app, and an install would write there. Nothing was copied; put a real one there, or pass --no-install and install the packages yourself`);
   const before = packageFiles(app);
   const report = addKit({
@@ -404,10 +450,11 @@ function main(args) {
     target,
     installed,
     then() {
-      if (!install || !packages?.length) return;
-      console.log(`$ ${command.join(" ")}`);
+      if (!install || !adding.length) return;
+      const [tool, ...rest] = command(adding);
+      console.log(`$ ${[tool, ...rest].join(" ")}`);
       try {
-        execFileSync(command[0], command.slice(1), { cwd: app, stdio: "inherit", shell: process.platform === "win32" });
+        execFileSync(tool, rest, { cwd: app, stdio: "inherit", shell: process.platform === "win32" });
       } catch {
         throw new Error("the install failed, so the copy was taken back out. Fix what it says above and run this again, or pass --no-install");
       }
@@ -425,6 +472,7 @@ function main(args) {
     if (changed.length) console.log(`   ${changed.length} you changed:\n${list(changed)}`);
     if (missing.length) console.log(`   ${missing.length} you took out:\n${list(missing)}`);
     if (left.length) console.log(`   ${left.length} you changed that are not part of this copy any more:\n${list(left)}`);
+    for (const line of report.held) console.log(line);
     return;
   }
   console.log(`${report.update ? `Updated ${report.target}: ${report.written} files written` : `Copied ${report.written} files to ${report.target}`}, brand ${report.brand}.`);
@@ -433,11 +481,12 @@ function main(args) {
   if (!options.force && changed.length) console.log(`Left alone, because you changed them (--force overwrites them):\n${list(changed)}`);
   if (!options.force && missing.length) console.log(`Left out, because you took them out (--force puts them back):\n${list(missing)}`);
   if (left.length) console.log(`Not part of this copy any more, but you changed them, so they stay:\n${list(left)}`);
-  for (const note of notes) console.log(note);
+  for (const note of [...report.held, ...notes]) console.log(note);
   console.log(`Dark mode follows ${report.dark === "system" ? "the system" : 'your app: class="dark" or data-theme="dark"'} (--dark changes it).`);
   if (report.darkOnly) console.log(`${report.brand} is a dark brand: its parts are dark in light mode too.`);
-  if (theirs.length) console.log(`\nYour app has ${theirs.join(" and ")} already, so nothing was installed. Orrery is tested on the versions below, and its parts may break on others.`);
-  if (packages?.length && !install) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command.join(" ")}`);
+  if (theirs.length) console.log(`\nYour app has ${theirs.join(" and ")} already, so ${adding.length ? "UI SDK" : "nothing"} was ${adding.length ? "not " : ""}installed. Orrery is tested on the versions below, and its parts may break on others.`);
+  const toDo = install ? (packages ?? []).filter((p) => !adding.includes(p)) : (packages ?? []);
+  if (toDo.length) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command(toDo).join(" ")}`);
   const outside = [...[...packageFiles(app)].filter(([f, now]) => before.get(f) !== now).map(([f]) => f), ...report.outside];
   console.log(`\nOutside ${report.target} it changed${outside.length ? `:\n${list(outside)}` : " nothing."}`);
   if (report.update) return printPage();
