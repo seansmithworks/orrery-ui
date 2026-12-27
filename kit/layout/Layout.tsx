@@ -97,6 +97,7 @@ export type PageProps = Plain<"div">;
  * Page: the content column of a screen. Its width, side gutters and where the column sits (centered, or anchored to
  * the start) come from the brand's layout tokens, so the same markup is full-bleed in one brand, an inset column in
  * another and asymmetric in a third. Children stack with the brand's section gap. Styles: kit.css (.orr-page).
+ * It is a div: it can't see a <main> in the app's own layout, so it adds none. Where there is none, render={<main />}.
  *
  * ```tsx
  * <Page>

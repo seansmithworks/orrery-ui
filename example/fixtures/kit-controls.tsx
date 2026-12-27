@@ -1,15 +1,18 @@
-// Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action.
-// ?view=<list|page|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
+// Fixture for example/kit/controls.kit.spec.ts: rows with controls, and a page header with an action. Also
+// records.kit.spec.ts: a Table that draws records where it is narrow.
+// ?view=<list|page|keys|records|header|buttons>&brand=<name>&theme=<light|dark>. In list, --w is the width of every list.
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Avatar,
   Button,
+  DataList,
   IconButton,
   PageHeader,
   RowList,
   Select,
   Stack,
+  Table,
   Toast,
 } from "../../kit";
 import "../../kit/kit.css";
@@ -39,7 +42,10 @@ document.head.prepend(style);
 document.body.style.margin = "0";
 // Not a plain import: the page is newer than this file.
 const pages = import.meta.glob<{ default: ComponentType }>(
-  "../../kit/datalist/MemberList.example.tsx",
+  [
+    "../../kit/datalist/MemberList.example.tsx",
+    "../../kit/table/KeyList.example.tsx",
+  ],
   { eager: true },
 );
 
@@ -417,15 +423,91 @@ const Headers = () => (
   </>
 );
 
-const Page = Object.values(pages)[0]?.default ?? (() => null);
+/** Tables that draw records where they are narrow: one to sort and choose from, and one whose controls have words. */
+const Records = () => (
+  <>
+    <Table.Root aria-label="Invoices" narrow="list" stickyHeader>
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Client</Table.Header>
+          <Table.Header sort="ascending" onSort={() => {}}>
+            Due
+          </Table.Header>
+          <Table.Header numeric sort="none" onSort={() => {}}>
+            Amount
+          </Table.Header>
+          <Table.Header>State</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["Northwind Traders", "Kiln & Co.", "Harbor Supply"].map((name, i) => (
+          <Table.Row key={name} selected={i === 1}>
+            <Table.Cell>{name}</Table.Cell>
+            <Table.Cell label="Due">Dec 28, 2026</Table.Cell>
+            <Table.Cell numeric label="Amount">
+              $1,280.00
+            </Table.Cell>
+            <Table.Cell label="State" tone={i ? "neutral" : "negative"}>
+              {i ? "Sent" : "Overdue"}
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Deployments" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Branch</Table.Header>
+          <Table.Header>Commit</Table.Header>
+          <Table.Header>When</Table.Header>
+          <Table.Header>Took</Table.Header>
+          <Table.Header actions>Actions</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["main", "fix/a-branch-with-a-long-name-of-its-own"].map((name) => (
+          <Table.Row key={name}>
+            <Table.Cell>{name}</Table.Cell>
+            <Table.Cell>
+              <code>3f9c21ab</code>
+            </Table.Cell>
+            <Table.Cell label="When">Dec 28, 2026</Table.Cell>
+            <Table.Cell numeric label="Took">
+              48 s
+            </Table.Cell>
+            <Table.Cell actions>
+              <Button size="s">Roll back</Button>
+              <Quiet>Open logs</Quiet>
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <RowList.Root aria-label="Commits">
+      <RowList.Row title="Fix the menu" secondary={<code>3f9c21ab</code>} />
+    </RowList.Root>
+    <DataList.Root>
+      <DataList.Item label="Webhook" value={<code>whsec_…8dKe</code>} />
+    </DataList.Root>
+  </>
+);
+
+const WHOLE: Record<string, string | undefined> = {
+  page: "../../kit/datalist/MemberList.example.tsx",
+  keys: "../../kit/table/KeyList.example.tsx",
+};
+const whole = WHOLE[view];
+const Whole = whole && pages[whole]?.default;
+// A whole page brings its own <main>.
+const Frame = whole ? "div" : "main";
 
 createRoot(document.getElementById("root")!).render(
-  <main
+  <Frame
     style={{
-      display: view === "page" ? "block" : "grid",
+      display: whole ? "block" : "grid",
       justifyItems: view === "list" ? "start" : undefined,
       gap: "var(--space-32)",
-      padding: view === "page" ? 0 : "var(--space-32) var(--space-16)",
+      padding: whole ? 0 : "var(--space-32) var(--space-16)",
       minHeight: "100vh",
       boxSizing: "border-box",
       background: "var(--page)",
@@ -433,8 +515,8 @@ createRoot(document.getElementById("root")!).render(
       fontFamily: "var(--font-sans)",
     }}
   >
-    {view === "page" ? (
-      <Page />
+    {Whole ? (
+      <Whole />
     ) : (
       <>
         <h1 style={{ margin: 0 }}>{view}</h1>
@@ -442,6 +524,8 @@ createRoot(document.getElementById("root")!).render(
           <Headers />
         ) : view === "buttons" ? (
           <Buttons />
+        ) : view === "records" ? (
+          <Records />
         ) : (
           <>
             <Lists />
@@ -454,5 +538,5 @@ createRoot(document.getElementById("root")!).render(
         <Toast.Region />
       </>
     )}
-  </main>,
+  </Frame>,
 );

@@ -6,6 +6,8 @@
    their outer inline padding, so the table's text lines up with the content around it.
 
    border-collapse is separate (spacing 0): a collapsed border does not travel with a sticky header cell.
+   narrow="list": where the columns don't fit, each row is a record: see "records" at the end.
+
    A sticky header fills with --orr-table-fill, the page, or the card's fill inside a Card. */
 
 /* Registered so a brand's unitless 0 is a length, and the calc() below holds. */
@@ -267,6 +269,213 @@
   @media (prefers-reduced-motion: reduce) {
     .orr-table__sort {
       --orr-press-scale: 1;
+    }
+  }
+
+  /* A key, a token or a hash in a cell: put it in <code>. */
+  .orr-table__cell code {
+    font-family: var(--font-mono);
+    font-size: var(--type-size-13);
+    line-height: var(--type-line-height-13);
+  }
+
+  /* actions: controls at the end of a row, --space-12 apart so each size s one keeps its own hit area. The cells of
+     such a row center on them. A quiet one at the end is pulled out by the air inside it, so its ink meets the edge. */
+  .orr-table__row:has(> .orr-table__cell[data-actions]) > .orr-table__cell {
+    vertical-align: middle;
+  }
+  /* Read out, drawn nowhere. */
+  .orr-table__said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .orr-table__cell[data-actions] {
+    text-align: end;
+    white-space: nowrap;
+  }
+  .orr-table__cell[data-actions] > * {
+    vertical-align: middle;
+  }
+  .orr-table__cell[data-actions]
+    > :is(.orr-button, .orr-select)
+    ~ :is(.orr-button, .orr-select) {
+    margin-inline-start: var(--space-12);
+  }
+  .orr-table__cell[data-actions]
+    > .orr-button[data-variant="quiet"]:nth-last-child(1 of .orr-button) {
+    margin-inline-end: calc(-1 * var(--space-12));
+  }
+  .orr-table__cell[data-actions]
+    > .orr-button[data-variant="quiet"][data-icon]:nth-last-child(
+      1 of .orr-button
+    ) {
+    margin-inline-end: calc(-1 * var(--space-8));
+  }
+
+  /* records: narrow="list" puts the table in a box that knows its own width. Under 40em of the table's text, about four
+     facts and two controls, each row is a record: the name and the controls on one line, a cell with no label on a line
+     of its own, and the labeled ones two to a line. Controls with words go under it all. The header row is still
+     there for a screen reader; only a header with a control in it, such as a sort button, is drawn. */
+  .orr-table-room {
+    container: orr-table / inline-size;
+    contain-intrinsic-inline-size: calc(5 * var(--space-48));
+    width: 100%;
+    min-width: 0;
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+  .orr-table__label {
+    display: none;
+  }
+  @container orr-table (width < 40em) {
+    .orr-table[data-narrow],
+    .orr-table[data-narrow] > :is(.orr-table__head, .orr-table__body) {
+      display: block;
+    }
+    .orr-table[data-narrow] > .orr-table__head {
+      position: relative;
+    }
+    .orr-table[data-narrow] > .orr-table__head > .orr-table__row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-4) var(--space-20);
+    }
+    .orr-table[data-narrow] .orr-table__header {
+      position: static;
+      padding: var(--kit-table-cell-pad) 0;
+      border: 0;
+    }
+    .orr-table[data-narrow]
+      .orr-table__header:not(:has(button, input, [tabindex])) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .orr-table[data-narrow]
+      > .orr-table__head:has(button, input, [tabindex]) {
+      border-block-end: var(--line-width) solid var(--line);
+    }
+
+    .orr-table[data-narrow] > .orr-table__body > .orr-table__row {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--space-12);
+      padding-block: var(--kit-row-pad);
+    }
+    .orr-table[data-narrow]
+      > .orr-table__body
+      > .orr-table__row
+      + .orr-table__row {
+      border-block-start: var(--kit-row-rule) solid var(--line);
+    }
+    /* The fill is the row's here. Its reach is a shadow, as above: a box there would make a scroller scroll by it. */
+    .orr-table[data-narrow] > .orr-table__body > .orr-table__row::before {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--kit-row-rule)) 0 0;
+      z-index: -1;
+      background-color: var(--orr-row-fill);
+      box-shadow: 0 0 0 var(--space-8) var(--orr-row-fill);
+      clip-path: inset(
+        0 calc(-1 * var(--space-8)) round var(--radius-control)
+      );
+      pointer-events: none;
+    }
+    .orr-table[data-narrow]
+      > .orr-table__body
+      > .orr-table__row:is(
+        [data-selected],
+        [data-selected] + .orr-table__row
+      ) {
+      border-block-start-color: transparent;
+    }
+    @media (hover: hover) {
+      .orr-table[data-narrow] > .orr-table__body > .orr-table__row:hover,
+      .orr-table[data-narrow]
+        > .orr-table__body
+        > .orr-table__row:hover
+        + .orr-table__row {
+        border-block-start-color: transparent;
+      }
+    }
+
+    .orr-table[data-narrow] .orr-table__body .orr-table__cell {
+      display: block;
+      order: 2;
+      flex: 0 0 100%;
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      text-align: start;
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell:is(:first-child, :last-child)::before,
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell:is(:first-child, :last-child)::after {
+      content: none;
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell:not([data-tone], [data-labeled], :first-child) {
+      color: var(--text-muted);
+    }
+    /* Half the line, less half the gap, so nothing else fits beside the name but the controls. */
+    .orr-table[data-narrow] .orr-table__body .orr-table__cell:first-child {
+      order: 0;
+      flex: 1 1 50%;
+      font-weight: var(--kit-weight-label);
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell[data-labeled]:not(:first-child) {
+      flex-basis: calc(50% - var(--space-12) / 2);
+      align-self: flex-start;
+      margin-block-start: var(--space-8);
+    }
+    .orr-table[data-narrow] .orr-table__label {
+      display: block;
+      color: var(--text-muted);
+      font-size: var(--type-size-13);
+      line-height: var(--type-line-height-13);
+      font-weight: normal;
+    }
+    .orr-table[data-narrow] .orr-table__body .orr-table__cell[data-actions] {
+      order: 1;
+      flex: none;
+      margin-inline-start: auto;
+      text-align: end;
+    }
+    /* An icon is taller than the name's line: it reaches into the row's own padding, not into the next line. */
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell[data-actions]:not(
+        :has(.orr-select, .orr-button:not([data-icon]))
+      ) {
+      margin-block: calc(-1 * var(--space-4));
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__cell[data-actions]:has(
+        .orr-select,
+        .orr-button:not([data-icon])
+      ) {
+      order: 3;
+      flex: 0 0 100%;
+      margin-block-start: var(--space-12);
     }
   }
 }

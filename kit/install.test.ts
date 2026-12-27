@@ -632,6 +632,21 @@ describe("the guides", () => {
     expect(agent.filter((name) => !parts.includes(name) && !made.includes(name))).toEqual([]);
   });
 
+  it("send records with facts to compare to a Table, and people to a RowList", () => {
+    const row = (what: string) => read(copy, "AGENTS.md").split("\n").find((l) => l.startsWith("|") && l.includes(what)) ?? "";
+    expect(row("API keys")).toMatch(/^\| [^|]*three or more facts[^|]*invoices, deployments[^|]*\| `Table` with `narrow="list"`[^|]*`kit\/table\/KeyList\.example\.tsx`/);
+    expect(row("members, devices")).toMatch(/one or two facts[^|]*\| `RowList`[^|]*`kit\/datalist\/MemberList\.example\.tsx`/);
+    const part = (name: string) => read(copy, "PARTS.md").split(`## ${name}\n`)[1].split("\n## ")[0];
+    expect(part("Table")).toMatch(/- Use: [^\n]*three or more facts[^\n]*KeyList\.example\.tsx/);
+    expect(part("RowList")).toMatch(/- Not: [^\n]*[Tt]hree or more facts[^\n]*Use Table\./);
+  });
+
+  it("say where a page's <main> comes from, and how to set a key", () => {
+    const guide = read(copy, "AGENTS.md");
+    expect(guide).toMatch(/one `<main>`[^\n]*`<Page render=\{<main \/>\}>`[^\n]*`AppShell`/);
+    expect(guide).toMatch(/key[^\n]*`<code>`/);
+  });
+
   it("shows how to put the toasts in a layout that runs on the server", () => {
     const block = read(copy, "AGENTS.md").match(/```tsx\n([^]*?)```/)?.[1] ?? "";
     expect(block).toMatch(/^"use client";\n[^]*Toast\.Region/);
