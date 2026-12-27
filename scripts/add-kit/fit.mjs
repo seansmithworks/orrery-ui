@@ -310,7 +310,7 @@ export function jobPage(app, dir, job) {
 If you import parts from ${dir} too, take the first line out of ${dir}/index.ts, for the same reason.`);
   }
   if (!styled && router !== "pages") after.push("If your app already loads orrery.css or page.css everywhere, leave that line out.");
-  return `For the chat, paste this into a new file, such as ${file}. Then write its title and suggestions for your app:
+  return `For the chat, paste this into a new file, such as ${file}${routes ? "" : ", and show <ChatPage /> where your app starts"}. Then write its title and suggestions for your app:
 
 ${next && router !== "pages" ? '"use client";\n' : ""}${styled || router === "pages" ? "" : `${sheet}\n`}import { Chat } from "${from("jobs/chat/Chat")}";
 import { standIn } from "${from("jobs/chat/standIn")}";

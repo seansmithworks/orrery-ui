@@ -45,36 +45,11 @@ const ok = (repo: string, cwd: string, ...args: string[]) => {
   return stdout;
 };
 
-/** A job that stands for the real one until it has its screen: it uses the kit the way a screen will. */
-const SAMPLE = {
-  "Chat.tsx": `import { Button } from "../../kit";
-import type { ChatProps } from "./source";
-
-export function Chat({ source, title, suggestions, note }: ChatProps) {
-  return (
-    <div className="orr-chat" style={{ gap: "var(--space-8)" }}>
-      <h1>{title}</h1>
-      <p>{note}</p>
-      {suggestions.map((s) => (
-        <Button key={s} onClick={() => source.send(s)}>
-          {s}
-        </Button>
-      ))}
-    </div>
-  );
-}
-`,
-  "chat.css":
-    "@layer orrery.kit {\n  .orr-chat {\n    padding: var(--space-4);\n  }\n}\n",
-  "Chat.test.tsx": "throw 1;\n",
-  "Chat.test-d.tsx": "throw 1;\n",
-  "chat.spec.ts": "throw 1;\n",
-  "Chat.fixture.tsx": "throw 1;\n",
-  "fixtures/long.ts": "throw 1;\n",
-};
-/** The parts of the real job that are there now, which the sample stands beside. */
-const REAL = [
+/** Every file of the chat that an app gets. */
+const FILES = [
+  "Chat.tsx",
   "Markdown.tsx",
+  "chat.css",
   "leaving.ts",
   "source.ts",
   "standIn.ts",
@@ -82,9 +57,11 @@ const REAL = [
   "useAiSdk.ts",
   "useReply.ts",
 ];
+/** What a job may hold beside its tests that must stay here too; the real tests are there already. */
+const STAYS = ["chat.spec.ts", "Chat.fixture.tsx", "fixtures/long.ts"];
 const PACKAGES = ["markdown-to-jsx@9.12.0", "remend@1.5.3"];
 
-/** This repo's installer over a jobs folder of the test's own: the sample screen beside the real hooks. */
+/** This repo's installer over a jobs folder of the test's own: the real chat, which tests may edit, and a few decoys. */
 let repo = "";
 beforeAll(() => {
   repo = folder();
@@ -101,9 +78,13 @@ beforeAll(() => {
     fs.symlinkSync(path.join(REPO, f), path.join(repo, f));
   for (const f of ["package.json", "package-lock.json"])
     fs.cpSync(path.join(REPO, f), path.join(repo, f));
-  put(path.join(repo, "jobs/chat"), SAMPLE);
-  for (const f of REAL)
-    fs.cpSync(path.join(REPO, "jobs/chat", f), path.join(repo, "jobs/chat", f));
+  fs.cpSync(path.join(REPO, "jobs/chat"), path.join(repo, "jobs/chat"), {
+    recursive: true,
+  });
+  put(
+    path.join(repo, "jobs/chat"),
+    Object.fromEntries(STAYS.map((f) => [f, "throw 1;\n"])),
+  );
 });
 
 const vite = () =>
@@ -201,17 +182,24 @@ describe("a fresh install", () => {
 
   it("copies the job beside the kit, without its tests, specs or fixtures", () => {
     expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual(
-      [...REAL, "Chat.tsx", "chat.css"].sort(),
+      FILES,
     );
   });
 
   it("fits the job's files as it fits the kit's: the brand's names, and the app's components layer", () => {
     const css = read(app, "src/orrery/jobs/chat/chat.css");
     expect(css).toContain("@layer components.orrery.kit");
-    expect(css).toContain("var(--orrery-space-4)");
-    expect(read(app, "src/orrery/jobs/chat/Chat.tsx")).toContain(
-      "var(--orrery-space-8)",
-    );
+    expect(css).toContain("var(--orrery-space-8)");
+  });
+
+  it("installs the repo's files as they are, apart from those two names", () => {
+    for (const f of FILES)
+      expect(
+        read(app, "src/orrery/jobs/chat", f)
+          .replaceAll("--orrery-", "--")
+          .replaceAll("components.orrery.kit", "orrery.kit"),
+        f,
+      ).toBe(read(REPO, "jobs/chat", f));
   });
 
   it("keeps the job and its files in the record", () => {
@@ -640,7 +628,7 @@ describe("a job folder the person deleted", () => {
     for (const args of [["--job", "chat"], ["--force"]]) {
       const app = added();
       ok(repo, app, ...args);
-      expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual([...REAL, "Chat.tsx", "chat.css"].sort());
+      expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual(FILES);
       expect(sheet(app)).toContain("./jobs/chat/chat.css");
       expect(record(app).jobs).toEqual(["chat"]);
     }
@@ -770,5 +758,17 @@ describe("orrery.css and the job stylesheets that are there", () => {
     fs.rmSync(at(app, "jobs/chat/chat.css"));
     expect(ok(repo, app, "--status")).not.toContain("imports");
     expect(sheet(app)).toContain(IMPORT);
+  });
+});
+
+describe("showing the page", () => {
+  it("says to where a file of its own isn't a route", () => {
+    expect(ok(repo, vite(), "--job", "chat")).toContain(
+      "src/ChatPage.tsx, and show <ChatPage /> where your app starts.",
+    );
+  });
+
+  it("says nothing of it in Next, where the file is the route", () => {
+    expect(ok(repo, next(), "--job", "chat")).not.toContain("show <ChatPage />");
   });
 });
