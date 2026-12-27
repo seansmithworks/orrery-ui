@@ -318,7 +318,7 @@ declare module "@anthropic-ai/sdk" {
   export default class Anthropic {
     messages: {
       stream(
-        body: { model: string; max_tokens: number; messages: { role: "user" | "assistant"; content: string }[] },
+        body: { model: string; max_tokens: number; system?: string; messages: { role: "user" | "assistant"; content: string }[] },
         options?: { signal?: AbortSignal },
       ): AsyncIterable<Event> & { abort(): void; finalMessage(): Promise<{ stop_reason: string | null }> };
     };

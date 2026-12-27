@@ -1,6 +1,6 @@
 # The chat
 
-`Chat`, in this folder, is a finished screen. The page `add-kit --job chat` printed shows it. Change that page, not the files here. You don't need the part folders.
+`Chat`, in this folder, is a finished screen. The page `add-kit --job chat` printed shows it. Change that page, not the files here. You don't need the part folders. Running `add-kit --job chat` again prints the page again.
 
 Not in it yet: voice, attachments and history. A reload empties the conversation.
 
@@ -21,8 +21,10 @@ Not in it yet: voice, attachments and history. A reload empties the conversation
 
 ## Connect a model
 
-- Provider code and keys stay on the server.
-- Put the route behind the app's sign-in. An open one spends your money.
+- Provider code and keys stay on the server. The key goes in `.env.local`, never in the repo.
+- Put the route behind the app's sign-in, and limit how long a message can be and how often one person can ask. An open route spends your money.
+- If the app has no sign-in, ask the person before shipping an open route.
+- An app with no server, such as plain Vite, needs one first. Until then keep the stand-in, and say so.
 - A route that fails partway must break the connection. An answer that ends cleanly reads as a whole reply.
 
 ### The app already has a route
@@ -61,7 +63,7 @@ export const reply: Reply = async function* (turns, { signal }) {
 };
 ```
 
-For a new route, take A or B. Each needs a server whose route returns a web `Response`, such as a Next route handler at `app/api/chat/route.ts`, and reads `ANTHROPIC_API_KEY`.
+For a new route, take A if the app uses the AI SDK or needs tools, otherwise B. Each needs a server whose route returns a web `Response`, such as a Next route handler at `app/api/chat/route.ts`, and reads `ANTHROPIC_API_KEY`.
 
 ### A. The AI SDK
 
@@ -69,7 +71,7 @@ Install `ai`, `@ai-sdk/react` and your provider's package, such as `@ai-sdk/anth
 
 ```ts
 import { anthropic } from "@ai-sdk/anthropic";
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
+import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type TextStreamPart, type ToolSet, type UIMessage } from "ai";
 
 const model = anthropic("claude-opus-5-6"); // Change the model here.
 
@@ -77,14 +79,29 @@ export async function POST(request: Request) {
   // Check the app's sign-in here, and answer 401 without it.
   const { messages }: { messages: UIMessage[] } = await request.json();
   const history = await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true });
-  const { stream } = streamText({ model, messages: history, abortSignal: request.signal });
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream }) });
+  const { stream } = streamText({
+    model,
+    instructions: "You answer questions about this app.", // What the assistant is told.
+    messages: history,
+    maxOutputTokens: 16000,
+    abortSignal: request.signal,
+  });
+  // Cut off, refused or broken off: not a whole reply, so the chat is told it failed.
+  const checked = stream.pipeThrough(
+    new TransformStream<TextStreamPart<ToolSet>, TextStreamPart<ToolSet>>({
+      transform(part, out) {
+        const early = part.type === "finish" && part.finishReason !== "stop" && part.finishReason !== "tool-calls";
+        out.enqueue(early ? { type: "error", error: new Error("the reply stopped early") } : part);
+      },
+    }),
+  );
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: checked }) });
 }
 ```
 
-In the page, use the `useAiSdk` line above. `useAiSdk` doesn't mark a reply that stopped at the length limit: it reads as whole.
+In the page, use the `useAiSdk` line above.
 
-With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. If you set `sendAutomaticallyWhen`, also cap the steps, or an empty answer after a tool loops. Pass `{ part }` to `useAiSdk` to draw a tool.
+With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. Cap tool steps in the route, with `stopWhen: isStepCount(5)` in `streamText` (without it there is one step). If `useChat` has `sendAutomaticallyWhen`, cap the steps there too, or an empty answer after a tool loops. Pass `{ part }` to `useAiSdk` to draw a tool.
 
 ### B. Any model library, with textStream
 
@@ -98,7 +115,10 @@ const MODEL = "claude-opus-5-6"; // Change the model here.
 export async function POST(request: Request) {
   // Check the app's sign-in here, and answer 401 without it.
   const { messages }: { messages: { role: "user" | "assistant"; content: string }[] } = await request.json();
-  const reply = client.messages.stream({ model: MODEL, max_tokens: 16000, messages }, { signal: request.signal });
+  const reply = client.messages.stream(
+    { model: MODEL, max_tokens: 16000, system: "You answer questions about this app.", messages }, // system: what the assistant is told.
+    { signal: request.signal },
+  );
   const body = new ReadableStream<Uint8Array>({
     async start(controller) { // a throw in here breaks the connection
       for await (const event of reply)

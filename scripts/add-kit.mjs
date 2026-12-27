@@ -125,9 +125,11 @@ export function commandPath(app, file, home) {
   const inHome = path.relative(home, file);
   const outside = path.relative(home, app).startsWith("..");
   const far = (outside || way.startsWith(`..${path.sep}..${path.sep}..`)) && !inHome.startsWith("..");
-  const rest = (far ? inHome : way).split(path.sep).join("/");
-  return (far ? "~/" : "") + (/^[\w./-]+$/.test(rest) ? rest : `"${rest}"`);
+  return (far ? "~/" : "") + quoted((far ? inHome : way).split(path.sep).join("/"));
 }
+
+/** A path as a shell takes it, as one word. */
+const quoted = (way) => (/^[\w./-]+$/.test(way) ? way : `"${way}"`);
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
 function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
@@ -139,9 +141,9 @@ function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
   // Where the look is changed. The person's source and the copy built from it are both called brand, so both get a path.
   const copied = `${dir}/brand`;
   const edit = built.source
-    ? `It is your own. Its source is the folder \`./${built.source}/\`, counted from your app's folder: edit a value there and run \`node <orrery-ui>/scripts/add-kit.mjs ${dir}\` again, which rebuilds the copy. Don't edit \`${copied}/\`: it is what gets rebuilt.`
-    : `It is one of Orrery's. To change to another, run \`node <orrery-ui>/scripts/add-kit.mjs ${dir} --brand <name>\`. To make it your own, see below; editing \`${copied}/${brand}.css\` also works, for this copy only.`;
-  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{brand}}", brand).replaceAll("{{check}}", check).replaceAll("{{add}}", add).replace("{{edit}}", () => edit);
+    ? `It is your own. Its source is the folder \`./${built.source}/\`, counted from your app's folder: edit a value there and run \`node <orrery-ui>/scripts/add-kit.mjs ${quoted(dir)}\` again, which rebuilds the copy. Don't edit \`${copied}/\`: it is what gets rebuilt.`
+    : `It is one of Orrery's. To change to another, run \`node <orrery-ui>/scripts/add-kit.mjs ${quoted(dir)} --brand <name>\`. To make it your own, see below; editing \`${copied}/${brand}.css\` also works, for this copy only.`;
+  const say = (file) => read(path.join(WORDS, file)).replaceAll("{{dir}}", dir).replaceAll("{{folder}}", quoted(dir)).replaceAll("{{brand}}", brand).replaceAll("{{check}}", check).replaceAll("{{add}}", add).replace("{{edit}}", () => edit);
   // In a guide, a command's flags, such as --page or --text, are not variables: commands stay as written.
   const words = (md) => md.split(/(```bash\n[^]*?```|`node [^`]*`)/).map((part, i) => (i % 2 ? part : prefix(part, names))).join("");
   const catalog = JSON.parse(read(path.join(KIT, "catalog.json")));
