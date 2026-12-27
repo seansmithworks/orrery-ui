@@ -60,7 +60,7 @@
       color-mix(
         in srgb,
         transparent var(--orr-chosen-solid),
-        color-mix(in srgb, var(--selected) var(--orr-edge-share), transparent)
+        color-mix(in srgb, var(--selected-line) var(--orr-edge-share), transparent)
       );
   }
 

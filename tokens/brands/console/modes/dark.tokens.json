@@ -119,6 +119,9 @@
         "hex": "#0b0d10"
       }
     },
+    "accent-line": {
+      "$value": "{color.accent}"
+    },
     "field": {
       "$value": {
         "colorSpace": "srgb",
@@ -151,6 +154,9 @@
         ],
         "hex": "#0b0d10"
       }
+    },
+    "selected-line": {
+      "$value": "{color.selected}"
     },
     "positive": {
       "$value": {

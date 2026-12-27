@@ -29,7 +29,7 @@ A settings page is `kit/section/Section.example.tsx` inside a `Page`, with `kit/
 
 - One `variant="primary"` button per view. An action that destroys something takes `tone="negative"`: a red word where it stands alone, solid red on the button that confirms. In a list where every row has one, use a quiet icon, `<IconButton icon="trash" size="s" variant="quiet" tone="negative" aria-label="Remove Priya Raman" />`, or an item in the row's `Menu`.
 - Every control sits in `Field.Root` with a `Field.Label`. An `IconButton` needs an `aria-label`.
-- Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
+- Space, color and type come from the brand's variables, never a number or a hex: `var(--space-16)`, `var(--text-muted)`, `var(--layer-1)`. They are listed in `{{dir}}/brand/`. Lay things out with `Stack`, `Grid` and `Split`, which take their gaps from the same scale.
 - Don't restyle a part to make it look different. Pick another variant, or change the brand. For a one-off, a Tailwind utility or a class of your own on the part wins.
 - Keep to one set of parts in a view. If the page is built from the app's own buttons and cards, add to it with those.
 - Names with a dot, such as `Dialog.Root`, need `"use client"` at the top of the file in Next. `Card`, `DataList`, `RowList` and `Table` don't.
@@ -52,9 +52,34 @@ export function Toasts() {
 
 Then put `<Toasts />` last in the layout's `<body>`, after `{children}`. Leave the rest of the layout as it is.
 
-## The brand
+## Your brand
 
-The look is in `brand/`. To change to another brand, or bring the copy up to date, run the command that made it: `node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand <name>`. It leaves alone every file you changed, and `--status` lists them. A brand file you edited stays yours when you switch brand and back. To make the brand your own, edit the values in `brand/{{brand}}.css`: the names stay, and light and dark are set apart.
+The look is in `{{dir}}/brand/`. {{edit}}
+
+To give the app its own brand, from the app's folder:
+
+```bash
+node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" --accent "#0f6b52" --font "Karla" --corners 10
+node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
+```
+
+Use the colors and typeface the app already has; `--help` lists the other answers. A pale accent is taken as it is: it stays the fill, and rings, thin marks and edges get a line color worked out from it (`accent-line`). Words that can't be read are refused with ones that pass: ask the person before taking them. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
+
+To recolor one section, set all of these on it. Set each pair together: the fill, the words on it (`--orrery-on-accent`, `--orrery-on-selected`) and the line color (`--orrery-accent-line`: focus rings and the button's edge; `--orrery-selected-line`: ticked boxes' edges, tab and chart lines). The `-state` lines drop the black or white shade your own brand may put on hover and press. The line color must show on your page at 3:1, so under dark mode give a lighter one.
+
+```css
+.promo {
+  --orrery-accent: #0b1f3a;
+  --orrery-on-accent: #ffffff;
+  --orrery-accent-line: #0b1f3a;
+  --orrery-selected: #0b1f3a;
+  --orrery-on-selected: #ffffff;
+  --orrery-selected-line: #0b1f3a;
+  --orrery-accent-state: initial;
+  --orrery-selected-state: initial;
+  --orrery-toggle-state: initial;
+}
+```
 
 Dark mode follows the system, or the app's `class="dark"` or `data-theme="dark"`. Which one was read from the app's CSS when Orrery was added; `--dark system` or `--dark app` changes it.
 

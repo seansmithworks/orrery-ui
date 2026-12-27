@@ -308,6 +308,15 @@ describe("dark mode", () => {
     runIn(at, "--dark", "system");
     expect(brand(at)).toContain("prefers-color-scheme");
   });
+
+  it("refuses a brand file with a second dark block for the system, which an app's own switch can't run", async () => {
+    const fit = path.join(REPO, "scripts/add-kit/fit.mjs");
+    const { brandCss } = (await import(fit)) as { brandCss: (css: string, dark: string) => string };
+    const block = "@media (prefers-color-scheme: dark) {\n  :root {\n    --page: #000;\n  }\n}\n";
+    expect(brandCss(block, "app")).not.toContain("prefers-color-scheme");
+    expect(() => brandCss(block + block, "app")).toThrow("a second dark block");
+    expect(brandCss(block + block, "system")).toContain("prefers-color-scheme");
+  });
 });
 
 describe("the command", () => {

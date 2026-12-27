@@ -63,22 +63,22 @@
       "from": "on-selected: text and marks on a `selected` fill"
     },
     {
-      "role": "color.selected",
+      "role": "color.selected-line",
       "surface": "color.page",
       "kind": "ui",
-      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+      "from": "selected-line: the edge of a control that is on, and its thin marks"
     },
     {
-      "role": "color.selected",
+      "role": "color.selected-line",
       "surface": "color.layer-1",
       "kind": "ui",
-      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+      "from": "selected-line: the edge of a control that is on, and its thin marks"
     },
     {
-      "role": "color.selected",
+      "role": "color.selected-line",
       "surface": "color.field",
       "kind": "ui",
-      "from": "selected: reads at 3:1 against `page`, `layer-1` and `field`"
+      "from": "selected-line: the edge of a control that is on, and its thin marks"
     },
     {
       "role": "color.field-border",
@@ -111,10 +111,10 @@
       "from": "floating: text on it is `text` and `text-muted`"
     },
     {
-      "role": "color.selected",
+      "role": "color.selected-line",
       "surface": "color.floating",
       "kind": "ui",
-      "from": "floating: a highlighted item on it takes a share of `selected` set by `kit.chosen-fill`; the solid fill is at 3:1"
+      "from": "selected-line: the edge of a control that is on, and its thin marks"
     },
     {
       "role": "color.line-strong",
@@ -123,28 +123,28 @@
       "from": "floating: its edge is a line mixed from `line-strong` by `kit.floating-edge`; `line-strong` reads at 3:1 against `page` and against `floating`"
     },
     {
-      "role": "color.accent",
+      "role": "color.accent-line",
       "surface": "color.floating",
       "kind": "ui",
-      "from": "accent: the focus ring, drawn on controls inside a floating surface"
+      "from": "accent-line: the focus ring, and the edge of the primary fill"
     },
     {
-      "role": "color.accent",
+      "role": "color.accent-line",
       "surface": "color.page",
       "kind": "ui",
-      "from": "accent: the focus ring and the primary button fill"
+      "from": "accent-line: the focus ring, and the edge of the primary fill"
     },
     {
-      "role": "color.accent",
+      "role": "color.accent-line",
       "surface": "color.layer-1",
       "kind": "ui",
-      "from": "accent: the focus ring and the primary button fill"
+      "from": "accent-line: the focus ring, and the edge of the primary fill"
     },
     {
-      "role": "color.accent",
+      "role": "color.accent-line",
       "surface": "color.layer-2",
       "kind": "ui",
-      "from": "accent: the focus ring and the primary button fill"
+      "from": "accent-line: the focus ring, and the edge of the primary fill"
     },
     {
       "role": "color.line-strong",
@@ -298,13 +298,13 @@
       { "role": "text-muted", "surface": "layer-2", "kind": "ui", "states": ["rest"], "from": "a tag's remove mark" },
       { "role": "on-accent", "surface": "accent", "kind": "text", "states": ["rest", "hover", "press"], "from": "the primary button's label on its fill" },
       { "role": "on-selected", "surface": "selected", "kind": "text", "states": ["rest", "hover", "press"], "from": "the mark or label on a control that is on" },
-      { "role": "accent", "surface": "page", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
-      { "role": "accent", "surface": "layer-1", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
-      { "role": "accent", "surface": "layer-2", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
-      { "role": "accent", "surface": "field", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
-      { "role": "selected", "surface": "page", "kind": "ui", "states": ["rest"], "from": "the fill of a control that is on" },
-      { "role": "selected", "surface": "layer-1", "kind": "ui", "states": ["rest"], "from": "the fill of a control that is on" },
-      { "role": "selected", "surface": "field", "kind": "ui", "states": ["rest"], "from": "the fill of a control that is on" },
+      { "role": "accent-line", "surface": "page", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
+      { "role": "accent-line", "surface": "layer-1", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
+      { "role": "accent-line", "surface": "layer-2", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
+      { "role": "accent-line", "surface": "field", "kind": "ui", "states": ["rest"], "from": "the focus ring, and the edge of the primary fill" },
+      { "role": "selected-line", "surface": "page", "kind": "ui", "states": ["rest"], "from": "the edge of a control that is on, and its thin marks" },
+      { "role": "selected-line", "surface": "layer-1", "kind": "ui", "states": ["rest"], "from": "the edge of a control that is on, and its thin marks" },
+      { "role": "selected-line", "surface": "field", "kind": "ui", "states": ["rest"], "from": "the edge of a control that is on, and its thin marks" },
       { "role": "field-border", "surface": "page", "kind": "ui", "states": ["rest"], "from": "a field's or an unticked control's edge, against both sides of it" },
       { "role": "field-border", "surface": "layer-1", "kind": "ui", "states": ["rest"], "from": "a field's or an unticked control's edge, against both sides of it" },
       { "role": "field-border", "surface": "field", "kind": "ui", "states": ["rest"], "from": "a field's or an unticked control's edge, against both sides of it" },
