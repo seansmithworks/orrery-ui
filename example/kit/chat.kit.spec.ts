@@ -486,6 +486,30 @@ test.describe("line-up: the actions under a message", () => {
           expect(Math.min(reach.from, reach.to)).toBeGreaterThanOrEqual(21);
       });
 
+  for (const [brand, width] of [["orrery", 390], ["orrery", 1280], ["riot", 390]] as const)
+    test(`${brand} at ${width}: every action answers over 44px, clear of the next one`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/fixtures/chat-screen.html?reply=script&brand=" + brand);
+      await page.getByRole("textbox").fill("What can I plant?");
+      await page.getByRole("textbox").press("Enter");
+      await page.evaluate(() => window.reply.say("Garlic."));
+      await page.evaluate(() => window.reply.end());
+      await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+      const areas = await page.locator(".orr-message__actions").last().evaluate((el) => {
+        const log = el.closest(".orr-thread")!.getBoundingClientRect();
+        return [...el.querySelectorAll("button")].map((b) => {
+          const r = b.getBoundingClientRect();
+          const after = getComputedStyle(b, "::after");
+          const line = parseFloat(getComputedStyle(b).borderLeftWidth);
+          const right = r.right - line - parseFloat(after.right);
+          return { left: Math.max(log.left, r.left + line + parseFloat(after.left)), right };
+        });
+      });
+      expect(areas).toHaveLength(2);
+      for (const a of areas) expect(a.right - a.left).toBeGreaterThanOrEqual(44);
+      expect(areas[1].left - areas[0].right).toBeGreaterThan(0);
+    });
+
   /** Each message's name and words, from its own top and start, and the space to the message under it. */
   const places = (page: Page) =>
     page.evaluate(() =>
