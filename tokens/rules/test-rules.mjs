@@ -79,8 +79,10 @@ export function ruleTests({ tmp, run }) {
         '.f { --orr-chosen-fill: color-mix(in srgb, var(--selected) 10%, transparent); --orr-highlight-fill: var(--orr-chosen-fill); --orr-highlight-text: var(--orr-chosen-text); }',
         '.g[data-checked] { background-color: var(--accent-line); }',
         '.h:focus-visible { outline: var(--ring-width) solid var(--accent-line); } .i[data-variant="primary"] { border-color: var(--accent-line); }',
+        '.j[data-variant="primary"] { box-shadow: 0 0 0 2px var(--accent); }',
       ].join('\n');
       assert.deepEqual(hits(ORRERY_SRC, bad, 'accent-use'), [
+        '1 accent-use outline: var(--ring-width) solid var(--accent) in .a:focus-visible: a ring, outline or border is drawn in var(--accent-line)',
         '3 accent-use background-color: var(--accent) in .c[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
         '4 accent-use --orr-selected-fill: var(--text) in .d: use var(--selected)',
         '4 accent-use --orr-highlight-text: var(--page) in .d: use var(--on-selected)',
@@ -88,7 +90,10 @@ export function ruleTests({ tmp, run }) {
         '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
         '7 accent-use --orr-chosen-fill: color-mix(in srgb, var(--accent) 10%, transparent) in .e: mix it from var(--selected)',
         '9 accent-use background-color: var(--accent-line) in .g[data-checked]: the accent marks only the focus outline and the primary button fill; read --selected for a selected or highlighted state',
+        '11 accent-use box-shadow: 0 0 0 2px var(--accent) in .j[data-variant="primary"]: a ring, outline or border is drawn in var(--accent-line)',
       ]);
+      // Outside the kit, a brand whose accent reads may still ring with it.
+      assert.deepEqual(hits(path.join(REPO, 'example/seeded.css'), bad.split('\n')[0], 'accent-use'), []);
       const r = spawnSync(process.execPath, [CLI, '--only', 'accent-use', path.join(REPO, 'kit'), path.join(REPO, 'artifact/snapshot/bundle.css')], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);
     },
@@ -259,7 +264,9 @@ export function ruleTests({ tmp, run }) {
       for (const d of ['color: var(--accent)', 'border-color: var(--accent)', 'border: 1px solid var(--accent)', 'background: color-mix(in srgb, var(--accent) 8%, transparent)', 'box-shadow: 0 0 0 1px var( --accent )', 'fill: var(--accent, var(--text))', '--orr-tint: var(--accent)']) assert.equal(n(`.a { ${d}; }`), 1, d);
       for (const h of ['selected-fill', 'highlight-fill']) { assert.equal(n(`.a { --orr-${h}: var(--text); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--selected); }`), 0, h); }
       for (const h of ['selected-mark', 'highlight-text']) { assert.equal(n(`.a { --orr-${h}: var(--page); }`), 1, h); assert.equal(n(`.a { --orr-${h}: var(--on-selected); }`), 0, h); }
-      for (const d of ['outline: 2px solid var(--accent)', 'outline-color: var(--accent)', 'color: var(--accent-ink)']) assert.equal(n(`.a { ${d}; }`), 0, d);
+      // In the kit a line reads the line color.
+      for (const d of ['outline: 2px solid var(--accent)', 'outline-color: var(--accent)']) assert.equal(n(`.a { ${d}; }`), 1, d);
+      for (const d of ['outline: 2px solid var(--accent-line)', 'outline-color: var(--accent-line)', 'color: var(--accent-ink)']) assert.equal(n(`.a { ${d}; }`), 0, d);
     },
 
     '[hit-target-source] control-min-size holds height and width, plain and minimum, to 44px'() {

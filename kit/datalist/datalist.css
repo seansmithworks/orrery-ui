@@ -658,7 +658,7 @@
   /* focus: the one ring */
   /* A list takes focus when the row that held it is gone. Its ring clears the pictures and a delete's own box. */
   .orr-rows:focus-visible {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--space-8);
     border-radius: var(--radius-control);
   }

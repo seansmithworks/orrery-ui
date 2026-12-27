@@ -287,7 +287,7 @@
   {
     "id": "accent-primary-and-ring-only",
     "layer": "house",
-    "statement": "In the CSS, HTML <style> blocks and style attributes, and JSX and TSX inline styles of brand orrery's sources given to the source checker (the kit, src, artifact and example folders, or a file marked orrery-brand: orrery), var(--accent) appears only in outline or outline-color or in a primary button rule (a selector holding [data-variant=\"primary\"], or .os-button on Artifact pages), and the kit's selected and highlight hooks read --selected and --on-selected, which a brand may set to its accent; other brands' sources are not checked.",
+    "statement": "In the CSS, HTML <style> blocks and style attributes, and JSX and TSX inline styles of brand orrery's sources given to the source checker (the kit, src, artifact and example folders, or a file marked orrery-brand: orrery), var(--accent) appears only in outline or outline-color or in a primary button rule (a selector holding [data-variant=\"primary\"], or .os-button on Artifact pages), and the kit's selected and highlight hooks read --selected and --on-selected, which a brand may set to its accent; in the kit folder an outline, border or box-shadow reads var(--accent-line), never var(--accent); other brands' sources are not checked.",
     "applies": [
       "source"
     ],

@@ -317,7 +317,7 @@
     color: var(--orr-row-firm);
   }
   .orr-rows[data-preview~="focus"] {
-    outline: var(--ring-width) solid var(--accent);
+    outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--space-8);
     border-radius: var(--radius-control);
   }
