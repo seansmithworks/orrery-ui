@@ -172,5 +172,34 @@
         min-height: var(--hit-target-min);
       }
     }
+
+    /* Actions that may be taller than a button: a size l one, or an element of the caller's own, such as two in a
+       column. The title, the actions and the description are one wrapping row's items here, so the first line is as
+       tall as the taller, and the description is last, also under actions that don't fit beside the title. */
+    .orr-pageheader:has(.orr-pageheader__description):has(
+        > .orr-pageheader__row
+          > .orr-pageheader__actions
+          > :is(
+            [data-size="l"],
+            :not(.orr-button, .orr-select, [class*="__positioner"], input)
+          )
+      ) {
+      .orr-pageheader__row {
+        row-gap: var(--space-4);
+      }
+      .orr-pageheader__titles {
+        display: contents;
+      }
+      .orr-pageheader__title {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .orr-pageheader__description {
+        order: 1;
+        flex: 0 0 100%;
+        width: auto;
+        margin: 0;
+      }
+    }
   }
 }

@@ -737,7 +737,7 @@ test.describe("PageHeader: the title and its action", () => {
     test(`${brand} ${theme}: on a phone the description runs the full width under both`, async ({
       page,
     }) => {
-      for (const width of [320, 390, 768, 1200]) {
+      for (const width of [320, 390, 479, 768, 1200]) {
         await open(page, "header", width, brand, theme);
         const look = (name: string) =>
           page.locator(`[data-header="${name}"]`).evaluate(boxes);
@@ -746,7 +746,10 @@ test.describe("PageHeader: the title and its action", () => {
           const what = `${name} at ${width}`;
           expect(Math.abs(action.right), what).toBeLessThan(1);
           if (width < 480) {
-            expect(Math.abs(title.center - action.center), what).toBeLessThan(1);
+            // From 440 an l title is 3px taller than a button, so the two centers are 1.5px apart.
+            expect(Math.abs(title.center - action.center), what).toBeLessThan(
+              width === 479 && name === "long words l" ? 2 : 1,
+            );
             expect(Math.abs(words!.left), what).toBeLessThan(1);
             expect(Math.abs(words!.right), what).toBeLessThan(1);
             expect(words!.top, what).toBeGreaterThanOrEqual(action.bottom);
@@ -762,6 +765,39 @@ test.describe("PageHeader: the title and its action", () => {
               what,
             ).toBeLessThan(1);
           }
+        }
+        // Actions taller than a title's line push the description down; it never prints over them.
+        const tall = ["in a column", "in a row", "large", "too wide"];
+        for (const name of width < 480 ? tall : []) {
+          const el = page.locator(`[data-header="${name}"]`);
+          const { title, words } = await el.evaluate(boxes);
+          const buttons = await el.evaluate((root) => {
+            const edge = root.getBoundingClientRect();
+            return [...root.querySelectorAll(".orr-button")].map((b) => {
+              const box = b.getBoundingClientRect();
+              return {
+                right: edge.right - box.right,
+                top: box.top - edge.top,
+                bottom: box.bottom - edge.top,
+              };
+            });
+          });
+          const what = `${name} at ${width}`;
+          expect(words!.top, what).toBeGreaterThanOrEqual(
+            Math.max(...buttons.map((b) => b.bottom)),
+          );
+          expect(Math.abs(words!.left), what).toBeLessThan(1);
+          expect(Math.abs(words!.right), what).toBeLessThan(1);
+          expect(
+            Math.min(...buttons.map((b) => b.right)),
+            what,
+          ).toBeGreaterThan(-1);
+          // Beside the title where they fit, under it where they don't.
+          const top = Math.min(...buttons.map((b) => b.top));
+          if (name === "in a column" || name === "large")
+            expect(top, what).toBeLessThan(title.bottom);
+          if (name === "too wide" && width === 320)
+            expect(top, what).toBeGreaterThanOrEqual(title.bottom);
         }
         // With no words there is nothing to move: the title is its own height, the action centered on it.
         const { title, titles, action } = await look("no words");
