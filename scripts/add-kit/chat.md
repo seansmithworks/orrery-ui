@@ -21,11 +21,47 @@ Not in it yet: voice, attachments and history. A reload empties the conversation
 
 ## Connect a model
 
-Both routes need a server whose route returns a web `Response`, such as a Next route handler at `app/api/chat/route.ts`. Both read `ANTHROPIC_API_KEY`.
-
 - Provider code and keys stay on the server.
 - Put the route behind the app's sign-in. An open one spends your money.
 - A route that fails partway must break the connection. An answer that ends cleanly reads as a whole reply.
+
+### The app already has a route
+
+Read it before you choose, and don't rewrite a working route to fit the chat. One line in the page replaces `useReply(standIn)`.
+
+It answers in plain text and takes `{"messages":[{"role","content"}]}`, oldest first, ending with the question. Headers go in a second argument, `{ headers }`:
+
+```tsx
+import { textStream } from "…/{{dir}}/jobs/chat/textStream";
+import { useReply } from "…/{{dir}}/jobs/chat/useReply";
+
+const source = useReply(textStream("/api/chat"));
+```
+
+It answers with the AI SDK's UI message stream (in Next, the page then needs `"use client"`):
+
+```tsx
+import { useChat } from "@ai-sdk/react";
+import { useAiSdk } from "…/{{dir}}/jobs/chat/useAiSdk";
+
+const source = useAiSdk(useChat()); // posts to /api/chat
+```
+
+Any other shape: write a `Reply`, which yields pieces of text and throws when it fails, then `useReply(reply)`:
+
+```ts
+import type { Reply } from "…/{{dir}}/jobs/chat/source";
+
+export const reply: Reply = async function* (turns, { signal }) {
+  // Send what your route takes, and yield the words out of what it sends back.
+  const response = await fetch("/api/ask", { method: "POST", body: JSON.stringify({ history: turns }), signal });
+  if (!response.ok || !response.body) throw new Error(`answered ${response.status}`);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (let read = await reader.read(); !read.done; read = await reader.read()) yield read.value;
+};
+```
+
+For a new route, take A or B. Each needs a server whose route returns a web `Response`, such as a Next route handler at `app/api/chat/route.ts`, and reads `ANTHROPIC_API_KEY`.
 
 ### A. The AI SDK
 
@@ -46,9 +82,13 @@ export async function POST(request: Request) {
 }
 ```
 
+In the page, use the `useAiSdk` line above. `useAiSdk` doesn't mark a reply that stopped at the length limit: it reads as whole.
+
+With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. If you set `sendAutomaticallyWhen`, also cap the steps, or an empty answer after a tool loops. Pass `{ part }` to `useAiSdk` to draw a tool.
+
 ### B. Any model library, with textStream
 
-The route answers in plain text. This one uses `@anthropic-ai/sdk`. Don't send it with the AI SDK's `toTextStreamResponse` or `pipeTextStreamToResponse`: they end cleanly on failure.
+This route answers in plain text, with `@anthropic-ai/sdk`. In the page, use the `textStream` line above. Don't send the answer with the AI SDK's `toTextStreamResponse` or `pipeTextStreamToResponse`: they end cleanly on failure.
 
 ```ts
 import Anthropic from "@anthropic-ai/sdk";
@@ -60,42 +100,18 @@ export async function POST(request: Request) {
   const { messages }: { messages: { role: "user" | "assistant"; content: string }[] } = await request.json();
   const reply = client.messages.stream({ model: MODEL, max_tokens: 16000, messages }, { signal: request.signal });
   const body = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        for await (const event of reply)
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta")
-            controller.enqueue(new TextEncoder().encode(event.delta.text));
-        // Cut off at the length limit, or refused: not a whole reply.
-        if ((await reply.finalMessage()).stop_reason !== "end_turn") throw new Error("the reply stopped early");
-        controller.close();
-      } catch (error) {
-        console.error(error);
-        controller.error(error); // breaks the connection
-      }
+    async start(controller) { // a throw in here breaks the connection
+      for await (const event of reply)
+        if (event.type === "content_block_delta" && event.delta.type === "text_delta")
+          controller.enqueue(new TextEncoder().encode(event.delta.text));
+      // Cut off at the length limit, or refused: not a whole reply.
+      if ((await reply.finalMessage()).stop_reason !== "end_turn") throw new Error("the reply stopped early");
+      controller.close();
     },
     cancel: () => reply.abort(),
   });
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
-```
-
-### In the chat page
-
-`const source = useAiSource();` (A) or `useTextSource();` (B) replaces `useReply(standIn)`. A page in Next needs `"use client"`.
-
-With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. If results are sent back automatically, cap it, as here. Pass `{ part }` to `useAiSdk` to draw a tool.
-
-```tsx
-import { useChat } from "@ai-sdk/react";
-import { lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
-import { textStream } from "…/{{dir}}/jobs/chat/textStream";
-import { useAiSdk } from "…/{{dir}}/jobs/chat/useAiSdk";
-import { useReply } from "…/{{dir}}/jobs/chat/useReply";
-
-export const useAiSource = () => useAiSdk(useChat()); // useChat posts to /api/chat
-export const useTextSource = () => useReply(textStream("/api/chat"));
-export const sendAutomaticallyWhen = ({ messages }: { messages: UIMessage[] }) => // useChat({ sendAutomaticallyWhen })
-  lastAssistantMessageIsCompleteWithToolCalls({ messages }) && messages[messages.length - 1].parts.filter((p) => p.type === "step-start").length < 5;
 ```
 
 ## Check it
