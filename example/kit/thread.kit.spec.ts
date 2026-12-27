@@ -321,6 +321,82 @@ for (const [mode, query] of [
         expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
       });
 
+    test("a reader stays put when the question's and the reply's ids are swapped together", async ({ page }) => {
+      await send(page);
+      await say(page, 30);
+      await settled(page);
+      await wheel(page, mode === "end" ? -400 : 300);
+      const before = await where(page);
+      await page.evaluate(() =>
+        window.chat.set((all) => all.map((t, i) => (i < all.length - 2 ? t : { ...t, id: `server-${i}` }))),
+      );
+      await settled(page);
+      expect(Math.abs((await where(page)).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+    });
+
+    /** The question just sent is in view: at the end with its answer, or near the top. */
+    const atTheSend = async (page: Page) => {
+      await settled(page);
+      const m = await where(page);
+      if (mode === "end") expect(m.under).toBeLessThanOrEqual(0);
+      expect(m.question).toBeGreaterThanOrEqual(0);
+      expect(m.question).toBeLessThanOrEqual(mode === "end" ? m.height : 40);
+    };
+
+    test("another conversation with as many questions opens at its latest message", async ({ page }) => {
+      await thread(page).evaluate((el) => (el.scrollTop = 100));
+      await settled(page);
+      await page.evaluate(() =>
+        window.chat.set((all) =>
+          all.map((t, i) => ({ ...t, id: `other-${i}`, text: t.role === "user" ? `Another matter, part ${i}?` : t.text })),
+        ),
+      );
+      await settled(page);
+      const m = await where(page);
+      expect(m.under).toBeLessThanOrEqual(0);
+      expect(m.under).toBeGreaterThan(-40);
+    });
+
+    test("a failed message is dropped as a new one is sent: the thread goes to the send", async ({ page }) => {
+      await page.evaluate(() => window.chat.set((all) => [...all, { id: "failed", role: "user", text: "This never went" }]));
+      await settled(page);
+      await thread(page).evaluate((el) => (el.scrollTop = 0));
+      await settled(page);
+      await page.evaluate(() =>
+        window.chat.set((all) => [
+          ...all.slice(0, -1),
+          { id: "new", role: "user", text: "How do I rotate it?" },
+          { id: "reply", role: "assistant", text: "", status: "streaming" },
+        ]),
+      );
+      await atTheSend(page);
+    });
+
+    for (const reply of ["a new reply", "its reply written over"])
+      test(`the last question is edited and sent again, with ${reply}: the thread goes to the send`, async ({ page }) => {
+        await thread(page).evaluate((el) => (el.scrollTop = 0));
+        await settled(page);
+        await page.evaluate((fresh) => {
+          window.chat.set((all) => [
+            ...all.slice(0, -2),
+            { id: "edited", role: "user", text: "Question 4, asked in other words?" },
+            { id: fresh ? "reply" : all.at(-1)!.id, role: "assistant", text: "", status: "streaming" },
+          ]);
+        }, reply === "a new reply");
+        await atTheSend(page);
+      });
+
+    test("older messages arrive over a greeting, the only one there, and nobody moves", async ({ page }) => {
+      const greeting = Array.from({ length: 30 }, (_, i) => `Line ${i + 1} of the greeting, long enough to scroll.`).join("\n");
+      await page.evaluate((text) => window.chat.set(() => [{ id: "greeting", role: "assistant", text }]), greeting);
+      await settled(page);
+      await wheel(page, -300);
+      const before = await at(page, "Line 1 of");
+      await page.evaluate(() => window.chat.older(6));
+      await settled(page);
+      expect(Math.abs((await at(page, "Line 1 of")) - before)).toBeLessThanOrEqual(1);
+    });
+
     for (const from of ["the top", "the middle"])
       test(`older messages arrive above, and what is read at ${from} stays where it is`, async ({ page }) => {
         const words = from === "the top" ? "Question 1" : "Question 3";
@@ -388,6 +464,29 @@ test.describe('follow="question", past the usual', () => {
       await settled(page);
       expect(Math.abs((await where(page)).question - before.question), which).toBeLessThanOrEqual(1);
     }
+  });
+
+  test("a short answer gets shorter and its question stays at the top, though the browser scrolls to meet the end", async ({
+    page,
+  }) => {
+    await open(page, QUESTION);
+    await send(page);
+    await say(page, 4);
+    await settled(page);
+    const before = await where(page);
+    // Read at once, the log is laid out before the thread has measured it, and the browser moves it.
+    const moved = await page.evaluate(() => {
+      const log = document.querySelector(".orr-thread")!;
+      const from = log.scrollTop;
+      window.chat.write("Part 1.");
+      return from - log.scrollTop;
+    });
+    expect(moved).toBeGreaterThan(50);
+    await settled(page);
+    expect(Math.abs((await where(page)).question - before.question)).toBeLessThanOrEqual(1);
+    await say(page, 3);
+    await settled(page);
+    expect(Math.abs((await where(page)).question - before.question)).toBeLessThanOrEqual(1);
   });
 
   test("scrolled up from a short answer, a shrinking box pulls nobody back", async ({ page }) => {

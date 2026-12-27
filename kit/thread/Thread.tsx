@@ -41,9 +41,16 @@ type Change =
   /** Ids swapped, older messages above, a reply: nobody moves. `asked` as it is now, if it is still there. */
   | { asked: Element | null };
 
+/** A message's own words, without its author, time and buttons. */
+const wordsOf = (message: Element) =>
+  (message.querySelector(".orr-message__body") ?? message)
+    .textContent!.replace(/\s+/g, " ")
+    .trim();
+
 /**
- * The person sent when there is a user message more at the end than before, after the last message that stayed. One that
- * takes another's place (a temporary id that gives way to the server's) adds none, and older ones go above.
+ * After the last question that stayed, the questions there were and the questions there are. The same words in the same
+ * order are the same questions, whatever their ids; one may be gone from the end. Anything else was sent. When no
+ * message stayed at all, only one question more, with no answer yet, was sent; the rest is another conversation.
  */
 function changeOf(
   before: Element[],
@@ -52,16 +59,27 @@ function changeOf(
 ): Change {
   const were = new Set(before);
   const stays = new Set(now.filter((m) => were.has(m)));
-  const last = [...stays].at(-1);
-  const tail = last ? now.slice(now.indexOf(last) + 1) : now;
-  const more =
-    tail.filter(isOwn).length -
-    (last ? before.slice(before.indexOf(last) + 1) : before).filter(isOwn)
-      .length;
-  const newest = tail.filter(isOwn).at(-1);
-  if (newest && more > 0 && (last || (more === 1 && !answered(now, newest))))
-    return { sent: newest };
-  if (!last && now.length && !(before.length && more === 0))
+  const last = [...stays].filter(isOwn).at(-1);
+  const after = (messages: Element[]) =>
+    messages.slice(last ? messages.indexOf(last) + 1 : 0).filter(isOwn);
+  const old = after(before).map(wordsOf);
+  const questions = after(now);
+  const same = (some: Element[]) =>
+    some.every((q, i) => wordsOf(q) === old[i]);
+  const newest = questions.at(-1);
+  // Older ones, added over a first message that nobody asked for.
+  const above =
+    !old.length &&
+    !!newest &&
+    now.slice(now.indexOf(newest)).some((m) => stays.has(m));
+  const swapped =
+    same(questions) && (stays.size > 0 || questions.length === old.length);
+  if (newest && !above && !swapped)
+    return stays.size || (same(questions.slice(0, -1)) && !answered(now, newest))
+      ? { sent: newest }
+      : { opened: true };
+  // A conversation with no question yet; one reply for another is only its id.
+  if (!stays.size && !newest && now.length && (!before.length || old.length))
     return { opened: true };
   if (!asked || stays.has(asked)) return { asked };
   // The one that took its place, counted from the nearest message that stayed.

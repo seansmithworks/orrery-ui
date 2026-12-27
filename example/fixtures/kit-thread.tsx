@@ -47,6 +47,8 @@ declare global {
       /** Older messages arrive, over what is there. */
       older: (count: number) => void;
       follow: (mode: "end" | "question") => void;
+      /** Any other change of the messages, in one commit. */
+      set: (change: (all: Turn[]) => Turn[]) => void;
     };
   }
 }
@@ -74,6 +76,7 @@ function Chat() {
       ),
     older: (count) => flushSync(() => setTurns((all) => [...talk(count, `older-${all.length}-`), ...all])),
     follow: (mode) => flushSync(() => setFollow(mode)),
+    set: (change) => flushSync(() => setTurns(change)),
   };
 
   return (
