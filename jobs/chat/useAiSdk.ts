@@ -21,9 +21,18 @@ const warned = new Set<string>();
 const words = (part: Part) => (part.type === "text" ? ((part as { text?: string }).text ?? "") : "");
 const running = (status: AiSdkChat["status"]) => status === "submitted" || status === "streaming";
 const lastQuestion = (messages: AiSdkChat["messages"]) => [...messages].reverse().find((m) => m.role === "user");
+/** What @ai-sdk/anthropic notes about a reply: its id and usage, the tools a server listed, a change of model. */
+const NOTES = ["anthropic.message_start", "anthropic.mcp_tool_listing", "anthropic.fallback"];
+/**
+ * A part a person sees nothing of, that ran nothing. A `custom` part is the provider's own, so only the kinds named
+ * above count as that: another may be a file it made.
+ */
+const silent = (part: Part) =>
+  part.type === "step-start" ||
+  part.type === "reasoning" ||
+  (part.type === "custom" && NOTES.includes((part as { kind?: string }).kind ?? ""));
 /** A part that means the model did something: a tool, a file, a source, data. Running it again could do it twice. */
-const deed = (message: Message | undefined) =>
-  message?.parts.find((part) => !["text", "reasoning", "step-start"].includes(part.type))?.type;
+const deed = (message: Message | undefined) => message?.parts.find((part) => part.type !== "text" && !silent(part))?.type;
 
 const isTool = (part: Part) => part.type === "dynamic-tool" || part.type.startsWith("tool-");
 const hasResult = (part: Part) => {
@@ -37,7 +46,7 @@ const hasResult = (part: Part) => {
  * that follow a result sends a request ending in the reply's own words, which current Claude models refuse.
  */
 function howToRetry(reply: Message | undefined) {
-  const parts = reply?.parts.filter((part) => part.type !== "step-start" && part.type !== "reasoning") ?? [];
+  const parts = reply?.parts.filter((part) => !silent(part)) ?? [];
   const tools = parts.filter(isTool);
   if (!tools.length) return "regenerate";
   if (tools.every(hasResult) && isTool(parts[parts.length - 1])) return "continue";

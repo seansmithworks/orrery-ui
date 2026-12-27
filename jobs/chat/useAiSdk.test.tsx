@@ -374,3 +374,48 @@ it("goes on after two finished steps when the third fails with no words, running
   expect(source.turns.at(-1)!.text).toBe("Both done.");
   expect(ran).toEqual(["sendEmail", "pay"]);
 });
+
+const custom = (kind: `${string}.${string}`): UIMessageChunk => ({ type: "custom", kind });
+/** A finished reply holding only these chunks. */
+async function only(...chunks: UIMessageChunk[]) {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a", drawTool);
+  await step(() => source.send("hello"));
+  await step(() => requests[0].push({ type: "start" }, { type: "start-step" }, ...chunks, { type: "finish" }));
+  await step(() => requests[0].end());
+  return requests;
+}
+
+// @ai-sdk/anthropic opens every reply with message_start, so a reply with no words is never without parts.
+it.each(["anthropic.message_start", "anthropic.mcp_tool_listing", "anthropic.fallback"] as const)(
+  "fails a reply that holds nothing but %s, which no person sees and ran nothing, and asks again",
+  async (kind) => {
+    const requests = await only(custom(kind));
+    expect(source.status).toBe("failed");
+    expect(source.error).toBe(TRY_AGAIN);
+    expect(show()).toEqual([["user", "hello"], ["assistant", "", "failed"]]);
+    await step(() => source.retry());
+    expect(requests).toHaveLength(2);
+  },
+);
+
+// A file the model made, and a kind nobody here knows: either may be something it did.
+it.each(["anthropic.container_upload", "other.thing"] as const)("does not ask again for a reply that is only %s", async (kind) => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  await only(custom("anthropic.message_start"), custom(kind));
+  expect(source.status).toBe("ready");
+  expect(source.canRetry).toBe(false);
+});
+
+it("goes on from a tool's result when the next step brought only the provider's bookkeeping", async () => {
+  const { chat, requests } = sharedChat();
+  await view(chat, "a", drawTool);
+  await step(() => source.send("email them"));
+  await step(() =>
+    requests[0].push({ type: "start" }, ...toolDone, { type: "start-step" }, custom("anthropic.message_start")),
+  );
+  await step(() => requests[0].fail());
+  expect(source.canRetry).toBe(true);
+  await step(() => source.retry());
+  expect(requests[1].sent.at(-1)!.parts).toContainEqual(expect.objectContaining({ type: "tool-sendEmail", output: "sent" }));
+});

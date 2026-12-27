@@ -50,6 +50,7 @@ const FILES = [
   "Chat.tsx",
   "Markdown.tsx",
   "chat.css",
+  "chat.md",
   "leaving.ts",
   "source.ts",
   "standIn.ts",
@@ -193,7 +194,7 @@ describe("a fresh install", () => {
   });
 
   it("installs the repo's files as they are, apart from those two names", () => {
-    for (const f of FILES)
+    for (const f of FILES.filter((f) => f !== "chat.md"))
       expect(
         read(app, "src/orrery/jobs/chat", f)
           .replaceAll("--orrery-", "--")
@@ -266,6 +267,74 @@ describe("a fresh install", () => {
   });
 });
 
+describe("the chat's guide", () => {
+  let app = "";
+  let said = "";
+  beforeAll(() => {
+    app = vite();
+    said = ok(REPO, app, "--job", "chat", "--agents");
+  });
+  const copy = (f: string) => read(app, "src/orrery", f);
+
+  it("is named in what the command prints and in the guide, and comes only with the job", () => {
+    expect(said).toContain("src/orrery/jobs/chat/chat.md");
+    expect(copy("AGENTS.md")).toContain("`src/orrery/jobs/chat/chat.md`");
+    expect(copy("jobs/chat/chat.md")).not.toMatch(/\{\{\w+\}\}/);
+    const plain = vite();
+    ok(REPO, plain);
+    expect(tree(plain).filter((f) => f.endsWith("chat.md"))).toEqual([]);
+  });
+
+  it("sends a chat to the command before anything sends it to the parts", () => {
+    const guide = copy("AGENTS.md");
+    expect(guide.indexOf("--job chat")).toBeGreaterThan(0);
+    expect(guide.indexOf("--job chat")).toBeLessThan(guide.indexOf("PARTS.md"));
+    expect(guide).toMatch(/^\| [^|\n]*chat[^|\n]*\|[^|\n]*--job chat/im);
+    // The command as this app reaches this copy of Orrery.
+    const [, script] = guide.match(/^node "?(.*?add-kit\.mjs)"? src\/orrery --job chat$/m) ?? [];
+    expect(fs.existsSync(path.resolve(app, script.replace(/^~(?=\/)/, os.homedir())))).toBe(true);
+    for (const text of [read(app, ".claude/skills/orrery/SKILL.md"), read(app, "AGENTS.md")]) {
+      expect(text).toContain("AGENTS.md");
+      const chat = text.indexOf("For a chat");
+      expect(chat).toBeGreaterThan(0);
+      if (text.includes("PARTS.md")) expect(chat).toBeLessThan(text.indexOf("PARTS.md"));
+    }
+  });
+
+  // The two provider packages aren't Orrery's to depend on, so their one call each is declared here as their docs have it.
+  // Everything else is checked against the installed types: `ai`, `@ai-sdk/react` and the job's own files.
+  it("holds code that type-checks", () => {
+    const blocks = [...copy("jobs/chat/chat.md").matchAll(/```tsx?\n([^]*?)```/g)].map((m) => m[1]);
+    // The two page lines, a Reply of your own, and the two new routes.
+    expect(blocks.length).toBe(5);
+    put(app, {
+      ...Object.fromEntries(blocks.map((code, i) => [`src/doc/block${i}.tsx`, `${code.replaceAll("…/src/orrery", "../orrery")}export {};\n`])),
+      "src/css.d.ts": 'declare module "*.css";\n',
+      "src/providers.d.ts": `declare module "@ai-sdk/anthropic" {
+  export function anthropic(id: string): import("ai").LanguageModel;
+}
+declare module "@anthropic-ai/sdk" {
+  type Event = { type: "content_block_delta"; delta: { type: "text_delta"; text: string } | { type: "thinking_delta" } } | { type: "message_stop" };
+  export default class Anthropic {
+    messages: {
+      stream(
+        body: { model: string; max_tokens: number; system?: string; messages: { role: "user" | "assistant"; content: string }[] },
+        options?: { signal?: AbortSignal },
+      ): AsyncIterable<Event> & { abort(): void; finalMessage(): Promise<{ stop_reason: string | null }> };
+    };
+  }
+}
+`,
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { target: "es2023", lib: ["ES2023", "DOM", "DOM.Iterable"], module: "esnext", moduleResolution: "bundler", jsx: "react-jsx", types: [], strict: true, skipLibCheck: true, allowImportingTsExtensions: true, noEmit: true },
+        include: ["src/doc", "src/css.d.ts", "src/providers.d.ts"],
+      }),
+    });
+    fs.symlinkSync(path.join(REPO, "node_modules"), path.join(app, "node_modules"));
+    expect(spawnSync(path.join(REPO, "node_modules/.bin/tsc"), ["-p", app], { encoding: "utf8" }).stdout).toBe("");
+  });
+});
+
 describe("the job as it is in this repo", () => {
   it("copies every file of jobs/chat but its tests, leaving.ts among them, and it type-checks and builds without `ai`", () => {
     const app = vite();
@@ -275,7 +344,8 @@ describe("the job as it is in this repo", () => {
         !/\.(test|test-d|spec|fixture)\.|(^|\/)fixtures?[/.]|\.md$/.test(f),
     );
     expect(wanted).toContain("leaving.ts");
-    expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual(wanted);
+    // chat.md is the installer's, from scripts/add-kit, not the job folder's.
+    expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual([...wanted, "chat.md"].sort());
     put(app, {
       "src/entry.ts": wanted
         .filter((f) => /\.tsx?$/.test(f))
@@ -318,6 +388,26 @@ describe("an update", () => {
     } finally {
       fs.writeFileSync(source, was[0]);
       fs.writeFileSync(css, was[1]);
+    }
+  });
+
+  it("renews chat.md when untouched and keeps an edited one", () => {
+    const source = path.join(repo, "scripts/add-kit/chat.md");
+    const was = read(source);
+    const [kept, renewed] = [vite(), vite()];
+    const at = (app: string) => path.join(app, "src/orrery/jobs/chat/chat.md");
+    ok(repo, kept, "--job", "chat");
+    ok(repo, renewed, "--job", "chat");
+    fs.appendFileSync(at(kept), "mine\n");
+    try {
+      fs.appendFileSync(source, "newer\n");
+      expect(ok(repo, kept)).toContain("jobs/chat/chat.md");
+      expect(read(at(kept))).toMatch(/mine\n$/);
+      expect(read(at(kept))).not.toContain("newer");
+      ok(repo, renewed);
+      expect(read(at(renewed))).toMatch(/newer\n$/);
+    } finally {
+      fs.writeFileSync(source, was);
     }
   });
 

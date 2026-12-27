@@ -4,6 +4,14 @@ Orrery is copied into this folder: React parts, one brand ({{brand}}) and an exa
 
 ## Before you write a screen
 
+**A chat with an AI or a bot:** don't build one from parts, and don't read the part folders. Run this from the app's folder, then do what it prints:
+
+```bash
+node {{add}} {{folder}} --job chat
+```
+
+It copies a finished chat screen. `{{dir}}/jobs/chat/chat.md` then has the rest. For any other screen:
+
 1. Find each part in [PARTS.md](PARTS.md): what it is, when to use it, when not to.
 2. Open that part's folder in `kit/`. Read `<Part>.example.tsx` and copy its shape. `<part>.catalog.json` has every prop and value. Don't guess a prop.
 3. Import from this folder: `import { Button, Field } from "…/{{dir}}"`. The stylesheet comes with it.
@@ -12,6 +20,7 @@ Orrery is copied into this folder: React parts, one brand ({{brand}}) and an exa
 
 | The screen needs | Use |
 | --- | --- |
+| A chat with an AI or a bot | The finished screen: the `--job chat` command above, not `Thread`, `Message` and `Composer` |
 | A whole new page in the app's own frame | `Page`, with `PageHeader` first, then a `Section` for each group |
 | A new app with its own navigation | `AppShell` with `Sidebar` and `NavList`, then `Page` |
 | Settings, sign in, anything saved together | `Form`, with a `Field` around each control |
@@ -63,7 +72,7 @@ To give the app its own brand, from the app's folder:
 
 ```bash
 node <orrery-ui>/tokens/new-brand.mjs --mine --page "#f4f7f2" --text "#17261f" --accent "#0f6b52" --font "Karla" --corners 10
-node <orrery-ui>/scripts/add-kit.mjs {{dir}} --brand ./brand
+node <orrery-ui>/scripts/add-kit.mjs {{folder}} --brand ./brand
 ```
 
 Use the colors and typeface the app already has; `--help` lists the other answers. A pale accent is taken as it is: it stays the fill, and rings, thin marks and edges get a line color worked out from it (`accent-line`). Words that can't be read are refused with ones that pass: ask the person before taking them. Running `add-kit.mjs` again rebuilds from your source folder, and leaves alone every file of the copy you changed; `--status` lists them. A brand file you edited stays yours when you switch brand and back.
