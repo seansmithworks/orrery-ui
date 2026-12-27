@@ -9,6 +9,9 @@
    The two numbers are 0 or 1, so the CSS multiplies by them: a flex spacer grows by the align number, and the
    bubble's inset and fill scale with the bubble number. One markup draws a labeled column, plain text at the
    end of the line, or a bubble.
+   In a narrow message a shown name stands on a line of its own over the words, which take the full width. The message
+   wraps by its own width, with no container query: Safari lays out new messages in a size container as empty first,
+   so a chat that swaps its ids would throw a reader to the top.
 
    Layout rule: the actions are size s IconButtons, --space-16 apart: at --space-12 their 44px hit areas meet
    edge to edge, and a press on that edge goes to the neighbor. */
@@ -24,10 +27,17 @@
   .orr-message {
     --orr-message-align: 0;
     --orr-message-bubble: 0;
-    display: grid;
-    grid-template-columns: var(--kit-message-label-width) minmax(0, 1fr);
-    column-gap: min(var(--space-16), var(--kit-message-label-width));
+    /* Narrow is under 30 letter heights (480px at the usual text size), where the column would leave the words fewer than
+       about 50 letters a line. Read by the name and the words, where 100% is the message: past any width when it is
+       narrow, below 0 when it is not. */
+    --orr-message-narrow: calc((var(--type-size-16) * 30 - 100%) * 999);
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
     align-items: start;
+    /* A name that is hidden takes no space, beside the words or over them. */
+    row-gap: min(var(--space-4), var(--kit-message-label-width));
+    column-gap: min(var(--space-16), var(--kit-message-label-width));
     color: var(--text);
     font-family: var(--font-sans);
     font-size: var(--type-size-16);
@@ -77,8 +87,12 @@
 
   /* The author: a muted caption in its own column, clipped to nothing when the column is 0 wide. */
   .orr-message__author {
-    grid-column: 1;
-    grid-row: 1;
+    box-sizing: border-box;
+    flex: none;
+    width: min(
+      100%,
+      max(var(--kit-message-label-width), var(--orr-message-narrow))
+    );
     min-width: 0;
     overflow: hidden;
     color: var(--text-muted);
@@ -89,8 +103,10 @@
     /* A 0 column would wrap the name one letter per line and stretch the row to that height. The cap is 0 with the
        column and far past any name without it, so a hidden name takes no height and a shown one wraps as before. */
     max-height: calc(var(--kit-message-label-width) * 100);
-    /* Centered on the body's first line, past the bubble's inset when there is one. */
-    margin-block-start: calc(
+    /* Beside the words, centered on their first line, past the bubble's inset when there is one. Over them, 0. */
+    margin-block-start: clamp(
+      0px,
+      -1 * var(--orr-message-narrow),
       (
           var(--type-line-height-16) * var(--type-size-16) -
             var(--type-line-height-13) * var(--type-size-13)
@@ -100,8 +116,7 @@
   }
 
   .orr-message__main {
-    grid-column: 2;
-    grid-row: 1;
+    flex: 1 1 clamp(0px, var(--orr-message-narrow), 100%);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -529,17 +544,22 @@
           var(--orr-message-align) * var(--orr-message-pull)
       );
   }
-  /* That puts the button's box where a Thread clips, unless the author's column stands before it. So a hit area is
-     centered on its button as far as the side it lines up with has room, and takes the rest on the other side, where
-     a full line leaves --space-8 for it. Outside a Thread nothing clips, and there is always room. */
+  /* That puts the button's box where a Thread clips, unless the author's column stands before it. So a hit area is whole
+     without the side it lines up with: it takes all it needs on the other side, where a full line leaves --space-8 for it.
+     On the side it lines up with it reaches as far as there may be room, which is lost where the name stands over the
+     words, and after another action stays clear of that one's. Outside a Thread nothing clips, and there is always room. */
+  .orr-message__actions:first-child > :not(:first-child) {
+    --orr-message-before: calc(var(--space-4) / 2);
+  }
   .orr-message__actions:first-child .orr-button::after {
     --orr-message-reach: min(0px, calc(100% - var(--hit-target-min)));
     --orr-message-start: max(
       var(--orr-message-reach) / 2,
       -1 *
-        (
+        min(
           var(--orr-message-spare, var(--hit-target-min)) +
-            var(--kit-message-label-width)
+            var(--kit-message-label-width),
+          var(--orr-message-before, var(--hit-target-min))
         )
     );
     --orr-message-end: max(
@@ -553,8 +573,7 @@
       )
       calc(
         var(--orr-message-align) * var(--orr-message-end) +
-          (1 - var(--orr-message-align)) *
-          (var(--orr-message-reach) - var(--orr-message-start))
+          (1 - var(--orr-message-align)) * var(--orr-message-reach)
       );
   }
   .orr-message__actions .orr-button[data-variant="quiet"] {

@@ -1,7 +1,6 @@
 "use client";
 import { memo, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Button, Composer, Heading, Message, Text, Thread } from "../../kit";
-import "./chat.css";
 import { Markdown } from "./Markdown";
 import type { ChatProps, ChatTurn } from "./source";
 
@@ -84,7 +83,8 @@ function useVisibleHeight(chat: RefObject<HTMLDivElement | null>) {
 
 /**
  * A finished chat screen over a ChatSource (useReply or useAiSdk). It fills its box, a page or a side panel, and in a
- * parent with no height the window. Colors, type and spacing are the brand's.
+ * parent with no height the window. Colors, type and spacing are the brand's. Styles: chat.css, which the page loads after
+ * kit.css.
  *
  * ```tsx
  * <Chat source={useReply(standIn)} title="Ask about your order" suggestions={["Where is it?", "Start a return"]} />

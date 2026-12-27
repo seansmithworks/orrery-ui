@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Markdown } from "./Markdown";
-import { FAILED, STOPPED_EARLY, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
+import { CUT_OFF, FAILED, STOPPED_EARLY, type AiSdkChat, type ChatSource, type ChatTurn } from "./source";
 
 type Message = AiSdkChat["messages"][number];
 type Part = Message["parts"][number];
@@ -152,7 +152,7 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
   return {
     turns,
     status,
-    ...(status === "failed" && { error: how ? FAILED : STOPPED_EARLY }),
+    ...(status === "failed" && { error: !how ? STOPPED_EARLY : reply?.turn.text.trim() ? CUT_OFF : FAILED }),
     send(text) {
       if (busyNow() || !text.trim()) return;
       asked.current = true;

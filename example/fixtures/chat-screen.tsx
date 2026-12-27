@@ -9,6 +9,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../kit/kit.css";
+import "../../jobs/chat/chat.css";
 import "./chat-screen.css";
 import { Chat } from "../../jobs/chat/Chat";
 import { STOPPED_EARLY, type ChatSource, type Reply } from "../../jobs/chat/source";

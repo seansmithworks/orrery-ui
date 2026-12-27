@@ -481,10 +481,57 @@ test.describe("line-up: the actions under a message", () => {
           return { from, to };
         });
         expect(reach.from + reach.to).toBeGreaterThanOrEqual(43);
-        // Beside the author's column there is room on both sides, so it is centered too.
-        if (brand === "orrery")
+        // Beside the author's column there is room on both sides, so it is centered too. A narrow message has no column.
+        if (brand === "orrery" && width === 1280)
           expect(Math.min(reach.from, reach.to)).toBeGreaterThanOrEqual(21);
       });
+
+  /** Each message's name and words, from its own top and start, and the space to the message under it. */
+  const places = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".orr-message")].map((el, i, all) => {
+        const of = (s: string) => el.querySelector(s)!.getBoundingClientRect();
+        const [own, name, words] = [el.getBoundingClientRect(), of(".orr-message__author"), of(".orr-message__main")];
+        return {
+          name: { left: name.left - own.left, top: name.top - own.top, bottom: name.bottom - own.top, height: name.height },
+          words: { left: words.left - own.left, top: words.top - own.top, short: own.width - words.width },
+          next: i < all.length - 1 ? all[i + 1].getBoundingClientRect().top - own.bottom : Infinity,
+        };
+      }),
+    );
+  for (const brand of ["orrery", "console"])
+    test(`${brand}: a narrow message has its name on its own line over the words, a wide one beside them`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await open(page, brand);
+      for (const m of await places(page)) {
+        expect(m.words.left).toBe(0);
+        expect(m.words.short).toBe(0);
+        expect(m.name.left).toBe(0);
+        expect(m.name.height).toBeGreaterThan(10);
+        const gap = m.words.top - m.name.bottom;
+        expect(gap).toBe(4);
+        // The name belongs to the words under it, not to the message over it.
+        expect(m.next).toBeGreaterThanOrEqual(4 * gap);
+      }
+      await page.setViewportSize({ width: 900, height: 900 });
+      for (const m of await places(page)) {
+        expect(m.words.left).toBe(88);
+        expect(m.words.top).toBe(0);
+      }
+      // By the message's own width, not the window's.
+      await thread(page).evaluate((el) => (el.style.width = "360px"));
+      for (const m of await places(page)) expect(m.words.left).toBe(0);
+    });
+
+  for (const brand of ["riot", "launch", "ledger"])
+    test(`${brand}: a hidden name takes no line in a narrow message`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 900 });
+      await open(page, brand);
+      for (const m of await places(page)) {
+        expect(m.name.height).toBe(0);
+        expect(m.words).toEqual({ left: 0, top: 0, short: 0 });
+      }
+    });
 
   test("right to left, Copy's drawing starts at the text's right edge", async ({
     page,

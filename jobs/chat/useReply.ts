@@ -1,7 +1,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { useLeaving } from "./leaving";
-import { FAILED, type ChatSource, type ChatTurn, type Reply } from "./source";
+import { CUT_OFF, FAILED, type ChatSource, type ChatTurn, type Reply } from "./source";
 
 type State = Pick<ChatSource, "turns" | "status" | "error">;
 type Run = { controller: AbortController; id: string; text: string; frame?: number };
@@ -53,7 +53,7 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
     set({
       turns: withReply(current, { ...(end && { end }) }),
       status: end === "failed" ? "failed" : "ready",
-      ...(end === "failed" && { error: FAILED }),
+      ...(end === "failed" && { error: current.text.trim() ? CUT_OFF : FAILED }),
     });
   };
 

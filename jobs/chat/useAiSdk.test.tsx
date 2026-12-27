@@ -282,7 +282,7 @@ it("fails a reply that ended empty while no screen was open", async () => {
   expect(show()).toEqual([["user", "one"], ["assistant", "", "failed"]]);
 });
 
-const TRY_AGAIN = "The reply didn't arrive. Try again.";
+const TRY_AGAIN = "The reply didn't arrive.";
 const SEND_MORE = "The reply stopped early. Send a message to continue.";
 
 // Asked again, the model would be sent a request that ends on these words, which current Claude models refuse.

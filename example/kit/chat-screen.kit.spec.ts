@@ -138,14 +138,15 @@ for (const [size, viewport] of Object.entries(SIZES))
         test("failed, with no words and with some", async ({ page }) => {
           await ask(page);
           await fail(page);
-          await expect(page.locator('[data-status="failed"]')).toContainText("The reply didn't arrive. Try again.");
-          await expect(status(page)).toHaveText("The reply didn't arrive. Try again.");
+          await expect(page.locator('[data-status="failed"]')).toContainText("The reply didn't arrive.");
+          await expect(status(page)).toHaveText("The reply didn't arrive.");
           await sound(page);
           await press(page, "Try again");
           await say(page, "Garlic, broad");
           await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic, broad");
           await fail(page);
           await expect(page.locator('[data-status="failed"]')).toContainText("Garlic, broad");
+          await expect(status(page)).toHaveText("The reply was cut off.");
           await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
           await sound(page);
         });
@@ -188,6 +189,55 @@ for (const [size, viewport] of Object.entries(SIZES))
           await sound(page);
         });
       });
+
+/** What of the end is covered: points along the last line of the words, and of the Copy and Retry buttons, that hit anything else. */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const reply = [...document.querySelectorAll(".orr-message")].at(-1)!;
+    const line = document.createRange();
+    line.selectNodeContents(reply.querySelector(".orr-message__body")!.lastElementChild!);
+    const lines = [...line.getClientRects()];
+    const places: [string, DOMRect, Element][] = [["last line", lines.at(-1)!, reply]];
+    for (const button of reply.querySelectorAll(".orr-message__actions button"))
+      places.push([button.getAttribute("aria-label")!, button.getBoundingClientRect(), button]);
+    const log = document.querySelector(".orr-thread")!.getBoundingClientRect();
+    return {
+      looked: places.map(([name]) => name),
+      hit: places
+        .filter(([, r, el]) =>
+          [0.02, 0.25, 0.5, 0.75, 0.98].some(
+            (at) => r.bottom > log.bottom + 1 || !el.contains(document.elementFromPoint(r.left + r.width * at, r.top + r.height / 2)),
+          ),
+        )
+        .map(([name]) => name),
+    };
+  });
+for (const [size, viewport] of Object.entries(SIZES))
+  for (const brand of ["orrery", "riot"])
+    test(`${size}, ${brand}: at the end the arrow covers neither the last line nor Copy and Retry`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, `&brand=${brand}`);
+      const clear = async (how: string) => {
+        await expect(arrow(page), how).toBeHidden();
+        await settled(page);
+        expect(await covered(page), how).toEqual({ looked: ["last line", "Copy", "Retry"], hit: [] });
+      };
+      await ask(page);
+      await say(page, LONG);
+      await arrow(page).click();
+      await expect(arrow(page)).toBeHidden();
+      // The buttons arrive under someone who is at the end.
+      await end(page);
+      await clear("the reply ends");
+      await log(page).hover();
+      await page.mouse.wheel(0, -400);
+      await expect(arrow(page)).toBeVisible();
+      await page.mouse.wheel(0, 4000);
+      await clear("scrolled back to the end");
+      await page.mouse.wheel(0, -400);
+      await arrow(page).click();
+      await clear("the arrow pressed");
+    });
 
 test.describe("the box", () => {
   for (const layout of ["page", "loose", "panel"])
