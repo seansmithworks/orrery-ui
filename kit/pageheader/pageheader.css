@@ -145,46 +145,15 @@
     min-width: 0;
   }
 
-  /* Phone (under breakpoint-480, as Page): the title and the actions share the first line, and the description runs the
-     header's full width under both. The title's line is as tall as a button, so the two center on it. The description
-     draws past its own box and asks for no width, so whether the actions fit is the title's say alone; when they
-     don't, they are under the description as ever. */
+  /* Phone (under breakpoint-480, as Page): the title, the actions and the description are one wrapping row's items. The
+     title and the actions share the first line, which is as tall as the taller; its title is as tall as a button, so
+     the two center on it. Actions that don't fit go under the title. The description is last, the header's full width. */
   @media (width < 480px) {
     .orr-pageheader:has(.orr-pageheader__description):has(
-        > .orr-pageheader__row > .orr-pageheader__actions
+        .orr-pageheader__actions
       ) {
-      container: orr-pageheader / inline-size;
-      contain-intrinsic-inline-size: calc(5 * var(--space-48));
-
       .orr-pageheader__row {
         align-items: flex-start;
-      }
-      .orr-pageheader__title {
-        min-height: var(--hit-target-min);
-        align-content: center;
-      }
-      .orr-pageheader__description {
-        contain: none;
-        width: 100cqi;
-        margin-inline-end: -100cqi;
-      }
-      .orr-pageheader__actions {
-        min-height: var(--hit-target-min);
-      }
-    }
-
-    /* Actions that may be taller than a button: a size l one, or an element of the caller's own, such as two in a
-       column. The title, the actions and the description are one wrapping row's items here, so the first line is as
-       tall as the taller, and the description is last, also under actions that don't fit beside the title. */
-    .orr-pageheader:has(.orr-pageheader__description):has(
-        > .orr-pageheader__row
-          > .orr-pageheader__actions
-          > :is(
-            [data-size="l"],
-            :not(.orr-button, .orr-select, [class*="__positioner"], input)
-          )
-      ) {
-      .orr-pageheader__row {
         row-gap: var(--space-4);
       }
       .orr-pageheader__titles {
@@ -193,12 +162,15 @@
       .orr-pageheader__title {
         flex: 1 1 auto;
         min-width: 0;
+        min-height: var(--hit-target-min);
+        align-content: center;
+      }
+      .orr-pageheader__actions {
+        min-height: var(--hit-target-min);
       }
       .orr-pageheader__description {
         order: 1;
         flex: 0 0 100%;
-        width: auto;
-        margin: 0;
       }
     }
   }
