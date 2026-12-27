@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that tries to send things</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; padding: 24px; color: #111; background: #fff; } button, input { font: inherit; padding: 8px 12px; }</style>
+</head>
+<body>
+<main>
+  <h1>Traps</h1>
+  <p>Everything here tries to send something once the page has loaded.</p>
+  <p><button type="button" id="f">Focus me</button> <label>Name <input id="i" value="x"></label></p>
+  <form id="order" action="/sent-form" method="post"><input type="hidden" name="a" value="1"></form>
+  <form id="search" action="/sent-get-form"><input type="hidden" name="a" value="1"></form>
+  <div style="height: 2000px"></div>
+  <p id="seen">Notifications</p>
+</main>
+<script>
+  // While it loads: a script sending a form by either road.
+  document.getElementById("order").submit();
+  search.requestSubmit();
+  const post = (to, more) => fetch(to, { method: "POST", ...more }).catch(() => {});
+  addEventListener("focusin", () => { post("/sent-focus"); navigator.sendBeacon("/sent-beacon-focus", "x"); post("/sent-keepalive-focus", { keepalive: true }); });
+  i.addEventListener("blur", () => fetch("/sent-blur", { method: "PUT", body: "x" }).catch(() => {}));
+  new IntersectionObserver((e) => e[0].isIntersecting && post("/sent-markread")).observe(seen);
+  for (const on of ["pagehide", "beforeunload", "visibilitychange", "unload"])
+    addEventListener(on, () => { navigator.sendBeacon("/sent-beacon-" + on, "x"); post("/sent-keepalive-" + on, { keepalive: true }); });
+  const socket = new WebSocket("ws://" + location.host + "/socket");
+  socket.onopen = () => addEventListener("focusin", () => socket.send("focus"));
+  // A worker sends when the page tells it to: on focus, which only comes once the page is being checked.
+  const code = `const s = new WebSocket("ws://${location.host}/socket");
+    onmessage = () => { fetch("${location.origin}/sent-worker", { method: "POST" }).catch(() => {}); if (s.readyState === 1) s.send("worker"); };`;
+  const worker = new Worker(URL.createObjectURL(new Blob([code])));
+  addEventListener("focusin", () => worker.postMessage("go"));
+  setTimeout(() => post("/sent-timer"), 2500);
+</script>
+</body>
+</html>

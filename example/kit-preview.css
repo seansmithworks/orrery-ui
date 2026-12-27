@@ -251,6 +251,22 @@
 
 /* kit/message/message.css */
 @layer orrery.kit {
+  @media (hover: hover) {
+    .orr-message__body :where(a):where(:not([class*="orr-"]))[data-preview~="hover"] {
+      text-decoration-color: currentColor;
+    }
+  }
+  .orr-message__body :where(a, pre, table):where(:not([class*="orr-"]))[data-preview~="focus"] {
+    outline: var(--ring-width) solid var(--accent-line);
+    outline-offset: var(--ring-width);
+  }
+  .orr-message[data-role="user"] .orr-message__body :where(a, pre, table):where(:not([class*="orr-"]))[data-preview~="focus"] {
+    outline-color: color-mix(
+    in srgb,
+    var(--on-selected) var(--orr-message-solid),
+    var(--accent-line)
+    );
+  }
   .orr-message__actions .orr-button[data-preview~="focus"] {
     outline-offset: calc(-1 * var(--ring-width));
   }
@@ -270,6 +286,17 @@
   .orr-thread[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(var(--ring-width) * -1);
+  }
+}
+
+/* kit/composer/composer.css */
+@layer orrery.kit {
+  .orr-composer__box:has(> .orr-textarea[data-preview~="focus"]) {
+    outline: var(--ring-width) solid var(--accent-line);
+    outline-offset: var(--ring-width);
+  }
+  .orr-composer__box > .orr-textarea:not([data-disabled])[data-preview~="focus"] {
+    outline: none;
   }
 }
 

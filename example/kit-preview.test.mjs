@@ -96,8 +96,15 @@ const tests = {
     assert.ok(buildPreview(entry).includes('.a:nth-child(2)[data-preview~="hover"] {'));
   },
 
-  'a state inside :where() or :has(): the build throws, naming the selector'() {
-    for (const sel of ['.a:where(:hover)', '.a:has(:focus-visible)', '.a:nth-child(2 of :hover)']) {
+  'a state straight inside :has(): the twin asks for the preview state there, and an ordinary :has() makes none'() {
+    const entry = cssKit('has-state', '.a:has(> .b:focus-visible) { color: red; }\n.a:has(.b) { color: red; }\n');
+    const out = buildPreview(entry);
+    assert.ok(out.includes('.a:has(> .b[data-preview~="focus"]) {'));
+    assert.ok(!out.includes('.a:has(.b)'));
+  },
+
+  'a state inside :where(), or negated or grouped around or in a :has(): the build throws, naming the selector'() {
+    for (const sel of ['.a:where(:hover)', '.a:has(:not(:focus-visible))', '.a:not(:has(:focus-visible))', '.a:nth-child(2 of :hover)']) {
       assert.throws(
         () => buildPreview(cssKit('functional-state', `${sel} { color: red; }\n`)),
         (e) => e.message.includes(`"${sel}"`) && /functional pseudo-class/.test(e.message),
@@ -123,10 +130,10 @@ const tests = {
     assert.ok(twin('.a:not([x="("]):hover').includes('.a:not([x="("])[data-preview~="hover"] {'));
     assert.ok(twin(".a:not([x='(']):hover").includes(`.a:not([x='('])[data-preview~="hover"] {`));
     assert.ok(twin('.a:not([x="a\\")"]):hover').includes('.a:not([x="a\\")"])[data-preview~="hover"] {'));
-    // A state after a quoted ")" inside :has() is still seen, and throws.
-    throwsOn('.a:has(.b[x=")"]:hover)');
-    throwsOn(".a:has(.b[x=')']:hover)");
-    throwsOn('.a:has(.b[x="a\\")"]:hover)');
+    // A state after a quoted ")" inside :is() is still seen, and throws.
+    throwsOn('.a:is(.b[x=")"]:hover)');
+    throwsOn(".a:is(.b[x=')']:hover)");
+    throwsOn('.a:is(.b[x="a\\")"]:hover)');
     // ":hover" and ":focus" inside strings are text, not states: no throw, no twin.
     for (const sel of ['.a[x=":hover"]:where([y="):focus"])', ".a[x=':hover']:where([y='):focus'])"]) {
       assert.ok(!none(sel).includes('/* kit/kit.css */'), sel);

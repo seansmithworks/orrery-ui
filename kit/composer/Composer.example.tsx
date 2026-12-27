@@ -1,6 +1,7 @@
 // Golden example: an empty chat. Three suggested prompts sit over the composer; pressing one sends it, as typing it
-// and pressing Enter would. An attach button sits in the composer's tool slot. Spacing is token variables only.
-import { useState } from "react";
+// and pressing Enter would. They go with the press, so focus moves on to the text box (inputRef). An attach button sits
+// in the composer's tool slot. Spacing is token variables only.
+import { useRef, useState } from "react";
 import { Button, Composer, IconButton } from "../index";
 
 const SUGGESTIONS = [
@@ -26,6 +27,7 @@ function AttachGlyph() {
 
 export default function EmptyChat() {
   const [sent, setSent] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   return (
     <div
@@ -37,18 +39,28 @@ export default function EmptyChat() {
       }}
     >
       <h2 style={{ margin: 0 }}>What can I help with?</h2>
-      <div
-        role="group"
-        aria-label="Suggested prompts"
-        style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-12)" }}
-      >
-        {SUGGESTIONS.map((s) => (
-          <Button key={s} size="s" onClick={() => setSent(s)}>
-            {s}
-          </Button>
-        ))}
-      </div>
+      {sent === null && (
+        <div
+          role="group"
+          aria-label="Suggested prompts"
+          style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-12)" }}
+        >
+          {SUGGESTIONS.map((s) => (
+            <Button
+              key={s}
+              size="s"
+              onClick={() => {
+                setSent(s);
+                box.current?.focus();
+              }}
+            >
+              {s}
+            </Button>
+          ))}
+        </div>
+      )}
       <Composer
+        inputRef={box}
         onSend={setSent}
         tools={
           <IconButton size="s" variant="quiet" aria-label="Attach a file">

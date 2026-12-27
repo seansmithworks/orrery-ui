@@ -1148,12 +1148,12 @@
           },
           "onSend": {
             "x-type": "function",
-            "description": "Called with the draft on Send or Enter. Never with an empty draft, and never while streaming."
+            "description": "Called with the draft on Send or Enter (on a touch screen, Enter starts a new line). Never with an empty draft, and never while streaming."
           },
           "streaming": {
             "type": "boolean",
             "default": false,
-            "description": "A reply is being written: Send becomes Stop (given onStop) and Enter sends nothing."
+            "description": "A reply is being written: Send becomes Stop (given onStop), Enter sends nothing, and the draft stays editable."
           },
           "onStop": {
             "x-type": "function",
@@ -1171,8 +1171,11 @@
           },
           "hint": {
             "type": "string",
-            "default": "Enter sends. Shift+Enter starts a new line.",
-            "description": "The line under the box, read as the box's description. An empty string removes it."
+            "description": "The line under the box, its description. Left out, it says how Enter sends, and a touch screen draws none. An empty string removes it."
+          },
+          "inputRef": {
+            "x-type": "object",
+            "description": "The text box itself: focus it when a suggested prompt goes away with its press."
           },
           "tools": {
             "x-type": "node",
@@ -1212,7 +1215,7 @@
       ],
       "example": {
         "file": "kit/composer/Composer.example.tsx",
-        "code": "// Golden example: an empty chat. Three suggested prompts sit over the composer; pressing one sends it, as typing it\n// and pressing Enter would. An attach button sits in the composer's tool slot. Spacing is token variables only.\nimport { useState } from \"react\";\nimport { Button, Composer, IconButton } from \"../index\";\n\nconst SUGGESTIONS = [\n  \"Summarize this week's releases\",\n  \"Draft a reply to the open ticket\",\n  \"Find slow pages\",\n];\n\nfunction AttachGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M14.5 9.5l-5 5a3 3 0 0 1-4.2-4.2l5.6-5.6a2 2 0 0 1 2.8 2.8l-5.5 5.5a1 1 0 0 1-1.4-1.4l4.7-4.7\" />\n    </svg>\n  );\n}\n\nexport default function EmptyChat() {\n  const [sent, setSent] = useState<string | null>(null);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <h2 style={{ margin: 0 }}>What can I help with?</h2>\n      <div\n        role=\"group\"\n        aria-label=\"Suggested prompts\"\n        style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n      >\n        {SUGGESTIONS.map((s) => (\n          <Button key={s} size=\"s\" onClick={() => setSent(s)}>\n            {s}\n          </Button>\n        ))}\n      </div>\n      <Composer\n        onSend={setSent}\n        tools={\n          <IconButton size=\"s\" variant=\"quiet\" aria-label=\"Attach a file\">\n            <AttachGlyph />\n          </IconButton>\n        }\n      />\n      <p role=\"status\" style={{ margin: 0 }}>\n        {sent ? `Sent: ${sent}` : \"\"}\n      </p>\n    </div>\n  );\n}\n"
+        "code": "// Golden example: an empty chat. Three suggested prompts sit over the composer; pressing one sends it, as typing it\n// and pressing Enter would. They go with the press, so focus moves on to the text box (inputRef). An attach button sits\n// in the composer's tool slot. Spacing is token variables only.\nimport { useRef, useState } from \"react\";\nimport { Button, Composer, IconButton } from \"../index\";\n\nconst SUGGESTIONS = [\n  \"Summarize this week's releases\",\n  \"Draft a reply to the open ticket\",\n  \"Find slow pages\",\n];\n\nfunction AttachGlyph() {\n  return (\n    <svg\n      viewBox=\"0 0 20 20\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth={1.5}\n      strokeLinecap=\"round\"\n      aria-hidden=\"true\"\n    >\n      <path d=\"M14.5 9.5l-5 5a3 3 0 0 1-4.2-4.2l5.6-5.6a2 2 0 0 1 2.8 2.8l-5.5 5.5a1 1 0 0 1-1.4-1.4l4.7-4.7\" />\n    </svg>\n  );\n}\n\nexport default function EmptyChat() {\n  const [sent, setSent] = useState<string | null>(null);\n  const box = useRef<HTMLTextAreaElement>(null);\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <h2 style={{ margin: 0 }}>What can I help with?</h2>\n      {sent === null && (\n        <div\n          role=\"group\"\n          aria-label=\"Suggested prompts\"\n          style={{ display: \"flex\", flexWrap: \"wrap\", gap: \"var(--space-12)\" }}\n        >\n          {SUGGESTIONS.map((s) => (\n            <Button\n              key={s}\n              size=\"s\"\n              onClick={() => {\n                setSent(s);\n                box.current?.focus();\n              }}\n            >\n              {s}\n            </Button>\n          ))}\n        </div>\n      )}\n      <Composer\n        inputRef={box}\n        onSend={setSent}\n        tools={\n          <IconButton size=\"s\" variant=\"quiet\" aria-label=\"Attach a file\">\n            <AttachGlyph />\n          </IconButton>\n        }\n      />\n      <p role=\"status\" style={{ margin: 0 }}>\n        {sent ? `Sent: ${sent}` : \"\"}\n      </p>\n    </div>\n  );\n}\n"
       }
     },
     "DataList": {
@@ -3220,7 +3223,7 @@
       }
     },
     "Message": {
-      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, an error line.",
+      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, a word when it was stopped or failed.",
       "passthrough": "react#ComponentProps<\"article\">",
       "props": {
         "type": "object",
@@ -3254,15 +3257,21 @@
             "enum": [
               "done",
               "streaming",
+              "stopped",
+              "failed",
               "error"
             ],
             "default": "done",
-            "description": "streaming draws a caret and hides the actions; error shows the error line, with Try again given onRetry."
+            "description": "streaming while words arrive; stopped when the person ended it; failed when it broke off or never came. error is failed's older name."
           },
           "error": {
             "type": "string",
-            "default": "This reply stopped before it finished.",
-            "description": "The error line's words while status is error. Say what stopped, in plain words."
+            "description": "The error line's words while status is failed; defaults to The reply didn't finish. Say what went wrong, in plain words."
+          },
+          "stopped": {
+            "type": "string",
+            "default": "Stopped.",
+            "description": "The words beside the actions while status is stopped, for another language or who stopped it."
           },
           "onRetry": {
             "x-type": "function",
@@ -3289,7 +3298,7 @@
           },
           "children": {
             "x-type": "node",
-            "description": "The body: text, or blocks such as p, ul, ol, table and CodeBlock. Inline code takes mono."
+            "description": "The body: text, or the plain elements a markdown renderer writes (headings, lists, tables, quotes, code), which it styles; or CodeBlock."
           }
         },
         "required": []
@@ -3297,7 +3306,8 @@
       "useWhen": [
         "Each turn of a conversation with a model or a person, inside a Thread.",
         "A model's reply that is still arriving: status streaming, then done.",
-        "A reply that failed part way: status error with onRetry."
+        "A reply the person stopped: status stopped with onRetry. It keeps its words.",
+        "A reply that failed, part way or with no words: status failed with onRetry."
       ],
       "avoidWhen": [
         {
@@ -3316,7 +3326,7 @@
       ],
       "example": {
         "file": "kit/message/Message.example.tsx",
-        "code": "// Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline\n// code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply\n// that the next press finishes, so every state shows. How the two roles differ comes from the brand's tokens.\nimport { useState } from \"react\";\nimport { Button, Message } from \"../index\";\n\nconst ASKED = \"2026-12-19T14:02:00\";\nconst ANSWERED = \"2026-12-19T14:02:20\";\n\nexport default function DeployAnswer() {\n  const [status, setStatus] = useState<\"done\" | \"streaming\" | \"error\">(\"done\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <Message role=\"user\" time={ASKED}>\n        Why did last night's deploy fail?\n      </Message>\n      <Message\n        role=\"assistant\"\n        author=\"Orbit\"\n        time={ANSWERED}\n        status={status}\n        error=\"The reply stopped: the build log was too large to read.\"\n        onRetry={() => setStatus(\"streaming\")}\n        onFeedback={() => {}}\n      >\n        <p>\n          The build stopped at the type check. Two files still import{\" \"}\n          <code>legacyTheme</code>, a color theme that was removed from the kit\n          in last Tuesday's release:\n        </p>\n        <ul>\n          <li>Settings page</li>\n          <li>Invoice export</li>\n        </ul>\n        {status === \"done\" && (\n          <p>Point both at the new tokens and the build will pass.</p>\n        )}\n      </Message>\n      {status === \"streaming\" && (\n        <div>\n          <Button size=\"s\" onClick={() => setStatus(\"error\")}>\n            Stop the reply\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
+        "code": "// Golden example: one exchange about a failed deploy. The person's question, then the answer with a list and inline\n// code, its time and the actions: Copy, Retry and feedback. Retry turns the answer into a fresh streaming reply\n// that the next press stops: it keeps its words and says so. How the two roles differ comes from the brand's tokens.\nimport { useState } from \"react\";\nimport { Button, Message } from \"../index\";\n\nconst ASKED = \"2026-12-19T14:02:00\";\nconst ANSWERED = \"2026-12-19T14:02:20\";\n\nexport default function DeployAnswer() {\n  const [status, setStatus] = useState<\"done\" | \"streaming\" | \"stopped\">(\"done\");\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-24)\",\n        maxWidth: \"var(--layout-read)\",\n      }}\n    >\n      <Message role=\"user\" time={ASKED}>\n        Why did last night's deploy fail?\n      </Message>\n      <Message\n        role=\"assistant\"\n        author=\"Orbit\"\n        time={ANSWERED}\n        status={status}\n        onRetry={() => setStatus(\"streaming\")}\n        onFeedback={() => {}}\n      >\n        <p>\n          The build stopped at the type check. Two files still import{\" \"}\n          <code>legacyTheme</code>, a color theme that was removed from the kit\n          in last Tuesday's release:\n        </p>\n        <ul>\n          <li>Settings page</li>\n          <li>Invoice export</li>\n        </ul>\n        {status === \"done\" && (\n          <p>Point both at the new tokens and the build will pass.</p>\n        )}\n      </Message>\n      {status === \"streaming\" && (\n        <div>\n          <Button size=\"s\" onClick={() => setStatus(\"stopped\")}>\n            Stop the reply\n          </Button>\n        </div>\n      )}\n    </div>\n  );\n}\n"
       }
     },
     "NumberInput": {
@@ -5326,6 +5336,15 @@
                 "type": "string",
                 "default": "Conversation",
                 "description": "Names the log. Name it for what it is, such as Support chat, when a page holds more than one."
+              },
+              "follow": {
+                "type": "string",
+                "enum": [
+                  "end",
+                  "question"
+                ],
+                "default": "end",
+                "description": "question, for long answers: the sent message moves to the top, its answer fills in below, an arrow leads to the end. end: the newest words."
               }
             },
             "required": []
@@ -5358,6 +5377,7 @@
       ],
       "useWhen": [
         "Any list of chat Messages: it scrolls, keeps the latest in view and announces new ones.",
+        "A chat whose answers can be longer than the screen: follow question, so each is read from its start.",
         "A conversation that spans days: put a Day before each day's first message."
       ],
       "avoidWhen": [
@@ -5372,7 +5392,7 @@
       ],
       "example": {
         "file": "kit/thread/Thread.example.tsx",
-        "code": "// Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under\n// it sends. A sent message joins the thread, and a streaming reply follows it until Stop finishes it. No timers:\n// the reply's words are fixed, so the example is the same every time. The page gives the thread its height.\nimport { useState } from \"react\";\nimport { CodeBlock, Composer, Message, Thread } from \"../index\";\n\ntype Turn = {\n  id: number;\n  role: \"user\" | \"assistant\";\n  text: string;\n  status?: \"done\" | \"streaming\";\n};\n\nexport default function SupportChat() {\n  const [turns, setTurns] = useState<Turn[]>([\n    { id: 1, role: \"user\", text: \"How do I rotate the API key for staging?\" },\n  ]);\n  const streaming = turns.some((t) => t.status === \"streaming\");\n\n  const send = (text: string) =>\n    setTurns((all) => [\n      ...all,\n      { id: all.length + 1, role: \"user\", text },\n      {\n        id: all.length + 2,\n        role: \"assistant\",\n        text: \"Checking the staging project for keys older than ninety days\",\n        status: \"streaming\",\n      },\n    ]);\n  const stop = () =>\n    setTurns((all) =>\n      all.map((t) => (t.status === \"streaming\" ? { ...t, status: \"done\" } : t)),\n    );\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 8)\",\n      }}\n    >\n      <Thread.Root style={{ flex: 1 }}>\n        <Thread.Day dateTime=\"2026-12-19\">Today</Thread.Day>\n        {turns.slice(0, 1).map((t) => (\n          <Message key={t.id} role={t.role} time=\"2026-12-19T09:12:00\">\n            {t.text}\n          </Message>\n        ))}\n        <Message role=\"assistant\" author=\"Orbit\" time=\"2026-12-19T09:12:30\" onFeedback={() => {}}>\n          <p>Create the new key first, then revoke the old one, so nothing is left without a key:</p>\n          <CodeBlock language=\"bash\">\n            {\"orbit keys create --project staging\\norbit keys revoke --project staging --older-than 90d\"}\n          </CodeBlock>\n        </Message>\n        {turns.slice(1).map((t) => (\n          <Message key={t.id} role={t.role} status={t.status}>\n            {t.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      <Composer onSend={send} streaming={streaming} onStop={stop} />\n    </div>\n  );\n}\n"
+        "code": "// Golden example: a support chat. A Thread holds a day, the exchange so far and a code answer; the Composer under\n// it sends. A sent message moves near the top of the thread (follow=\"question\"), and a streaming reply fills in below it\n// until Stop ends it. No timers: the reply's words are fixed, so the example is the same every time. The page gives the thread its height.\nimport { useState } from \"react\";\nimport { CodeBlock, Composer, Message, Thread } from \"../index\";\n\ntype Turn = {\n  id: number;\n  role: \"user\" | \"assistant\";\n  text: string;\n  status?: \"streaming\" | \"stopped\";\n};\n\nexport default function SupportChat() {\n  const [turns, setTurns] = useState<Turn[]>([\n    { id: 1, role: \"user\", text: \"How do I rotate the API key for staging?\" },\n  ]);\n  const streaming = turns.some((t) => t.status === \"streaming\");\n\n  const send = (text: string) =>\n    setTurns((all) => [\n      ...all,\n      { id: all.length + 1, role: \"user\", text },\n      {\n        id: all.length + 2,\n        role: \"assistant\",\n        text: \"Checking the staging project for keys older than ninety days\",\n        status: \"streaming\",\n      },\n    ]);\n  const stop = () =>\n    setTurns((all) =>\n      all.map((t) => (t.status === \"streaming\" ? { ...t, status: \"stopped\" } : t)),\n    );\n\n  return (\n    <div\n      style={{\n        display: \"flex\",\n        flexDirection: \"column\",\n        gap: \"var(--space-16)\",\n        height: \"calc(var(--space-72) * 8)\",\n      }}\n    >\n      <Thread.Root follow=\"question\" style={{ flex: 1 }}>\n        <Thread.Day dateTime=\"2026-12-19\">Today</Thread.Day>\n        {turns.slice(0, 1).map((t) => (\n          <Message key={t.id} role={t.role} time=\"2026-12-19T09:12:00\">\n            {t.text}\n          </Message>\n        ))}\n        <Message role=\"assistant\" author=\"Orbit\" time=\"2026-12-19T09:12:30\" onFeedback={() => {}}>\n          <p>Create the new key first, then revoke the old one, so nothing is left without a key:</p>\n          <CodeBlock language=\"bash\">\n            {\"orbit keys create --project staging\\norbit keys revoke --project staging --older-than 90d\"}\n          </CodeBlock>\n        </Message>\n        {turns.slice(1).map((t) => (\n          <Message key={t.id} role={t.role} status={t.status}>\n            {t.text}\n          </Message>\n        ))}\n      </Thread.Root>\n      <Composer onSend={send} streaming={streaming} onStop={stop} />\n    </div>\n  );\n}\n"
       }
     },
     "Toast": {

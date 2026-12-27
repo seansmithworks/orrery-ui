@@ -2,7 +2,7 @@
   "example": "Message.example.tsx",
   "components": {
     "Message": {
-      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, an error line.",
+      "description": "One chat message: author, body, time and actions (copy, retry, feedback); a caret while streaming, a word when it was stopped or failed.",
       "passthrough": "react#ComponentProps<\"article\">",
       "props": {
         "type": "object",
@@ -30,14 +30,18 @@
           },
           "status": {
             "type": "string",
-            "enum": ["done", "streaming", "error"],
+            "enum": ["done", "streaming", "stopped", "failed", "error"],
             "default": "done",
-            "description": "streaming draws a caret and hides the actions; error shows the error line, with Try again given onRetry."
+            "description": "streaming while words arrive; stopped when the person ended it; failed when it broke off or never came. error is failed's older name."
           },
           "error": {
             "type": "string",
-            "default": "This reply stopped before it finished.",
-            "description": "The error line's words while status is error. Say what stopped, in plain words."
+            "description": "The error line's words while status is failed; defaults to The reply didn't finish. Say what went wrong, in plain words."
+          },
+          "stopped": {
+            "type": "string",
+            "default": "Stopped.",
+            "description": "The words beside the actions while status is stopped, for another language or who stopped it."
           },
           "onRetry": {
             "x-type": "function",
@@ -57,7 +61,7 @@
           },
           "children": {
             "x-type": "node",
-            "description": "The body: text, or blocks such as p, ul, ol, table and CodeBlock. Inline code takes mono."
+            "description": "The body: text, or the plain elements a markdown renderer writes (headings, lists, tables, quotes, code), which it styles; or CodeBlock."
           }
         },
         "required": []
@@ -65,7 +69,8 @@
       "useWhen": [
         "Each turn of a conversation with a model or a person, inside a Thread.",
         "A model's reply that is still arriving: status streaming, then done.",
-        "A reply that failed part way: status error with onRetry."
+        "A reply the person stopped: status stopped with onRetry. It keeps its words.",
+        "A reply that failed, part way or with no words: status failed with onRetry."
       ],
       "avoidWhen": [
         {

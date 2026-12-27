@@ -1,11 +1,15 @@
 "use client";
 import {
   useId,
+  useImperativeHandle,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
+  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { IconButton } from "../button/Button";
 import { SendGlyph, StopGlyph } from "../copy";
@@ -32,8 +36,13 @@ export type ComposerProps = Omit<
   label?: string;
   /** The hint in the empty box. */
   placeholder?: string;
-  /** The line under the box, read as the box's description. An empty string removes it. */
+  /**
+   * The line under the box, read as the box's description. Left out, it says how Enter sends, and a touch screen, where
+   * Enter doesn't, draws none. An empty string removes it.
+   */
   hint?: string;
+  /** The text box itself, to focus it: after a suggested prompt was pressed, or once a page has opened. */
+  inputRef?: Ref<HTMLTextAreaElement>;
   /** Buttons at the start of the bar, such as attach: size s IconButtons, each with an aria-label. */
   tools?: ReactNode;
   /** The text and Send on one line, for a chat in a narrow column or on a phone. The box still grows with its text. */
@@ -43,10 +52,30 @@ export type ComposerProps = Omit<
   className?: string;
 };
 
+// The device's main pointer is a finger, so its keyboard is the one on the screen.
+const TOUCH = "(pointer: coarse)";
+const onTouch = {
+  subscribe: (changed: () => void) => {
+    const query = window.matchMedia?.(TOUCH);
+    query?.addEventListener("change", changed);
+    return () => query?.removeEventListener("change", changed);
+  },
+  now: () => Boolean(window.matchMedia?.(TOUCH).matches),
+  onServer: () => false,
+};
+
+/**
+ * An Enter from a keyboard attached to a touch screen. No browser says so outright: the trackpad that comes with one
+ * does, and a key with a code, which tells it from a phone that lists a stylus as its fine pointer.
+ */
+const fromHardware = (event: KeyboardEvent) =>
+  event.code !== "" && window.matchMedia("(any-pointer: fine)").matches;
+
 /**
  * Where the person writes a message: a text box that grows with its text (up to eight lines, then it scrolls),
  * a bar with tools at the start and Send at the end, and a hint line under it. Enter sends, Shift+Enter starts a
- * new line, and an input method's Enter is left alone. Send is disabled while the draft is empty; while streaming
+ * new line, and an input method's Enter is left alone. On a touch screen Enter starts a new line and the button
+ * sends, unless a keyboard with a trackpad is attached. Send is disabled while the draft is empty; while streaming
  * it becomes Stop. Either one, pressed from the keyboard, puts focus back in the text box. Styles: kit.css
  * (.orr-composer).
  *
@@ -63,7 +92,8 @@ export function Composer({
   onStop,
   label = "Message",
   placeholder = "Write a message",
-  hint = "Enter sends. Shift+Enter starts a new line.",
+  hint,
+  inputRef,
   tools,
   compact = false,
   disabled = false,
@@ -72,6 +102,14 @@ export function Composer({
 }: ComposerProps) {
   const hintId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(inputRef, () => box.current!, []);
+  const touch = useSyncExternalStore(
+    onTouch.subscribe,
+    onTouch.now,
+    onTouch.onServer,
+  );
+  const words =
+    hint ?? (touch ? "" : "Enter sends. Shift+Enter starts a new line.");
   const [own, setOwn] = useState(defaultValue);
   const draft = value ?? own;
   const empty = draft.trim() === "";
@@ -110,12 +148,21 @@ export function Composer({
           bare
           rows={1}
           autoResize
-          submitShortcut="enter"
+          submitShortcut={touch ? "mod+enter" : "enter"}
           onSubmit={send}
+          onKeyDown={(event) => {
+            if (!touch || event.key !== "Enter") return;
+            if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey)
+              return;
+            const { isComposing, keyCode } = event.nativeEvent;
+            if (isComposing || keyCode === 229 || !fromHardware(event)) return;
+            event.preventDefault();
+            send();
+          }}
           value={draft}
           onValueChange={change}
           aria-label={label}
-          aria-describedby={hint ? hintId : undefined}
+          aria-describedby={words ? hintId : undefined}
           placeholder={placeholder}
           disabled={disabled}
         />
@@ -150,9 +197,13 @@ export function Composer({
           )}
         </div>
       </div>
-      {hint && (
-        <p id={hintId} className="orr-composer__hint">
-          {hint}
+      {words && (
+        <p
+          id={hintId}
+          className="orr-composer__hint"
+          data-default={hint === undefined ? "" : undefined}
+        >
+          {words}
         </p>
       )}
     </form>

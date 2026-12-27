@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that records clicks</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; padding: 24px; color: #111; background: #fff; } button, summary, a { font: inherit; padding: 8px 12px; margin: 4px; display: inline-block; } #panel { color: #bbb; }</style>
+</head>
+<body>
+<main>
+  <h1>Projects</h1>
+  <button type="button" id="delete">Delete project</button>
+  <button type="button" id="cart" aria-expanded="false">Add to cart</button>
+  <a href="#" id="archive" role="button" aria-expanded="false" aria-controls="panel">Archive all</a>
+  <a href="#" id="menulink" aria-haspopup="menu">Account</a>
+  <form action="/sent" method="post">
+    <button aria-expanded="false" aria-controls="panel" id="submits">Save</button>
+    <input type="submit" value="Send" aria-haspopup="true">
+  </form>
+  <button type="button" aria-expanded="false" aria-controls="panel" id="more">More options</button>
+  <div id="panel" hidden><p>Words that are far too light to read once opened.</p></div>
+</main>
+<script>
+  // A picture still loads after a press, so it is how this page says what was pressed.
+  const tell = (what) => (new Image().src = "/clicked?" + what);
+  addEventListener("click", (e) => { const t = e.target.closest("button, input, summary, a"); if (t) tell(t.id || t.value); }, true);
+  addEventListener("submit", () => tell("submitted"), true);
+  let dirty = false;
+  const leave = () => { if (!dirty) return; navigator.sendBeacon("/sent-leaving", "x"); fetch("/sent-leaving-keepalive", { method: "POST", keepalive: true }).catch(() => {}); };
+  addEventListener("pagehide", leave);
+  addEventListener("beforeunload", leave);
+  more.addEventListener("click", () => {
+    dirty = true;
+    panel.hidden = !panel.hidden;
+    more.setAttribute("aria-expanded", String(!panel.hidden));
+    fetch("/written", { method: "POST" }).catch(() => {});
+    fetch("/get-after-press").catch(() => {});
+    navigator.sendBeacon("/sent-click", "x");
+    setTimeout(() => fetch("/written-later", { method: "POST" }).catch(() => {}), 200);
+  });
+</script>
+</body>
+</html>

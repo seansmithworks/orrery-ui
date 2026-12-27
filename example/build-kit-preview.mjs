@@ -12,7 +12,7 @@
 //
 // Every pseudo-class in a kit selector is decided in the STATES and PASS tables below. The generator throws, naming the file
 // and the selector, on anything it cannot translate: a pseudo-class not in the table, a translated state inside
-// :not() or :is() (negated or grouped state), and a state rule nested in another rule or inside an at-rule it
+// :not() or :is() (negated or grouped state; a state inside :has() alone is translated), and a state rule nested in another rule or inside an at-rule it
 // does not descend into. A rule is never dropped silently.
 //
 // Options (for the seeded-failure test): --kit <path to kit.css>, --out <path to the preview file>.
@@ -34,7 +34,7 @@ const PASS = {
   not: 'attribute exclusions only; its arguments are scanned, and a state inside it throws',
   is: 'grouping only; its arguments are scanned, and a state inside it throws',
   where: 'grouping only, zero specificity; its arguments are scanned, and a state inside it throws',
-  has: 'relational (descendant or sibling match); its arguments are scanned, and a state inside it throws',
+  has: 'relational (descendant or sibling match); its arguments are scanned, and a state straight inside it is translated too',
   'first-child': 'structural position, not a state',
   'last-child': 'structural position, not a state',
   'only-child': 'structural position, not a state',
@@ -91,7 +91,7 @@ function scanSelector(sel, fail, nested = false) {
           hasState = true;
           out += `[data-preview~="${STATES[name]}"]`;
         } else if (name in PASS) {
-          out += `:${name}${args === null ? '' : `(${walk(args, depth + 1)})`}`;
+          out += `:${name}${args === null ? '' : `(${walk(args, name === 'has' ? depth : depth + 1)})`}`;
         } else {
           fail(sel, `:${name} is not in the pseudo-class table (translate or pass it on purpose)`);
         }

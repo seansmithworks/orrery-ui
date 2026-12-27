@@ -28,7 +28,10 @@ const PAGES: [string, (page: Page) => Promise<void>][] = [
   ["specimen", openSpecimen],
 ];
 
-/** In-page, self-contained. Kit controls that take part in the page and that nobody can see, unless something is over them. */
+/**
+ * In-page, self-contained. Kit controls that take part in the page and that nobody can see, unless something is over them.
+ * A thread's arrow to the end has nowhere to go while the end is in view, and only then may it be out of sight.
+ */
 function unseenControls() {
   const seen = (el: Element) => {
     let opacity = 1;
@@ -41,12 +44,17 @@ function unseenControls() {
       !/inset\(\s*(50|100)%/.test(s.clipPath)
     );
   };
+  const atTheEnd = (el: Element) => {
+    const log = el.closest(".orr-thread__end")?.closest(".orr-thread");
+    return !!log && log.scrollHeight - log.scrollTop - log.clientHeight <= 32;
+  };
   return [...document.querySelectorAll<HTMLElement>("button, a[href]")]
     .filter(
       (el) =>
         // Laid out, so not in a closed popup or another width's layout.
         el.getClientRects().length > 0 &&
         !el.closest("[hidden], [inert], [aria-hidden='true']") &&
+        !atTheEnd(el) &&
         !seen(el),
     )
     .map((el) => `${el.className} "${el.ariaLabel ?? el.textContent}"`);
@@ -113,6 +121,25 @@ for (const [name, open] of PAGES) {
     expect(found).toEqual([]);
   });
 }
+
+test.describe("a thread's arrow to the end, on touch", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1280, height: 900 } });
+  test("scrolled up, it is there without a hover, and a tap goes to the end", async ({ page }) => {
+    await PAGES[0][1](page);
+    const log = page.locator('[data-example="kit/thread/Thread.example.tsx"] .orr-thread');
+    const under = () => log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+    // Short of room, so there is something to scroll.
+    await log.evaluate((el) => (el.style.maxHeight = "160px"));
+    await expect.poll(under).toBeLessThanOrEqual(1);
+    await log.evaluate((el) => (el.scrollTop = 0));
+    const arrow = log.getByRole("button", { name: "Go to the end" });
+    await expect(arrow).toBeVisible();
+    await expect.poll(() => page.evaluate(unseenControls)).toEqual([]);
+    await arrow.tap();
+    await expect.poll(under).toBeLessThanOrEqual(1);
+    await expect(log.locator(".orr-thread__end button")).toBeHidden();
+  });
+});
 
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });

@@ -73,6 +73,18 @@ To change something later, edit `brand/` and run `add-kit.mjs` again: it remembe
 
 The copy brings a one-page guide (`orrery/AGENTS.md`), a list of every part and when to use it (`PARTS.md`), and each part's props and example. Claude Code finds them through a skill in `.claude/skills/orrery`. For other agents, add `--agents`: it puts a short section in your `AGENTS.md` or `CLAUDE.md` and leaves the rest of the file alone.
 
+## Check a finished screen
+
+`check-app` draws any page, Orrery or not, on a phone and a desktop, says what is wrong in plain words and saves pictures with each problem marked. From your app's folder, with the app running:
+
+```bash
+node ../orrery-ui/scripts/check-app.mjs http://localhost:3000 --has "words only your finished screen shows"
+```
+
+It waits up to 15 s for those words, then checks. Without `--has` it still reports, but never says a page passed. It uses your app's Playwright, or else Orrery's; if neither has a browser it says which command to run.
+
+It opens the page as any visit would, so whatever the page does while it loads, it does. Once the screen is there, nothing is sent any more: only GET and HEAD requests leave, with no socket message and no beacon, from the page, its frames or its workers, and the page can start no new worker. WebRTC is not held back. A cover that lets clicks through (`pointer-events: none`) is not noticed, and a cookie banner over your words wherever the page is scrolled counts as hiding them. Pictures and code the page still loads by GET after a scroll or a key press do go out. It clicks nothing (`--open` opens menus and dialogs, on localhost only) and sends no form. `--help` lists the rest. Your agent's guide tells it to run this before it replies.
+
 ## A new app that is all Orrery
 
 Import `page.css` as well: it gives the page itself the brand's background, text and font.

@@ -545,7 +545,9 @@ describe("the commands as they are written", () => {
       expect(add(first, "--brand", "./brand").stderr).toBe("");
     } else expect(add(first, "--brand", "launch").stderr).toBe("");
     const guide = read(first, "src/orrery/AGENTS.md");
-    const commands = [...guide.matchAll(/```bash\n([\s\S]*?)```/g), ...guide.matchAll(/`(node <orrery-ui>[^`]*)`/g)].map((m) => m[1]);
+    const commands = [...guide.matchAll(/```bash\n([\s\S]*?)```/g), ...guide.matchAll(/`(node <orrery-ui>[^`]*)`/g)].map((m) => m[1])
+      // Needs the app running; example/check-app.spec.ts runs it.
+      .filter((command) => !command.includes("check-app.mjs"));
     expect(commands.length).toBeGreaterThan(1);
     // In an app that has no brand yet: the commands make one, then point the copy at it.
     const at = beside();

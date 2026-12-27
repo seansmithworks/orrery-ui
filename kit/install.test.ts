@@ -652,6 +652,15 @@ describe("the guides", () => {
     expect(block).toMatch(/^"use client";\n[^]*Toast\.Region/);
   });
 
+  it("give the check command as the app's folder reaches it", () => {
+    const [, to] = read(copy, "AGENTS.md").match(/^node "?(.*?check-app\.mjs)"? http/m) ?? [];
+    expect(fs.existsSync(path.resolve(app, to.replace(/^~(?=\/)/, os.homedir())))).toBe(true);
+    // A path that climbs further than a sibling folder starts at the home folder, without saying whose it is.
+    // With Orrery outside the home folder there is no name to keep out, and the way may be a long one.
+    if (!path.relative(fs.realpathSync(os.homedir()), fs.realpathSync(REPO)).startsWith("..")) expect(to).not.toMatch(/^\.\.\/\.\.\/\.\./);
+    expect(read(copy, "AGENTS.md")).not.toContain(os.homedir());
+  });
+
   it("point only to files and variables that were copied, with nothing left to fill in", () => {
     const listed = read(copy, "PARTS.md");
     for (const name of parts) expect(listed).toContain(`## ${name}\n`);

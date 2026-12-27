@@ -237,9 +237,14 @@ for (const look of LOOKS) {
       const ring = await page.evaluate(() => {
         const el = document.activeElement!;
         if (el === document.body) return null;
-        const s = getComputedStyle(el);
+        // A composer's text has no edge of its own: its box draws the ring.
+        const drawn =
+          el.closest(".orr-composer__box") && el.matches("textarea")
+            ? el.parentElement!
+            : el;
+        const s = getComputedStyle(drawn);
         // Drawn outside the element, or inside it when the offset is negative.
-        const on = parseFloat(s.outlineOffset) < 0 ? el : el.parentElement;
+        const on = parseFloat(s.outlineOffset) < 0 ? drawn : drawn.parentElement;
         return {
           what: `${el.closest("[data-case]")?.getAttribute("data-case")} ${el.className || el.textContent}`,
           style: s.outlineStyle,
@@ -258,6 +263,7 @@ for (const look of LOOKS) {
       expect.soft(ring.ratio, ring.what).toBeGreaterThanOrEqual(3);
     }
     expect(stops.size).toBeGreaterThan(20);
+    expect([...stops].filter((s) => s.startsWith("composer orr-textarea"))).toHaveLength(1);
   });
 
   test(`ground, ${name}: what floats over the block has the colors it has over the page`, async ({

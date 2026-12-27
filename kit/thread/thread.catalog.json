@@ -17,6 +17,12 @@
                 "type": "string",
                 "default": "Conversation",
                 "description": "Names the log. Name it for what it is, such as Support chat, when a page holds more than one."
+              },
+              "follow": {
+                "type": "string",
+                "enum": ["end", "question"],
+                "default": "end",
+                "description": "question, for long answers: the sent message moves to the top, its answer fills in below, an arrow leads to the end. end: the newest words."
               }
             },
             "required": []
@@ -49,6 +55,7 @@
       ],
       "useWhen": [
         "Any list of chat Messages: it scrolls, keeps the latest in view and announces new ones.",
+        "A chat whose answers can be longer than the screen: follow question, so each is read from its start.",
         "A conversation that spans days: put a Day before each day's first message."
       ],
       "avoidWhen": [
