@@ -694,7 +694,8 @@ test.describe("PageHeader: the title and its action", () => {
           });
           expect(h.words).toBeGreaterThanOrEqual(120);
         }
-        expect((await at(page, "long title")).below).toBe(true);
+        // A long title wraps before the action goes under it.
+        expect((await at(page, "long title")).below).toBe(false);
         expect((await at(page, "two")).below).toBe(true);
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
       }
@@ -834,6 +835,35 @@ test.describe("PageHeader: the title and its action", () => {
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
       }
     expect(all).toEqual({});
+  });
+
+  test("on a phone a long title wraps beside one button or two, and its first line is theirs", async ({
+    page,
+  }) => {
+    await open(page, "matrix", 390);
+    for (const count of ["one", "two"])
+      for (const size of ["m", "l"]) {
+        const name = `${count}, Everyone in the Aberdeen office, ${size}`;
+        const { lines, title, buttons } = await page
+          .locator(`[data-header="${name}"]`)
+          .evaluate((el) => {
+            const h1 = el.querySelector("h1")!;
+            const words = document.createRange();
+            words.selectNodeContents(h1);
+            const middle = (b: DOMRect) => (b.top + b.bottom) / 2;
+            const lines = [...words.getClientRects()].map(middle);
+            return {
+              lines: lines.length,
+              title: lines[0],
+              buttons: [...el.querySelectorAll(".orr-button")].map((b) =>
+                middle(b.getBoundingClientRect()),
+              ),
+            };
+          });
+        expect(lines, name).toBeGreaterThan(1);
+        for (const button of buttons)
+          expect(Math.abs(button - title), name).toBeLessThan(1.5);
+      }
   });
 });
 
