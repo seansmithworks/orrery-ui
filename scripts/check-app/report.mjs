@@ -202,11 +202,13 @@ export function textReport(pages, { open = false } = {}) {
     }
     const fixes = page.items.filter((i) => i.level === "fix").length;
     const looks = page.items.length - fixes;
-    if (!page.error && !page.absent)
-      out.push(
-        fixes ? `Found ${things(fixes, "to fix")}${looks ? ` and ${looks} to look at` : ""}.` : looks ? `Nothing to fix. ${things(looks, "to look at")}.` : "Nothing to fix was found.",
-        "",
-      );
+    if (!page.error && !page.absent) {
+      // Clean, and nobody said which screen: the doubt comes first, never "nothing to fix".
+      if (unsure(page)) {
+        out.push("I can't tell whether this is the finished screen. Look at the picture, or run it again with --has \"words only your finished screen shows\".", "");
+        if (looks) out.push(`${things(looks, "to look at")}.`, "");
+      } else out.push(fixes ? `Found ${things(fixes, "to fix")}${looks ? ` and ${looks} to look at` : ""}.` : looks ? `Nothing to fix. ${things(looks, "to look at")}.` : "Nothing to fix was found.", "");
+    }
     for (const item of page.items) {
       out.push(`${item.n}. ${LEVELS[item.level]}: ${item.name}${item.count > 1 ? ` (${item.count} like this)` : ""}`);
       for (const p of item.problems) out.push(`   You'd notice: ${p.what}`, `   Change: ${p.change}`);
@@ -225,8 +227,7 @@ export function textReport(pages, { open = false } = {}) {
       for (const note of page.skipped) out.push(`Not checked: ${note}`);
       if (!open) out.push("Menus and dialogs were not opened; add --open to check them (this computer's addresses only).");
     }
-    if (page.pictures.length) out.push("", page.absent ? "Pictures:" : "Pictures (the numbers match the list above):", ...page.pictures.map((p) => `  ${p}`));
-    if (unsure(page) && !page.error && !page.absent) out.push("", "I can't tell whether this is the finished screen. Look at the picture, or run it again with --has \"words only your finished screen shows\".");
+    if (page.pictures.length) out.push("", page.absent || page.unmarked ? "Pictures:" : "Pictures (the numbers match the list above):", ...page.pictures.map((p) => `  ${p}`));
     out.push("");
   }
   return out.join("\n").trimEnd();

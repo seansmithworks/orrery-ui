@@ -180,6 +180,14 @@ describe("after review", () => {
     const boxes = [40, 140, 240].map((x) => ({ x, y: 100, width: 80, height: 30 }));
     for (const spot of placeBadges(boxes, 26, { width: 400, height: 600 }, words)) expect([0, 374]).toContain(spot.x);
   });
+
+  it("opens with the doubt when no screen was named, and claims no numbers on a picture that has none", () => {
+    const page = { url: "u", error: null, unsure: true, items: [], views: [], pictures: ["a.png"], skipped: [] };
+    const said = textReport([page]).split("\n")[2];
+    expect(said).toMatch(/^I can't tell whether this is the finished screen/);
+    expect(textReport([{ ...page, unsure: false }])).toContain("Pictures (the numbers match the list above):");
+    expect(textReport([{ ...page, unsure: false, unmarked: true }])).not.toContain("the numbers match");
+  });
 });
 
 describe("the command in the guide", () => {

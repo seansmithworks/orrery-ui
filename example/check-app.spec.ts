@@ -50,6 +50,15 @@ addEventListener("focusin",()=>{first.postMessage(1);new Worker(blob(code("late"
   newTab: page(`<main><h1>Team</h1><button>Ana</button><iframe srcdoc="<p>hi</p>" title="f"></iframe></main><script>addEventListener("focusin",()=>{const a=document.createElement("a");a.href="/elsewhere";a.target="_blank";a.click();frames[0].open("/elsewhere")},{once:true})</script>`),
   afterStop: page(`<main><h1>Team</h1><button>Ana</button></main><script>addEventListener("focusin",()=>fetch("sent-crash",{method:"POST"}).catch(()=>setTimeout(()=>{throw new Error("no answer")})),{once:true})</script>`),
   busyLoop: page(`<main><h1>Team</h1></main><script>addEventListener("load",()=>setTimeout(()=>{for(;;);},100))</script>`),
+  // The words are there, or were, and the screen is not the one they name.
+  vanish: page('<main id="m"><h1>Team</h1><p>Ana Ruiz</p></main><script>addEventListener("load",()=>setTimeout(()=>m.innerHTML="<h1>Something went wrong</h1>",600))</script>'),
+  seeThrough: page('<h1>Team</h1><p>Loading your team…</p><main style="opacity:0"><ul><li>Ana Ruiz</li></ul></main>'),
+  covered: page('<main><h1>Team</h1><p>Ana Ruiz</p></main><div style="position:fixed;inset:0;background:#fff;padding:24px">Loading your team…</div>'),
+  offside: page('<main><h1>Team</h1><p style="position:absolute;left:-9999px">Ana Ruiz</p><p>Loading your team…</p></main>'),
+  wide: page('<main><h1>Team</h1><p class="w">Ana Ruiz</p></main>', "@media (max-width:600px){.w{display:none}}"),
+  // Finished screens whose words are further down, under a header that stays.
+  below: page('<main><h1>Team</h1><div style="height:3000px"></div><p>Ana Ruiz</p></main>'),
+  sticky: page('<header style="position:sticky;top:0;height:120px;background:#eee">Orrery</header><main><h1>Team</h1><div style="height:1500px"></div><p>Ana Ruiz</p><div style="height:1500px"></div></main>'),
   crash: page("<main><h1>Dashboard</h1><p>Three projects.</p></main><script>null.map()</script>"),
   shadow: page(
     `<main><h1>Team</h1><x-card></x-card></main><script>customElements.define("x-card",class extends HTMLElement{connectedCallback(){this.attachShadow({mode:"open"}).innerHTML='<p style="color:#ccc">Very faint words inside a component</p><input><button style="border:0;width:40px;height:40px"></button><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="50" height="50">'}})</script>`,
@@ -141,7 +150,7 @@ test("finds nothing on a page that is fine, also in its dark look", async () => 
 test("lets nothing but plain reads out once the screen is there, and no form at all", async () => {
   const r = await run([`${base}/traps.html`]);
   expect(sent()).toEqual([]);
-  expect(r.out).toMatch(/anything that needed the \d+ things the page tried to send/);
+  expect(r.out).toMatch(/anything that needed the \d+ things the page tried to send or do after your screen appeared/);
 });
 
 test("with --open, presses only what opens something, and sends nothing, then or on leaving", async () => {
@@ -167,7 +176,7 @@ test("passes a screen only when the words named for it are there", async () => {
   const unfinished = ["fetching", "moment", "couldnt", "spinner"];
   const r = await small(unfinished, "--has", "Ana Ruiz");
   expect(r.code).toBe(2);
-  for (const p of r.pages) expect.soft(p.absent).toMatch(/^Your screen didn't appear: I waited 15 s for 'Ana Ruiz'\..*the page titled "Page", headed "Team"/);
+  for (const p of r.pages) expect.soft(p.absent).toMatch(/^Your screen didn't appear on the phone \(390 px wide\): I waited 15 s for 'Ana Ruiz'\..*the page titled "Page", headed "Team"/);
   expect(r.pages[0].pictures.length).toBe(2);
 });
 
@@ -180,10 +189,31 @@ test("waits for the words in a web component, in a frame of the same site, and s
   expect(rules(late.pages[0].items)).toContain("color-contrast");
 });
 
+test("passes only while the words are still there to be seen", async () => {
+  const names = ["vanish", "seeThrough", "covered", "offside"];
+  const r = await small(names, "--has", "Ana Ruiz");
+  const said = Object.fromEntries(r.pages.map((p: Page, i: number) => [names[i], p.absent ?? "passed"]));
+  expect.soft(said.vanish).toContain("Your words went away on the phone (390 px wide)");
+  expect.soft(said.seeThrough).toContain("Your words are hidden on the phone (390 px wide)");
+  expect.soft(said.covered).toContain("Your words are hidden on the phone (390 px wide)");
+  expect.soft(said.offside).toContain("Your words are hidden on the phone (390 px wide)");
+  expect(r.code).toBe(2);
+  const wide = await run([`${base}/wide`, "--theme", "light", "--has", "Ana Ruiz"]);
+  expect(wide.code).toBe(2);
+  expect(wide.out).toContain("Your screen didn't appear on the phone (390 px wide)");
+});
+
+test("passes words below the fold, also under a header that stays", async () => {
+  const r = await small(["below", "sticky"], "--has", "Ana Ruiz");
+  expect(r.pages.map((p: Page) => p.absent ?? "passed")).toEqual(["passed", "passed"]);
+  expect(r.code).toBe(0);
+});
+
 test("without --has, never passes a clean page", async () => {
   const r = await run([`${base}/fetching`, "--widths", "390", "--theme", "light"]);
   expect(r.code).toBe(2);
   expect(r.out).toContain("I can't tell whether this is the finished screen. Look at the picture, or run it again with --has");
+  expect(r.out).not.toContain("Nothing to fix was found");
   const empty = await small(["blank"]);
   expect(empty.pages[0].error).toContain("nothing is drawn");
   expect(empty.code).toBe(2);

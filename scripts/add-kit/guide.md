@@ -78,4 +78,4 @@ node {{check}} http://localhost:3000/your-screen --has "a word only your finishe
 3. Run it again until nothing is left to fix.
 4. Show the person the marked picture from your first run (each run keeps its own pictures and prints where), and say in one line what you did: "found four problems, fixed four".
 
-"Nothing to fix" is about readability, names, focus and layout. It can't tell whether the screen looks good or says true things: look at the picture yourself. Choose words that a loading, sign-in or error screen would not show. If it says your screen didn't appear, or that something wasn't checked, say that too.
+"Nothing to fix" is about readability, names, focus and layout. It can't tell whether the screen looks good or says true things: look at the picture yourself. Without `--has` a page never passes. Pick words only your finished screen has, not ones a loading, sign-in or error screen would also show. If it says your screen didn't appear, or that something wasn't checked, say that too.

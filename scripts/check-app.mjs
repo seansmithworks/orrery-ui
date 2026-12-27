@@ -104,17 +104,66 @@ function lightness() {
   return at.reduce((a, b) => a + b, 0) / at.length;
 }
 
+/** The page and the frames in it that are of the same site. */
+function framesOf(page) {
+  // A frame still on its way has no address yet.
+  const site = (address) => (!address || address.startsWith("about:") ? "" : new URL(address).origin);
+  return page.frames().filter((f) => f === page.mainFrame() || !site(f.url()) || site(f.url()) === site(page.url()));
+}
+
+const matches = (frame, words) => frame.getByText(words).locator("visible=true").elementHandles().catch(() => []);
+
 /** Whether the words show on the page, in a web component or in a frame of the same site, before the time is up. */
 async function appears(page, words) {
-  const site = (address) => (address.startsWith("about:") ? "" : new URL(address).origin);
   for (const end = Date.now() + WAIT * 1000; ; await page.waitForTimeout(250)) {
-    for (const frame of page.frames()) {
-      if (frame !== page.mainFrame() && site(frame.url()) && site(frame.url()) !== site(page.url())) continue;
-      const seen = await frame.getByText(words).locator("visible=true").count().catch(() => 0);
-      if (seen) return true;
-    }
+    for (const frame of framesOf(page)) if ((await matches(frame, words)).length) return true;
     if (Date.now() > end) return false;
   }
+}
+
+/**
+ * Whether a person can see this: not see-through at any step up, and once scrolled to, the point at its middle is itself,
+ * something in it or something it is in. Below the fold is fine; off the side that no scrolling reaches is not.
+ */
+async function inSight(element) {
+  const up = (node) => node.parentElement ?? node.getRootNode().host;
+  for (let e = element; e; e = up(e)) if (Number(getComputedStyle(e).opacity) < 0.05) return false;
+  const holds = (outer, inner) => {
+    for (let e = inner; e; e = up(e)) if (e === outer) return true;
+    return false;
+  };
+  // In the middle of the window first, then at its top or bottom, clear of whatever stays in the middle.
+  for (const block of ["center", "start", "end"]) {
+    element.scrollIntoView({ block, inline: "nearest", behavior: "instant" });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const box = [...range.getClientRects(), element.getBoundingClientRect()].find((r) => r.width && r.height);
+    if (!box) return false;
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    let hit = document.elementFromPoint(x, y);
+    for (let inner; (inner = hit?.shadowRoot?.elementFromPoint(x, y)) && inner !== hit; ) hit = inner;
+    if (hit && (holds(element, hit) || holds(hit, element))) return true;
+  }
+  return false;
+}
+
+/** What became of the words by the time of a picture: null while a person can still see them. */
+async function lost(page, words, view) {
+  const where = `on the ${view.name} (${view.width} px wide)`;
+  let there = false;
+  for (const frame of framesOf(page)) {
+    for (const element of await matches(frame, words)) {
+      there = true;
+      let seen = await element.evaluate(inSight).catch(() => false);
+      // A frame that is itself hidden hides what is in it.
+      for (let f = frame; seen && f.parentFrame(); f = f.parentFrame()) seen = await (await f.frameElement()).evaluate(inSight).catch(() => false);
+      if (seen) return null;
+    }
+  }
+  return there
+    ? `Your words are hidden ${where}: '${words}' is on the page but see-through, covered or off the screen.`
+    : `Your words went away ${where}: '${words}' showed, and was gone when the picture was taken.`;
 }
 
 /** A fresh drawing of the page, locked from the moment the screen is there. */
@@ -253,6 +302,9 @@ async function opening(browser, url, view, { axe, has }, sink, i) {
     // The address after any redirect has to be this computer's too, before anything is pressed.
     if (!isLocalAddress(page.url())) return { away: true };
     if (!found) return { failed: true };
+    // Asked before the press: a dialog is meant to cover them.
+    const gone = has && (await lost(page, has, view));
+    if (gone) return { gone };
     await inject(page, axe);
     const trigger = (await page.evaluateHandle((k) => globalThis.checkApp.triggers()[k], i)).asElement();
     if (!trigger) return { failed: true };
@@ -297,7 +349,7 @@ async function checkView(browser, url, view, options, sink) {
     Object.assign(sink, { status, height, light: await page.evaluate(lightness) });
     if (!found) {
       const there = await page.evaluate(() => ({ title: document.title.trim(), heading: document.querySelector("h1, h2, h3")?.innerText.trim().replace(/\s+/g, " ").slice(0, 80) }));
-      sink.absent = `Your screen didn't appear: I waited ${WAIT} s for '${has}'. This is what was there: ${there.title ? `the page titled "${there.title}"` : "a page with no title"}, ${there.heading ? `headed "${there.heading}"` : "with no heading"}.`;
+      sink.absent = `Your screen didn't appear on the ${view.name} (${view.width} px wide): I waited ${WAIT} s for '${has}'. This is what was there: ${there.title ? `the page titled "${there.title}"` : "a page with no title"}, ${there.heading ? `headed "${there.heading}"` : "with no heading"}.`;
       sink.shots.push({ id: view.id, file: view.file, view, ...(await shoot(page, view)), words: [] });
       return;
     }
@@ -320,6 +372,8 @@ async function checkView(browser, url, view, options, sink) {
     const still = await shoot(page, view);
     sink.shots.push({ id: view.id, file: view.file, view, ...still, words: await page.evaluate(() => globalThis.checkApp.words()) });
     sink.cut = still.cut;
+    // Asked again now that the picture is taken: words that showed once may be gone, or under something.
+    sink.absent = (has && (await lost(page, has, view))) || undefined;
     sink.stopped = await counted();
     if (open) count = await page.evaluate(() => globalThis.checkApp.triggers().length);
   } finally {
@@ -330,12 +384,15 @@ async function checkView(browser, url, view, options, sink) {
     const opened = await opening(browser, url, view, options, sink, i);
     sink.stopped = Math.max(sink.stopped, opened.stopped ?? 0);
     sink.failed ||= opened.failed;
+    sink.absent ||= opened.gone;
     sink.away ||= opened.away;
     sink.findings.push(...(opened.findings ?? []));
     if (opened.shot) sink.shots.push(opened.shot);
   }
   if (count > OPENINGS) sink.more = count - OPENINGS;
 }
+
+const uniqueByWindow = (results) => [...new Map(results.map((r) => [r.view.name, r.absent])).values()];
 
 function viewsFor(widths, theme) {
   const themes = theme === "light" || theme === "dark" ? [theme] : ["light", "dark"];
@@ -381,10 +438,11 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
     r.crashes.map(({ message }) => ({ rule: "script-crash", data: { message, held: !free.has(message) }, view: r.view, thing: { key: `crash ${message}`, shape: `crash ${message}`, kind: "page", words: "", near: "", component: "", selector: "" } })),
   );
   const why = [...new Set(crashed.map((c) => `"${c.data.message}"`))].join(", ");
-  const gone = kept.find((r) => r.absent)?.absent;
+  const gone = uniqueByWindow(kept.filter((r) => r.absent)).join(" ");
   const absent = gone && `${gone}${why ? ` A script on it crashed: ${why}.` : ""}`;
   const items = group(absent ? [] : [...kept.flatMap((r) => r.findings), ...crashed]);
   const skipped = [];
+  let unmarked = false;
 
   fs.mkdirSync(out, { recursive: true });
   const pictures = [];
@@ -402,6 +460,7 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
     } catch {
       // A browser short of memory can refuse the drawing: the list and the plain picture are still worth having.
       marks.forEach((m) => marked.delete(m.n));
+      unmarked = true;
       skipped.push(`the numbers could not be drawn on the ${view.name} picture; see ${file}-clean.png`);
     }
     save(`${file}-clean.png`, shot);
@@ -409,7 +468,7 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
 
   const most = (of) => Math.max(0, ...kept.map((r) => of(r) ?? 0));
   const note = (n, words) => n && skipped.push(words(n));
-  note(most((r) => r.stopped), (n) => `anything that needed the ${n} ${n === 1 ? "thing" : "things"} the page tried to send or do after it had loaded; check-app stopped ${n === 1 ? "it" : "them"}`);
+  note(most((r) => r.stopped), (n) => `anything that needed the ${n} ${n === 1 ? "thing" : "things"} the page tried to send or do after your screen appeared; check-app stopped ${n === 1 ? "it" : "them"}`);
   note(most((r) => r.unjudged?.contrast), (n) => `the contrast of ${n} ${n === 1 ? "piece" : "pieces"} of text over a picture, a gradient or the like (look at those yourself)`);
   note(most((r) => r.unjudged?.other), (n) => `${n} more ${n === 1 ? "point" : "points"} the accessibility rules could not decide`);
   note(most((r) => r.unjudged?.hints), (n) => `the contrast of the hint text in ${n} empty ${n === 1 ? "field" : "fields"} (placeholders)`);
@@ -424,7 +483,8 @@ async function checkPage(browser, url, { widths, theme, out, open, has, axe }) {
   return {
     url,
     error: error && why && !items.length ? `${error}. A script on the page crashed: ${why}` : error,
-    absent,
+    absent: absent || undefined,
+    unmarked,
     unsure: !has,
     status: kept.find((r) => r.status)?.status,
     items: items.map(({ boxes, ...item }) => ({ ...item, marked: marked.has(item.n) })),
