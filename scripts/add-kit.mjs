@@ -69,6 +69,10 @@ function canDo(has, tested) {
   return major === needs[0] && (minor > needs[1] || (minor === needs[1] && patch >= needs[2]));
 }
 
+/** Recorded jobs whose whole folder the person deleted. */
+const deletedJobs = (folder, record) =>
+  (record?.jobs ?? []).filter((job) => !fs.existsSync(path.join(folder, "jobs", job)) && Object.keys(record.files).some((f) => f.startsWith(`jobs/${job}/`)));
+
 /** The version in node_modules, looked for from the app's folder up to its repo. */
 function installedVersion(app, name) {
   for (const at of upwards(app)) {
@@ -194,7 +198,7 @@ page's background, text and font moved from orrery.css to page.css. Import that 
  * it, unless `force`. `then` runs last: if it throws, or anything else does, every file is put back.
  * `layers` is the app's layer order when it can't be read; `installed` is what the record says Orrery installed.
  */
-export function addKit({ app = process.cwd(), target, brand, dark, layers, installed, job, force = false, status = false, agents = false, then }) {
+export function addKit({ app = process.cwd(), target, brand, dark, layers, installed, job, blocked = {}, force = false, status = false, agents = false, then }) {
   if (!target?.trim()) throw new Error("the folder's name is empty. Name one, such as src/orrery");
   app = fs.realpathSync(app);
   const named = path.resolve(app, target);
@@ -210,11 +214,13 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
   const found = readApp(app, given);
   const available = jobNames();
   if (job !== undefined && !available.includes(job)) throw new Error(`there is no job "${job}". The jobs are: ${available.join(", ")}. Nothing was copied`);
-  // A job stays once added, so a plain update renews it. One this Orrery doesn't have keeps its files as they are.
-  const jobs = [...new Set([...(record?.jobs ?? []), ...(job === undefined ? [] : [job])])].sort();
-  const absent = jobs.filter((name) => !available.includes(name));
-  const was = record?.files ?? {};
-  const held = Object.keys(was).filter((f) => absent.some((name) => f.startsWith(`jobs/${name}/`)));
+  // A job stays once added, so a plain update renews it. One whose folder the person deleted goes; --force puts it back.
+  const deleted = status || force ? [] : deletedJobs(given, record);
+  const jobs = [...new Set([...(record?.jobs ?? []).filter((name) => !deleted.includes(name)), ...(job === undefined ? [] : [job])])].sort();
+  const was = Object.fromEntries(Object.entries(record?.files ?? {}).filter(([f]) => !deleted.some((name) => f.startsWith(`jobs/${name}/`))));
+  // One this Orrery doesn't have, or whose packages the app has moved on from, keeps its files as they are.
+  const stays = jobs.filter((name) => !available.includes(name) || Object.hasOwn(blocked, name));
+  const held = Object.keys(was).filter((f) => stays.some((name) => f.startsWith(`jobs/${name}/`)));
   // A recorded folder stays a folder, even one called what a brand of this repo is.
   if (!brand && record?.source && !fs.existsSync(path.resolve(app, record.source)))
     throw new Error(`${dir} was built from ${record.source}/, which isn't there any more. To keep the copy as it is, do nothing: it works without that folder.
@@ -229,9 +235,11 @@ To update it, put ${record.source}/ back and run this again, or pass --brand <na
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, sheets, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs: jobs.filter((name) => available.includes(name)), held });
+  const { files, sheets, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs: jobs.filter((name) => !stays.includes(name)), held });
   const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
-  report.held = absent.map((name) => `This Orrery has no job "${name}", so ${dir}/jobs/${name} stays as it is.`);
+  report.held = stays.map((name) =>
+    Object.hasOwn(blocked, name) ? `${blocked[name]}, so ${dir}/jobs/${name} wasn't renewed.` : `This Orrery has no job "${name}", so ${dir}/jobs/${name} stays as it is.`,
+  );
   report.notes.push(...(built.notes ?? []));
   if (!layers) {
     for (const what of found.unread) report.notes.push(`${what}, which can't be read. If it sets CSS layers, give their order, lowest first: --layers "<names>"`);
@@ -266,6 +274,13 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
   if (!force && report.changed.includes("orrery.css")) {
     const theirs = read(place("orrery.css"));
     for (const f of sheets.filter((f) => !theirs.includes(`./${f}`))) report.notes.push(`${dir}/orrery.css is yours, so it stays: add @import "./${f}"; to it.`);
+  }
+  for (const name of deleted.filter((name) => name !== job)) {
+    // An orrery.css of the person's isn't rewritten, so its import is theirs to take out.
+    const theirs = report.changed.includes("orrery.css") && !force ? read(place("orrery.css")) : "";
+    const imports = theirs.match(new RegExp(`@import "\\./jobs/${name}/[^"]+";`, "g")) ?? [];
+    report.held.push(`${dir}/jobs/${name} is gone, so the ${name} job was taken out of orrery.json${imports.length ? "" : " and its import out of orrery.css"}.`);
+    for (const line of imports) report.held.push(`${dir}/orrery.css is yours, so it stays: take ${line} out of it.`);
   }
   const old = !record && isFile(path.join(given, "orrery.css")) && fs.existsSync(path.join(given, "kit"));
   if (status && !record) throw new Error(old ? unrecorded(dir, report.overwrote, files.size - report.overwrote.length) : `${named} has no ${RECORD}, so there is nothing to compare it with`);
@@ -409,6 +424,8 @@ function main(args) {
   let packages = null;
   // Those of them this run installs.
   let adding = [];
+  // Recorded jobs this run leaves alone, and why.
+  const blocked = {};
   // A version of UI SDK that Orrery didn't put there is the app's, on every run: changing it could change its pages.
   let theirs = [];
   let installed = {};
@@ -420,7 +437,8 @@ function main(args) {
     const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : {};
     const mine = record.installed || {};
     const split = (p) => [p.slice(0, p.lastIndexOf("@")), p.slice(p.lastIndexOf("@") + 1)];
-    const jobs = [...new Set([...(record.jobs ?? []), options.job])];
+    const gone = options.force || options.status ? [] : deletedJobs(path.resolve(app, target), record);
+    const jobs = [...new Set([...(record.jobs ?? []).filter((job) => !gone.includes(job)), options.job])];
     const jobFor = (name) => jobs.find((job) => packagesOf(job).includes(name));
     const own = (name) => Boolean(all[name]) && all[name] !== mine[name];
     packages = pinned(jobs)
@@ -431,8 +449,15 @@ function main(args) {
         const has = installedVersion(app, name) ?? all[name];
         if (canDo(has, tested)) return false;
         if (options.status) return true;
-        throw new Error(`Your app has ${name} ${has}, and the ${jobFor(name)} job needs ${name} ${tested} or a later ${tested.split(".")[0]}. Nothing was copied.
-Upgrading it may affect your app's own use of it. If that is fine, run "${[...installer(app), p].join(" ")}" and then this again.`);
+        const job = jobFor(name);
+        const needs = `${tested} or a later ${tested.split(".")[0]}`;
+        // Only asking for the job stops the run: a plain update goes on, and leaves the job as it is.
+        if (job !== options.job) {
+          blocked[job] ??= `Your app has ${name} ${has}, and the ${job} job needs ${needs}`;
+          return false;
+        }
+        throw new Error(`Your app has ${name} ${has}, and the ${job} job needs ${name} ${needs}. Nothing was copied.
+Changing it may affect your app's own use of it. If that is fine, run "${[...installer(app), p].join(" ")}" and then this again.`);
       });
     theirs = packages.map((p) => split(p)[0]).filter((name) => !jobFor(name) && own(name)).map((name) => `${name}@${all[name]}`);
     // UI SDK is one pair, so one of the app's own leaves both; a job's packages go in whatever it has.
@@ -449,6 +474,7 @@ Upgrading it may affect your app's own use of it. If that is fine, run "${[...in
     app,
     target,
     installed,
+    blocked,
     then() {
       if (!install || !adding.length) return;
       const [tool, ...rest] = command(adding);

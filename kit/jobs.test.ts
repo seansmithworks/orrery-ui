@@ -457,7 +457,7 @@ describe("a job package the app has already", () => {
     const { status, stderr } = run(repo, app, ["--job", "chat"], npm.env);
     expect(status).toBe(1);
     expect(stderr).toContain(`Your app has ${has}, and the chat job needs ${needs.replace("@", " ")}`);
-    expect(stderr).toContain("may affect your app's own use of it");
+    expect(stderr).toContain("Changing it may affect your app's own use of it");
     expect(stderr).toContain("Nothing was copied");
     expect(npm.asked()).toBe("");
     expect(tree(app)).toEqual(before);
@@ -570,5 +570,119 @@ describe("a job name from nowhere", () => {
     const after = JSON.parse(read(recordFile));
     expect(after.jobs).toEqual(["chat", "voice"]);
     expect(Object.keys(after.files)).toContain("jobs/voice/Voice.tsx");
+  });
+});
+
+describe("a job package the app moves on from", () => {
+  it.each([
+    ["a later major", "^10.0.0", "10.0.0"],
+    ["an older release", "^9.0.0", "9.11.0"],
+  ])("leaves the job's files and lets the rest update: %s", (_, declared, installed) => {
+    const app = having({});
+    ok(repo, app, "--job", "chat");
+    const source = path.join(repo, "jobs/chat/standIn.ts");
+    const was = read(source);
+    // As if an earlier Orrery had written this kit file.
+    const recordFile = path.join(app, "src/orrery/orrery.json");
+    const record = JSON.parse(read(recordFile));
+    put(app, { "src/orrery/kit/cx.ts": "// old\n" });
+    record.files["kit/cx.ts"] = createHash("sha256").update("// old\n").digest("hex");
+    fs.writeFileSync(recordFile, JSON.stringify(record));
+    put(app, {
+      "package.json": JSON.stringify({ name: "x", dependencies: { "markdown-to-jsx": declared } }),
+      "node_modules/markdown-to-jsx/package.json": JSON.stringify({ version: installed }),
+    });
+    try {
+      fs.appendFileSync(source, "// newer\n");
+      const npm = listening();
+      const { status, stdout, stderr } = run(repo, app, [], npm.env);
+      expect(stderr).toBe("");
+      expect(status).toBe(0);
+      expect(stdout).toContain(`Your app has markdown-to-jsx ${installed}, and the chat job needs 9.12.0 or a later 9, so src/orrery/jobs/chat wasn't renewed.`);
+      expect(npm.asked()).not.toContain("markdown-to-jsx");
+      expect(read(app, "src/orrery/jobs/chat/standIn.ts")).toBe(was);
+      expect(read(app, "src/orrery/kit/cx.ts")).not.toBe("// old\n");
+      expect(read(app, "src/orrery/orrery.css")).toContain('@import "./jobs/chat/chat.css";');
+      const after = JSON.parse(read(recordFile));
+      expect(after.jobs).toEqual(["chat"]);
+      expect(after.files["jobs/chat/standIn.ts"]).toBe(record.files["jobs/chat/standIn.ts"]);
+      // Asked for by name, it still stops.
+      expect(run(repo, app, ["--job", "chat"], npm.env).status).toBe(1);
+    } finally {
+      fs.writeFileSync(source, was);
+    }
+  });
+});
+
+describe("a job folder the person deleted", () => {
+  const added = () => {
+    const app = vite();
+    ok(repo, app, "--job", "chat");
+    fs.rmSync(path.join(app, "src/orrery/jobs/chat"), { recursive: true });
+    return app;
+  };
+  const record = (app: string) => JSON.parse(read(app, "src/orrery/orrery.json"));
+  const sheet = (app: string) => read(app, "src/orrery/orrery.css");
+
+  it("takes the job out of the record and out of orrery.css, and says so", () => {
+    const app = added();
+    const said = ok(repo, app);
+    expect(said).toContain("src/orrery/jobs/chat is gone, so the chat job was taken out of orrery.json and its import out of orrery.css.");
+    expect(said).not.toContain("you took them out");
+    expect(said).not.toContain("remend");
+    expect(sheet(app)).not.toContain("jobs/");
+    expect(record(app)).not.toHaveProperty("jobs");
+    expect(Object.keys(record(app).files).filter((f) => f.startsWith("jobs/"))).toEqual([]);
+    expect(fs.existsSync(path.join(app, "src/orrery/jobs/chat"))).toBe(false);
+  });
+
+  it("gets it back whole with --job, or with --force", () => {
+    for (const args of [["--job", "chat"], ["--force"]]) {
+      const app = added();
+      ok(repo, app, ...args);
+      expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual([...REAL, "Chat.tsx", "chat.css"].sort());
+      expect(sheet(app)).toContain("./jobs/chat/chat.css");
+      expect(record(app).jobs).toEqual(["chat"]);
+    }
+  });
+
+  it("asks for the line to be taken out of an orrery.css that is the person's", () => {
+    const app = added();
+    fs.appendFileSync(path.join(app, "src/orrery/orrery.css"), "/* mine */\n");
+    const said = ok(repo, app);
+    expect(said).toContain('take @import "./jobs/chat/chat.css"; out of it');
+    expect(said).not.toContain("its import out of orrery.css");
+  });
+
+  it("is not a single file deleted, which stays taken out as before", () => {
+    const app = vite();
+    ok(repo, app, "--job", "chat");
+    fs.rmSync(path.join(app, "src/orrery/jobs/chat/standIn.ts"));
+    expect(ok(repo, app)).toContain("jobs/chat/standIn.ts");
+    expect(record(app).jobs).toEqual(["chat"]);
+    expect(sheet(app)).toContain("./jobs/chat/chat.css");
+  });
+});
+
+describe("an import that may not load the stylesheet", () => {
+  const next = '{"dependencies":{"next":"16"}}';
+  const alias = '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}';
+
+  it.each([
+    ["only a type", "src/orrery", 'import type { ButtonProps } from "@/orrery";\n'],
+    ["a name, which may be only a type", "src/orrery", 'import { type ButtonProps } from "@/orrery";\n'],
+    ["another folder of the same name", "src/ui", 'import "@/components/ui";\n'],
+    ["another folder's stylesheet", "src/ui", 'import "@/components/ui/orrery.css";\n'],
+    ["a comment", "src/orrery", '/*\nimport "@/orrery/orrery.css";\n*/\n'],
+  ])("leaves the line in the page: %s", (_, dir, layout) => {
+    const at = folder({ "package.json": next, "tsconfig.json": alias, "src/app/layout.tsx": layout });
+    const said = ok(repo, at, dir, "--job", "chat");
+    expect(page(said)).toContain(`${dir.replace("src/", "@/")}/orrery.css";`);
+    expect(said).toContain("leave that line out");
+  });
+
+  it("leaves it out when the alias leads to the copy's stylesheet", () => {
+    const at = folder({ "package.json": next, "tsconfig.json": alias, "src/app/layout.tsx": 'import "@/orrery/orrery.css";\n' });
+    expect(page(ok(repo, at, "--job", "chat"))).not.toContain(".css");
   });
 });

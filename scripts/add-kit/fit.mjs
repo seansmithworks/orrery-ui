@@ -228,33 +228,39 @@ export function partsMd(catalog, folderOf) {
     .join("\n")}`;
 }
 
+/** tsconfig's `paths` that end in /*, from these files: each alias without its ending, and the folder it means. */
+function aliases(app, configs) {
+  return configs.flatMap((config) => {
+    const file = path.join(app, config);
+    if (!fs.existsSync(file)) return [];
+    // Without its comments and trailing commas; a string that looks like either stays.
+    const json = fs.readFileSync(file, "utf8").replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g, "$1");
+    let options;
+    try {
+      options = JSON.parse(json).compilerOptions;
+    } catch {
+      return [];
+    }
+    return Object.entries(options?.paths ?? {}).flatMap(([alias, [to]]) =>
+      alias.endsWith("/*") && to?.endsWith("/*") ? [[alias.slice(0, -2), path.resolve(app, options.baseUrl ?? ".", to.slice(0, -2))]] : [],
+    );
+  });
+}
+
 /** How a page in `from`, a folder of the app, names a file of the copy. Next reads tsconfig's paths by itself, so their
     alias is used there; any other bundler may not, and a relative path works everywhere. */
 function importer(app, dir, from, next) {
-  if (next)
-    for (const config of ["tsconfig.json", "jsconfig.json"]) {
-      const file = path.join(app, config);
-      if (!fs.existsSync(file)) continue;
-      // Without its comments and trailing commas; a string that looks like either stays.
-      const json = fs.readFileSync(file, "utf8").replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g, "$1");
-      let options;
-      try {
-        options = JSON.parse(json).compilerOptions;
-      } catch {
-        continue;
-      }
-      for (const [alias, [to]] of Object.entries(options?.paths ?? {})) {
-        if (!alias.endsWith("/*") || !to?.endsWith("/*")) continue;
-        const way = path.relative(path.resolve(app, options.baseUrl ?? ".", to.slice(0, -2)), path.resolve(app, dir)).split(path.sep).join("/");
-        if (!way.startsWith("..")) return (file) => [alias.slice(0, -2), way, file].filter(Boolean).join("/");
-      }
-    }
+  for (const [alias, to] of next ? aliases(app, ["tsconfig.json", "jsconfig.json"]) : []) {
+    const way = path.relative(to, path.resolve(app, dir)).split(path.sep).join("/");
+    if (!way.startsWith("..")) return (file) => [alias, way, file].filter(Boolean).join("/");
+  }
   const way = path.relative(path.resolve(app, from), path.resolve(app, dir)).split(path.sep).join("/");
   return (file) => `${way.startsWith("..") ? "" : "./"}${way ? `${way}/` : ""}${file}`;
 }
 
 /** Does a file the whole app loads bring in the copy's stylesheet already? An entry file of `router`'s, or a global
-    stylesheet. The folder's own index.ts loads it too. */
+    stylesheet. Only an import for its effect counts, and only one whose path leads to the copy: a named import may be
+    of types alone, and another folder may have the same name. When unsure, no: the line twice does no harm. */
 function loadedEverywhere(app, dir, router) {
   const entries = { app: ["app/layout"], pages: ["pages/_app"], none: ["main", "index", "app/root", "routes/__root"] }[router];
   const styles = ["index", "app", "globals", "style", "styles", "app/globals", "styles/globals"];
@@ -262,9 +268,25 @@ function loadedEverywhere(app, dir, router) {
     ...entries.flatMap((f) => ["tsx", "ts", "jsx", "js"].map((end) => `${src}${f}.${end}`)),
     ...styles.map((f) => `${src}${f}.css`),
   ]);
-  const name = path.basename(dir).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const line = new RegExp(`^\\s*@?import\\b.*(?:\\b${name}/(?:orrery|page)\\.css|/${name}["'])`, "m");
-  return files.some((f) => fs.existsSync(path.join(app, f)) && line.test(fs.readFileSync(path.join(app, f), "utf8")));
+  const copy = path.resolve(app, dir);
+  const sheets = ["orrery.css", "page.css"].map((f) => path.join(copy, f));
+  const index = path.join(copy, "index.ts");
+  // The folder's own index.ts loads it too, unless that line was taken out.
+  if (fs.existsSync(index) && /^import "\.\/orrery\.css";/m.test(fs.readFileSync(index, "utf8"))) sheets.push(copy, path.join(copy, "index"), index);
+  const known = aliases(app, ["tsconfig.json", "tsconfig.app.json", "jsconfig.json"]);
+  return files.some((f) => {
+    const file = path.join(app, f);
+    if (!fs.existsSync(file)) return false;
+    const css = f.endsWith(".css");
+    const text = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const imports = css ? /(?:^|[;}])\s*@import\s+(?:url\(\s*)?["']?([^"'()\s;]+)/gm : /(?:^|;)\s*import\s*["']([^"'\n]+)["']/gm;
+    return [...text.matchAll(imports)].some(([, spec]) => {
+      const alias = known.find(([name]) => spec.startsWith(`${name}/`));
+      // In CSS a bare path is beside the file; in code it is a package's.
+      const at = alias ? path.join(alias[1], spec.slice(alias[0].length)) : css || spec.startsWith(".") ? path.resolve(path.dirname(file), spec) : null;
+      return sheets.includes(at);
+    });
+  });
 }
 
 /** What `--job` prints once the job is in: the one page the person owns, with this app's import paths. */
