@@ -710,6 +710,69 @@ test.describe("PageHeader: the title and its action", () => {
       expect((await at(page, "short")).below).toBe(false);
       expect((await at(page, "two")).below).toBe(true);
     });
+
+  /** In-page: the boxes the header draws, from its top left corner. */
+  const boxes = (el: Element) => {
+    const edge = el.getBoundingClientRect();
+    const box = (s: string) => {
+      const found = el.querySelector(s);
+      if (!found) return null;
+      const b = found.getBoundingClientRect();
+      return {
+        left: b.left - edge.left,
+        right: edge.right - b.right,
+        top: b.top - edge.top,
+        bottom: b.bottom - edge.top,
+        center: (b.top + b.bottom) / 2 - edge.top,
+      };
+    };
+    return {
+      title: box("h1")!,
+      titles: box(".orr-pageheader__titles")!,
+      words: box(".orr-pageheader__description"),
+      action: box(".orr-button")!,
+    };
+  };
+  for (const [brand, theme] of BRANDS)
+    test(`${brand} ${theme}: on a phone the description runs the full width under both`, async ({
+      page,
+    }) => {
+      for (const width of [320, 390, 768, 1200]) {
+        await open(page, "header", width, brand, theme);
+        const look = (name: string) =>
+          page.locator(`[data-header="${name}"]`).evaluate(boxes);
+        for (const name of ["long words", "long words l"]) {
+          const { title, titles, words, action } = await look(name);
+          const what = `${name} at ${width}`;
+          expect(Math.abs(action.right), what).toBeLessThan(1);
+          if (width < 480) {
+            expect(Math.abs(title.center - action.center), what).toBeLessThan(1);
+            expect(Math.abs(words!.left), what).toBeLessThan(1);
+            expect(Math.abs(words!.right), what).toBeLessThan(1);
+            expect(words!.top, what).toBeGreaterThanOrEqual(action.bottom);
+          } else {
+            // As it was: the words stay in the title's column, and the action centers on both (l stands on the foot).
+            expect(words!.right, what).toBeGreaterThan(action.right + 60);
+            expect(
+              Math.abs(
+                name === "long words"
+                  ? titles.center - action.center
+                  : titles.bottom - action.bottom,
+              ),
+              what,
+            ).toBeLessThan(1);
+          }
+        }
+        // With no words there is nothing to move: the title is its own height, the action centered on it.
+        const { title, titles, action } = await look("no words");
+        expect(title.bottom - title.top).toBeCloseTo(
+          titles.bottom - titles.top,
+        );
+        expect(title.bottom - title.top).toBeLessThan(44);
+        expect(Math.abs(title.center - action.center)).toBeLessThan(1);
+        expect(await sideScroll(page)).toBeLessThanOrEqual(0);
+      }
+    });
 });
 
 for (const touch of [false, true])

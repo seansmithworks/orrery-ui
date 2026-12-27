@@ -374,6 +374,27 @@ const Headers = () => (
         actions={<Button variant="primary">Invite</Button>}
       />
     </div>
+    <div data-header="long words">
+      <PageHeader
+        title="API keys"
+        description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
+    <div data-header="long words l">
+      <PageHeader
+        size="l"
+        title="Keys"
+        description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
+    <div data-header="no words">
+      <PageHeader
+        title="API keys"
+        actions={<Button variant="primary">Create key</Button>}
+      />
+    </div>
     <div data-header="long title">
       <PageHeader
         title="Everyone in the Aberdeen office"

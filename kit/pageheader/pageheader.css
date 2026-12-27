@@ -144,4 +144,33 @@
   .orr-pageheader__tabs {
     min-width: 0;
   }
+
+  /* Phone (under breakpoint-480, as Page): the title and the actions share the first line, and the description runs the
+     header's full width under both. The title's line is as tall as a button, so the two center on it. The description
+     draws past its own box and asks for no width, so whether the actions fit is the title's say alone; when they
+     don't, they are under the description as ever. */
+  @media (width < 480px) {
+    .orr-pageheader:has(.orr-pageheader__description):has(
+        > .orr-pageheader__row > .orr-pageheader__actions
+      ) {
+      container: orr-pageheader / inline-size;
+      contain-intrinsic-inline-size: calc(5 * var(--space-48));
+
+      .orr-pageheader__row {
+        align-items: flex-start;
+      }
+      .orr-pageheader__title {
+        min-height: var(--hit-target-min);
+        align-content: center;
+      }
+      .orr-pageheader__description {
+        contain: none;
+        width: 100cqi;
+        margin-inline-end: -100cqi;
+      }
+      .orr-pageheader__actions {
+        min-height: var(--hit-target-min);
+      }
+    }
+  }
 }
