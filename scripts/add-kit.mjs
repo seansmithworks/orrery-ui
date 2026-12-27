@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Adds Orrery to a React app, or updates the copy that is there. Run it from the app's folder:
-//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name or folder>] [--dark system|app] [--layers <names>] [--agents] [--status] [--force] [--no-install]
+//   node <orrery-ui>/scripts/add-kit.mjs [folder] [--brand <name or folder>] [--dark system|app] [--layers <names>] [--agents] [--status] [--job <name>] [--force] [--no-install]
 // It needs no install in this repo: the kit is source, the brand CSS is committed, and your own brand is built by plain Node. What it changes on the way: add-kit/fit.mjs.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -9,13 +9,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildBrand } from "../tokens/lib/brand-folder.mjs";
-import { FONTS, brandCss, fitCss, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
+import { FONTS, brandCss, fitCss, jobPage, kitCss, layerOrder, layersCss, misplaced, orreryCss, pageCss, partsMd, prefix, readApp, tokenNames } from "./add-kit/fit.mjs";
 import { landing, placeIn, within } from "./add-kit/place.mjs";
 
 const REPO = fileURLToPath(new URL("..", import.meta.url));
 const KIT = path.join(REPO, "kit");
 const BRANDS = path.join(REPO, "tokens/generated/css");
 const WORDS = path.join(REPO, "scripts/add-kit");
+const JOBS = path.join(REPO, "jobs");
 const RECORD = "orrery.json";
 const SKILL = ".claude/skills/orrery/SKILL.md";
 
@@ -33,19 +34,32 @@ export const brands = () =>
     .filter((f) => f.endsWith(".system.css"))
     .map((f) => f.replace(".system.css", ""));
 
-/** Every kit file an app needs, relative to kit/. */
-export const kitFiles = () =>
+const filesIn = (dir) =>
   fs
-    .readdirSync(KIT, { recursive: true, withFileTypes: true })
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile() && !f.name.startsWith("."))
-    .map((f) => path.relative(KIT, path.join(f.parentPath, f.name)).split(path.sep).join("/"))
-    .filter((f) => !OWN.test(f));
+    .map((f) => path.relative(dir, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
+
+/** Every kit file an app needs, relative to kit/. */
+export const kitFiles = () => filesIn(KIT).filter((f) => !OWN.test(f));
+
+/** The whole screens `--job` can add, each a folder of jobs/. */
+export const jobNames = () =>
+  fs
+    .readdirSync(JOBS, { withFileTypes: true })
+    .filter((f) => f.isDirectory())
+    .map((f) => f.name)
+    .sort();
+/** A job's tests, specs and fixtures stay here too. */
+const jobFiles = (job) => filesIn(path.join(JOBS, job)).filter((f) => !OWN.test(f) && !/\.(spec|fixture)\.|(^|\/)fixtures?[/.]/.test(f));
+/** The packages a job's files import, beyond what the parts need. An app that uses useAiSdk has `ai` already, and no file imports it. */
+const JOB_PACKAGES = { chat: ["markdown-to-jsx", "remend"] };
 
 /** The exact versions this kit is built and tested on. UI SDK is a beta in two packages, and npm pairs an older react
     package with the newest core, which breaks parts at render, so both are pinned. */
-export const pinned = () => {
+export const pinned = (jobs = []) => {
   const { packages } = JSON.parse(read(path.join(REPO, "package-lock.json")));
-  return ["@ui-sdk/react", "@ui-sdk/core"].map((name) => `${name}@${packages[`node_modules/${name}`].version}`);
+  return ["@ui-sdk/react", "@ui-sdk/core", ...jobs.flatMap((job) => JOB_PACKAGES[job] ?? [])].map((name) => `${name}@${packages[`node_modules/${name}`].version}`);
 };
 
 /** A brand of this repo, by name: its committed CSS. */
@@ -86,7 +100,7 @@ export function commandPath(app, file, home) {
 }
 
 /** Every file of the copy, by its path in the folder. `dir` is how the app's own files name that folder. */
-function copyOf({ app, brand: built, dark, layers, dir }) {
+function copyOf({ app, brand: built, dark, layers, dir, jobs }) {
   const brand = built.name;
   // The command an agent runs from the app's folder, as this app reaches this copy of Orrery.
   const check = commandPath(app, path.join(fs.realpathSync(REPO), "scripts/check-app.mjs"), fs.realpathSync(os.homedir()));
@@ -106,10 +120,10 @@ function copyOf({ app, brand: built, dark, layers, dir }) {
       .flatMap((f) => Object.keys(JSON.parse(read(path.join(KIT, f))).components).map((name) => [name, path.dirname(f)])),
   );
   const out = new Map();
-  for (const f of kitFiles()) {
-    const text = read(path.join(KIT, f));
-    out.set(`kit/${f}`, prefix(f.endsWith(".css") ? kitCss(f, text) : text, names));
-  }
+  const fit = (at, f, text) => out.set(at, prefix(f.endsWith(".css") ? kitCss(f, text) : text, names));
+  for (const f of kitFiles()) fit(`kit/${f}`, f, read(path.join(KIT, f)));
+  // Beside kit/, as here, so a job's imports of the parts resolve as they are.
+  for (const job of jobs) for (const f of jobFiles(job)) fit(`jobs/${job}/${f}`, `jobs/${job}/${f}`, read(path.join(JOBS, job, f)));
   for (const [f, css] of [[`${brand}.css`, built.css], [`${brand}.system.css`, built.systemCss]]) out.set(`brand/${f}`, prefix(brandCss(css.replace(FONTS, ""), dark), names));
   for (const font of built.fonts) out.set(`brand/fonts/${font.name}`, fs.readFileSync(font.from));
   out.set("fit.css", fitCss);
@@ -157,7 +171,7 @@ page's background, text and font moved from orrery.css to page.css. Import that 
  * it, unless `force`. `then` runs last: if it throws, or anything else does, every file is put back.
  * `layers` is the app's layer order when it can't be read; `installed` is what the record says Orrery installed.
  */
-export function addKit({ app = process.cwd(), target, brand, dark, layers, installed, force = false, status = false, agents = false, then }) {
+export function addKit({ app = process.cwd(), target, brand, dark, layers, installed, job, force = false, status = false, agents = false, then }) {
   if (!target?.trim()) throw new Error("the folder's name is empty. Name one, such as src/orrery");
   app = fs.realpathSync(app);
   const named = path.resolve(app, target);
@@ -171,6 +185,10 @@ export function addKit({ app = process.cwd(), target, brand, dark, layers, insta
   const recordFile = place(RECORD);
   const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : null;
   const found = readApp(app, given);
+  // A job stays once added, so a plain update renews it.
+  const jobs = [...new Set([...(record?.jobs ?? []), ...(job === undefined ? [] : [job])])].sort();
+  const unknown = jobs.find((name) => !jobNames().includes(name));
+  if (unknown !== undefined) throw new Error(`there is no job "${unknown}". The jobs are: ${jobNames().join(", ")}. Nothing was copied`);
   // A recorded folder stays a folder, even one called what a brand of this repo is.
   if (!brand && record?.source && !fs.existsSync(path.resolve(app, record.source)))
     throw new Error(`${dir} was built from ${record.source}/, which isn't there any more. To keep the copy as it is, do nothing: it works without that folder.
@@ -185,7 +203,7 @@ To update it, put ${record.source}/ back and run this again, or pass --brand <na
 ${found.why}, and run this again. Nothing was copied.
 Or give the order yourself, lowest first: --layers "reset, theme, base, components, utilities"`);
 
-  const { files, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir });
+  const { files, section } = copyOf({ app, brand: built, dark, layers: layers ?? found.layers ?? [], dir, jobs });
   const was = record?.files ?? {};
   const report = { target: dir, brand: built.name, darkOnly: built.darkOnly, dark, update: Boolean(record), changed: [], missing: [], overwrote: [], left: [], notes: [], outside: [], section };
   report.notes.push(...(built.notes ?? []));
@@ -251,7 +269,7 @@ Or give the order yourself, lowest first: --layers "reset, theme, base, componen
     report.outside = [report.kept && `${report.kept}/`, plan.some(([f]) => f === SKILL) && SKILL, words?.text && words.name].filter(Boolean);
     report.agents = words?.note ? null : words?.name;
     const all = [...[...files].map(([f, text]) => [f, hash(text)]), ...report.left.map((f) => [f, was[f]])];
-    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
+    disk.write(recordFile, `${JSON.stringify({ brand: built.name, source: built.source, dark, layers, installed, jobs: jobs.length ? jobs : undefined, section: words && !words.note ? hash(section) : record?.section, from: commit(), files: Object.fromEntries(all) }, null, 2)}\n`);
     then?.();
   } catch (error) {
     disk.undo();
@@ -346,9 +364,9 @@ function main(args) {
     if (flag === "--help" || flag === "-h") return console.log(USAGE);
     else if (["--force", "--status", "--agents"].includes(flag)) options[flag.slice(2)] = true;
     else if (flag === "--no-install") install = false;
-    else if (["--brand", "--dark", "--layers"].includes(flag)) {
+    else if (["--brand", "--dark", "--layers", "--job"].includes(flag)) {
       const value = inline ?? args[++i];
-      if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value: ${{ "--brand": brands().join(", "), "--dark": "system or app", "--layers": "your CSS layers, lowest first" }[flag]}`);
+      if (!value || value.startsWith("-")) throw new Error(`${flag} needs a value: ${{ "--brand": brands().join(", "), "--dark": "system or app", "--layers": "your CSS layers, lowest first", "--job": jobNames().join(", ") }[flag]}`);
       options[flag.slice(2)] = flag === "--layers" ? layerNames(value) : value;
     } else if (flag.startsWith("-")) throw new Error(`unknown option ${flag}\n\n${USAGE}`);
     else if (target !== undefined) throw new Error(`one folder only, not "${target}" and "${args[i]}"`);
@@ -366,9 +384,10 @@ function main(args) {
     const { dependencies, devDependencies, optionalDependencies, peerDependencies } = JSON.parse(read(packageFile));
     const all = { ...peerDependencies, ...optionalDependencies, ...devDependencies, ...dependencies };
     const recordFile = path.resolve(app, target, RECORD);
-    const mine = (isFile(recordFile) && JSON.parse(read(recordFile)).installed) || {};
+    const record = isFile(recordFile) ? JSON.parse(read(recordFile)) : {};
+    const mine = record.installed || {};
     const split = (p) => [p.slice(0, p.lastIndexOf("@")), p.slice(p.lastIndexOf("@") + 1)];
-    packages = pinned().filter((p) => all[split(p)[0]] !== split(p)[1]);
+    packages = pinned([...new Set([...(record.jobs ?? []), options.job])]).filter((p) => all[split(p)[0]] !== split(p)[1]);
     theirs = packages.map((p) => split(p)[0]).filter((name) => all[name] && all[name] !== mine[name]).map((name) => `${name}@${all[name]}`);
     if (theirs.length) install = false;
     installed = Object.fromEntries([...Object.entries(mine).filter(([name, version]) => all[name] === version), ...(install ? packages.map(split) : [])]);
@@ -395,6 +414,11 @@ function main(args) {
   });
 
   const { changed, missing, overwrote, left, notes } = report;
+  // The page that shows the job, for the person or their agent to paste: nothing here writes it.
+  const printPage = () => {
+    const page = options.job && jobPage(fs.realpathSync(app), report.target, options.job);
+    if (page) console.log(`\n${page}`);
+  };
   if (options.status) {
     console.log(changed.length || missing.length || left.length ? `In ${report.target}:` : `${report.target} is as Orrery made it.`);
     if (changed.length) console.log(`   ${changed.length} you changed:\n${list(changed)}`);
@@ -415,7 +439,7 @@ function main(args) {
   if (packages?.length && !install) console.log(`\nInstall what the parts run on, at exactly these versions:\n  ${command.join(" ")}`);
   const outside = [...[...packageFiles(app)].filter(([f, now]) => before.get(f) !== now).map(([f]) => f), ...report.outside];
   console.log(`\nOutside ${report.target} it changed${outside.length ? `:\n${list(outside)}` : " nothing."}`);
-  if (report.update) return;
+  if (report.update) return printPage();
   if (fs.readdirSync(process.cwd()).some((f) => /^(eslint\.config|\.eslintrc)/.test(f)))
     console.log(`Your app runs ESLint: add "${report.target}" to its ignores, as for any code you copy in. Its rules aren't the ones the kit is written to.`);
   console.log(`\nUse a part: import { Button } from the ${report.target} folder. The guide: ${report.target}/AGENTS.md`);
@@ -424,6 +448,7 @@ function main(args) {
       ? `Added a section to ${report.agents}, for your coding agent.`
       : `Claude Code finds it by itself (${SKILL}). For other agents, run this again with --agents, or paste into AGENTS.md:\n\n${report.section}`,
   );
+  printPage();
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

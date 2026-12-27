@@ -228,6 +228,66 @@ export function partsMd(catalog, folderOf) {
     .join("\n")}`;
 }
 
+/** How a page in `from`, a folder of the app, names a file of the copy. Next reads tsconfig's paths by itself, so their
+    alias is used there; any other bundler may not, and a relative path works everywhere. */
+function importer(app, dir, from, next) {
+  if (next)
+    for (const config of ["tsconfig.json", "jsconfig.json"]) {
+      const file = path.join(app, config);
+      if (!fs.existsSync(file)) continue;
+      // Without its comments and trailing commas; a string that looks like either stays.
+      const json = fs.readFileSync(file, "utf8").replace(/("(?:\\.|[^"\\])*")|\/\/.*|\/\*[\s\S]*?\*\/|,(?=\s*[}\]])/g, "$1");
+      let options;
+      try {
+        options = JSON.parse(json).compilerOptions;
+      } catch {
+        continue;
+      }
+      for (const [alias, [to]] of Object.entries(options?.paths ?? {})) {
+        if (!alias.endsWith("/*") || !to?.endsWith("/*")) continue;
+        const way = path.relative(path.resolve(app, options.baseUrl ?? ".", to.slice(0, -2)), path.resolve(app, dir)).split(path.sep).join("/");
+        if (!way.startsWith("..")) return (file) => [alias.slice(0, -2), way, file].filter(Boolean).join("/");
+      }
+    }
+  const way = path.relative(path.resolve(app, from), path.resolve(app, dir)).split(path.sep).join("/");
+  return (file) => `${way.startsWith("..") ? "" : "./"}${way ? `${way}/` : ""}${file}`;
+}
+
+/** What `--job` prints once the job is in: the one page the person owns, with this app's import paths. */
+export function jobPage(app, dir, job) {
+  if (job !== "chat") return;
+  const has = (f) => fs.existsSync(path.join(app, f));
+  const manifest = has("package.json") ? JSON.parse(fs.readFileSync(path.join(app, "package.json"), "utf8")) : {};
+  const next = Boolean(manifest.dependencies?.next ?? manifest.devDependencies?.next);
+  const routes = next && ["src/app", "app", "src/pages", "pages"].find(has);
+  const file = routes ? `${routes}/${routes.endsWith("app") ? "chat/page.tsx" : "chat.tsx"}` : `${has("src") ? "src/" : ""}ChatPage.tsx`;
+  const from = importer(app, dir, path.posix.dirname(file), next);
+  return `For the chat, paste this into a new file, such as ${file}. Then write its title and suggestions for your app:
+
+${next ? '"use client";\n' : ""}import "${from("orrery.css")}";
+import { Chat } from "${from("jobs/chat/Chat")}";
+import { standIn } from "${from("jobs/chat/standIn")}";
+import { useReply } from "${from("jobs/chat/useReply")}";
+
+export default function ChatPage() {
+  const source = useReply(standIn);
+  return (
+    <div style={{ height: "100dvh" }}>
+      <Chat
+        source={source}
+        title="Ask us anything"
+        suggestions={["What can you do?", "How do I get started?", "Show me an example"]}
+        note="Sample reply. No model is connected yet."
+      />
+    </div>
+  );
+}
+
+The chat fills its box: under a header, give the box the height that is left.
+For a real model, replace standIn with textStream("/api/chat") from ${from("jobs/chat/textStream")}, or use useAiSdk
+from ${from("jobs/chat/useAiSdk")} with the AI SDK's useChat. Then take the note out.`;
+}
+
 /** The app's own files that say something about its look. A copy of Orrery, this one or another, is not the app's. */
 const walk = (dir, skip, found = []) => {
   if (fs.existsSync(path.join(dir, "orrery.json"))) return found;
