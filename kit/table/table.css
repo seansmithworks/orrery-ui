@@ -281,7 +281,7 @@
 
   /* actions: controls at the end of a row, --space-12 apart so each size s one keeps its own hit area. The cells of
      such a row center on them. A quiet one at the end is pulled out by the air inside it, so its ink meets the edge. */
-  .orr-table__row:has(> .orr-table__cell[data-actions]) > .orr-table__cell {
+  .orr-table__row:has(> .orr-table__cell[data-actions]) > * {
     vertical-align: middle;
   }
   /* Read out, drawn nowhere. */
@@ -319,7 +319,8 @@
   /* records: narrow="list" puts the table in a box that knows its own width. Under 40em of the table's text, about four
      facts and two controls, each row is a record: the name and the controls on one line, a cell with no label on a line
      of its own, and the labeled ones two to a line. Controls with words go under it all. The header row is still
-     there for a screen reader; only a header with a control in it, such as a sort button, is drawn. */
+     there for a screen reader; a header is drawn only when it holds more than words, a sort button or a link, so
+     nothing the Tab key reaches is out of sight. A header in the body, scope="row", is one of its row's cells. */
   .orr-table-room {
     container: orr-table / inline-size;
     contain-intrinsic-inline-size: calc(5 * var(--space-48));
@@ -339,18 +340,26 @@
     .orr-table[data-narrow] > .orr-table__head {
       position: relative;
     }
+    /* The drawn headers are one row here, so it is the row that sticks. */
+    .orr-table[data-narrow][data-sticky-header] > .orr-table__head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background-color: var(--orr-table-fill);
+    }
     .orr-table[data-narrow] > .orr-table__head > .orr-table__row {
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-4) var(--space-20);
     }
-    .orr-table[data-narrow] .orr-table__header {
+    .orr-table[data-narrow] > .orr-table__head .orr-table__header {
       position: static;
       padding: var(--kit-table-cell-pad) 0;
       border: 0;
     }
     .orr-table[data-narrow]
-      .orr-table__header:not(:has(button, input, [tabindex])) {
+      > .orr-table__head
+      .orr-table__header:not([tabindex], :has(:not(.orr-table__said))) {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -359,7 +368,10 @@
       clip-path: inset(50%);
     }
     .orr-table[data-narrow]
-      > .orr-table__head:has(button, input, [tabindex]) {
+      > .orr-table__head:has(
+        .orr-table__header[tabindex],
+        .orr-table__header :not(.orr-table__said)
+      ) {
       border-block-end: var(--line-width) solid var(--line);
     }
 
@@ -409,7 +421,7 @@
       }
     }
 
-    .orr-table[data-narrow] .orr-table__body .orr-table__cell {
+    .orr-table[data-narrow] .orr-table__body .orr-table__row > * {
       display: block;
       order: 2;
       flex: 0 0 100%;
@@ -420,28 +432,59 @@
       background: none;
       text-align: start;
     }
+    .orr-table[data-narrow] .orr-table__body .orr-table__header {
+      color: var(--text);
+      font-size: inherit;
+      line-height: inherit;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell:is(:first-child, :last-child)::before,
+      .orr-table__row
+      > :is(:first-child, :last-child)::before,
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell:is(:first-child, :last-child)::after {
+      .orr-table__row
+      > :is(:first-child, :last-child)::after {
       content: none;
     }
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell:not([data-tone], [data-labeled], :first-child) {
+      .orr-table__row
+      > :not([data-tone], [data-labeled], :first-child) {
       color: var(--text-muted);
     }
     /* Half the line, less half the gap, so nothing else fits beside the name but the controls. */
-    .orr-table[data-narrow] .orr-table__body .orr-table__cell:first-child {
+    .orr-table[data-narrow] .orr-table__body .orr-table__row > :first-child {
       order: 0;
       flex: 1 1 50%;
       font-weight: var(--kit-weight-label);
     }
+    /* A checkbox to choose the row by, alone in the first cell: it stands before the name, in the cell after it. */
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell[data-labeled]:not(:first-child) {
+      .orr-table__row
+      > :first-child:has(> .orr-checkbox):has(
+        + :not([data-labeled], [data-actions])
+      ) {
+      display: flex;
+      flex: none;
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__row
+      > :first-child:has(> .orr-checkbox)
+      + :not([data-labeled], [data-actions]) {
+      order: 0;
+      flex: 1 1 50%;
+      color: var(--text);
+      font-weight: var(--kit-weight-label);
+    }
+    .orr-table[data-narrow]
+      .orr-table__body
+      .orr-table__row
+      > [data-labeled]:not(:first-child) {
       flex-basis: calc(50% - var(--space-12) / 2);
       align-self: flex-start;
       margin-block-start: var(--space-8);
@@ -453,7 +496,7 @@
       line-height: var(--type-line-height-13);
       font-weight: normal;
     }
-    .orr-table[data-narrow] .orr-table__body .orr-table__cell[data-actions] {
+    .orr-table[data-narrow] .orr-table__body .orr-table__row > [data-actions] {
       order: 1;
       flex: none;
       margin-inline-start: auto;
@@ -462,14 +505,16 @@
     /* An icon is taller than the name's line: it reaches into the row's own padding, not into the next line. */
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell[data-actions]:not(
+      .orr-table__row
+      > [data-actions]:not(
         :has(.orr-select, .orr-button:not([data-icon]))
       ) {
       margin-block: calc(-1 * var(--space-4));
     }
     .orr-table[data-narrow]
       .orr-table__body
-      .orr-table__cell[data-actions]:has(
+      .orr-table__row
+      > [data-actions]:has(
         .orr-select,
         .orr-button:not([data-icon])
       ) {

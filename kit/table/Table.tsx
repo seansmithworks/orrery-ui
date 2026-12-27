@@ -107,19 +107,27 @@ function SortGlyph({ sort }: { sort: TableSort }) {
   );
 }
 
+const HEADS: Record<string, string | undefined> = {
+  col: "columnheader",
+  colgroup: "columnheader",
+  row: "rowheader",
+  rowgroup: "rowheader",
+};
+
 function Header({
   numeric,
   sort,
   onSort,
   actions,
+  scope = "col",
   className,
   children,
   ...props
 }: TableHeaderProps) {
   return (
     <th
-      scope="col"
-      role="columnheader"
+      scope={scope}
+      role={HEADS[scope]}
       {...props}
       aria-sort={sort}
       data-numeric={numeric ? "" : undefined}

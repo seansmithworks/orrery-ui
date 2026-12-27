@@ -5,8 +5,11 @@ import { TAGS } from "./kit-test";
 /**
  * records.kit.spec.ts: a Table with narrow="list" (fixtures/kit-controls.html). Where its columns fit it is a table;
  * where they don't, each row is a record: the name and its controls on one line, then each fact under its label. It is
- * a table to a screen reader at every width. The whole page is kit/table/KeyList.example.tsx. Then <code> in a cell,
- * a row and a value: the brand's fixed-width font.
+ * a table to a screen reader at every width: Chromium's own tree is read here, and kit/table/Table.test.tsx holds the
+ * roles the parts write for the browsers that drop a table's when its display changes. The rest runs in WebKit too:
+ * ORRERY_BROWSERS=all npx playwright test -c example/playwright.config.ts records.kit --project=webkit.
+ * The whole page is kit/table/KeyList.example.tsx. Then <code> in a cell, a row and a value: the brand's fixed-width
+ * font.
  */
 
 const BRANDS = [
@@ -143,7 +146,9 @@ test.describe("API keys", () => {
 
   test("it is a table to a screen reader on a phone too, and each fact is said once", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "only Chromium gives its tree");
     await open(page, "keys", 390);
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
@@ -203,7 +208,120 @@ test.describe("API keys", () => {
   });
 });
 
+test("two keys that end in the same four characters are still two keys", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let n = 0;
+    crypto.randomUUID = () => `0-0-0-${n++}-00009QfT` as ReturnType<typeof crypto.randomUUID>;
+  });
+  await open(page, "keys", 390);
+  const cell = (name: string) => page.getByRole("cell", { name, exact: true });
+  await page.getByRole("button", { name: "Create key" }).press("Enter");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Twin");
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Done" }).press("Enter");
+  await expect(cell("sk_live_…9QfT")).toHaveCount(2);
+  await page.getByRole("button", { name: "Rename Twin" }).press("Enter");
+  await dialog.getByLabel("Name").fill("Twin two");
+  await page.keyboard.press("Enter");
+  await expect(cell("Twin two")).toHaveCount(1);
+  await expect(cell("Staging server")).toHaveCount(1);
+  await page.getByRole("button", { name: "Revoke Twin two" }).press("Enter");
+  await dialog.getByRole("button", { name: "Revoke key" }).press("Enter");
+  await expect(cell("Twin two")).toHaveCount(0);
+  await expect(cell("Staging server")).toHaveCount(1);
+});
+
 test.describe("other records", () => {
+  test("whatever takes focus in a header is drawn", async ({ page }) => {
+    await open(page, "records", 390);
+    const hidden = await page
+      .locator("th")
+      .locator("a, button, input:not([aria-hidden]), [tabindex='0']")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => (el as HTMLElement).tabIndex >= 0)
+          .filter((el) => {
+            const th = el.closest("th")!.getBoundingClientRect();
+            return th.width <= 1 || th.height <= 1;
+          })
+          .map((el) => el.textContent),
+      );
+    expect(hidden).toEqual([]);
+    await expect(page.getByRole("link", { name: "Name" })).toBeVisible();
+    // The words with nothing to press stay read out only.
+    const size = page.getByRole("columnheader", { name: "Size" });
+    expect((await size.boundingBox())!.width).toBe(1);
+  });
+
+  test("a checkbox stands before the name, on its line", async ({ page }) => {
+    for (const width of [320, 390]) {
+      await open(page, "records", width);
+      const row = page
+        .getByRole("table", { name: "Files" })
+        .locator("tbody tr")
+        .first();
+      const at = (sel: string) =>
+        row.locator(sel).first().evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const b = (
+            el.matches(".orr-checkbox, .orr-button") ? el : range
+          ).getBoundingClientRect();
+          return { left: b.left, right: b.right, middle: (b.top + b.bottom) / 2, top: b.top };
+        });
+      const [box, name, trash, size] = [
+        await at(".orr-checkbox"),
+        await at("th"),
+        await at(".orr-button"),
+        await at("[data-labeled]"),
+      ];
+      expect(Math.abs(box.middle - name.middle)).toBeLessThan(1.5);
+      expect(Math.abs(trash.middle - name.middle)).toBeLessThan(1.5);
+      expect(name.left - box.right).toBeCloseTo(12, 0);
+      expect(trash.left).toBeGreaterThan(name.right);
+      expect(size.top).toBeGreaterThan(name.middle);
+      const colors = await row.evaluate((el) =>
+        [el, el.querySelector("th")!].map((e) => getComputedStyle(e).color),
+      );
+      expect(colors[1]).toBe(colors[0]);
+    }
+  });
+
+  test("a row's own header is its name, drawn on a phone", async ({ page }) => {
+    await open(page, "records", 390);
+    const name = page.getByRole("rowheader", { name: "Monday" });
+    const box = (await name.boundingBox())!;
+    expect(box.width).toBeGreaterThan(100);
+    expect(box.height).toBeGreaterThan(16);
+    await expect(name).toHaveCSS("font-size", "14px");
+  });
+
+  test("with stickyHeader, the headers to sort by stay in view", async ({
+    page,
+  }) => {
+    await open(page, "records", 390);
+    await page.setViewportSize({ width: 390, height: 300 });
+    const invoices = page.getByRole("table", { name: "Invoices" });
+    await invoices
+      .locator("tbody tr")
+      .nth(1)
+      .evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const sort = invoices.getByRole("button", { name: "Due" });
+    const box = (await sort.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeLessThan(40);
+    // And over the record that scrolls under it.
+    expect(
+      await sort.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(b.left + 4, b.top + b.height / 2));
+      }),
+    ).toBe(true);
+  });
+
   test("a header to sort by stays; the rest are only read out", async ({
     page,
   }) => {

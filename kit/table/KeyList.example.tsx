@@ -1,7 +1,7 @@
 // Golden page: a project's API keys. Four facts and two controls each, so it is a Table, and narrow="list" draws each
 // key as a record on a phone. Create shows the secret once; rename and revoke each ask in a dialog. A key's cell is in
 // <code>. A revoked row takes its button with it, so focus goes to Create key.
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Button,
   CodeBlock,
@@ -20,6 +20,7 @@ import {
 
 /** The full secret is shown once and never kept. */
 type Key = {
+  id: string;
   name: string;
   end: string;
   created: string;
@@ -27,20 +28,23 @@ type Key = {
 };
 
 const KEYS: Key[] = [
-  { name: "Staging server", end: "9QfT", created: "2026-12-18" },
+  { id: "k4", name: "Staging server", end: "9QfT", created: "2026-12-18" },
   {
+    id: "k3",
     name: "Mobile app",
     end: "w3Lc",
     created: "2026-10-02",
     used: "2026-12-26",
   },
   {
+    id: "k2",
     name: "Nightly data export",
     end: "7hRm",
     created: "2026-08-14",
     used: "2026-12-25",
   },
   {
+    id: "k1",
     name: "CI pipeline",
     end: "Xp2a",
     created: "2026-05-30",
@@ -62,12 +66,15 @@ function NameForm({
   name = "",
   taken,
   submit,
+  cancel,
   onSubmit,
 }: {
   field: RefObject<HTMLInputElement | null>;
   name?: string;
   taken: string[];
   submit: string;
+  /** The dialog's own way out: a Dialog.Close. */
+  cancel: ReactNode;
   onSubmit: (name: string) => void;
 }) {
   const [problem, setProblem] = useState("");
@@ -103,7 +110,7 @@ function NameForm({
         </Field.Error>
       </Field.Root>
       <Form.Actions>
-        <Dialog.Close>Cancel</Dialog.Close>
+        {cancel}
         <Button variant="primary" type="submit">
           {submit}
         </Button>
@@ -167,6 +174,7 @@ function Create({
             field={field}
             taken={taken}
             submit="Create key"
+            cancel={<Dialog.Close>Cancel</Dialog.Close>}
             onSubmit={(name) => {
               // Your server makes the real one.
               const made = `sk_live_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -213,6 +221,7 @@ function Rename({
           name={name}
           taken={taken}
           submit="Save name"
+          cancel={<Dialog.Close>Cancel</Dialog.Close>}
           onSubmit={(next) => {
             onRename(next);
             setOpen(false);
@@ -292,6 +301,7 @@ function Keys() {
             onCreate={(name, secret) =>
               setKeys((all) => [
                 {
+                  id: crypto.randomUUID(),
                   name,
                   end: secret.slice(-4),
                   created: new Date().toISOString().slice(0, 10),
@@ -320,8 +330,8 @@ function Keys() {
             </Table.Row>
           </Table.Head>
           <Table.Body>
-            {keys.map(({ name, end, created, used }) => (
-              <Table.Row key={end}>
+            {keys.map(({ id, name, end, created, used }) => (
+              <Table.Row key={id}>
                 <Table.Cell>{name}</Table.Cell>
                 {/* No label: on a phone it sits under the name, and needs none. */}
                 <Table.Cell>
@@ -340,7 +350,7 @@ function Keys() {
                     onRename={(next) => {
                       setKeys((all) =>
                         all.map((k) =>
-                          k.end === end ? { ...k, name: next } : k,
+                          k.id === id ? { ...k, name: next } : k,
                         ),
                       );
                       Toast.show.success(`Renamed to ${next}`);
@@ -350,7 +360,7 @@ function Keys() {
                     name={name}
                     focusAfter={() => create.current}
                     onRevoke={() => {
-                      setKeys((all) => all.filter((k) => k.end !== end));
+                      setKeys((all) => all.filter((k) => k.id !== id));
                       Toast.show.success(`Revoked ${name}`);
                     }}
                   />

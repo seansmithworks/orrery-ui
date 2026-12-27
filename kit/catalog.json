@@ -5041,7 +5041,7 @@
       ],
       "useWhen": [
         "Records with three or more facts to compare: keys, invoices, deploys. KeyList.example.tsx is the whole page.",
-        "A table people also read on a phone: narrow=\"list\", the name in the first cell, a label on each fact's cell.",
+        "A table also read on a phone: narrow=\"list\", the name first or after a Checkbox, a label on each fact's cell.",
         "A column the person sorts: pass sort and onSort and reorder the rows yourself."
       ],
       "avoidWhen": [

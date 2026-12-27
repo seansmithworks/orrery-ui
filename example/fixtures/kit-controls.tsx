@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import {
   Avatar,
   Button,
+  Checkbox,
   DataList,
   IconButton,
   PageHeader,
@@ -395,6 +396,51 @@ const Headers = () => (
         actions={<Button variant="primary">Create key</Button>}
       />
     </div>
+    {(
+      [
+        [
+          "in a column",
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-8)",
+            }}
+          >
+            <Button variant="primary">Create key</Button>
+            <Button>Import</Button>
+          </div>,
+        ],
+        [
+          "in a row",
+          <Stack direction="row" gap={12}>
+            <Button>Import a key</Button>
+            <Button variant="primary">Create key</Button>
+          </Stack>,
+        ],
+        [
+          "too wide",
+          <Stack direction="row" gap={12}>
+            <Button>Import from a file</Button>
+            <Button variant="primary">Create key</Button>
+          </Stack>,
+        ],
+        [
+          "large",
+          <Button size="l" variant="primary">
+            Create key
+          </Button>,
+        ],
+      ] as [string, ReactNode][]
+    ).map(([name, actions]) => (
+      <div key={name} data-header={name}>
+        <PageHeader
+          title="API keys"
+          description="Secret keys let your code call this project’s API. Keep them out of browsers and public repos."
+          actions={actions}
+        />
+      </div>
+    ))}
     <div data-header="no words">
       <PageHeader
         title="API keys"
@@ -481,6 +527,52 @@ const Records = () => (
             </Table.Cell>
           </Table.Row>
         ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Files" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>
+            <Checkbox aria-label="Select all" />
+          </Table.Header>
+          <Table.Header>
+            <a href="#by-name">Name</a>
+          </Table.Header>
+          <Table.Header>Size</Table.Header>
+          <Table.Header>Kind</Table.Header>
+          <Table.Header actions>Actions</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {["Alpha report", "Beta report"].map((name) => (
+          <Table.Row key={name}>
+            <Table.Cell>
+              <Checkbox aria-label={`Select ${name}`} />
+            </Table.Cell>
+            <Table.Header scope="row">{name}</Table.Header>
+            <Table.Cell label="Size">3 MB</Table.Cell>
+            <Table.Cell label="Kind">PDF</Table.Cell>
+            <Table.Cell actions>
+              <Trash who={name} />
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+    <Table.Root aria-label="Days" narrow="list">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Day</Table.Header>
+          <Table.Header numeric>Orders</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        <Table.Row>
+          <Table.Header scope="row">Monday</Table.Header>
+          <Table.Cell numeric label="Orders">
+            4
+          </Table.Cell>
+        </Table.Row>
       </Table.Body>
     </Table.Root>
     <RowList.Root aria-label="Commits">
