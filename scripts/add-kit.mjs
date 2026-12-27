@@ -339,10 +339,11 @@ const USAGE = `Adds Orrery to your React app, or updates the copy that is there.
                    or a folder in your app holding your own, such as ./brand (make one with tokens/new-brand.mjs --mine)
   --dark <who>     who picks dark mode: system, or app (class="dark" or data-theme="dark"). Read from your CSS when left out
   --layers <names> your CSS layers, lowest first, such as "reset, base, components, utilities". Read from your CSS when left out
+  --job <name>     also copies a finished screen: ${jobNames().join(", ")}. Updates keep it
   --agents         also adds a short section to your AGENTS.md or CLAUDE.md
   --status         says which files of the copy you changed, and writes nothing
   --force          overwrites files you changed, and says which
-  --no-install     leaves the two packages for you to install
+  --no-install     leaves the packages for you to install
 `;
 
 const list = (files) => files.map((f) => `     ${f}`).join("\n");
