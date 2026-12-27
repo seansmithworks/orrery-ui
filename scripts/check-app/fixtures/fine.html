@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page that is fine</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } a { color: #9cf; } }
+  main { max-width: 34rem; }
+  /* A ring drawn with a shadow, not an outline. */
+  .soft:focus-visible { outline: none; box-shadow: 0 0 0 3px #36c; }
+  label { display: block; margin-bottom: 4px; }
+  input, button { font: inherit; padding: 8px 12px; }
+  nav a[aria-current] { font-weight: 700; text-decoration: underline; }
+  nav a { margin-right: 16px; text-decoration: none; }
+  input:focus-visible + span { outline: 2px solid #36c; }
+  .fly .menu { opacity: 0; visibility: hidden; }
+  .fly:hover .menu, .fly button[aria-expanded="true"] + .menu { opacity: 1; visibility: visible; }
+</style>
+</head>
+<body>
+<main>
+  <nav aria-label="Main"><a href="/fine.html" aria-current="page">Team</a><a href="/faults.html">Billing</a></nav>
+  <h1>Invite someone</h1>
+  <p>They get an email with a link that works for seven days.</p>
+  <p><label for="email">Email</label><input id="email" type="email"></p>
+  <p><button class="soft" type="button">Send invite</button></p>
+  <!-- Each of these looks like a fault to a machine and is none. -->
+  <ul><li>Ana Ruiz <button type="button" role="combobox" aria-label="Role for Ana Ruiz" aria-expanded="false" aria-controls="roles">Admin</button></li></ul>
+  <p><button type="button" title="Undo (Ctrl+Z)">Undo</button></p>
+  <fieldset style="line-height: 1; border: 0; padding: 0">
+    <legend>Shape</legend>
+    <label style="margin: 0"><input type="radio" name="shape" checked style="margin: 0"> Circle</label>
+    <label style="margin: 0"><input type="radio" name="shape" style="margin: 0"> Square</label>
+  </fieldset>
+  <p><button type="button" style="outline: 3px solid #36c">Shown as focused</button></p>
+  <div class="fly"><button type="button" aria-expanded="false">Languages</button><div class="menu"><a href="/fine.html">French</a></div></div>
+  <span title="ctx_ver=Z39.88-2004&amp;rft_val_fmt=book">&nbsp;</span>
+  <div title="Main menu"><button type="button" aria-label="Open">=</button></div>
+  <p style="position: relative"><input type="checkbox" aria-label="Sidebar" style="position: absolute; opacity: 0; width: 40px; height: 32px"><span aria-hidden="true">&#9776;</span></p>
+  <a href="#" style="display: none">Kept for later</a>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="0" height="10">
+  <div><a href="/faults.html" style="display: inline-block"><div title="upvote" style="width: 24px; height: 24px; background: #555"></div></a></div>
+</main>
+</body>
+</html>
