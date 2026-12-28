@@ -52,8 +52,8 @@
   --layout-gutter: 56px;
   --layout-rail: 300px;
   --layout-label: 140px;
-  --radius-panel: 12px;
-  --radius-control: 8px;
+  --radius-panel: 8px;
+  --radius-control: 6px;
   --radius-round: 9999px;
   --radius-tick: 4px;
   --line-width: 1px;

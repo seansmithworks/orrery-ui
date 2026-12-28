@@ -1,5 +1,5 @@
 {
-  "$description": "Brand ledger (mold-break world 2, fintech tool): cool mint-gray and bank green; Manrope with JetBrains Mono figures; medium radii; compact card padding.",
+  "$description": "Brand ledger (mold-break world 2, fintech tool): cool mint-gray and bank green; Manrope with JetBrains Mono figures; fields are lines to write on; section titles stand beside their content; cards are sheets with no line; medium radii; compact card padding.",
   "$extensions": {
     "com.orrery": {
       "name": "ledger",
@@ -41,13 +41,13 @@
   "radius": {
     "radius-panel": {
       "$value": {
-        "value": 12,
+        "value": 8,
         "unit": "px"
       }
     },
     "radius-control": {
       "$value": {
-        "value": 8,
+        "value": 6,
         "unit": "px"
       }
     },
@@ -210,6 +210,51 @@
     },
     "secondary-fill": {
       "$value": 1
+    },
+    "step-title": {
+      "$value": "{type.size.16}"
+    },
+    "step-page": {
+      "$value": "{type.size.22}"
+    },
+    "step-page-l": {
+      "$value": "{type.size.30}"
+    },
+    "step-page-narrow": {
+      "$value": "{type.size.25}"
+    },
+    "step-figure": {
+      "$value": "{type.size.30}"
+    },
+    "step-figure-l": {
+      "$value": "{type.size.44}"
+    },
+    "word-room": {
+      "$value": {
+        "value": 0.04,
+        "unit": "em"
+      }
+    },
+    "control-height": {
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "field-rule": {
+      "$value": 1
+    },
+    "section-side": {
+      "$value": 1
+    },
+    "figure-mono": {
+      "$value": 1
+    },
+    "figure-rule": {
+      "$value": 1
+    },
+    "thread-gap": {
+      "$value": "{spacing.space-20}"
     }
   }
 }
