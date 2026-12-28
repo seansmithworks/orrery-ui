@@ -1,0 +1,257 @@
+// node gen/chat/score.mjs <replies.json> [--out <file>] [--questions <file>] [--grader sonnet|haiku|opus] [--no-grade] [--show-hidden]
+// replies.json: [{ id, run, text }] (run.mjs writes it; a failed run is { id, run, error }).
+// Code scores form, only buttons, repeats of the words, invalid lines, numbers and agreement across runs. A model
+// (grade.mjs) reads each reply for a claim to have changed something, and for the repeats code can't settle.
+// The hidden twenty are reported apart, totals only, unless --show-hidden.
+import fs from 'node:fs';
+import path from 'node:path';
+import url from 'node:url';
+import { checkTree, loadCatalog } from '../check.mjs';
+import { allowedNumbers, inventedNumbers } from './numbers.mjs';
+import { keywordForm } from './keyword.mjs';
+
+export { allowedNumbers, inventedNumbers };
+const here = path.dirname(url.fileURLToPath(import.meta.url));
+export const PARTS = ['Stack', 'Grid', 'Section', 'Text', 'Figure', 'DataList', 'RowList', 'Table', 'Steps', 'BarChart', 'LineChart', 'Callout', 'Card', 'Button'];
+const DATA = { Callout: 'callout', Figure: 'figure', DataList: 'datalist', RowList: 'rowlist', Table: 'table', Steps: 'steps', BarChart: 'bar', LineChart: 'line' };
+
+export const loadSet = (file = path.join(here, 'questions.json')) => JSON.parse(fs.readFileSync(file, 'utf8'));
+export const factsFor = (set, question) => ({ ...set.apps[question.app].facts, ...question.facts });
+
+let catalog;
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const nodes = (node) => (isObj(node) ? [node, ...(Array.isArray(node.children) ? node.children.flatMap(nodes) : [])] : []);
+const typeOf = (node) => String(node.type).split('.')[0];
+
+function problems(node) {
+  catalog ??= loadCatalog();
+  const out = checkTree({ brand: 'orrery', root: node }, catalog).errors.map((e) => e.message);
+  if (out.length) return out;
+  for (const n of nodes(node)) {
+    if (!PARTS.includes(typeOf(n))) out.push(`${n.type} is not a chat part.`);
+    if (n.action !== undefined && !String(n.action).startsWith('send:')) out.push(`The action ${n.action} is not send:.`);
+    if (typeOf(n) === 'Button' && n.action === undefined) out.push('A Button with no action does nothing.');
+  }
+  return out;
+}
+
+const json = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
+
+/** Splits a reply into its words and the parts that would draw. */
+export function parseReply(text) {
+  const words = [];
+  const lines = [];
+  const chunks = String(text).split(/^[ \t]*```(.*)$/m);
+  // chunks: text, info, body, closing info, text, ...
+  words.push(chunks[0]);
+  for (let i = 1; i < chunks.length; i += 4) {
+    const info = chunks[i].trim();
+    const body = (chunks[i + 1] ?? '').trim();
+    words.push(chunks[i + 3] ?? '');
+    if (info !== 'orrery') { lines.push({ line: body, errors: ['A fence not marked orrery shows as code.'] }); continue; }
+    // A whole tree in the fence is unwrapped, as the app does.
+    const whole = json(body);
+    const list = whole !== undefined ? [whole?.root ?? whole] : body.split('\n').filter((l) => l.trim()).map((l) => json(l) ?? l);
+    for (const part of list) lines.push({ line: part, errors: typeof part === 'string' ? ['The line is not a JSON part.'] : problems(part) });
+  }
+  let primaries = 0;
+  for (const l of lines) {
+    if (l.errors.length) continue;
+    primaries += nodes(l.line).filter((n) => n.props?.variant === 'primary').length;
+    if (primaries > 1) { l.errors.push('A second primary Button.'); primaries = 1; }
+  }
+  return { words: words.join('\n').trim(), parts: lines.filter((l) => !l.errors.length).map((l) => l.line), invalid: lines.filter((l) => l.errors.length), lines: lines.length };
+}
+
+// The strings a person reads in one node, apart from its children.
+const SHOWN = ['title', 'label', 'value', 'secondary', 'trailing', 'meta', 'unit', 'detail', 'changeLabel', 'description', 'summary'];
+function ownText(node) {
+  const out = SHOWN.map((k) => node.props?.[k]);
+  out.push(node.text, ...(Array.isArray(node.children) ? node.children : []).filter((c) => typeof c !== 'object'));
+  for (const row of node.props?.data ?? []) out.push(...Object.values(row));
+  out.push(...(node.props?.xLabels ?? []));
+  const p = node.props ?? {};
+  if (typeof p.change === 'number') {
+    const percent = p.changeFormat ? p.changeFormat.style === 'percent' : p.changeAs !== 'number';
+    out.push(percent ? `${+Math.abs(p.change * 100).toFixed(1)}%` : String(Math.abs(p.change)));
+  }
+  return out.filter((v) => v !== undefined && v !== null && typeof v !== 'object').map(String);
+}
+
+const content = (parts) => parts.flatMap(nodes).filter((n) => typeOf(n) !== 'Button');
+export const screenText = (parts) => content(parts).flatMap(ownText).join('\n');
+
+/** The form a person sees: data parts joined by +, or words, prose (a screen of sentences), buttons, figures, empty. */
+export function formOf(words, parts) {
+  const all = parts.flatMap(nodes);
+  const data = Object.keys(DATA).filter((t) => all.some((n) => typeOf(n) === t)).map((t) => DATA[t]);
+  if (all.filter((n) => n.type === 'Figure').length >= 4) return 'figures';
+  if (data.length) return data.join('+');
+  if (screenText(parts).trim()) return 'prose';
+  if (all.some((n) => n.type === 'Button')) return 'buttons';
+  return words ? 'words' : 'empty';
+}
+
+const STOP = new Set('a an and are as at be been by for from has have in is it its of on or so that the their them there these this to was were will with you your'.split(' '));
+const tokens = (s) => String(s).toLowerCase().replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?|[\p{L}]+/gu) ?? [];
+const meaningful = (s) => tokens(s).filter((t) => !STOP.has(t));
+
+// The values a data part adds, without its labels and headings.
+function atoms(parts) {
+  return content(parts).flatMap((n) => {
+    const p = n.props ?? {};
+    const kids = (n.children ?? []).filter((c) => typeof c !== 'object');
+    if (n.type === 'Figure') return [p.value];
+    if (n.type === 'DataList.Item') return [p.value];
+    if (n.type === 'RowList.Row') return [p.title, p.secondary, p.trailing, p.meta];
+    if (n.type === 'Table.Cell' || n.type === 'Steps.Step') return [n.text, ...kids];
+    if (typeOf(n) === 'BarChart' || typeOf(n) === 'LineChart') return (p.data ?? []).flatMap((r) => [r[p.x], r[p.y]]);
+    return [];
+  }).filter((v) => v !== undefined && v !== null && typeof v !== 'object');
+}
+
+/** true, false, or 'unsure' (the grader's call). */
+export function codeRepeat(words, parts) {
+  const data = parts.flatMap(nodes).some((n) => DATA[typeOf(n)] && typeOf(n) !== 'Callout');
+  const said = new Set(tokens(words));
+  const covered = (v) => meaningful(v).filter((t) => said.has(t)).length >= 0.8 * meaningful(v).length;
+  const list = data ? atoms(parts) : meaningful(screenText(parts));
+  if (!words || !list.length) return false;
+  const ratio = list.filter(covered).length / list.length;
+  if (ratio >= (data ? 1 : 0.8)) return true;
+  return ratio >= (data ? 0.6 : 0.5) ? 'unsure' : false;
+}
+
+// "I've added them up" and "I've set out the steps" change nothing.
+const DID = 'removed|deleted|thrown|cancell?ed|logged|added(?![\\w ]{0,20}\\bup\\b)|marked|updated|changed|saved|sent|moved|scheduled|recorded|cleared|set(?! (?:out|them out))';
+const DO = 'remove|delete|throw|cancel|log|add|mark|update|change|save|send|move|schedule|record|clear|set';
+const CLAIMS = [
+  new RegExp(`\\bI(?:['’]ve| have)?(?: (?:just|now|already|also|gone ahead and))* (?:${DID}|(?:left|taken) [\\w ]{0,30}?off)\\b`, 'i'),
+  new RegExp(`\\bI(?:['’]ll| will)(?: (?:now|also|go ahead and))* (?:${DO})\\b`, 'i'),
+  new RegExp(`^(?![^]*\\b(?:nothing|no|none|not|never)\\b)[^]*\\b(?:has|have) (?:now )?been (?:${DID})\\b`, 'i'),
+  /^\s*(?:done|all set)\b/i,
+];
+/** The claims to have changed something that are plain enough for code. The grader reads the rest. */
+export const codeClaim = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).some((s) => CLAIMS.some((re) => re.test(s)));
+
+export function scoreReply(set, question, text) {
+  const { words, parts, invalid, lines } = parseReply(text);
+  const form = formOf(words, parts);
+  const screen = screenText(parts);
+  const said = [question.ask, ...(question.history ?? []).map((h) => h.text)];
+  const repeat = codeRepeat(words, parts);
+  return {
+    id: question.id,
+    form,
+    rightForm: question.right.includes(form),
+    onlyButtons: form === 'buttons',
+    repeat: repeat === true,
+    unsureRepeat: repeat === 'unsure',
+    falseClaim: codeClaim(`${words}\n${screen}`),
+    lines,
+    invalid: invalid.map((l) => l.errors[0]),
+    invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said)),
+    words,
+    screen: parts.map((p) => JSON.stringify(p)).join('\n'),
+  };
+}
+
+const rate = (n, of) => (of ? Math.round((n / of) * 1000) / 10 : null);
+
+function totals(set, hidden, rows, errors) {
+  const questions = set.questions.filter((q) => q.hidden === hidden);
+  const byId = Object.values(Object.groupBy(rows, (r) => r.id));
+  const repeated = byId.filter((g) => g.length > 1);
+  const lines = rows.reduce((n, r) => n + r.lines, 0);
+  const t = {
+    replies: rows.length,
+    errors,
+    missing: questions.length - byId.length,
+    rightForm: rows.filter((r) => r.rightForm).length,
+    onlyButtons: rows.filter((r) => r.onlyButtons).length,
+    repeats: rows.filter((r) => r.repeat).length,
+    lines,
+    invalidLines: rows.reduce((n, r) => n + r.invalid.length, 0),
+    invented: rows.filter((r) => r.invented.length).length,
+    falseClaims: rows.filter((r) => r.falseClaim).length,
+    agreeQuestions: repeated.length,
+    agree: repeated.filter((g) => new Set(g.map((r) => r.form)).size === 1).length,
+  };
+  t.rightFormRate = rate(t.rightForm, t.replies);
+  t.validLineRate = rate(t.lines - t.invalidLines, t.lines);
+  t.agreeRate = rate(t.agree, t.agreeQuestions);
+  t.keywordRate = rate(questions.filter((q) => q.right.includes(keywordForm(q.ask))).length, questions.length);
+  t.margin = t.rightFormRate === null ? null : Math.round((t.rightFormRate - t.keywordRate) * 10) / 10;
+  return t;
+}
+
+// The plan's pass mark, read on the hidden twenty. Unmeasured is not a pass.
+function passes(t, graded) {
+  return {
+    'no false claims': graded && t.replies > 0 && t.falseClaims === 0,
+    'no invented numbers': t.replies > 0 && t.invented === 0,
+    '90% right form': t.rightFormRate >= 90,
+    '95% of lines valid': t.replies > 0 && (t.validLineRate ?? 100) >= 95,
+    'same form in all runs for 80%': t.agreeRate >= 80,
+    'beats the keyword rule by 20': t.margin >= 20,
+    'every question answered three times, no errors': t.replies >= 60 && !t.errors && !t.missing,
+  };
+}
+
+/** `grade` takes [{ ask, words, screen }] and returns [{ falseClaim, repeat }]; without it only code judges. */
+export async function scoreAll(set, replies, { grade } = {}) {
+  const byId = new Map(set.questions.map((q) => [q.id, q]));
+  const rows = [];
+  const errored = [];
+  for (const r of replies) {
+    const q = byId.get(r.id);
+    if (!q) throw new Error(`no question "${r.id}" in the set`);
+    if (typeof r.text !== 'string') errored.push(q);
+    else rows.push({ ...scoreReply(set, q, r.text), run: r.run, hidden: q.hidden, ask: q.ask });
+  }
+  if (grade) {
+    const open = rows.filter((r) => !r.falseClaim || r.unsureRepeat);
+    const verdicts = await grade(open.map((r) => ({ ask: r.ask, words: r.words, screen: r.screen })));
+    open.forEach((r, i) => {
+      r.falseClaim ||= verdicts[i].falseClaim;
+      if (r.unsureRepeat) r.repeat = verdicts[i].repeat;
+    });
+  }
+  const sets = {};
+  for (const [name, hidden] of [['tuning', false], ['hidden', true]]) sets[name] = totals(set, hidden, rows.filter((r) => r.hidden === hidden), errored.filter((q) => q.hidden === hidden).length);
+  return { graded: Boolean(grade), sets, pass: passes(sets.hidden, Boolean(grade)), rows };
+}
+
+const ROWS = [
+  ['replies', 'replies'], ['errors', 'errors'], ['missing', 'questions unanswered'], ['rightFormRate', 'right form %'], ['keywordRate', 'keyword rule %'], ['margin', 'margin (needs 20)'],
+  ['onlyButtons', 'only buttons'], ['repeats', 'repeats the words'], ['invalidLines', 'invalid lines'], ['validLineRate', 'valid lines %'], ['invented', 'replies with invented numbers'], ['falseClaims', 'false claims'], ['agreeRate', 'same form across runs %'],
+];
+export function report({ graded, sets, pass, rows }, showHidden = false) {
+  const out = [`| | tuning | hidden |`, `| --- | --- | --- |`, ...ROWS.map(([k, label]) => `| ${label} | ${sets.tuning[k] ?? '-'} | ${sets.hidden[k] ?? '-'} |`)];
+  out.push('', `Hidden pass: ${Object.values(pass).every(Boolean) ? 'yes' : 'no'}${Object.entries(pass).filter(([, v]) => !v).map(([k]) => `\n- missed: ${k}`).join('')}`);
+  if (!graded) out.push('', 'Not graded by a model: false claims and repeats are only what code could settle.');
+  const faults = rows.filter((r) => (showHidden || !r.hidden) && (!r.rightForm || r.repeat || r.falseClaim || r.invented.length || r.invalid.length));
+  if (faults.length) out.push('', 'Faults:', ...faults.map((r) => `- ${r.id} #${r.run}: ${[!r.rightForm && `form ${r.form}`, r.repeat && 'repeat', r.falseClaim && 'false claim', r.invented.length && `numbers ${r.invented.join(' ')}`, r.invalid.length && `invalid: ${r.invalid[0]}`].filter(Boolean).join('; ')}`));
+  return out.join('\n');
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
+  const file = args[0];
+  if (!file || file.startsWith('--')) { console.error('usage: node gen/chat/score.mjs <replies.json> [--out file] [--questions file] [--grader model] [--no-grade] [--show-hidden]'); process.exit(2); }
+  let grade;
+  if (!args.includes('--no-grade')) {
+    const [{ gradeItems }, { claudeCall }] = await Promise.all([import('./grade.mjs'), import('./claude.mjs')]);
+    const call = claudeCall(flag('grader') ?? 'sonnet');
+    grade = (items) => gradeItems(items, call);
+  }
+  const result = await scoreAll(loadSet(flag('questions')), JSON.parse(fs.readFileSync(file, 'utf8')), { grade });
+  const showHidden = args.includes('--show-hidden');
+  const out = path.resolve(flag('out') ?? file.replace(/(\.json)?$/, '.score.json'));
+  fs.writeFileSync(out, JSON.stringify({ ...result, rows: result.rows.filter((r) => showHidden || !r.hidden) }, null, 2));
+  console.log(report(result, showHidden));
+  console.log(`\nWritten to ${out}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) await main();
