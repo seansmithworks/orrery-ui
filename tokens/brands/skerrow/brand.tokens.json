@@ -1,5 +1,5 @@
 {
-  "$description": "Brand skerrow (example product: a phone app for night ferries), from a maritime signal flag chart: square, ruled, flag blue on pale water or night water; Jost over Source Sans 3; the five scale fills are the five flag cloths.",
+  "$description": "Brand skerrow (example product: a phone app for night ferries), from a maritime signal flag chart: square, ruled, flag blue on pale water or night water; Jost over Source Sans 3; the five scale fills are the five flag cloths; what the traveler says and the open tab are whole blue flags.",
   "$extensions": {
     "com.orrery": {
       "name": "skerrow",
@@ -142,6 +142,72 @@
     },
     "fill-edge": {
       "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.14}"
+    },
+    "step-body": {
+      "$value": "{type.size.16}"
+    },
+    "step-title": {
+      "$value": "{type.size.17}"
+    },
+    "step-heading": {
+      "$value": "{type.size.25}"
+    },
+    "step-page": {
+      "$value": "{type.size.30}"
+    },
+    "control-height": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "figure-rule": {
+      "$value": 1
+    },
+    "table-head-fill": {
+      "$value": 1
+    },
+    "icon-size": {
+      "$value": "{spacing.space-24}"
+    },
+    "step-page-l": {
+      "$value": "{type.size.64}"
+    },
+    "step-page-narrow": {
+      "$value": "{type.size.44}"
+    },
+    "step-figure": {
+      "$value": "{type.size.44}"
+    },
+    "step-figure-l": {
+      "$value": "{type.size.64}"
+    },
+    "tabs-fill": {
+      "$value": 1
+    },
+    "message-label-width": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "message-align-user": {
+      "$value": 1
+    },
+    "message-bubble": {
+      "$value": 1
+    },
+    "message-bubble-selected": {
+      "$value": 1
+    },
+    "message-band": {
+      "$value": 1
+    },
+    "message-radius": {
+      "$value": "{radius.radius-control}"
     }
   },
   "radius": {
