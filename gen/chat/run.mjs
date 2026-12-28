@@ -1,5 +1,6 @@
 // node gen/chat/run.mjs --prompt <module.mjs> [--model sonnet|haiku|opus] [--runs 3] [--out <dir>] [--only <id>[,<id>]]
-// Asks every question N times, four calls at a time, and writes <out>/replies.json for score.mjs.
+// Asks every question N times, four calls at a time, and writes <out>/replies.json for score.mjs, with the hidden
+// questions' replies apart in <out>/hidden/replies.json.
 // The prompt module exports buildPrompt({ app, about, facts, history, ask }) returning { system, user }.
 // history is [{ role: 'user' | 'assistant', text }], possibly empty.
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
 import { claudeCall } from './claude.mjs';
-import { loadSet, factsFor } from './score.mjs';
+import { loadSet, factsFor, hiddenPath } from './score.mjs';
 
 const CONCURRENCY = 4;
 
@@ -37,6 +38,17 @@ export async function runSet({ set, buildPrompt, call, runs = 3, only, log = () 
   return { replies: out.filter(Boolean), aborted: failing >= CONCURRENCY };
 }
 
+/** Writes the replies, the hidden questions' ones apart. Returns the file to hand to score.mjs. */
+export function writeReplies(set, replies, out) {
+  const hidden = new Set(set.questions.filter((q) => q.hidden).map((q) => q.id));
+  const file = path.join(out, 'replies.json');
+  for (const [to, list] of [[file, replies.filter((r) => !hidden.has(r.id))], [hiddenPath(file), replies.filter((r) => hidden.has(r.id))]]) {
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, JSON.stringify(list, null, 2));
+  }
+  return file;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const flag = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -48,11 +60,10 @@ async function main() {
   const model = flag('model', 'sonnet');
   const out = path.resolve(flag('out', path.join(os.tmpdir(), `gen-chat-${model}`)));
   const only = flag('only')?.split(',');
-  const { replies, aborted } = await runSet({ set: loadSet(flag('questions')), buildPrompt, call: claudeCall(model), runs, only, log: (s) => console.error(s) });
+  const set = loadSet(flag('questions'));
+  const { replies, aborted } = await runSet({ set, buildPrompt, call: claudeCall(model), runs, only, log: (s) => console.error(s) });
   if (!replies.length) { console.error('no question matches --only'); process.exit(2); }
-  fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'replies.json'), JSON.stringify(replies, null, 2));
-  console.log(path.join(out, 'replies.json'));
+  console.log(writeReplies(set, replies, out));
   if (aborted) { console.error('stopped early: four calls in a row failed'); process.exit(3); }
 }
 

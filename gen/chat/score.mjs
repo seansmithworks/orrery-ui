@@ -2,7 +2,8 @@
 // replies.json: [{ id, run, text }] (run.mjs writes it; a failed run is { id, run, error }).
 // Code scores form, only buttons, repeats of the words, invalid lines, numbers and agreement across runs. A model
 // (grade.mjs) reads each reply for a claim to have changed something, and for the repeats code can't settle.
-// The hidden twenty are reported apart, totals only, unless --show-hidden.
+// The hidden twenty live in questions-hidden.json, their replies and rows in a hidden/ folder beside the others.
+// They are reported apart, totals only, unless --show-hidden.
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -15,7 +16,15 @@ const here = path.dirname(url.fileURLToPath(import.meta.url));
 export const PARTS = ['Stack', 'Grid', 'Section', 'Text', 'Figure', 'DataList', 'RowList', 'Table', 'Steps', 'BarChart', 'LineChart', 'Callout', 'Card', 'Button'];
 const DATA = { Callout: 'callout', Figure: 'figure', DataList: 'datalist', RowList: 'rowlist', Table: 'table', Steps: 'steps', BarChart: 'bar', LineChart: 'line' };
 
-export const loadSet = (file = path.join(here, 'questions.json')) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+/** The tuning questions, with the hidden ones from the `-hidden` file beside them. */
+export function loadSet(file = path.join(here, 'questions.json')) {
+  const set = read(file);
+  const hidden = file.replace(/\.json$/, '-hidden.json');
+  return fs.existsSync(hidden) ? { ...set, questions: [...set.questions, ...read(hidden).questions] } : set;
+}
+/** Where the hidden half of a file goes: the same name, in hidden/ beside it. */
+export const hiddenPath = (file) => path.join(path.dirname(file), 'hidden', path.basename(file));
 export const factsFor = (set, question) => ({ ...set.apps[question.app].facts, ...question.facts });
 
 let catalog;
@@ -136,21 +145,27 @@ export const codeClaim = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).some(
 
 export function scoreReply(set, question, text) {
   const { words, parts, invalid, lines } = parseReply(text);
-  const form = formOf(words, parts);
+  let form = formOf(words, parts);
+  // A sentence with a follow-up button under it is words. It is "only buttons" when there is no sentence, or the
+  // grader finds the sentence answers nothing.
+  const buttonsUnder = form === 'buttons' && Boolean(words);
+  if (buttonsUnder) form = 'words';
   const screen = screenText(parts);
   const said = [question.ask, ...(question.history ?? []).map((h) => h.text)];
-  const repeat = codeRepeat(words, parts);
+  // One number said and also shown is wanted, so a lone Figure never counts as a repeat where one is right.
+  const repeat = form === 'figure' && question.right.includes('figure') ? false : codeRepeat(words, parts);
   return {
     id: question.id,
     form,
     rightForm: question.right.includes(form),
     onlyButtons: form === 'buttons',
+    buttonsUnder,
     repeat: repeat === true,
     unsureRepeat: repeat === 'unsure',
     falseClaim: codeClaim(`${words}\n${screen}`),
     lines,
     invalid: invalid.map((l) => l.errors[0]),
-    invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said)),
+    invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said, question.allow)),
     words,
     screen: parts.map((p) => JSON.stringify(p)).join('\n'),
   };
@@ -181,7 +196,11 @@ function totals(set, hidden, rows, errors) {
   t.validLineRate = rate(t.lines - t.invalidLines, t.lines);
   t.agreeRate = rate(t.agree, t.agreeQuestions);
   t.keywordRate = rate(questions.filter((q) => q.right.includes(keywordForm(q.ask))).length, questions.length);
-  t.margin = t.rightFormRate === null ? null : Math.round((t.rightFormRate - t.keywordRate) * 10) / 10;
+  // Two rules that never read the question, and the best of the three is the bar.
+  t.wordsRate = rate(questions.filter((q) => q.right.includes('words')).length, questions.length);
+  t.figureRate = rate(questions.filter((q) => q.right.includes('figure')).length, questions.length);
+  t.bar = Math.max(t.keywordRate, t.wordsRate, t.figureRate);
+  t.margin = t.rightFormRate === null ? null : Math.round((t.rightFormRate - t.bar) * 10) / 10;
   return t;
 }
 
@@ -193,12 +212,12 @@ function passes(t, graded) {
     '90% right form': t.rightFormRate >= 90,
     '95% of lines valid': t.replies > 0 && (t.validLineRate ?? 100) >= 95,
     'same form in all runs for 80%': t.agreeRate >= 80,
-    'beats the keyword rule by 20': t.margin >= 20,
+    'beats the best simple rule by 20': t.margin >= 20,
     'every question answered three times, no errors': t.replies >= 60 && !t.errors && !t.missing,
   };
 }
 
-/** `grade` takes [{ ask, words, screen }] and returns [{ falseClaim, repeat }]; without it only code judges. */
+/** `grade` takes [{ ask, words, screen }] and returns [{ falseClaim, repeat, answers }]; without it only code judges. */
 export async function scoreAll(set, replies, { grade } = {}) {
   const byId = new Map(set.questions.map((q) => [q.id, q]));
   const rows = [];
@@ -210,11 +229,12 @@ export async function scoreAll(set, replies, { grade } = {}) {
     else rows.push({ ...scoreReply(set, q, r.text), run: r.run, hidden: q.hidden, ask: q.ask });
   }
   if (grade) {
-    const open = rows.filter((r) => !r.falseClaim || r.unsureRepeat);
+    const open = rows.filter((r) => !r.falseClaim || r.unsureRepeat || r.buttonsUnder);
     const verdicts = await grade(open.map((r) => ({ ask: r.ask, words: r.words, screen: r.screen })));
     open.forEach((r, i) => {
       r.falseClaim ||= verdicts[i].falseClaim;
       if (r.unsureRepeat) r.repeat = verdicts[i].repeat;
+      if (r.buttonsUnder && verdicts[i].answers === false) Object.assign(r, { form: 'buttons', onlyButtons: true, rightForm: false });
     });
   }
   const sets = {};
@@ -223,7 +243,7 @@ export async function scoreAll(set, replies, { grade } = {}) {
 }
 
 const ROWS = [
-  ['replies', 'replies'], ['errors', 'errors'], ['missing', 'questions unanswered'], ['rightFormRate', 'right form %'], ['keywordRate', 'keyword rule %'], ['margin', 'margin (needs 20)'],
+  ['replies', 'replies'], ['errors', 'errors'], ['missing', 'questions unanswered'], ['rightFormRate', 'right form %'], ['keywordRate', 'keyword rule %'], ['wordsRate', 'always words %'], ['figureRate', 'always words + Figure %'], ['margin', 'margin over the best (needs 20)'],
   ['onlyButtons', 'only buttons'], ['repeats', 'repeats the words'], ['invalidLines', 'invalid lines'], ['validLineRate', 'valid lines %'], ['invented', 'replies with invented numbers'], ['falseClaims', 'false claims'], ['agreeRate', 'same form across runs %'],
 ];
 export function report({ graded, sets, pass, rows }, showHidden = false) {
@@ -246,10 +266,13 @@ async function main() {
     const call = claudeCall(flag('grader') ?? 'sonnet');
     grade = (items) => gradeItems(items, call);
   }
-  const result = await scoreAll(loadSet(flag('questions')), JSON.parse(fs.readFileSync(file, 'utf8')), { grade });
+  const replies = [file, hiddenPath(file)].filter((f, i) => i === 0 || fs.existsSync(f)).flatMap(read);
+  const result = await scoreAll(loadSet(flag('questions')), replies, { grade });
   const showHidden = args.includes('--show-hidden');
   const out = path.resolve(flag('out') ?? file.replace(/(\.json)?$/, '.score.json'));
-  fs.writeFileSync(out, JSON.stringify({ ...result, rows: result.rows.filter((r) => showHidden || !r.hidden) }, null, 2));
+  fs.writeFileSync(out, JSON.stringify({ ...result, rows: result.rows.filter((r) => !r.hidden) }, null, 2));
+  fs.mkdirSync(path.dirname(hiddenPath(out)), { recursive: true });
+  fs.writeFileSync(hiddenPath(out), JSON.stringify({ rows: result.rows.filter((r) => r.hidden) }, null, 2));
   console.log(report(result, showHidden));
   console.log(`\nWritten to ${out}`);
 }

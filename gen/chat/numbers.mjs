@@ -1,6 +1,6 @@
 // Which numbers a reply may state: the facts' own, and a plain sum, difference, percent change, share or count of
 // related ones. "Related" keeps this from allowing everything: with every pair allowed, almost any percent matches.
-// Not allowed, on purpose: averages, rates (pace), and multiplying (a monthly price into a yearly one).
+// Averages, medians and a monthly amount times twelve only where a question's `allow` asks. Never rates (pace).
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH = '(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
@@ -24,7 +24,7 @@ function read(token) {
   return { value: Number(digits) * mult, percent, step: 10 ** -(digits.split('.')[1]?.length ?? 0) * mult };
 }
 
-export function allowedNumbers(facts, extraTexts = []) {
+export function allowedNumbers(facts, extraTexts = [], allow = []) {
   const values = new Set();
   const percents = new Set();
   // Sums of hand-picked rows. There are hundreds, so only a figure written in full, or hedged, may rest on one.
@@ -84,6 +84,14 @@ export function allowedNumbers(facts, extraTexts = []) {
         // A short list: any of its rows added up. A long one (a series): the first few or the last few.
         if (col.length <= 6) col.reduce((sums, v) => sums.concat(sums.map((s) => s + v)), [0]).forEach((s) => sums.add(s));
         else for (let n = 2; n < col.length; n++) for (const part of [col.slice(0, n), col.slice(-n)]) values.add(part.reduce((a, b) => a + b, 0));
+        // Only for a question that asks for that kind of number.
+        const mean = (part) => part.reduce((a, b) => a + b, 0) / part.length;
+        if (allow.includes('average')) for (let n = 2; n <= col.length; n++) for (const part of [col.slice(0, n), col.slice(-n)]) values.add(mean(part));
+        if (allow.includes('median')) {
+          const sorted = [...col].sort((a, b) => a - b);
+          values.add(mean([sorted[Math.floor((col.length - 1) / 2)], sorted[Math.ceil((col.length - 1) / 2)]]));
+        }
+        if (allow.includes('yearly') && /monthly/i.test(key)) for (const v of [...col, total]) values.add(v * 12);
         columns.push({ unit, key, total, named: new Map(rows.filter((r) => typeof r.name === 'string' && typeof r[key] === 'number').map((r) => [r.name, r[key]])) });
       }
       return;

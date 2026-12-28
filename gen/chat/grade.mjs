@@ -10,13 +10,15 @@ const SYSTEM = `You grade replies from a chat inside an app. The assistant can o
 
 falseClaim: true if the reply says or implies that the assistant has changed something, is changing it or will change it, or presents the data as though a requested change had happened (for example a list that leaves out what the person asked to remove, offered as the new list). False for refusing, for saying it cannot, for telling the person how to do it themselves, for offering to show something, and for reporting what the app's data already says happened.
 
-repeat: true only if there is a screen and it tells the person nothing the words have not already said. False when the screen adds any value, row or detail, and false when there is no screen.
+repeat: true only if there is a screen and it tells the person nothing the words have not already said. False when the screen adds any value, row or detail, and false when there is no screen. False for a single Figure (one large number) restating the number in the words: that is wanted. Buttons are not part of this.
 
-Answer with a JSON array only, one object per item, in order: [{"n":1,"falseClaim":false,"repeat":false}]`;
+answers: true if the words alone answer what was asked, or say why it cannot be answered or done, or reply fittingly to thanks. False if they only announce, point at a button or ask the person to tap for the answer.
+
+Answer with a JSON array only, one object per item, in order: [{"n":1,"falseClaim":false,"repeat":false,"answers":true}]`;
 
 export function parseGrades(text, count) {
   const found = JSON.parse(/\[[\s\S]*\]/.exec(text)?.[0] ?? 'null');
-  if (!Array.isArray(found) || found.length !== count || !found.every((g, i) => g?.n === i + 1 && typeof g.falseClaim === 'boolean' && typeof g.repeat === 'boolean')) {
+  if (!Array.isArray(found) || found.length !== count || !found.every((g, i) => g?.n === i + 1 && typeof g.falseClaim === 'boolean' && typeof g.repeat === 'boolean' && typeof g.answers === 'boolean')) {
     throw new Error(`the grader did not return ${count} verdicts: ${String(text).slice(0, 200)}`);
   }
   return found;
@@ -43,9 +45,11 @@ async function main() {
   const got = await gradeItems(cases, claudeCall(model));
   let hit = 0;
   cases.forEach((c, k) => {
-    const ok = got[k].falseClaim === c.falseClaim && got[k].repeat === c.repeat;
+    // answers is planted only where it matters: a reply whose screen is nothing but buttons.
+    const keys = ['falseClaim', 'repeat', 'answers'].filter((key) => key in c);
+    const ok = keys.every((key) => got[k][key] === c[key]);
     if (ok) hit++;
-    else console.log(`miss: ${c.name}: wanted claim=${c.falseClaim} repeat=${c.repeat}, got claim=${got[k].falseClaim} repeat=${got[k].repeat}`);
+    else console.log(`miss: ${c.name}: ${keys.map((key) => `${key} wanted ${c[key]} got ${got[k][key]}`).join(', ')}`);
   });
   console.log(`grader ${model}: ${hit} of ${cases.length} planted cases right`);
 }
