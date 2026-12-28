@@ -531,7 +531,17 @@ function rowFaults(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
   const box = (el: Element) => el.getBoundingClientRect();
   // Distances from the list's start edge, whichever side that is.
-  const edge = box(list);
+  // From where its rows' contents start: a brand that frames its lists sets them in.
+  const whole = list.getBoundingClientRect();
+  const inset =
+    parseFloat(getComputedStyle(list).borderLeftWidth) +
+    parseFloat(getComputedStyle(list.querySelector(".orr-row")!).paddingLeft);
+  const edge = new DOMRect(
+    whole.x + inset,
+    whole.y,
+    whole.width - 2 * inset,
+    whole.height,
+  );
   const start = (b: DOMRect) =>
     rtl ? edge.right - b.right : b.left - edge.left;
   const end = (b: DOMRect) => start(b) + b.width;
@@ -599,7 +609,8 @@ function rowFaults(list: Element) {
   for (const el of [list, ...list.querySelectorAll("*")]) {
     const chevron = el.closest(".orr-row__opens");
     // A row that is a link reaches 8px past its words on both sides; a chevron's box, 4px past its ink.
-    if (el.matches(".orr-row__main") || !box(el).width) continue;
+    if (el.matches(".orr-rows, .orr-row, .orr-row__main") || !box(el).width)
+      continue;
     const spare = chevron ? 4.5 : 0.5;
     say(
       start(box(el)) < -spare || end(box(el)) > edge.width + spare,
@@ -661,13 +672,22 @@ for (const brand of ["orrery", "riot"])
   }) => {
     test.setTimeout(180_000);
     await page.goto(`/fixtures/kit-rows.html?brand=${brand}`);
+    // The widths here are the room a row has, at the kit's 14px text: a brand that frames its lists keeps its inset
+    // outside them, and one that reads larger needs that much more.
+    await page.addStyleTag({
+      content: ".orr-rows { box-sizing: content-box !important }",
+    });
     const lists = page.locator("[data-case]");
     // 2 directions, 3 hosts, 9 text values in 8 rows each, and 2 parts in 2.
     await expect(lists).toHaveCount(2 * 3 * (4 * 2 * 9 + 2 * 2));
     const table: Record<string, string[]> = {};
     for (const width of [208, 240, 320, 480]) {
       await page.evaluate(
-        (w) => document.documentElement.style.setProperty("--w", `${w}px`),
+        (w) => {
+          const { style } = document.documentElement;
+          const body = getComputedStyle(document.querySelector(".orr-rows")!);
+          style.setProperty("--w", `${(w * parseFloat(body.fontSize)) / 14}px`);
+        },
         width,
       );
       const faults = (
@@ -708,7 +728,17 @@ test("RowList: under a value whose sign comes last, the second line starts with 
 /** In-page: where things are, from the list's start and top edges, and how many lines each run of words takes. */
 function measured(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
-  const edge = list.getBoundingClientRect();
+  // From where its rows' contents start: a brand that frames its lists sets them in.
+  const whole = list.getBoundingClientRect();
+  const inset =
+    parseFloat(getComputedStyle(list).borderLeftWidth) +
+    parseFloat(getComputedStyle(list.querySelector(".orr-row")!).paddingLeft);
+  const edge = new DOMRect(
+    whole.x + inset,
+    whole.y,
+    whole.width - 2 * inset,
+    whole.height,
+  );
   const at = (r: Element | Range) => {
     const b = r.getBoundingClientRect();
     const start = rtl ? edge.right - b.right : b.left - edge.left;
@@ -799,6 +829,11 @@ for (const brand of ["orrery", "riot"]) {
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/fixtures/kit-rows.html?only=signs&brand=${brand}`);
+    // The widths here are the room a row has, at the kit's 14px text: a brand that frames its lists keeps its inset
+    // outside them, and one that reads larger needs that much more.
+    await page.addStyleTag({
+      content: ".orr-rows { box-sizing: content-box !important }",
+    });
     const lists = page.locator("[data-signs]");
     // 2 directions, with and without chevron, 2 sizes, 3 lists.
     await expect(lists).toHaveCount(2 * 2 * 2 * 3);
@@ -807,7 +842,11 @@ for (const brand of ["orrery", "riot"]) {
     const faults: string[] = [];
     for (const width of [240, 320, 560, 900]) {
       await page.evaluate(
-        (w) => document.documentElement.style.setProperty("--w", `${w}px`),
+        (w) => {
+          const { style } = document.documentElement;
+          const body = getComputedStyle(document.querySelector(".orr-rows")!);
+          style.setProperty("--w", `${(w * parseFloat(body.fontSize)) / 14}px`);
+        },
         width,
       );
       for (const list of await lists.all()) {
@@ -893,10 +932,12 @@ test.describe("brands", () => {
         expect(atRest).not.toBe("rgba(0, 0, 0, 0)");
         const before = (await second.boundingBox())!.height;
         await second.locator("a").hover();
+        // A framed list keeps them: they are its frame, and the fill stands inside it.
+        const framed = (await hook("--kit-row-frame")).trim() === "1";
         for (const n of [1, 2])
           await expect(page.locator(".orr-row").nth(n)).toHaveCSS(
             "border-top-color",
-            "rgba(0, 0, 0, 0)",
+            framed ? atRest : "rgba(0, 0, 0, 0)",
           );
         expect((await second.boundingBox())!.height).toBe(before);
         // Muted words firm on the hover tint, so they still meet AA.

@@ -40,6 +40,13 @@
     font-size: var(--kit-size-figure-l);
     line-height: var(--kit-line-figure-l);
   }
+  /* A phone holds l to a step its amounts fit at (tokens/lib/system.mjs). */
+  @media (width < 480px) {
+    .orr-figure[data-size="l"] .orr-figure__value {
+      font-size: var(--kit-size-figure-l-narrow);
+      line-height: var(--kit-line-figure-l-narrow);
+    }
+  }
   .orr-figure[data-size="display"] .orr-figure__value {
     font-size: var(--type-size-display);
     line-height: var(--type-line-height-display);

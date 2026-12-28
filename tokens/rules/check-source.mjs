@@ -504,10 +504,10 @@ function heroSteps() {
 const SIZE_VAR = /^var\(\s*--type-size-([\w-]+)\s*\)$/;
 const LINE_VAR = /^var\(\s*--type-line-height-([\w-]+)\s*\)$/;
 // A kit step hook, kit.step-<name>, is a size and its line height too, --kit-size-<name> and --kit-line-<name>; systemGate holds
-// each one to a step in every brand, so here only the name is asked. The build works out one more, typed: read, or 16px where read is less.
+// each one to a step in every brand, so here only the name is asked. The build works out two more: typed (read, or 16px where read is less) and figure-l-narrow (figure-l, or 44px where it is more).
 const KIT_SIZE_VAR = /^var\(\s*--kit-size-([\w-]+)\s*\)$/;
 const KIT_LINE_VAR = /^var\(\s*--kit-line-([\w-]+)\s*\)$/;
-const kitSteps = () => new Set(['typed', ...Object.keys(JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/kit.tokens.json'), 'utf8')).kit).filter((k) => k.startsWith('step-')).map((k) => k.slice('step-'.length))]);
+const kitSteps = () => new Set(['typed', 'figure-l-narrow', ...Object.keys(JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/kit.tokens.json'), 'utf8')).kit).filter((k) => k.startsWith('step-')).map((k) => k.slice('step-'.length))]);
 // The step a value names, as the two custom property names of its pair: { size, line }.
 const sizePair = (v) => { const t = SIZE_VAR.exec(v)?.[1], k = KIT_SIZE_VAR.exec(v)?.[1]; return t ? { size: `--type-size-${t}`, line: `--type-line-height-${t}` } : k ? { size: `--kit-size-${k}`, line: `--kit-line-${k}` } : null; };
 const linePair = (v) => { const t = LINE_VAR.exec(v)?.[1], k = KIT_LINE_VAR.exec(v)?.[1]; return t ? { size: `--type-size-${t}`, line: `--type-line-height-${t}` } : k ? { size: `--kit-size-${k}`, line: `--kit-line-${k}` } : null; };

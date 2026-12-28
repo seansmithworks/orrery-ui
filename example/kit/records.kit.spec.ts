@@ -368,7 +368,7 @@ test.describe("other records", () => {
       const found = await page.locator("code").evaluateAll((els) => {
         const probe = document.body.appendChild(document.createElement("i"));
         probe.style.fontFamily = "var(--font-mono)";
-        probe.style.fontSize = "var(--type-size-13)";
+        probe.style.fontSize = "var(--kit-size-small)";
         const want = getComputedStyle(probe);
         return els.map((el) => {
           const own = getComputedStyle(el);

@@ -60,7 +60,10 @@ function kitLines(name, tokens) {
     const step = TYPE_STEP.exec(aliasOf(t.original))[1], role = name.slice('step-'.length);
     const pair = (as, k) => [`--kit-size-${as}: var(--type-size-${k});`, `--kit-line-${as}: var(--type-line-height-${k});`];
     // What is typed on a touch screen: the reading step, but never under 16px, where a phone zooms into the field.
-    return role === 'read' ? [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)] : pair(role, step);
+    if (role === 'read') return [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)];
+    // A phone: an amount such as $48,312.07 is wider than the screen in a wide face past 44px.
+    if (role === 'figure-l') return [...pair(role, step), ...pair('figure-l-narrow', t.value.value > 44 ? '44' : step)];
+    return pair(role, step);
   }
   const lines = [`--kit-${name}: ${kitValue(t)};`];
   // Drawn shorter than the hit target, a control has to reach past its own box (kit/field, kit/select, kit/composer).

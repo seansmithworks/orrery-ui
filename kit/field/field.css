@@ -126,6 +126,7 @@
      fill is clipped to the padding box, and the stroke is an inset ring drawn inside it. The vertical radius adds
      the reach, so the drawn corner matches --radius-control. Each state below restates its stroke for size s. */
   .orr-input[data-size="s"] {
+    height: var(--hit-target-min);
     --orr-input-reach: max(
       0px,
       calc((var(--hit-target-min) - var(--space-32)) / 2)

@@ -342,7 +342,7 @@
     }
     .orr-row:has(> [data-interactive])[data-preview~="hover"],
     .orr-row:has(> [data-interactive])[data-preview~="hover"] + .orr-row {
-      border-block-start-color: transparent;
+      border-block-start-color: var(--orr-row-rule-under, transparent);
     }
   }
   .orr-row__main[data-interactive]:not([data-current])[data-preview~="active"] {

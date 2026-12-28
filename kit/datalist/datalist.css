@@ -335,7 +335,10 @@
     grid-template-columns: subgrid;
     align-items: center;
     margin-block-start: calc(var(--space-12) * var(--orr-row-stacked));
-    padding-block-end: calc(var(--orr-row-below) * var(--orr-row-stacked));
+    /* A size s control reaches past its box: --space-8 holds the reach, however tight a brand's rows are. */
+    padding-block-end: calc(
+      max(var(--orr-row-below), var(--space-8)) * var(--orr-row-stacked)
+    );
   }
   /* The controls are the row's own cells, in the order they are drawn. Not counted: a popup's holder, and
      the hidden input that carries a Select's value in a form. */
@@ -613,7 +616,7 @@
   /* The rules on either side of a filled row give way to its fill. */
   .orr-row:has(> .orr-row__main[data-current]),
   .orr-row:has(> .orr-row__main[data-current]) + .orr-row {
-    border-block-start-color: transparent;
+    border-block-start-color: var(--orr-row-rule-under, transparent);
   }
 
   /* On a current row the tone firms toward the text role, so it still meets AA on the tint. */
@@ -644,7 +647,7 @@
     }
     .orr-row:has(> [data-interactive]):hover,
     .orr-row:has(> [data-interactive]):hover + .orr-row {
-      border-block-start-color: transparent;
+      border-block-start-color: var(--orr-row-rule-under, transparent);
     }
   }
 
@@ -687,11 +690,21 @@
       border: var(--line-width) solid var(--line-strong);
       border-radius: var(--radius-panel);
       background-color: var(--elevation-1-fill);
+      /* The inset is the list's, and each row reaches back over it for its rule: so the room a list measures its
+         columns and its turns by is the room its rows have. */
+      padding-inline: var(--space-16);
+    }
+    /* On a block of the accent the block is the sheet: its words and its press tint are measured against it. */
+    [data-ground="accent"] .orr-rows:not(.orr-card *) {
+      background-color: transparent;
     }
     .orr-rows:not(.orr-card *) > .orr-row {
       /* The whole of the box, past the measure a Message sets on a list's items. */
       max-width: none;
+      margin-inline: calc(-1 * var(--space-16));
       padding-inline: var(--space-16);
+      /* The rules are the frame's: they stay beside a filled row, whose fill stands inside them. */
+      --orr-row-rule-under: var(--line-strong);
       border-color: var(--line-strong);
     }
   }

@@ -568,6 +568,15 @@
     }
   }
 
+  /* Records have no columns to rule, and their words start at the table's edge: no frame. */
+  @container style(--kit-table-grid: 1) {
+    @container orr-table (width < 40em) {
+      .orr-table[data-narrow] {
+        border-width: 0;
+      }
+    }
+  }
+
   /* a solid head (--kit-table-head-fill): the headers are page on text, as a tooltip is, and so is all they hold */
   @container style(--kit-table-head-fill: 1) {
     .orr-table__head {
@@ -579,6 +588,10 @@
       --accent-line: var(--page);
       border-color: var(--text);
       background-color: var(--orr-table-fill);
+    }
+    /* A bare link is the browser's blue, picked for a page. */
+    .orr-table__head :where(a:not([class*="orr-"])) {
+      color: inherit;
     }
     .orr-table__head .orr-table__header:first-child {
       padding-inline-start: var(--space-12);

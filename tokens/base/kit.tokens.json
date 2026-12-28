@@ -331,7 +331,7 @@
     "step-figure-l": {
       "$type": "dimension",
       "$value": "{type.size.44}",
-      "$description": "The number of a size l Figure. A type step: its line height comes with it."
+      "$description": "The number of a size l Figure. A type step: its line height comes with it. On a phone it is never over 44px."
     },
     "figure-mono": {
       "$type": "number",

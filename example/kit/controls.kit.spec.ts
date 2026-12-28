@@ -80,7 +80,17 @@ const doubleText = (page: Page) =>
 /** In-page: every row's text, picture and controls, measured from the list's start edge. */
 function measure(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
-  const edge = list.getBoundingClientRect();
+  // From where its rows' contents start: a brand that frames its lists sets them in.
+  const whole = list.getBoundingClientRect();
+  const inset =
+    parseFloat(getComputedStyle(list).borderLeftWidth) +
+    parseFloat(getComputedStyle(list.querySelector(".orr-row")!).paddingLeft);
+  const edge = new DOMRect(
+    whole.x + inset,
+    whole.y,
+    whole.width - 2 * inset,
+    whole.height,
+  );
   const at = (el: Element | null) => {
     if (!el) return null;
     const b = el.getBoundingClientRect();
@@ -89,6 +99,8 @@ function measure(list: Element) {
   };
   return {
     width: edge.width,
+    // Two controls, one with words, go under the text below 34 letter heights: sooner where a brand's text is larger.
+    stacks: list.clientWidth < 34 * parseFloat(getComputedStyle(list).fontSize),
     rows: [...list.querySelectorAll(".orr-row")].map((row) => ({
       picture: at(row.querySelector(".orr-row__leading > *")),
       title: at(row.querySelector(".orr-row__title")),
@@ -810,9 +822,18 @@ test.describe("PageHeader: the title and its action", () => {
           }
           expect(Math.abs(action.right), what).toBeLessThan(1);
           if (width < 480) {
-            // From 440 an l title is 3px taller than a button, so the two centers are 1.5px apart.
+            // From 440 an l title's line is taller than a button, so the two centers are half of that apart.
+            const over = await page
+              .locator(`[data-header="${name}"]`)
+              .evaluate((el) => {
+                const line = parseFloat(
+                  getComputedStyle(el.querySelector("h1")!).lineHeight,
+                );
+                const button = el.querySelector(".orr-button")!;
+                return line - button.getBoundingClientRect().height;
+              });
             expect(Math.abs(title.center - action.center), what).toBeLessThan(
-              width === 479 && name === "long words l" ? 2 : 1,
+              Math.max(0, over / 2) + 1,
             );
             expect(Math.abs(words!.left), what).toBeLessThan(1);
             expect(Math.abs(words!.right), what).toBeLessThan(1);
@@ -1170,7 +1191,7 @@ test.describe("the member list", () => {
         await open(page, "page", width, brand, theme);
         const m = await members(page).evaluate(measure);
         expect(m.rows.length).toBeGreaterThan(6);
-        expect(faults(m, "page", width < 1200)).toEqual([]);
+        expect(faults(m, "page", m.stacks)).toEqual([]);
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
         const axe = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         expect(

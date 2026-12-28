@@ -108,7 +108,7 @@
       "$value": "{spacing.space-24}"
     },
     "layout-seam": {
-      "$value": "{spacing.space-24}"
+      "$value": "{spacing.space-32}"
     },
     "layout-rule": {
       "$value": "{border.line-width}"

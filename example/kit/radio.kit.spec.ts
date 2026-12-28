@@ -130,7 +130,7 @@ for (const id of PANELS) {
       await expect(weekly).toHaveAttribute("aria-checked", "true");
     });
 
-    test("Radio: the chosen radio draws the dot in the page color on the text-color ring; the others draw none", async ({
+    test("Radio: the chosen radio draws the dot in the page color on the selected-color ring; the others draw none", async ({
       page,
     }) => {
       const chosen = radio(page, id, "selected", "Daily digest");
@@ -147,7 +147,7 @@ for (const id of PANELS) {
         };
         const out = {
           ring: getComputedStyle(el).backgroundColor,
-          text: resolve("--text"),
+          text: resolve("--selected"),
           dot: getComputedStyle(dot).backgroundColor,
           page: resolve("--page"),
           dotWidth: dot.getBoundingClientRect().width,
@@ -567,20 +567,31 @@ test.describe("line-up: the room around the choices", () => {
             .soft(Math.abs(got - want), `${what}: ${got}, not ${want}`)
             .toBeLessThanOrEqual(1);
 
+        // A choice's line is centered in its 44px: what is left over and under the words is the room.
+        const line = await page.evaluate(() => {
+          const body = document.createElement("div");
+          body.style.cssText =
+            "position: absolute; font-size: var(--kit-size-body); line-height: var(--kit-line-body)";
+          document.body.append(body);
+          const height = parseFloat(getComputedStyle(body).lineHeight);
+          body.remove();
+          return height;
+        });
+        const half = (44 - line) / 2;
         const plain = await page.evaluate(room, {});
-        near("heading to first choice", plain.before, 19.5);
+        near("heading to first choice", plain.before, 8 + half);
         expect(plain.between).toHaveLength(2);
-        for (const gap of plain.between) near("choice to choice", gap, 23);
-        near("group to button", plain.after, 27.5);
+        for (const gap of plain.between) near("choice to choice", gap, 2 * half);
+        near("group to button", plain.after, 16 + half);
         expect(plain.apart).toBeGreaterThanOrEqual(43.95);
         expect(plain.missed).toEqual([]);
 
         const wrapped = await page.evaluate(room, { narrow: true });
         expect(Math.min(...wrapped.linesOfText)).toBeGreaterThan(1);
-        near("heading to first choice, wrapped", wrapped.before, 19.5);
+        near("heading to first choice, wrapped", wrapped.before, 8 + half);
         for (const gap of wrapped.between)
-          near("choice to choice, wrapped", gap, 23);
-        near("group to button, wrapped", wrapped.after, 27.5);
+          near("choice to choice, wrapped", gap, 2 * half);
+        near("group to button, wrapped", wrapped.after, 16 + half);
         expect(wrapped.apart).toBeGreaterThanOrEqual(43.95);
         expect(wrapped.missed).toEqual([]);
       });

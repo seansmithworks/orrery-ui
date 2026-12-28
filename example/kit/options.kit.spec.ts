@@ -149,14 +149,14 @@ const drawnHeight = (el: Locator) =>
 
 for (const id of PANELS) {
   test.describe(id, () => {
-    test("size s: Input, Select.Trigger and Button draw --space-32 and keep a --hit-target-min hit area; size m draws the hit target", async ({
+    test("size s: Input, Select.Trigger and Button draw --space-32 and keep a --hit-target-min hit area; size m draws --kit-control-height", async ({
       page,
     }) => {
       const hit = await tokenPx(page, id, "--hit-target-min");
       const dense = await tokenPx(page, id, "--space-32");
       expect(hit).toBeGreaterThanOrEqual(44);
       for (const [cell, drawn] of [
-        ["default", hit],
+        ["default", await tokenPx(page, id, "--kit-control-height")],
         ["new", dense],
       ] as const) {
         const row = option(page, id, "dense", cell);

@@ -71,7 +71,7 @@
   --kit-layout-gap: var(--space-12);
   --kit-layout-header-gap: var(--space-20);
   --kit-layout-section-gap: var(--space-24);
-  --kit-layout-seam: var(--space-24);
+  --kit-layout-seam: var(--space-32);
   --kit-layout-rule: var(--line-width);
   --kit-layout-step: 1;
   --kit-sidebar-width: 240px;
@@ -132,6 +132,8 @@
   --kit-line-figure: var(--type-line-height-25);
   --kit-size-figure-l: var(--type-size-30);
   --kit-line-figure-l: var(--type-line-height-30);
+  --kit-size-figure-l-narrow: var(--type-size-30);
+  --kit-line-figure-l-narrow: var(--type-line-height-30);
   --kit-figure-mono: 1;
   --kit-font-figure: var(--font-mono);
   --kit-font-figure-cell: var(--font-mono);

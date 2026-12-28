@@ -150,6 +150,10 @@
      actions leave it, so a short title is never broken to keep them beside it. Its first line centers on a button's
      height. Actions that don't fit beside that go under it. The description is last, the header's full width. */
   @media (width < 480px) {
+    /* A word wider than the screen, as at 200% text in a wide face, breaks. */
+    .orr-pageheader__title {
+      overflow-wrap: break-word;
+    }
     .orr-pageheader:has(.orr-pageheader__description):has(
         .orr-pageheader__actions
       ) {
@@ -162,17 +166,15 @@
       }
       .orr-pageheader__title {
         flex: 1 1 8ch;
-        min-height: max(var(--hit-target-min), var(--kit-control-height));
+        min-height: var(--kit-control-height);
         padding-block-start: max(
           0px,
-          calc(
-            (max(var(--hit-target-min), var(--kit-control-height)) - 1lh) / 2
-          )
+          calc((var(--kit-control-height) - 1lh) / 2)
         );
         box-sizing: border-box;
       }
       .orr-pageheader__actions {
-        min-height: max(var(--hit-target-min), var(--kit-control-height));
+        min-height: var(--kit-control-height);
       }
       .orr-pageheader__description {
         order: 1;
