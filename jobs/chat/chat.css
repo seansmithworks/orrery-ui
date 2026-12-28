@@ -120,8 +120,35 @@
   .orr-chat__question {
     white-space: pre-wrap;
   }
-  .orr-chat__waiting {
+  .orr-chat__waiting,
+  .orr-chat__undrawn {
     color: var(--text-muted);
+  }
+  .orr-chat__undrawn {
+    font-size: var(--type-size-14);
+    line-height: var(--type-line-height-14);
+  }
+
+  /* What a reply draws below its words: each part the width of the column, and buttons side by side. */
+  .orr-chat__parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16) var(--space-12);
+  }
+  .orr-message__body > * + .orr-chat__parts {
+    margin-block-start: var(--space-20);
+  }
+  .orr-chat__parts > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .orr-chat__parts > .orr-button {
+    flex: 0 1 auto;
+  }
+  /* The kit's rows and steps, not a list in the text: no measure of its own, and no space the part didn't give. */
+  .orr-chat__parts li {
+    max-width: none;
+    margin-block-start: 0;
   }
 
   .orr-chat__box {

@@ -1,6 +1,7 @@
 "use client";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Button, Composer, Heading, Message, Text, Thread } from "../../kit";
+import { useDrawn } from "./drawn";
 import { Markdown } from "./Markdown";
 import { CUT_OFF, FAILED, type ChatProps, type ChatTurn } from "./source";
 
@@ -8,21 +9,29 @@ const WRITING = "Writing a reply";
 /** Holds the reply's place until its first words. */
 const AWAITED: ChatTurn = { id: "awaited", role: "assistant", text: "", streaming: true };
 
-type ReplyProps = Omit<ChatTurn, "id" | "role"> & { author?: string; onRetry?: () => void };
+type ReplyProps = Omit<ChatTurn, "id" | "role"> &
+  Pick<ChatProps, "author" | "draw"> & { busy: boolean; send: (text: string) => void; onRetry?: () => void };
 
 /** Drawn again only when something in it changes: each word that arrives redraws the screen. */
-const Reply = memo(function Reply({ text, end, streaming, body, ...rest }: ReplyProps) {
+const Reply = memo(function Reply({ text, end: ended, streaming, body, draw, busy, send, error, ...rest }: ReplyProps) {
+  const { words, below, copy, empty } = useDrawn({ text, end: ended, streaming }, draw, { busy, send });
+  const nothing = empty && !body;
+  const end = nothing ? "failed" : ended;
   return (
     <Message
       {...rest}
+      error={nothing ? FAILED : error}
       status={streaming ? "streaming" : (end ?? "done")}
-      copyText={text || false}
+      copyText={copy || false}
       // The status line says how it ended, so the log doesn't say it too.
       aria-live={end ? "off" : undefined}
     >
       {body ??
-        (text ? (
-          <Markdown text={text} streaming={streaming} />
+        (words || below ? (
+          <>
+            {words && <Markdown text={words} streaming={streaming} />}
+            {below}
+          </>
         ) : (
           streaming && (
             <p className="orr-chat__waiting" aria-hidden="true">
@@ -127,7 +136,7 @@ function useKeyboard(chat: RefObject<HTMLDivElement | null>) {
  * <Chat source={useReply(standIn)} title="Ask about your order" suggestions={["Where is it?", "Start a return"]} />
  * ```
  */
-export function Chat({ source, title, description, suggestions, author, note }: ChatProps) {
+export function Chat({ source, title, description, suggestions, author, note, draw }: ChatProps) {
   const { turns, status, error, canRetry, retry } = source;
   const chat = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -144,10 +153,15 @@ export function Chat({ source, title, description, suggestions, author, note }: 
   const last = turns.at(-1);
   const shown = waiting ? [...turns, AWAITED] : turns;
 
-  // Says how the last reply ended in the words it shows. One that finished is read by the log, whole.
+  // Says how the last reply ended in the words it shows, and names what is drawn in it. The log reads its words, whole.
   useEffect(() => {
-    const ends = last?.end ? log.current!.querySelectorAll(".orr-message__note, .orr-message__error > p") : [];
-    line.current!.textContent = busy ? WRITING : ([...ends].at(-1)?.textContent ?? "");
+    const newest = [...log.current!.querySelectorAll(".orr-message")].at(-1);
+    const says = [
+      newest?.querySelector(".orr-message__note, .orr-message__error > p")?.textContent,
+      newest?.querySelector<HTMLElement>(".orr-chat__parts")?.dataset.names,
+      newest?.querySelector(".orr-chat__undrawn")?.textContent,
+    ];
+    line.current!.textContent = busy ? WRITING : says.filter(Boolean).join(" ");
   }, [busy, last?.end, error]);
 
   // The button goes with its press. On a touch screen the text box would open the keyboard over the answer, unless it
@@ -161,6 +175,10 @@ export function Chat({ source, title, description, suggestions, author, note }: 
     keepFocus(fromKeyboard);
     source.send(text);
   };
+  // A button in a reply. The same function all along, so the replies aren't drawn again for each word.
+  const latest = useRef(suggest);
+  latest.current = suggest;
+  const [ask] = useState(() => (text: string) => latest.current(text, !!document.activeElement?.matches(":focus-visible")));
   const stop = () => {
     source.stop();
     keepFocus(false);
@@ -200,6 +218,9 @@ export function Chat({ source, title, description, suggestions, author, note }: 
                 key={keyOf(shown, i)}
                 {...reply}
                 author={author}
+                draw={draw}
+                busy={!!draw && busy}
+                send={ask}
                 // A saved reply may not carry its words.
                 error={(newest && error) || turn.error || (turn.text.trim() ? CUT_OFF : FAILED)}
                 onRetry={newest && canRetry ? retry : undefined}

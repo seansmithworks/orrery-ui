@@ -120,6 +120,7 @@
     "catalog:check": "node kit/catalog/check.mjs",
     "gen:check": "node gen/check.mjs",
     "gen:loop": "node gen/loop/run.mjs",
+    "chat:live": "node gen/chat/live.mjs",
     "kit-preview:build": "node example/build-kit-preview.mjs",
     "kit-preview:check": "node example/build-kit-preview.mjs --check",
     "eval": "node eval/run.mjs",
