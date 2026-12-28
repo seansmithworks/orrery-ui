@@ -4,14 +4,23 @@
     "com.orrery": {
       "name": "solar",
       "modes": ["dark"],
-      "unlocked": ["color.*", "shadow.*", "font.*", "elevation.*", "kit.*"]
+      "unlocked": [
+        "color.*",
+        "shadow.*",
+        "font.*",
+        "elevation.*",
+        "kit.*",
+        "radius.*"
+      ]
     }
   },
   "font": {
     "$type": "fontFamily",
     "$extensions": {
       "com.orrery": {
-        "fonts": []
+        "fonts": [
+          "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+        ]
       }
     },
     "sans": {
@@ -69,6 +78,71 @@
     },
     "secondary-fill": {
       "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.12-5}"
+    },
+    "step-title": {
+      "$value": "{type.size.16}"
+    },
+    "step-page-l": {
+      "$value": "{type.size.30}"
+    },
+    "step-page-narrow": {
+      "$value": "{type.size.25}"
+    },
+    "control-height": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      }
+    },
+    "icon-stroke": {
+      "$value": {
+        "value": 1.25,
+        "unit": "px"
+      }
+    },
+    "chart-stroke": {
+      "$value": "{border.line-width}"
+    },
+    "weight-title": {
+      "$value": 500
+    },
+    "figure-weight": {
+      "$value": 500
+    },
+    "row-rule": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "row-pad": {
+      "$value": "{spacing.space-16}"
+    },
+    "table-cell-pad": {
+      "$value": "{spacing.space-16}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-control}"
+    },
+    "step-ask": {
+      "$value": "{type.size.22}"
+    }
+  },
+  "radius": {
+    "radius-panel": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "radius-control": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
     }
   }
 }
