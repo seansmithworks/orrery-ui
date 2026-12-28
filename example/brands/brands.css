@@ -1,0 +1,12 @@
+/* The page behind the brands' screens. It places them and draws nothing: how a part looks is the brand's. */
+body {
+  margin: 0;
+  background-color: var(--page);
+  color: var(--text);
+}
+.b-chat {
+  box-sizing: border-box;
+  max-width: calc(var(--layout-read) + 2 * var(--space-8));
+  margin-inline: auto;
+  padding: 0 var(--space-8) var(--space-16);
+}
