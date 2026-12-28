@@ -205,6 +205,17 @@
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
+  @container style(--kit-tabs-fill: 1) {
+    @media (hover: hover) {
+      .orr-tabs__tab[data-selected]:not([data-disabled])[data-preview~="hover"] {
+        color: var(--on-selected);
+      }
+    }
+    .orr-tabs__tab[data-preview~="focus"] {
+      border-radius: var(--kit-radius-button);
+      outline-offset: 0;
+    }
+  }
 }
 
 /* kit/textarea/textarea.css */
@@ -465,6 +476,21 @@
   .orr-number__control[data-preview~="focus"] {
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(var(--ring-width) + var(--line-width));
+  }
+}
+
+/* kit/field/forms.css */
+@layer orrery.kit {
+  @container style(--kit-control-tight: 1) {
+    @media (hover: hover) {
+      .orr-input:not( [data-size="s"], [data-disabled], [data-invalid], [readonly] )[data-preview~="hover"] {
+        --orr-input-stroke: var(--text);
+        border-color: transparent;
+      }
+    }
+    .orr-input:not([data-size="s"], [data-disabled])[data-preview~="focus"] {
+      outline-offset: calc(var(--ring-width) - var(--orr-input-reach));
+    }
   }
 }
 

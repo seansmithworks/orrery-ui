@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalog from "../catalog.json";
 import textCss from "../text/text.css?raw";
+import kitTokens from "../../tokens/base/kit.tokens.json";
 import themes from "../../tokens/generated/swift/OrreryTheme.swift?raw";
 
 /**
@@ -244,6 +245,12 @@ describe("the Swift package and the kit", () => {
     ).not.toEqual(known);
   });
 
+  // The kit's own steps: a brand may pick others for the web, kit.step-*, which the Swift roles do not follow yet.
+  const kitStep = (hook: string) =>
+    /\{type\.size\.(\d+)\}/.exec(
+      (kitTokens.kit as Record<string, { $value?: unknown }>)[`step-${hook}`]
+        .$value as string,
+    )![1];
   it("set the web Text's sizes in the Swift type roles, in every brand", () => {
     const text = components.Text.props!.properties;
     const ROLE: Record<string, string> = {
@@ -257,16 +264,16 @@ describe("the Swift package and the kit", () => {
     for (const [size, role] of Object.entries(ROLE)) {
       const rule =
         size === "m" ? ".orr-text" : `.orr-text[data-size="${size}"]`;
-      const step = textCss
+      const hook = textCss
         .split(`${rule} {`)[1]
-        .match(/font-size: var\(--type-size-(\d+)\)/)![1];
+        .match(/font-size: var\(--kit-size-(\w+)\)/)![1];
       const sizes = [
         ...themes.matchAll(
           new RegExp(`\\b${role}: OrreryTypeStyle\\(.*?size: ([\\d.]+)`, "g"),
         ),
       ].map((m) => m[1]);
       expect(sizes.length, role).toBeGreaterThan(1);
-      expect(new Set(sizes), role).toEqual(new Set([step]));
+      expect(new Set(sizes), role).toEqual(new Set([kitStep(hook)]));
     }
   });
 });

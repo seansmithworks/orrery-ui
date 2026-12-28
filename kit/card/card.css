@@ -102,4 +102,11 @@
       order: 1;
     }
   }
+
+  /* Buttons that cast a shadow stand clear of the next one's. */
+  @container style(--kit-control-shadow: 1) {
+    .orr-card__footer {
+      --orr-card-gap: var(--space-16);
+    }
+  }
 }

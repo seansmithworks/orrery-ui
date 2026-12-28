@@ -123,4 +123,18 @@
       min-height: var(--hit-target-min);
     }
   }
+
+  /* A line to write on, as the brand's fields are. The box lies over the thread, so it is filled with the page. */
+  @container style(--kit-field-rule: 1) {
+    .orr-composer__box {
+      border-width: 0 0 var(--line-width);
+      border-radius: 0;
+      background-color: var(--page);
+      padding-inline: 0;
+    }
+    .orr-composer__box .orr-textarea,
+    .orr-composer__box[data-compact] .orr-textarea {
+      padding-inline: 0;
+    }
+  }
 }

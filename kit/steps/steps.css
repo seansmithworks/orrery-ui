@@ -111,7 +111,10 @@
   .orr-steps__step[data-status="current"]
     .orr-steps__marker:not([data-drawn]) {
     border-color: var(--selected-line);
-    box-shadow: inset 0 0 0 var(--line-width) var(--selected-line);
+    /* One line-width more, up to the ring's own weight: a heavy line is that already, and more would crowd the number. */
+    box-shadow: inset 0 0 0
+      clamp(0px, var(--ring-width) - var(--line-width), var(--line-width))
+      var(--selected-line);
   }
 
   /* done: the selected pair, and the connector after it */

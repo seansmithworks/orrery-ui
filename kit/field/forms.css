@@ -37,7 +37,10 @@
     .orr-select:not([data-size="s"])::after {
       content: "";
       position: absolute;
-      inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
+      /* 100% is the box inside the line, and a line to write on has only one. */
+      inset: calc(
+        (100% - var(--hit-target-min)) / 2 - var(--line-width) / 2
+      );
     }
 
     .orr-input:not([data-size="s"]) {

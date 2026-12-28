@@ -180,4 +180,19 @@
       }
     }
   }
+
+  /* Buttons that cast a shadow stand clear of the next one's. */
+  @container style(--kit-control-shadow: 1) {
+    .orr-pageheader__actions {
+      gap: var(--space-16);
+    }
+    @media (width < 480px) {
+      .orr-pageheader:has(.orr-pageheader__description):has(
+          .orr-pageheader__actions
+        )
+        .orr-pageheader__row {
+        row-gap: var(--space-16);
+      }
+    }
+  }
 }

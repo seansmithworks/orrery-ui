@@ -577,7 +577,7 @@
       --text: var(--page);
       --text-muted: var(--page);
       --accent-line: var(--page);
-      border-color: var(--page);
+      border-color: var(--text);
       background-color: var(--orr-table-fill);
     }
     .orr-table__head .orr-table__header:first-child {

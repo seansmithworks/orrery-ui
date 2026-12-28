@@ -162,6 +162,8 @@
     .orr-tabs__list {
       --orr-tabs-reach: 0px;
       gap: var(--space-4);
+      /* A block's edge is nearer to what follows than a word over a bar was. */
+      margin-block-end: var(--space-8);
       background-image: none;
     }
     .orr-tabs__tab {

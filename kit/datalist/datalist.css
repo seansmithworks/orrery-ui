@@ -689,6 +689,8 @@
       background-color: var(--elevation-1-fill);
     }
     .orr-rows:not(.orr-card *) > .orr-row {
+      /* The whole of the box, past the measure a Message sets on a list's items. */
+      max-width: none;
       padding-inline: var(--space-16);
       border-color: var(--line-strong);
     }

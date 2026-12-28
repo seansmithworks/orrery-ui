@@ -67,7 +67,10 @@ describe("the kit's source", () => {
       if (/^(padding|margin|inset|border-width)$/.test(prop))
         return start !== undefined && end !== start;
       if (/^(translate|box-shadow)$/.test(prop))
-        return !/^(none|0|var\[--[\w-]+-shadow\])$/.test(first);
+        // A shadow a brand names falls one way in every script, as light does. An input's ring or foot is the same both ways.
+        return !/^(none|0|var\[--([\w-]+-shadow|shadow-[\w-]+)\]|var\[--orr-input-edge,.*\])$/.test(
+          first,
+        );
       if (prop === "transform") return /translate(X|3d)?\(/.test(value);
       return /(^|-)(left|right)(-|$)/.test(prop);
     };

@@ -60,19 +60,27 @@
     line-height: var(--kit-line-body);
   }
 
-  /* beside (--kit-section-side): the title in a column of its own at the start. No query: each side asks for the least it
-     can do with, and the content goes under the title where the two don't fit. */
+  /* beside (--kit-section-side): the title over the page grid's first three columns, the content over the other nine. No
+     query: each has a least width, and the content goes under the title where the two don't fit. The title takes the
+     whole line then, and next to nothing of the spare pixel otherwise. A section of cards keeps its title over them: a
+     Grid across the page is the page's, and stands on all twelve. So does one in a Split, whose panes are columns
+     already. */
   @container style(--kit-section-side: 1) {
-    .orr-section {
+    .orr-section:not(
+        :has(> .orr-section__body > .orr-grid),
+        .orr-split *
+      ) {
       flex-flow: row wrap;
-      column-gap: var(--kit-layout-seam);
-    }
-    .orr-section__header {
-      flex: 1 1 var(--layout-label);
-    }
-    .orr-section__body {
-      flex: 3 1 calc(var(--layout-rail) + var(--layout-label));
-      min-width: min(100%, var(--layout-rail) + var(--layout-label));
+      column-gap: var(--grid-gutter);
+      > .orr-section__header {
+        box-sizing: border-box;
+        flex: 1 0 calc(25% - 0.75 * var(--grid-gutter));
+        min-width: var(--layout-label);
+      }
+      > .orr-section__body {
+        flex: 9999 0 calc(75% - 0.25 * var(--grid-gutter) - 1px);
+        min-width: min(100%, var(--layout-rail) + var(--layout-label));
+      }
     }
   }
 }
