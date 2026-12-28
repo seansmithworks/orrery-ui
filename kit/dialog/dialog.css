@@ -123,7 +123,7 @@
     }
     .orr-dialog[data-narrow="sheet"] .orr-dialog__actions > .orr-button {
       width: 100%;
-      height: max(var(--space-48), var(--kit-control-height));
+      min-height: max(var(--space-48), var(--kit-control-height));
       font-size: var(--type-size-16);
       line-height: var(--type-line-height-16);
     }

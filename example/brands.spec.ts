@@ -12,7 +12,8 @@ import { test, expect, type Page } from "@playwright/test";
  *
  * Then what a hook can break and the scan can't see: the focus ring, read from the page's own pixels, stands at 3:1
  * against what is on both sides of it, whatever is filled; a page title of one long word scrolls no page sideways, and
- * an amount that is large stays whole and inside its box.
+ * an amount that is large stays whole and inside its box. Two buttons side by side go under each other where they don't
+ * fit, and a label wider than a phone takes a second line, in every part that has a row for them.
  *
  * The first test plants one failure of each kind, so a green run means something. ORRERY_FONTS=1 loads the brands' real
  * faces from the web; without it their fallbacks are measured, as in every other spec.
@@ -337,3 +338,58 @@ for (const brand of BRANDS)
     }
     expect(bad).toEqual([]);
   });
+
+/** In-page, self-contained: buttons with words that leave the window or what holds them, lie on each other, or spill their label. */
+function buttonFaults() {
+  const out: string[] = [];
+  const over = document.documentElement.scrollWidth - innerWidth;
+  const all = [...document.querySelectorAll<HTMLElement>(".orr-button:not([data-icon])")].filter((el) => el.offsetWidth > 1);
+  const box = (el: Element) => el.getBoundingClientRect();
+  const name = (el: Element) => {
+    const example = el.closest<HTMLElement>("[data-example]")?.dataset.example;
+    return `${example ?? el.parentElement!.classList[0]} "${el.textContent!.trim().slice(0, 16)}"`;
+  };
+  for (const [i, el] of all.entries()) {
+    const b = box(el);
+    if (b.left < -0.5 || b.right > innerWidth + 0.5) out.push(`${name(el)} runs past the window by ${Math.round(Math.max(-b.left, b.right - innerWidth))}px`);
+    // A part that scrolls sideways may hold more than it shows.
+    let scrolls = false;
+    for (let e = el.parentElement; e && !scrolls; e = e.parentElement) scrolls = /auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth && e !== document.body && !e.matches(".orr-dialog, .orr-thread");
+    if (scrolls) { out.splice(out.length - (b.left < -0.5 || b.right > innerWidth + 0.5 ? 1 : 0)); continue; }
+    const holds = el.parentElement!, h = box(holds);
+    if (h.width > 1 && getComputedStyle(holds).display !== "contents" && (b.left < h.left - 0.5 || b.right > h.right + 0.5)) out.push(`${name(el)} leaves ${holds.classList[0] ?? "its row"} by ${Math.round(Math.max(h.left - b.left, b.right - h.right))}px`);
+    const words = document.createRange();
+    words.selectNodeContents(el.querySelector(".orr-button__label") ?? el);
+    const w = words.getBoundingClientRect();
+    if (w.left < b.left || w.right > b.right || w.top < b.top - 0.5 || w.bottom > b.bottom + 0.5) out.push(`${name(el)} spills its label`);
+    for (const other of all.slice(i + 1)) {
+      if (other.parentElement !== el.parentElement) continue;
+      const o = box(other);
+      if (Math.min(b.right, o.right) - Math.max(b.left, o.left) > 0.5 && Math.min(b.bottom, o.bottom) - Math.max(b.top, o.top) > 0.5) out.push(`${name(el)} lies on ${name(other)}`);
+    }
+  }
+  return { over, count: all.length, out };
+}
+
+for (const brand of BRANDS)
+  for (const font of ["", "Verdana"])
+    test(`${brand}${font && ` in ${font}`}: two buttons side by side stay whole and in the window at 320`, async ({ page }) => {
+      test.setTimeout(120_000);
+      const bad: string[] = [];
+      await page.setViewportSize({ width: 320, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const screen of ["examples", ...["actions", "dialog", "sheet", "formdialog", "toast"].flatMap((s) => [s, `${s}&words=long`])]) {
+        // As wide as any face a brand falls back to.
+        await open(page, screen, brand, brand === "solar" ? "dark" : "light");
+        if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important }` });
+        const buttons = page.locator(".orr-button:not([data-icon])");
+        await expect(buttons.first()).toBeVisible();
+        if (screen.startsWith("toast")) await expect(page.locator(".orr-toast .orr-button:not([data-icon])")).toHaveCount(2);
+        const { over, count, out } = await page.evaluate(buttonFaults);
+        expect(count, screen).toBeGreaterThan(1);
+        // The examples hold parts that are wide for other reasons; what counts there is the buttons.
+        if (over > 0 && screen !== "examples") bad.push(`${screen}: the page is ${over}px too wide`);
+        bad.push(...out.map((o) => `${screen}: ${o}`));
+      }
+      expect(bad).toEqual([]);
+    });

@@ -242,6 +242,39 @@
     }
   }
 
+  /* In a row the kit draws for buttons, the ones that don't fit beside each other go under each other, whole: the row
+     wraps. A label longer than the row itself then takes a second line, inside a word if it must, rather than run off a
+     phone. Every row is here but Form.Actions, which does the same at every width (form.css). */
+  @media (width < 1024px) {
+    :is(
+        .orr-dialog__actions,
+        .orr-card__footer,
+        .orr-pageheader__actions,
+        .orr-section__actions,
+        .orr-emptystate__actions,
+        .orr-callout__body,
+        .orr-toast__body,
+        .orr-stack
+      )
+      > .orr-button:not([data-icon]) {
+      height: auto;
+      min-height: var(--kit-control-height);
+      max-width: 100%;
+      padding-block: var(--space-4);
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      /* Half the padding: one line and a brand's thickest edge still make the drawn 32px. */
+      &[data-size="s"] {
+        min-height: var(--space-32);
+        padding-block: calc(var(--space-4) / 2);
+      }
+      &[data-size="l"] {
+        min-height: max(var(--space-48), var(--kit-control-height));
+      }
+    }
+  }
+
   .orr-button__label {
     display: inline-flex;
     align-items: center;

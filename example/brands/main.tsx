@@ -2,8 +2,10 @@
 // ?screen=chat is a chat's answer, data the other parts an answer may draw, settings a settings page, controls every
 // part that fills a control, each in its filled state, for the focus ring. ?title= is another page title for settings,
 // and ?amount= another amount for chat.
+// actions is two buttons side by side in every part that has a row for them, with ?words=long for labels wider than a
+// phone; dialog, sheet and formdialog are open on one, and toast shows two. examples is every golden example of the kit.
 // ?brand= takes any folder in tokens/brands, ?theme= light or dark. Read by example/brands.spec.ts.
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, useEffect, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AppShell,
@@ -15,6 +17,8 @@ import {
   Chip,
   Composer,
   DataList,
+  Dialog,
+  EmptyState,
   Field,
   Figure,
   Form,
@@ -38,6 +42,7 @@ import {
   Table,
   Tabs,
   Thread,
+  Toast,
   Toolbar,
 } from "../../kit";
 import "../../kit/kit.css";
@@ -375,11 +380,113 @@ const ControlsScreen = () => (
   </main>
 );
 
+const [DISCARD, SAVE] =
+  q.get("words") === "long"
+    ? ["Discard every change you have not saved", "Save the changes and tell everyone on the team"]
+    : ["Discard edits", "Save changes"];
+const pair = (
+  <>
+    <Button>{DISCARD}</Button>
+    <Button variant="primary">{SAVE}</Button>
+  </>
+);
+
+const ActionsScreen = () => (
+  <main>
+    <Page>
+      <PageHeader title="Notes" description="Two of them." actions={pair} />
+      <PageHeader title="Notes" actions={pair} />
+      <Section title="Notes" actions={pair}>
+        <Card.Root>
+          <Card.Body>
+            <p>Not saved yet.</p>
+          </Card.Body>
+          <Card.Footer>{pair}</Card.Footer>
+        </Card.Root>
+        <Callout tone="caution" title="Not saved yet">
+          <Stack direction="row" gap={16}>
+            {pair}
+          </Stack>
+        </Callout>
+        <Callout title="Not saved yet">
+          <Button>{SAVE}</Button>
+        </Callout>
+        <EmptyState kind="first" title="No notes" actions={pair} />
+        <Stack direction="row" gap={16}>
+          {pair}
+        </Stack>
+        <Form.Root>
+          <Form.Actions>{pair}</Form.Actions>
+        </Form.Root>
+      </Section>
+    </Page>
+  </main>
+);
+
+const dialog = (narrow: "sheet" | undefined, form: boolean) => () => (
+  <main>
+    <p>Not saved yet.</p>
+    <Dialog.Root defaultOpen>
+      <Dialog.Popup narrow={narrow}>
+        <Dialog.Header>
+          <Dialog.Title>Leave without saving?</Dialog.Title>
+        </Dialog.Header>
+        {form ? (
+          <Form.Root>
+            <Form.Actions>{pair}</Form.Actions>
+          </Form.Root>
+        ) : (
+          <Dialog.Actions>{pair}</Dialog.Actions>
+        )}
+      </Dialog.Popup>
+    </Dialog.Root>
+  </main>
+);
+
+const ToastScreen = () => {
+  useEffect(() => {
+    for (const label of [DISCARD, SAVE])
+      Toast.show("Two notes are not saved", {
+        id: label,
+        action: { label, onAction: () => {} },
+      });
+  }, []);
+  return (
+    <main>
+      <p>Not saved yet.</p>
+      <Toast.Region />
+    </main>
+  );
+};
+
+const EXAMPLES = Object.entries(
+  import.meta.glob<{ default: ComponentType }>("../../kit/**/*.example.tsx", {
+    eager: true,
+  }),
+);
+const ExamplesScreen = () => (
+  <main>
+    <Page>
+      {EXAMPLES.map(([file, { default: Example }]) => (
+        <section key={file} data-example={file.replace("../../", "")}>
+          <Example />
+        </section>
+      ))}
+    </Page>
+  </main>
+);
+
 const SCREENS: Record<string, () => ReactNode> = {
   chat: ChatScreen,
   data: DataScreen,
   settings: SettingsScreen,
   controls: ControlsScreen,
+  actions: ActionsScreen,
+  dialog: dialog(undefined, false),
+  sheet: dialog("sheet", false),
+  formdialog: dialog(undefined, true),
+  toast: ToastScreen,
+  examples: ExamplesScreen,
 };
 const Screen = SCREENS[q.get("screen") ?? "chat"];
 document.title = `${brand}, ${q.get("screen") ?? "chat"}`;
