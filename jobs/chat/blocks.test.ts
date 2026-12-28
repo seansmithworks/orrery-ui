@@ -106,7 +106,7 @@ it("nothing but a fence leaves no words", () => {
   expect(splitReply(`${FENCE}\`\`\``)).toEqual({ words: "", parts: [], coming: undefined });
 });
 
-it("only a fence at the start of a line opens one: words that mention it are words", () => {
+it("words that mention a fence inside a sentence are words", () => {
   const text = "Start it with ```orrery and end it with ```.\n\nThen `1.2 kg` of rice.";
   for (const how of ["arriving", "cut", "whole"] as const) expect(splitReply(text, how)).toEqual({ words: text, parts: [], coming: undefined });
   expect(splitReply(`${text}\n\n${FENCE}${LIST}\n\`\`\``)).toMatchObject({ words: text, parts: [{ line: LIST }] });
@@ -123,27 +123,49 @@ it("a line too deep or too long to read drops alone, unread", () => {
     expect(parts.map((p) => p.node !== undefined)).toEqual([true, false, true]);
     expect(Math.max(...parse.mock.calls.map(([text]) => text.length))).toBeLessThan(60_000);
   }
+  // Short enough to read, and still too deep.
+  parse.mockClear();
+  expect(splitReply(`${FENCE}${nested(1000)}\n\`\`\``).parts.map((p) => p.node)).toEqual([undefined]);
+  expect(parse).not.toHaveBeenCalled();
   parse.mockRestore();
   // A bracket in a string isn't depth.
   expect(types(`${FENCE}{"type":"Text","text":"${"[".repeat(500)}\\"["}\n\`\`\``)).toEqual(["Text"]);
 });
 
 it("junk costs what its length does", () => {
-  const n = 30_000;
-  const junk = {
-    "backticks, then a word": `${"`".repeat(n)}x`,
-    "backticks with spaces": `${"` ".repeat(n)}!`,
-    "spaces after a tick": `\`${" ".repeat(n)}!`,
-    "backticks in a fence": `${FENCE}${"`".repeat(n)}x`,
-    "a type with no end": `${FENCE}{"type":"${"a".repeat(n)}`,
-    "lines that open": `${FENCE}${"{\n".repeat(n)}`,
-    "lines that hold on": `${FENCE}[\n${"  1,\n".repeat(n)}`,
-    "lines of nothing": `${FENCE}${"x\n".repeat(n)}`,
+  const junk: Record<string, (n: number) => string> = {
+    "backticks, then a word": (n) => `${"`".repeat(n)}x`,
+    "words, then backticks": (n) => `Hi ${"`".repeat(n)}x`,
+    "backticks with spaces": (n) => `${"` ".repeat(n)}!`,
+    "spaces after a tick": (n) => `\`${" ".repeat(n)}!`,
+    "backticks in a fence": (n) => `${FENCE}${"`".repeat(n)}x`,
+    "a type with no end": (n) => `${FENCE}{"type":"${"a".repeat(n)}`,
+    "lines that open": (n) => `${FENCE}${"{\n".repeat(n)}`,
+    "lines that hold on": (n) => `${FENCE}[\n${"  1,\n".repeat(n)}`,
+    "lines of nothing": (n) => `${FENCE}${"x\n".repeat(n)}`,
   };
-  for (const [name, text] of Object.entries(junk)) {
-    const start = performance.now();
-    for (const how of ["arriving", "whole"] as const) splitReply(text, how);
-    // A few milliseconds. When the cost grew with the square of the length, it was seconds.
-    expect(performance.now() - start, name).toBeLessThan(1000);
-  }
+  // The best of five, so a busy machine doesn't count. Under a millisecond is noise.
+  const cost = (text: string) =>
+    Math.max(
+      1,
+      Math.min(
+        ...Array.from({ length: 5 }, () => {
+          const start = performance.now();
+          for (const how of ["arriving", "whole"] as const) splitReply(text, how);
+          return performance.now() - start;
+        }),
+      ),
+    );
+  // Eight times the length: about 8 times the work, and 64 if it grew with the square.
+  for (const [name, of] of Object.entries(junk)) expect(cost(of(16_000)) / cost(of(2_000)), name).toBeLessThan(24);
 }, 120_000);
+
+it("draws a fence that starts on the line of the words", () => {
+  const { words, parts } = splitReply(`Here it is. ${FENCE}${LIST}\n\`\`\`\nThat is all.`);
+  expect(words).toBe("Here it is.\n\nThat is all.");
+  expect(parts.map((p) => p.line)).toEqual([LIST]);
+  // While it arrives, and cut off, its start isn't shown either.
+  const text = `Here it is. ${FENCE}${LIST}\n`;
+  for (const how of ["arriving", "cut"] as const)
+    for (let i = 0; i <= text.length; i++) expect(splitReply(text.slice(0, i), how).words, `${how} ${i}`).not.toMatch(/```|\{|orr/);
+});

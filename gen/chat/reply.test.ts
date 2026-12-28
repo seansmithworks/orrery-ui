@@ -77,10 +77,17 @@ it("a line chart names its two ends, from its data", () => {
   expect(ends(line("week", ["Nov 9", "Nov 16", "Dec 21"]))).toEqual(["Nov 9", "Dec 21"]);
   expect(ends(line("year", [2019, 2024]))).toEqual(["2019", "2024"]);
   expect(ends(line("week", ["Only"]))).toEqual([]);
-  expect(ends(line("week", ["A name nobody could fit under a chart", "B"]))[0].length).toBeLessThanOrEqual(20);
   // In a box too. What the model says the ends are isn't taken.
   expect(ends(node("Section", { title: "Spending" }, line("week", ["Nov 9", "Dec 21"])))).toEqual(["Nov 9", "Dec 21"]);
   refused({ ...line("week", ["a", "b"]), props: { ...line("week", ["a", "b"]).props, xLabels: ["x", "y"] } });
+});
+
+it("bars too many to be named one by one name their two ends", () => {
+  const days = (n: number) => Array.from({ length: n }, (_, i) => ({ day: `Day ${i + 1}`, km: i }));
+  const words = (n: number) => html(node("BarChart", { data: days(n), x: "day", y: "km", summary: "Up" })).querySelector(".orr-chart__x")?.textContent;
+  expect(words(14)).toBe("Day 1Day 14");
+  // Each has its own name already.
+  expect(words(5)).toBeUndefined();
 });
 
 it("a table reads on a phone, whether or not the model said so", () => {
@@ -140,7 +147,7 @@ it("the model is told the app, its facts as they are now and the 14 parts, and n
 });
 
 it("the conversation goes in order, and the question last, never at the very start", () => {
-  const history = [{ role: "user", content: "First?" }, { role: "assistant", content: "North." }];
+  const history = [{ role: "user", text: "First?" }, { role: "assistant", text: "North." }];
   const { user } = buildPrompt({ app: "Quay", about: "", facts: {}, history, ask: "/help me @home" });
   expect(user).toMatch(/First\?[\s\S]*North\.[\s\S]*\/help me @home$/);
   // The claude command takes a message that opens with a slash as one of its own commands.

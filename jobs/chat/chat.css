@@ -161,6 +161,15 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  /* The names at a chart's two ends are the data's, at any length: they share its width. */
+  .orr-chat__parts .orr-chart__x {
+    contain: inline-size;
+  }
+  .orr-chat__parts .orr-chart__x > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   /* The kit's rows and steps, not a list in the text: no measure of its own, and no space the part didn't give. */
   .orr-chat__parts li {
     max-width: none;

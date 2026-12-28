@@ -202,6 +202,24 @@ describe('numbers', () => {
     expect(check('ledger', 'Everything but rent is $882.20, or $882.')).toEqual([]);
     expect(check('ledger', 'Everything but rent is $884.')).toEqual(['$884']);
   });
+  it('allows a number the person gave added to a fact of the same unit, and nothing else of it', () => {
+    const run = (ask: string, text: string, history: object[] = []) => scoreReply(set, { id: 'x', app: 'stride', ask, history, right: ['words'] }, text).invented;
+    expect(run('I ran 4 km today, what does that make?', '4 km on top of 32 makes 36 km.')).toEqual([]);
+    expect(run('What does that make?', 'That makes 36 km.', [{ role: 'user', text: 'I ran 4 km today.' }])).toEqual([]);
+    // The assistant said it, or it isn't a distance, or it is no sum.
+    expect(run('What does that make?', 'That makes 36 km.', [{ role: 'assistant', text: 'You ran 4 km today.' }])).toEqual(['36']);
+    expect(run('It went up 4 bpm, what does that make?', 'That makes 36 km.')).toEqual(['36']);
+    expect(run('I ran 4 km today, what does that make?', 'That makes 128 km.')).toEqual(['128']);
+  });
+  it.each(['$2,499.75', '$ 2,499.75', '$2 499.75', '$2, 499.75', '$2\u00a0499.75', '$2\u202f499.75', '2\u2009499.75', '$2499.75', 'September 2,499.75', 'September\n$2,499.75\nOctober\n$2,332.20'])('reads %j as one amount', (text) => {
+    expect(inventedNumbers(text, allowedNumbers(factsOf('months-totals')))).toEqual([]);
+  });
+  it('still tells two numbers, or a wrong one, apart', () => {
+    const totals = (text: string) => inventedNumbers(text, allowedNumbers(factsOf('months-totals')));
+    expect(totals('$2 498.75')).toEqual(['$2,498.75']);
+    expect(totals('September 987')).toEqual(['987']);
+    expect(totals('September 14')).toEqual(['September 14']);
+  });
   it('reads a Figure change as a percent', () => {
     const app = { app: 'stride', ask: '', right: ['figure'], facts: { weeklyDistance: set.apps.stride.facts.weeklyDistance.slice(-2) } };
     expect(scoreReply(set, app, reply('Up on last week.', figure(32, 'km', { change: 0.185, changeLabel: 'vs last week' })))).toMatchObject({ invented: [], rightForm: true });
