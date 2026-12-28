@@ -11,12 +11,14 @@
 //   ?layout=grid   a header and the chat in a grid the height of the window
 //   ?margin=8      the body's own margin, which a browser gives a page with no styles
 //   ?reply=script  replies arrive as window.reply says them
+//   ?draw=yes      a reply may hold drawn parts, as in gen/chat
 //   ?retry=no      a source that can't be asked again
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../../kit/kit.css";
 import "../../jobs/chat/chat.css";
 import "./chat-screen.css";
+import { drawPart } from "../../gen/chat/draw";
 import { Chat } from "../../jobs/chat/Chat";
 import { STOPPED_EARLY, type ChatSource, type Reply } from "../../jobs/chat/source";
 import { standIn } from "../../jobs/chat/standIn";
@@ -98,6 +100,7 @@ function App() {
             "Make a watering plan for a small balcony that gets full sun all afternoon",
           ]}
           author="Fern"
+          draw={params.has("draw") ? drawPart : undefined}
           note={scripted ? undefined : "Sample reply. No model is connected yet."}
         />
       </Box>

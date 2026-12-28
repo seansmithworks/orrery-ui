@@ -46,6 +46,14 @@ Each message is one sentence: what is wrong, the JSON path, and the allowed valu
 - Literal colours, pixel sizes, `className`, `style`. Spacing and colour come from enum values and brand tokens.
 - Streaming, flat id lists and a separate data model. The tree is nested and self-contained.
 
+## A chat that draws
+
+```
+npm run chat:live
+```
+
+Opens nothing: it prints one address for a chat over a made-up kitchen, answered by the headless `claude` command on your own sign-in (`-- --model opus` for another model). The model answers in words and decides whether to add parts below them, one tree node a line in a fence marked `orrery`. Edit the facts beside it and the next answer changes. The files are in `gen/chat/`; `jobs/chat/blocks.ts` splits a reply.
+
 ## Use
 
 ```
