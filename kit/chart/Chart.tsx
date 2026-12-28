@@ -1,9 +1,11 @@
 import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
 import { cx } from "../cx";
 import { BarWords } from "./BarWords";
+import { LineWords } from "./LineWords";
 import {
   CURVES,
   areaPath,
+  valuesToWrite,
   xPositions,
   yExtent,
   yPosition,
@@ -61,7 +63,11 @@ export type LineChartProps<T> = ChartProps<T> & {
   xMark?: number | Date;
   /** Labels under the plot at their own x, [x, label], in place of xLabels. */
   xTicks?: readonly (readonly [number | Date, ReactNode])[];
-  /** Writes each value over its point, in formatY, for a handful of points. The first at zero is left out. */
+  /**
+   * Writes the values by their points, in formatY, for a handful of points: each over, under or beside its own, clear of
+   * the line. One with no clear place is left out, never the first, the last, the highest, the lowest or the marked one.
+   * The first at zero is left out.
+   */
   values?: boolean;
 };
 
@@ -114,6 +120,8 @@ function Gridlines({ at = [0, 50, 100] }: { at?: readonly number[] }) {
   );
 }
 
+const NONE = { known: [], first: [], over: undefined, under: undefined };
+
 /** The three curves, drawn together; the brand's --kit-chart-curve shows one (chart.css). */
 function Curves({ pts, area }: { pts: readonly Point[]; area: boolean }) {
   const lines = CURVES.map((curve) => curve(pts));
@@ -161,6 +169,7 @@ function Frame<T>({
   plot,
   axis,
   named,
+  room,
   ...rest
 }: Omit<ChartProps<T>, "highlight" | "yDomain"> & {
   kind: string;
@@ -168,10 +177,23 @@ function Frame<T>({
   axis?: ReactNode;
   /** The names under the plot are the data's, one each: said in full beside the picture, with their values. */
   named?: boolean;
+  /** The highest and the lowest point with a value to write past it, 0..100 down the plot. */
+  room?: { over?: number; under?: number };
 }) {
   return (
     <div {...rest} data-kind={kind} className={cx("orr-chart", className)}>
-      <div className="orr-chart__figure" role="img" aria-label={summary}>
+      <div
+        className="orr-chart__figure"
+        role="img"
+        aria-label={summary}
+        style={
+          room &&
+          ({
+            "--orr-peak": room.over,
+            "--orr-dip": room.under,
+          } as CSSProperties)
+        }
+      >
         <div className="orr-chart__plot">{plot}</div>
         {yLabels && (
           <div className="orr-chart__y">
@@ -257,11 +279,18 @@ export function LineChart<T>({
   );
   const pts = values.map((v, i) => [xs[i], yPosition(v, extent)] as const);
   const mark = highlight !== undefined ? pts[highlight] : undefined;
+  const { known, first, over, under } = written
+    ? valuesToWrite(values, highlight)
+    : NONE;
+  const height = (i?: number) => (i === undefined ? undefined : pts[i][1]);
   return (
     <Frame
       {...props}
       xLabels={xTicks ? undefined : props.xLabels}
       kind="line"
+      room={
+        written ? { over: height(over), under: height(under) } : undefined
+      }
       plot={
         <>
           <Gridlines />
@@ -278,20 +307,20 @@ export function LineChart<T>({
             </span>
           )}
           {mark && <span className="orr-chart__point" style={at(mark)} />}
-          {written &&
-            pts.map(
-              (p, i) =>
-                (i > 0 || values[i] !== 0) && (
-                  <span
-                    key={i}
-                    className="orr-chart__value"
-                    data-highlight={i === highlight ? "" : undefined}
-                    style={at(p)}
-                  >
-                    {formatY(values[i])}
-                  </span>
-                ),
-            )}
+          {known.length > 0 && (
+            <LineWords
+              points={pts}
+              words={values.map((v, i) =>
+                known.includes(i) ? formatY(v) : undefined,
+              )}
+              highlight={highlight}
+              first={first}
+              over={over}
+              under={under}
+              limit={limit === undefined ? undefined : yPosition(limit, extent)}
+              now={xMark === undefined ? undefined : put(xMark)}
+            />
+          )}
           {xTicks && (
             <span className="orr-chart__ticks">
               {xTicks.map(([v, words], i) => (

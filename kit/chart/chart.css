@@ -9,7 +9,7 @@
    none) with a non-scaling stroke, and gridlines and bars are drawn in percentages in an unscaled SVG, so no
    stroke, dash or corner distorts. The highlighted point is an HTML dot placed by percentage.
    Which values stand over the bars, and which names under them, is measured, as only the words know their width
-   (BarWords.tsx).
+   (BarWords.tsx). So is where a line's values stand (LineWords.tsx).
 
    Curve: all three curves are drawn; each path's opacity is 1 when its index equals --kit-chart-curve and 0
    otherwise, so the brand picks the curve with no script and the server-rendered chart is already right. */
@@ -174,20 +174,91 @@
     translate: calc(-1 * var(--orr-x));
   }
 
-  /* A value over its point, end-aligned to it, so the line climbing away never crosses it. */
-  .orr-chart__value {
+  /* A line's values: each by its point, where the script put it (LineWords.tsx). The figure makes room over and under the
+     plot, just as much as its highest and its lowest point lack for a line of text and its gap, and at the sides where
+     the script found none for the first or the last value. */
+  .orr-chart__figure:has(.orr-chart__values) {
+    --orr-lane: calc(
+      var(--type-size-13) * var(--type-line-height-13) + var(--space-8)
+    );
+    --orr-over: max(
+      0px,
+      var(--orr-lane) - var(--orr-peak, 100) * var(--space-40) * 5 / 100
+    );
+    --orr-under: max(
+      0px,
+      var(--orr-lane) - (100 - var(--orr-dip, 0)) * var(--space-40) * 5 / 100
+    );
+    padding-top: var(--orr-over);
+  }
+  .orr-chart__figure:has(.orr-chart__values)
+    > :is(.orr-chart__plot, .orr-chart__x) {
+    margin-inline: var(--orr-start, 0px) var(--orr-end, 0px);
+  }
+  .orr-chart__figure:has(.orr-chart__values)
+    > :is(.orr-chart__plot, .orr-chart__y) {
+    margin-block-end: var(--orr-under);
+  }
+  .orr-chart__plot:has(> .orr-chart__values):has(> .orr-chart__ticks) {
+    margin-block-end: calc(var(--space-24) + var(--orr-under));
+  }
+  .orr-chart__values ~ .orr-chart__ticks {
+    margin-block-start: calc(var(--space-8) + var(--orr-under));
+  }
+  .orr-chart__values {
     position: absolute;
-    left: var(--orr-x);
-    top: var(--orr-y);
-    translate: calc(-100% - var(--space-4)) calc(-100% - var(--space-4));
+    inset: 0;
     font-size: var(--type-size-13);
     line-height: var(--type-line-height-13);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     pointer-events: none;
   }
+  /* As wide as the drawn curve's index and as tall as its stroke, in pixels, so the script can measure both, and hears
+     when a brand changes either. */
+  .orr-chart__drawn {
+    position: absolute;
+    width: calc(var(--kit-chart-curve) * 1px);
+    height: var(--kit-chart-stroke);
+  }
+  /* Before the script: the widest box around the point's middle that stays on the plot, as a bar's label is. */
+  .orr-chart__value-place {
+    --orr-off: max(
+      var(--space-4) + var(--kit-chart-stroke) / 2,
+      var(--orr-dot, 0px)
+    );
+    position: absolute;
+    top: var(--orr-y);
+    left: 0;
+    display: flex;
+    width: calc(2 * var(--orr-x));
+    translate: 0 calc(-100% - var(--orr-off));
+  }
+  .orr-chart__value-place:has([data-highlight]) {
+    --orr-dot: var(--space-8);
+  }
+  .orr-chart__value-place[data-side="under"] {
+    translate: 0 var(--orr-off);
+  }
+  .orr-chart__value-place[data-end] {
+    left: calc(2 * var(--orr-x) - 100%);
+    width: calc(200% - 2 * var(--orr-x));
+    justify-content: flex-end;
+  }
+  .orr-chart__value-place[data-placed] {
+    left: var(--orr-x);
+    width: auto;
+    translate: none;
+  }
+  .orr-chart__value {
+    flex: none;
+    margin-inline: auto;
+  }
   .orr-chart__value[data-highlight] {
     font-weight: var(--kit-weight-label);
+  }
+  .orr-chart__value[data-hidden] {
+    visibility: hidden;
   }
 
   /* Range labels: the y range at the end of the plot, top and bottom; the x range under it, start and end. */
