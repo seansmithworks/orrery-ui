@@ -145,6 +145,8 @@ it("junk costs what its length does", () => {
     "mentions over blank lines": (n) => "a ```orrery\n\n\n\n".repeat(n / 8),
     "a mention, then blank lines": (n) => `a \`\`\`orrery${"\n".repeat(n)}`,
     "mentions with a part": (n) => "a ```orrery {".repeat(n / 8),
+    "mentions with a part, then backticks": (n) => `${"a ```orrery {".repeat(n / 16)}${"`".repeat(n)}`,
+    "mentions with a string, then backticks": (n) => `${'a ```orrery {"'.repeat(n / 16)}${"`".repeat(n)}`,
     "a type with no end": (n) => `${FENCE}{"type":"${"a".repeat(n)}`,
     "lines that open": (n) => `${FENCE}${"{\n".repeat(n)}`,
     "lines that hold on": (n) => `${FENCE}[\n${"  1,\n".repeat(n)}`,
@@ -208,10 +210,12 @@ it("a line that ends in a mention is words, unless a part starts under it", () =
     expect(splitReply(text), text).toEqual({ words: text, parts: [], coming: undefined });
     if (after.trim()) expect(splitReply(text, "arriving").words, text).toBe(text);
   }
-  // Backticks in a part's own text don't close it.
+  // Shown in full inside a sentence, it is an example, whatever it holds.
+  for (const part of ['{"type":"Text"}', '{"text":"```"}']) {
+    const example = `Write \`\`\`orrery ${part}\`\`\` to draw.\n\nThat is all.`;
+    expect(splitReply(example)).toEqual({ words: example, parts: [], coming: undefined });
+  }
+  // A fence on its own line draws a part with backticks in its text.
   const code = '{"type":"Text","text":"Run ```npm test``` first"}';
-  expect(splitReply(`Hi. \`\`\`orrery ${code}\n\`\`\``)).toMatchObject({ words: "Hi.", parts: [{ line: code, node: JSON.parse(code) }] });
-  // Shown in full inside a sentence, it is an example.
-  const example = 'Write ```orrery {"type":"Text"}``` to draw.\n\nThat is all.';
-  expect(splitReply(example)).toEqual({ words: example, parts: [], coming: undefined });
+  expect(splitReply(`Hi.\n${FENCE}${code}\n\`\`\``)).toMatchObject({ words: "Hi.", parts: [{ line: code, node: JSON.parse(code) }] });
 });

@@ -58,21 +58,18 @@ function beforeTicks(line: string) {
   return line.slice(0, end);
 }
 
-/** Backticks before the end of a line close its fence there, unless they are in a string. */
-function closesInside(line: string) {
-  const at = beforeTicks(line).indexOf("```");
-  return at >= 0 && opened(line.slice(0, at)) !== undefined;
-}
-
 /**
  * A fence that starts after words on their line: those words, and what follows its mark. Its first part comes next, here
  * or on the next line that isn't blank; without one, or with the fence closed inside the sentence, it is only a mention.
  * While there is no such line yet, a reply that isn't whole holds the mark back.
  */
 function opensAfterWords(line: string, below: () => string | undefined, whole: boolean) {
+  // The last backticks that don't end the line. Found once: a line may hold many marks.
+  const inside = beforeTicks(line).lastIndexOf("```");
   for (const mark of line.matchAll(MARKS)) {
-    const rest = line.slice(mark.index + mark[0].length);
-    if (rest ? STARTS.test(rest) && !closesInside(rest) : STARTS.test(below() ?? (whole ? "" : "{"))) return { before: line.slice(0, mark.index + mark[1].length), rest };
+    const from = mark.index + mark[0].length;
+    const rest = line.slice(from);
+    if (rest ? STARTS.test(rest) && inside < from : STARTS.test(below() ?? (whole ? "" : "{"))) return { before: line.slice(0, mark.index + mark[1].length), rest };
   }
   return undefined;
 }
