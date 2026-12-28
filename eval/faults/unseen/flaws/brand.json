@@ -127,12 +127,12 @@
     "edits": [
       {
         "file": "tokens/brands/console/brand.tokens.json",
-        "find": "\"card-padding\": {\n      \"$value\": \"{spacing.space-16}\"\n    }",
+        "find": "\"card-padding\": {\n      \"$value\": \"{spacing.space-12}\"\n    }",
         "replace": "\"card-padding\": {\n      \"$value\": \"{spacing.space-40}\"\n    }"
       },
       {
         "file": "tokens/brands/console/brand.tokens.json",
-        "find": "\"row-pad\": {\n      \"$value\": \"{spacing.space-8}\"\n    }",
+        "find": "\"row-pad\": {\n      \"$value\": \"{spacing.space-4}\"\n    }",
         "replace": "\"row-pad\": {\n      \"$value\": \"{spacing.space-20}\"\n    }"
       },
       {
