@@ -452,8 +452,8 @@ const REAL = {
   ],
   riot: [
     ['signal yellow ground', { 'color.page': color('#ffffff') }, 'light'], ['black 3px rules', { 'border.line-width': px(1) }], ['black 3px rules', { 'border.line-width': px(1) }, 'dark'], ['black 3px rules', { 'color.line': color('#d0d0d0') }, 'light'],
-    ['link blue', { 'color.accent': color('#0a6b4d') }, 'light'], ['Archivo Black display over Space Grotesk and Space Mono', { 'kit.font-display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.display': F('Space Grotesk') }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.sans': inter }], ['Archivo Black display over Space Grotesk and Space Mono', { 'font.mono': ['ui-monospace', 'monospace'] }],
-    ['nothing round', { 'radius.radius-panel': px(8) }], ['nothing round', { 'kit.radius-chip': px(9999) }], ['square radios and switches', { 'radius.radius-round': px(9999) }],
+    ['link blue', { 'color.accent': color('#0a6b4d') }, 'light'], ['Archivo Black display over Archivo and Space Mono', { 'kit.font-display': F('Space Grotesk') }], ['Archivo Black display over Archivo and Space Mono', { 'font.display': F('Space Grotesk') }], ['Archivo Black display over Archivo and Space Mono', { 'font.mono': ['ui-monospace', 'monospace'] }],
+    ['nothing round', { 'radius.radius-panel': px(8) }], ['nothing round', { 'kit.radius-chip': px(9999) }], ['square switches', { 'radius.radius-round': px(9999) }],
   ],
   cotterpin: [
     ['a race-pink ground', { 'color.page': color('#cdeccd') }], ['2px ink outlines', { 'border.line-width': px(1) }], ['soft corners', { 'radius.radius-panel': px(0), 'radius.radius-control': px(0) }], ['Grandstander lettering over Nunito Sans', { 'font.sans': inter }],

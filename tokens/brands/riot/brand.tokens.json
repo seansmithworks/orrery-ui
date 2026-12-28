@@ -1,5 +1,5 @@
 {
-  "$description": "Brand riot (mold-break world 4, loud brutalist): signal yellow ground, black 3px rules, link blue; Archivo Black display over Space Grotesk and Space Mono; nothing round, square radios and switches.",
+  "$description": "Brand riot (mold-break world 4, loud brutalist): signal yellow ground, black 3px rules, link blue; Archivo Black display over Archivo and Space Mono; nothing round, square switches; blocks stand on hard shadows.",
   "$extensions": {
     "com.orrery": {
       "name": "riot",
@@ -17,13 +17,13 @@
     "$extensions": {
       "com.orrery": {
         "fonts": [
-          "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+          "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
         ]
       }
     },
     "sans": {
       "$value": [
-        "Space Grotesk",
+        "Archivo",
         "ui-sans-serif",
         "system-ui",
         "sans-serif"
@@ -144,7 +144,7 @@
     },
     "icon-stroke": {
       "$value": {
-        "value": 2.5,
+        "value": 2.75,
         "unit": "px"
       }
     },
@@ -218,6 +218,75 @@
       "$value": 1
     },
     "fill-edge": {
+      "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.14}"
+    },
+    "step-body": {
+      "$value": "{type.size.16}"
+    },
+    "step-ask": {
+      "$value": "{type.size.22}"
+    },
+    "step-title": {
+      "$value": "{type.size.22}"
+    },
+    "step-heading": {
+      "$value": "{type.size.25}"
+    },
+    "step-page": {
+      "$value": "{type.size.30}"
+    },
+    "step-page-l": {
+      "$value": "{type.size.64}"
+    },
+    "step-page-narrow": {
+      "$value": "{type.size.44}"
+    },
+    "step-figure": {
+      "$value": "{type.size.44}"
+    },
+    "step-figure-l": {
+      "$value": "{type.size.64}"
+    },
+    "weight-ask": {
+      "$value": 700
+    },
+    "control-height": {
+      "$value": {
+        "value": 56,
+        "unit": "px"
+      }
+    },
+    "control-pad": {
+      "$value": "{spacing.space-24}"
+    },
+    "icon-size": {
+      "$value": "{spacing.space-24}"
+    },
+    "control-shadow": {
+      "$value": 1
+    },
+    "tabs-fill": {
+      "$value": 1
+    },
+    "message-band": {
+      "$value": 1
+    },
+    "thread-gap": {
+      "$value": "{spacing.space-32}"
+    },
+    "figure-rule": {
+      "$value": 1
+    },
+    "row-frame": {
+      "$value": 1
+    },
+    "table-grid": {
+      "$value": 1
+    },
+    "table-head-fill": {
       "$value": 1
     }
   }
