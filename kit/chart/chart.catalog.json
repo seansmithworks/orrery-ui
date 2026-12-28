@@ -69,7 +69,7 @@
           },
           "values": {
             "type": "boolean",
-            "description": "Writes values by their points, in formatY, clear of the line. One with no room is left out, never an end, the high, the low or the marked."
+            "description": "Writes values by their points, in formatY, clear of the line. One with no room is left out, never an end, the high or the low."
           },
           "xMark": {
             "x-type": "object",

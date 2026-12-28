@@ -65,7 +65,7 @@ export type LineChartProps<T> = ChartProps<T> & {
   xTicks?: readonly (readonly [number | Date, ReactNode])[];
   /**
    * Writes the values by their points, in formatY, for a handful of points: each over, under or beside its own, clear of
-   * the line. One with no clear place is left out, never the first, the last, the highest, the lowest or the marked one.
+   * the line. One with no clear place is left out, never the first, the last, the highest or the lowest.
    * The first at zero is left out.
    */
   values?: boolean;
