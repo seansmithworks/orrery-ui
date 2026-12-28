@@ -38,11 +38,14 @@ const CALLED: Record<string, string> = {
   Button: "a button",
 };
 
-/** Only at the start of a line: words may say ```orrery. */
+/** At the start of a line, with or without its first part. */
 const OPENS = /^ {0,3}`{3,}[ \t]*(?:json[ \t]+)?orrery\b[ \t]*(.*)$/i;
+/** Anywhere in a line. */
+const MARKS = /(^|[^`])`{3,}[ \t]*(?:json[ \t]+)?orrery\b[ \t]*/gi;
+const STARTS = /^\s*[{[]/;
 const CODE = /^ {0,3}(`{3,}|~{3,})/;
-/** What may be the start of a fence, as the last line so far. */
-const HALF = /^( {0,3})(`+|~+)([a-z \t]*)$/i;
+/** What may be the start of a fence, at the end of the last line so far. */
+const HALF = /(^|[^`])(`+)([a-z \t]*)$/i;
 
 /** A part longer than this, or with brackets nested deeper, is a bad one. Safari can't hold what is nested for long. */
 const LONGEST = 50_000;
@@ -55,13 +58,30 @@ function beforeTicks(line: string) {
   return line.slice(0, end);
 }
 
-/** The last line of the words, without what may be the start of a fence. */
-function withoutHalfAFence(line: string) {
-  const [, before, ticks, said] = HALF.exec(line) ?? [];
-  if (!ticks) return line;
-  const word = said.trim().toLowerCase();
-  const could = ticks.length < 3 ? !word : ["orrery", "json orrery"].some((name) => name.startsWith(word));
-  return could ? before : line;
+/**
+ * A fence that starts after words on their line: those words, and what follows its mark. Its first part comes next, here
+ * or on the next line that isn't blank; without one, or with the fence closed inside the sentence, it is only a mention.
+ * While there is no such line yet, a reply that isn't whole holds the mark back.
+ */
+function opensAfterWords(line: string, below: () => string | undefined, whole: boolean) {
+  // The last backticks that don't end the line. Found once: a line may hold many marks.
+  const inside = beforeTicks(line).lastIndexOf("```");
+  for (const mark of line.matchAll(MARKS)) {
+    const from = mark.index + mark[0].length;
+    const rest = line.slice(from);
+    if (rest ? STARTS.test(rest) && inside < from : STARTS.test(below() ?? (whole ? "" : "{"))) return { before: line.slice(0, mark.index + mark[1].length), rest };
+  }
+  return undefined;
+}
+
+/** The last line of the words, without what may be the start of a fence. A reply that was cut keeps ticks that close code. */
+function withoutHalfAFence(line: string, cut: boolean) {
+  const half = HALF.exec(line);
+  if (!half) return line;
+  const [, before, ticks, said] = half;
+  const could = ticks.length < 3 ? !said : ["orrery", "json orrery"].some((name) => name.startsWith(said.trim().toLowerCase()));
+  const closes = cut && !said.trim() && line.match(/`+/g)!.filter((run) => run.length === ticks.length).length % 2 === 0;
+  return could && !closes ? line.slice(0, half.index + before.length) : line;
 }
 
 const isNode = (value: unknown) => typeof value === "object" && value !== null;
@@ -157,17 +177,25 @@ export function splitReply(text: string, how: "arriving" | "cut" | "whole" = "wh
   lines.forEach((raw, i) => {
     const last = i === lines.length - 1;
     if (!inside) {
-      const opens = code === undefined && OPENS.exec(raw.replace(/\r$/, ""));
+      const line = raw.replace(/\r$/, "");
+      const below = () => {
+        let next = i + 1;
+        while (next < lines.length && !lines[next].trim()) next++;
+        return lines[next];
+      };
+      const alone = OPENS.exec(line);
+      const opens = code !== undefined ? undefined : alone ? { before: "", rest: alone[1] } : opensAfterWords(line, below, how === "whole");
       if (!opens) {
-        words.at(-1)!.push(last && code === undefined ? withoutHalfAFence(raw) : raw);
+        words.at(-1)!.push(last && code === undefined && how !== "whole" ? withoutHalfAFence(raw, how === "cut") : raw);
         const mark = CODE.exec(raw)?.[1];
         if (code === undefined) code = mark;
         else if (mark?.startsWith(code) && !raw.trim().slice(mark.length)) code = undefined;
         return;
       }
+      words.at(-1)!.push(opens.before);
       words.push([]);
       inside = true;
-      raw = opens[1];
+      raw = opens.rest;
     }
     // A line that ends in backticks closes the fence: a JSON line can't end in one.
     const line = raw.trimEnd();

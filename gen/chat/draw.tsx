@@ -18,13 +18,10 @@ const buttons = (node: TreeNode): TreeNode[] => [
   ...(node.children ?? []).flatMap((child) => (typeof child === "string" ? [] : buttons(child))),
 ];
 
-/** The two ends of a line's x, short enough to stand side by side on a phone. The model isn't asked: the data knows. */
+/** The two ends of a chart's x. The model isn't asked: the data knows. */
 function ends({ data, x }: Record<string, unknown>) {
   if (!Array.isArray(data) || data.length < 2 || typeof x !== "string") return undefined;
-  return [data[0], data.at(-1)].map((datum) => {
-    const name = String((datum as Record<string, unknown> | null)?.[x] ?? "");
-    return name.length > 20 ? `${name.slice(0, 19)}…` : name;
-  });
+  return [data[0], data.at(-1)].map((datum) => String((datum as Record<string, unknown> | null)?.[x] ?? ""));
 }
 
 /** Every cell after a row's first under its column's name, where the model left that out. */
@@ -39,7 +36,8 @@ const labeled = (node: TreeNode, columns: string[]): TreeNode => ({
 
 /** What a part needs in a chat column and the model may not have given it. */
 function fitted(node: TreeNode): TreeNode {
-  if (node.type === "LineChart") {
+  // Bars few enough to be named one by one leave these out.
+  if (node.type === "LineChart" || node.type === "BarChart") {
     const xLabels = ends(node.props ?? {});
     return xLabels ? { ...node, props: { ...node.props, xLabels } } : node;
   }

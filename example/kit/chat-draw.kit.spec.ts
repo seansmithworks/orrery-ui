@@ -72,6 +72,32 @@ for (const width of WIDTHS) {
   });
 }
 
+test("360px: two long names at a chart's ends share its width", async ({ page }) => {
+  const names = ["WWWWWWWWWWWWWWWWWWWWWWWW", "Wednesday the twenty-second of September"];
+  const data = names.map((name, i) => ({ name, km: i }));
+  const many = Array.from({ length: 14 }, (_, i) => ({ name: names[i ? 1 : 0], km: i }));
+  await answer(page, 360, ...[data, many].map((d, i) => node(i ? "BarChart" : "LineChart", { data: d, x: "name", y: "km", summary: "Up" })));
+  await expect(page.locator(".orr-chart__x")).toHaveCount(2);
+  expect(await sideways(page)).toBe(0);
+  for (const row of await page.locator(".orr-chart__x").all()) {
+    const [first, last] = await row.locator("span").evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(first.right).toBeLessThanOrEqual(last.left);
+    expect(last.right).toBeLessThanOrEqual(360);
+  }
+});
+
+for (const names of [["September 14", "The very long name of the last thing on this chart, in full"], ["The very long name of the first thing on this chart, in full", "September 14"]]) {
+  test(`360px: a short name at a chart's ${names[0].length < 20 ? "start" : "end"} stays whole beside a long one`, async ({ page }) => {
+    const data = (n: number) => Array.from({ length: n }, (_, i) => ({ name: i ? names[1] : names[0], km: i + 1 }));
+    await answer(page, 360, ...[2, 14].map((n) => node(n > 2 ? "BarChart" : "LineChart", { data: data(n), x: "name", y: "km", summary: "Up" })));
+    await expect(page.locator(".orr-chart__x")).toHaveCount(2);
+    const cut = await page.locator(".orr-chart__x > span").evaluateAll((all) => all.map((el) => el.scrollWidth > el.clientWidth));
+    const short = names.map((name) => name.length > 20);
+    expect(cut).toEqual([...short, ...short]);
+    expect(await sideways(page)).toBe(0);
+  });
+}
+
 test("a line nested far too deep drops, and the chat stays", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

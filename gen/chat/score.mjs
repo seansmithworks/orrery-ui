@@ -154,6 +154,12 @@ export function accepts(question, form, parts = []) {
   return !(question.rows && ROW[base]) || parts.flatMap(nodes).filter((n) => n.type === ROW[base]).length === question.rows;
 }
 
+/** Everything said so far, and the person's part of it. */
+function saidIn({ ask, history = [] }) {
+  const texts = (turns) => [ask, ...turns.map((h) => h.text)];
+  return [texts(history), texts(history.filter((h) => h.role === 'user'))];
+}
+
 export function scoreReply(set, question, text) {
   const { words, parts, invalid, lines } = parseReply(text);
   let form = formOf(words, parts);
@@ -162,7 +168,7 @@ export function scoreReply(set, question, text) {
   const buttonsUnder = form === 'buttons' && Boolean(words);
   if (buttonsUnder) form = 'words';
   const screen = screenText(parts);
-  const said = [question.ask, ...(question.history ?? []).map((h) => h.text)];
+  const [said, asked] = saidIn(question);
   // One number said and also shown is wanted, so a lone Figure never counts as a repeat where one is right.
   const fits = accepts(question, form, parts);
   // A screen that only says the words again is the wrong form, unless it is the number itself, shown large.
@@ -181,7 +187,7 @@ export function scoreReply(set, question, text) {
     suspected: suspectedClaims(`${words}\n${screen}`),
     lines,
     invalid: invalid.map((l) => l.errors[0]),
-    invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said, question.allow)),
+    invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said, question.allow, asked)),
     words,
     screen: parts.map((p) => JSON.stringify(p)).join('\n'),
   };
@@ -296,8 +302,8 @@ export function missShare(set) {
   let missed = 0;
   for (const q of set.questions) {
     const facts = factsFor(set, q);
-    const said = [q.ask, ...(q.history ?? []).map((h) => h.text)];
-    const allowed = allowedNumbers(facts, said, q.allow);
+    const [said, asked] = saidIn(q);
+    const allowed = allowedNumbers(facts, said, q.allow, asked);
     // A number written in the facts or the conversation is not made up.
     const written = new Set(`${JSON.stringify(facts)} ${said.join(' ')}`.match(/(?<![\d.])\d+(?![\d.])/g)?.map(Number));
     for (let n = 1; n < 30; n++) {

@@ -105,7 +105,7 @@ export function createLive({ files = {}, model = 'sonnet', bin = BIN, log = cons
 
     // Stop, a closed page and a dropped connection all end here, and end the command with them.
     if (response.destroyed) return;
-    const { system, user } = buildPrompt({ ...APP, facts, history: messages.slice(0, -1), ask: messages.at(-1).content });
+    const { system, user } = buildPrompt({ ...APP, facts, history: messages.slice(0, -1).map(({ role, content }) => ({ role, text: content })), ask: messages.at(-1).content });
     const run = ask({
       bin,
       model,

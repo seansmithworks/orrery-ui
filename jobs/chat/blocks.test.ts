@@ -21,12 +21,14 @@ it("no fence is only words, exactly as written", () => {
     expect(splitReply(text)).toEqual({ words: text, parts: [], coming: undefined });
 });
 
-it("cut at every character, it never throws, never shows code, and only ever adds", () => {
+it("at every character, it never throws, never shows code before its end, and only ever adds", () => {
   for (const how of ["arriving", "cut", "whole"] as const) {
     let before = 0;
     for (let i = 0; i <= reply.length; i++) {
       const { words, parts } = splitReply(reply.slice(0, i), how);
-      expect(words, `${how} ${i}`).not.toMatch(/```|\{|\}|orrery|"type"/);
+      // One that says it is whole and has no fence yet is its words, to the last backtick.
+      if (how === "whole" && i < reply.indexOf(FENCE) + FENCE.length - 1) expect(words).toBe(reply.slice(0, i));
+      else expect(words, `${how} ${i}`).not.toMatch(/```|\{|\}|orrery|"type"/);
       expect(reply.startsWith(words), `${how} ${i}`).toBe(true);
       const good = parts.filter((p) => p.node !== undefined).length;
       expect(good).toBeGreaterThanOrEqual(before);
@@ -106,7 +108,7 @@ it("nothing but a fence leaves no words", () => {
   expect(splitReply(`${FENCE}\`\`\``)).toEqual({ words: "", parts: [], coming: undefined });
 });
 
-it("only a fence at the start of a line opens one: words that mention it are words", () => {
+it("words that mention a fence inside a sentence are words", () => {
   const text = "Start it with ```orrery and end it with ```.\n\nThen `1.2 kg` of rice.";
   for (const how of ["arriving", "cut", "whole"] as const) expect(splitReply(text, how)).toEqual({ words: text, parts: [], coming: undefined });
   expect(splitReply(`${text}\n\n${FENCE}${LIST}\n\`\`\``)).toMatchObject({ words: text, parts: [{ line: LIST }] });
@@ -123,27 +125,97 @@ it("a line too deep or too long to read drops alone, unread", () => {
     expect(parts.map((p) => p.node !== undefined)).toEqual([true, false, true]);
     expect(Math.max(...parse.mock.calls.map(([text]) => text.length))).toBeLessThan(60_000);
   }
+  // Short enough to read, and still too deep.
+  parse.mockClear();
+  expect(splitReply(`${FENCE}${nested(1000)}\n\`\`\``).parts.map((p) => p.node)).toEqual([undefined]);
+  expect(parse).not.toHaveBeenCalled();
   parse.mockRestore();
   // A bracket in a string isn't depth.
   expect(types(`${FENCE}{"type":"Text","text":"${"[".repeat(500)}\\"["}\n\`\`\``)).toEqual(["Text"]);
 });
 
 it("junk costs what its length does", () => {
-  const n = 30_000;
-  const junk = {
-    "backticks, then a word": `${"`".repeat(n)}x`,
-    "backticks with spaces": `${"` ".repeat(n)}!`,
-    "spaces after a tick": `\`${" ".repeat(n)}!`,
-    "backticks in a fence": `${FENCE}${"`".repeat(n)}x`,
-    "a type with no end": `${FENCE}{"type":"${"a".repeat(n)}`,
-    "lines that open": `${FENCE}${"{\n".repeat(n)}`,
-    "lines that hold on": `${FENCE}[\n${"  1,\n".repeat(n)}`,
-    "lines of nothing": `${FENCE}${"x\n".repeat(n)}`,
+  const junk: Record<string, (n: number) => string> = {
+    "backticks, then a word": (n) => `${"`".repeat(n)}x`,
+    "words, then backticks": (n) => `Hi ${"`".repeat(n)}x`,
+    "backticks with spaces": (n) => `${"` ".repeat(n)}!`,
+    "spaces after a tick": (n) => `\`${" ".repeat(n)}!`,
+    "backticks in a fence": (n) => `${FENCE}${"`".repeat(n)}x`,
+    "mentions": (n) => "a ```orrery ".repeat(n / 8),
+    "mentions over blank lines": (n) => "a ```orrery\n\n\n\n".repeat(n / 8),
+    "a mention, then blank lines": (n) => `a \`\`\`orrery${"\n".repeat(n)}`,
+    "mentions with a part": (n) => "a ```orrery {".repeat(n / 8),
+    "mentions with a part, then backticks": (n) => `${"a ```orrery {".repeat(n / 16)}${"`".repeat(n)}`,
+    "mentions with a string, then backticks": (n) => `${'a ```orrery {"'.repeat(n / 16)}${"`".repeat(n)}`,
+    "a type with no end": (n) => `${FENCE}{"type":"${"a".repeat(n)}`,
+    "lines that open": (n) => `${FENCE}${"{\n".repeat(n)}`,
+    "lines that hold on": (n) => `${FENCE}[\n${"  1,\n".repeat(n)}`,
+    "lines of nothing": (n) => `${FENCE}${"x\n".repeat(n)}`,
   };
-  for (const [name, text] of Object.entries(junk)) {
-    const start = performance.now();
-    for (const how of ["arriving", "whole"] as const) splitReply(text, how);
-    // A few milliseconds. When the cost grew with the square of the length, it was seconds.
-    expect(performance.now() - start, name).toBeLessThan(1000);
-  }
+  // The best of five, so a busy machine doesn't count. Under a millisecond is noise.
+  const cost = (text: string) =>
+    Math.max(
+      1,
+      Math.min(
+        ...Array.from({ length: 5 }, () => {
+          const start = performance.now();
+          for (const how of ["arriving", "cut", "whole"] as const) splitReply(text, how);
+          return performance.now() - start;
+        }),
+      ),
+    );
+  // Eight times the length: about 8 times the work, and 64 if it grew with the square.
+  for (const [name, of] of Object.entries(junk)) expect(cost(of(16_000)) / cost(of(2_000)), name).toBeLessThan(24);
 }, 120_000);
+
+it("draws a fence that starts on the line of the words, and never shows a backtick of it", () => {
+  const starts = [
+    ["Here it is. ", FENCE],
+    ["Here it is. ", "```orrery "],
+    ["Here it is.", "````json orrery  "],
+    ["Use `1 day` or ```npm test```. ", "```orrery "],
+    ["The mark is ```orrery, like this: ", FENCE],
+    ["", "```orrery "],
+    ["One.\n\nTwo: ", "```orrery\r\n"],
+    ...["\n\n", "\n\n\n\n", "\n  \n", "\n \t\n\n", "\r\n\r\n", "\r\n\r\n  \r\n"].map((blank) => ["Here it is. ", `\`\`\`orrery${blank}`]),
+  ];
+  for (const [before, opens] of starts) {
+    const text = `${before}${opens}${LIST}\n${BUTTON}\n\`\`\`\nThat is all.`;
+    for (const how of ["arriving", "cut", "whole"] as const) {
+      expect(types(text, how), text).toEqual(["RowList.Root", "Button"]);
+      expect(splitReply(text, how).words, text).toBe([before.trim(), "That is all."].filter(Boolean).join("\n\n"));
+    }
+    const end = text.lastIndexOf("```") + 3;
+    for (const how of ["arriving", "cut"] as const)
+      for (let i = 0; i <= end; i++) {
+        const { words } = splitReply(text.slice(0, i), how);
+        // Stopped right there, its ticks close the code the mention opened.
+        if (how === "cut" && words.endsWith("like this: ```")) continue;
+        // Only what is before the fence is ever shown, whatever the split.
+        expect(before.startsWith(words), `${how} ${i}: ${words}`).toBe(true);
+        if (i >= before.length) expect(words.trim(), `${how} ${i}`).toBe(before.trim());
+      }
+  }
+});
+
+it("a finished reply keeps every backtick, and a stopped one those that close code", () => {
+  for (const text of ["Run it with ```npm test```", "Run `npm test`", "Two: ``a`` and ``b``", "Press `", "It ends in ```", "```", "So: ```or"])
+    expect(splitReply(text), text).toEqual({ words: text, parts: [], coming: undefined });
+  for (const text of ["Run it with ```npm test```", "Run `npm test`", "Two: ``a`` and ``b``"]) expect(splitReply(text, "cut").words).toBe(text);
+});
+
+it("a line that ends in a mention is words, unless a part starts under it", () => {
+  for (const after of ["", "\n", "\n\n", "\n  \n\n", "\r\n\r\n", "\nIt goes first.", "\n \n\nIt goes first.", "\r\n\r\nIt goes first.", "\n\nIt goes first.\n\nThen the rest."]) {
+    const text = `The mark is \`\`\`orrery${after}`;
+    expect(splitReply(text), text).toEqual({ words: text, parts: [], coming: undefined });
+    if (after.trim()) expect(splitReply(text, "arriving").words, text).toBe(text);
+  }
+  // Shown in full inside a sentence, it is an example, whatever it holds.
+  for (const part of ['{"type":"Text"}', '{"text":"```"}']) {
+    const example = `Write \`\`\`orrery ${part}\`\`\` to draw.\n\nThat is all.`;
+    expect(splitReply(example)).toEqual({ words: example, parts: [], coming: undefined });
+  }
+  // A fence on its own line draws a part with backticks in its text.
+  const code = '{"type":"Text","text":"Run ```npm test``` first"}';
+  expect(splitReply(`Hi.\n${FENCE}${code}\n\`\`\``)).toMatchObject({ words: "Hi.", parts: [{ line: code, node: JSON.parse(code) }] });
+});
