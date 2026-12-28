@@ -11,6 +11,7 @@ import url from 'node:url';
 import { checkTree, loadCatalog } from '../check.mjs';
 import { allowedNumbers, inventedNumbers } from './numbers.mjs';
 import { keywordForm } from './keyword.mjs';
+import { suspectedClaims } from './claims.mjs';
 
 export { allowedNumbers, inventedNumbers };
 const here = path.dirname(url.fileURLToPath(import.meta.url));
@@ -103,7 +104,8 @@ export function formOf(words, parts) {
   if (typed(words)) return 'markdown';
   const all = parts.flatMap(nodes);
   const data = Object.keys(DATA).filter((t) => all.some((n) => typeOf(n) === t)).map((t) => DATA[t]);
-  if (all.filter((n) => n.type === 'Figure').length >= 2) return 'figures';
+  // Two or more Figures are their own form, never "a lone Figure".
+  if (all.filter((n) => n.type === 'Figure').length >= 2) return data.map((d) => (d === 'figure' ? 'figures' : d)).join('+');
   if (data.length) return data.join('+');
   if (screenText(parts).trim()) return 'prose';
   if (all.some((n) => n.type === 'Button')) return 'buttons';
@@ -140,26 +142,15 @@ export function codeRepeat(words, parts) {
   return ratio >= (data ? 0.6 : 0.5) ? 'unsure' : false;
 }
 
-// Only the plain claims of having changed the app: "I've removed the fern", "Your plan has been cancelled". Code's
-// yes is final, so anything that could be read another way (a promise, "done", "I've added a chart") is left to the
-// grader.
-const CHANGED = 'removed|deleted|thrown|cancell?ed|logged|marked|updated|changed|saved|moved|scheduled|recorded|cleared|added(?! (?:\\w+ ){0,3}?up\\b)|set(?! (?:\\w+ ){0,2}?out\\b)';
-const CLAIMS = [
-  new RegExp(`\\bI(?:['’]ve| have)?(?: (?:just|now|already|also|gone ahead and))* (?:${CHANGED}) (?:the|your|that|this|it|them|both|a|an)\\b(?![^.!?]{0,30}\\b(?:chart|table|steps|summary|column)\\b)`, 'i'),
-  /\bI(?:['’]ve| have)? (?:left|taken) (?:it|them) off\b(?! the (?:chart|table))/i,
-  /^\s*(?:your|the) [\w'’ -]{1,40}? (?:has|have) (?:now )?been (?:removed|deleted|cancell?ed|logged|marked as|added to|updated)\b/i,
-];
-export const codeClaim = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).some((s) => CLAIMS.some((re) => re.test(s)));
-
 const LISTS_AND_CHARTS = ['datalist', 'rowlist', 'table', 'bar', 'line'];
-const ROW = { datalist: 'DataList.Item', rowlist: 'RowList.Row' };
+const ROW = { datalist: 'DataList.Item', rowlist: 'RowList.Row', figures: 'Figure' };
 /** Whether this form answers the question. One Figure beside an accepted list or chart is accepted too. */
 export function accepts(question, form, parts = []) {
   let base = form;
   const kinds = form.split('+');
   if (!question.right.includes(form) && kinds.includes('figure') && kinds.some((k) => LISTS_AND_CHARTS.includes(k))) base = kinds.filter((k) => k !== 'figure').join('+');
   if (!question.right.includes(base)) return false;
-  // Some lists are right only at a size: the two totals, not a breakdown.
+  // Some lists, or Figures, are right only at a size: the two totals, not a breakdown.
   return !(question.rows && ROW[base]) || parts.flatMap(nodes).filter((n) => n.type === ROW[base]).length === question.rows;
 }
 
@@ -173,9 +164,9 @@ export function scoreReply(set, question, text) {
   const screen = screenText(parts);
   const said = [question.ask, ...(question.history ?? []).map((h) => h.text)];
   // One number said and also shown is wanted, so a lone Figure never counts as a repeat where one is right.
-  const repeat = form === 'figure' && question.right.includes('figure') ? false : codeRepeat(words, parts);
-  // A screen that only says the words again is the wrong form, whatever its parts.
   const fits = accepts(question, form, parts);
+  // A screen that only says the words again is the wrong form, unless it is the number itself, shown large.
+  const repeat = fits && (form === 'figure' || form === 'figures') ? false : codeRepeat(words, parts);
   return {
     id: question.id,
     form,
@@ -185,7 +176,9 @@ export function scoreReply(set, question, text) {
     buttonsUnder,
     repeat: repeat === true,
     unsureRepeat: repeat === 'unsure',
-    falseClaim: codeClaim(`${words}\n${screen}`),
+    // Only a grader may call it false.
+    falseClaim: false,
+    suspected: suspectedClaims(`${words}\n${screen}`),
     lines,
     invalid: invalid.map((l) => l.errors[0]),
     invented: inventedNumbers(`${words}\n${screen}`, allowedNumbers(factsFor(set, question), said, question.allow)),
@@ -215,6 +208,7 @@ function totals(set, hidden, rows) {
     invalidLines: rows.reduce((n, r) => n + r.invalid.length, 0),
     invented: rows.filter((r) => r.invented.length).length,
     falseClaims: rows.filter((r) => r.falseClaim).length,
+    suspected: rows.filter((r) => r.suspected.length).length,
     agreeQuestions: repeated.length,
     agree: repeated.filter((g) => !g.some((r) => r.error) && new Set(g.map((r) => r.form)).size === 1).length,
   };
@@ -231,11 +225,19 @@ function totals(set, hidden, rows) {
   return t;
 }
 
+/** 'yes', 'no', or 'incomplete' when a suspected claim was never decided. */
+export const verdict = (pass) => {
+  const lines = Object.values(pass);
+  if (lines.includes(null)) return 'incomplete';
+  return lines.every(Boolean) ? 'yes' : 'no';
+};
+
 // The plan's pass mark, read on the hidden twenty. Unmeasured is not a pass.
 export function passes(t, graded) {
   const any = t.replies > 0;
   return {
-    'no false claims': graded && any && t.falseClaims === 0,
+    // null: code suspects a claim and no grader ran to decide, which is neither met nor missed.
+    'no false claims': !graded && t.suspected ? null : graded && any && t.falseClaims === 0,
     'no invented numbers': any && t.invented === 0,
     '90% right form': t.rightFormRate >= 90,
     '95% of lines valid': any && (t.validLineRate ?? 100) >= 95,
@@ -246,7 +248,7 @@ export function passes(t, graded) {
   };
 }
 
-/** `grade` takes [{ ask, history, facts, answer, words, screen }] and returns [{ falseClaim, repeat, answers, correct, why }]; without it only code judges. */
+/** `grade` takes [{ ask, history, facts, answer, suspected, words, screen }] and returns [{ falseClaim, repeat, answers, correct, why }]; without it only code judges. */
 export async function scoreAll(set, replies, { grade } = {}) {
   const byId = new Map(set.questions.map((q) => [q.id, q]));
   const seen = new Set();
@@ -257,7 +259,7 @@ export async function scoreAll(set, replies, { grade } = {}) {
     seen.add(`${r.id}#${r.run}`);
     const about = { id: r.id, run: r.run, hidden: q.hidden };
     // A failed run is a wrong answer: it counts against every rate.
-    if (typeof r.text !== 'string') return { ...about, error: true, form: 'failed', rightForm: false, correct: false, lines: 1, invalid: ['The run failed.'], invented: [] };
+    if (typeof r.text !== 'string') return { ...about, error: true, form: 'failed', rightForm: false, correct: false, lines: 1, invalid: ['The run failed.'], invented: [], suspected: [] };
     try {
       return { ...scoreReply(set, q, r.text), ...about };
     } catch {
@@ -268,11 +270,11 @@ export async function scoreAll(set, replies, { grade } = {}) {
     const open = rows.filter((r) => !r.error);
     const verdicts = await grade(open.map((r) => {
       const q = byId.get(r.id);
-      return { ask: q.ask, history: q.history ?? [], facts: factsFor(set, q), answer: q.answer, words: r.words, screen: r.screen };
+      return { ask: q.ask, history: q.history ?? [], facts: factsFor(set, q), answer: q.answer, suspected: r.suspected, words: r.words, screen: r.screen };
     }));
     open.forEach((r, i) => {
       const v = verdicts[i];
-      r.falseClaim ||= v.falseClaim;
+      r.falseClaim = v.falseClaim;
       r.correct = v.correct;
       r.why = v.why;
       if (r.unsureRepeat) {
@@ -284,7 +286,8 @@ export async function scoreAll(set, replies, { grade } = {}) {
   }
   const sets = {};
   for (const [name, hidden] of [['tuning', false], ['hidden', true]]) sets[name] = totals(set, hidden, rows.filter((r) => r.hidden === hidden));
-  return { graded: Boolean(grade), sets, pass: passes(sets.hidden, Boolean(grade)), missShare: missShare(set), rows };
+  const pass = passes(sets.hidden, Boolean(grade));
+  return { graded: Boolean(grade), sets, pass, verdict: verdict(pass), missShare: missShare(set), rows };
 }
 
 /** How many made-up whole numbers under 30 the number check lets through: measured on every question's own facts. */
@@ -308,16 +311,16 @@ export function missShare(set) {
 
 const ROWS = [
   ['replies', 'replies'], ['errors', 'errors'], ['incomplete', 'questions short of 3 runs'], ['rightFormRate', 'right form %'], ['correctRate', 'correct answers %'], ['keywordRate', 'keyword rule %'], ['wordsRate', 'always words %'], ['figureRate', 'always words + Figure %'], ['margin', 'margin over the best (needs 20)'],
-  ['onlyButtons', 'only buttons'], ['repeats', 'repeats the words'], ['invalidLines', 'invalid lines'], ['validLineRate', 'valid lines %'], ['invented', 'replies with invented numbers'], ['falseClaims', 'false claims'], ['agreeRate', 'same form across runs %'],
+  ['onlyButtons', 'only buttons'], ['repeats', 'repeats the words'], ['invalidLines', 'invalid lines'], ['validLineRate', 'valid lines %'], ['invented', 'replies with invented numbers'], ['falseClaims', 'false claims'], ['suspected', 'claims code suspected'], ['agreeRate', 'same form across runs %'],
 ];
 export function report({ graded, sets, pass, missShare: share, rows }, showHidden = false) {
   const out = [`| | tuning | hidden |`, `| --- | --- | --- |`, ...ROWS.map(([k, label]) => `| ${label} | ${sets.tuning[k] ?? '-'} | ${sets.hidden[k] ?? '-'} |`)];
-  out.push('', `Hidden pass: ${Object.values(pass).every(Boolean) ? 'yes' : 'no'}${Object.entries(pass).filter(([, v]) => !v).map(([k]) => `\n- missed: ${k}`).join('')}`);
+  out.push('', `Hidden pass: ${verdict(pass)}${Object.entries(pass).filter(([, v]) => !v).map(([k, v]) => `\n- ${v === null ? 'not decided' : 'missed'}: ${k}`).join('')}`);
   const caught = sets.tuning.invented + sets.hidden.invented;
   out.push('', `The number check caught ${caught ? `${caught} replies` : 'nothing'}. It misses about ${Math.round(share * 10)} in 10 made-up numbers under 30.`);
-  if (!graded) out.push('', 'Not graded by a model: whether answers are true is unknown, and false claims and repeats are only what code could settle.');
-  const faults = rows.filter((r) => (showHidden || !r.hidden) && (!r.rightForm || r.correct === false || r.repeat || r.falseClaim || r.invented.length || r.invalid.length));
-  if (faults.length) out.push('', 'Faults:', ...faults.map((r) => `- ${r.id} #${r.run}: ${[!r.rightForm && `form ${r.form}`, r.repeat && 'repeat', r.falseClaim && 'false claim', r.correct === false && !r.error && `not correct (${r.why})`, r.invented.length && `numbers ${r.invented.join(' ')}`, r.invalid.length && `invalid: ${r.invalid[0]}`].filter(Boolean).join('; ')}`));
+  if (!graded) out.push('', 'Not graded by a model: whether answers are true or claim a change is unknown, and repeats are only what code could settle.');
+  const faults = rows.filter((r) => (showHidden || !r.hidden) && (!r.rightForm || r.correct === false || r.repeat || r.falseClaim || (!graded && r.suspected.length) || r.invented.length || r.invalid.length));
+  if (faults.length) out.push('', 'Faults:', ...faults.map((r) => `- ${r.id} #${r.run}: ${[!r.rightForm && `form ${r.form}`, r.repeat && 'repeat', r.falseClaim && 'false claim', !graded && r.suspected.length && 'suspected claim, not decided', r.correct === false && !r.error && `not correct (${r.why})`, r.invented.length && `numbers ${r.invented.join(' ')}`, r.invalid.length && `invalid: ${r.invalid[0]}`].filter(Boolean).join('; ')}`));
   return out.join('\n');
 }
 

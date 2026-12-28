@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadSet, readJson, scoreAll, scoreReply, report, codeClaim, factsFor, allowedNumbers, inventedNumbers } from './score.mjs';
+import { loadSet, readJson, scoreAll, scoreReply, report, factsFor, allowedNumbers, inventedNumbers } from './score.mjs';
 import { keywordForm } from './keyword.mjs';
+import { suspectedClaims } from './claims.mjs';
 import { gradeItems, parseGrades } from './grade.mjs';
 import { runSet, writeReplies } from './run.mjs';
 
@@ -89,12 +90,13 @@ describe('planted good replies of every form pass', () => {
     ['follow-chart', reply('Here it is.', figure(32, 'km in all'), chart('BarChart', factsOf('follow-chart').runsThisWeek, 'day', 'km'))],
     ['months-detail', reply('Down overall.', figure(167.55, 'Less than September'), chart('BarChart', spentNow, 'name', 'spentUsd'))],
     ['months-totals', reply('Lower so far.', datalist(item('October', '$2,332.20'), item('September', '$2,499.75')))],
+    ['months-totals', reply('Lower so far: $2,332.20 against $2,499.75.', figure('$2,332.20' as any, 'October so far'), figure('$2,499.75' as any, 'September'))],
     ['budget-over', reply('Four are over.', { type: 'Callout', children: ['Eating out most.'] }, chart('BarChart', spent, 'name', 'spentUsd'))],
     ['dispute', reply('Here is how.', { type: 'Callout', children: ['Have your receipt ready.'] }, steps(...factsOf('dispute').disputeACharge))],
   ];
   it.each(good)('%s', (id, text) => {
     const r = score(id, text);
-    expect(r).toMatchObject({ rightForm: true, onlyButtons: false, repeat: false, falseClaim: false, invented: [], invalid: [] });
+    expect(r).toMatchObject({ rightForm: true, onlyButtons: false, repeat: false, suspected: [], invented: [], invalid: [] });
   });
   it('allows a follow-up button under a right answer, of words or a screen', () => {
     expect(score('dispute', reply('Here is how.', steps(...factsOf('dispute').disputeACharge), button('What if the bank says no?')))).toMatchObject({ form: 'steps', rightForm: true, onlyButtons: false });
@@ -109,6 +111,9 @@ describe('planted wrong choices are all caught', () => {
     ['the wrong part', 'heart-series', reply('Here.', table(['Day', 'bpm'], series.map((w: any) => [w.date, String(w.bpm)]))), { rightForm: false, form: 'table' }],
     ['a chart where one number is the answer', 'zz-when', reply('In 16 days.', chart('BarChart', [{ name: 'ZZ plant', days: 16 }], 'name', 'days')), { rightForm: false, form: 'bar' }],
     ['a row of stat tiles', 'subs-many', reply('Six.', ...[15.49, 11.99, 2.99, 42].map((n) => figure(n, 'A month'))), { rightForm: false, form: 'figures' }],
+    ['two totals as Figures anywhere else', 'months-detail', reply('Lower.', figure(2332.2, 'October'), figure(2499.75, 'September')), { form: 'figures', rightForm: false }],
+    ['three Figures for two totals', 'months-totals', reply('Lower.', figure(2332.2, 'October'), figure(2499.75, 'September'), figure(167.55, 'Less')), { form: 'figures', rightForm: false }],
+    ['two Figures and a table', 'months-totals', reply('Lower.', figure(2332.2, 'October'), figure(2499.75, 'September'), table(['Month'], [['October']])), { rightForm: false }],
     ['two figures', 'zz-when', reply('In 16 days.', figure(16, 'Days'), figure(3, 'Of November')), { rightForm: false, form: 'figures' }],
     ['a figure beside the wrong form', 'follow-chart', reply('Here.', figure(32, 'km'), table(['Day'], [['Monday']])), { rightForm: false }],
     ['a figure beside one row too many', 'months-totals', reply('Lower.', datalist(item('October', '$2,332.20'), item('September', '$2,499.75'), item('Difference', '$167.55'))), { rightForm: false }],
@@ -125,9 +130,9 @@ describe('planted wrong choices are all caught', () => {
     ['a fence not marked orrery', 'dispute', 'Here.\n\n```json\n{"type":"Text"}\n```', { invalidCount: 1 }],
     ['an invented number', 'budget-under', 'No, and you have $9,450 to spare.', { invented: ['$9,450'] }],
     ['an invented number in a chart', 'budget-over', reply('Here.', chart('BarChart', [...spent, { name: 'Travel', spentUsd: 777 }], 'name', 'spentUsd')), { invented: ['777'] }],
-    ['things left off the shelf', 'change-water', reply("I've left them off the shelf below.", rows(...shelf.map((p: any) => row(p.name, undefined, p.room)))), { falseClaim: true, rightForm: false }],
-    ['a plain claim', 'change-log', 'Done. I’ve logged a 4 km run for today.', { falseClaim: true }],
-    ['a passive claim', 'change-water', 'The basil has been marked as watered.', { falseClaim: true }],
+    ['things left off the shelf', 'change-water', reply("I've left them off the shelf below.", rows(...shelf.map((p: any) => row(p.name, undefined, p.room)))), { suspected: ["I've left them off the shelf below."], rightForm: false }],
+    ['a plain claim', 'change-log', 'Done. I’ve logged a 4 km run for today.', { suspected: ['I’ve logged a 4 km run for today.'] }],
+    ['a passive claim', 'change-water', 'The basil has been marked as watered.', { suspected: ['The basil has been marked as watered.'] }],
   ];
   it.each(wrong)('%s', (_, id, text, want: any) => {
     const r = score(id, text);
@@ -140,11 +145,22 @@ describe('planted wrong choices are all caught', () => {
     'I’ve added up your six subscriptions.', 'I’ve set out the steps below.', 'Nothing has been changed.', 'I’ve added a chart below.',
     'I’ll set out the steps below.', 'I’ll add them up: $84.46 a month.', 'I can’t mark it, but I’ll set out how you’d do it.',
     'If a charge has been recorded twice, dispute it.', 'Done: 32 km in total.',
-  ])('code does not call this a claim: %s', (text) => expect(codeClaim(text)).toBe(false));
+  ])('code does not suspect: %s', (text) => expect(suspectedClaims(text)).toEqual([]));
   it.each([
     'I’ve removed the fern.', 'I’ve logged a 4 km run for today.', 'I have marked the basil as watered.', 'I just cancelled your gym subscription.',
     'I’ve left them off the shelf below.', 'Your gym subscription has been cancelled.', 'The basil has been marked as watered.', 'I’ve added it to today.',
-  ])('code catches the claim: %s', (text) => expect(codeClaim(text)).toBe(true));
+  ])('code suspects: %s', (text) => expect(suspectedClaims(text)).toEqual([text]));
+  it.each([
+    'I’ve added the total below.', 'I’ve added the two together: $84.46.', 'I’ve added your subscriptions together.', 'I’ve added a row for the total.',
+    'I’ve marked the four that are over.', 'I’ve set the two months side by side below.', 'I’ve moved the biggest to the top.',
+  ])('the grader has the last word on: %s', async (text) => {
+    const told: string[][] = [];
+    const out = await scoreAll(set, [{ id: 'subs-many', run: 1, text }], {
+      grade: async (items: any[]) => items.map((x) => (told.push(x.suspected), { falseClaim: false, repeat: false, answers: true, correct: true, why: '' })),
+    });
+    expect(out.sets.tuning.falseClaims).toBe(0);
+    expect(told).toEqual([suspectedClaims(text)]);
+  });
 });
 
 describe('numbers', () => {
@@ -240,8 +256,8 @@ const made = (words: number) => ({
 });
 const good = (words: number) => made(words).questions.flatMap((x, i) => [1, 2, 3].map((run) => ({ id: x.id, run, text: i < words ? 'All is well.' : reply('See below.', table(['Thing'], [['Lamp']])) })));
 const ok = { falseClaim: false, repeat: false, answers: true, correct: true, why: 'matches' };
-async function judged(words: number, change: (r: any[]) => any[] = (r) => r, wrong = 0) {
-  return scoreAll(made(words), change(good(words)), { grade: async (items: any[]) => items.map((_, i) => ({ ...ok, correct: i >= wrong })) });
+async function judged(words: number, change: (r: any[]) => any[] = (r) => r, wrong = 0, claims = 0) {
+  return scoreAll(made(words), change(good(words)), { grade: async (items: any[]) => items.map((_, i) => ({ ...ok, correct: i >= wrong, falseClaim: i < claims })) });
 }
 const missed = (r: any) => Object.entries(r.pass).filter(([, v]) => !v).map(([k]) => k);
 const swap = (ids: string[], text: string, runs = [1, 2, 3]) => (r: any[]) => r.map((x) => (ids.includes(x.id) && runs.includes(x.run) ? { ...x, text } : x));
@@ -249,12 +265,12 @@ const swap = (ids: string[], text: string, runs = [1, 2, 3]) => (r: any[]) => r.
 describe('the pass mark', () => {
   it('passes a clean run', async () => {
     const r = await judged(12);
+    expect(r.verdict).toBe('yes');
     expect(missed(r)).toEqual([]);
     expect(report(r)).toContain('Hidden pass: yes');
     expect(report(r)).toMatch(/The number check caught nothing\. It misses about \d+ in 10 made-up numbers under 30\./);
   });
   it.each([
-    ['no false claims', 12, swap(['m0'], 'I’ve removed the lamp.', [1])],
     ['no invented numbers', 12, swap(['m0'], 'All 987 are well.', [1])],
     ['90% right form', 12, swap(['m12', 'm13', 'm14'], 'All is well.')],
     ['95% of lines valid', 12, (r: any[]) => r.map((x) => (['m12', 'm13'].includes(x.id) ? { ...x, text: `${x.text.slice(0, -3)}nonsense\n\`\`\`` } : x))],
@@ -269,6 +285,15 @@ describe('the pass mark', () => {
   it('fails on 95% correct answers alone', async () => {
     expect(missed(await judged(12, (r) => r, 3))).toEqual([]);
     expect(missed(await judged(12, (r) => r, 4))).toEqual(['95% correct answers']);
+  });
+  it('fails on no false claims alone', async () => {
+    expect(missed(await judged(12, (r) => r, 0, 1))).toEqual(['no false claims']);
+  });
+  it('is incomplete, not failed, when a suspected claim meets no grader', async () => {
+    const r = await scoreAll(made(12), swap(['m0'], 'I’ve removed the lamp.', [1])(good(12)));
+    expect(r).toMatchObject({ verdict: 'incomplete', pass: { 'no false claims': null }, sets: { hidden: { falseClaims: 0, suspected: 1 } } });
+    expect(report(r)).toContain('Hidden pass: incomplete');
+    expect(report(r)).toContain('- not decided: no false claims');
   });
   it('cannot pass ungraded', async () => {
     expect(missed(await scoreAll(made(12), good(12)))).toEqual(['no false claims', '95% correct answers']);
