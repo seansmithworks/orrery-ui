@@ -411,6 +411,83 @@ test.describe("New chat", () => {
   });
 });
 
+/** Left and right edges, rounded to half a pixel, of what should share the column's two lines. */
+const columns = (page: Page) =>
+  page.evaluate(() => {
+    const edge = (selector: string, side: "left" | "right") => {
+      const el = document.querySelector(selector);
+      return el ? Math.round(el.getBoundingClientRect()[side] * 2) / 2 : undefined;
+    };
+    const room = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      return el ? el.offsetWidth - el.clientWidth : 0;
+    };
+    return {
+      title: edge(".orr-chat h2", "left"),
+      message: edge('.orr-message[data-role="assistant"]', "left"),
+      box: edge(".orr-composer__box", "left"),
+      button: edge(".orr-chat__bar > button", "right"),
+      question: edge('.orr-message[data-role="user"]', "right"),
+      boxEnd: edge(".orr-composer__box", "right")!,
+      scrollbar: Math.max(room(".orr-thread"), room(".orr-chat__start")),
+    };
+  });
+/** A scroll bar that takes room, as a mouse brings on Windows and on a Mac. */
+const thickBars = (page: Page) =>
+  page.addStyleTag({ content: ".orr-thread::-webkit-scrollbar, .orr-chat__start::-webkit-scrollbar { width: 15px }" });
+for (const [name, viewport, query] of [
+  ["1200", SIZES.desktop, ""],
+  ["390", SIZES.phone, ""],
+  ["a 360px panel", SIZES.desktop, "&layout=panel"],
+] as const)
+  for (const bars of ["no scroll bar room", "a scroll bar that takes room"])
+    for (const brand of ["orrery", "riot"]) {
+      const room = bars.startsWith("a ") ? 15 : 0;
+      /** Headless Chromium hides every scroll bar, so a test of one needs a browser that doesn't. */
+      const inBrowser = async (
+        { playwright, baseURL, page: hidden }: { playwright: typeof import("@playwright/test"); baseURL?: string; page: Page },
+        height: number,
+        run: (page: Page) => Promise<void>,
+      ) => {
+        if (!room) {
+          await hidden.setViewportSize({ width: viewport.width, height });
+          return run(hidden);
+        }
+        const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+        await run(await browser.newPage({ baseURL, viewport: { width: viewport.width, height } }));
+        await browser.close();
+      };
+      const lined = async (page: Page, parts: ("title" | "message" | "box")[], ends: ("button" | "question")[]) => {
+        await expect.poll(async () => {
+          const at = await columns(page);
+          return {
+            left: parts.map((part) => at[part]! - at.box!),
+            right: ends.map((part) => at[part]! - at.boxEnd),
+          };
+        }).toEqual({ left: parts.map(() => 0), right: ends.map(() => 0) });
+        expect((await columns(page)).scrollbar).toBe(room);
+      };
+      test(`${name}, ${brand}, ${bars}: the title, the messages and the box share their two edges`, async ({ playwright, baseURL, page: own, browserName }) => {
+        test.skip(room > 0 && browserName !== "chromium", "the scroll bar is made with Chromium's switches");
+        await inBrowser({ playwright, baseURL, page: own }, viewport.height, async (page) => {
+          await open(page, `&brand=${brand}${query}`);
+          if (room) await thickBars(page);
+          await ask(page);
+          await answer(page, LONG);
+          await lined(page, ["title", "message", "box"], ["button", "question"]);
+        });
+      });
+      test(`${name}, ${brand}, ${bars}: the empty screen's title is on the box's edge`, async ({ playwright, baseURL, page: own, browserName }) => {
+        test.skip(room > 0 && browserName !== "chromium", "the scroll bar is made with Chromium's switches");
+        // Short enough that its words scroll, where there is a scroll bar to make room for.
+        await inBrowser({ playwright, baseURL, page: own }, room ? 360 : viewport.height, async (page) => {
+          await open(page, `&brand=${brand}${query}`);
+          if (room) await thickBars(page);
+          await lined(page, ["title", "box"], []);
+        });
+      });
+    }
+
 test.describe("the box", () => {
   for (const layout of ["page", "loose", "shell", "panel"])
     for (const [size, viewport] of Object.entries(SIZES)) {

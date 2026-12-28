@@ -78,6 +78,30 @@ function useTaken(chat: RefObject<HTMLDivElement | null>) {
   }, [chat]);
 }
 
+/** How much room a scroll bar takes from the column, in the log or in the empty screen's words. None where it floats. */
+function useScrollbar(chat: RefObject<HTMLDivElement | null>, empty: boolean) {
+  useLayoutEffect(() => {
+    const el = chat.current!;
+    const scrolls = el.querySelectorAll<HTMLElement>(".orr-chat__log, .orr-chat__start");
+    const measure = () => {
+      const room = Math.max(0, ...Array.from(scrolls, (box) => box.offsetWidth - box.clientWidth));
+      el.style.setProperty("--orr-chat-scrollbar", `${room}px`);
+    };
+    measure();
+    // A scroll bar that comes or goes changes the width inside its box.
+    let frame = 0;
+    const resized = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    scrolls.forEach((box) => resized.observe(box));
+    return () => {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    };
+  }, [chat, empty]);
+}
+
 /**
  * A phone's keyboard covers the page, and may push it up, but leaves its height as it was. While someone writes in the
  * chat, this says how much of it is out of sight at each end, wherever its box moves, and marks it data-keyboard.
@@ -142,6 +166,7 @@ export function Chat({ source, title, description, suggestions, author, note }: 
   const waiting = status === "waiting";
   const busy = waiting || status === "streaming";
   const empty = turns.length === 0;
+  useScrollbar(chat, empty);
   const last = turns.at(-1);
   const shown = waiting ? [...turns, AWAITED] : turns;
 

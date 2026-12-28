@@ -54,7 +54,9 @@
   .orr-chat[data-keyboard] .orr-chat__head {
     display: none;
   }
+  /* As wide as the messages' column, its own padding included. */
   .orr-chat__bar {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -135,6 +137,16 @@
   }
   .orr-chat__end:not([hidden]) + .orr-chat__box {
     padding-block-start: 0;
+  }
+
+  /* A scroll bar that takes room narrows the column of what scrolls. The rows around it give up the same, on the same
+     side, so all keep one column (--orr-chat-scrollbar, measured by Chat.tsx). */
+  .orr-chat__head,
+  .orr-chat__box {
+    padding-inline-end: calc(var(--space-8) + var(--orr-chat-scrollbar, 0px));
+  }
+  .orr-chat__end {
+    padding-inline-end: var(--orr-chat-scrollbar, 0px);
   }
 
   /* For a screen reader only. */
