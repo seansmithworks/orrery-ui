@@ -152,9 +152,6 @@
     "step-title": {
       "$value": "{type.size.17}"
     },
-    "step-heading": {
-      "$value": "{type.size.25}"
-    },
     "step-page": {
       "$value": "{type.size.30}"
     },
@@ -175,9 +172,6 @@
     },
     "step-page-l": {
       "$value": "{type.size.64}"
-    },
-    "step-page-narrow": {
-      "$value": "{type.size.44}"
     },
     "step-figure": {
       "$value": "{type.size.44}"
