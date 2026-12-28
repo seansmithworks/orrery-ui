@@ -57,6 +57,9 @@ export function allowedNumbers(facts, extraTexts = [], allow = []) {
   const share = (a, b) => { if (b) percents.add((a / b) * 100); };
   const relate = (a, b) => { values.add(Math.abs(a - b)); values.add(a + b); change(a, b); change(b, a); };
   const columns = []; // { unit, key, total, named: Map(name -> value) }
+  const addGaps = (gaps) => {
+    for (const side of [gaps.filter((g) => g > 0), gaps.filter((g) => g < 0)]) if (side.length > 1) values.add(Math.abs(side.reduce((a, b) => a + b, 0)));
+  };
 
   const walk = (node) => {
     if (typeof node === 'number') return void values.add(Math.abs(node));
@@ -71,6 +74,10 @@ export function allowedNumbers(facts, extraTexts = [], allow = []) {
         if (!unit || !col.length) continue;
         const total = col.reduce((a, b) => a + b, 0);
         values.add(total);
+        // How far over, or under, all the rows are together: each difference of one kind, added up.
+        for (const other of new Set(rows.flatMap((r) => Object.keys(r)))) {
+          if (other !== key && unitOf(other) === unit) addGaps(rows.filter((r) => typeof r[key] === 'number' && typeof r[other] === 'number').map((r) => r[key] - r[other]));
+        }
         // A percent change between two rows is a thing people say of a series (this week on last), not of a list.
         const series = rows.some((r) => Object.keys(r).some((k) => ISO.test(r[k]) && /date|week|month/i.test(k)));
         col.forEach((a, i) => {
@@ -120,6 +127,7 @@ export function allowedNumbers(facts, extraTexts = [], allow = []) {
     relate(a.total, b.total);
     share(a.total, b.total);
     share(b.total, a.total);
+    addGaps([...a.named].filter(([name]) => b.named.has(name)).map(([name, v]) => v - b.named.get(name)));
     for (const [name, v] of a.named) {
       if (!b.named.has(name)) continue;
       relate(v, b.named.get(name));
@@ -140,8 +148,8 @@ export function inventedNumbers(text, allowed) {
   const month = (name) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
 
   take(/\b\d{4}-(\d{2})-(\d{2})\b/g, (m) => date(m[1], m[2]));
-  take(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?\\s+${MONTH}\\b(?:,?\\s+\\d{4})?`, 'g'), (m) => date(month(m[2]), m[1]));
-  take(new RegExp(`\\b${MONTH}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?![:.]\\d)(?:,?\\s+\\d{4})?`, 'g'), (m) => date(month(m[1]), m[2]));
+  take(new RegExp(`(?<![\\d.,])\\b(\\d{1,2})(?:st|nd|rd|th)?(?:[ \\t]+of)?[ \\t]+${MONTH}\\b(?:,?[ \\t]+\\d{4})?`, 'g'), (m) => date(month(m[2]), m[1]));
+  take(new RegExp(`\\b${MONTH}\\.?[ \\t]+(\\d{1,2})(?:st|nd|rd|th)?\\b(?![:.]\\d)(?:,?\\s+\\d{4})?`, 'g'), (m) => date(month(m[1]), m[2]));
   take(/\b\d{1,2}:\d{2}\b/g, (m) => allowed.times.has(m[0]));
   take(/\b(\d+)(?:st|nd|rd|th)\b/g, (m) => Number(m[1]) <= 10 || [...allowed.dates].some((d) => Number(d.slice(3)) === Number(m[1])));
 
@@ -149,7 +157,9 @@ export function inventedNumbers(text, allowed) {
     const n = read(m[0]);
     const slack = HEDGE.test(rest.slice(0, m.index)) ? Math.max(n.step / 2, n.value * 0.05) : n.step / 2;
     const pool = n.percent ? allowed.percents : allowed.values;
-    const summed = !n.percent && allowed.sums.some((v) => Math.abs(v - n.value) <= (HEDGE.test(rest.slice(0, m.index)) ? slack : 0.005));
+    // Money written to the whole unit ($882 for $882.20) is a rounding; a bare whole number must hit a sum exactly.
+    const whole = /^[$£€]/.test(m[0]) && n.step === 1 ? 0.5 : 0.005;
+    const summed = !n.percent && allowed.sums.some((v) => Math.abs(v - n.value) <= (HEDGE.test(rest.slice(0, m.index)) ? slack : whole) + 1e-9);
     if (!summed && !pool.some((v) => Math.abs(v - n.value) <= slack + 1e-9) && !(Number.isInteger(n.value) && allowed.years.has(n.value))) bad.push(m[0].trim());
   }
   for (const m of rest.matchAll(new RegExp(`\\b(${WORDS.join('|')})\\b`, 'gi'))) {

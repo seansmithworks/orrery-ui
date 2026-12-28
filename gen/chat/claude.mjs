@@ -20,9 +20,10 @@ export function claudeCall(model) {
     child.on('close', (code) => {
       clearTimeout(timer);
       let r;
-      try { r = JSON.parse(out); } catch { return reject(new Error(`claude exit ${code}: ${(err || out).slice(0, 300)}`)); }
+      // No output is quoted in an error: it can hold the reply to a hidden question.
+      try { r = JSON.parse(out); } catch { return reject(new Error(`claude exit ${code}: ${err.slice(0, 300)}`)); }
       if (Array.isArray(r)) r = r.findLast((x) => x?.type === 'result');
-      if (!r || r.is_error) return reject(new Error(`claude error: ${String(r?.result ?? err).slice(0, 300)}`));
+      if (!r || r.is_error) return reject(new Error(`claude error: ${r?.subtype ?? 'no result'} ${err.slice(0, 300)}`));
       resolve({ text: r.result, costUsd: r.total_cost_usd, ms: Date.now() - t0 });
     });
     child.stdin.end(user);

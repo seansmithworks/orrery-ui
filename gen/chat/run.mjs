@@ -31,8 +31,8 @@ export async function runSet({ set, buildPrompt, call, runs = 3, only, log = () 
         out[n] = { id: q.id, run, error: e.message };
         failing++;
       }
-      // The id alone: what a hidden question got back is not for whoever is watching.
-      log(`${q.id} #${run}: ${out[n].error ? `FAILED ${out[n].error}` : 'done'}`);
+      // For a hidden question the id alone: an error can quote what came back.
+      log(`${q.id} #${run}: ${out[n].error ? `FAILED${q.hidden ? '' : ` ${out[n].error}`}` : 'done'}`);
     }
   }));
   return { replies: out.filter(Boolean), aborted: failing >= CONCURRENCY };
