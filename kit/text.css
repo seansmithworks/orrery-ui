@@ -33,4 +33,12 @@
   :where(table, time, data) {
     font-variant-numeric: tabular-nums;
   }
+
+  /* The room a brand adds between words, on every part, since an em is the part's own. Code keeps its columns. */
+  :where([class*="orr-"]) {
+    word-spacing: var(--kit-word-room);
+  }
+  :where([class*="orr-"]) :where(code, pre) {
+    word-spacing: 0;
+  }
 }

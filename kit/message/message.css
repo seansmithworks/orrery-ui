@@ -1,11 +1,13 @@
 /* Message. Every value is a token or a kit-local property from kit.css.
    States: done, streaming (the caret), stopped, failed. User and assistant.
 
-   How the person's messages differ from the model's is the brand's, through four kit tokens:
+   How the person's messages differ from the model's is the brand's, through these kit tokens:
    --kit-message-label-width  the author column; 0 hides the name from sight (screen readers still read it)
    --kit-message-align-user   1 sets the person's messages at the end of the line
    --kit-message-bubble       1 draws the person's messages in a layer-2 bubble
    --kit-message-radius       the bubble's corner
+   --kit-message-band         1 runs the bubble across the whole column
+   --kit-size-ask             the person's own words, with --kit-line-ask and --kit-weight-ask
    The two numbers are 0 or 1, so the CSS multiplies by them: a flex spacer grows by the align number, and the
    bubble's inset and fill scale with the bubble number. One markup draws a labeled column, plain text at the
    end of the line, or a bubble.
@@ -28,10 +30,12 @@
   .orr-message {
     --orr-message-align: 0;
     --orr-message-bubble: 0;
+    /* The height of the words' first line, which the name beside them centers on. */
+    --orr-message-first: calc(var(--kit-line-read) * var(--kit-size-read));
     /* Narrow is under 30 letter heights (480px at the usual text size), where the column would leave the words fewer than
        about 50 letters a line. Read by the name and the words, where 100% is the message: past any width when it is
        narrow, by the smallest part of a pixel too, and below 0 when it is not. */
-    --orr-message-narrow: calc((var(--type-size-16) * 30 - 100%) * 100000);
+    --orr-message-narrow: calc((var(--kit-size-read) * 30 - 100%) * 100000);
     display: flex;
     flex-wrap: wrap;
     align-content: start;
@@ -41,12 +45,13 @@
     column-gap: min(var(--space-16), var(--kit-message-label-width));
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
   }
   .orr-message[data-role="user"] {
     --orr-message-align: var(--kit-message-align-user);
     --orr-message-bubble: var(--kit-message-bubble);
+    --orr-message-first: calc(var(--kit-line-ask) * var(--kit-size-ask));
     /* How far the bubble is the solid fill, and the roles what stands on it reads: muted words and inline code too. */
     --orr-message-solid: calc(
       var(--kit-message-bubble) * var(--kit-message-bubble-selected) * 100%
@@ -84,6 +89,9 @@
     --text-muted: var(--orr-message-muted);
     --layer-1: var(--orr-message-layer);
     --line: var(--orr-message-line);
+    font-size: var(--kit-size-ask);
+    line-height: var(--kit-line-ask);
+    font-weight: var(--kit-weight-ask);
   }
 
   /* The author: a muted caption in its own column, clipped to nothing when the column is 0 wide. */
@@ -97,8 +105,8 @@
     min-width: 0;
     overflow: hidden;
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
     overflow-wrap: anywhere;
     /* A 0 column would wrap the name one letter per line and stretch the row to that height. The cap is 0 with the
@@ -109,8 +117,8 @@
       0px,
       -1 * var(--orr-message-narrow),
       (
-          var(--type-line-height-16) * var(--type-size-16) -
-            var(--type-line-height-13) * var(--type-size-13)
+          var(--orr-message-first) - var(--kit-line-small) *
+            var(--kit-size-small)
         ) /
         2 + var(--orr-message-bubble) * var(--space-8)
     );
@@ -160,6 +168,15 @@
     overflow-wrap: break-word;
   }
 
+  /* A band: the bubble's fill from one end of the column to the other, its words on the messages' own edge. */
+  @container style(--kit-message-band: 1) {
+    .orr-message[data-role="user"] .orr-message__body {
+      flex-grow: 1;
+      max-width: 100%;
+      padding: calc(var(--orr-message-bubble) * var(--space-16));
+    }
+  }
+
   /* Rich content: what a markdown renderer writes, as plain elements. Blocks stack --space-12 apart; prose stops at the
      measure. A heading takes a kit Heading's step for its level, stands away from what is over it and close to what it
      heads. :not([class*="orr-"]) passes by the kit's own parts, and for a heading also what is inside them, such as a
@@ -194,32 +211,32 @@
     color: var(--text);
     font-family: var(--kit-font-display);
     font-weight: var(--kit-weight-title);
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
     letter-spacing: var(--tracking-normal);
   }
   .orr-message__body
     :where(h1):where(
       :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
     ) {
-    font-size: var(--type-size-25);
-    line-height: var(--type-line-height-25);
+    font-size: var(--kit-size-page);
+    line-height: var(--kit-line-page);
     letter-spacing: var(--tracking-tight);
   }
   .orr-message__body
     :where(h2):where(
       :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
     ) {
-    font-size: var(--type-size-22);
-    line-height: var(--type-line-height-22);
+    font-size: var(--kit-size-heading);
+    line-height: var(--kit-line-heading);
     letter-spacing: var(--tracking-tight);
   }
   .orr-message__body
     :where(h3):where(
       :not([class*="orr-"], .orr-message__body [class*="orr-"] *)
     ) {
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
   }
 
   /* Links: the text's own color, told by the line under it, as in Prose. */
@@ -334,8 +351,8 @@
   .orr-message__body:where(:has(hr + ol)) :where(sup:not([class])) {
     position: relative;
     inset-block-start: calc(-1 * var(--space-4));
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     vertical-align: baseline;
   }
 
@@ -355,8 +372,8 @@
     :where(pre):where(:not([class*="orr-"]))
     > code {
     font-family: var(--font-mono);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     white-space: pre;
   }
 
@@ -368,8 +385,8 @@
     max-width: 100%;
     border-spacing: 0;
     overflow-x: auto;
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-variant-numeric: tabular-nums;
   }
   .orr-message__body :where(th, td):where(:not([class*="orr-"])) {
@@ -388,8 +405,8 @@
   .orr-message__body :where(th):where(:not([class*="orr-"])) {
     border-block-end: var(--line-width) solid var(--line);
     color: var(--orr-message-quiet, var(--text-muted));
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
   }
@@ -406,8 +423,8 @@
     border-radius: var(--radius-tick);
     background-color: var(--layer-1);
     font-family: var(--font-mono);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* streaming: a caret after the last word. It blinks on the busy clock (the spinner's), and holds still under
@@ -484,8 +501,8 @@
     align-items: center;
     gap: var(--space-12);
     color: var(--negative);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-message__error > p {
     margin: 0;
@@ -499,8 +516,8 @@
     align-items: center;
     gap: var(--space-12);
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   /* With actions, the line is as tall as their size s buttons. */
   .orr-message__meta:has(> .orr-message__actions) {

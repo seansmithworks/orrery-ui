@@ -4,6 +4,8 @@
 
    One rule per state.
 
+   Size m is drawn --kit-control-height tall and size l at least that; the hit area never shrinks with them.
+
    Layout rule: drawn size s (32px) keeps a 44px hit area by reaching 6px past its box on
    each side. Size s buttons need a gap of at least --space-12 (44 - 32) from any neighbor,
    so every button owns its whole 44px area. Under that, the reaches overlap in the gap; under
@@ -20,11 +22,11 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-8);
-    height: var(--hit-target-min);
+    height: var(--kit-control-height);
     margin: 0;
-    padding: 0 var(--space-16);
+    padding: 0 var(--kit-control-pad);
     border: var(--line-width) solid transparent;
-    border-radius: var(--radius-control);
+    border-radius: var(--kit-radius-button);
     /* Hover and press tint the fill with the label color, so one rule works on every variant. A person's own brand may
        name another for a fill whose words would not hold (--accent-state and its like). */
     background-color: color-mix(
@@ -34,8 +36,8 @@
     );
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
     cursor: pointer;
@@ -118,34 +120,34 @@
     height: var(--space-32);
     padding: 0 var(--space-12);
     gap: var(--space-4);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   .orr-button[data-size="l"] {
-    height: var(--space-48);
-    padding: 0 var(--space-24);
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    height: max(var(--space-48), var(--kit-control-height));
+    padding: 0 max(var(--space-24), var(--kit-control-pad));
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
   }
 
   .orr-button[data-icon] {
-    width: var(--hit-target-min);
+    width: var(--kit-control-height);
     padding: 0;
   }
   .orr-button[data-icon][data-size="s"] {
     width: var(--space-32);
   }
   .orr-button[data-icon][data-size="l"] {
-    width: var(--space-48);
+    width: max(var(--space-48), var(--kit-control-height));
   }
   .orr-button[aria-pressed="true"] svg {
     stroke-width: calc(var(--kit-icon-stroke) * var(--orr-icon-firm));
   }
   .orr-button svg {
     flex: none;
-    width: var(--space-20);
-    height: var(--space-20);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
   }
   .orr-button[data-size="s"] svg {
     width: var(--space-16);
@@ -219,6 +221,18 @@
   .orr-button[aria-pressed="true"][data-disabled]:not([data-loading]) {
     --orr-fill: color-mix(in srgb, var(--text-muted) 25%, transparent);
     border-color: transparent;
+  }
+
+  /* The brand's shadow, under a button that has an edge or a fill of its own: --kit-control-shadow. A small one in a row,
+     a toggle and a button that is off stay flat. */
+  @container style(--kit-control-shadow: 1) {
+    .orr-button:is([data-variant="primary"], [data-variant="secondary"]):not(
+        [data-size="s"],
+        [data-disabled],
+        [aria-pressed]
+      ) {
+      box-shadow: var(--shadow-lift);
+    }
   }
 
   .orr-button__label {

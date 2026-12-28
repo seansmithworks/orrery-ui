@@ -36,8 +36,8 @@
     padding: var(--space-4) var(--space-8);
     color: var(--page);
     font-family: var(--font-sans);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     overflow-wrap: break-word;
     transform-origin: var(--transform-origin);
   }

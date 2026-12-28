@@ -26,8 +26,8 @@
     border-spacing: 0;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-variant-numeric: tabular-nums;
   }
   .orr-card .orr-table {
@@ -52,8 +52,8 @@
     vertical-align: bottom;
     border-block-end: var(--line-width) solid var(--line);
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
   }
@@ -207,6 +207,9 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .orr-table__cell[data-numeric] {
+    font-family: var(--kit-font-figure-cell);
+  }
 
   /* The sort button: the header's text, with a glyph that shows the state. Its hit area reaches
      --hit-target-min on each axis through a pseudo-element. */
@@ -282,8 +285,8 @@
   /* A key, a token or a hash in a cell: put it in <code>. */
   .orr-table__cell code {
     font-family: var(--font-mono);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* actions: controls at the end of a row, --space-12 apart so each size s one keeps its own hit area. The cells of
@@ -334,8 +337,8 @@
     contain-intrinsic-inline-size: calc(5 * var(--space-48));
     width: 100%;
     min-width: 0;
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-table__label {
     display: none;
@@ -358,8 +361,8 @@
     /* Its headers may take two lines here. */
     .orr-table[data-narrow][data-sticky-header] > .orr-table__body * {
       scroll-margin-block-start: calc(
-        4 * var(--kit-table-cell-pad) + 2 * var(--type-line-height-13) *
-          var(--type-size-13) + var(--space-8)
+        4 * var(--kit-table-cell-pad) + 2 * var(--kit-line-small) *
+          var(--kit-size-small) + var(--space-8)
       );
     }
     .orr-table[data-narrow] > .orr-table__head > .orr-table__row {
@@ -507,8 +510,8 @@
     .orr-table[data-narrow] .orr-table__label {
       display: block;
       color: var(--text-muted);
-      font-size: var(--type-size-13);
-      line-height: var(--type-line-height-13);
+      font-size: var(--kit-size-small);
+      line-height: var(--kit-line-small);
       font-weight: normal;
     }
     .orr-table[data-narrow] .orr-table__body .orr-table__row > [data-actions] {
@@ -536,6 +539,52 @@
       order: 3;
       flex: 0 0 100%;
       margin-block-start: var(--space-12);
+    }
+  }
+
+  /* a grid (--kit-table-grid): framed, with a rule between columns as well as rows, so the first and last columns take
+     their inset back. The fill of a row stays inside the frame. */
+  @container style(--kit-table-grid: 1) {
+    .orr-table {
+      border: var(--line-width) solid var(--line-strong);
+    }
+    .orr-table__header,
+    .orr-table__header:first-child,
+    .orr-table__header:last-child,
+    .orr-table__cell,
+    .orr-table__cell:first-child,
+    .orr-table__cell:last-child {
+      padding-inline: var(--space-12);
+      border-color: var(--line-strong);
+    }
+    .orr-table:not([data-narrow])
+      :is(.orr-table__header, .orr-table__cell)
+      + :is(.orr-table__header, .orr-table__cell) {
+      border-inline-start: var(--line-width) solid var(--line-strong);
+    }
+    .orr-table__body .orr-table__cell:first-child::before,
+    .orr-table__body .orr-table__cell:last-child::after {
+      content: none;
+    }
+  }
+
+  /* a solid head (--kit-table-head-fill): the headers are page on text, as a tooltip is, and so is all they hold */
+  @container style(--kit-table-head-fill: 1) {
+    .orr-table__head {
+      --orr-table-fill: var(--text);
+    }
+    .orr-table__head .orr-table__header {
+      --text: var(--page);
+      --text-muted: var(--page);
+      --accent-line: var(--page);
+      border-color: var(--page);
+      background-color: var(--orr-table-fill);
+    }
+    .orr-table__head .orr-table__header:first-child {
+      padding-inline-start: var(--space-12);
+    }
+    .orr-table__head .orr-table__header:last-child {
+      padding-inline-end: var(--space-12);
     }
   }
 }

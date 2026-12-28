@@ -10,22 +10,22 @@
     color: var(--text);
     font-family: var(--kit-font-display);
     font-weight: var(--kit-weight-title);
-    font-size: var(--type-size-22);
-    line-height: var(--type-line-height-22);
+    font-size: var(--kit-size-heading);
+    line-height: var(--kit-line-heading);
     letter-spacing: var(--tracking-tight);
   }
   .orr-heading[data-level="1"] {
-    font-size: var(--type-size-25);
-    line-height: var(--type-line-height-25);
+    font-size: var(--kit-size-page);
+    line-height: var(--kit-line-page);
   }
   .orr-heading[data-level="3"] {
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     letter-spacing: var(--tracking-normal);
   }
   .orr-heading[data-level="4"] {
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
     letter-spacing: var(--tracking-normal);
   }
 }

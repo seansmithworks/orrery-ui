@@ -277,6 +277,152 @@
       "$type": "number",
       "$value": 0,
       "$description": "Whether the primary Button and a pressed toggle draw a hairline in the line color around their fill, 0 or 1. 1 is for a pale brand color, whose fill has no edge of its own against the page."
+    },
+    "step-small": {
+      "$type": "dimension",
+      "$value": "{type.size.13}",
+      "$description": "The small text of every part: field labels and hints, table headers, second lines, captions, a size s Button. A type step: its line height comes with it."
+    },
+    "step-body": {
+      "$type": "dimension",
+      "$value": "{type.size.14}",
+      "$description": "The running text of every part and the words of its controls: Card, Section, Table, RowList, Button, Input, Tabs, Menu. A type step: its line height comes with it."
+    },
+    "step-read": {
+      "$type": "dimension",
+      "$value": "{type.size.16}",
+      "$description": "What is read at length: a Message, the Composer, a size l Text, the line under a large page title. On a touch screen the Composer never goes under 16px, where a phone would zoom in. A type step: its line height comes with it."
+    },
+    "step-ask": {
+      "$type": "dimension",
+      "$value": "{type.size.16}",
+      "$description": "Message: the person's own words, so a brand can set the question over the answer as a title is set. A type step: its line height comes with it."
+    },
+    "step-title": {
+      "$type": "dimension",
+      "$value": "{type.size.17}",
+      "$description": "Titles inside a page: Card, Section, Dialog, Popover, Form.Legend, a level 3 Heading. A type step: its line height comes with it."
+    },
+    "step-heading": {
+      "$type": "dimension",
+      "$value": "{type.size.22}",
+      "$description": "A level 2 Heading, a second-level heading in a Message, the names and amounts of a size l RowList. A type step: its line height comes with it."
+    },
+    "step-page": {
+      "$type": "dimension",
+      "$value": "{type.size.25}",
+      "$description": "PageHeader's title, a level 1 Heading, a first-level heading in a Message. A type step: its line height comes with it."
+    },
+    "step-page-l": {
+      "$type": "dimension",
+      "$value": "{type.size.44}",
+      "$description": "The title of a size l PageHeader. A type step: its line height comes with it."
+    },
+    "step-page-narrow": {
+      "$type": "dimension",
+      "$value": "{type.size.30}",
+      "$description": "The title of a size l PageHeader where the header itself is narrow, as on a phone. A type step: its line height comes with it."
+    },
+    "step-figure": {
+      "$type": "dimension",
+      "$value": "{type.size.30}",
+      "$description": "Figure's number. A type step: its line height comes with it."
+    },
+    "step-figure-l": {
+      "$type": "dimension",
+      "$value": "{type.size.44}",
+      "$description": "The number of a size l Figure. A type step: its line height comes with it."
+    },
+    "figure-mono": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "The face of Figure's number and of the numeric cells of a Table: 1 sets both in the brand's mono, so digits stand in columns; 0 leaves a Figure in the display face and the cells in the sans. Set 0 or 1."
+    },
+    "weight-ask": {
+      "$type": "fontWeight",
+      "$value": 400,
+      "$description": "Message: the weight of the person's own words."
+    },
+    "word-room": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "em"
+      },
+      "$description": "Added between words, in em, for a face whose own space closes up when it is set small or heavy."
+    },
+    "control-height": {
+      "$type": "dimension",
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      },
+      "$description": "How tall a Button, IconButton, Input and Select are drawn at size m, from 32px to 56px; Textarea and the Composer start from it. The hit area stays at target.hit-target-min however short the drawing is. Tabs, menu rows and navigation rows touch each other, so they keep the hit target's height."
+    },
+    "control-pad": {
+      "$type": "dimension",
+      "$value": "{spacing.space-16}",
+      "$description": "The room at each end of a size m Button. A step of the space scale."
+    },
+    "icon-size": {
+      "$type": "dimension",
+      "$value": "{spacing.space-20}",
+      "$description": "How large an Icon is drawn when it is given no size, and the icon in a Button, a menu, a Select, a navigation row and a Callout. A step of the space scale."
+    },
+    "radius-button": {
+      "$type": "dimension",
+      "$value": "{radius.radius-control}",
+      "$description": "The corner of Button and IconButton, set apart from the corner of a field. A step of the radius scale."
+    },
+    "control-shadow": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Whether an outlined or filled size m or l Button and the Composer's box carry the brand's shadow (shadow.shadow-lift): 0 or 1."
+    },
+    "field-rule": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How Input, Select, Textarea and NumberInput are drawn: 0 is a box, 1 is a line to write on, with no fill and no sides. The line is the field-border role either way."
+    },
+    "tabs-fill": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "How Tabs marks the open tab: 0 is a bar under its word, 1 fills the tab with the selected role."
+    },
+    "section-side": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Section: 0 sets the title over the content, 1 beside it, in a column of its own, wherever there is room for both."
+    },
+    "thread-gap": {
+      "$type": "dimension",
+      "$value": "{spacing.space-24}",
+      "$description": "The space between the messages of a Thread. Density. A step of the space scale."
+    },
+    "message-band": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Message: 1 draws the person's own messages as a band across the whole column, 0 as wide as their words. Needs kit.message-bubble 1."
+    },
+    "figure-rule": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Figure: 1 draws a rule in the line width under the number, across the figure; 0 draws none."
+    },
+    "row-frame": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "RowList: 1 draws the list as one framed box with its rows inset; 0 lets the rows stand on the page. A list in a Card has no frame of its own."
+    },
+    "table-grid": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Table: 1 frames the table and rules its columns; 0 rules its rows alone."
+    },
+    "table-head-fill": {
+      "$type": "number",
+      "$value": 0,
+      "$description": "Table: 1 sets the column headers on a solid band, page on text; 0 sets them on the table's own ground."
     }
   }
 }

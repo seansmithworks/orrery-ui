@@ -57,6 +57,7 @@
 @import "./numberinput/numberinput.css";
 @import "./form/form.css";
 @import "./checkboxgroup/checkboxgroup.css";
+@import "./field/forms.css";
 @import "./searchfield/searchfield.css";
 @import "./toast/toast.css";
 @import "./emptystate/emptystate.css";
@@ -84,6 +85,9 @@
     --orr-edge-firm: 14%; /* how far an outlined control's hairline steps from line toward line-strong */
     --orr-icon-small: 1.2; /* a size 16 icon draws its stroke heavier, to keep up with the words beside it */
     --orr-icon-firm: 1.4; /* the icon of a pressed toggle */
+    /* The marks a part draws itself (chevrons, checks, the close) sit on a 20 grid, not Icon's 24, and so in a finer stroke. */
+    --orr-mark-fine: calc(1.5 / 1.75);
+    --orr-mark-firm: calc(2 / 1.75); /* a Checkbox's tick, on a 16 grid */
     --orr-scrim-mix: 72%; /* the page color, in dark mode */
     --orr-scrim-dim: 28%; /* the text color, in light mode */
     --orr-scrim-light-dim: 12%; /* Dialog scrim="light", in light mode */

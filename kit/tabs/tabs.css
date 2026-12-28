@@ -63,8 +63,8 @@
     background-color: transparent;
     color: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
     cursor: pointer;
@@ -136,8 +136,8 @@
   .orr-tabs__panel {
     border-radius: var(--radius-control);
     color: var(--text);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* focus: the panel is in the tab order after its tab, so it takes the ring too */
@@ -153,6 +153,43 @@
     }
     .orr-tabs__indicator {
       transition: clip-path var(--orr-dur) var(--orr-ease);
+    }
+  }
+
+  /* filled (--kit-tabs-fill): the open tab is a block of the selected role and there is no bar and no divider. A tab's
+     box is drawn now, so the list no longer steps out: the first one stands on the content's edge. */
+  @container style(--kit-tabs-fill: 1) {
+    .orr-tabs__list {
+      --orr-tabs-reach: 0px;
+      gap: var(--space-4);
+      background-image: none;
+    }
+    .orr-tabs__tab {
+      padding: 0 var(--space-16);
+      border-radius: var(--kit-radius-button);
+    }
+    .orr-tabs__tab[data-selected] {
+      background-color: var(--selected);
+      color: var(--on-selected);
+    }
+    @media (hover: hover) {
+      .orr-tabs__tab[data-selected]:not([data-disabled]):hover {
+        color: var(--on-selected);
+      }
+    }
+    .orr-tabs__tab:focus-visible {
+      border-radius: var(--kit-radius-button);
+      outline-offset: 0;
+    }
+    .orr-tabs__indicator {
+      display: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .orr-tabs__tab {
+        transition:
+          color var(--orr-dur) var(--orr-ease),
+          background-color var(--orr-dur) var(--orr-ease);
+      }
     }
   }
 }

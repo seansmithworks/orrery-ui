@@ -34,15 +34,15 @@
   .orr-section__title {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
   }
   .orr-section__description {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-section__actions {
     display: flex;
@@ -56,7 +56,23 @@
     flex-direction: column;
     gap: var(--kit-layout-gap);
     min-width: 0;
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
+  }
+
+  /* beside (--kit-section-side): the title in a column of its own at the start. No query: each side asks for the least it
+     can do with, and the content goes under the title where the two don't fit. */
+  @container style(--kit-section-side: 1) {
+    .orr-section {
+      flex-flow: row wrap;
+      column-gap: var(--kit-layout-seam);
+    }
+    .orr-section__header {
+      flex: 1 1 var(--layout-label);
+    }
+    .orr-section__body {
+      flex: 3 1 calc(var(--layout-rail) + var(--layout-label));
+      min-width: min(100%, var(--layout-rail) + var(--layout-label));
+    }
   }
 }

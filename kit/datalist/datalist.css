@@ -20,8 +20,8 @@
     padding: 0;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     list-style: none;
   }
 
@@ -54,8 +54,8 @@
   /* A key, a token or a hash in a value or a row: put it in <code>. */
   :is(.orr-datalist__value, .orr-row) code {
     font-family: var(--font-mono);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* total: bold in every brand, since a brand's title weight may be regular, and as far from its rule as the
@@ -167,8 +167,8 @@
   }
   .orr-row__secondary,
   .orr-row__meta {
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     color: var(--text-muted);
   }
   .orr-row__meta {
@@ -193,13 +193,13 @@
   }
   .orr-rows[data-size="l"] :is(.orr-row__title, .orr-row__trailing) {
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-22);
-    line-height: var(--type-line-height-22);
+    font-size: var(--kit-size-heading);
+    line-height: var(--kit-line-heading);
     font-weight: var(--kit-weight-title);
   }
   .orr-rows[data-size="l"] :is(.orr-row__secondary, .orr-row__meta) {
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* A sign beside the value, such as a check before Done: put an Icon in trailing. */
@@ -253,7 +253,7 @@
     padding-inline-start: calc(var(--orr-row-sign) + var(--space-8));
   }
   .orr-row__end {
-    --orr-row-sign: var(--space-20);
+    --orr-row-sign: var(--kit-icon-size);
   }
   .orr-row__end:has(> .orr-row__trailing > svg[data-size="16"]) {
     --orr-row-sign: var(--space-16);
@@ -313,7 +313,7 @@
       margin-inline-end: var(--orr-row-gap);
     }
     .orr-row__main:has(.orr-row__secondary) .orr-row__leading {
-      min-height: calc(1lh + var(--type-size-13) * var(--type-line-height-13));
+      min-height: calc(1lh + var(--kit-size-small) * var(--kit-line-small));
     }
   }
   .orr-rows[data-size="l"]:has(.orr-row__actions) .orr-row {
@@ -411,7 +411,7 @@
      is a height: its own (select.css) is the least it takes. */
   .orr-row__actions > * > .orr-select {
     flex: 1;
-    min-height: var(--hit-target-min);
+    min-height: var(--kit-control-height);
   }
   .orr-row__actions > * > .orr-select[data-size="s"] {
     min-height: var(--space-32);
@@ -458,8 +458,8 @@
   .orr-row__word,
   .orr-row__actions:not(:has(> *)) {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them
@@ -677,6 +677,20 @@
   @media (prefers-reduced-motion: no-preference) {
     .orr-row__main[data-interactive] {
       transition: background-color var(--orr-dur) var(--orr-ease);
+    }
+  }
+
+  /* framed (--kit-row-frame): the list is one box, its rules running from edge to edge and its rows set in. An
+     interactive row's fill keeps its reach, inside the inset. In a Card the card is the box. */
+  @container style(--kit-row-frame: 1) {
+    .orr-rows:not(.orr-card *) {
+      border: var(--line-width) solid var(--line-strong);
+      border-radius: var(--radius-panel);
+      background-color: var(--elevation-1-fill);
+    }
+    .orr-rows:not(.orr-card *) > .orr-row {
+      padding-inline: var(--space-16);
+      border-color: var(--line-strong);
     }
   }
 }

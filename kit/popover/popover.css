@@ -28,8 +28,8 @@
     padding: var(--space-16); /* UN-DIALED */
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     transform-origin: var(--transform-origin);
   }
   /* A closed popup UI SDK keeps in the page carries hidden. The display above outranks the
@@ -45,15 +45,15 @@
   .orr-popover__title {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title); /* UN-DIALED */
   }
   .orr-popover__description {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* The sentence belongs to its title: the gap between them is --space-8, not the panel's. */

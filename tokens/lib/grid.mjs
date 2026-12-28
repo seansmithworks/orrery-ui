@@ -49,11 +49,13 @@ export const CHARACTERS = {
     holds: (g) => g.split === 1, says: 'two equal panes (layout-split 1)',
   },
 };
-// The gutter and side margin by density: the values the hand-made brands of that density already use.
+// By density: the gutter and side margin the hand-made brands of that density use, how tall a control is drawn, and the room in a
+// card, a row and a cell.
+const px = (value) => ({ value, unit: 'px' });
 const DENSITY = {
-  dense: { 'layout-gap': '{spacing.space-12}', 'layout-gutter': '{spacing.space-24}' },
-  regular: { 'layout-gap': '{grid.grid-gutter-tight}', 'layout-gutter': '{spacing.space-40}' },
-  airy: { 'layout-gap': '{grid.grid-gutter-standard}', 'layout-gutter': '{spacing.space-48}' },
+  dense: { 'layout-gap': '{spacing.space-12}', 'layout-gutter': '{spacing.space-24}', 'control-height': px(32), 'card-padding': '{spacing.space-12}', 'row-pad': '{spacing.space-4}', 'table-cell-pad': '{spacing.space-4}' },
+  regular: { 'layout-gap': '{grid.grid-gutter-tight}', 'layout-gutter': '{spacing.space-40}', 'control-height': px(44), 'card-padding': '{spacing.space-24}', 'row-pad': '{spacing.space-12}', 'table-cell-pad': '{spacing.space-12}' },
+  airy: { 'layout-gap': '{grid.grid-gutter-standard}', 'layout-gutter': '{spacing.space-48}', 'control-height': px(48), 'card-padding': '{spacing.space-32}', 'row-pad': '{spacing.space-16}', 'table-cell-pad': '{spacing.space-16}' },
 };
 
 /** The `kit` group brand:new writes for a composition: the base grid in that brand's character and density. */

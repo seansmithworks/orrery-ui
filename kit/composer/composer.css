@@ -32,8 +32,16 @@
   /* The text: the message body's step, growing to eight lines before it scrolls. */
   .orr-composer__box .orr-textarea {
     max-height: 8lh;
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
+  }
+
+  /* A brand may read at less than 16px. A field may not on a touch screen, where a phone would zoom into it. */
+  @media (any-pointer: coarse) {
+    .orr-composer__box .orr-textarea {
+      font-size: var(--kit-size-typed);
+      line-height: var(--kit-line-typed);
+    }
   }
 
   /* focus: the one ring, drawn by the box, as the text has no edge of its own */
@@ -66,8 +74,8 @@
     flex: 1 1 auto;
     padding: calc(
         (
-            var(--hit-target-min) - var(--type-line-height-16) *
-              var(--type-size-16)
+            max(var(--hit-target-min), var(--kit-control-height)) -
+              var(--kit-line-read) * var(--kit-size-read)
           ) /
           2
       )
@@ -83,8 +91,8 @@
   .orr-composer__hint {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     text-align: center;
   }
 
@@ -100,5 +108,19 @@
   .orr-composer__box[data-disabled] {
     border-color: var(--line);
     background-color: var(--layer-1);
+  }
+
+  /* The brand's shadow, as its buttons carry it. */
+  @container style(--kit-control-shadow: 1) {
+    .orr-composer__box:not([data-disabled]) {
+      box-shadow: var(--shadow-lift);
+    }
+  }
+
+  /* A button drawn shorter than the hit target centers on the one line of the text. */
+  @container style(--kit-control-tight: 1) {
+    .orr-composer__box[data-compact] > .orr-composer__bar {
+      min-height: var(--hit-target-min);
+    }
   }
 }

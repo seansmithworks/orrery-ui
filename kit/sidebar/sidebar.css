@@ -41,8 +41,8 @@
     min-height: var(--hit-target-min);
     padding-inline: var(--space-12);
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
   }
   .orr-sidebar__body {
@@ -59,8 +59,8 @@
     gap: var(--space-8);
     padding: var(--space-12) var(--space-12) 0;
     border-top: var(--line-width) solid var(--line);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   .orr-navlist {
@@ -78,8 +78,8 @@
   .orr-navlist__heading {
     padding-inline: var(--space-12);
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   .orr-navlist__list,
   .orr-navlist > :is(ul, ol):not([hidden]) {
@@ -124,8 +124,8 @@
     );
     color: var(--text-muted);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: var(--kit-weight-label);
     text-align: start;
     text-decoration: none;
@@ -138,14 +138,14 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--space-20);
-    height: var(--space-20);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
   }
   /* The slot sets the size, whatever size the icon was given. */
   .orr-navlist__icon > :is(svg, .orr-icon[data-size]) {
     stroke-width: var(--kit-icon-stroke);
-    width: var(--space-20);
-    height: var(--space-20);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
   }
   .orr-navlist__label {
     flex: 1 1 auto;
@@ -153,8 +153,8 @@
   }
   .orr-navlist__count {
     flex: none;
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-variant-numeric: tabular-nums;
   }
   .orr-navlist__chevron {

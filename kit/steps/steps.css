@@ -17,8 +17,8 @@
     counter-reset: orr-step;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-steps__step {
     counter-increment: orr-step;
@@ -54,8 +54,8 @@
   .orr-steps__marker:not([data-drawn]) {
     border: var(--line-width) solid var(--line-strong);
     background-color: var(--page);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
     font-variant-numeric: tabular-nums;
   }
@@ -86,14 +86,14 @@
     flex-direction: column;
     min-width: 0;
     padding-block-start: calc(
-      (var(--orr-steps-marker) - var(--type-size-14) * var(--type-line-height-14)) /
+      (var(--orr-steps-marker) - var(--kit-size-body) * var(--kit-line-body)) /
         2
     );
   }
   .orr-steps__detail {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   .orr-steps__said {
     position: absolute;

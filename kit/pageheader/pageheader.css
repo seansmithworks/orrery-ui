@@ -30,8 +30,8 @@
 
   .orr-pageheader__breadcrumb {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   .orr-pageheader__breadcrumb :where(ol, ul) {
     display: flex;
@@ -95,15 +95,15 @@
   .orr-pageheader__title {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-25);
-    line-height: var(--type-line-height-25);
+    font-size: var(--kit-size-page);
+    line-height: var(--kit-line-page);
     font-weight: var(--kit-weight-title);
   }
   .orr-pageheader__description {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-pageheader__titles:has(+ .orr-pageheader__actions)
     .orr-pageheader__description {
@@ -119,19 +119,19 @@
     align-items: flex-end;
   }
   .orr-pageheader[data-size="l"] .orr-pageheader__title {
-    font-size: var(--type-size-44);
-    line-height: var(--type-line-height-44);
+    font-size: var(--kit-size-page-l);
+    line-height: var(--kit-line-page-l);
     letter-spacing: var(--tracking-tight);
     text-wrap: balance;
   }
   .orr-pageheader[data-size="l"] .orr-pageheader__description {
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
   }
   @container orr-pageheader (width < 440px) {
     .orr-pageheader[data-size="l"] .orr-pageheader__title {
-      font-size: var(--type-size-30);
-      line-height: var(--type-line-height-30);
+      font-size: var(--kit-size-page-narrow);
+      line-height: var(--kit-line-page-narrow);
     }
   }
 
@@ -162,12 +162,17 @@
       }
       .orr-pageheader__title {
         flex: 1 1 8ch;
-        min-height: var(--hit-target-min);
-        padding-block-start: max(0px, calc((var(--hit-target-min) - 1lh) / 2));
+        min-height: max(var(--hit-target-min), var(--kit-control-height));
+        padding-block-start: max(
+          0px,
+          calc(
+            (max(var(--hit-target-min), var(--kit-control-height)) - 1lh) / 2
+          )
+        );
         box-sizing: border-box;
       }
       .orr-pageheader__actions {
-        min-height: var(--hit-target-min);
+        min-height: max(var(--hit-target-min), var(--kit-control-height));
       }
       .orr-pageheader__description {
         order: 1;

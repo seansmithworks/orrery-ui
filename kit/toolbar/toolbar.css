@@ -41,6 +41,9 @@
     --orr-inset: calc((var(--hit-target-min) - var(--space-32)) / 2);
     height: var(--hit-target-min);
   }
+  .orr-button.orr-toolbar__item[data-size="m"] {
+    height: max(var(--hit-target-min), var(--kit-control-height));
+  }
   .orr-button.orr-toolbar__item[data-icon] {
     width: var(--hit-target-min);
     padding: 0;

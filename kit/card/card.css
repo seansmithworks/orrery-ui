@@ -16,8 +16,8 @@
     box-shadow: var(--elevation-1-shadow);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     overflow-wrap: anywhere;
   }
 
@@ -49,8 +49,8 @@
   .orr-card__header > :is(h1, h2, h3, h4, h5, h6) {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
   }
   .orr-card__body > p {
@@ -62,7 +62,12 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
-    gap: var(--space-8);
+    /* Buttons drawn shorter than the hit target stand further apart, so each owns its whole hit area. */
+    --orr-card-gap: max(
+      var(--space-8),
+      calc(var(--hit-target-min) - var(--kit-control-height))
+    );
+    gap: var(--orr-card-gap);
     min-width: 0;
   }
   .orr-card__footer > * {
@@ -91,7 +96,7 @@
     &::after {
       content: "";
       flex: 1 0 0;
-      margin-inline-start: calc(-1 * var(--space-8));
+      margin-inline-start: calc(-1 * var(--orr-card-gap));
     }
     > .orr-button[data-tone="negative"]:not([data-variant="primary"]) {
       order: 1;

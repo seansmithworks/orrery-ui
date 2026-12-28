@@ -79,15 +79,15 @@
   .orr-dialog__title {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
   }
   .orr-dialog__description {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   .orr-dialog__actions {
@@ -115,15 +115,15 @@
       border-end-end-radius: 0;
     }
     .orr-dialog[data-narrow="sheet"] .orr-dialog__title {
-      font-size: var(--type-size-22);
-      line-height: var(--type-line-height-22);
+      font-size: var(--kit-size-heading);
+      line-height: var(--kit-line-heading);
     }
     .orr-dialog[data-narrow="sheet"] .orr-dialog__actions {
       flex-direction: column;
     }
     .orr-dialog[data-narrow="sheet"] .orr-dialog__actions > .orr-button {
       width: 100%;
-      height: var(--space-48);
+      height: max(var(--space-48), var(--kit-control-height));
       font-size: var(--type-size-16);
       line-height: var(--type-line-height-16);
     }

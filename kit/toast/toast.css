@@ -97,8 +97,8 @@
     gap: var(--space-12);
     padding-block: var(--space-12);
     padding-inline: var(--space-16) var(--space-8);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     translate: 0 var(--orr-toast-y);
   }
 
@@ -185,8 +185,8 @@
   }
   .orr-toast__description {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   .orr-toast:focus-visible {

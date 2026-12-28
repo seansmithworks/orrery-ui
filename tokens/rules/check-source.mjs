@@ -503,6 +503,14 @@ function heroSteps() {
 }
 const SIZE_VAR = /^var\(\s*--type-size-([\w-]+)\s*\)$/;
 const LINE_VAR = /^var\(\s*--type-line-height-([\w-]+)\s*\)$/;
+// A kit step hook, kit.step-<name>, is a size and its line height too, --kit-size-<name> and --kit-line-<name>; systemGate holds
+// each one to a step in every brand, so here only the name is asked. The build works out one more, typed: read, or 16px where read is less.
+const KIT_SIZE_VAR = /^var\(\s*--kit-size-([\w-]+)\s*\)$/;
+const KIT_LINE_VAR = /^var\(\s*--kit-line-([\w-]+)\s*\)$/;
+const kitSteps = () => new Set(['typed', ...Object.keys(JSON.parse(fs.readFileSync(path.join(REPO, 'tokens/base/kit.tokens.json'), 'utf8')).kit).filter((k) => k.startsWith('step-')).map((k) => k.slice('step-'.length))]);
+// The step a value names, as the two custom property names of its pair: { size, line }.
+const sizePair = (v) => { const t = SIZE_VAR.exec(v)?.[1], k = KIT_SIZE_VAR.exec(v)?.[1]; return t ? { size: `--type-size-${t}`, line: `--type-line-height-${t}` } : k ? { size: `--kit-size-${k}`, line: `--kit-line-${k}` } : null; };
+const linePair = (v) => { const t = LINE_VAR.exec(v)?.[1], k = KIT_LINE_VAR.exec(v)?.[1]; return t ? { size: `--type-size-${t}`, line: `--type-line-height-${t}` } : k ? { size: `--kit-size-${k}`, line: `--kit-line-${k}` } : null; };
 
 function fontFamilyToken(file, text, sf) {
   const fonts = fontTokens(), out = [];
@@ -526,6 +534,12 @@ function typeRoleSize(file, text, sf) {
   for (const rule of stylesOf(file, text, sf)) for (const d of rule.decls) {
     const v = d.value.trim();
     if (d.prop !== 'font-size' || isCssWide(v)) continue;
+    const hook = KIT_SIZE_VAR.exec(v)?.[1];
+    if (hook) {
+      const known = kitSteps();
+      if (!known.has(hook)) out.push({ line: d.line, message: `font-size: ${v}: there is no kit.step-${hook}; use var(--kit-size-<name>) with ${[...known].join(', ')}` });
+      continue;
+    }
     const m = SIZE_VAR.exec(v);
     if (!m) out.push({ line: d.line, message: `font-size: ${v}: pick a type role's size, var(--type-size-<step>) for a step a role uses (${list})` });
     else if (heroes.has(m[1])) {
@@ -541,15 +555,14 @@ function typeLineHeightPair(file, text, sf) {
   for (const rule of stylesOf(file, text, sf)) {
     const sizes = rule.decls.filter((d) => d.prop === 'font-size' && !isCssWide(d.value));
     const lines = rule.decls.filter((d) => d.prop === 'line-height' && !isCssWide(d.value));
-    const sizeSteps = sizes.map((d) => SIZE_VAR.exec(d.value.trim())?.[1]).filter(Boolean);
     for (const d of sizes) {
-      const step = SIZE_VAR.exec(d.value.trim())?.[1];
-      if (step && !lines.some((l) => LINE_VAR.exec(l.value.trim())?.[1] === step)) out.push({ line: d.line, message: `font-size: var(--type-size-${step}) in ${rule.selector} has no line-height: var(--type-line-height-${step}) beside it in the same rule` });
+      const pair = sizePair(d.value.trim());
+      if (pair && !lines.some((l) => linePair(l.value.trim())?.line === pair.line)) out.push({ line: d.line, message: `font-size: var(${pair.size}) in ${rule.selector} has no line-height: var(${pair.line}) beside it in the same rule` });
     }
     for (const d of lines) {
-      const step = LINE_VAR.exec(d.value.trim())?.[1];
-      if (!step) out.push({ line: d.line, message: `line-height: ${d.value.trim()} in ${rule.selector} is set by hand; use var(--type-line-height-<step>) beside the matching var(--type-size-<step>)` });
-      else if (!sizeSteps.includes(step)) out.push({ line: d.line, message: `line-height: var(--type-line-height-${step}) in ${rule.selector} has no font-size: var(--type-size-${step}) beside it in the same rule` });
+      const pair = linePair(d.value.trim());
+      if (!pair) out.push({ line: d.line, message: `line-height: ${d.value.trim()} in ${rule.selector} is set by hand; use var(--type-line-height-<step>) beside the matching var(--type-size-<step>)` });
+      else if (!sizes.some((z) => sizePair(z.value.trim())?.size === pair.size)) out.push({ line: d.line, message: `line-height: var(${pair.line}) in ${rule.selector} has no font-size: var(${pair.size}) beside it in the same rule` });
     }
   }
   return out;

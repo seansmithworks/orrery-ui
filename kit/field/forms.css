@@ -1,0 +1,89 @@
+/* The forms a brand may give its fields, over how Input, Textarea, Select and NumberInput draw themselves. Every value is
+   a token. Imported after all four, so a rule here wins at the same weight and each part's own states still win over it.
+
+   --kit-field-rule 1: a line to write on. The foot alone, in the same role, with nothing round it and no fill.
+   --kit-control-tight 1: --kit-control-height is under the hit target (tokens/lib/system.mjs works it out). A Select draws
+   that tall and reaches past its box. An <input> takes no pseudo-element, so it does as size s does (field.css): the box
+   stays the hit target's height, transparent block borders carry the reach, and the stroke is a shadow inside them. It
+   gives the reach back to the layout, so a label stands as far from the drawn field as it does in any brand. */
+
+@layer orrery.kit {
+  @container style(--kit-field-rule: 1) {
+    .orr-input,
+    .orr-textarea:not([data-bare]),
+    .orr-select,
+    .orr-number__group {
+      /* Read by an input whose stroke is a shadow: size s, and size m below. */
+      --orr-input-edge: inset 0 calc(-1 * var(--line-width)) 0 0;
+      --orr-input-corner: 0;
+      border-width: 0 0 var(--line-width);
+      border-radius: 0;
+      background-color: transparent;
+    }
+    .orr-input,
+    .orr-input[data-size="s"],
+    .orr-textarea:not([data-bare]),
+    .orr-select,
+    .orr-select[data-size="s"] {
+      padding-inline: 0;
+    }
+  }
+
+  @container style(--kit-control-tight: 1) {
+    .orr-select:not([data-size="s"]) {
+      position: relative;
+      height: var(--kit-control-height);
+    }
+    .orr-select:not([data-size="s"])::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
+    }
+
+    .orr-input:not([data-size="s"]) {
+      --orr-input-reach: calc(
+        (var(--hit-target-min) - var(--kit-control-height)) / 2
+      );
+      --orr-input-stroke: var(--field-border);
+      margin-block: calc(-1 * var(--orr-input-reach));
+      border-style: solid;
+      border-color: transparent;
+      border-width: var(--orr-input-reach) 0;
+      border-radius: var(
+        --orr-input-corner,
+        var(--radius-control) /
+          calc(var(--radius-control) + var(--orr-input-reach))
+      );
+      background-clip: padding-box;
+      box-shadow: var(--orr-input-edge, inset 0 0 0 var(--line-width))
+        var(--orr-input-stroke);
+    }
+    @media (hover: hover) {
+      .orr-input:not(
+          [data-size="s"],
+          [data-disabled],
+          [data-invalid],
+          [readonly]
+        ):hover {
+        --orr-input-stroke: var(--text);
+        border-color: transparent;
+      }
+    }
+    .orr-input:not([data-size="s"], [data-disabled]):focus-visible {
+      outline-offset: calc(var(--ring-width) - var(--orr-input-reach));
+    }
+    .orr-input:not([data-size="s"]):is([readonly], [data-disabled]) {
+      --orr-input-stroke: var(--line);
+      border-color: transparent;
+    }
+    .orr-input:not([data-size="s"])[data-invalid] {
+      --orr-input-stroke: var(--negative);
+      border-color: transparent;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .orr-input:not([data-size="s"]) {
+        transition: box-shadow var(--orr-dur) var(--orr-ease);
+      }
+    }
+  }
+}

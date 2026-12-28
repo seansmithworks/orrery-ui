@@ -605,7 +605,7 @@ export function ruleTests({ tmp, run }) {
         '6 font-family-token font-family: var(--font-serif)',
         '7 font-family-token font: 14px/1.5 Inter',
       ]);
-      assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--font-display\) or var\(--kit-font-display\)$/);
+      assert.match(hits('k.css', bad, 'font-family-token')[4], /--font-serif is not a font token; use var\(--font-sans\) or var\(--font-mono\) or var\(--font-display\) or var\(--kit-font-display\) or var\(--kit-font-figure\) or var\(--kit-font-figure-cell\)$/);
       // The shorthand sets a family and a size at once, so it fails whatever it is made of, tokens included.
       for (const v of ['var(--type-body)', '400 var(--type-size-14)/var(--type-line-height-14) var(--font-sans)', 'var(--type-size-14) var(--font-mono)', 'italic 14px var(--font-sans)', '500 1rem/1 Inter', 'menu']) assert.equal(hits('k.css', `.a { font: ${v}; }`, 'font-family-token').length, 1, v);
       const ok = ['.a { font-family: var(--font-sans); }', '.b { font-family: var(--font-mono); }', '.c { font-family: inherit; font: inherit; }', '.d { font-family: var(--kit-font-display); }', '.e { font-family: var(--font-display); }'].join('\n');
@@ -623,6 +623,9 @@ export function ruleTests({ tmp, run }) {
       const hero = ['.score { font-size: var(--type-size-display); }', '@media (max-width: 600px) { .score { font-size: var(--type-size-display); } }'].join('\n');
       assert.deepEqual(hits('k.css', hero, 'type-role-size'), []);
       const twice = hero + '\n.balance { font-size: var(--type-size-display); }';
+      // A kit step hook is a size too; one that kit.tokens.json does not have is not.
+      assert.deepEqual(hits('k.css', '.a { font-size: var(--kit-size-body); }', 'type-role-size'), []);
+      assert.match(hits('k.css', '.a { font-size: var(--kit-size-huge); }', 'type-role-size')[0], /there is no kit\.step-huge; use var\(--kit-size-<name>\) with typed, small, body, read/);
       assert.deepEqual(hits('k.css', twice, 'type-role-size'), ['3 type-role-size font-size: var(--type-size-display) in .balance: the hero step is one use per page, and .score already takes it']);
     },
 
@@ -638,6 +641,12 @@ export function ruleTests({ tmp, run }) {
       ]);
       const ok = ['.a { font-size: var(--type-size-14); line-height: var(--type-line-height-14); }', '@media (any-pointer: coarse) { .a { font-size: var(--type-size-16); line-height: var(--type-line-height-16); } }', '.b { line-height: inherit; }'].join('\n');
       assert.deepEqual(hits('k.css', ok, 'type-line-height-pair'), []);
+      // The two halves of a kit step hook travel together as well.
+      assert.deepEqual(hits('k.css', '.a { font-size: var(--kit-size-body); line-height: var(--kit-line-body); }', 'type-line-height-pair'), []);
+      assert.deepEqual(hits('k.css', '.a { font-size: var(--kit-size-body); line-height: var(--type-line-height-14); }', 'type-line-height-pair'), [
+        '1 type-line-height-pair font-size: var(--kit-size-body) in .a has no line-height: var(--kit-line-body) beside it in the same rule',
+        '1 type-line-height-pair line-height: var(--type-line-height-14) in .a has no font-size: var(--type-size-14) beside it in the same rule',
+      ]);
     },
 
     '[no-literal-color] source rules: literal-color, literal-spacing and the type rules read an HTML page\'s own <style> and style attributes, and stay quiet on the head head.py writes, a data-orrery-exempt swatch and an excused declaration'() {

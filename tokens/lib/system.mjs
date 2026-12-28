@@ -31,18 +31,59 @@ const springProblem = (s) => {
 };
 
 // ---- Elevation. Level names are shared; each brand picks how a level is drawn.
-const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'] };
+// A shadow level may also carry an outline: give it a line and a line-width.
+const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'], shadow: ['fill', 'shadow'] };
+const PART = { fill: /^color\./, line: /^color\./, 'line-width': /^border\./, shadow: /^shadow\./ };
+const LINE = ['line', 'line-width'];
+const outlined = (l) => l.draw === 'hairline' || (l.draw === 'shadow' && LINE.every((p) => l.node[p]));
+const partsOf = (l) => [...DRAW[l.draw], ...(l.draw === 'shadow' && LINE.some((p) => l.node[p]) ? LINE : [])];
 const levels = (doc) => leaves(doc.elevation).map(([name, node]) => ({ name, n: name.replace(/^level-/, ''), node, draw: ext(node).draw })).filter((l) => l.draw !== undefined);
 
 // ---- Kit hooks (base/kit.tokens.json). A value that aliases a token is written as that token's custom property,
 // so it follows the brand; only font families, the contract dimension groups and the grid have one.
+// A step hook (step-<name>) aliases a type step and writes the pair, so a size never parts from its line height.
 const KIT_ALIAS = /^(font|spacing|radius|border|grid)\./;
+const STEP_HOOK = /^step-/;
+const TYPE_STEP = /^type\.size\.([\w-]+)$/;
 const varOf = (p) => (p.startsWith('font.') ? `--font-${p.split('.').pop()}` : `--${p.split('.').pop()}`);
 const kitValue = (t) => {
   const a = aliasOf(t.original);
   if (a) return `var(${varOf(a)})`;
   if (t.type === 'string') return t.value;
   return t.type === 'fontWeight' || t.type === 'number' ? String(t.value) : dim(t.value);
+};
+
+/** The lines one hook writes. Some say more than one thing: a step is a size and its line height, and CSS asks a 0 or 1 of the rest. */
+function kitLines(name, tokens) {
+  const t = tokens[`kit.${name}`];
+  if (STEP_HOOK.test(name)) {
+    const step = TYPE_STEP.exec(aliasOf(t.original))[1], role = name.slice('step-'.length);
+    const pair = (as, k) => [`--kit-size-${as}: var(--type-size-${k});`, `--kit-line-${as}: var(--type-line-height-${k});`];
+    // What is typed on a touch screen: the reading step, but never under 16px, where a phone zooms into the field.
+    return role === 'read' ? [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)] : pair(role, step);
+  }
+  const lines = [`--kit-${name}: ${kitValue(t)};`];
+  // Drawn shorter than the hit target, a control has to reach past its own box (kit/field, kit/select, kit/composer).
+  if (name === 'control-height') lines.push(`--kit-control-tight: ${t.value.value < tokens[HIT_TARGET].value.value ? 1 : 0};`);
+  if (name === 'figure-mono') lines.push(`--kit-font-figure: var(--font-${t.value ? 'mono' : 'display'});`, `--kit-font-figure-cell: var(--font-${t.value ? 'mono' : 'sans'});`);
+  return lines;
+}
+
+// The px a kit hook may take. A control is drawn from the size s Button's height up to one that still fits a phone's row. Text is held to what
+// can be read, and a title to what a narrow screen can hold.
+export const KIT_PX = {
+  'control-height': [32, 56],
+  'step-small': [12, 16],
+  'step-body': [13, 20],
+  'step-read': [14, 22],
+  'step-ask': [14, 30],
+  'step-title': [14, 30],
+  'step-heading': [16, 44],
+  'step-page': [17, 44],
+  'step-page-l': [22, 96],
+  'step-page-narrow': [17, 44],
+  'step-figure': [22, 64],
+  'step-figure-l': [25, 96],
 };
 
 // The numbers a kit hook may take: from 0 up to `to`, or one of `only`. A share of the selected fill is a tint or the solid fill and nothing
@@ -58,6 +99,16 @@ export const KIT_RANGE = {
   'fill-edge': SWITCH,
   'tabbar-active-fill': SWITCH,
   'message-bubble-selected': SWITCH,
+  'control-shadow': SWITCH,
+  'figure-mono': SWITCH,
+  'field-rule': SWITCH,
+  'tabs-fill': SWITCH,
+  'section-side': SWITCH,
+  'message-band': SWITCH,
+  'figure-rule': SWITCH,
+  'row-frame': SWITCH,
+  'table-grid': SWITCH,
+  'table-head-fill': SWITCH,
 };
 const inRange = ({ to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= 0 && v <= to));
 const rangeText = ({ to, only = [] }) => (to === undefined ? only.join(' or ') : [`0 to ${to}`, ...only].join(', or '));
@@ -114,17 +165,20 @@ export function systemGate(tokens, doc, where) {
   bad.push(...reducedMotionGate(doc, where));
   for (const [name] of leaves(doc.kit)) {
     const t = tokens[`kit.${name}`], a = aliasOf(t?.original);
-    if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
+    const step = STEP_HOOK.test(name);
+    if (step && !tokens[`type.line-height.${TYPE_STEP.exec(a ?? '')?.[1]}`]) bad.push(`kit hook not written: kit.${name} (${where}) is ${JSON.stringify(t?.original)}; point it at a type step that has a line height, for example {type.size.16}`);
+    else if (a && !step && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
     else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
+    const [from, to] = (Object.hasOwn(KIT_PX, name) && KIT_PX[name]) || [];
+    if (from && !(t?.value?.unit === 'px' && t.value.value >= from && t.value.value <= to)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${t?.value?.unit ? dim(t.value) : JSON.stringify(t?.value)}; use ${from}px to ${to}px`);
     const range = Object.hasOwn(KIT_RANGE, name) ? KIT_RANGE[name] : null;
     if (range && !inRange(range, t?.value)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${typeof t?.value === 'number' ? t.value : JSON.stringify(t?.value)}; use ${rangeText(range)}`);
   }
   for (const l of levels(doc)) {
     const id = `elevation.${l.name}`;
-    if (l.draw === 'shadow') bad.push(`elevation not drawn: ${id} (${where}) chooses "shadow", which the source allows but the emitters do not build yet`);
-    else if (!DRAW[l.draw]) bad.push(`elevation not drawn: ${id} (${where}) has draw "${l.draw}"; use fill, hairline or shadow`);
-    else for (const part of DRAW[l.draw]) {
-      if (!aliasOf(tokens[`${id}.${part}`]?.original)) bad.push(`elevation not drawn: ${id}.${part} (${where}) must point at a role, for example {color.layer-1}`);
+    if (!DRAW[l.draw]) bad.push(`elevation not drawn: ${id} (${where}) has draw "${l.draw}"; use fill, hairline or shadow`);
+    else for (const part of partsOf(l)) {
+      if (!PART[part].test(aliasOf(tokens[`${id}.${part}`]?.original) ?? '')) bad.push(`elevation not drawn: ${id}.${part} (${where}) must point at a role, for example ${part === 'shadow' ? '{shadow.shadow-lift}' : '{color.layer-1}'}`);
     }
   }
   return bad;
@@ -149,7 +203,7 @@ export function systemCss(modes, brandName) {
   ];
   for (const s of typeSteps(tokens)) L.push(`  --type-size-${s.k}: ${dim(s.size)};`, `  --type-line-height-${s.k}: ${s.lineHeight};`);
   for (const gname of ['grid', 'breakpoint', 'target', 'tracking']) for (const [name] of leaves(doc[gname])) L.push(`  --${name}: ${cssValue(tokens[`${gname}.${name}`])};`);
-  for (const [name] of leaves(doc.kit)) L.push(`  --kit-${name}: ${kitValue(tokens[`kit.${name}`])};`);
+  for (const [name] of leaves(doc.kit)) L.push(...kitLines(name, tokens).map((l) => `  ${l}`));
   // --font-display: a brand that sets font.display writes it in <brand>.css; any other brand's display face is its title face.
   if (!tokens['font.display']) L.push('  --font-display: var(--kit-font-display);');
   const grid = gridCss(tokens);
@@ -157,8 +211,8 @@ export function systemCss(modes, brandName) {
   for (const l of levels(doc)) {
     const part = (p) => `var(--${leafOf(tokens[`elevation.${l.name}.${p}`])})`;
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
-    L.push(`  --elevation-${l.n}-border: ${l.draw === 'hairline' ? `${part('line-width')} solid ${part('line')}` : 'none'};`);
-    L.push(`  --elevation-${l.n}-shadow: none;`);
+    L.push(`  --elevation-${l.n}-border: ${outlined(l) ? `${part('line-width')} solid ${part('line')}` : 'none'};`);
+    L.push(`  --elevation-${l.n}-shadow: ${l.draw === 'shadow' ? part('shadow') : 'none'};`);
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
   L.push('}', ...grid.steps, ...groundCss(modes));
@@ -185,7 +239,7 @@ function groundCss(modes) {
   // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
   const block = !ground ? [] : levels(doc).flatMap((l) => {
     const leaf = (p) => leafOf(tokens[`elevation.${l.name}.${p}`]);
-    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
+    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${outlined(l) ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
   });
   const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
   const L = [...clear,
@@ -251,9 +305,9 @@ function swiftSystemBrand(modes, brandName) {
   open('Elevation');
   for (const l of levels(doc)) {
     const role = (p, group) => `${group}.${camel(leafOf(tokens[`elevation.${l.name}.${p}`]))}`;
-    const hairline = l.draw === 'hairline';
+    const hairline = outlined(l); // Swift draws no shadow yet: such a level is its fill, or its fill and line
     line(`/// ${l.node.$description}`);
-    line(`public static let ${camel(l.name)} = OrreryElevation(draw: .${l.draw}, fill: ${role('fill', 'Colors')}, line: ${hairline ? role('line', 'Colors') : 'nil'}, lineWidth: ${hairline ? role('line-width', 'Border') : '0'})`);
+    line(`public static let ${camel(l.name)} = OrreryElevation(draw: .${hairline ? 'hairline' : 'fill'}, fill: ${role('fill', 'Colors')}, line: ${hairline ? role('line', 'Colors') : 'nil'}, lineWidth: ${hairline ? role('line-width', 'Border') : '0'})`);
   }
   L.push('    }');
   open('Springs');

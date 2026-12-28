@@ -6,10 +6,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO, TOKENS } from './lib/source.mjs';
+import { REPO, TOKENS, loadBrand } from './lib/source.mjs';
+import { resolve } from './lib/resolve.mjs';
 import { colorGate, snapshotGate, cssGate, headOutput, themeGate } from './lib/gates.mjs';
 import { irisBridgeGate } from './lib/bridge.mjs';
-import { KIT_RANGE, systemGate } from './lib/system.mjs';
+import { KIT_RANGE, systemCss, systemGate } from './lib/system.mjs';
 import { checkTests } from './test-checks.mjs';
 import { ruleTests } from './rules/test-rules.mjs';
 import { ciTests } from './test-ci.mjs';
@@ -274,12 +275,27 @@ const tests = {
       'fill-edge': [[0, 1], [0.5, 2], either],
       'tabbar-active-fill': [[0, 1], [0.5, 2], either],
       'message-bubble-selected': [[0, 1], [0.5, 2], either],
+      ...Object.fromEntries(['control-shadow', 'figure-mono', 'field-rule', 'tabs-fill', 'section-side', 'message-band', 'figure-rule', 'row-frame', 'table-grid', 'table-head-fill'].map((k) => [k, [[0, 1], [0.5, 2], either]])),
     };
     assert.deepEqual(Object.keys(cases).sort(), Object.keys(KIT_RANGE).sort());
     for (const [name, [good, bad, use]] of Object.entries(cases)) {
       for (const v of good) assert.deepEqual(gate(name, v), [], `${name} ${v}`);
       for (const v of [...bad, NaN]) assert.deepEqual(gate(name, v), [`kit hook out of range: kit.${name} (x) is ${v}; ${use}`]);
     }
+  },
+  'kit hooks: a step hook takes a type step that has a line height, inside its range, and writes the pair; a control is 32px to 56px and says when it is shorter than the hit target': async () => {
+    const px = (value) => ({ value, unit: 'px' });
+    const [mode] = loadBrand('orrery').modes, doc = mode.doc, tokens = await resolve('orrery', mode);
+    const kit = (k, original, value) => ({ ...tokens, [`kit.${k}`]: { ...tokens[`kit.${k}`], original, value } });
+    const step = (k, n) => kit(k, `{type.size.${n}}`, tokens[`type.size.${n}`].value);
+    const says = (t) => systemGate(t, doc, 'x').join(), css = (t) => systemCss([{ doc, tokens: t }], 'probe');
+    assert.equal(says(step('step-body', '16')), '');
+    assert.match(css(step('step-body', '16')), /--kit-size-body: var\(--type-size-16\);\n  --kit-line-body: var\(--type-line-height-16\);/);
+    assert.match(css(step('step-read', '14')), /--kit-size-read: var\(--type-size-14\);[^]*--kit-size-typed: var\(--type-size-16\);/);
+    assert.match(says(step('step-body', '30')), /kit hook out of range: kit\.step-body \(x\) is 30px; use 13px to 20px/);
+    assert.match(says(kit('step-body', '{spacing.space-16}', px(16))), /kit\.step-body \(x\).*point it at a type step that has a line height/);
+    assert.match(says(kit('control-height', px(28), px(28))), /kit hook out of range: kit\.control-height \(x\) is 28px; use 32px to 56px/);
+    for (const [h, tight] of [[36, 1], [44, 0], [56, 0]]) assert.match(css(kit('control-height', px(h), px(h))), new RegExp(`--kit-control-height: ${h}px;\\n  --kit-control-tight: ${tight};`));
   },
   'kit hooks: the README points at base/kit.tokens.json, every hook there says what it draws or is named in the README, and the README names no hook that is gone'() {
     const { kit } = JSON.parse(fs.readFileSync(path.join(TOKENS, 'base/kit.tokens.json'), 'utf8')), readme = fs.readFileSync(path.join(TOKENS, 'README.md'), 'utf8');
@@ -305,12 +321,23 @@ const tests = {
     assert.match(r.stderr, new RegExp(`^elevation not drawn: elevation\\.${level} \\(brand orrery, mode \\w+\\) has draw "glow"; use fill, hairline or shadow$`, 'm'));
   },
 
-  'elevation: a level that chooses shadow fails the build, naming the level, and writes nothing'() {
-    const out = path.join(tmp, 'shadow-out');
-    const r = run('build.mjs', '--source', seededSource('elev-shadow', 'brands/orrery/elevation.tokens.json', '"draw": "fill"', '"draw": "shadow"'), '--out', out);
-    assert.equal(r.status, 1, r.stderr);
-    assert.match(r.stderr, /^elevation not drawn: elevation\.level-0 \(brand orrery, mode light\) chooses "shadow"/m);
+  'elevation: a level that chooses shadow is drawn with it, its outline too when it has one, and fails the build when it names no shadow'() {
+    const src = path.join(tmp, 'elev-shadow'), out = path.join(tmp, 'shadow-out');
+    for (const d of ['base', 'brands']) fs.cpSync(path.join(TOKENS, d), path.join(src, d), { recursive: true });
+    const file = path.join(src, 'brands/orrery/elevation.tokens.json'), doc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const level = doc.elevation['level-1'];
+    level.$extensions['com.orrery'].draw = 'shadow';
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const bare = run('build.mjs', '--source', src, '--out', out);
+    assert.equal(bare.status, 1, bare.stderr);
+    assert.match(bare.stderr, /^elevation not drawn: elevation\.level-1\.shadow \(brand orrery, mode light\) must point at a role, for example \{shadow\.shadow-lift\}/m);
     assert.equal(fs.existsSync(out), false);
+    level.shadow = { $type: 'shadow', $value: '{shadow.shadow-lift}', $description: 'The lift.' };
+    fs.writeFileSync(file, JSON.stringify(doc));
+    const r = run('build.mjs', '--source', src, '--out', out);
+    assert.equal(r.status, 0, r.stderr);
+    const css = fs.readFileSync(path.join(out, 'css/orrery.system.css'), 'utf8');
+    assert.match(css, /--elevation-1-border: var\(--line-width\) solid var\(--line\);\n  --elevation-1-shadow: var\(--shadow-lift\);/);
   },
 
   'elevation: a part that is not an alias to a role fails the build, naming the part, and writes nothing'() {

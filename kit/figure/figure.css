@@ -1,6 +1,6 @@
 /* Figure. Every value is a role, a token or a kit hook. No states: a figure is not interactive.
 
-   The number is --font-display (the brand's display face, else its title face) at --kit-figure-weight with
+   The number is --kit-font-figure (the brand's figure face, else its display face, else its title face) at --kit-figure-weight with
    tabular numerals. Its decimal part fades toward text-muted by --kit-figure-fraction-mix, 0 to 1, so a ledger
    brand splits $48,312.07 and a brand at 0 draws it in one ink. What the number counts sits under it, never
    above it: a label above a stat is an eyebrow. The change reads a status role and always carries its sign
@@ -25,9 +25,9 @@
     align-items: baseline;
     column-gap: var(--space-4);
     margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--type-size-30);
-    line-height: var(--type-line-height-30);
+    font-family: var(--kit-font-figure);
+    font-size: var(--kit-size-figure);
+    line-height: var(--kit-line-figure);
     font-weight: var(--kit-figure-weight);
     letter-spacing: var(--tracking-tight);
     white-space: nowrap;
@@ -37,8 +37,8 @@
     line-height: var(--type-line-height-22);
   }
   .orr-figure[data-size="l"] .orr-figure__value {
-    font-size: var(--type-size-44);
-    line-height: var(--type-line-height-44);
+    font-size: var(--kit-size-figure-l);
+    line-height: var(--kit-line-figure-l);
   }
   .orr-figure[data-size="display"] .orr-figure__value {
     font-size: var(--type-size-display);
@@ -55,8 +55,8 @@
 
   .orr-figure__unit {
     font-family: var(--font-sans);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-label);
     letter-spacing: var(--tracking-normal);
     color: var(--text-muted);
@@ -68,8 +68,8 @@
   }
 
   .orr-figure__label {
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     color: var(--text-muted);
   }
 
@@ -78,8 +78,8 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: var(--space-8);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     color: var(--text-muted);
   }
 
@@ -95,5 +95,13 @@
   }
   .orr-figure__change[data-tone="caution"] {
     color: var(--caution);
+  }
+
+  /* ruled (--kit-figure-rule): the number stands on a line as wide as the figure, over what it counts */
+  @container style(--kit-figure-rule: 1) {
+    .orr-figure__value {
+      padding-block-end: var(--space-4);
+      border-block-end: var(--line-width) solid var(--line-strong);
+    }
   }
 }
