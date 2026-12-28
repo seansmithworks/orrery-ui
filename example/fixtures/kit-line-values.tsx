@@ -140,28 +140,30 @@ function read(c: Case): Reading {
 }
 
 let root: Root | undefined;
+const chartOf = (c: Case) => (
+  <LineChart
+    data={c.data}
+    y={(v) => v}
+    x={c.at && ((_, i) => c.at![i])}
+    xDomain={c.xDomain}
+    yDomain={c.yDomain}
+    formatY={c.money ? usd : count}
+    highlight={c.highlight === null ? undefined : (c.highlight ?? c.data.length - 1)}
+    mark={c.mark}
+    markLabel={c.markLabel}
+    xLabels={c.xLabels}
+    yLabels={c.yLabels}
+    xTicks={c.xTicks}
+    values
+    table={{ x: "Week", y: "Spent" }}
+    summary="Spending by week"
+  />
+);
+
 /** Draws a chart and leaves it up. Says what the server's markup showed first, and anything React complained of. */
 async function draw(c: Case) {
   root?.unmount();
-  const chart = (
-    <LineChart
-      data={c.data}
-      y={(v) => v}
-      x={c.at && ((_, i) => c.at![i])}
-      xDomain={c.xDomain}
-      yDomain={c.yDomain}
-      formatY={c.money ? usd : count}
-      highlight={c.highlight === null ? undefined : (c.highlight ?? c.data.length - 1)}
-      mark={c.mark}
-      markLabel={c.markLabel}
-      xLabels={c.xLabels}
-      yLabels={c.yLabels}
-      xTicks={c.xTicks}
-      values
-      table={{ x: "Week", y: "Spent" }}
-      summary="Spending by week"
-    />
-  );
+  const chart = chartOf(c);
   const host = document.createElement("div");
   document.body.replaceChildren(host);
   host.innerHTML = renderToString(chart);
@@ -178,6 +180,9 @@ async function draw(c: Case) {
   return { server, errors };
 }
 
+/** Gives the chart that is up other props. */
+const change = (c: Case) => flushSync(() => root!.render(chartOf(c)));
+
 async function run(cases: Case[]) {
   const out = [];
   for (const c of cases) {
@@ -186,5 +191,5 @@ async function run(cases: Case[]) {
   }
   return out;
 }
-Object.assign(window, { look, draw, read, run });
+Object.assign(window, { look, draw, change, read, run });
 document.getElementById("root")!.textContent = "ready";

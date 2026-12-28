@@ -156,10 +156,11 @@ describe("placeValues", () => {
       expect(crossed(box, line)).toBe(false);
       for (const other of seen.slice(i + 1))
         expect(
-          box.left < other.right &&
-            other.left < box.right &&
-            box.top < other.bottom &&
-            other.top < box.bottom,
+          // Values keep 4px apart, sideways and up and down.
+          box.left < other.right + 3.5 &&
+            other.left < box.right + 3.5 &&
+            box.top < other.bottom + 3.5 &&
+            other.top < box.bottom + 3.5,
         ).toBe(false);
     });
   };

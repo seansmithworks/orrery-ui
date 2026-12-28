@@ -7,6 +7,8 @@ import type { Case, Look, Reading } from "../fixtures/kit-line-values";
  *
  *  - no value is cut off: each is inside the chart's own box;
  *  - no value touches the line, another value, the marked dot, or the picture's other words;
+ *  - values keep a clear gap from each other, sideways and up and down;
+ *  - one left out takes no room: the page never scrolls sideways;
  *  - each is close to its own point, and no other point is closer;
  *  - the first, the last, the highest, the lowest and the marked value are always written;
  *  - the table says every number;
@@ -38,6 +40,14 @@ const SHAPES: Record<string, Case> = {
     data: [50, 90, 10, 80, 20, 85, 15, 50].map((v) => v * 24_310),
     money: true,
     xLabels: ["Nov 9", "Dec 28"],
+  },
+  // The values left out are the widest things on a phone.
+  "amounts too wide to all fit": {
+    data: [
+      6282411, 484986, 6155186, 4211061, 8301616, 7266681, 1105528, 4617499,
+      8308514,
+    ],
+    money: true,
   },
   "twelve large amounts": { data: TWELVE.map((v) => v * 10_350), money: true },
   "a mark in the middle": { data: WEEKS, highlight: 3 },
@@ -75,12 +85,12 @@ const NEAR = 24;
 type Box = Reading["chart"];
 type Result = { server: Reading; live: Reading; errors: string[] };
 
-/** Two boxes overlap, or come within `gap` of each other sideways while they share some height. */
+/** Two boxes overlap, or come within `gap` of each other both sideways and up and down. */
 const touch = (a: Box, b: Box, gap = 0) =>
   a.left < b.right + gap - 0.5 &&
   b.left < a.right + gap - 0.5 &&
-  a.top < b.bottom - 0.5 &&
-  b.top < a.bottom - 0.5;
+  a.top < b.bottom + gap - 0.5 &&
+  b.top < a.bottom + gap - 0.5;
 
 const away = (box: Box, [x, y]: [number, number]) =>
   Math.hypot(
@@ -168,6 +178,9 @@ function faults(c: Case, r: Result): string[] {
 }
 
 type Tools = {
+  draw: (c: Case) => Promise<unknown>;
+  change: (c: Case) => void;
+  read: (c: Case) => Reading;
   look: (l: Look) => Promise<void>;
   run: (c: Case[]) => Promise<Result[]>;
 };
@@ -175,6 +188,13 @@ const look = (page: Page, l: Look) =>
   page.evaluate((x) => (window as unknown as Tools).look(x), l);
 const run = (page: Page, cases: Case[]) =>
   page.evaluate((x) => (window as unknown as Tools).run(x), cases);
+
+const draw = (page: Page, c: Case) =>
+  page.evaluate(async (x) => {
+    await (window as unknown as Tools).draw(x);
+  }, c);
+const read = (page: Page, c: Case) =>
+  page.evaluate((x) => (window as unknown as Tools).read(x), c);
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/fixtures/kit-line-values.html");
@@ -221,15 +241,7 @@ test("LineChart: a chart that changes size or brand while it is up places its va
   await page.setViewportSize({ width: 1280, height: 600 });
   await look(page, { brand: "orrery" });
   const c = SHAPES["seven weeks"];
-  await page.evaluate(
-    (x) => (window as unknown as { draw: (c: Case) => Promise<unknown> }).draw(x),
-    c,
-  );
-  const now = () =>
-    page.evaluate(
-      (x) => (window as unknown as { read: (c: Case) => Reading }).read(x),
-      c,
-    );
+  await draw(page, c);
   for (const [width, as] of [
     [320, { brand: "orrery" }],
     [320, { brand: "riot" }],
@@ -240,7 +252,89 @@ test("LineChart: a chart that changes size or brand while it is up places its va
     await page.setViewportSize({ width, height: 600 });
     await look(page, as);
     await expect
-      .poll(async () => wrong(c, await now()), { message: `${as.brand} at ${width}` })
+      .poll(async () => wrong(c, await read(page, c)), { message: `${as.brand} at ${width}` })
       .toEqual([]);
   }
+});
+
+test("LineChart: a value left out takes no room, so the page never scrolls sideways", async ({
+  page,
+}) => {
+  await look(page, { brand: "orrery" });
+  const c = SHAPES["amounts too wide to all fit"];
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 600 });
+    const [r] = await run(page, [c]);
+    expect(r.live.values.length).toBeLessThan(c.data.length);
+    expect([r.server.scroll, r.live.scroll], `at ${width}`).toEqual([0, 0]);
+  }
+});
+
+test("LineChart: placing the values never sets off a resize loop", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    window.addEventListener("error", (e) => said.push(e.message));
+  });
+  const said = () =>
+    page.evaluate(() => (window as unknown as { said: string[] }).said);
+  /** Time for the observers to have run, and the page to have complained. */
+  const settled = () => page.waitForTimeout(200);
+  const c = SHAPES["large amounts with no room at the ends"];
+  const plot = async () => {
+    const now = await read(page, c);
+    return [now.plot.left, now.plot.right];
+  };
+  await page.setViewportSize({ width: 700, height: 600 });
+  await look(page, { brand: "orrery" });
+  await draw(page, c);
+  await settled();
+  const roomy = await plot();
+  expect(roomy).toEqual([16, 684]);
+  await page.setViewportSize({ width: 320, height: 600 });
+  await settled();
+  // The plot did give way, so there was something to loop on.
+  const [left, right] = await plot();
+  expect(left).toBeGreaterThan(17);
+  expect(right).toBeLessThan(303);
+  expect(await said()).toEqual([]);
+
+  await page.setViewportSize({ width: 360, height: 600 });
+  await settled();
+  for (const brand of ["riot", "orrery"] as const) {
+    await look(page, { brand });
+    await settled();
+    expect(await said(), brand).toEqual([]);
+    expect(wrong(c, await read(page, c)), brand).toEqual([]);
+  }
+});
+
+test("LineChart: a label that changes on the line to reach moves the values off it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await look(page, { brand: "orrery" });
+  const c: Case = { data: [20, 60, 45, 90, 70], mark: 40, markLabel: "A" };
+  await draw(page, c);
+  expect(wrong(c, await read(page, c))).toEqual([]);
+  await page.evaluate((x) => (window as unknown as Tools).change(x), {
+    ...c,
+    markLabel: "Monthly budget limit for all the groceries",
+  });
+  await expect.poll(async () => wrong(c, await read(page, c))).toEqual([]);
+});
+
+test("LineChart: data past its range makes the chart no taller than data that fills it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await look(page, { brand: "orrery" });
+  const [past, full] = await run(page, [
+    { data: [10, 150, 40, -30, 80], yDomain: [0, 100] },
+    { data: [10, 100, 40, 0, 80], yDomain: [0, 100] },
+  ]);
+  const tall = ({ live }: Result) => live.chart.bottom - live.chart.top;
+  expect(tall(past)).toBeCloseTo(tall(full), 1);
 });
