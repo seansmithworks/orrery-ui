@@ -31,6 +31,21 @@
     --orr-message-spare: 0px;
   }
 
+  /* A card's shadow (--elevation-1-reach: how far the brand's falls past its sides) would end in a straight line where the
+     log clips. So the list keeps room for it, up to a twentieth of the log, and is that much wider where there is room. */
+  @container not style(--elevation-1-reach: 0px) {
+    .orr-thread__list {
+      --orr-thread-side: max(
+        var(--space-8),
+        min(var(--elevation-1-reach, 0px), 5%)
+      );
+      max-width: calc(
+        var(--layout-read) + 2 * (var(--orr-thread-side) - var(--space-8))
+      );
+      padding-inline: var(--orr-thread-side);
+    }
+  }
+
   /* A day: its name in the muted caption, between two hairlines. */
   .orr-thread__day {
     display: flex;

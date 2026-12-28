@@ -692,22 +692,55 @@ test.describe("PageHeader: the title and its action", () => {
   const at = (page: Page, name: string) =>
     page.locator(`[data-header="${name}"]`).evaluate(header);
 
+  /** In-page: does what the title asks for, eight characters or its longest word, fit the row beside the actions. */
+  const fits = (el: Element) => {
+    const title = el.querySelector("h1")!;
+    const row = el.querySelector(".orr-pageheader__row")!;
+    const actions = el.querySelector<HTMLElement>(".orr-pageheader__actions")!;
+    const probe = (width: string, text = "") => {
+      const span = title.appendChild(document.createElement("span"));
+      span.style.cssText = `position: absolute; width: ${width}`;
+      span.textContent = text;
+      const w = span.getBoundingClientRect().width;
+      span.remove();
+      return w;
+    };
+    const asks = Math.max(
+      probe("8ch"),
+      probe("min-content", title.textContent!),
+    );
+    actions.style.cssText = "position: absolute; width: max-content";
+    const taken = actions.getBoundingClientRect().width;
+    actions.style.cssText = "";
+    const gap = parseFloat(getComputedStyle(row).columnGap);
+    return asks + gap + taken <= row.getBoundingClientRect().width;
+  };
+
   for (const [brand, theme] of BRANDS)
     test(`${brand} ${theme}: share a line on a phone when they fit, by the space there is`, async ({
       page,
     }) => {
+      /** The action is beside the title exactly when it fits. A wide face at a large step may not have the room at 320. */
+      const besideIfFits = async (name: string, width: number) => {
+        const what = `${name} at ${width}`;
+        const room = await page
+          .locator(`[data-header="${name}"]`)
+          .evaluate(fits);
+        if (brand === "orrery" || width >= 390)
+          expect(room, what).toBe(true);
+        expect((await at(page, name)).below, what).toBe(!room);
+        return room;
+      };
       for (const width of [320, 390]) {
         await open(page, "header", width, brand, theme);
         for (const name of ["short", "wordy"]) {
           const h = await at(page, name);
-          expect(h, `${name} at ${width}`).toMatchObject({
-            below: false,
-            atEnd: true,
-          });
+          if (!(await besideIfFits(name, width))) continue;
+          expect(h.atEnd, `${name} at ${width}`).toBe(true);
           expect(h.words).toBeGreaterThanOrEqual(120);
         }
         // A long title wraps before the action goes under it.
-        expect((await at(page, "long title")).below).toBe(false);
+        await besideIfFits("long title", width);
         expect((await at(page, "two")).below).toBe(true);
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
       }
@@ -754,29 +787,6 @@ test.describe("PageHeader: the title and its action", () => {
         content: `* { font-family: ${font} !important }`,
       });
   };
-  /** In-page: does what the title asks for, eight characters or its longest word, fit the row beside the actions. */
-  const fits = (el: Element) => {
-    const title = el.querySelector("h1")!;
-    const row = el.querySelector(".orr-pageheader__row")!;
-    const actions = el.querySelector<HTMLElement>(".orr-pageheader__actions")!;
-    const probe = (width: string, text = "") => {
-      const span = title.appendChild(document.createElement("span"));
-      span.style.cssText = `position: absolute; width: ${width}`;
-      span.textContent = text;
-      const w = span.getBoundingClientRect().width;
-      span.remove();
-      return w;
-    };
-    const asks = Math.max(
-      probe("8ch"),
-      probe("min-content", title.textContent!),
-    );
-    actions.style.cssText = "position: absolute; width: max-content";
-    const taken = actions.getBoundingClientRect().width;
-    actions.style.cssText = "";
-    const gap = parseFloat(getComputedStyle(row).columnGap);
-    return asks + gap + taken <= row.getBoundingClientRect().width;
-  };
   /** The actions are whole, under the title, from the row's start, and the description is under them. */
   const expectUnder = async (page: Page, name: string, what: string) => {
     const el = page.locator(`[data-header="${name}"]`);
@@ -813,8 +823,11 @@ test.describe("PageHeader: the title and its action", () => {
             const beside = await page
               .locator(`[data-header="${name}"]`)
               .evaluate(fits);
-            // From 390 the two have room in any font, so a header that always drops the action fails here.
-            if (width >= 390) expect(beside, what).toBe(true);
+            // From 390 a title of 30px or less has room in any font, so a header that always drops the action fails here.
+            const step = await page
+              .locator(`[data-header="${name}"] h1`)
+              .evaluate((h) => parseFloat(getComputedStyle(h).fontSize));
+            if (width >= 390 && step <= 30) expect(beside, what).toBe(true);
             if (!beside) {
               await expectUnder(page, name, what);
               continue;
@@ -857,7 +870,28 @@ test.describe("PageHeader: the title and its action", () => {
           titles.bottom - titles.top,
         );
         expect(title.bottom - title.top).toBeLessThan(44);
-        expect(Math.abs(title.center - action.center)).toBeLessThan(1);
+        // Its line wraps by the whole title, which a wide face at a large step may leave no room beside.
+        const room = await page
+          .locator('[data-header="no words"]')
+          .evaluate((el) => {
+            const row = el.querySelector(".orr-pageheader__row")!;
+            const text = document.createRange();
+            text.selectNodeContents(el.querySelector("h1")!);
+            const width = (r: Element | Range) =>
+              r.getBoundingClientRect().width;
+            return (
+              width(row) -
+              parseFloat(getComputedStyle(row).columnGap) -
+              width(text) -
+              width(el.querySelector(".orr-pageheader__actions")!)
+            );
+          });
+        if (room >= 0)
+          expect(Math.abs(title.center - action.center)).toBeLessThan(1);
+        else {
+          expect(action.top).toBeGreaterThanOrEqual(title.bottom);
+          expect(Math.abs(action.left)).toBeLessThan(1);
+        }
         expect(await sideScroll(page)).toBeLessThanOrEqual(0);
       }
     });

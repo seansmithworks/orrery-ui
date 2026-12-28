@@ -242,7 +242,7 @@
       "$value": "{type.size.64}"
     },
     "step-page-narrow": {
-      "$value": "{type.size.44}"
+      "$value": "{type.size.30}"
     },
     "step-figure": {
       "$value": "{type.size.44}"

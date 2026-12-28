@@ -104,6 +104,132 @@
     color: var(--caution);
   }
 
+  /* A brand whose stat step is large (--kit-figure-fit, tokens/lib/system.mjs): a number is one thing to read, so where
+     its box can't hold it, it takes a smaller step. --orr-figure-ems is how wide it is in a wide, heavy face and
+     data-long says which of three widths that comes to, 6.5, 8.5 or 11 (Figure.tsx). An em here is the number's own
+     step, so one rule serves every brand; the second is where the smaller step runs out too. The box asks for the
+     number's width in its own face, so a figure in a row still takes the room it needs. */
+  @container style(--kit-figure-fit: 1) {
+    .orr-figure:not([data-size="s"]) .orr-figure__value {
+      container: orr-figure / inline-size;
+      contain-intrinsic-inline-size: calc(
+        var(--orr-figure-ems) * 1.5ch + var(--orr-figure-unit) *
+          var(--type-size-25)
+      );
+    }
+    @container orr-figure (width < 6.5em) {
+      .orr-figure__value[data-long="s"] > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 4.5em) {
+      .orr-figure__value[data-long="s"] > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 8.5em) {
+      .orr-figure__value[data-long="m"] > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 5.9em) {
+      .orr-figure__value[data-long="m"] > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 11em) {
+      .orr-figure__value[data-long="l"] > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 7.6em) {
+      .orr-figure__value[data-long="l"] > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    /* l is a step larger here than on a phone, so it has one more to go down. */
+    @media (width >= 480px) {
+      @container orr-figure (width < 6.5em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="s"]
+          > :first-child {
+          font-size: var(--type-size-44);
+          line-height: var(--type-line-height-44);
+        }
+      }
+      @container orr-figure (width < 4.5em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="s"]
+          > :first-child {
+          font-size: var(--type-size-30);
+          line-height: var(--type-line-height-30);
+        }
+      }
+      @container orr-figure (width < 3.1em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="s"]
+          > :first-child {
+          font-size: var(--type-size-22);
+          line-height: var(--type-line-height-22);
+        }
+      }
+      @container orr-figure (width < 8.5em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="m"]
+          > :first-child {
+          font-size: var(--type-size-44);
+          line-height: var(--type-line-height-44);
+        }
+      }
+      @container orr-figure (width < 5.9em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="m"]
+          > :first-child {
+          font-size: var(--type-size-30);
+          line-height: var(--type-line-height-30);
+        }
+      }
+      @container orr-figure (width < 4em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="m"]
+          > :first-child {
+          font-size: var(--type-size-22);
+          line-height: var(--type-line-height-22);
+        }
+      }
+      @container orr-figure (width < 11em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="l"]
+          > :first-child {
+          font-size: var(--type-size-44);
+          line-height: var(--type-line-height-44);
+        }
+      }
+      @container orr-figure (width < 7.6em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="l"]
+          > :first-child {
+          font-size: var(--type-size-30);
+          line-height: var(--type-line-height-30);
+        }
+      }
+      @container orr-figure (width < 5.2em) {
+        .orr-figure:is([data-size="l"], [data-size="display"])
+          .orr-figure__value[data-long="l"]
+          > :first-child {
+          font-size: var(--type-size-22);
+          line-height: var(--type-line-height-22);
+        }
+      }
+    }
+  }
+
   /* ruled (--kit-figure-rule): the number stands on a line as wide as the figure, over what it counts */
   @container style(--kit-figure-rule: 1) {
     .orr-figure__value {

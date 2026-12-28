@@ -111,7 +111,8 @@
     contain-intrinsic-inline-size: var(--layout-label);
   }
 
-  /* size l: the title's step, and one step down where the header itself is narrow */
+  /* size l: the title's step, held to one its longest common word fits at as the header itself narrows
+     (tokens/lib/system.mjs) */
   .orr-pageheader[data-size="l"] {
     container: orr-pageheader / inline-size;
   }
@@ -128,10 +129,22 @@
     font-size: var(--kit-size-read);
     line-height: var(--kit-line-read);
   }
+  @container orr-pageheader (width < 640px) {
+    .orr-pageheader[data-size="l"] .orr-pageheader__title {
+      font-size: var(--kit-size-page-l-mid);
+      line-height: var(--kit-line-page-l-mid);
+    }
+  }
   @container orr-pageheader (width < 440px) {
     .orr-pageheader[data-size="l"] .orr-pageheader__title {
       font-size: var(--kit-size-page-narrow);
       line-height: var(--kit-line-page-narrow);
+    }
+  }
+  @container orr-pageheader (width < 300px) {
+    .orr-pageheader[data-size="l"] .orr-pageheader__title {
+      font-size: var(--kit-size-page-narrow-least);
+      line-height: var(--kit-line-page-narrow-least);
     }
   }
 
@@ -145,15 +158,20 @@
     min-width: 0;
   }
 
+  /* A word wider than the header breaks. The title may be an item of the wrapping row (below), and an item is never
+     narrower than its longest word: held to the row's width, it is. */
+  @media (width < 1024px) {
+    .orr-pageheader__title {
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+  }
+
   /* Phone (under breakpoint-480, as Page): the title, the actions and the description are one wrapping row's items. The
      title gives way first: it asks for eight characters of its own font, or its longest word, and wraps in what the
      actions leave it, so a short title is never broken to keep them beside it. Its first line centers on a button's
      height. Actions that don't fit beside that go under it. The description is last, the header's full width. */
   @media (width < 480px) {
-    /* A word wider than the screen, as at 200% text in a wide face, breaks. */
-    .orr-pageheader__title {
-      overflow-wrap: break-word;
-    }
     .orr-pageheader:has(.orr-pageheader__description):has(
         .orr-pageheader__actions
       ) {

@@ -10,6 +10,10 @@ import { test, expect, type Page } from "@playwright/test";
  * text is cut or lies on other text, every control answers over --hit-target-min, no two such areas overlap, and axe
  * finds nothing.
  *
+ * Then what a hook can break and the scan can't see: the focus ring, read from the page's own pixels, stands at 3:1
+ * against what is on both sides of it, whatever is filled; a page title of one long word scrolls no page sideways, and
+ * an amount that is large stays whole and inside its box.
+ *
  * The first test plants one failure of each kind, so a green run means something. ORRERY_FONTS=1 loads the brands' real
  * faces from the web; without it their fallbacks are measured, as in every other spec.
  */
@@ -164,5 +168,172 @@ for (const brand of BRANDS)
           bad.push(...new Set(lines.map((l) => `${at}: ${l}`)));
         }
       }
+    expect(bad).toEqual([]);
+  });
+
+/** In-page: where the ring of what has focus is drawn, and how wide the brand's lines are; null when nothing draws one. */
+function ringOf() {
+  for (let el = document.activeElement; el && el !== document.body; el = el.parentElement) {
+    const s = getComputedStyle(el);
+    if (s.outlineStyle !== "solid") continue;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, at: parseFloat(s.outlineOffset), wide: parseFloat(s.outlineWidth), line: parseFloat(s.getPropertyValue("--line-width")) };
+  }
+  return null;
+}
+
+/**
+ * In-page: from a picture of the page, the sides on which a ring is not told from what is beside it. Halfway along each
+ * side, where a corner's curve can't be read for it, one of the pixels next to the ring has to be at 3:1 against it,
+ * inside and outside: 3 of them, or one past a line of the brand's, which is not a fill.
+ */
+async function ringFaults({ png, ring, scale }: { png: string; ring: NonNullable<ReturnType<typeof ringOf>>; scale: number }) {
+  const canvas = document.createElement("canvas");
+  const image = new Image();
+  image.src = `data:image/png;base64,${png}`;
+  await image.decode();
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0);
+  const pixel = (x: number, y: number) => [...g.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data].slice(0, 3);
+  const light = (c: number[]) => {
+    const [r, gr, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+  };
+  const ratio = (a: number[], b: number[]) => {
+    const [x, y] = [light(a), light(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const { left, top, right, bottom, at, wide, line } = ring;
+  const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+  const sides: Record<string, (d: number) => number[]> = {
+    left: (d) => pixel(left - d, y),
+    right: (d) => pixel(right + d, y),
+    top: (d) => pixel(x, top - d),
+    bottom: (d) => pixel(x, bottom + d),
+  };
+  const out: string[] = [];
+  for (const [side, read] of Object.entries(sides)) {
+    const on = read(at + wide / 2);
+    for (const [where, from, way] of [["inside", at, -1], ["outside", at + wide, 1]] as const) {
+      const beside = Array.from({ length: Math.max(3, line + 1) }, (_, i) => read(from + way * (i + 0.5)));
+      const best = Math.max(...beside.map((c) => ratio(on, c)));
+      if (best < 3) out.push(`${side}, ${where}: ${beside[0]} beside ${on} is ${best.toFixed(1)}`);
+    }
+  }
+  return out;
+}
+
+/** What is wrong with the ring of what has focus now. */
+async function focusFaults(page: Page) {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
+  // A popup finds its place after it opens: the ring has to be where the picture has it.
+  let ring = await page.evaluate(ringOf), png = "";
+  for (let i = 0; ring && i < 5; i++) {
+    png = (await page.screenshot({ animations: "disabled", caret: "hide" })).toString("base64");
+    const then = await page.evaluate(ringOf);
+    if (JSON.stringify(then) === JSON.stringify(ring)) break;
+    ring = then;
+  }
+  if (!ring) return ["no ring"];
+  return page.evaluate(ringFaults, { png, ring, scale: await page.evaluate(() => devicePixelRatio) });
+}
+
+test("the ring check names a ring in the color of the fill it touches, and passes one with a gap", async ({ page }) => {
+  const of = async (style: string) => {
+    await page.setContent(`<body style="margin: 40px; background: #fff"><button style="width: 100px; height: 44px; border: 0; background: #06c; --line-width: 1px; ${style}">a</button>`);
+    await page.locator("button").focus();
+    return focusFaults(page);
+  };
+  expect(await of("outline: 2px solid #06c; outline-offset: 2px")).toEqual([]);
+  expect((await of("outline: 2px solid #06c; outline-offset: 0"))[0]).toBe("left, inside: 0,102,204 beside 0,102,204 is 1.0");
+  expect((await of("outline: 2px solid #ddd; outline-offset: 2px"))[0]).toMatch(/^left, outside: 255,255,255 beside 221,221,221 is 1\.\d$/);
+  expect(await of("outline: none")).toEqual(["no ring"]);
+});
+
+test.describe("focus", () => {
+  // Two pixels to each: a ring on a half pixel is still read.
+  test.use({ deviceScaleFactor: 2 });
+  for (const brand of BRANDS)
+    test(`${brand}: the focus ring is read at 3:1 against both sides on every control, filled or not`, async ({ page, browserName }) => {
+      test.setTimeout(240_000);
+      await page.setViewportSize({ width: 900, height: 1500 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+      const bad: string[] = [];
+      for (const theme of brand === "solar" ? ["dark"] : ["light", "dark"]) {
+        await open(page, "controls", brand, theme);
+        const say = (what: string, lines: string[]) => bad.push(...[...new Set(lines)].map((l) => `${theme} ${what}: ${l}`));
+        // From the keyboard, so what takes focus next shows its ring.
+        await page.keyboard.press(tab);
+        const all = page.locator("a[href], button, input, textarea, [role=checkbox], [role=switch], [role=radio]");
+        let read = 0;
+        for (const el of await all.all()) {
+          if (!(await el.isVisible())) continue;
+          const name = await el.evaluate((e) => {
+            (e as HTMLElement).focus();
+            if (document.activeElement !== e || (e as HTMLButtonElement).disabled) return null;
+            return `${e.className.split(" ")[0]} "${(e.getAttribute("aria-label") ?? e.textContent ?? "").trim().slice(0, 20)}"`;
+          });
+          if (!name) continue;
+          read++;
+          say(name, await focusFaults(page));
+        }
+        expect(read, "controls read").toBeGreaterThan(24);
+        for (const [name, item] of [["Summary", ".orr-select__item"], ["More", ".orr-menu__item"]]) {
+          await page.getByRole(name === "More" ? "button" : "combobox", { name }).focus();
+          await page.keyboard.press("ArrowDown");
+          await expect(page.locator(item).first()).toBeVisible();
+          await page.keyboard.press("ArrowDown");
+          await expect(page.locator(`${item}:focus-visible`)).toHaveCount(1);
+          // It is drawn a moment after it opens; what is still wrong after a second is wrong.
+          let lines = await focusFaults(page);
+          for (let i = 0; lines.length && i < 10; i++) {
+            await page.waitForTimeout(100);
+            lines = await focusFaults(page);
+          }
+          say(`an item of ${name}`, lines);
+          await page.keyboard.press("Escape");
+          await expect(page.locator(item).first()).toBeHidden();
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+});
+
+for (const brand of BRANDS)
+  test(`${brand}: a page title of one long word stays on the page, and a large amount is whole and in its box`, async ({ page }) => {
+    const bad: string[] = [];
+    for (const title of ["Authentication", "Communications", "Internationalisation settings"]) {
+      await open(page, `settings&title=${encodeURIComponent(title)}`, brand, brand === "solar" ? "dark" : "light");
+      for (const width of [320, 360, 390, 480, 640, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const { over, lines } = await page.evaluate(() => {
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(".orr-pageheader__title")!.firstChild!);
+          return { over: document.documentElement.scrollWidth - innerWidth, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size };
+        });
+        if (over > 0) bad.push(`${title} at ${width}: the page is ${over}px too wide`);
+        // Fourteen letters are a common word, and are never cut in two.
+        if (!title.includes(" ") && lines > 1) bad.push(`${title} at ${width}: on ${lines} lines`);
+      }
+    }
+    for (const [amount, widths] of [["1248312.07", [320, 360, 390]], ["48312.07", [320, 1280]]] as const) {
+      await open(page, `chat&amount=${amount}`, brand, brand === "solar" ? "dark" : "light");
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        // As narrow as three to a row at 1280.
+        if (width === 1280) await page.addStyleTag({ content: ".orr-figure { width: 220px }" });
+        const { past, lines } = await page.evaluate(() => {
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector(".orr-figure__value data")!);
+          const box = document.querySelector(".orr-figure")!.getBoundingClientRect();
+          return { past: range.getBoundingClientRect().right - box.right, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.bottom))).size };
+        });
+        if (past > 0.5) bad.push(`${amount} at ${width}: ${past.toFixed(1)}px past its box`);
+        if (lines > 1) bad.push(`${amount} at ${width}: on ${lines} lines`);
+      }
+    }
     expect(bad).toEqual([]);
   });

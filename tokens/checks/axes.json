@@ -1,5 +1,6 @@
 {
-  "$comment": "How far apart two brands must be in form, with color left out: tokens/lib/spread.mjs reads this. Each axis says which kit tokens it reads and how much they must differ to count as different at a glance. A pair needs `least` of the axes; `reach` is what the brands here are built to.",
+  "$comment": "How far apart two brands must be in form, with color left out: tokens/lib/spread.mjs reads this. Each axis says which kit tokens it reads and how much they must differ to count as different at a glance. A pair needs `least` of the axes, in each mode both have; `reach` is what the brands here are built to. `brands` are the ones Orrery ships, and the only ones held to this: your own need not differ from ours.",
+  "brands": ["orrery", "riot", "launch", "ledger", "console", "solar", "cotterpin", "germane", "skerrow"],
   "least": 4,
   "reach": 5,
   "axes": [

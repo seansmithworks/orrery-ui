@@ -130,6 +130,37 @@ function wordsFirst(node: ReactNode): boolean {
   return first !== undefined;
 }
 
+/** The bare words of a value, without its sign. */
+function wordsOf(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) =>
+      isValidElement<{ children?: ReactNode }>(child)
+        ? child.type === Fragment
+          ? wordsOf(child.props.children)
+          : ""
+        : String(child),
+    )
+    .join("")
+    .trim();
+}
+
+/**
+ * How a value that is an amount is held together: $1,280.00, -48.2% and 12 are one thing to read, so they stay on one
+ * line. "long" is one of more than 10 characters, which size l draws no larger than a phone holds. A code, a phrase or
+ * a number too long to be an amount is undefined, and may break.
+ */
+function amountOf(value: ReactNode): "" | "long" | undefined {
+  const words = wordsOf(value);
+  if (
+    words.length > 18 ||
+    !/^[(+\-\u2212]*\p{Sc}?[+\-\u2212]?\p{Sc}?\d+(?:[.,'\u00a0\u202f]\d+)*[\u00a0\u202f]?(?:%|\p{Sc}|\p{L}{1,3})?\)?$/u.test(
+      words,
+    )
+  )
+    return undefined;
+  return words.length > 10 ? "long" : "";
+}
+
 /** The controls as one list, whatever fragments they came in. A null keeps its place, so the ones after it do too. */
 function placesOf(node: ReactNode): ReactNode[] {
   const places: ReactNode[] = [];
@@ -203,6 +234,7 @@ function RowListRow({
               <span
                 className="orr-row__trailing"
                 data-words-first={wordsFirst(trailing) ? "" : undefined}
+                data-amount={amountOf(trailing)}
               >
                 {trailing}
               </span>

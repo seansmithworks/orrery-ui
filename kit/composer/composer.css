@@ -115,6 +115,10 @@
     .orr-composer__box:not([data-disabled]) {
       box-shadow: var(--shadow-lift);
     }
+    /* The ring takes the shadow's place, as on a Button. */
+    .orr-composer__box:has(> .orr-textarea:focus-visible) {
+      box-shadow: none;
+    }
   }
 
   /* A button drawn shorter than the hit target centers on the one line of the text. */

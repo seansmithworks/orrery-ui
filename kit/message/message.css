@@ -29,6 +29,7 @@
 @layer orrery.kit {
   .orr-message {
     --orr-message-align: 0;
+    --orr-message-push: 0;
     --orr-message-bubble: 0;
     /* The height of the words' first line, which the name beside them centers on. */
     --orr-message-first: calc(var(--kit-line-read) * var(--kit-size-read));
@@ -50,6 +51,9 @@
   }
   .orr-message[data-role="user"] {
     --orr-message-align: var(--kit-message-align-user);
+    --orr-message-push: calc(
+      var(--kit-message-align-user) * (1 - var(--kit-message-band))
+    );
     --orr-message-bubble: var(--kit-message-bubble);
     --orr-message-first: calc(var(--kit-line-ask) * var(--kit-size-ask));
     /* How far the bubble is the solid fill, and the roles what stands on it reads: muted words and inline code too. */
@@ -132,21 +136,22 @@
     min-width: 0;
   }
 
-  /* Each row pushes its content to the end of the line by the align number. */
+  /* Each row pushes its content to the end of the line by the align number, which a band has no use for: --orr-message-push
+     is a number worked out here, so the first frame has it. Safari applies a container query to ::before a frame late. */
   .orr-message__row {
     display: flex;
     min-width: 0;
   }
   .orr-message__row::before {
     content: "";
-    flex-grow: var(--orr-message-align);
+    flex-grow: var(--orr-message-push);
     flex-shrink: 0;
     flex-basis: 0;
   }
 
   /* The body: full width at the start, or as wide as its text at the end, short of the line by --space-72. */
   .orr-message__body {
-    flex-grow: calc(1 - var(--orr-message-align));
+    flex-grow: calc(1 - var(--orr-message-push));
     flex-shrink: 1;
     flex-basis: auto;
     min-width: 0;
@@ -170,11 +175,7 @@
 
   /* A band: the bubble's fill from one end of the column to the other, its words on the messages' own edge. */
   @container style(--kit-message-band: 1) {
-    .orr-message[data-role="user"] .orr-message__row::before {
-      flex-grow: 0;
-    }
     .orr-message[data-role="user"] .orr-message__body {
-      flex-grow: 1;
       max-width: 100%;
       padding: calc(var(--orr-message-bubble) * var(--space-16));
     }

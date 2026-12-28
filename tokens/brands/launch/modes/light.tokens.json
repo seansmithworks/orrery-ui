@@ -355,7 +355,7 @@
               0.0588,
               0.2275
             ],
-            "alpha": 0.1
+            "alpha": 0.16
           },
           "offsetX": {
             "value": 0,
@@ -366,11 +366,11 @@
             "unit": "px"
           },
           "blur": {
-            "value": 32,
+            "value": 24,
             "unit": "px"
           },
           "spread": {
-            "value": 0,
+            "value": -14,
             "unit": "px"
           }
         }

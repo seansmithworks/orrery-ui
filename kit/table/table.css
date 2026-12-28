@@ -586,8 +586,14 @@
       --text: var(--page);
       --text-muted: var(--page);
       --accent-line: var(--page);
-      border-color: var(--text);
       background-color: var(--orr-table-fill);
+    }
+    /* The band is one color: the grid's own rules (above) would cut notches in it where a column's meets it. */
+    .orr-table:not([data-narrow])
+      > .orr-table__head
+      > .orr-table__row
+      > .orr-table__header {
+      border-color: var(--orr-table-fill);
     }
     /* A bare link is the browser's blue, picked for a page. */
     .orr-table__head :where(a:not([class*="orr-"])) {

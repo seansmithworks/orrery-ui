@@ -73,6 +73,7 @@
   .orr-rows {
     /* The narrowest a title gets beside a value. */
     --orr-row-text-min: calc(2 * var(--space-48));
+    --orr-row-column-text: var(--orr-row-text-min);
     --orr-row-gap: var(--space-12);
   }
   .orr-rows[data-size="l"] {
@@ -209,6 +210,21 @@
     gap: var(--space-8);
     overflow-wrap: anywhere; /* the words are a flex item here: only this lets one long word break */
   }
+  /* An amount is one thing to read and never breaks inside. Where the row has no room for it beside its sign, the sign
+     goes over it. */
+  .orr-row__trailing[data-amount] {
+    overflow-wrap: normal;
+  }
+  .orr-row__trailing[data-amount]:has(> svg) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    white-space: nowrap;
+  }
+  /* size l sets a long one no larger than what a phone's row holds in a wide face. */
+  .orr-rows[data-size="l"] .orr-row__trailing[data-amount="long"] {
+    font-size: var(--kit-size-amount);
+    line-height: var(--kit-line-amount);
+  }
   /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
      in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
      list, and there its words wrap: --orr-row-beside is the gaps, and the chevron, that are not the column's.
@@ -218,7 +234,7 @@
     ) {
     --orr-row-beside: calc(var(--orr-row-gap) / 2);
     --orr-row-column: fit-content(
-      max(60%, 100% - var(--orr-row-text-min) - var(--orr-row-beside))
+      max(60%, 100% - var(--orr-row-column-text) - var(--orr-row-beside))
     );
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column);
@@ -245,6 +261,10 @@
     ):not(:has(.orr-row__leading, .orr-row__actions)) {
     --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
+  }
+  /* An amount can't wrap, so a long one may leave the title less. */
+  .orr-rows:has(.orr-row__trailing[data-amount="long"] > svg) {
+    --orr-row-column-text: calc(var(--space-48) + var(--space-8));
   }
   /* The line under a value that opens with a sign starts under the value's words. */
   .orr-row__trailing:not([data-words-first]):has(> svg:first-child)
@@ -520,8 +540,9 @@
       --orr-row-stacked: 1;
     }
   }
-  /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. */
-  @container orr-rows (width < 27em) {
+  /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. The least width of
+     each control is in px, so there is a turn in px as well: a brand whose text is small would come to its em too late. */
+  @container orr-rows (width < 27em) or (width < 378px) {
     .orr-rows:has(
         .orr-row__actions
           > .orr-button:not([data-icon]):nth-child(
@@ -550,7 +571,7 @@
       }
     }
   }
-  @container orr-rows (width < 16em) {
+  @container orr-rows (width < 16em) or (width < 224px) {
     .orr-rows:has(
         .orr-row__actions
           > .orr-button:not([data-icon]):nth-child(
@@ -675,6 +696,25 @@
   .orr-row__main:focus-visible {
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
+  }
+  /* The solid fill can be the ring's own color, and rows touch: the ring runs inside its own row, a ring's width in, so
+     the current row beside it is no nearer. On the current row the ring is at the edge and the fill steps in from it;
+     the border takes the room from the padding, and nothing moves. */
+  @container style(--kit-chosen-fill: 1) {
+    .orr-row__main:focus-visible {
+      outline-offset: calc(-2 * var(--ring-width));
+    }
+    .orr-row__main[data-current]:focus-visible {
+      --orr-row-step: calc(2 * var(--ring-width));
+      padding: calc(var(--kit-row-pad) - var(--orr-row-step))
+        calc(var(--space-8) - var(--orr-row-step));
+      border: var(--orr-row-step) solid transparent;
+      background-clip: padding-box;
+      outline-offset: calc(-1 * var(--ring-width));
+    }
+    .orr-rows[data-size="l"] .orr-row__main[data-current]:focus-visible {
+      padding-block: calc(var(--space-16) - var(--orr-row-step));
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

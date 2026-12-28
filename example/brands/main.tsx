@@ -1,5 +1,7 @@
 // The same screens in every brand, from one markup: what a brand looks like is its token CSS and nothing here.
-// ?screen=chat is a chat's answer, data the other parts an answer may draw, settings a settings page.
+// ?screen=chat is a chat's answer, data the other parts an answer may draw, settings a settings page, controls every
+// part that fills a control, each in its filled state, for the focus ring. ?title= is another page title for settings,
+// and ?amount= another amount for chat.
 // ?brand= takes any folder in tokens/brands, ?theme= light or dark. Read by example/brands.spec.ts.
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -9,12 +11,17 @@ import {
   Button,
   Callout,
   Card,
+  Checkbox,
+  Chip,
   Composer,
   DataList,
   Field,
   Figure,
   Form,
+  IconButton,
+  Icon,
   Input,
+  Menu,
   Message,
   NavList,
   Page,
@@ -27,9 +34,11 @@ import {
   Stack,
   Steps,
   Switch,
+  TabBar,
   Table,
   Tabs,
   Thread,
+  Toolbar,
 } from "../../kit";
 import "../../kit/kit.css";
 import "./brands.css";
@@ -77,7 +86,7 @@ const ChatScreen = () => (
       to three shops.
     </p>
     <Figure
-      value={642.18}
+      value={Number(q.get("amount") ?? 642.18)}
       format={{ style: "currency", currency: "USD" }}
       label="Groceries in November"
       change={-0.102}
@@ -185,7 +194,7 @@ const SettingsScreen = () => (
       <Tabs.Root defaultValue="you">
         <PageHeader
           size="l"
-          title="Notifications"
+          title={q.get("title") ?? "Notifications"}
           description="Choose what reaches you, and where."
           actions={
             <>
@@ -269,10 +278,108 @@ const SettingsScreen = () => (
   </AppShell>
 );
 
+const Tick = () => <Icon name="check" />;
+
+const ControlsScreen = () => (
+  <main>
+    <Page>
+      <Tabs.Root defaultValue="two">
+        <Tabs.List aria-label="Views">
+          <Tabs.Tab value="one">First</Tabs.Tab>
+          <Tabs.Tab value="two">Open</Tabs.Tab>
+          <Tabs.Tab value="three">Last</Tabs.Tab>
+        </Tabs.List>
+      </Tabs.Root>
+      <Stack direction="row" gap={24}>
+        <Button variant="primary">Save</Button>
+        <Button>Open</Button>
+        <Button variant="quiet">Skip</Button>
+        <Button variant="primary" tone="negative">
+          Delete
+        </Button>
+        <IconButton aria-label="Pin" pressed>
+          <Tick />
+        </IconButton>
+      </Stack>
+      <Toolbar.Root aria-label="Text">
+        <Toolbar.Item render={<IconButton aria-label="Bold" variant="quiet" pressed><Tick /></IconButton>} />
+        <Toolbar.Item render={<IconButton aria-label="Italic" variant="quiet" pressed={false}><Tick /></IconButton>} />
+      </Toolbar.Root>
+      <Stack direction="row" gap={24}>
+        <Chip defaultSelected>Paid</Chip>
+        <Chip defaultSelected={false}>Late</Chip>
+        <Checkbox defaultChecked aria-label="Agree" />
+        <Switch defaultChecked aria-label="Alerts" />
+        <Radio.Group defaultValue="a" aria-label="Size">
+          <Radio.Item value="a">Small</Radio.Item>
+        </Radio.Group>
+      </Stack>
+      <Stack direction="row" gap={24}>
+        <Input aria-label="Name" defaultValue="Ana" />
+        <Select.Root items={DIGESTS} defaultValue="week">
+          <Select.Trigger aria-label="Summary" />
+          <Select.Popup>
+            {Object.entries(DIGESTS).map(([value, label]) => (
+              <Select.Item key={value} value={value}>
+                {label}
+              </Select.Item>
+            ))}
+          </Select.Popup>
+        </Select.Root>
+        <Menu.Root>
+          <Menu.Trigger>More</Menu.Trigger>
+          <Menu.Popup>
+            <Menu.Item value="rename">Rename</Menu.Item>
+            <Menu.Item value="copy">Copy</Menu.Item>
+          </Menu.Popup>
+        </Menu.Root>
+      </Stack>
+      <NavList.Root aria-label="Pages">
+        <NavList.Item href="#one">Account</NavList.Item>
+        <NavList.Item href="#two" current>
+          Billing
+        </NavList.Item>
+      </NavList.Root>
+      <RowList.Root aria-label="Accounts">
+        <RowList.Row href="#a" title="Checking" trailing="$640.50" />
+        <RowList.Row href="#b" title="Savings" trailing="$2,315.25" current />
+      </RowList.Root>
+      <Table.Root aria-label="Invoices">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header sort="ascending" onSort={() => {}}>
+              Client
+            </Table.Header>
+            <Table.Header numeric sort="none" onSort={() => {}}>
+              Amount
+            </Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>Harbor Supply</Table.Cell>
+            <Table.Cell numeric>$2,315.25</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+      <Composer compact placeholder="Ask about your money" />
+      <TabBar.Root aria-label="App">
+        <TabBar.Item href="#home" icon={<Tick />}>
+          Home
+        </TabBar.Item>
+        <TabBar.Item href="#money" icon={<Tick />} current>
+          Money
+        </TabBar.Item>
+      </TabBar.Root>
+    </Page>
+  </main>
+);
+
 const SCREENS: Record<string, () => ReactNode> = {
   chat: ChatScreen,
   data: DataScreen,
   settings: SettingsScreen,
+  controls: ControlsScreen,
 };
 const Screen = SCREENS[q.get("screen") ?? "chat"];
 document.title = `${brand}, ${q.get("screen") ?? "chat"}`;

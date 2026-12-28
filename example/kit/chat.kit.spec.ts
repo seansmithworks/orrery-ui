@@ -75,6 +75,8 @@ const bodyOf = (page: Page, role: "user" | "assistant", text: string) =>
         filled:
           !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) &&
           !/color\(srgb [\d.]+ [\d.]+ [\d.]+ \/ 0\)/.test(cs.backgroundColor),
+        // From one end of the line to the other.
+        whole: Math.abs(main.right - r.right) < 1 && Math.abs(r.left - main.left) < 1,
         authorShown: author.getBoundingClientRect().width > 1,
       };
     });
@@ -91,6 +93,7 @@ for (const [brand, style] of Object.entries(BRANDS)) {
       expect(user).toEqual({
         atEnd: style === "bubble" || style === "aligned",
         filled: style === "bubble" || style === "band",
+        whole: style === "band" || style === "column",
         authorShown: style === "column",
       });
       // The model's reply is never a bubble, and starts the line.

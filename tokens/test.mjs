@@ -277,12 +277,38 @@ const tests = {
       'tabbar-active-fill': [[0, 1], [0.5, 2], either],
       'message-bubble-selected': [[0, 1], [0.5, 2], either],
       ...Object.fromEntries(['control-shadow', 'figure-mono', 'field-rule', 'tabs-fill', 'section-side', 'message-band', 'figure-rule', 'row-frame', 'table-grid', 'table-head-fill'].map((k) => [k, [[0, 1], [0.5, 2], either]])),
+      'weight-ask': [[300, 400, 900], [0, 100, 950], 'use 300 to 900'],
     };
     assert.deepEqual(Object.keys(cases).sort(), Object.keys(KIT_RANGE).sort());
     for (const [name, [good, bad, use]] of Object.entries(cases)) {
       for (const v of good) assert.deepEqual(gate(name, v), [], `${name} ${v}`);
       for (const v of [...bad, NaN]) assert.deepEqual(gate(name, v), [`kit hook out of range: kit.${name} (x) is ${v}; ${use}`]);
     }
+  },
+  'kit hooks: a length hook keeps its range, and the line names the hook, the value and what it may be': async () => {
+    const [mode] = loadBrand('orrery').modes, tokens = await resolve('orrery', mode);
+    const says = (name, value, unit) => systemGate({ ...tokens, [`kit.${name}`]: { type: 'dimension', original: { value, unit }, value: { value, unit } } }, mode.doc, 'x').filter((l) => l.includes(`kit.${name} `));
+    for (const [name, good, bad, use] of [
+      ['control-pad', [8, 16, 32], [0, 7, 48], '8px to 32px'],
+      ['icon-size', [12, 20, 28], [0, 8, 48], '12px to 28px'],
+      ['thread-gap', [8, 24, 64], [0, 4, 120], '8px to 64px'],
+      ['radius-button', [0, 6, 28, 9999], [-1, 40, 1000], '0px to 28px, or 9999px for a pill'],
+    ]) {
+      for (const v of good) assert.deepEqual(says(name, v, 'px'), [], `${name} ${v}`);
+      for (const v of bad) assert.deepEqual(says(name, v, 'px'), [`kit hook out of range: kit.${name} (x) is ${v ? `${v}px` : 0}; use ${use}`]);
+      assert.equal(says(name, 2, 'em').length, 1, `${name} in em`);
+    }
+    for (const v of [-0.1, 0, 0.08, 0.5]) assert.deepEqual(says('word-room', v, 'em'), []);
+    for (const [v, unit] of [[-0.2, 'em'], [1, 'em'], [2, 'px']]) assert.deepEqual(says('word-room', v, unit), [`kit hook out of range: kit.word-room (x) is ${v}${unit}; use -0.1em to 0.5em`]);
+  },
+  'elevation: --elevation-1-reach is how far the drawn shadow falls to the sides in any mode, and 0px where none is drawn': async () => {
+    const reach = async (brand) => {
+      const modes = [];
+      for (const m of loadBrand(brand).modes) modes.push({ ...m, tokens: await resolve(brand, m) });
+      return /--elevation-1-reach: (\d+)px;/.exec(systemCss(modes, brand))?.[1];
+    };
+    // Launch lifts its cards in light alone, and one layout serves both modes.
+    for (const [brand, px] of [['orrery', '0'], ['ledger', '0'], ['riot', '6'], ['launch', '10']]) assert.equal(await reach(brand), px, brand);
   },
   'kit hooks: a step hook takes a type step that has a line height, inside its range, and writes the pair; a control is 32px to 56px and says when it is shorter than the hit target': async () => {
     const px = (value) => ({ value, unit: 'px' });

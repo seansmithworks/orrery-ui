@@ -233,6 +233,13 @@
       ) {
       box-shadow: var(--shadow-lift);
     }
+    /* The ring takes the shadow's place: a hard one fills the gap between them, and can be too near the ring's color. */
+    .orr-button:focus-visible:is(
+        [data-variant="primary"],
+        [data-variant="secondary"]
+      ) {
+      box-shadow: none;
+    }
   }
 
   .orr-button__label {

@@ -8,6 +8,8 @@ import { blockOnly, groundDeclarations, pageDeclarations } from './ground.mjs';
 
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
+/** The parts of a resolved shadow that are drawn: an empty list, a clear color, or no offset, blur and spread draws nothing. */
+export const drawnShadows = (value) => [value].flat().filter((s) => s && (s.color?.alpha ?? 1) > 0 && [s.offsetX, s.offsetY, s.blur, s.spread].some((v) => v?.value));
 const leaves = (g) => Object.entries(g ?? {}).filter(([k]) => !k.startsWith('$'));
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const typeName = (s) => camel(s).replace(/^./, (c) => c.toUpperCase());
@@ -63,6 +65,13 @@ function kitLines(name, tokens) {
     if (role === 'read') return [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)];
     // A phone: an amount such as $48,312.07 is wider than the screen in a wide face past 44px.
     if (role === 'figure-l') return [...pair(role, step), ...pair('figure-l-narrow', t.value.value > 44 ? '44' : step)];
+    // Where the header is narrower than a desktop's, and on the narrowest phone, a common word of fourteen letters has to fit.
+    if (role === 'page-l') return [...pair(role, step), ...pair('page-l-mid', t.value.value > 44 ? '44' : step)];
+    if (role === 'page-narrow') return [...pair(role, step), ...pair('page-narrow-least', t.value.value > 30 ? '30' : step)];
+    // A long amount in a row of size l, whole on a phone in a wide face.
+    if (role === 'heading') return [...pair(role, step), ...pair('amount', t.value.value > 22 ? '22' : step)];
+    // Past 30px a long amount is wider than a phone or a card, so it is drawn to fit (kit/figure).
+    if (role === 'figure') return [...pair(role, step), `--kit-figure-fit: ${t.value.value > 30 ? 1 : 0};`];
     return pair(role, step);
   }
   const lines = [`--kit-${name}: ${kitValue(t)};`];
@@ -72,7 +81,13 @@ function kitLines(name, tokens) {
   return lines;
 }
 
-// The px a kit hook may take. A control is drawn from the size s Button's height up to one that still fits a phone's row. Text is held to what
+/** How far a level's shadow falls past the sides of its box, in px: the furthest of any of its parts, in any mode, so a layout that makes room for it is one layout. */
+const reachOf = (modes, l) => Math.max(0, ...modes.flatMap(({ doc, tokens }) => {
+  if (ext(doc.elevation?.[l.name]).draw !== 'shadow') return [];
+  return drawnShadows(tokens[`elevation.${l.name}.shadow`].value).filter((s) => !s.inset).map((s) => Math.abs(s.offsetX.value) + s.blur.value + s.spread.value);
+}));
+
+// The lengths a kit hook may take, in px unless a third entry names the unit. A control is drawn from the size s Button's height up to one that still fits a phone's row. Text is held to what
 // can be read, and a title to what a narrow screen can hold.
 export const KIT_PX = {
   'control-height': [32, 56],
@@ -87,7 +102,14 @@ export const KIT_PX = {
   'step-page-narrow': [17, 44],
   'step-figure': [22, 64],
   'step-figure-l': [25, 96],
+  'control-pad': [8, 32],
+  'icon-size': [12, 28],
+  'thread-gap': [8, 64],
+  'word-room': [-0.1, 0.5, 'em'],
 };
+
+// A corner: the px a card's may be, or more than any part is tall, which draws a pill.
+const KIT_CORNER = { 'radius-button': [0, 28, 9999] };
 
 // A Heading's four levels, the last one set at the reading step: each larger than the next, or two levels look the same.
 const LADDER = ['step-page', 'step-heading', 'step-title', 'step-read'];
@@ -115,9 +137,10 @@ export const KIT_RANGE = {
   'row-frame': SWITCH,
   'table-grid': SWITCH,
   'table-head-fill': SWITCH,
+  'weight-ask': { from: 300, to: 900 },
 };
-const inRange = ({ to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= 0 && v <= to));
-const rangeText = ({ to, only = [] }) => (to === undefined ? only.join(' or ') : [`0 to ${to}`, ...only].join(', or '));
+const inRange = ({ from = 0, to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= from && v <= to));
+const rangeText = ({ from = 0, to, only = [] }) => (to === undefined ? only.join(' or ') : [`${from} to ${to}`, ...only].join(', or '));
 
 /** Failure lines for every spring that does not declare its reduced-motion form ($reduced) as one of REDUCED_FORMS. */
 export function reducedMotionGate(doc, where) {
@@ -175,8 +198,12 @@ export function systemGate(tokens, doc, where) {
     if (step && !tokens[`type.line-height.${TYPE_STEP.exec(a ?? '')?.[1]}`]) bad.push(`kit hook not written: kit.${name} (${where}) is ${JSON.stringify(t?.original)}; point it at a type step that has a line height, for example {type.size.16}`);
     else if (a && !step && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
     else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
-    const [from, to] = (Object.hasOwn(KIT_PX, name) && KIT_PX[name]) || [];
-    if (from && !(t?.value?.unit === 'px' && t.value.value >= from && t.value.value <= to)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${t?.value?.unit ? dim(t.value) : JSON.stringify(t?.value)}; use ${from}px to ${to}px`);
+    const [from, to, unit = 'px'] = (Object.hasOwn(KIT_PX, name) && KIT_PX[name]) || [], v = t?.value;
+    const said = () => (v?.unit ? dim(v) : JSON.stringify(v));
+    // 0 is written without a unit in mind: 0px of room between words is 0em.
+    if (from !== undefined && !((v?.unit === unit || v?.value === 0) && v.value >= from && v.value <= to)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${said()}; use ${from}${unit} to ${to}${unit}`);
+    const [square, round, pill] = (Object.hasOwn(KIT_CORNER, name) && KIT_CORNER[name]) || [];
+    if (pill && !(v?.unit === 'px' && ((v.value >= square && v.value <= round) || v.value === pill))) bad.push(`kit hook out of range: kit.${name} (${where}) is ${said()}; use ${square}px to ${round}px, or ${pill}px for a pill`);
     const range = Object.hasOwn(KIT_RANGE, name) ? KIT_RANGE[name] : null;
     if (range && !inRange(range, t?.value)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${typeof t?.value === 'number' ? t.value : JSON.stringify(t?.value)}; use ${rangeText(range)}`);
   }
@@ -223,6 +250,7 @@ export function systemCss(modes, brandName) {
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
     L.push(`  --elevation-${l.n}-border: ${outlined(l) ? `${part('line-width')} solid ${part('line')}` : 'none'};`);
     L.push(`  --elevation-${l.n}-shadow: ${l.draw === 'shadow' ? part('shadow') : 'none'};`);
+    if (l.name === 'level-1') L.push(`  --elevation-1-reach: ${reachOf(modes, l)}px;`); // the level a Card stands on
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
   L.push('}', ...grid.steps, ...groundCss(modes));

@@ -161,7 +161,8 @@
   @container style(--kit-tabs-fill: 1) {
     .orr-tabs__list {
       --orr-tabs-reach: 0px;
-      gap: var(--space-4);
+      /* A focused tab's ring stands off it, and off the open tab beside it. */
+      gap: max(var(--space-4), calc(3 * var(--ring-width)));
       /* A block's edge is nearer to what follows than a word over a bar was. */
       margin-block-end: var(--space-8);
       background-image: none;
@@ -179,9 +180,10 @@
         color: var(--on-selected);
       }
     }
+    /* The ring stands off the block by its own width, so it is read against the ground where it is the block's color. */
     .orr-tabs__tab:focus-visible {
       border-radius: var(--kit-radius-button);
-      outline-offset: 0;
+      outline-offset: var(--ring-width);
     }
     .orr-tabs__indicator {
       display: none;

@@ -228,6 +228,20 @@
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * var(--ring-width));
   }
+  /* A solid highlight can be the ring's own color: it steps in by twice the ring's width, so the ring stands off it.
+     The border takes the room from the padding, and nothing moves. */
+  @container style(--kit-chosen-fill: 1) {
+    .orr-select__item[data-highlighted]:not([data-disabled]):focus-visible {
+      --orr-select-step: calc(2 * var(--ring-width));
+      /* The end has --space-4 to give. */
+      --orr-select-step-end: min(var(--orr-select-step), var(--space-4));
+      padding-inline: calc(var(--space-8) - var(--orr-select-step))
+        calc(var(--space-4) - var(--orr-select-step-end));
+      border: var(--orr-select-step) solid transparent;
+      border-inline-end-width: var(--orr-select-step-end);
+      background-clip: padding-box;
+    }
+  }
 
   /* item selected: the check alone marks it, in --text on the popup fill. Select.ItemIndicator renders
      only on the selected item, so no [data-selected] rule is needed. */

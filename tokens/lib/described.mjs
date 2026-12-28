@@ -298,7 +298,9 @@ function typePromises(parts, value, fails, night) {
       const names = s.display && stack('font.display').length ? [...tokens, 'font.display'] : tokens;
       // "Inter Bold" is Inter; "Archivo Black" may be a cut of Archivo.
       const asked = [s.face, s.face.replace(/ (?:Display|Thin|Light|Regular|Medium|Semi ?[Bb]old|Bold|Heavy|Black)$/, '')].map(letters);
-      const draws = (n) => stack(n).some((f) => asked.some((a) => letters(f).includes(a))), generic = (n) => stack(n).at(-1), apart = (n) => ['serif', 'sans-serif', 'monospace'].includes(generic(n)) && generic(n) !== FACES[s.face];
+      // A font the description names for itself keeps no other's promise: in "Archivo Black over Archivo", Archivo Black is not Archivo.
+      const others = said.filter((x) => x.family && x.family !== s.family).map((x) => letters(x.family));
+      const draws = (n) => stack(n).some((f) => !others.includes(letters(f)) && asked.some((a) => letters(f).includes(a))), generic = (n) => stack(n).at(-1), apart = (n) => ['serif', 'sans-serif', 'monospace'].includes(generic(n)) && generic(n) !== FACES[s.face];
       if (s.family ? (tokens.length > 1 ? !names.some(draws) : !names.every(draws)) : names.some(apart)) fails(s.text, `its ${first(names)}${s.family ? '' : ` with the fallback ${generic(names[0])}`}`, names[0]);
     }
     const token = { title: 'kit.weight-title', label: 'kit.weight-label', figure: 'kit.figure-weight' }[s.role], w = token && value(token), [least, most] = WEIGHTS[s.weight] ?? [Number(s.weight), Number(s.weight)];

@@ -34,7 +34,7 @@
   --scale-3-ink: var(--text);
   --scale-4-ink: #ffffff;
   --scale-5-ink: var(--page);
-  --shadow-lift: 0 1px 2px rgba(22,15,58,0.06), 0 12px 32px rgba(22,15,58,0.1);
+  --shadow-lift: 0 1px 2px rgba(22,15,58,0.06), 0 12px 24px -14px rgba(22,15,58,0.16);
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;

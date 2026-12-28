@@ -14,6 +14,11 @@ const SWIFT = import.meta.glob<string>("../../swift/Sources/OrreryUI/*.swift", {
   eager: true,
 });
 
+const SYSTEM_CSS = import.meta.glob<string>(
+  "../../tokens/generated/css/*.system.css",
+  { query: "?raw", import: "default", eager: true },
+);
+
 type Gap = {
   /** Who has the values; "default" when both state a default and they differ. */
   only: "web" | "swift" | "default";
@@ -245,13 +250,14 @@ describe("the Swift package and the kit", () => {
     ).not.toEqual(known);
   });
 
-  // The kit's own steps: a brand may pick others for the web, kit.step-*, which the Swift roles do not follow yet.
+  // The kit's own steps, which the Swift roles are drawn at. A brand may pick others for the web, kit.step-*, and the
+  // Swift roles don't follow it yet: the next test names where the two differ. Take a line out when they agree.
   const kitStep = (hook: string) =>
     /\{type\.size\.(\d+)\}/.exec(
       (kitTokens.kit as Record<string, { $value?: unknown }>)[`step-${hook}`]
         .$value as string,
     )![1];
-  it("set the web Text's sizes in the Swift type roles, in every brand", () => {
+  it("set the web Text's sizes in the Swift type roles, which every brand draws at the kit's own steps", () => {
     const text = components.Text.props!.properties;
     const ROLE: Record<string, string> = {
       s: "caption",
@@ -275,5 +281,31 @@ describe("the Swift package and the kit", () => {
       expect(sizes.length, role).toBeGreaterThan(1);
       expect(new Set(sizes), role).toEqual(new Set([kitStep(hook)]));
     }
+  });
+  it("differs from the web Text's sizes only in the brands that pick their own steps", () => {
+    const off = Object.entries(SYSTEM_CSS).flatMap(([file, css]) => {
+      const at = Object.fromEntries(
+        ["small", "body", "read"].map((hook) => [
+          hook,
+          css
+            .match(
+              new RegExp(`--kit-size-${hook}: var\\(--type-size-([\\d-]+)\\)`),
+            )![1]
+            .replace("-", "."),
+        ]),
+      );
+      const hooks = Object.keys(at).filter((h) => at[h] !== kitStep(h));
+      const brand = file.split("/").pop()!.split(".")[0];
+      return hooks.length ? [`${brand}: ${hooks.join(", ")}`] : [];
+    });
+    expect(off.sort()).toEqual([
+      "console: small, body, read",
+      "cotterpin: small, body",
+      "germane: small",
+      "launch: small, body",
+      "riot: small, body",
+      "skerrow: small, body",
+      "solar: small",
+    ]);
   });
 });

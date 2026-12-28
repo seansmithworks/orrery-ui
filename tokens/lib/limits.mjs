@@ -14,13 +14,15 @@ const under = (tokens, prefix) => Object.keys(tokens).filter((id) => id.startsWi
 // ---- Every brand.
 
 // The CSS generic families: the names a browser can always draw.
-const GENERIC = /^(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|math|ui-(?:serif|sans-serif|monospace|rounded))$/i;
+export const GENERIC = /^(?:serif|sans-serif|monospace|cursive|fantasy|system-ui|math|ui-(?:serif|sans-serif|monospace|rounded))$/i;
+/** The families a brand's font addresses load, in lower case. */
+export const familiesIn = (urls) => new Set(urls.flatMap((u) => [...u.matchAll(/[?&]family=([^:&]+)/g)].map((m) => decodeURIComponent(m[1].replace(/\+/g, ' ')).toLowerCase())));
 /**
  * A font token whose stack is only fonts the brand loads from the web (the families in its `fonts` URLs), so there is nothing to draw until they
  * arrive. A stack that ends in an installed face (Georgia) or a generic family passes. `urls` is the brand's font.$extensions.com.orrery.fonts.
  */
 export function fontFallbackGate(tokens, urls, where) {
-  const loaded = new Set(urls.flatMap((u) => [...u.matchAll(/[?&]family=([^:&]+)/g)].map((m) => decodeURIComponent(m[1].replace(/\+/g, ' ')).toLowerCase())));
+  const loaded = familiesIn(urls);
   return under(tokens, 'font.').filter((id) => tokens[id].type === 'fontFamily' && [].concat(tokens[id].value).every((f) => !GENERIC.test(f) && loaded.has(f.toLowerCase())))
     .map((id) => `font fallback: ${id} (${where}) is ${[].concat(tokens[id].value).map((f) => `"${f}"`).join(', ')}, only fonts loaded from the web; name what to draw until they load, for example sans-serif`);
 }
