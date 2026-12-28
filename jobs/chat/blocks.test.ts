@@ -142,6 +142,8 @@ it("junk costs what its length does", () => {
     "spaces after a tick": (n) => `\`${" ".repeat(n)}!`,
     "backticks in a fence": (n) => `${FENCE}${"`".repeat(n)}x`,
     "mentions": (n) => "a ```orrery ".repeat(n / 8),
+    "mentions over blank lines": (n) => "a ```orrery\n\n\n\n".repeat(n / 8),
+    "a mention, then blank lines": (n) => `a \`\`\`orrery${"\n".repeat(n)}`,
     "mentions with a part": (n) => "a ```orrery {".repeat(n / 8),
     "a type with no end": (n) => `${FENCE}{"type":"${"a".repeat(n)}`,
     "lines that open": (n) => `${FENCE}${"{\n".repeat(n)}`,
@@ -173,6 +175,7 @@ it("draws a fence that starts on the line of the words, and never shows a backti
     ["The mark is ```orrery, like this: ", FENCE],
     ["", "```orrery "],
     ["One.\n\nTwo: ", "```orrery\r\n"],
+    ...["\n\n", "\n\n\n\n", "\n  \n", "\n \t\n\n", "\r\n\r\n", "\r\n\r\n  \r\n"].map((blank) => ["Here it is. ", `\`\`\`orrery${blank}`]),
   ];
   for (const [before, opens] of starts) {
     const text = `${before}${opens}${LIST}\n${BUTTON}\n\`\`\`\nThat is all.`;
@@ -200,11 +203,14 @@ it("a finished reply keeps every backtick, and a stopped one those that close co
 });
 
 it("a line that ends in a mention is words, unless a part starts under it", () => {
-  for (const after of ["", "\n", "\nIt goes first.", "\n\nIt goes first.\n\nThen the rest."]) {
+  for (const after of ["", "\n", "\n\n", "\n  \n\n", "\r\n\r\n", "\nIt goes first.", "\n \n\nIt goes first.", "\r\n\r\nIt goes first.", "\n\nIt goes first.\n\nThen the rest."]) {
     const text = `The mark is \`\`\`orrery${after}`;
     expect(splitReply(text), text).toEqual({ words: text, parts: [], coming: undefined });
-    if (after.length > 1) expect(splitReply(text, "arriving").words, text).toBe(text);
+    if (after.trim()) expect(splitReply(text, "arriving").words, text).toBe(text);
   }
+  // Backticks in a part's own text don't close it.
+  const code = '{"type":"Text","text":"Run ```npm test``` first"}';
+  expect(splitReply(`Hi. \`\`\`orrery ${code}\n\`\`\``)).toMatchObject({ words: "Hi.", parts: [{ line: code, node: JSON.parse(code) }] });
   // Shown in full inside a sentence, it is an example.
   const example = 'Write ```orrery {"type":"Text"}``` to draw.\n\nThat is all.';
   expect(splitReply(example)).toEqual({ words: example, parts: [], coming: undefined });

@@ -58,16 +58,21 @@ function beforeTicks(line: string) {
   return line.slice(0, end);
 }
 
+/** Backticks before the end of a line close its fence there, unless they are in a string. */
+function closesInside(line: string) {
+  const at = beforeTicks(line).indexOf("```");
+  return at >= 0 && opened(line.slice(0, at)) !== undefined;
+}
+
 /**
  * A fence that starts after words on their line: those words, and what follows its mark. Its first part comes next, here
- * or on the line below; without one, or with the fence closed inside the sentence, it is only a mention. While there is
- * no line below yet, a reply that isn't whole holds the mark back.
+ * or on the next line that isn't blank; without one, or with the fence closed inside the sentence, it is only a mention.
+ * While there is no such line yet, a reply that isn't whole holds the mark back.
  */
-function opensAfterWords(line: string, below: string | undefined, whole: boolean) {
+function opensAfterWords(line: string, below: () => string | undefined, whole: boolean) {
   for (const mark of line.matchAll(MARKS)) {
     const rest = line.slice(mark.index + mark[0].length);
-    const starts = rest ? STARTS.test(rest) && !beforeTicks(rest).includes("```") : below === undefined ? !whole : STARTS.test(below);
-    if (starts) return { before: line.slice(0, mark.index + mark[1].length), rest };
+    if (rest ? STARTS.test(rest) && !closesInside(rest) : STARTS.test(below() ?? (whole ? "" : "{"))) return { before: line.slice(0, mark.index + mark[1].length), rest };
   }
   return undefined;
 }
@@ -176,8 +181,11 @@ export function splitReply(text: string, how: "arriving" | "cut" | "whole" = "wh
     const last = i === lines.length - 1;
     if (!inside) {
       const line = raw.replace(/\r$/, "");
-      // A last line that is still blank says nothing yet.
-      const below = i + 2 < lines.length || lines[i + 1]?.trim() ? lines[i + 1] : undefined;
+      const below = () => {
+        let next = i + 1;
+        while (next < lines.length && !lines[next].trim()) next++;
+        return lines[next];
+      };
       const alone = OPENS.exec(line);
       const opens = code !== undefined ? undefined : alone ? { before: "", rest: alone[1] } : opensAfterWords(line, below, how === "whole");
       if (!opens) {
