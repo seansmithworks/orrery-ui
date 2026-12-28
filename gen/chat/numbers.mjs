@@ -13,7 +13,7 @@ const HEDGE = /(?:\b(?:about|around|roughly|nearly|almost|approximately|over|und
 const NUMBER = /(?<![\d.,])[$£€]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:\s?(?:%|percent\b|[kKM]\b))?|[$£€]?\d+(?:\.\d+)?(?:\s?(?:%|percent\b|[kKM]\b))?/g;
 
 // Amounts as people give them, with their unit.
-const GIVEN = /(\$)?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(km|min(?:ute)?s?|bpm|days?|dollars|usd)?\b/gi;
+const GIVEN = /(\$)?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(kms?|kilomet(?:er|re)s?|min(?:ute)?s?|bpm|days?|dollars|usd)?\b/gi;
 const GIVEN_UNIT = { k: 'km', m: 'minutes', b: 'bpm', d: 'days', u: 'usd' };
 function given(text) {
   return [...text.matchAll(GIVEN)].flatMap(([, money, digits, word]) => {

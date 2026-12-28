@@ -206,6 +206,7 @@ describe('numbers', () => {
     const run = (ask: string, text: string, history: object[] = []) => scoreReply(set, { id: 'x', app: 'stride', ask, history, right: ['words'] }, text).invented;
     expect(run('I ran 4 km today, what does that make?', '4 km on top of 32 makes 36 km.')).toEqual([]);
     expect(run('What does that make?', 'That makes 36 km.', [{ role: 'user', text: 'I ran 4 km today.' }])).toEqual([]);
+    for (const unit of ['kms', 'kilometers', 'kilometres', 'kilometer']) expect(run(`I ran 4 ${unit} today, what does that make?`, 'That makes 36 km.'), unit).toEqual([]);
     // The assistant said it, or it isn't a distance, or it is no sum.
     expect(run('What does that make?', 'That makes 36 km.', [{ role: 'assistant', text: 'You ran 4 km today.' }])).toEqual(['36']);
     expect(run('It went up 4 bpm, what does that make?', 'That makes 36 km.')).toEqual(['36']);
