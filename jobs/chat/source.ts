@@ -67,6 +67,22 @@ export type AiSdkChat = {
   clearError(): unknown;
 };
 
+/** One part of a reply, drawn. */
+export type DrawnPart = {
+  element: ReactNode;
+  /** What Copy takes of it, after the words: a table's rows, a chart's summary. Empty for a button. */
+  copy: string;
+  /** What a screen reader is told of it once the words are read: "Table, 8 rows". */
+  name: string;
+};
+
+/**
+ * Draws one part of a reply (blocks.ts says how it travels), or gives null for one it can't: the rest of the reply
+ * stays. It comes from a model, so check it first. `send` asks the next question; `busy` while a reply is on its way,
+ * when a button should be off. Give the same function each time, as one made outside the component is.
+ */
+export type DrawPart = (part: unknown, options: { send: (text: string) => void; busy: boolean }) => DrawnPart | null;
+
 export type ChatProps = {
   source: ChatSource;
   title: string;
@@ -75,6 +91,8 @@ export type ChatProps = {
   author?: string;
   /** The stand-in line. */
   note?: string;
+  /** Lets a reply hold drawn parts below its words. Without it a reply is only words. */
+  draw?: DrawPart;
 };
 
 /** Nothing came. Try again stands beside it. */

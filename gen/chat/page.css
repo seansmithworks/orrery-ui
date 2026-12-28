@@ -1,0 +1,115 @@
+/* The kitchen app around the chat. Every value is a token. The chat takes no style here. */
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.live {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 420px;
+  height: 100dvh;
+}
+.live-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-24);
+  border-block-end: var(--line-width) solid var(--line);
+}
+.live-head .live-name {
+  margin-inline-end: auto;
+  font-size: var(--type-size-16);
+  line-height: var(--type-line-height-16);
+}
+.live-head .live-brand {
+  width: auto;
+}
+.live-head .live-facts-button {
+  display: none;
+}
+.live-chat {
+  min-width: 0;
+  min-height: 0;
+}
+.live-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  box-sizing: border-box;
+  min-height: 0;
+  padding: var(--space-8) var(--space-24) var(--space-24);
+  overflow-y: auto;
+  border-inline-start: var(--line-width) solid var(--line);
+}
+.live-facts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  /* On one line with the chat's own title. */
+  min-height: var(--hit-target-min);
+}
+
+/* Without room for both, the facts are behind a button. */
+@media (width < 900px) {
+  .live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .live-head {
+    padding-inline: var(--space-16);
+  }
+  .live-head .live-facts-button {
+    display: inline-flex;
+  }
+  .live-facts {
+    display: none;
+  }
+}
+
+/* The rows are size s inputs, whose boxes are the hit target's height and hold their own space above and below. */
+.facts-row,
+.facts-week {
+  display: grid;
+  align-items: center;
+  column-gap: var(--space-12);
+  font-size: var(--type-size-14);
+  line-height: var(--type-line-height-14);
+}
+.facts-row {
+  grid-template-columns: minmax(0, 1fr) 100px 60px var(--space-32);
+}
+.facts-week {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+.facts-heads {
+  padding-block: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--type-size-13);
+  line-height: var(--type-line-height-13);
+  font-weight: var(--kit-weight-label);
+  white-space: nowrap;
+}
+.facts-number {
+  font-variant-numeric: tabular-nums;
+}
+.facts-add {
+  margin-block-start: var(--space-12);
+}
+.facts-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+.facts-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+.facts-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+}

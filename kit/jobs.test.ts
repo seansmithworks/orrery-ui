@@ -49,8 +49,10 @@ const ok = (repo: string, cwd: string, ...args: string[]) => {
 const FILES = [
   "Chat.tsx",
   "Markdown.tsx",
+  "blocks.ts",
   "chat.css",
   "chat.md",
+  "drawn.tsx",
   "source.ts",
   "standIn.ts",
   "textStream.ts",
