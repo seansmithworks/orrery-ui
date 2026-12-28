@@ -1,6 +1,5 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
-import { useLeaving } from "./leaving";
+import { useMemo, useSyncExternalStore } from "react";
 import { CUT_OFF, FAILED, type ChatSource, type ChatTurn, type Reply } from "./source";
 
 type State = Pick<ChatSource, "turns" | "status" | "error">;
@@ -90,7 +89,6 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
 
   const store = {
     reply: first,
-    gone: false,
     server,
     get: () => state,
     subscribe(listener: () => void) {
@@ -98,33 +96,47 @@ function createStore(initial: readonly ChatTurn[], first: Reply) {
       return () => void listeners.delete(listener);
     },
     send(text: string) {
-      if (store.gone || run || !text.trim()) return;
+      if (run || !text.trim()) return;
       void ask([...state.turns, { id: newId(), role: "user", text }]);
     },
     stop,
     retry() {
-      if (store.gone || run) return;
+      if (run) return;
       const turns = state.turns.slice(0, state.turns.map((t) => t.role).lastIndexOf("user") + 1);
       if (turns.length) void ask(turns);
     },
-    /** The screen is gone. Nothing listens by now, so this sets no state; a screen that comes back reads it. */
-    leave() {
-      store.gone = true;
-      stop();
-    },
-    back() {
-      store.gone = false;
+    clear() {
+      run?.controller.abort();
+      if (run?.frame !== undefined) dropFrame(run.frame);
+      run = undefined;
+      set({ turns: [], status: "ready" });
     },
   };
   return store;
 }
 
-/** A conversation over any Reply. `initial` is read once. */
-export function useReply(reply: Reply, options?: { initial?: ChatTurn[] }): ChatSource {
-  const [store] = useState(() => createStore(options?.initial ?? [], reply));
+/**
+ * The conversations, outside any component: a screen that goes away finds its own again, and a reply goes on while it
+ * is away. In a browser only. A server has one of these modules for all its visitors, so there nothing is kept.
+ */
+const kept = new Map<string, ReturnType<typeof createStore>>();
+
+function storeFor(id: string, initial: readonly ChatTurn[], reply: Reply) {
+  if (typeof window === "undefined") return createStore(initial, reply);
+  let store = kept.get(id);
+  if (!store) kept.set(id, (store = createStore(initial, reply)));
+  return store;
+}
+
+/**
+ * A conversation over any Reply. It is kept until the page is reloaded, under `id`: give each chat in an app its own.
+ * `initial` is read when the conversation is first made.
+ */
+export function useReply(reply: Reply, options?: { id?: string; initial?: ChatTurn[] }): ChatSource {
+  const id = options?.id ?? "chat";
+  const store = useMemo(() => storeFor(id, options?.initial ?? [], reply), [id]);
   store.reply = reply;
   const state = useSyncExternalStore(store.subscribe, store.get, () => store.server);
-  useLeaving(store.leave, store.back);
   const canRetry = (state.status === "ready" || state.status === "failed") && state.turns.some((t) => t.role === "user");
-  return { ...state, canRetry, send: store.send, stop: store.stop, retry: store.retry };
+  return { ...state, canRetry, send: store.send, stop: store.stop, retry: store.retry, clear: store.clear };
 }

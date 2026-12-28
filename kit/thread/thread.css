@@ -55,7 +55,7 @@
   }
 
   /* The arrow back to the end (follow="question"). It takes no height of its own and sticks over the log's last line,
-     solid, so words pass under it. Its box is the composer's: the field fill and edge. Hidden, it takes no press and
+     solid, so words pass under it, unless the caller gives it a place (below). Its box is the composer's: the field fill and edge. Hidden, it takes no press and
      no tab stop. */
   .orr-thread__end {
     position: sticky;
@@ -72,6 +72,15 @@
   .orr-thread__end[data-shown] {
     visibility: visible;
     opacity: 1;
+  }
+  /* In a place of the caller's (endIn): centered in it, over nothing. */
+  .orr-thread__end[data-apart] {
+    position: static;
+    align-items: center;
+    height: 100%;
+  }
+  .orr-thread__end[data-apart] .orr-button[data-variant] {
+    margin-block-end: 0;
   }
   .orr-thread__end .orr-button[data-variant] {
     --orr-fill: var(--field);

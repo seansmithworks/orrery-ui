@@ -35,6 +35,8 @@ export type ChatSource = {
    * question, or when asking again could run a tool twice or would be refused.
    */
   canRetry: boolean;
+  /** Stops a running reply and empties the conversation. */
+  clear(): void;
 };
 
 /** The one function to write for any other source. Yields new pieces of text; throws when it fails. */
@@ -56,6 +58,8 @@ export type AiSdkChat = {
   sendMessage(message?: { text: string }): unknown;
   stop(): unknown;
   regenerate(): unknown;
+  setMessages(messages: []): unknown;
+  clearError(): unknown;
 };
 
 export type ChatProps = {

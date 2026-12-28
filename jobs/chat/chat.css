@@ -45,6 +45,43 @@
     flex: 1 1 0;
   }
 
+  /* The title and New chat, over the same column as the messages. */
+  .orr-chat__head {
+    flex: none;
+    padding: var(--space-8) var(--space-8) var(--space-4);
+  }
+  .orr-chat__bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    min-height: var(--hit-target-min);
+    max-width: var(--layout-read);
+    margin-inline: auto;
+    padding-inline: var(--space-8);
+  }
+  .orr-chat__bar > .orr-heading {
+    flex: 1;
+    min-width: 0;
+  }
+  .orr-chat__bar > .orr-button {
+    flex: none;
+  }
+
+  /* The arrow to the end has a row of its own between the log and the box, there whether it shows or
+     not: it is never over the words, and nothing moves when it comes or goes. The log's own space under the last words
+     gives part of that back. */
+  .orr-chat__end {
+    flex: none;
+    height: calc(var(--hit-target-min) + var(--space-4));
+  }
+  .orr-chat__end[hidden] {
+    display: none;
+  }
+  .orr-chat__log > .orr-thread__list {
+    padding-block-end: var(--space-8);
+  }
+
   /* Empty: the words and the suggestions sit low, just above the box. In a short window they scroll. */
   .orr-chat__start {
     min-height: 0;
@@ -91,6 +128,9 @@
     flex: none;
     padding-block: var(--space-8)
       max(var(--space-16), env(safe-area-inset-bottom));
+  }
+  .orr-chat__end:not([hidden]) + .orr-chat__box {
+    padding-block-start: 0;
   }
 
   /* For a screen reader only. */

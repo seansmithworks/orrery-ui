@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // One set of rules for every source: a hand-written Reply, textStream, and the real useChat (no model behind it).
-import { useChat } from "@ai-sdk/react";
+import { Chat, useChat } from "@ai-sdk/react";
 import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
 import { StrictMode, act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -37,6 +37,9 @@ function manual<T>(signal: AbortSignal) {
 
 type Kind = { name: string; requests: Request[]; useSource(): ChatSource };
 
+// A kept conversation outlives its test, so each source gets its own.
+let kinds = 0;
+
 function handWritten(): Kind {
   const requests: Request[] = [];
   const reply: Reply = (turns, { signal }) => {
@@ -51,7 +54,8 @@ function handWritten(): Kind {
       }
     })();
   };
-  return { name: "a hand-written Reply", requests, useSource: () => useReply(reply) };
+  const id = `test-${kinds++}`;
+  return { name: "a hand-written Reply", requests, useSource: () => useReply(reply, { id }) };
 }
 
 function overHttp(): Kind {
@@ -69,7 +73,8 @@ function overHttp(): Kind {
     return new Response(s.stream);
   });
   const reply = textStream("/api/chat");
-  return { name: "textStream", requests, useSource: () => useReply(reply) };
+  const id = `test-${kinds++}`;
+  return { name: "textStream", requests, useSource: () => useReply(reply, { id }) };
 }
 
 function aiSdk(): Kind {
@@ -103,7 +108,9 @@ function aiSdk(): Kind {
     },
     reconnectToStream: async () => null,
   };
-  return { name: "useAiSdk over useChat", requests, useSource: () => useAiSdk(useChat({ transport })) };
+  // Outside the component, as chat.md has it.
+  const chat = new Chat<UIMessage>({ transport });
+  return { name: "useAiSdk over useChat", requests, useSource: () => useAiSdk(useChat({ chat })) };
 }
 
 let host: HTMLDivElement;
@@ -134,7 +141,8 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
       source = kind.useSource();
       return null;
     }
-    await act(async () => root.render(wrap(<Screen />)));
+    const show = () => act(async () => root.render(wrap(<Screen />)));
+    await show();
     const step = async (action: () => void) => {
       await act(async () => action());
       await settle();
@@ -152,6 +160,13 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
       send: (text: string) => step(() => source.send(text)),
       stop: () => step(() => source.stop()),
       retry: () => step(() => source.retry()),
+      clear: () => step(() => source.clear()),
+      /** The person visits another page of the app. */
+      leave: () => act(async () => root.render(null)),
+      back: async () => {
+        await show();
+        await settle();
+      },
       push: (piece: string) => step(() => last().push(piece)),
       end: () => step(() => last().end()),
       fail: () => step(() => last().fail()),
@@ -322,14 +337,101 @@ describe.each([handWritten, overHttp, aiSdk])("%o", (make) => {
     expect(chat.source.status).toBe("ready");
   });
 
-  it("leaving mid-reply aborts", async () => {
+  describe.each([
+    ["plain", (ui: ReactNode) => ui],
+    ["StrictMode", (ui: ReactNode) => <StrictMode>{ui}</StrictMode>],
+  ])("another page and back, %s", (_name, wrap) => {
+    it("keeps the conversation", async () => {
+      const chat = await open(wrap);
+      await chat.answer("one", "First");
+      await chat.leave();
+      await chat.back();
+      expect(chat.turns).toEqual([["user", "one"], ["assistant", "First"]]);
+      expect(chat.source.status).toBe("ready");
+      await chat.answer("two", "Second");
+      expect(chat.kind.requests).toHaveLength(2);
+      expect(chat.last().asked).toHaveLength(3);
+    });
+
+    it("goes on with a reply while away, and has it on return", async () => {
+      const chat = await open(wrap);
+      await chat.send("one");
+      await chat.push("Half");
+      await chat.leave();
+      await settle();
+      expect(chat.last().signal.aborted).toBe(false);
+      await chat.push(" and");
+      await chat.push(" whole");
+      await chat.end();
+      await chat.back();
+      expect(chat.turns).toEqual([["user", "one"], ["assistant", "Half and whole"]]);
+      expect(chat.source.status).toBe("ready");
+      expect(chat.kind.requests).toHaveLength(1);
+    });
+
+    it("can stop a reply it comes back to", async () => {
+      const chat = await open(wrap);
+      await chat.send("one");
+      await chat.push("Half");
+      await chat.leave();
+      await chat.back();
+      expect(chat.source.status).toBe("streaming");
+      await chat.stop();
+      expect(chat.last().signal.aborted).toBe(true);
+      expect(chat.turns).toEqual([["user", "one"], ["assistant", "Half", "stopped"]]);
+    });
+  });
+
+  it("clear stops the running reply and empties the conversation, for good", async () => {
+    const chat = await open();
+    await chat.answer("one", "First");
+    await chat.send("two");
+    await chat.push("Half");
+    await chat.clear();
+    expect(chat.last().signal.aborted).toBe(true);
+    await chat.push(" late");
+    expect(chat.turns).toEqual([]);
+    expect(chat.source.status).toBe("ready");
+    expect(chat.source.canRetry).toBe(false);
+    await chat.leave();
+    await chat.back();
+    expect(chat.turns).toEqual([]);
+    await chat.answer("three", "Third");
+    expect(chat.turns).toEqual([["user", "three"], ["assistant", "Third"]]);
+    expect(chat.last().asked).toEqual([{ role: "user", text: "three" }]);
+  });
+
+  it.each(["waiting", "failed", "stopped"])("clear leaves nothing of a %s reply", async (state) => {
     const chat = await open();
     await chat.send("one");
-    await chat.push("Half");
-    await act(async () => root.unmount());
-    mounted = false;
+    if (state === "failed") await chat.fail();
+    if (state === "stopped") await chat.stop();
+    await chat.clear();
+    expect(chat.turns).toEqual([]);
+    expect(chat.source.status).toBe("ready");
+    expect(chat.source.error).toBeUndefined();
+  });
+
+  it("two conversations stay apart", async () => {
+    const [a, b] = [make(), make()];
+    const sources: ChatSource[] = [];
+    function Screen({ kind, i }: { kind: Kind; i: number }) {
+      sources[i] = kind.useSource();
+      return null;
+    }
+    const show = () => act(async () => root.render([a, b].map((kind, i) => <Screen key={i} kind={kind} i={i} />)));
+    await show();
+    await act(async () => sources[0].send("for a"));
     await settle();
-    expect(chat.last().signal.aborted).toBe(true);
+    expect(sources[1].turns).toEqual([]);
+    await act(async () => sources[1].send("for b"));
+    await settle();
+    await act(async () => root.render(null));
+    await show();
+    await act(async () => sources[0].clear());
+    await settle();
+    expect(sources[0].turns).toEqual([]);
+    expect(sources[1].turns.map((t) => t.text)).toEqual(["for b"]);
   });
 
   it("works under StrictMode", async () => {

@@ -2,7 +2,9 @@
 
 `Chat`, in this folder, is a finished screen. The page `add-kit --job chat` printed shows it. Change that page, not the files here. You don't need the part folders. Running `add-kit --job chat` again prints the page again.
 
-Not in it yet: voice, attachments and history. A reload empties the conversation.
+The conversation stays while the person visits other pages, a reply being written included. New chat empties it, and so does a reload. Not in it yet: voice, attachments and saved history.
+
+With `useReply`, a second chat in the app needs its own name, `useReply(reply, { id: "help" })`, or both show one conversation. Where accounts can change without a reload, put the person's id in it.
 
 ## Props
 
@@ -40,13 +42,14 @@ import { useReply } from "…/{{dir}}/jobs/chat/useReply";
 const source = useReply(textStream("/api/chat"));
 ```
 
-It answers with the AI SDK's UI message stream (in Next, the page then needs `"use client"`):
+It answers with the AI SDK's UI message stream (in Next, the page then needs `"use client"`). `new Conversation` goes outside the component, or the chat is lost on another page; each chat gets its own. It posts to `/api/chat`, and `useChat`'s options go in its braces:
 
 ```tsx
-import { useChat } from "@ai-sdk/react";
+import { Chat as Conversation, useChat } from "@ai-sdk/react";
 import { useAiSdk } from "…/{{dir}}/jobs/chat/useAiSdk";
 
-const source = useAiSdk(useChat()); // posts to /api/chat
+const conversation = new Conversation({}); // outside the component
+const source = useAiSdk(useChat({ chat: conversation })); // inside it
 ```
 
 Any other shape: write a `Reply`, which yields pieces of text and throws when it fails, then `useReply(reply)`:
@@ -101,7 +104,7 @@ export async function POST(request: Request) {
 
 In the page, use the `useAiSdk` line above.
 
-With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. Cap tool steps in the route, with `stopWhen: isStepCount(5)` in `streamText` (without it there is one step). If `useChat` has `sendAutomaticallyWhen`, cap the steps there too, or an empty answer after a tool loops. Pass `{ part }` to `useAiSdk` to draw a tool.
+With tools, keep `ignoreIncompleteToolCalls`, or a chat stopped while a tool runs fails from then on. Cap tool steps in the route, with `stopWhen: isStepCount(5)` in `streamText` (without it there is one step). If the chat has `sendAutomaticallyWhen`, cap the steps there too, or an empty answer after a tool loops. Pass `{ part }` to `useAiSdk` to draw a tool.
 
 ### B. Any model library, with textStream
 

@@ -332,7 +332,7 @@ export default function ChatPage() {
 
 ${after.map((line) => `${line}\n`).join("")}The chat fills its box: under a header, give the box the height that is left.
 For a real model, replace standIn with textStream("/api/chat") from ${from("jobs/chat/textStream")}, or use useAiSdk
-from ${from("jobs/chat/useAiSdk")} with the AI SDK's useChat. Then take the note out.
+from ${from("jobs/chat/useAiSdk")} with the AI SDK, on the lines chat.md gives. Then take the note out.
 ${dir}/jobs/chat/chat.md has both routes, where the chat fits and what it can't do yet. Read it, not the part folders.`;
 }
 

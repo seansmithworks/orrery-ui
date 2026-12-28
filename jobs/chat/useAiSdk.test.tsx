@@ -31,6 +31,8 @@ const fake = (over: Partial<AiSdkChat> = {}): AiSdkChat => ({
   sendMessage: vi.fn(),
   stop: vi.fn(),
   regenerate: vi.fn(),
+  setMessages: vi.fn(),
+  clearError: vi.fn(),
   ...over,
 });
 let source: ChatSource;

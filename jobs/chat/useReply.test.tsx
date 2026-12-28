@@ -23,6 +23,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// A kept conversation outlives its test.
+let made = 0;
+let id = "";
+beforeEach(() => {
+  id = `test-${made++}`;
+});
+
 const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 40)));
 const initial: ChatTurn[] = [
   { id: "a", role: "user", text: "Saved question" },
@@ -44,7 +51,7 @@ it("redraws once a frame, however many pieces arrive", async () => {
   let source!: ChatSource;
   function Screen() {
     renders++;
-    source = useReply(reply);
+    source = useReply(reply, { id });
     return null;
   }
   root = createRoot(host);
@@ -65,7 +72,7 @@ it("draws the same first screen on the server and in the browser, and never reus
   };
   let source!: ChatSource;
   function Screen() {
-    source = useReply(reply, { initial });
+    source = useReply(reply, { id, initial });
     return <ul>{source.turns.map((t) => <li key={t.id}>{t.id + t.text}</li>)}</ul>;
   }
   host.innerHTML = renderToString(<Screen />);
@@ -92,7 +99,7 @@ it("leaves empty replies out of what it asks", async () => {
   };
   let source!: ChatSource;
   function Screen() {
-    source = useReply(reply, { initial });
+    source = useReply(reply, { id, initial });
     return null;
   }
   root = createRoot(host);
@@ -117,7 +124,7 @@ it("never asks with an empty reply or two questions in a row", async () => {
   };
   let source!: ChatSource;
   function Screen() {
-    source = useReply(reply);
+    source = useReply(reply, { id });
     return null;
   }
   root = createRoot(host);
@@ -148,7 +155,7 @@ it("a first question sent on mount gets one reply under StrictMode", async () =>
     return null;
   }
   function Screen() {
-    source = useReply(reply);
+    source = useReply(reply, { id });
     return <Child send={source.send} />;
   }
   root = createRoot(host);
@@ -171,7 +178,7 @@ it("a Reply that ignores its signal can't write into a later reply", async () =>
   };
   let source!: ChatSource;
   function Screen() {
-    source = useReply(reply);
+    source = useReply(reply, { id });
     return null;
   }
   root = createRoot(host);
@@ -187,21 +194,34 @@ it("a Reply that ignores its signal can't write into a later reply", async () =>
   expect(source.status).toBe("ready");
 });
 
-it("sets nothing after the screen is gone", async () => {
+it("reads `initial` only when the conversation is first made", async () => {
   let source!: ChatSource;
-  const asked = vi.fn();
-  const reply: Reply = async function* () {
-    asked();
-    yield "x";
-  };
-  function Screen() {
-    source = useReply(reply);
+  function Screen({ saved }: { saved?: ChatTurn[] }) {
+    source = useReply(async function* () {}, { id, initial: saved });
     return null;
   }
-  const own = createRoot(host);
-  act(() => own.render(<Screen />));
-  await act(async () => own.unmount());
-  await act(async () => source.send("too late"));
+  root = createRoot(host);
+  act(() => root!.render(<Screen saved={initial} />));
+  act(() => source.clear());
+  act(() => root!.render(null));
+  act(() => root!.render(<Screen saved={initial} />));
+  expect(source.turns).toEqual([]);
+});
+
+it("a chat that changes its id shows that id's conversation", async () => {
+  let source!: ChatSource;
+  function Screen({ room }: { room: string }) {
+    source = useReply(async function* () {
+      yield "ok";
+    }, { id: room });
+    return null;
+  }
+  root = createRoot(host);
+  act(() => root!.render(<Screen room={`${id}-a`} />));
+  await act(async () => source.send("in a"));
   await settle();
-  expect(asked).not.toHaveBeenCalled();
+  act(() => root!.render(<Screen room={`${id}-b`} />));
+  expect(source.turns).toEqual([]);
+  act(() => root!.render(<Screen room={`${id}-a`} />));
+  expect(source.turns.map((t) => t.text)).toEqual(["in a", "ok"]);
 });

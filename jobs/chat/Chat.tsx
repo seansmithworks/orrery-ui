@@ -1,5 +1,5 @@
 "use client";
-import { memo, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Button, Composer, Heading, Message, Text, Thread } from "../../kit";
 import { Markdown } from "./Markdown";
 import { CUT_OFF, FAILED, type ChatProps, type ChatTurn } from "./source";
@@ -133,6 +133,8 @@ export function Chat({ source, title, description, suggestions, author, note }: 
   const log = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Where the Thread draws its arrow: under the log, so it is never over the words.
+  const [below, setBelow] = useState<HTMLDivElement | null>(null);
   useTaken(chat);
   useKeyboard(chat);
 
@@ -164,11 +166,26 @@ export function Chat({ source, title, description, suggestions, author, note }: 
     keepFocus(false);
   };
 
+  const clear = (fromKeyboard: boolean) => {
+    keepFocus(fromKeyboard);
+    source.clear();
+  };
+
   return (
     <div ref={chat} className="orr-chat">
       <div className="orr-chat__in">
+        {!empty && (
+          <div className="orr-chat__head">
+            <div className="orr-chat__bar">
+              {title && <Heading level={2}>{title}</Heading>}
+              <Button size="s" onClick={(event) => clear(event.currentTarget.matches(":focus-visible"))}>
+                New chat
+              </Button>
+            </div>
+          </div>
+        )}
         {/* Here from the start: it finds the question that was sent by what it held before. */}
-        <Thread.Root ref={log} follow="question" className="orr-chat__log" tabIndex={empty ? -1 : 0}>
+        <Thread.Root ref={log} follow="question" endIn={below} className="orr-chat__log" tabIndex={empty ? -1 : 0}>
           {shown.map((turn, i) => {
             if (turn.role === "user")
               return (
@@ -215,6 +232,7 @@ export function Chat({ source, title, description, suggestions, author, note }: 
             </div>
           </div>
         )}
+        <div ref={setBelow} className="orr-chat__end" hidden={empty} />
         <div className="orr-chat__box">
           <Composer compact inputRef={box} hint={note} streaming={busy} onSend={source.send} onStop={stop} />
         </div>

@@ -114,8 +114,8 @@ function read(messages: AiSdkChat["messages"], status: AiSdkChat["status"], draw
 }
 
 /**
- * A conversation over what useChat returns. Closing the screen doesn't stop the reply here: useChat stops the chats it
- * made itself, and one the app shares is the app's to stop.
+ * A conversation over what useChat returns. To keep it while the person is on another page, make the SDK's Chat outside
+ * the component and pass it in, useChat({ chat }): useChat stops and drops a chat it made itself.
  */
 export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource {
   // Worked out while rendering, from how the status changed.
@@ -136,7 +136,8 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
   // The last reply's mark goes on once the marks are up to date.
   close();
 
-  const busy = running(chat.status);
+  // A cleared chat still says it is running until its request has wound down.
+  const busy = running(chat.status) && chat.messages.length > 0;
   const end = question && ENDS.get(question);
   const failed = chat.status === "error" || (chat.status === "ready" && end === "failed");
   const status = failed ? "failed" : busy && end !== "stopped" ? (empty ? "waiting" : "streaming") : "ready";
@@ -180,6 +181,13 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
         redraw((n) => n + 1);
       }
       latest.current.stop();
+    },
+    clear() {
+      asked.current = false;
+      // Stopping aborts at once, so nothing more is written into the emptied chat.
+      if (running(latest.current.status)) latest.current.stop();
+      latest.current.setMessages([]);
+      latest.current.clearError();
     },
     canRetry: how !== undefined,
     retry() {

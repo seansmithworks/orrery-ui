@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentProps,
 } from "react";
+import { createPortal } from "react-dom";
 import { IconButton } from "../button/Button";
 import { cx } from "../cx";
 
@@ -22,6 +23,11 @@ export type ThreadRootProps = WithClass<
    * answer fills in below it, so a long one is read from its start; an arrow shows while the end is out of view.
    */
   follow?: "end" | "question";
+  /**
+   * With follow="question": an element the arrow is drawn in, outside the log, so it is never over the words. null draws
+   * none until there is one. Without it the arrow sits over the log's last line.
+   */
+  endIn?: HTMLElement | null;
 };
 
 const messagesIn = (list: Element) =>
@@ -107,6 +113,7 @@ function Root({
   children,
   "aria-label": ariaLabel = "Conversation",
   follow = "end",
+  endIn,
   onScroll,
   onFocus,
   onBlur,
@@ -336,6 +343,27 @@ function Root({
     };
   }, []);
 
+  // In the log it stays over the last lines; aria-live off, so the log never announces it.
+  const end = (
+    <div
+      ref={arrow}
+      className="orr-thread__end"
+      data-apart={endIn === undefined ? undefined : ""}
+      data-shown={away ? "" : undefined}
+      aria-live="off"
+    >
+      <IconButton
+        size="s"
+        icon="arrow-down"
+        aria-label="Go to the end"
+        onClick={() => {
+          toEnd();
+          settle();
+        }}
+      />
+    </div>
+  );
+
   return (
     // Component class first: the kit baseline keys each element by its first orr- class.
     // Focusable, so the log scrolls from the keyboard even when it holds no button.
@@ -374,23 +402,7 @@ function Root({
           <div className="orr-thread__room">
             <div ref={room} />
           </div>
-          {/* In the log, so it stays over its last lines; aria-live off, so the log never announces it. */}
-          <div
-            ref={arrow}
-            className="orr-thread__end"
-            data-shown={away ? "" : undefined}
-            aria-live="off"
-          >
-            <IconButton
-              size="s"
-              icon="arrow-down"
-              aria-label="Go to the end"
-              onClick={() => {
-                toEnd();
-                settle();
-              }}
-            />
-          </div>
+          {endIn === undefined ? end : endIn && createPortal(end, endIn)}
         </>
       )}
     </div>
