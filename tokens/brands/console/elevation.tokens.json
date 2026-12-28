@@ -1,5 +1,5 @@
 {
-  "$description": "Brand console draws elevation as fill plus hairline; the emitters do not build a shadow drawing yet (docs/plans/mold-break-audit.md).",
+  "$description": "Brand console draws elevation as fill plus a firm hairline, never shadow.",
   "elevation": {
     "level-0": {
       "$extensions": {
@@ -24,7 +24,7 @@
       },
       "line": {
         "$type": "color",
-        "$value": "{color.line}"
+        "$value": "{color.line-strong}"
       },
       "line-width": {
         "$type": "dimension",
