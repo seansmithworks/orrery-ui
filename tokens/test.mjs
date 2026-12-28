@@ -293,6 +293,7 @@ const tests = {
     assert.equal(says(step('step-body', '16')), '');
     assert.match(css(step('step-body', '16')), /--kit-size-body: var\(--type-size-16\);\n  --kit-line-body: var\(--type-line-height-16\);/);
     assert.match(css(step('step-read', '14')), /--kit-size-read: var\(--type-size-14\);[^]*--kit-size-typed: var\(--type-size-16\);/);
+    assert.match(says(step('step-title', '16')), /kit steps out of order: kit\.step-title \(x\) is 16px and kit\.step-read is 16px/);
     assert.match(says(step('step-body', '30')), /kit hook out of range: kit\.step-body \(x\) is 30px; use 13px to 20px/);
     assert.match(says(kit('step-body', '{spacing.space-16}', px(16))), /kit\.step-body \(x\).*point it at a type step that has a line height/);
     assert.match(says(kit('control-height', px(28), px(28))), /kit hook out of range: kit\.control-height \(x\) is 28px; use 32px to 56px/);

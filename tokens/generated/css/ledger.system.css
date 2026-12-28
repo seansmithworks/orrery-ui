@@ -118,12 +118,12 @@
   --kit-line-typed: var(--type-line-height-16);
   --kit-size-ask: var(--type-size-16);
   --kit-line-ask: var(--type-line-height-16);
-  --kit-size-title: var(--type-size-16);
-  --kit-line-title: var(--type-line-height-16);
+  --kit-size-title: var(--type-size-17);
+  --kit-line-title: var(--type-line-height-17);
   --kit-size-heading: var(--type-size-22);
   --kit-line-heading: var(--type-line-height-22);
-  --kit-size-page: var(--type-size-22);
-  --kit-line-page: var(--type-line-height-22);
+  --kit-size-page: var(--type-size-25);
+  --kit-line-page: var(--type-line-height-25);
   --kit-size-page-l: var(--type-size-30);
   --kit-line-page-l: var(--type-line-height-30);
   --kit-size-page-narrow: var(--type-size-25);

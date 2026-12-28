@@ -86,6 +86,9 @@ export const KIT_PX = {
   'step-figure-l': [25, 96],
 };
 
+// A Heading's four levels, the last one set at the reading step: each larger than the next, or two levels look the same.
+const LADDER = ['step-page', 'step-heading', 'step-title', 'step-read'];
+
 // The numbers a kit hook may take: from 0 up to `to`, or one of `only`. A share of the selected fill is a tint or the solid fill and nothing
 // between: at 0.2 the status words of a current row fall under 4.5:1, and 0.12 is the largest tint that keeps them over it.
 const SWITCH = { only: [0, 1] }, CHOSEN = { to: 0.12, only: [1] };
@@ -174,6 +177,10 @@ export function systemGate(tokens, doc, where) {
     const range = Object.hasOwn(KIT_RANGE, name) ? KIT_RANGE[name] : null;
     if (range && !inRange(range, t?.value)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${typeof t?.value === 'number' ? t.value : JSON.stringify(t?.value)}; use ${rangeText(range)}`);
   }
+  LADDER.slice(1).forEach((name, i) => {
+    const over = tokens[`kit.${LADDER[i]}`]?.value, under = tokens[`kit.${name}`]?.value;
+    if (over && under && !(over.value > under.value)) bad.push(`kit steps out of order: kit.${LADDER[i]} (${where}) is ${dim(over)} and kit.${name} is ${dim(under)}; a heading is larger than the level under it, and the last level than what is read`);
+  });
   for (const l of levels(doc)) {
     const id = `elevation.${l.name}`;
     if (!DRAW[l.draw]) bad.push(`elevation not drawn: ${id} (${where}) has draw "${l.draw}"; use fill, hairline or shadow`);

@@ -118,8 +118,8 @@
   --kit-line-typed: var(--type-line-height-16);
   --kit-size-ask: var(--type-size-22);
   --kit-line-ask: var(--type-line-height-22);
-  --kit-size-title: var(--type-size-16);
-  --kit-line-title: var(--type-line-height-16);
+  --kit-size-title: var(--type-size-17);
+  --kit-line-title: var(--type-line-height-17);
   --kit-size-heading: var(--type-size-22);
   --kit-line-heading: var(--type-line-height-22);
   --kit-size-page: var(--type-size-25);
@@ -137,8 +137,8 @@
   --kit-font-figure-cell: var(--font-sans);
   --kit-weight-ask: 400;
   --kit-word-room: 0;
-  --kit-control-height: 40px;
-  --kit-control-tight: 1;
+  --kit-control-height: 44px;
+  --kit-control-tight: 0;
   --kit-control-pad: var(--space-16);
   --kit-icon-size: var(--space-20);
   --kit-radius-button: var(--radius-control);

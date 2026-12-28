@@ -33,13 +33,14 @@ import { LINEUP_BRANDS, doubleText, setBrand } from "./page-brand";
 const tab = (browserName: string, shift = "") =>
   `${browserName === "webkit" ? "Alt+" : ""}${shift}Tab`;
 
-type Style = "column" | "bubble" | "aligned";
+// A band is a bubble from one end of the line to the other.
+type Style = "column" | "bubble" | "aligned" | "band";
 const BRANDS: Record<string, Style> = {
   orrery: "column",
   launch: "bubble",
   ledger: "aligned",
   console: "column",
-  riot: "bubble",
+  riot: "band",
 };
 const THEMES = ["light", "dark"] as const;
 
@@ -88,8 +89,8 @@ for (const [brand, style] of Object.entries(BRANDS)) {
       const user = await bodyOf(page, "user", "How do I rotate it");
       const model = await bodyOf(page, "assistant", "Create the new key");
       expect(user).toEqual({
-        atEnd: style !== "column",
-        filled: style === "bubble",
+        atEnd: style === "bubble" || style === "aligned",
+        filled: style === "bubble" || style === "band",
         authorShown: style === "column",
       });
       // The model's reply is never a bubble, and starts the line.
@@ -536,7 +537,8 @@ test.describe("line-up: the actions under a message", () => {
         };
       }),
     );
-  for (const brand of ["orrery", "console"])
+  // The turn is 30 letter heights: 480px at a step of 16, and less where a brand reads smaller.
+  for (const [brand, turn] of [["orrery", 480], ["console", 420]] as const)
     test(`${brand}: a narrow message has its name on its own line over the words, a wide one beside them`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 900 });
       await open(page, brand);
@@ -556,7 +558,7 @@ test.describe("line-up: the actions under a message", () => {
         expect(m.words.top).toBe(0);
       }
       // Either side of the turn, and a hair under it: over the words or beside them, never between.
-      for (const [width, left] of [[479.5, 0], [479.8, 0], [479.95, 0], [480, 88], [480.05, 88]]) {
+      for (const [width, left] of [[turn - 0.5, 0], [turn - 0.2, 0], [turn - 0.05, 0], [turn, 88], [turn + 0.05, 88]]) {
         await page.locator(".orr-message").evaluateAll((all, w) => all.forEach((el) => ((el as HTMLElement).style.width = `${w}px`)), width);
         for (const m of await places(page)) expect(m.words.left, `${width}`).toBe(left);
       }

@@ -210,13 +210,13 @@
       "$value": "{type.size.14}"
     },
     "step-title": {
-      "$value": "{type.size.14}"
-    },
-    "step-heading": {
       "$value": "{type.size.16}"
     },
-    "step-page": {
+    "step-heading": {
       "$value": "{type.size.17}"
+    },
+    "step-page": {
+      "$value": "{type.size.22}"
     },
     "step-page-l": {
       "$value": "{type.size.25}"

@@ -211,12 +211,6 @@
     "secondary-fill": {
       "$value": 1
     },
-    "step-title": {
-      "$value": "{type.size.16}"
-    },
-    "step-page": {
-      "$value": "{type.size.22}"
-    },
     "step-page-l": {
       "$value": "{type.size.30}"
     },

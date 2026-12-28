@@ -82,20 +82,11 @@
     "step-small": {
       "$value": "{type.size.12-5}"
     },
-    "step-title": {
-      "$value": "{type.size.16}"
-    },
     "step-page-l": {
       "$value": "{type.size.30}"
     },
     "step-page-narrow": {
       "$value": "{type.size.25}"
-    },
-    "control-height": {
-      "$value": {
-        "value": 40,
-        "unit": "px"
-      }
     },
     "icon-stroke": {
       "$value": {
