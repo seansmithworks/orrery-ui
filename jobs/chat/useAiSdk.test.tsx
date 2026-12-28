@@ -6,11 +6,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FAILED, type AiSdkChat, type ChatSource } from "./source";
 import { useAiSdk } from "./useAiSdk";
+import { Chat as Screenful } from "./Chat";
 import { Chat, useChat } from "@ai-sdk/react";
-import { convertToModelMessages, jsonSchema, streamText, tool, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
+import { convertToModelMessages, DefaultChatTransport, jsonSchema, streamText, tool, type ChatTransport, type UIMessage, type UIMessageChunk } from "ai";
 import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// jsdom has no layout: an observer that never fires is enough for what is read here.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 let host: HTMLDivElement;
 let root: Root;
@@ -420,4 +427,82 @@ it("goes on from a tool's result when the next step brought only the provider's 
   expect(source.canRetry).toBe(true);
   await step(() => source.retry());
   expect(requests[1].sent.at(-1)!.parts).toContainEqual(expect.objectContaining({ type: "tool-sendEmail", output: "sent" }));
+});
+
+/** The screen over a chat whose headers take a while, as a token that has to be fetched does. */
+async function slowHeaders() {
+  const posted: string[] = [];
+  const chat = new Chat<UIMessage>({
+    transport: new DefaultChatTransport({
+      headers: async () => {
+        await new Promise((done) => setTimeout(done, 300));
+        return {};
+      },
+      fetch: async (_url, init) => {
+        if (init!.signal!.aborted) throw new DOMException("aborted", "AbortError");
+        posted.push((JSON.parse(init!.body as string) as { messages: UIMessage[] }).messages.map((m) => (m.parts[0] as { text: string }).text).join("|"));
+        const chunks = [{ type: "start" }, ...said("Answer"), { type: "finish" }];
+        return new Response(chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+      },
+    }),
+  });
+  function Page() {
+    source = useAiSdk(useChat({ chat }));
+    return <Screenful source={source} title="Ask" suggestions={["Where is it?"]} />;
+  }
+  document.body.append(host);
+  await act(async () => root.render(<Page />));
+  const box = () => host.querySelector("textarea")!;
+  const button = (name: string) => [...host.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent) === name);
+  return {
+    posted,
+    box,
+    button,
+    async write(text: string) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box(), text);
+        box().dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    },
+    press: (name: string) => act(async () => button(name)!.click()),
+    wait: (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms))),
+  };
+}
+
+it.each(["New chat", "Stop"])("%s while the headers load: what is written next is sent, never dropped", async (how) => {
+  const screen = await slowHeaders();
+  await screen.write("one");
+  await screen.press("Send");
+  await screen.wait(20);
+  await screen.press(how);
+  await screen.write("two");
+  // Still winding down: Send is off, and Enter or a press leaves the words where they are.
+  expect(screen.button("Send")!.disabled).toBe(true);
+  await screen.press("Send");
+  expect(screen.box().value).toBe("two");
+  await screen.wait(400);
+  expect(screen.button("Send")!.disabled).toBe(false);
+  await screen.press("Send");
+  await screen.wait(500);
+  expect(screen.box().value).toBe("");
+  expect(screen.posted).toEqual([how === "Stop" ? "one|two" : "two"]);
+  expect(host.textContent).toContain("Answer");
+  host.remove();
+});
+
+it("an emptied chat that is still winding down shows no reply being written", async () => {
+  const screen = await slowHeaders();
+  await screen.write("one");
+  await screen.press("Send");
+  await screen.wait(20);
+  await screen.press("New chat");
+  expect(source.status).toBe("ready");
+  expect(source.canSend).toBe(false);
+  expect(host.querySelectorAll(".orr-message")).toHaveLength(0);
+  expect(screen.button("Stop")).toBeUndefined();
+  expect(screen.button("Where is it?")!.disabled).toBe(true);
+  await screen.wait(400);
+  expect(source.canSend).toBe(true);
+  expect(screen.button("Where is it?")!.disabled).toBe(false);
+  host.remove();
 });

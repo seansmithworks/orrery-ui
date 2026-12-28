@@ -80,7 +80,7 @@ function useTaken(chat: RefObject<HTMLDivElement | null>) {
 
 /**
  * A phone's keyboard covers the page, and may push it up, but leaves its height as it was. While someone writes in the
- * chat, this says how much of it is out of sight at each end, wherever its box moves.
+ * chat, this says how much of it is out of sight at each end, wherever its box moves, and marks it data-keyboard.
  */
 function useKeyboard(chat: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
@@ -98,8 +98,9 @@ function useKeyboard(chat: RefObject<HTMLDivElement | null>) {
       cancelAnimationFrame(frame);
       // Zoomed in with two fingers shows less of the page too, and is no reason to change it.
       if (view.scale > 1.01) return;
-      const up = document.documentElement.clientHeight - view.height > 1;
-      if (!up || !el.matches(":focus-within")) return set(0, 0);
+      const up = document.documentElement.clientHeight - view.height > 1 && el.matches(":focus-within");
+      el.toggleAttribute("data-keyboard", up);
+      if (!up) return set(0, 0);
       const { top, bottom } = el.getBoundingClientRect();
       set(view.offsetTop - top, bottom - view.offsetTop - view.height);
       // A sheet can still be on its way, and tells no one when it arrives.
@@ -128,7 +129,7 @@ function useKeyboard(chat: RefObject<HTMLDivElement | null>) {
  * ```
  */
 export function Chat({ source, title, description, suggestions, author, note }: ChatProps) {
-  const { turns, status, error, canRetry, retry } = source;
+  const { turns, status, error, canRetry, canSend, retry } = source;
   const chat = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLParagraphElement>(null);
@@ -222,6 +223,7 @@ export function Chat({ source, title, description, suggestions, author, note }: 
                     <Button
                       key={text}
                       className="orr-chat__suggestion"
+                      disabled={!canSend}
                       onClick={(event) => suggest(text, event.currentTarget.matches(":focus-visible"))}
                     >
                       {text}
@@ -234,7 +236,15 @@ export function Chat({ source, title, description, suggestions, author, note }: 
         )}
         <div ref={setBelow} className="orr-chat__end" hidden={empty} />
         <div className="orr-chat__box">
-          <Composer compact inputRef={box} hint={note} streaming={busy} onSend={source.send} onStop={stop} />
+          {/* With nothing to stop and no way to send, Send is off and the words stay. */}
+          <Composer
+            compact
+            inputRef={box}
+            hint={note}
+            streaming={busy || !canSend}
+            onSend={source.send}
+            onStop={busy ? stop : undefined}
+          />
         </div>
         <p ref={line} role="status" className="orr-chat__status" />
       </div>

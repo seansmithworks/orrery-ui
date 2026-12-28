@@ -304,8 +304,8 @@ describe("the chat's guide", () => {
   // Everything else is checked against the installed types: `ai`, `@ai-sdk/react` and the job's own files.
   it("holds code that type-checks", () => {
     const blocks = [...copy("jobs/chat/chat.md").matchAll(/```tsx?\n([^]*?)```/g)].map((m) => m[1]);
-    // The two page lines, a Reply of your own, and the two new routes.
-    expect(blocks.length).toBe(5);
+    // The sign-out code, the two page lines, a Reply of your own, and the two new routes.
+    expect(blocks.length).toBe(6);
     put(app, {
       ...Object.fromEntries(blocks.map((code, i) => [`src/doc/block${i}.tsx`, `${code.replaceAll("…/src/orrery", "../orrery")}export {};\n`])),
       "src/css.d.ts": 'declare module "*.css";\n',

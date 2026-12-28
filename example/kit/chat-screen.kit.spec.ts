@@ -317,6 +317,48 @@ for (const [name, viewport, query] of [
       await sound(page);
     });
 
+test.describe("scrolling from the arrow's row", () => {
+  const top = (page: Page) => log(page).evaluate((el) => el.scrollTop);
+  const open2 = async (page: Page) => {
+    await open(page);
+    await ask(page);
+    await answer(page, LONG);
+    await log(page).evaluate((el) => (el.scrollTop = 300));
+    await expect(arrow(page)).toBeVisible();
+    await settled(page);
+  };
+  test("page and arrow keys on the arrow button scroll the conversation", async ({ page }) => {
+    await open2(page);
+    await arrow(page).focus();
+    for (const [key, way] of [
+      ["ArrowDown", 1],
+      ["ArrowUp", -1],
+      ["PageDown", 1],
+      ["PageUp", -1],
+    ] as const) {
+      const was = await top(page);
+      await page.keyboard.press(key);
+      await expect.poll(async () => Math.sign((await top(page)) - was), key).toBe(way);
+      await settled(page);
+    }
+    await page.keyboard.press("Home");
+    await expect.poll(() => top(page)).toBe(0);
+  });
+  test("the wheel over the row scrolls the conversation, with the arrow shown or not", async ({ page }) => {
+    await open2(page);
+    const row = (await page.locator(".orr-chat__end").boundingBox())!;
+    await page.mouse.move(row.x + 40, row.y + row.height / 2);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => top(page)).toBe(200);
+    await page.mouse.wheel(0, 4000);
+    await expect(arrow(page)).toBeHidden();
+    await settled(page);
+    const end = await top(page);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => top(page)).toBe(end - 100);
+  });
+});
+
 test.describe("New chat", () => {
   const fresh = (page: Page) => page.getByRole("button", { name: "New chat" });
 
@@ -520,20 +562,25 @@ test.describe("a phone keyboard", () => {
       const edges = () =>
         page.evaluate(() => {
           const of = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-          return { chat: of(".orr-chat__head").top, head: of(".app-head").bottom, box: of(".orr-composer").bottom };
+          return { chat: of(".orr-thread").top, head: of(".app-head").bottom, box: of(".orr-composer").bottom };
         });
       await open(page, `&layout=${layout}`);
       await ask1(page);
       await answer(page, LONG);
+      const title = page.locator(".orr-chat__head");
       const before = await edges();
 
       await box(page).focus();
+      // Focus alone is no keyboard.
+      await expect(title).toBeVisible();
       await see(508, 0);
       await settled(page);
       let now = await edges();
       expect(now.box).toBeLessThanOrEqual(508);
       expect(now.box).toBeGreaterThan(440);
       expect(now.chat).toBe(now.head);
+      // The keyboard leaves little room: the title row gives its own to the conversation.
+      await expect(title).toBeHidden();
 
       // Pushed up by 200: the whole chat stands in what is left to see.
       await see(508, 200);
@@ -547,12 +594,40 @@ test.describe("a phone keyboard", () => {
       await see(844, 0);
       await settled(page);
       expect(await edges()).toEqual(before);
+      await expect(title).toBeVisible();
 
       // Zoomed in with two fingers is not a keyboard.
       await see(422, 100, 2);
       await settled(page);
       expect(await edges()).toEqual(before);
     });
+
+  test("the title row stays while the keyboard is up, without flickering, and returns when it goes", async ({ page }) => {
+    await page.addInitScript(() => {
+      const view = Object.assign(new EventTarget(), { width: 390, height: 844, offsetTop: 0, offsetLeft: 0, scale: 1 });
+      Object.defineProperty(window, "visualViewport", { value: view });
+    });
+    await open(page);
+    await ask1(page);
+    await answer(page, LONG);
+    await box(page).focus();
+    const see = (height: number) =>
+      page.evaluate((h) => {
+        Object.assign(window.visualViewport!, { height: h });
+        window.visualViewport!.dispatchEvent(new Event("resize"));
+      }, height);
+    const sendAt = () => page.getByRole("button", { name: "Send" }).evaluate((el) => el.getBoundingClientRect().top);
+    await see(508);
+    await settled(page);
+    const up = await sendAt();
+    // A tap on the words keeps focus in the chat and moves nothing until the keyboard itself goes.
+    await log(page).focus();
+    await settled(page);
+    expect(await sendAt()).toBe(up);
+    await expect(page.locator(".orr-chat__head")).toBeHidden();
+    await see(844);
+    await expect(page.locator(".orr-chat__head")).toBeVisible();
+  });
 
   test("a sheet: Safari's keyboard comes while it still slides up, and the box ends above it", async ({ page }) => {
     await page.addInitScript(() => {

@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { Chat as Conversation } from "@ai-sdk/react";
 import * as ai from "ai";
 import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
 import { transform } from "esbuild";
@@ -107,4 +108,35 @@ it("both routes ask for the same longest reply, and take instructions", async ()
   expect(a[0].maxOutputTokens).toBe(b.body!.max_tokens);
   expect(block("streamText(")).toContain("instructions:");
   expect(b.body!.system).toBeTruthy();
+});
+
+it("the sign-out code empties the AI SDK's chat, a reply mid-way and a failed one included", async () => {
+  const { code: js } = await transform(block("emptyChat"), { loader: "ts", format: "cjs" });
+  const module = { exports: {} as { emptyChat: (chat: unknown) => Promise<void> } };
+  new Function("module", "exports", js)(module, module.exports);
+  let fail = false;
+  let signal: AbortSignal | undefined;
+  const chat = new Conversation({
+    transport: {
+      sendMessages: async ({ abortSignal }) => {
+        if (fail) throw new Error("no");
+        signal = abortSignal;
+        return new ReadableStream({
+          start: (c) => abortSignal!.addEventListener("abort", () => c.error(new DOMException("aborted", "AbortError"))),
+        });
+      },
+      reconnectToStream: async () => null,
+    },
+  });
+  const settle = () => new Promise((done) => setTimeout(done, 20));
+  void chat.sendMessage({ text: "Ada's secret" });
+  await settle();
+  await module.exports.emptyChat(chat);
+  expect(signal!.aborted).toBe(true);
+  expect([chat.messages, chat.status]).toEqual([[], "ready"]);
+  fail = true;
+  await chat.sendMessage({ text: "Ada again" });
+  expect(chat.status).toBe("error");
+  await module.exports.emptyChat(chat);
+  expect([chat.messages, chat.status, chat.error]).toEqual([[], "ready", undefined]);
 });
