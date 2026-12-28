@@ -10,6 +10,8 @@ import { TAGS } from "./kit-test";
  *    the page itself never scrolls either way.
  *  - The box: under a header, in a parent with no height, in a 360px panel. The empty screen's words sit just above it.
  *  - A phone keyboard: a shorter window, and Safari's, which only shrinks and pushes up the visible area.
+ *  - The arrow to the end is never over the words, and nothing moves when it comes or goes.
+ *  - New chat: in the header once there is a conversation, with and without a title.
  *  - Focus after send, stop and retry; keyboard only; reduced motion.
  * What it says to a screen reader is in jobs/chat/Chat.test.tsx. How a Thread scrolls is in thread.kit.spec.ts.
  */
@@ -110,7 +112,8 @@ for (const [size, viewport] of Object.entries(SIZES))
           await expect(page.getByRole("heading", { name: "Ask about your garden" })).toBeVisible();
           await sound(page);
           await press(page, "What can I plant in October?");
-          await expect(page.getByRole("heading")).toHaveCount(0);
+          // The title has moved to the header; the empty screen's words are gone.
+          await expect(page.locator(".orr-chat__words")).toHaveCount(0);
           await expect(page.locator('[data-status="streaming"]')).toContainText("Writing a reply");
           await sound(page);
 
@@ -242,6 +245,248 @@ for (const [size, viewport] of Object.entries(SIZES))
       await arrow(page).click();
       await clear("the arrow pressed");
     });
+
+/** Lines of words in view that share any ground with the arrow or what it takes a press on. */
+const under = (page: Page) =>
+  page.evaluate(() => {
+    const log = document.querySelector(".orr-thread")!;
+    const view = log.getBoundingClientRect();
+    const button = document.querySelector<HTMLElement>('[aria-label="Go to the end"]')!.getBoundingClientRect();
+    const over = (a: { left: number; right: number; top: number; bottom: number }, b: typeof a) =>
+      a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
+    const hits: string[] = [];
+    let inView = 0;
+    const texts = document.createTreeWalker(document.querySelector(".orr-chat")!, NodeFilter.SHOW_TEXT);
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        // What the log has scrolled out of its box is not seen.
+        const seen = log.contains(node)
+          ? { left: r.left, right: r.right, top: Math.max(r.top, view.top), bottom: Math.min(r.bottom, view.bottom) }
+          : r;
+        if (seen.bottom - seen.top < 1 || r.width < 2) continue;
+        inView++;
+        if (over(seen, button)) hits.push(node.textContent!.slice(0, 40));
+      }
+    }
+    return { hits, inView };
+  });
+/** Where the log and the box are: the arrow coming and going must not move them. */
+const frame = (page: Page) =>
+  page.evaluate(() =>
+    [".orr-thread", ".orr-composer"].map((s) => {
+      const { top, bottom } = document.querySelector(s)!.getBoundingClientRect();
+      return [top, bottom];
+    }),
+  );
+for (const [name, viewport, query] of [
+  ["1200", SIZES.desktop, ""],
+  ["390", SIZES.phone, ""],
+  ["a 360px panel", SIZES.desktop, "&layout=panel"],
+] as const)
+  for (const brand of ["orrery", "riot"])
+    test(`${name}, ${brand}: the arrow is over no words, and nothing moves when it comes or goes`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, `&brand=${brand}${query}`);
+      await ask(page);
+      await answer(page, LONG);
+      await log(page).hover();
+      await page.mouse.wheel(0, -4000);
+      await expect(arrow(page)).toBeVisible();
+      await settled(page);
+      // A dozen places down the answer, every one with lines running to the log's bottom edge.
+      for (let at = 0; at < 12; at++) {
+        const now = await under(page);
+        expect(now.inView).toBeGreaterThan(5);
+        expect(now.hits, `scrolled ${at}`).toEqual([]);
+        await log(page).evaluate((el) => (el.scrollTop += 17));
+        await settled(page);
+      }
+      const shown = await frame(page);
+      const target = await arrow(page).evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        const reach = (44 - height) / 2;
+        return [-reach + 1, height + reach - 1].map((dy) => el.contains(document.elementFromPoint(x + width / 2, y + dy)));
+      });
+      expect(target, "a 44px touch area").toEqual([true, true]);
+      await arrow(page).click();
+      await expect(arrow(page)).toBeHidden();
+      await settled(page);
+      expect(await frame(page)).toEqual(shown);
+      await sound(page);
+    });
+
+test.describe("scrolling from the arrow's row", () => {
+  const top = (page: Page) => log(page).evaluate((el) => el.scrollTop);
+  const open2 = async (page: Page) => {
+    await open(page);
+    await ask(page);
+    await answer(page, LONG);
+    await log(page).evaluate((el) => (el.scrollTop = 300));
+    await expect(arrow(page)).toBeVisible();
+    await settled(page);
+  };
+  test("page and arrow keys on the arrow button scroll the conversation", async ({ page }) => {
+    await open2(page);
+    await arrow(page).focus();
+    for (const [key, way] of [
+      ["ArrowDown", 1],
+      ["ArrowUp", -1],
+      ["PageDown", 1],
+      ["PageUp", -1],
+    ] as const) {
+      const was = await top(page);
+      await page.keyboard.press(key);
+      await expect.poll(async () => Math.sign((await top(page)) - was), key).toBe(way);
+      await settled(page);
+    }
+    await page.keyboard.press("Home");
+    await expect.poll(() => top(page)).toBe(0);
+  });
+  test("the wheel over the row scrolls the conversation, with the arrow shown or not", async ({ page }) => {
+    await open2(page);
+    const row = (await page.locator(".orr-chat__end").boundingBox())!;
+    await page.mouse.move(row.x + 40, row.y + row.height / 2);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => top(page)).toBe(200);
+    await page.mouse.wheel(0, 4000);
+    await expect(arrow(page)).toBeHidden();
+    await settled(page);
+    const end = await top(page);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => top(page)).toBe(end - 100);
+  });
+});
+
+test.describe("New chat", () => {
+  const fresh = (page: Page) => page.getByRole("button", { name: "New chat" });
+
+  for (const [name, viewport, query] of [
+    ["1200", SIZES.desktop, ""],
+    ["390", SIZES.phone, ""],
+    ["a 360px panel", SIZES.desktop, "&layout=panel"],
+  ] as const)
+    test(`${name}: in the header once there is a conversation, over nothing`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(page, query);
+      await expect(fresh(page)).toHaveCount(0);
+      await ask(page);
+      await answer(page, LONG);
+      const boxes = await page.evaluate(() => {
+        const of = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+        const button = [...document.querySelectorAll("button")].find((b) => b.textContent === "New chat")!.getBoundingClientRect();
+        const [chat, title, log] = [of(".orr-chat"), of(".orr-chat__head h2"), of(".orr-thread")];
+        return {
+          inside: button.left >= chat.left && button.right <= chat.right && button.top - 6 >= chat.top,
+          overLog: button.bottom + 6 > log.top + 0.5,
+          overTitle: title.right > button.left,
+        };
+      });
+      expect(boxes).toEqual({ inside: true, overLog: false, overTitle: false });
+      await sound(page);
+      await fresh(page).click();
+      await expect(page.locator(".orr-message")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Ask about your garden" })).toBeVisible();
+      await expect(box(page)).toBeFocused();
+      await expect(fresh(page)).toHaveCount(0);
+      await expect(arrow(page)).toBeHidden();
+      // The next one starts like the first.
+      await ask(page, "And in November?");
+      await answer(page, "Tulips.");
+      await expect(page.locator(".orr-message")).toHaveCount(2);
+    });
+
+  test("stops a running reply, from the keyboard", async ({ page }) => {
+    await open(page);
+    await ask(page);
+    await say(page, "Garlic and");
+    await expect(page.locator('[data-status="streaming"]')).toContainText("Garlic and");
+    await fresh(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".orr-message")).toHaveCount(0);
+    await expect(status(page)).toHaveText("");
+    await expect(box(page)).toBeFocused();
+    await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
+  });
+});
+
+/** Left and right edges, rounded to half a pixel, of what should share the column's two lines. */
+const columns = (page: Page) =>
+  page.evaluate(() => {
+    const edge = (selector: string, side: "left" | "right") => {
+      const el = document.querySelector(selector);
+      return el ? Math.round(el.getBoundingClientRect()[side] * 2) / 2 : undefined;
+    };
+    const room = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      return el ? el.offsetWidth - el.clientWidth : 0;
+    };
+    return {
+      title: edge(".orr-chat h2", "left"),
+      message: edge('.orr-message[data-role="assistant"]', "left"),
+      box: edge(".orr-composer__box", "left"),
+      button: edge(".orr-chat__bar > button", "right"),
+      question: edge('.orr-message[data-role="user"]', "right"),
+      boxEnd: edge(".orr-composer__box", "right")!,
+      scrollbar: Math.max(room(".orr-thread"), room(".orr-chat__start")),
+    };
+  });
+/** A scroll bar that takes room, as a mouse brings on Windows and on a Mac. */
+const thickBars = (page: Page) =>
+  page.addStyleTag({ content: ".orr-thread::-webkit-scrollbar, .orr-chat__start::-webkit-scrollbar { width: 15px }" });
+for (const [name, viewport, query] of [
+  ["1200", SIZES.desktop, ""],
+  ["390", SIZES.phone, ""],
+  ["a 360px panel", SIZES.desktop, "&layout=panel"],
+] as const)
+  for (const bars of ["no scroll bar room", "a scroll bar that takes room"])
+    for (const brand of ["orrery", "riot"]) {
+      const room = bars.startsWith("a ") ? 15 : 0;
+      /** Headless Chromium hides every scroll bar, so a test of one needs a browser that doesn't. */
+      const inBrowser = async (
+        { playwright, baseURL, page: hidden }: { playwright: typeof import("@playwright/test"); baseURL?: string; page: Page },
+        height: number,
+        run: (page: Page) => Promise<void>,
+      ) => {
+        if (!room) {
+          await hidden.setViewportSize({ width: viewport.width, height });
+          return run(hidden);
+        }
+        const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+        await run(await browser.newPage({ baseURL, viewport: { width: viewport.width, height } }));
+        await browser.close();
+      };
+      const lined = async (page: Page, parts: ("title" | "message" | "box")[], ends: ("button" | "question")[]) => {
+        await expect.poll(async () => {
+          const at = await columns(page);
+          return {
+            left: parts.map((part) => at[part]! - at.box!),
+            right: ends.map((part) => at[part]! - at.boxEnd),
+          };
+        }).toEqual({ left: parts.map(() => 0), right: ends.map(() => 0) });
+        expect((await columns(page)).scrollbar).toBe(room);
+      };
+      test(`${name}, ${brand}, ${bars}: the title, the messages and the box share their two edges`, async ({ playwright, baseURL, page: own, browserName }) => {
+        test.skip(room > 0 && browserName !== "chromium", "the scroll bar is made with Chromium's switches");
+        await inBrowser({ playwright, baseURL, page: own }, viewport.height, async (page) => {
+          await open(page, `&brand=${brand}${query}`);
+          if (room) await thickBars(page);
+          await ask(page);
+          await answer(page, LONG);
+          await lined(page, ["title", "message", "box"], ["button", "question"]);
+        });
+      });
+      test(`${name}, ${brand}, ${bars}: the empty screen's title is on the box's edge`, async ({ playwright, baseURL, page: own, browserName }) => {
+        test.skip(room > 0 && browserName !== "chromium", "the scroll bar is made with Chromium's switches");
+        // Short enough that its words scroll, where there is a scroll bar to make room for.
+        await inBrowser({ playwright, baseURL, page: own }, room ? 360 : viewport.height, async (page) => {
+          await open(page, `&brand=${brand}${query}`);
+          if (room) await thickBars(page);
+          await lined(page, ["title", "box"], []);
+        });
+      });
+    }
 
 test.describe("the box", () => {
   for (const layout of ["page", "loose", "shell", "panel"])
@@ -394,20 +639,25 @@ test.describe("a phone keyboard", () => {
       const edges = () =>
         page.evaluate(() => {
           const of = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-          return { log: of(".orr-thread").top, head: of(".app-head").bottom, box: of(".orr-composer").bottom };
+          return { chat: of(".orr-thread").top, head: of(".app-head").bottom, box: of(".orr-composer").bottom };
         });
       await open(page, `&layout=${layout}`);
       await ask1(page);
       await answer(page, LONG);
+      const title = page.locator(".orr-chat__head");
       const before = await edges();
 
       await box(page).focus();
+      // Focus alone is no keyboard.
+      await expect(title).toBeVisible();
       await see(508, 0);
       await settled(page);
       let now = await edges();
       expect(now.box).toBeLessThanOrEqual(508);
       expect(now.box).toBeGreaterThan(440);
-      expect(now.log).toBe(now.head);
+      expect(now.chat).toBe(now.head);
+      // The keyboard leaves little room: the title row gives its own to the conversation.
+      await expect(title).toBeHidden();
 
       // Pushed up by 200: the whole chat stands in what is left to see.
       await see(508, 200);
@@ -415,18 +665,46 @@ test.describe("a phone keyboard", () => {
       now = await edges();
       expect(now.box).toBeLessThanOrEqual(708);
       expect(now.box).toBeGreaterThan(640);
-      expect(now.log).toBe(200);
+      expect(now.chat).toBe(200);
       expect((await where(page)).question).toBeLessThanOrEqual(40);
 
       await see(844, 0);
       await settled(page);
       expect(await edges()).toEqual(before);
+      await expect(title).toBeVisible();
 
       // Zoomed in with two fingers is not a keyboard.
       await see(422, 100, 2);
       await settled(page);
       expect(await edges()).toEqual(before);
     });
+
+  test("the title row stays while the keyboard is up, without flickering, and returns when it goes", async ({ page }) => {
+    await page.addInitScript(() => {
+      const view = Object.assign(new EventTarget(), { width: 390, height: 844, offsetTop: 0, offsetLeft: 0, scale: 1 });
+      Object.defineProperty(window, "visualViewport", { value: view });
+    });
+    await open(page);
+    await ask1(page);
+    await answer(page, LONG);
+    await box(page).focus();
+    const see = (height: number) =>
+      page.evaluate((h) => {
+        Object.assign(window.visualViewport!, { height: h });
+        window.visualViewport!.dispatchEvent(new Event("resize"));
+      }, height);
+    const sendAt = () => page.getByRole("button", { name: "Send" }).evaluate((el) => el.getBoundingClientRect().top);
+    await see(508);
+    await settled(page);
+    const up = await sendAt();
+    // A tap on the words keeps focus in the chat and moves nothing until the keyboard itself goes.
+    await log(page).focus();
+    await settled(page);
+    expect(await sendAt()).toBe(up);
+    await expect(page.locator(".orr-chat__head")).toBeHidden();
+    await see(844);
+    await expect(page.locator(".orr-chat__head")).toBeVisible();
+  });
 
   test("a sheet: Safari's keyboard comes while it still slides up, and the box ends above it", async ({ page }) => {
     await page.addInitScript(() => {

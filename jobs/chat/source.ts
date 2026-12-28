@@ -22,7 +22,7 @@ export type ChatSource = {
   status: "ready" | "waiting" | "streaming" | "failed";
   /** Plain words for the screen, never a raw server message. */
   error?: string;
-  /** Does nothing while a reply is on its way, or with only spaces. */
+  /** Does nothing while canSend is false, or with only spaces. */
   send(text: string): void;
   stop(): void;
   /**
@@ -35,6 +35,13 @@ export type ChatSource = {
    * question, or when asking again could run a tool twice or would be refused.
    */
   canRetry: boolean;
+  /**
+   * False while send() would do nothing: a reply is on its way, or one just stopped or cleared is still winding down.
+   * The screen keeps the person's words until it is true.
+   */
+  canSend: boolean;
+  /** Stops a running reply and empties the conversation. */
+  clear(): void;
 };
 
 /** The one function to write for any other source. Yields new pieces of text; throws when it fails. */
@@ -56,6 +63,8 @@ export type AiSdkChat = {
   sendMessage(message?: { text: string }): unknown;
   stop(): unknown;
   regenerate(): unknown;
+  setMessages(messages: []): unknown;
+  clearError(): unknown;
 };
 
 export type ChatProps = {

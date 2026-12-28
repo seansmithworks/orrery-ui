@@ -51,7 +51,6 @@ const FILES = [
   "Markdown.tsx",
   "chat.css",
   "chat.md",
-  "leaving.ts",
   "source.ts",
   "standIn.ts",
   "textStream.ts",
@@ -206,7 +205,7 @@ describe("a fresh install", () => {
   it("keeps the job and its files in the record", () => {
     const record = JSON.parse(read(app, "src/orrery/orrery.json"));
     expect(record.jobs).toEqual(["chat"]);
-    expect(Object.keys(record.files)).toContain("jobs/chat/leaving.ts");
+    expect(Object.keys(record.files)).toContain("jobs/chat/useReply.ts");
   });
 
   it("asks for the job's packages at the versions this repo is tested on", () => {
@@ -305,8 +304,8 @@ describe("the chat's guide", () => {
   // Everything else is checked against the installed types: `ai`, `@ai-sdk/react` and the job's own files.
   it("holds code that type-checks", () => {
     const blocks = [...copy("jobs/chat/chat.md").matchAll(/```tsx?\n([^]*?)```/g)].map((m) => m[1]);
-    // The two page lines, a Reply of your own, and the two new routes.
-    expect(blocks.length).toBe(5);
+    // The sign-out code, the two page lines, a Reply of your own, and the two new routes.
+    expect(blocks.length).toBe(6);
     put(app, {
       ...Object.fromEntries(blocks.map((code, i) => [`src/doc/block${i}.tsx`, `${code.replaceAll("…/src/orrery", "../orrery")}export {};\n`])),
       "src/css.d.ts": 'declare module "*.css";\n',
@@ -336,14 +335,14 @@ declare module "@anthropic-ai/sdk" {
 });
 
 describe("the job as it is in this repo", () => {
-  it("copies every file of jobs/chat but its tests, leaving.ts among them, and it type-checks and builds without `ai`", () => {
+  it("copies every file of jobs/chat but its tests, and it type-checks and builds without `ai`", () => {
     const app = vite();
     ok(REPO, app, "--job", "chat");
     const wanted = tree(path.join(REPO, "jobs/chat")).filter(
       (f) =>
         !/\.(test|test-d|spec|fixture)\.|(^|\/)fixtures?[/.]|\.md$/.test(f),
     );
-    expect(wanted).toContain("leaving.ts");
+    expect(wanted).toContain("useReply.ts");
     // chat.md is the installer's, from scripts/add-kit, not the job folder's.
     expect(tree(path.join(app, "src/orrery/jobs/chat"))).toEqual([...wanted, "chat.md"].sort());
     put(app, {

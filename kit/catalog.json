@@ -5345,6 +5345,10 @@
                 ],
                 "default": "end",
                 "description": "question, for long answers: the sent message moves to the top, its answer fills in below, an arrow leads to the end. end: the newest words."
+              },
+              "endIn": {
+                "x-type": "object",
+                "description": "With follow question: an element outside the log to draw the arrow in, so it is never over the words. null waits for it."
               }
             },
             "required": []

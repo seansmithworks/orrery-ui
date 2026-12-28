@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type KeyboardEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { IconButton } from "../button/Button";
 import { cx } from "../cx";
 
@@ -22,6 +24,11 @@ export type ThreadRootProps = WithClass<
    * answer fills in below it, so a long one is read from its start; an arrow shows while the end is out of view.
    */
   follow?: "end" | "question";
+  /**
+   * With follow="question": an element the arrow is drawn in, outside the log, so it is never over the words. null draws
+   * none until there is one. Without it the arrow sits over the log's last line.
+   */
+  endIn?: HTMLElement | null;
 };
 
 const messagesIn = (list: Element) =>
@@ -92,6 +99,9 @@ function changeOf(
   return { asked: heir && isOwn(heir) && !stays.has(heir) ? heir : null };
 }
 
+/** What an arrow key moves a log by, about two lines. */
+const LINE = 40;
+
 // Within this many pixels of the end counts as reading the latest message, so the thread keeps following it.
 const PINNED_WITHIN = 32;
 
@@ -107,6 +117,7 @@ function Root({
   children,
   "aria-label": ariaLabel = "Conversation",
   follow = "end",
+  endIn,
   onScroll,
   onFocus,
   onBlur,
@@ -336,6 +347,53 @@ function Root({
     };
   }, []);
 
+  // A place of the caller's (endIn) is outside the log, so the browser would scroll nothing for the wheel over it or
+  // for the keys on the arrow: they are handed to the log. A finger dragging there still scrolls nothing.
+  useEffect(() => {
+    if (!endIn) return;
+    const wheel = (event: WheelEvent) => {
+      const el = scroller.current!;
+      const was = el.scrollTop;
+      // With Ctrl it is a pinch, to zoom.
+      if (!event.ctrlKey) el.scrollTop += event.deltaY * (event.deltaMode === 1 ? LINE : 1);
+      if (el.scrollTop !== was) event.preventDefault();
+    };
+    endIn.addEventListener("wheel", wheel, { passive: false });
+    return () => endIn.removeEventListener("wheel", wheel);
+  }, [endIn]);
+  const scrollKey = (event: KeyboardEvent) => {
+    const el = scroller.current!;
+    const page = el.clientHeight - LINE;
+    const by = (
+      { ArrowUp: -LINE, ArrowDown: LINE, PageUp: -page, PageDown: page, Home: -el.scrollHeight, End: el.scrollHeight } as Record<string, number>
+    )[event.key];
+    if (by === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    el.scrollTop += by;
+  };
+
+  // In the log it stays over the last lines; aria-live off, so the log never announces it.
+  const end = (
+    <div
+      ref={arrow}
+      className="orr-thread__end"
+      data-apart={endIn === undefined ? undefined : ""}
+      data-shown={away ? "" : undefined}
+      aria-live="off"
+      onKeyDown={endIn === undefined ? undefined : scrollKey}
+    >
+      <IconButton
+        size="s"
+        icon="arrow-down"
+        aria-label="Go to the end"
+        onClick={() => {
+          toEnd();
+          settle();
+        }}
+      />
+    </div>
+  );
+
   return (
     // Component class first: the kit baseline keys each element by its first orr- class.
     // Focusable, so the log scrolls from the keyboard even when it holds no button.
@@ -374,23 +432,7 @@ function Root({
           <div className="orr-thread__room">
             <div ref={room} />
           </div>
-          {/* In the log, so it stays over its last lines; aria-live off, so the log never announces it. */}
-          <div
-            ref={arrow}
-            className="orr-thread__end"
-            data-shown={away ? "" : undefined}
-            aria-live="off"
-          >
-            <IconButton
-              size="s"
-              icon="arrow-down"
-              aria-label="Go to the end"
-              onClick={() => {
-                toEnd();
-                settle();
-              }}
-            />
-          </div>
+          {endIn === undefined ? end : endIn && createPortal(end, endIn)}
         </>
       )}
     </div>

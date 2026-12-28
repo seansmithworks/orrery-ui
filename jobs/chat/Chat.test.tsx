@@ -33,9 +33,11 @@ const source = (over: Partial<ChatSource> = {}): ChatSource => ({
   turns: [],
   status: "ready",
   canRetry: false,
+  canSend: true,
   send: vi.fn(),
   stop: vi.fn(),
   retry: vi.fn(),
+  clear: vi.fn(),
   ...over,
 });
 const words = { title: "Ask about your garden", suggestions: ["What can I plant in October?", "Plan my watering"] };
@@ -85,7 +87,7 @@ it("the person's words as they typed them, the reply as markdown", () => {
   draw({ turns: [question, answer], canRetry: true });
   expect(messages()[0].querySelector(".orr-message__body")!.textContent).toBe(question.text);
   expect(messages()[1].querySelector("strong")!.textContent).toBe("morning");
-  expect(all("h2")).toEqual([]);
+  expect(all(".orr-message h2")).toEqual([]);
   expect(status()).toBe("");
 });
 
@@ -192,4 +194,58 @@ it("the author names the replies, and the note is the box's description", () => 
 
 it("draws on the server", () => {
   expect(renderToString(<Chat {...words} source={source()} />)).toContain(words.title);
+});
+
+it("New chat is there only once there is a conversation, and a press clears it and moves focus to the box", () => {
+  draw();
+  expect(buttons("New chat")).toHaveLength(0);
+  const given = draw({ turns: [question, answer] });
+  act(() => buttons("New chat")[0].click());
+  expect(given.clear).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(host.querySelector("textarea"));
+});
+
+it("on a touch screen New chat does not open the keyboard", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(pointer: coarse)",
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const given = draw({ turns: [question, answer] });
+  act(() => buttons("New chat")[0].click());
+  expect(given.clear).toHaveBeenCalled();
+  expect(document.activeElement).toBe(host.querySelector(".orr-thread"));
+});
+
+it("the header holds the title and New chat, and only New chat when there is no title", () => {
+  draw({ turns: [question, answer] });
+  expect(all(".orr-chat__head h2")[0].textContent).toBe(words.title);
+  draw({ turns: [question, answer] }, { title: "" });
+  expect(all(".orr-chat__head h2")).toHaveLength(0);
+  expect(all(".orr-chat__head button")).toHaveLength(1);
+});
+
+const type = (text: string) =>
+  act(() => {
+    const box = host.querySelector("textarea")!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, text);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+it("New chat keeps a half-typed message: the person wrote it", () => {
+  draw({ turns: [question, answer] });
+  type("And in Nov");
+  act(() => buttons("New chat")[0].click());
+  draw();
+  expect(messages()).toHaveLength(0);
+  expect(host.querySelector("textarea")!.value).toBe("And in Nov");
+});
+
+it("while the source can't send, neither Send nor a suggestion takes a press, and the words stay", () => {
+  const given = draw({ canSend: false });
+  type("Hello");
+  act(() => buttons("Send")[0].click());
+  act(() => buttons("Plan my watering")[0].click());
+  expect(given.send).not.toHaveBeenCalled();
+  expect(host.querySelector("textarea")!.value).toBe("Hello");
 });
