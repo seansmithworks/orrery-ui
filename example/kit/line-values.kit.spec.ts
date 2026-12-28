@@ -316,14 +316,17 @@ test("LineChart: a label that changes on the line to reach moves the values off 
 }) => {
   await page.setViewportSize({ width: 360, height: 600 });
   await look(page, { brand: "orrery" });
-  const c: Case = { data: [20, 60, 45, 90, 70], mark: 40, markLabel: "A" };
-  await draw(page, c);
-  expect(wrong(c, await read(page, c))).toEqual([]);
-  await page.evaluate((x) => (window as unknown as Tools).change(x), {
-    ...c,
-    markLabel: "Monthly budget limit for all the groceries",
-  });
-  await expect.poll(async () => wrong(c, await read(page, c))).toEqual([]);
+  const c: Case = { data: [20, 60, 45, 90, 70], mark: 40 };
+  // From a short one, and from none at all.
+  for (const markLabel of ["A", undefined]) {
+    await draw(page, { ...c, markLabel });
+    expect(wrong(c, await read(page, c))).toEqual([]);
+    await page.evaluate((x) => (window as unknown as Tools).change(x), {
+      ...c,
+      markLabel: "Monthly budget limit for all the groceries",
+    });
+    await expect.poll(async () => wrong(c, await read(page, c))).toEqual([]);
+  }
 });
 
 test("LineChart: data past its range makes the chart no taller than data that fills it", async ({

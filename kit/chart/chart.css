@@ -189,11 +189,30 @@
       0px,
       var(--orr-lane) - (100 - var(--orr-dip, 0)) * var(--space-40) * 5 / 100
     );
+    position: relative;
     padding-top: var(--orr-over);
   }
+  /* Set by width and place, not by margins, so what the plot gives up never changes the room there is. */
   .orr-chart__figure:has(.orr-chart__values)
     > :is(.orr-chart__plot, .orr-chart__x) {
-    margin-inline: var(--orr-start, 0px) var(--orr-end, 0px);
+    position: relative;
+    left: var(--orr-start, 0px);
+    width: calc(100% - var(--orr-start, 0px) - var(--orr-end, 0px));
+  }
+  /* The room there is: the plot's cell of the grid, which the script measures. */
+  .orr-chart__room {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* The label too keeps to that room, so it wraps the same wherever the plot starts. */
+  .orr-chart__limit-label {
+    display: block;
+    width: max-content;
+    max-width: calc(100% + var(--orr-start, 0px) + var(--orr-end, 0px));
+    margin-inline-start: calc(-1 * var(--orr-start, 0px));
   }
   .orr-chart__figure:has(.orr-chart__values)
     > :is(.orr-chart__plot, .orr-chart__y) {
@@ -257,7 +276,14 @@
   .orr-chart__value[data-highlight] {
     font-weight: var(--kit-weight-label);
   }
-  .orr-chart__value[data-hidden] {
+  /* One that is not written is still measured, in a box of no size that cuts it off, so it takes no room. */
+  .orr-chart__value-place[data-out] {
+    align-items: flex-start; /* the words keep their own height, to be measured */
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
     visibility: hidden;
   }
 

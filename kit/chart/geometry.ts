@@ -332,6 +332,18 @@ function reach(line: readonly Point[], left: number, right: number) {
 const overlap = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+/** Two values come within GAP of each other, sideways and up and down: closer, they read as one label of two lines. */
+const crowd = (a: Box, b: Box) =>
+  overlap(
+    {
+      left: a.left - GAP,
+      right: a.right + GAP,
+      top: a.top - GAP,
+      bottom: a.bottom + GAP,
+    },
+    b,
+  );
+
 /** From a box to a point. */
 const away = (box: Box, [x, y]: Point) =>
   Math.hypot(
@@ -342,7 +354,7 @@ const away = (box: Box, [x, y]: Point) =>
 /** A set of places that costs the least: the `first` together, then the rest wherever there is still room. */
 function settle(spots: readonly (readonly Spot[])[], first: readonly number[]) {
   const clear = (spot: Spot, others: readonly Spot[]) =>
-    !others.some((other) => touch(spot, other));
+    !others.some((other) => crowd(spot, other));
   // Leaving one of the first out costs more than any place does, and more the earlier it is.
   const must = first.map((i, k) => ({
     places: spots[i] ?? [],
@@ -424,8 +436,8 @@ export function placeValues(
       blocks.push({ left: 0, right: plot, top, bottom: y });
       if (limit.label)
         blocks.push({
-          left: -GAP,
-          right: limit.label.width + GAP,
+          left: -start - GAP,
+          right: limit.label.width - start + GAP,
           top,
           bottom: y + GAP + limit.label.height,
         });

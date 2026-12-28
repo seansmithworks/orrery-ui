@@ -195,6 +195,7 @@ function Frame<T>({
         }
       >
         <div className="orr-chart__plot">{plot}</div>
+        {room && <div className="orr-chart__room" />}
         {yLabels && (
           <div className="orr-chart__y">
             <span>{yLabels[1]}</span>
@@ -282,7 +283,9 @@ export function LineChart<T>({
   const { known, first, over, under } = written
     ? valuesToWrite(values, highlight)
     : NONE;
-  const height = (i?: number) => (i === undefined ? undefined : pts[i][1]);
+  // A range narrower than the data sends the line past the plot, and the chart makes no more room for that.
+  const height = (i?: number) =>
+    i === undefined ? undefined : Math.max(0, Math.min(pts[i][1], 100));
   return (
     <Frame
       {...props}
@@ -303,7 +306,11 @@ export function LineChart<T>({
               className="orr-chart__limit"
               style={at([0, yPosition(limit, extent)])}
             >
-              {markLabel}
+              {known.length > 0 && markLabel ? (
+                <span className="orr-chart__limit-label">{markLabel}</span>
+              ) : (
+                markLabel
+              )}
             </span>
           )}
           {mark && <span className="orr-chart__point" style={at(mark)} />}
@@ -318,6 +325,7 @@ export function LineChart<T>({
               over={over}
               under={under}
               limit={limit === undefined ? undefined : yPosition(limit, extent)}
+              labeled={!!markLabel}
               now={xMark === undefined ? undefined : put(xMark)}
             />
           )}

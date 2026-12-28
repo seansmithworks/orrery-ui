@@ -2,33 +2,26 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { placeValues, type Point } from "./geometry";
 
+type Drawn = { places: (Point | null)[]; start: number; end: number };
+
 /** A size as laid out, whatever the chart is scaled by, such as in a dialog on its way in. */
 const sizeOf = (el: Element) => {
   const { width, height } = getComputedStyle(el);
   return { width: parseFloat(width), height: parseFloat(height) };
 };
 
-/**
- * What else is drawn on the plot: a line to reach or stay under and its label, and a line up the plot. Words that run in
- * a line of text have no size as laid out, only a box on the screen.
- */
+/** What else is drawn on the plot: a line to reach or stay under and its label, and a line up the plot. */
 function marksOn(plot: Element, limit?: number, now?: number) {
   const target = plot.querySelector(".orr-chart__limit");
+  const label = plot.querySelector(".orr-chart__limit-label");
   const upright = plot.querySelector(".orr-chart__now");
-  const words = document.createRange();
-  if (target) words.selectNodeContents(target);
-  const { width, height } = words.getBoundingClientRect();
-  const scale = plot.getBoundingClientRect().width / sizeOf(plot).width;
   return {
     limit:
       target && limit !== undefined
         ? {
             y: limit,
             thick: parseFloat(getComputedStyle(target).borderTopWidth),
-            label:
-              width > 0
-                ? { width: width / scale, height: height / scale }
-                : undefined,
+            label: label ? sizeOf(label) : undefined,
           }
         : undefined,
     now:
@@ -55,6 +48,7 @@ export function LineWords({
   over,
   under,
   limit,
+  labeled,
   now,
 }: {
   points: readonly Point[];
@@ -68,67 +62,86 @@ export function LineWords({
   under?: number;
   /** Where the line to reach or stay under is, 0..100 down the plot. */
   limit?: number;
+  /** That line has a label. What it says is measured. */
+  labeled: boolean;
   /** Where the line up the plot is, 0..100 across it. */
   now?: number;
 }) {
   const layer = useRef<HTMLDivElement>(null);
+  // The places in shares of the plot, so they keep to it whatever it is scaled by, and the room it leaves beside it.
   const [placed, setPlaced] = useState<string>();
   // Data that changes is measured before it is painted.
-  const key = JSON.stringify([points, words, highlight, first, limit, now]);
+  const key = JSON.stringify([
+    points,
+    words,
+    highlight,
+    first,
+    limit,
+    labeled,
+    now,
+  ]);
   useLayoutEffect(() => {
     const el = layer.current!;
     const plot = el.parentElement!;
-    const figure = plot.parentElement!;
+    // The room the plot has: placing the values changes the plot, never this, so it is what is watched.
+    const room = plot.parentElement!.querySelector(".orr-chart__room")!;
+    const label = plot.querySelector(".orr-chart__limit-label");
     const curve = el.querySelector(".orr-chart__drawn")!;
     const texts = [...el.querySelectorAll<HTMLElement>("[data-index]")];
     const measure = () => {
-      const { width, height } = sizeOf(el);
+      const { width } = sizeOf(room);
+      const { height } = sizeOf(el);
       // Not laid out, such as in a closed panel: it is measured once it is.
       if (!(width > 0)) return;
       const sizes: ReturnType<typeof sizeOf>[] = [];
       for (const text of texts)
         sizes[Number(text.dataset.index)] = sizeOf(text);
       const drawn = sizeOf(curve);
-      // The plot gave this much way at its sides when it was last measured.
-      const { width: own, marginLeft, marginRight } = getComputedStyle(plot);
-      const room =
-        parseFloat(own) + parseFloat(marginLeft) + parseFloat(marginRight);
       const { places, start, end } = placeValues(
         points,
         Math.round(drawn.width),
         sizes,
         first,
         {
-          width: room,
+          width,
           height,
           stroke: drawn.height,
           dot: highlight,
           ...marksOn(plot, limit, now),
         },
       );
-      figure.style.setProperty("--orr-start", `${start}px`);
-      figure.style.setProperty("--orr-end", `${end}px`);
-      // In shares of the plot, so they keep to it whatever it is scaled by.
       setPlaced(
-        JSON.stringify(
-          places.map(
+        JSON.stringify({
+          places: places.map(
             (at) =>
               at && [
-                (at[0] / (room - start - end)) * 100,
+                (at[0] / (width - start - end)) * 100,
                 (at[1] / height) * 100,
               ],
           ),
-        ),
+          start,
+          end,
+        }),
       );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
-    for (const each of [el, curve, ...texts]) resize.observe(each);
+    for (const each of [room, curve, label, ...texts])
+      if (each) resize.observe(each);
     return () => resize.disconnect();
   }, [key]); // key is all of them, by what they say.
 
-  const places: (Point | null)[] | undefined = placed && JSON.parse(placed);
+  const drawn: Drawn | undefined = placed && JSON.parse(placed);
+  const places = drawn?.places;
+  // The plot and the values move together.
+  useLayoutEffect(() => {
+    if (!drawn) return;
+    const { style } = layer.current!.parentElement!.parentElement!;
+    style.setProperty("--orr-start", `${drawn.start}px`);
+    style.setProperty("--orr-end", `${drawn.end}px`);
+  }, [placed]); // drawn is placed, read.
+
   return (
     <div ref={layer} className="orr-chart__values">
       <span className="orr-chart__drawn" />
@@ -141,6 +154,9 @@ export function LineWords({
             key={i}
             className="orr-chart__value-place"
             data-placed={places ? "" : undefined}
+            data-out={
+              (places ? at : i === over || i === under) ? undefined : ""
+            }
             data-side={i === under ? "under" : undefined}
             data-end={x > 50 ? "" : undefined}
             style={{ "--orr-x": `${x}%`, "--orr-y": `${y}%` } as CSSProperties}
@@ -149,9 +165,6 @@ export function LineWords({
               className="orr-chart__value"
               data-index={i}
               data-highlight={i === highlight ? "" : undefined}
-              data-hidden={
-                (places ? at : i === over || i === under) ? undefined : ""
-              }
             >
               {text}
             </span>

@@ -110,7 +110,7 @@ describe("LineChart", () => {
       <LineChart data={[96, 112, 88, 91]} y={(d) => d} values summary="Down" />,
     );
     const shown = [
-      ...host.querySelectorAll(".orr-chart__value:not([data-hidden])"),
+      ...host.querySelectorAll(".orr-chart__value-place:not([data-out]) > *"),
     ];
     expect(shown.map((v) => v.textContent)).toEqual(["112", "88"]);
     expect(
