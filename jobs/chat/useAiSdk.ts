@@ -189,6 +189,8 @@ export function useAiSdk(chat: AiSdkChat, options?: { part?: Draw }): ChatSource
       latest.current.setMessages([]);
       latest.current.clearError();
     },
+    // The SDK stays running until a stopped request has wound down, and refuses a send until then.
+    canSend: !running(chat.status),
     canRetry: how !== undefined,
     retry() {
       if (!how || busyNow()) return;

@@ -33,6 +33,7 @@ const source = (over: Partial<ChatSource> = {}): ChatSource => ({
   turns: [],
   status: "ready",
   canRetry: false,
+  canSend: true,
   send: vi.fn(),
   stop: vi.fn(),
   retry: vi.fn(),
@@ -222,4 +223,29 @@ it("the header holds the title and New chat, and only New chat when there is no 
   draw({ turns: [question, answer] }, { title: "" });
   expect(all(".orr-chat__head h2")).toHaveLength(0);
   expect(all(".orr-chat__head button")).toHaveLength(1);
+});
+
+const type = (text: string) =>
+  act(() => {
+    const box = host.querySelector("textarea")!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, text);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+it("New chat keeps a half-typed message: the person wrote it", () => {
+  draw({ turns: [question, answer] });
+  type("And in Nov");
+  act(() => buttons("New chat")[0].click());
+  draw();
+  expect(messages()).toHaveLength(0);
+  expect(host.querySelector("textarea")!.value).toBe("And in Nov");
+});
+
+it("while the source can't send, neither Send nor a suggestion takes a press, and the words stay", () => {
+  const given = draw({ canSend: false });
+  type("Hello");
+  act(() => buttons("Send")[0].click());
+  act(() => buttons("Plan my watering")[0].click());
+  expect(given.send).not.toHaveBeenCalled();
+  expect(host.querySelector("textarea")!.value).toBe("Hello");
 });

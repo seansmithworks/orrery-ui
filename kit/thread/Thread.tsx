@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "../button/Button";
@@ -97,6 +98,9 @@ function changeOf(
   const heir = now[from ? now.indexOf(from[0]) + at - from[1] : at];
   return { asked: heir && isOwn(heir) && !stays.has(heir) ? heir : null };
 }
+
+/** What an arrow key moves a log by, about two lines. */
+const LINE = 40;
 
 // Within this many pixels of the end counts as reading the latest message, so the thread keeps following it.
 const PINNED_WITHIN = 32;
@@ -343,6 +347,31 @@ function Root({
     };
   }, []);
 
+  // A place of the caller's (endIn) is outside the log, so the browser would scroll nothing for the wheel over it or
+  // for the keys on the arrow: they are handed to the log. A finger dragging there still scrolls nothing.
+  useEffect(() => {
+    if (!endIn) return;
+    const wheel = (event: WheelEvent) => {
+      const el = scroller.current!;
+      const was = el.scrollTop;
+      // With Ctrl it is a pinch, to zoom.
+      if (!event.ctrlKey) el.scrollTop += event.deltaY * (event.deltaMode === 1 ? LINE : 1);
+      if (el.scrollTop !== was) event.preventDefault();
+    };
+    endIn.addEventListener("wheel", wheel, { passive: false });
+    return () => endIn.removeEventListener("wheel", wheel);
+  }, [endIn]);
+  const scrollKey = (event: KeyboardEvent) => {
+    const el = scroller.current!;
+    const page = el.clientHeight - LINE;
+    const by = (
+      { ArrowUp: -LINE, ArrowDown: LINE, PageUp: -page, PageDown: page, Home: -el.scrollHeight, End: el.scrollHeight } as Record<string, number>
+    )[event.key];
+    if (by === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    el.scrollTop += by;
+  };
+
   // In the log it stays over the last lines; aria-live off, so the log never announces it.
   const end = (
     <div
@@ -351,6 +380,7 @@ function Root({
       data-apart={endIn === undefined ? undefined : ""}
       data-shown={away ? "" : undefined}
       aria-live="off"
+      onKeyDown={endIn === undefined ? undefined : scrollKey}
     >
       <IconButton
         size="s"

@@ -4,7 +4,25 @@
 
 The conversation stays while the person visits other pages, a reply being written included. New chat empties it, and so does a reload. Not in it yet: voice, attachments and saved history.
 
-With `useReply`, a second chat in the app needs its own name, `useReply(reply, { id: "help" })`, or both show one conversation. Where accounts can change without a reload, put the person's id in it.
+With `useReply`, a second chat in the app needs its own name, `useReply(reply, { id: "help" })`, or both show one conversation. Saved messages go in as `initial`, always with their own `id`.
+
+## When the person changes
+
+Where someone can sign out, or switch accounts, without a full page load, the next person can read the last one's conversation. Stop that:
+
+- `useReply`: give each person their own, `useReply(reply, { id: userId })`.
+- The AI SDK: empty it in the sign-out code, with `conversation` kept in a file of its own that the page and that code import.
+
+```ts
+import type { Chat as Conversation } from "@ai-sdk/react";
+import type { UIMessage } from "ai";
+
+export async function emptyChat(conversation: Conversation<UIMessage>) {
+  await conversation.stop();
+  conversation.messages = [];
+  conversation.clearError();
+}
+```
 
 ## Props
 
@@ -42,7 +60,7 @@ import { useReply } from "…/{{dir}}/jobs/chat/useReply";
 const source = useReply(textStream("/api/chat"));
 ```
 
-It answers with the AI SDK's UI message stream (in Next, the page then needs `"use client"`). `new Conversation` goes outside the component, or the chat is lost on another page; each chat gets its own. It posts to `/api/chat`, and `useChat`'s options go in its braces:
+It answers with the AI SDK's UI message stream (in Next, the page then needs `"use client"`). `new Conversation` goes outside the component, or the chat is lost on another page; each chat gets its own. It posts to `/api/chat`. A `transport`, `onFinish` or `onToolCall` goes in its braces; `resume` and `throttle` stay on `useChat`:
 
 ```tsx
 import { Chat as Conversation, useChat } from "@ai-sdk/react";

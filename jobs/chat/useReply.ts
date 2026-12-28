@@ -130,13 +130,18 @@ function storeFor(id: string, initial: readonly ChatTurn[], reply: Reply) {
 
 /**
  * A conversation over any Reply. It is kept until the page is reloaded, under `id`: give each chat in an app its own.
- * `initial` is read when the conversation is first made.
+ * `initial` is read when the conversation is first made, and asks for an `id`, or every page would show the first one
+ * it saw.
  */
-export function useReply(reply: Reply, options?: { id?: string; initial?: ChatTurn[] }): ChatSource {
+export function useReply(
+  reply: Reply,
+  options?: { id?: string; initial?: undefined } | { id: string; initial?: ChatTurn[] },
+): ChatSource {
   const id = options?.id ?? "chat";
   const store = useMemo(() => storeFor(id, options?.initial ?? [], reply), [id]);
   store.reply = reply;
   const state = useSyncExternalStore(store.subscribe, store.get, () => store.server);
-  const canRetry = (state.status === "ready" || state.status === "failed") && state.turns.some((t) => t.role === "user");
-  return { ...state, canRetry, send: store.send, stop: store.stop, retry: store.retry, clear: store.clear };
+  const canSend = state.status === "ready" || state.status === "failed";
+  const canRetry = canSend && state.turns.some((t) => t.role === "user");
+  return { ...state, canSend, canRetry, send: store.send, stop: store.stop, retry: store.retry, clear: store.clear };
 }

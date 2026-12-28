@@ -58,6 +58,7 @@ const show = (turn: ChatTurn, over: Partial<ChatSource> = {}, given: DrawPart | 
   const source: ChatSource = {
     turns: [question, turn],
     status: turn.streaming ? "streaming" : "ready",
+    canSend: !turn.streaming,
     canRetry: !turn.streaming,
     send: vi.fn(),
     stop: vi.fn(),
@@ -77,7 +78,7 @@ const said = () => all(".orr-chat__status")[0].textContent;
 
 it("a reply that draws nothing has the same markup with a draw and without, and without one a fence is only code", () => {
   const markup = (text: string, given?: DrawPart) => {
-    const source = { turns: [question, reply(text)], status: "ready", canRetry: true } as unknown as ChatSource;
+    const source = { turns: [question, reply(text)], status: "ready", canSend: true, canRetry: true } as unknown as ChatSource;
     return renderToStaticMarkup(<Chat title="Ask" suggestions={[]} source={source} draw={given} />);
   };
   const words = "Use the **spinach**.\n\n```ts\nconst a = 1;\n```\n";
@@ -170,4 +171,12 @@ it("copies the words and then the parts, never code", async () => {
   await act(async () => button("Copy")!.click());
   expect(writeText).toHaveBeenCalledExactlyOnceWith("Use the **spinach**.\n\nrows of 8 rows");
   vi.unstubAllGlobals();
+});
+
+it("a drawn button waits while the source can't take a message, busy or not", () => {
+  const given = vi.fn(draw);
+  show(reply(fence(line("Table", "a"))), { canSend: false }, given);
+  expect(given.mock.lastCall![1].busy).toBe(true);
+  show(reply(fence(line("Table", "a"))), {}, given);
+  expect(given.mock.lastCall![1].busy).toBe(false);
 });
