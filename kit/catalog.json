@@ -655,7 +655,7 @@
           },
           "values": {
             "type": "boolean",
-            "description": "Writes each value over its point, in formatY, for a handful of points."
+            "description": "Writes values by their points, in formatY, clear of the line. One with no room is left out, never an end, the high or the low."
           },
           "xMark": {
             "x-type": "object",

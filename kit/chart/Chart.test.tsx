@@ -82,6 +82,42 @@ describe("LineChart", () => {
       expect(x).not.toBeNaN();
   });
 
+  it("says every number in the table, and adds nothing to a chart that writes no values", () => {
+    const chart = (values?: boolean) => {
+      draw(
+        <LineChart
+          data={[96, 112, 88]}
+          y={(d) => d}
+          values={values}
+          table={{ x: "Week", y: "Spent" }}
+          summary="Up, then down"
+        />,
+      );
+      return host.innerHTML;
+    };
+    const plain = chart();
+    expect(plain).not.toContain("orr-chart__value");
+    expect(plain).not.toContain("style=");
+    const written = chart(true);
+    expect(written).toContain("orr-chart__values");
+    expect(
+      [...host.querySelectorAll("td")].map((cell) => cell.textContent),
+    ).toEqual(["96", "112", "88"]);
+  });
+
+  it("before it is measured, shows only the highest over its point and the lowest under it", () => {
+    draw(
+      <LineChart data={[96, 112, 88, 91]} y={(d) => d} values summary="Down" />,
+    );
+    const shown = [
+      ...host.querySelectorAll(".orr-chart__value-place:not([data-out]) > *"),
+    ];
+    expect(shown.map((v) => v.textContent)).toEqual(["112", "88"]);
+    expect(
+      shown.map((v) => v.parentElement!.dataset.side ?? "over"),
+    ).toEqual(["over", "under"]);
+  });
+
   it("draws ticks in place of the two end labels", () => {
     draw(
       <LineChart
