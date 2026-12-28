@@ -5,6 +5,9 @@
  *
  * A line is a part once it has ended, so each is drawn whole, and a bad one drops alone. A reply that bends the format
  * is still read: a whole tree ({ root }) is unwrapped, a list of parts is each of them, and a part may run over lines.
+ *
+ * What a model sends can be anything, and it is split again with every word that arrives: each pattern here reads a
+ * line once, and no JSON is parsed before its brackets are known to close.
  */
 
 export type ReplyPart = {
@@ -35,20 +38,29 @@ const CALLED: Record<string, string> = {
   Button: "a button",
 };
 
-const OPENS = /^(.*?)`{3,}[ \t]*(?:json[ \t]+)?orrery\b[ \t]*(.*)$/i;
+/** Only at the start of a line: words may say ```orrery. */
+const OPENS = /^ {0,3}`{3,}[ \t]*(?:json[ \t]+)?orrery\b[ \t]*(.*)$/i;
 const CODE = /^ {0,3}(`{3,}|~{3,})/;
-/** A line that ends in backticks closes the fence: a JSON line can't end in one. */
-const CLOSES = /^(.*?)`{3,}[ \t]*$/;
+/** What may be the start of a fence, as the last line so far. */
+const HALF = /^( {0,3})(`+|~+)([a-z \t]*)$/i;
+
+/** A part longer than this, or with brackets nested deeper, is a bad one. Safari can't hold what is nested for long. */
+const LONGEST = 50_000;
+const DEEPEST = 100;
+
+/** The line up to the backticks that end it. */
+function beforeTicks(line: string) {
+  let end = line.length;
+  while (line[end - 1] === "`") end--;
+  return line.slice(0, end);
+}
 
 /** The last line of the words, without what may be the start of a fence. */
 function withoutHalfAFence(line: string) {
-  const half = /(`+|~+)[ \t]*([a-z \t]*)$/i.exec(line);
-  if (!half) return line;
-  const [, ticks, said] = half;
-  const before = line.slice(0, half.index);
+  const [, before, ticks, said] = HALF.exec(line) ?? [];
+  if (!ticks) return line;
   const word = said.trim().toLowerCase();
-  const could =
-    ticks.length < 3 ? !before.trim() && !word : ["orrery", "json orrery"].some((name) => name.startsWith(word));
+  const could = ticks.length < 3 ? !word : ["orrery", "json orrery"].some((name) => name.startsWith(word));
   return could ? before : line;
 }
 
@@ -68,26 +80,62 @@ function partsOf(line: string, value: unknown): ReplyPart[] {
   return [{ line, node: isNode(root) ? root : value }];
 }
 
-/** Reads the lines of a fence. What it holds is the start of a part that isn't JSON yet. */
+/** How many brackets a line leaves open, or nothing when it can't be JSON whatever comes after it. */
+function opened(line: string, before = 0) {
+  if (line.length > LONGEST) return undefined;
+  let depth = before;
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quoted) {
+      if (c === "\\") i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === "{" || c === "[") {
+      if (++depth > DEEPEST) return undefined;
+    } else if ((c === "}" || c === "]") && --depth < 0) return undefined;
+  }
+  return quoted ? undefined : depth;
+}
+
+/** Reads the lines of a fence. What it holds is the start of a part that isn't JSON yet, or junk. */
 function reader(parts: ReplyPart[]) {
-  let held = "";
+  let held: string[] = [];
+  let length = 0;
+  /** The brackets open so far; nothing once it is junk. */
+  let open: number | undefined = 0;
+  const clear = () => {
+    held = [];
+    length = 0;
+    open = 0;
+  };
   const drop = () => {
-    if (held.trim()) parts.push({ line: held });
-    held = "";
+    if (held.length) parts.push({ line: held.join("\n") });
+    clear();
   };
   return {
     line(line: string) {
       if (!line.trim()) return;
-      const alone = parse(line);
+      const alone = opened(line) === 0 ? parse(line) : undefined;
       // A line at the edge that is a part, or starts one, ends what came before it.
       if (/^[{[]/.test(line) && (isNode(alone) || /^[{[]\s*("|\{|$)/.test(line))) drop();
-      const whole = held ? parse(`${held}\n${line}`) : alone;
+      if (!held.length && isNode(alone)) {
+        parts.push(...partsOf(line, alone));
+        return;
+      }
+      held.push(line);
+      length += line.length + 1;
+      if (open !== undefined) open = length > LONGEST ? undefined : opened(line, open);
+      if (open !== 0) return;
+      // Its brackets have closed, so it is a part now or never.
+      const text = held.join("\n");
+      const whole = parse(text);
       if (isNode(whole)) {
-        parts.push(...partsOf(held ? `${held}\n${line}` : line, whole));
-        held = "";
-      } else held += held ? `\n${line}` : line;
+        parts.push(...partsOf(text, whole));
+        clear();
+      } else open = undefined;
     },
-    held: () => held,
+    held: () => held.join("\n"),
     drop,
   };
 }
@@ -117,18 +165,19 @@ export function splitReply(text: string, how: "arriving" | "cut" | "whole" = "wh
         else if (mark?.startsWith(code) && !raw.trim().slice(mark.length)) code = undefined;
         return;
       }
-      words.at(-1)!.push(opens[1]);
       words.push([]);
       inside = true;
-      raw = opens[2];
+      raw = opens[1];
     }
-    const closes = CLOSES.exec(raw.replace(/\r$/, ""));
-    const line = closes ? closes[1] : raw;
+    // A line that ends in backticks closes the fence: a JSON line can't end in one.
+    const line = raw.trimEnd();
+    const text = beforeTicks(line);
+    const closes = line.length - text.length >= 3;
     if (closes) inside = false;
     // The start of the closing fence says nothing yet.
-    const rest = last && !closes ? line.replace(/`+$/, "") : line;
+    const rest = last || closes ? text : line;
     if (last && !closes && how === "arriving") {
-      const types = `${fence.held()}\n${rest}`.matchAll(/"type"\s*:\s*"(\w+)[.\w]*"/g);
+      const types = `${fence.held()}\n${rest}`.matchAll(/"type"\s*:\s*"(\w+)(?:\.\w+)?"/g);
       coming = [...types].map(([, name]) => CALLED[name]).find(Boolean);
       return;
     }

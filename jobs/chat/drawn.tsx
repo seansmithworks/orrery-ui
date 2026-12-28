@@ -90,7 +90,12 @@ export function useDrawn(
             Adding {coming}
           </p>
         )}
-        {undrawn && <p className="orr-chat__undrawn">{UNDRAWN}</p>}
+        {undrawn && (
+          // Said by the status line as well, so the log leaves it out.
+          <p className="orr-chat__undrawn" aria-live="off">
+            {UNDRAWN}
+          </p>
+        )}
       </>
     ),
   };

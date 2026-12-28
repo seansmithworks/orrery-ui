@@ -6,7 +6,7 @@ const inside = (node: TreeNode): Child[] => [...(node.text === undefined ? [] : 
 const isNode = (child: Child): child is TreeNode => typeof child !== "string";
 
 /** Every node of a type under this one. */
-function find(node: TreeNode, type: string): TreeNode[] {
+export function find(node: TreeNode, type: string): TreeNode[] {
   return inside(node)
     .filter(isNode)
     .flatMap((child) => (child.type === type ? [child] : find(child, type)));
@@ -14,15 +14,16 @@ function find(node: TreeNode, type: string): TreeNode[] {
 const said = (...values: unknown[]) =>
   values.filter((v) => v !== undefined && v !== null && v !== "").map(String);
 /** All the text under a node, on one line. */
-const flat = (node: Child): string => (isNode(node) ? inside(node).map(flat).join(" ").replace(/\s+/g, " ").trim() : node);
+export const flat = (node: Child): string => (isNode(node) ? inside(node).map(flat).join(" ").replace(/\s+/g, " ").trim() : node);
 
 function figure({ value, format, unit, label, change, changeAs, changeFormat, changeLabel }: Record<string, unknown>) {
   const number = (n: unknown, options?: unknown) =>
     typeof n === "number" ? new Intl.NumberFormat("en-US", options as Intl.NumberFormatOptions).format(n) : n;
   const percent = { style: "percent", maximumFractionDigits: 1 };
   const moved =
-    change !== undefined &&
-    said(number(change, { ...((changeFormat ?? (changeAs === "number" ? format : percent)) as object), signDisplay: "exceptZero" }), changeLabel).join(" ");
+    change === undefined
+      ? ""
+      : said(number(change, { ...((changeFormat ?? (changeAs === "number" ? format : percent)) as object), signDisplay: "exceptZero" }), changeLabel).join(" ");
   return said(label && `${label}:`, number(value, format), unit, moved && `(${moved})`).join(" ");
 }
 

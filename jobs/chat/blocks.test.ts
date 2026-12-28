@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { splitReply } from "./blocks";
 
 const LIST = '{"type":"RowList.Root","children":[{"type":"RowList.Row","props":{"title":"Spinach","trailing":"1 day"}}]}';
@@ -86,7 +86,6 @@ it("other code stays in the words, an orrery fence inside it too", () => {
 it("bends to a fence written loosely", () => {
   for (const text of [
     `Hi.\n\`\`\`Orrery\r\n${LIST}\r\n\`\`\`\r\n`,
-    `Hi. \`\`\`orrery\n${LIST}\n\`\`\``,
     `Hi.\n\n  \`\`\`json orrery\n${LIST}\n  \`\`\``,
     `Hi.\n\n\`\`\`orrery ${LIST}\`\`\``,
     `Hi.\n\n${FENCE}${LIST}`,
@@ -106,3 +105,45 @@ it("nothing but a fence leaves no words", () => {
   expect(splitReply(`${FENCE}${LIST}\n\`\`\``)).toMatchObject({ words: "", parts: [{ line: LIST }] });
   expect(splitReply(`${FENCE}\`\`\``)).toEqual({ words: "", parts: [], coming: undefined });
 });
+
+it("only a fence at the start of a line opens one: words that mention it are words", () => {
+  const text = "Start it with ```orrery and end it with ```.\n\nThen `1.2 kg` of rice.";
+  for (const how of ["arriving", "cut", "whole"] as const) expect(splitReply(text, how)).toEqual({ words: text, parts: [], coming: undefined });
+  expect(splitReply(`${text}\n\n${FENCE}${LIST}\n\`\`\``)).toMatchObject({ words: text, parts: [{ line: LIST }] });
+});
+
+it("a line too deep or too long to read drops alone, unread", () => {
+  const parse = vi.spyOn(JSON, "parse");
+  const nested = (n: number) => `${"[".repeat(n)}${"]".repeat(n)}`;
+  const deep = `{"type":"Text","children":${nested(100_000)}}`;
+  for (const bad of [nested(100_000), "[".repeat(100_000), deep, `{"type":"Text","text":"${"a".repeat(200_000)}"}`]) {
+    parse.mockClear();
+    const { parts, words } = splitReply(`Hi.\n\n${FENCE}${LIST}\n${bad}\n${BUTTON}\n\`\`\``);
+    expect(words).toBe("Hi.");
+    expect(parts.map((p) => p.node !== undefined)).toEqual([true, false, true]);
+    expect(Math.max(...parse.mock.calls.map(([text]) => text.length))).toBeLessThan(60_000);
+  }
+  parse.mockRestore();
+  // A bracket in a string isn't depth.
+  expect(types(`${FENCE}{"type":"Text","text":"${"[".repeat(500)}\\"["}\n\`\`\``)).toEqual(["Text"]);
+});
+
+it("junk costs what its length does", () => {
+  const n = 30_000;
+  const junk = {
+    "backticks, then a word": `${"`".repeat(n)}x`,
+    "backticks with spaces": `${"` ".repeat(n)}!`,
+    "spaces after a tick": `\`${" ".repeat(n)}!`,
+    "backticks in a fence": `${FENCE}${"`".repeat(n)}x`,
+    "a type with no end": `${FENCE}{"type":"${"a".repeat(n)}`,
+    "lines that open": `${FENCE}${"{\n".repeat(n)}`,
+    "lines that hold on": `${FENCE}[\n${"  1,\n".repeat(n)}`,
+    "lines of nothing": `${FENCE}${"x\n".repeat(n)}`,
+  };
+  for (const [name, text] of Object.entries(junk)) {
+    const start = performance.now();
+    for (const how of ["arriving", "whole"] as const) splitReply(text, how);
+    // A few milliseconds. When the cost grew with the square of the length, it was seconds.
+    expect(performance.now() - start, name).toBeLessThan(1000);
+  }
+}, 120_000);

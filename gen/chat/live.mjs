@@ -8,8 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import url from 'node:url';
 import { spawn } from 'node:child_process';
-import { loadCatalog } from '../check.mjs';
-import { buildPrompt, buildQuestion } from './prompt.mjs';
+import { buildPrompt } from './prompt.mjs';
 
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 const HOST = '127.0.0.1';
@@ -18,10 +17,18 @@ const LIMIT = 200_000;
 const TIMEOUT_MS = 2 * 60 * 1000;
 const BIN = process.env.CLAUDE_BIN ?? path.join(os.homedir(), '.local/bin/claude');
 const LEAN = ['-p', '--max-turns', '1', '--tools', '', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--strict-mcp-config', '--disable-slash-commands', '--setting-sources', '', '--no-session-persistence'];
+// Without this the command puts the contents of any file a message names (@/path) in front of the model. A message is only
+// ever text here: it comes from a person, a fact or a button the model drew.
+const LITERAL = { CLAUDE_CODE_DISABLE_ATTACHMENTS: '1' };
+/** The app the page shows (page.tsx). What is particular to it is said here, not in the rules. */
+const APP = {
+  app: 'Kitchen',
+  about: 'It keeps what is on the shelf and how many days each thing has left, what was spent on food each week, and a few recipes. How the kitchen is doing means both the shelf and the spending. Food with days left is still good.',
+};
 
 /** Runs the command once. onText gets the words as they are written; done resolves when it has ended well. */
 function ask({ bin, model, system, question, onText }) {
-  const child = spawn(bin, [...LEAN, '--model', model, '--system-prompt', system], { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(bin, [...LEAN, '--model', model, '--system-prompt', system], { cwd: os.tmpdir(), env: { ...process.env, ...LITERAL }, stdio: ['pipe', 'pipe', 'pipe'] });
   let last;
   const stop = () => {
     if (child.exitCode !== null || child.signalCode !== null) return;
@@ -74,7 +81,7 @@ const isTurn = (m) => (m?.role === 'user' || m?.role === 'assistant') && typeof 
  * itself may ask: the address a request names must be this one (another name for this Mac would get past a browser's own
  * check), and so must the page it comes from.
  */
-export function createLive({ files = {}, model = 'sonnet', bin = BIN, catalog = loadCatalog(), log = console.error } = {}) {
+export function createLive({ files = {}, model = 'sonnet', bin = BIN, log = console.error } = {}) {
   const running = new Set();
   const server = http.createServer({ maxHeaderSize: LIMIT }, async (request, response) => {
     const refuse = (status, why) => response.writeHead(status, { 'content-type': 'text/plain' }).end(why);
@@ -98,11 +105,12 @@ export function createLive({ files = {}, model = 'sonnet', bin = BIN, catalog = 
 
     // Stop, a closed page and a dropped connection all end here, and end the command with them.
     if (response.destroyed) return;
+    const { system, user } = buildPrompt({ ...APP, facts, history: messages.slice(0, -1), ask: messages.at(-1).content });
     const run = ask({
       bin,
       model,
-      system: buildPrompt(catalog, facts),
-      question: buildQuestion(messages),
+      system,
+      question: user,
       onText: (text) => {
         if (!response.headersSent) response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
         response.write(text);

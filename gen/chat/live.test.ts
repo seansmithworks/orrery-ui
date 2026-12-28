@@ -18,7 +18,7 @@ writeFileSync(
 const fs = require("node:fs");
 let question = "";
 process.stdin.on("data", (d) => (question += d)).on("end", () => {
-  fs.writeFileSync(${JSON.stringify(join(dir, "run.json"))}, JSON.stringify({ pid: process.pid, args: process.argv.slice(2), question }));
+  fs.writeFileSync(${JSON.stringify(join(dir, "run.json"))}, JSON.stringify({ pid: process.pid, args: process.argv.slice(2), question, literal: process.env.CLAUDE_CODE_DISABLE_ATTACHMENTS }));
   const say = (event) => process.stdout.write(JSON.stringify(event) + "\\n");
   const text = (words) => say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: words } } });
   if (question.includes("refuse")) return say({ type: "result", is_error: true, result: "Not signed in" });
@@ -74,7 +74,7 @@ it("streams the command's words, and gives it the facts and nothing else to use"
   expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
   expect(await response.text()).toBe("Use the spinach é first.");
   const { args, question } = ran();
-  expect(question).toBe("What first?");
+  expect(question.endsWith("What first?")).toBe(true);
   const after = (flag: string) => args[args.indexOf(flag) + 1];
   expect(after("--model")).toBe("sonnet");
   expect(after("--tools")).toBe("");
@@ -90,6 +90,16 @@ it("gives the conversation so far, its own parts included", async () => {
   const { question } = ran();
   expect(question).toContain(part);
   expect(question.endsWith("Make that a chart")).toBe(true);
+});
+
+it("text is text: the command is told to open no file that it names, and gets it as typed", async () => {
+  const at = await start();
+  const typed = "Mail sam@example.com about @home and @/etc/hosts";
+  await (await ask(at, [...messages("@/etc/passwd"), { role: "assistant", content: "No." }, ...messages(typed)])).text();
+  const { question, literal } = ran();
+  expect(literal).toBe("1");
+  expect(question).toContain("@/etc/passwd");
+  expect(question.endsWith(typed)).toBe(true);
 });
 
 it("Stop, or a page that goes away, ends the command", async () => {

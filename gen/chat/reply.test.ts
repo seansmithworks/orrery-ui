@@ -57,8 +57,39 @@ it("each part in words, for Copy and for a screen reader", () => {
   expect(words(node("DataList.Root", {}, node("DataList.Item", { label: "Serves", value: 2 })))).toEqual(["Serves: 2", "List, 1 row"]);
   const money = { value: 163, format: { style: "currency", currency: "USD", maximumFractionDigits: 0 }, label: "Last week", change: 0.57 };
   expect(words(node("Figure", money))).toEqual(["Last week: $163 (+57%)", "Last week: $163 (+57%)"]);
+  // With no change there is nothing after the number.
+  expect(words(node("Figure", { value: 1.2, unit: "kg", label: "Rice" }))).toEqual(["Rice: 1.2 kg", "Rice: 1.2 kg"]);
+  expect(words(node("Figure", { value: 6, change: 0 }))).toEqual(["6 (0%)", "6 (0%)"]);
   expect(words(node("Callout", { title: "Use it today" }, "Spinach"))).toEqual(["Use it today\nSpinach", "Note, Use it today, Spinach"]);
   expect(words(button("send:What next?"))).toEqual(["", "Button, What next?"]);
+});
+
+const html = (part: unknown) => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  act(() => root.render(draw(part)!.element as ReactNode));
+  return host;
+};
+const line = (x: string, xs: unknown[]) => node("LineChart", { data: xs.map((v, i) => ({ [x]: v, d: i })), x, y: "d", summary: "Up" });
+
+it("a line chart names its two ends, from its data", () => {
+  const ends = (part: unknown) => [...html(part).querySelectorAll(".orr-chart__x > span")].map((s) => s.textContent);
+  expect(ends(line("week", ["Nov 9", "Nov 16", "Dec 21"]))).toEqual(["Nov 9", "Dec 21"]);
+  expect(ends(line("year", [2019, 2024]))).toEqual(["2019", "2024"]);
+  expect(ends(line("week", ["Only"]))).toEqual([]);
+  expect(ends(line("week", ["A name nobody could fit under a chart", "B"]))[0].length).toBeLessThanOrEqual(20);
+  // In a box too. What the model says the ends are isn't taken.
+  expect(ends(node("Section", { title: "Spending" }, line("week", ["Nov 9", "Dec 21"])))).toEqual(["Nov 9", "Dec 21"]);
+  refused({ ...line("week", ["a", "b"]), props: { ...line("week", ["a", "b"]).props, xLabels: ["x", "y"] } });
+});
+
+it("a table reads on a phone, whether or not the model said so", () => {
+  const plain = { ...TABLE, props: {} };
+  const host = html(plain);
+  expect(host.querySelector(".orr-table")!.hasAttribute("data-narrow")).toBe(true);
+  const labels = [...host.querySelectorAll(".orr-table__label")].map((l) => l.textContent);
+  expect(labels).toEqual(["Minutes", "Minutes"]);
+  expect(draw(plain)!.copy).toBe(draw(TABLE)!.copy);
 });
 
 it("a button asks its question, and is off while a reply is on its way", () => {
@@ -90,13 +121,28 @@ it("only what the model is offered is drawn: no links, no other parts, and no th
   expect(draw({ ...LIST, children: [{ ...(LIST.children[0] as object), action: "send:x" }] })).not.toBeNull();
 });
 
-it("the model is told the 14 parts and the facts as they are now", () => {
+it("an empty box is unknown, not zero, and a row with no name isn't there", () => {
   const facts = factsOf({ ...KITCHEN, shelf: [{ id: 0, item: " Spinach ", amount: "", days: "30" }, { id: 1, item: " ", amount: "2", days: "" }] });
-  // An empty box is unknown, not zero, and a row with no name isn't there.
   expect(facts.shelf).toEqual([{ item: "Spinach", amount: null, use_by_days: 30 }]);
-  const prompt = buildPrompt(catalog, facts);
-  expect(prompt).toContain(JSON.stringify(facts));
-  expect(Object.keys(replyCatalog(catalog).components)).toHaveLength(14);
-  expect(prompt).not.toMatch(/Dialog\.|href:/);
   expect(factsOf(KITCHEN).recipes[0].steps).toHaveLength(5);
+});
+
+it("the model is told the app, its facts as they are now and the 14 parts, and nothing of any other app", () => {
+  const facts = { berths: [{ name: "North", free: 3 }] };
+  const about = "It keeps the berths of a harbor.";
+  const { system, user } = buildPrompt({ app: "Quay", about, facts, history: [], ask: "How many are free?" });
+  for (const given of ["Quay", about, JSON.stringify(facts)]) expect(system).toContain(given);
+  expect(Object.keys(replyCatalog(catalog).components)).toHaveLength(14);
+  expect(system).not.toMatch(/Dialog\.|href:/);
+  // The parts are described in the kit's own words.
+  expect(system.replace(/\nPARTS\n[\s\S]*(?=\nTWO EXAMPLES)/, "")).not.toMatch(/kitchen|shelf|recipe|spinach|bread|spending/i);
+  expect(user).toContain("How many are free?");
+});
+
+it("the conversation goes in order, and the question last, never at the very start", () => {
+  const history = [{ role: "user", content: "First?" }, { role: "assistant", content: "North." }];
+  const { user } = buildPrompt({ app: "Quay", about: "", facts: {}, history, ask: "/help me @home" });
+  expect(user).toMatch(/First\?[\s\S]*North\.[\s\S]*\/help me @home$/);
+  // The claude command takes a message that opens with a slash as one of its own commands.
+  expect(buildPrompt({ app: "Quay", about: "", facts: {}, history: [], ask: "/help me" }).user).toMatch(/^[^/][\s\S]*\/help me$/);
 });

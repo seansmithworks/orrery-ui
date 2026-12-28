@@ -151,6 +151,16 @@
   .orr-chat__parts > .orr-button {
     flex: 0 1 auto;
   }
+  /* A button's words are the model's, at any length. */
+  .orr-chat__parts .orr-button {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--hit-target-min);
+    padding-block: var(--space-8);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   /* The kit's rows and steps, not a list in the text: no measure of its own, and no space the part didn't give. */
   .orr-chat__parts li {
     max-width: none;

@@ -180,3 +180,10 @@ it("a drawn button waits while the source can't take a message, busy or not", ()
   show(reply(fence(line("Table", "a"))), {}, given);
   expect(given.mock.lastCall![1].busy).toBe(false);
 });
+
+it("the line about a part that couldn't be drawn is read once, by the status line", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  show(reply(`Use it.\n\n${fence(line("Nope"))}`));
+  expect(said()).toBe("Part of this reply couldn't be drawn.");
+  expect(all(".orr-chat__undrawn")[0].getAttribute("aria-live")).toBe("off");
+});
