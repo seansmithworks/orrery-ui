@@ -24,7 +24,7 @@
       },
       "line": {
         "$type": "color",
-        "$value": "{color.line}"
+        "$value": "{color.line-strong}"
       },
       "line-width": {
         "$type": "dimension",
