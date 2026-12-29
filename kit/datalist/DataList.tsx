@@ -168,17 +168,19 @@ const NAMED = new RegExp(
 /**
  * How a value that is an amount is held together: $1,280.00, CHF 48.20, (CA$12.00) and -48.2% are one thing to read, so
  * they stay on one line. The rest says how long it is, past 10, 14 and 18 characters, as a phone holds a long one at a
- * smaller step. named wraps between its words. A code, a phrase or a number past 24 is undefined, and may break.
+ * smaller step; spaced is a short one with a space in it. named wraps between its words. A code, a phrase or a number past 24 is undefined, and may break.
  */
 function amountOf(
   value: ReactNode,
-): "" | "long" | "longer" | "longest" | "named" | undefined {
+): "" | "spaced" | "long" | "longer" | "longest" | "named" | undefined {
   // The marks that keep a right-to-left amount in order are not drawn.
   const words = wordsOf(value).replace(/[\u061c\u200e\u200f\u2066-\u2069]/g, "");
   if (NAMED.test(words) && !AMOUNT.test(words)) return "named";
   const long = [...words].length;
   if (long > 24 || !AMOUNT.test(words)) return undefined;
-  return long > 18 ? "longest" : long > 14 ? "longer" : long > 10 ? "long" : "";
+  if (long > 10)
+    return long > 18 ? "longest" : long > 14 ? "longer" : "long";
+  return /\s/.test(words) ? "spaced" : "";
 }
 
 /** The controls as one list, whatever fragments they came in. A null keeps its place, so the ones after it do too. */

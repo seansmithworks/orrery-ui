@@ -225,8 +225,13 @@
   .orr-row__trailing[data-amount] {
     overflow-wrap: normal;
   }
-  .orr-row__trailing[data-amount]:not([data-amount="named"]) {
+  .orr-row__trailing[data-amount]:not([data-amount=""], [data-amount="named"]) {
     white-space: nowrap;
+  }
+  @media (width < 1024px) {
+    .orr-row__trailing[data-amount=""] {
+      white-space: nowrap;
+    }
   }
   .orr-row__trailing[data-amount]:has(> svg) {
     flex-wrap: wrap;
@@ -240,7 +245,7 @@
   /* A phone holds the longest at a step less, and one more. */
   @media (width < 1024px) {
     .orr-rows[data-size="l"] .orr-row__trailing[data-amount="longer"] {
-      font-size: min(var(--type-size-17), var(--kit-size-amount));
+      font-size: var(--type-size-17);
       line-height: var(--type-line-height-17);
     }
     .orr-rows .orr-row__trailing[data-amount="longest"] {

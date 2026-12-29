@@ -27,7 +27,7 @@ describe("amounts", () => {
             for (const value of [12, -48312.07, 1248312.07]) {
               const words = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay, currencySign }).format(value);
               const long = [...words.replace(/[\u061c\u200e\u200f]/g, "")].length;
-              const want = long > 24 ? undefined : long > 18 ? "longest" : long > 14 ? "longer" : long > 10 ? "long" : "";
+              const want = long > 24 ? undefined : long > 18 ? "longest" : long > 14 ? "longer" : long > 10 ? "long" : /\s/.test(words) ? "spaced" : "";
               if (kindOf(words) !== want) missed.add(`${locale} ${currency}: ${JSON.stringify(words)}`);
             }
     expect([...missed]).toEqual([]);
@@ -57,7 +57,7 @@ describe("amounts", () => {
   test.each([
     "CHF 1,200.00", "1,200.00 USD", "USD 5", "$ 48.20", "48.20 €", "1 200,00 €", "(CA$48,312.07)", "-US$5", "CA$-5.00",
     "48.2 %", "+12", "$1.2M",
-  ])("typed by hand, %s is one", (value) => expect(kindOf(value)).toMatch(/^(|long|longer)$/));
+  ])("typed by hand, %s is one", (value) => expect(kindOf(value)).toMatch(/^(|spaced|long|longer)$/));
 
   test("a currency in words wraps between them", () => {
     expect(kindOf(new Intl.NumberFormat("en-US", { style: "currency", currency: "CAD", currencyDisplay: "name" }).format(48312.07))).toBe("named");
