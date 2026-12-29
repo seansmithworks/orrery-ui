@@ -403,6 +403,44 @@ for (const brand of BRANDS)
     expect(await figures(), "in a browser with no style queries").toEqual([]);
   });
 
+/** In-page, self-contained: buttons whose short label is on more than one line, figures wider than their box, and a page too wide. */
+function squeezed() {
+  const out: string[] = [];
+  const over = document.documentElement.scrollWidth - innerWidth;
+  if (over > 0) out.push(`the page is ${over}px too wide`);
+  const lines = (el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.bottom))).size;
+  };
+  for (const el of document.querySelectorAll(".orr-button__label")) {
+    const where = el.closest<HTMLElement>("[data-kind]")?.dataset.kind ?? "table";
+    if (lines(el) > 1) out.push(`${el.textContent} (${where}) is on ${lines(el)} lines`);
+  }
+  for (const holder of document.querySelectorAll<HTMLElement>("[data-figure]")) {
+    const size = holder.querySelector<HTMLElement>("[data-size]")!.dataset.size;
+    const edge = holder.dataset.figure === "fit" ? holder.closest(".orr-page")!.querySelector("[data-figure=bare]")! : holder;
+    const right = Math.max(...[...holder.querySelectorAll(".orr-figure, .orr-figure *")].map((e) => e.getBoundingClientRect().right));
+    const past = right - edge.getBoundingClientRect().right;
+    if (past > 0.5) out.push(`${holder.querySelector(".orr-figure__value")!.textContent} (${size}, ${holder.dataset.figure}) is ${past.toFixed(1)}px past its box`);
+  }
+  return out;
+}
+
+for (const brand of BRANDS)
+  test(`${brand}: a short button keeps to one line and a figure with a unit to its box, whatever is beside them, on a phone`, async ({ page }) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      // As above: a brand whose stat step is small draws its large figure at one step, and its widest leaves a phone's card.
+      await open(page, "neighbors", brand, brand === "solar" ? "dark" : "light");
+      const fits = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--kit-figure-fit").trim() === "1");
+      if (!fits) await open(page, "neighbors&size=m", brand, brand === "solar" ? "dark" : "light");
+      expect(await page.locator(".orr-button__label").count()).toBeGreaterThan(9);
+      expect(await page.locator("[data-figure]").count()).toBe(fits ? 36 : 18);
+      expect.soft(await page.evaluate(squeezed), `at ${width}`).toEqual([]);
+    }
+  });
+
 /** In-page, self-contained: buttons with words that leave the window or what holds them, lie on each other, or spill their label. */
 function buttonFaults() {
   const out: string[] = [];

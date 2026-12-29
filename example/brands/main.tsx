@@ -6,6 +6,7 @@
 // phone; dialog, sheet and formdialog are open on one, and toast shows two. examples is every golden example of the kit.
 // amounts is what Intl.NumberFormat writes for money across currencies and locales, in every kind of RowList, and figures
 // is long numbers in boxes sized by their content, with ?size=m in the stat size alone.
+// neighbors is short buttons and figures with units where something beside them wants the room.
 // ?brand= takes any folder in tokens/brands, ?theme= light or dark. Read by example/brands.spec.ts.
 import { StrictMode, useEffect, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -393,6 +394,13 @@ const pair = (
   </>
 );
 
+// A Stack is a layout and no row for buttons: one longer than it keeps to a line there, so it has no long case.
+const stacked = q.get("words") !== "long" && (
+  <Stack direction="row" gap={16}>
+    {pair}
+  </Stack>
+);
+
 const ActionsScreen = () => (
   <main>
     <Page>
@@ -405,18 +413,12 @@ const ActionsScreen = () => (
           </Card.Body>
           <Card.Footer>{pair}</Card.Footer>
         </Card.Root>
-        <Callout tone="caution" title="Not saved yet">
-          <Stack direction="row" gap={16}>
-            {pair}
-          </Stack>
-        </Callout>
+        {stacked && <Callout tone="caution" title="Not saved yet">{stacked}</Callout>}
         <Callout title="Not saved yet">
           <Button>{SAVE}</Button>
         </Callout>
         <EmptyState kind="first" title="No notes" actions={pair} />
-        <Stack direction="row" gap={16}>
-          {pair}
-        </Stack>
+        {stacked}
         <Form.Root>
           <Form.Actions>{pair}</Form.Actions>
         </Form.Root>
@@ -535,10 +537,11 @@ const FIGURES = [
   { value: 1248312.07, format: { style: "currency", currency: "CAD" } },
   { value: 248312, unit: "km" },
 ] as const;
+const sizes = q.get("size") === "m" ? (["m"] as const) : (["m", "l"] as const);
 const FiguresScreen = () => (
   <main>
     <Page>
-      {(q.get("size") === "m" ? (["m"] as const) : (["m", "l"] as const)).flatMap((size) =>
+      {sizes.flatMap((size) =>
         FIGURES.map((f, i) => (
           <div key={`${size}${i}`}>
             <div style={{ width: "fit-content" }}>
@@ -547,6 +550,104 @@ const FiguresScreen = () => (
             <Figure {...f} size={size} label="Balance" />
           </div>
         )),
+      )}
+    </Page>
+  </main>
+);
+
+const SENTENCE = "Two of the ten seats are not in use this month, so look at who has one.";
+/** Something beside a sentence that wants the whole line. */
+const Beside = ({ kind, children }: { kind: string; children: ReactNode }) => (
+  <div data-kind={kind} style={{ display: "flex", gap: 16 }}>
+    <p>{SENTENCE}</p>
+    <div>{children}</div>
+  </div>
+);
+const UNITS = [
+  [248312, "requests per second"],
+  [1248031, "active users"],
+  [12480312, "requests"],
+  [12480312, "ms"],
+  [312, "requests per second"],
+  [312, "ms"],
+] as const;
+const NeighborsScreen = () => (
+  <main>
+    <Page>
+      <Beside kind="stack">
+        <Stack>
+          <Button>Cancel</Button>
+          <Button variant="primary">Save changes</Button>
+        </Stack>
+      </Beside>
+      <div data-kind="stack itself" style={{ display: "flex", gap: 16 }}>
+        <p>{SENTENCE}</p>
+        <Stack>
+          <Button>Cancel</Button>
+          <Button size="s">Save changes</Button>
+        </Stack>
+      </div>
+      <div data-kind="row" style={{ display: "flex", gap: 16 }}>
+        <p>{SENTENCE}</p>
+        <Stack direction="row" gap={12}>
+          <Button>Cancel</Button>
+          <Button size="s">Save changes</Button>
+        </Stack>
+      </div>
+      <Beside kind="card">
+        <Card.Root>
+          <Card.Footer>
+            <Button>Cancel</Button>
+            <Button size="s">Save all</Button>
+          </Card.Footer>
+        </Card.Root>
+      </Beside>
+      <div data-kind="empty" style={{ width: 160 }}>
+        <EmptyState kind="error" title="No notes" actions={<Button size="s">Save all</Button>} />
+      </div>
+      <Beside kind="callout">
+        <Callout title="Not saved">
+          <Button>Cancel</Button>
+          <Button size="s">Save all</Button>
+        </Callout>
+      </Beside>
+      <Table.Root aria-label="Seats">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header>Customer</Table.Header>
+            <Table.Header>Plan</Table.Header>
+            <Table.Header>Seat</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>Marlow Market and Delicatessen</Table.Cell>
+            <Table.Cell>Quarterly, by invoice</Table.Cell>
+            <Table.Cell>
+              <Stack direction="row">
+                <Button size="s">Assign</Button>
+              </Stack>
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+      {sizes.flatMap((size) =>
+        UNITS.map(([value, unit]) => {
+          const figure = <Figure size={size} value={value} unit={unit} label="Label" />;
+          return (
+            <Stack key={`${size}${value}${unit}`}>
+              <div data-figure="bare">{figure}</div>
+              <div data-figure="fit" style={{ width: "fit-content" }}>
+                {figure}
+              </div>
+              <Card.Root>
+                <Card.Body>
+                  <div data-figure="card">{figure}</div>
+                </Card.Body>
+              </Card.Root>
+            </Stack>
+          );
+        }),
       )}
     </Page>
   </main>
@@ -565,6 +666,7 @@ const SCREENS: Record<string, () => ReactNode> = {
   examples: ExamplesScreen,
   amounts: AmountsScreen,
   figures: FiguresScreen,
+  neighbors: NeighborsScreen,
 };
 const Screen = SCREENS[q.get("screen") ?? "chat"];
 document.title = `${brand}, ${q.get("screen") ?? "chat"}`;

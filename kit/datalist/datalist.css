@@ -160,16 +160,6 @@
   .orr-row__end > * {
     max-width: 100%;
   }
-  /* A value with a line under it keeps to the row's end when it goes under the title, as it does beside it. Beside, the
-     title takes the room; alone on a line, the pair does. */
-  @media (width < 1024px) {
-    .orr-row__text:has(+ .orr-row__end > .orr-row__meta) {
-      flex-grow: 1000000;
-    }
-    .orr-row__end:has(> .orr-row__trailing + .orr-row__meta) {
-      flex-grow: 1;
-    }
-  }
   .orr-row__title {
     font-weight: var(--kit-weight-label);
   }

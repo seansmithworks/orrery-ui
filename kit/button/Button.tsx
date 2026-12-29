@@ -2,6 +2,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { cx } from "../cx";
+import { wordsOf } from "../words";
 import { Icon, type IconName } from "../icon/Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet";
@@ -61,6 +62,7 @@ export function Button({
       data-variant={variant}
       data-tone={tone === "negative" ? tone : undefined}
       data-size={size}
+      data-long={wordsOf(children).length > 16 ? "" : undefined}
       data-loading={loading ? "" : undefined}
       className={cx("orr-button", className)}
     >

@@ -74,6 +74,13 @@
     line-height: var(--type-line-height-25);
   }
 
+  /* A phone holds a long one under the number, on more than one line where it must. */
+  @media (width < 480px) {
+    .orr-figure__unit {
+      white-space: normal;
+    }
+  }
+
   .orr-figure__label {
     font-size: var(--kit-size-body);
     line-height: var(--kit-line-body);
@@ -108,19 +115,23 @@
      it is in a wide, heavy face and data-long says which of three widths that comes to, 6.5, 8.5 or 11 (Figure.tsx). An
      em here is the number's own step, so one rule serves every brand; the second is where the smaller step runs out too.
      A container can't be as wide as its words, so the box asks for that estimate, and gives way down to the number's
-     width at the smallest step; a short number has no step to go down, stays out of this and takes its own width. */
+     width at the smallest step, its unit under it; a short number has no step to go down, stays out of this and takes its own width. */
   .orr-figure:not([data-size="s"]):has(> .orr-figure__value[data-long]) {
     display: grid;
     grid-template-columns: minmax(
-      calc(
-        var(--orr-figure-ems) * var(--type-size-22) + var(--orr-figure-unit) *
-          var(--type-size-25)
-      ),
+      calc(var(--orr-figure-ems) * var(--type-size-22)),
       1fr
     );
   }
   .orr-figure:not([data-size="s"]) .orr-figure__value[data-long] {
     container: orr-figure / inline-size;
+    contain-intrinsic-inline-size: calc(
+      var(--orr-figure-ems) * 1.5ch + var(--orr-figure-unit) *
+        var(--kit-size-title)
+    );
+  }
+  .orr-figure:is([data-size="l"], [data-size="display"])
+    .orr-figure__value[data-long] {
     contain-intrinsic-inline-size: calc(
       var(--orr-figure-ems) * 1.5ch + var(--orr-figure-unit) *
         var(--type-size-25)
