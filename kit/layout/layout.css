@@ -24,15 +24,6 @@
     flex-wrap: wrap;
     align-items: center;
   }
-  /* On a phone a Stack of short buttons alone holds its widest label: beside a sentence, the sentence wraps instead. */
-  @media (width < 1024px) {
-    .orr-stack:not(
-        :has(> :not(.orr-button)),
-        :has(> .orr-button[data-long])
-      ) {
-      min-width: min-content;
-    }
-  }
 
   /* Split: the panes grow in the brand's ratio and meet on a column of the base grid. A main pane of s shares spans
      s - 1 more gutters than its share of the free width holds, so its basis carries them; without it the seam sits

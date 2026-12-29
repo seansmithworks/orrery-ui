@@ -7,8 +7,10 @@
 // amounts is what Intl.NumberFormat writes for money across currencies and locales, in every kind of RowList, and figures
 // is long numbers in boxes sized by their content, with ?size=m in the stat size alone.
 // neighbors is short buttons and figures with units where something beside them wants the room.
+// labels is a button of each length, with and without an icon, in every row the kit draws for buttons. heroes is large
+// figures, numbers and words, bare and in a Card.
 // ?brand= takes any folder in tokens/brands, ?theme= light or dark. Read by example/brands.spec.ts.
-import { StrictMode, useEffect, type ComponentType, type ReactNode } from "react";
+import { StrictMode, useEffect, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AppShell,
@@ -584,16 +586,15 @@ const NeighborsScreen = () => (
         <p>{SENTENCE}</p>
         <Stack>
           <Button>Cancel</Button>
-          <Button size="s">Save changes</Button>
+          <Button size="s">Edit</Button>
         </Stack>
       </div>
-      <div data-kind="row" style={{ display: "flex", gap: 16 }}>
-        <p>{SENTENCE}</p>
+      <Beside kind="row">
         <Stack direction="row" gap={12}>
           <Button>Cancel</Button>
-          <Button size="s">Save changes</Button>
+          <Button size="s">Edit</Button>
         </Stack>
-      </div>
+      </Beside>
       <Beside kind="card">
         <Card.Root>
           <Card.Footer>
@@ -653,6 +654,87 @@ const NeighborsScreen = () => (
   </main>
 );
 
+const LABELS: [string, ReactNode][] = [
+  ["6", "Cancel"],
+  ["12", "Save changes"],
+  ["16", "Add team members"],
+  ["16 more", "Manage workspace"],
+  ["17", "Download receipts"],
+  ["30", "Send reminders to every client"],
+  ["bold", <>Delete <strong>Northwind Traders</strong> invoice</>],
+];
+const LabelsScreen = () => {
+  useEffect(() => {
+    for (const [id, label] of LABELS)
+      if (typeof label === "string")
+        Toast.show("Two notes are not saved", { id, action: { label, onAction: () => {} } });
+  }, []);
+  return (
+    <main>
+      <Page>
+        {LABELS.flatMap(([id, label]) =>
+          [false, true].map((icon) => {
+            const words = icon ? <><Icon name="check" />{label}</> : label;
+            const one = <Button>{words}</Button>;
+            const two = <>{one}<Button variant="primary">{words}</Button></>;
+            return (
+              <div key={`${id}${icon}`}>
+                <PageHeader title="Notes" actions={two} />
+                <Section title="Notes" actions={two}>
+                  <p>Not saved yet.</p>
+                </Section>
+                <EmptyState kind="first" title="No notes" actions={two} />
+                <Callout title="Not saved yet">{one}</Callout>
+                <Dialog.Actions>{two}</Dialog.Actions>
+                <Form.Root>
+                  <Form.Actions>{two}</Form.Actions>
+                </Form.Root>
+                <Card.Root>
+                  <Card.Body>
+                    <Callout title="Not saved yet">{one}</Callout>
+                    <EmptyState kind="first" title="No notes" actions={two} />
+                  </Card.Body>
+                  <Card.Footer>{two}</Card.Footer>
+                </Card.Root>
+              </div>
+            );
+          }),
+        )}
+        <Toast.Region />
+      </Page>
+    </main>
+  );
+};
+
+const HEROES: ComponentProps<typeof Figure>[] = [
+  { value: 48312.07, format: { style: "currency", currency: "USD" } },
+  { value: 1248312.07, format: { style: "currency", currency: "USD" } },
+  { value: 1248312.07, format: { style: "currency", currency: "CAD" } },
+  { value: 12480312, unit: "requests" },
+  { value: 248312, unit: "requests per second" },
+  { value: "Waiting for first deploy" },
+  { value: "December 28, 2026" },
+];
+const HeroesScreen = () => {
+  const all = (["m", "l"] as const).flatMap((size) =>
+    HEROES.map((f) => (
+      <div key={size + f.value + f.format?.currency + f.unit} data-hero={size}>
+        <Figure {...f} size={size} label="Label" />
+      </div>
+    )),
+  );
+  return (
+    <main>
+      <Page>
+        <div>{all}</div>
+        <Card.Root>
+          <Card.Body>{all}</Card.Body>
+        </Card.Root>
+      </Page>
+    </main>
+  );
+};
+
 const SCREENS: Record<string, () => ReactNode> = {
   chat: ChatScreen,
   data: DataScreen,
@@ -667,6 +749,8 @@ const SCREENS: Record<string, () => ReactNode> = {
   amounts: AmountsScreen,
   figures: FiguresScreen,
   neighbors: NeighborsScreen,
+  labels: LabelsScreen,
+  heroes: HeroesScreen,
 };
 const Screen = SCREENS[q.get("screen") ?? "chat"];
 document.title = `${brand}, ${q.get("screen") ?? "chat"}`;

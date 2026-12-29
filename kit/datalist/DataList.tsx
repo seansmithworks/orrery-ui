@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { cx } from "../cx";
-import { wordsOf } from "../words";
 import { Icon } from "../icon/Icon";
 
 type Own<T extends keyof React.JSX.IntrinsicElements> = Omit<
@@ -129,6 +128,20 @@ function wordsFirst(node: ReactNode): boolean {
   if (isValidElement<{ children?: ReactNode }>(first))
     return first.type === Fragment && wordsFirst(first.props.children);
   return first !== undefined;
+}
+
+/** The bare words of a value, without its sign. */
+function wordsOf(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) =>
+      isValidElement<{ children?: ReactNode }>(child)
+        ? child.type === Fragment
+          ? wordsOf(child.props.children)
+          : ""
+        : String(child),
+    )
+    .join("")
+    .trim();
 }
 
 // What Intl.NumberFormat writes, in any locale: digits of any script with their separators; a sign on either side; and

@@ -32,6 +32,15 @@
     letter-spacing: var(--tracking-tight);
     white-space: nowrap;
   }
+  /* A sentence or a date in place of a number wraps like one, in the display face: mono numerals are for digits. */
+  .orr-figure__value[data-words] {
+    font-family: var(--font-display);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .orr-figure__value[data-words] > :first-child {
+    min-width: 0;
+  }
   .orr-figure[data-size="s"] .orr-figure__value {
     font-size: var(--type-size-22);
     line-height: var(--type-line-height-22);
@@ -248,9 +257,93 @@
       }
     }
   }
-  /* A brand whose stat step is small (--kit-figure-fit, tokens/lib/system.mjs) has the room, and draws it as it is. This
-     way round, a browser that can't ask holds every number whole. */
-  @container style(--kit-figure-fit: 0) {
+  /* Mono numerals (--kit-figure-mono) are wide at any step: 0.6em each, commas too. At a small stat step the ones above
+     come too late, so each is again where its longest number runs out: 6.4, 8 and 9.3. A mono number's own width is
+     known, and its box asks for that. */
+  @container style(--kit-figure-mono: 1) and style(--kit-figure-fit: 0) {
+    .orr-figure:is([data-size="m"], [data-size="l"])
+      .orr-figure__value[data-long] {
+      contain-intrinsic-inline-size: calc(
+        var(--orr-figure-length) * 1ch + 0.7em + var(--orr-figure-unit) *
+          var(--type-size-25)
+      );
+    }
+    @container orr-figure (width < 6.4em) {
+      .orr-figure[data-size="m"]
+        .orr-figure__value[data-long="s"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 8em) {
+      .orr-figure[data-size="m"]
+        .orr-figure__value[data-long="m"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 9.3em) {
+      .orr-figure[data-size="m"]
+        .orr-figure__value[data-long="l"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 6.4em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="s"]
+        > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 4.4em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="s"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 8em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="m"]
+        > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 5.5em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="m"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+    @container orr-figure (width < 9.3em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="l"]
+        > :first-child {
+        font-size: var(--type-size-30);
+        line-height: var(--type-line-height-30);
+      }
+    }
+    @container orr-figure (width < 6.4em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="l"]
+        > :first-child {
+        font-size: var(--type-size-22);
+        line-height: var(--type-line-height-22);
+      }
+    }
+  }
+  /* A brand whose stat step is small (--kit-figure-fit, tokens/lib/system.mjs) and whose numerals are not mono has the
+     room, and draws it as it is. This way round, a browser that can't ask holds every number whole. */
+  @container style(--kit-figure-fit: 0) and style(--kit-figure-mono: 0) {
     .orr-figure:not([data-size="s"]):has(> .orr-figure__value[data-long]) {
       display: flex;
     }

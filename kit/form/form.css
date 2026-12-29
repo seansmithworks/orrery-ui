@@ -115,6 +115,14 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  /* Words in parts, such as a name in bold: the parts wrap, whole. */
+  .orr-form__actions
+    > .orr-button
+    .orr-button__label:has(> :not(svg)) {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
+  }
   .orr-form__actions > .orr-button[data-size="s"] {
     min-height: var(--space-32);
     padding-block: var(--space-4);

@@ -243,10 +243,9 @@
   }
 
   /* In a row the kit draws for buttons, the ones that don't fit beside each other go under each other, whole: the row
-     wraps. A long label (data-long, over 16 characters: Button.tsx) then takes a second line, inside a word if it must,
-     rather than run off a phone. A short one fits every row, so it keeps to one line, and no neighbor can squeeze it. Every row
-     is here but Form.Actions, which does the same at every width (form.css), and Stack: that is a layout, not a row for
-     buttons. */
+     wraps. A label wider than the row by itself then wraps between its words, and inside one only where that word alone is
+     wider than the row. Every row is here but Form.Actions, which does the same at every width (form.css), and Stack: that
+     is a layout, not a row for buttons, and a button keeps to one line there. */
   @media (width < 1024px) {
     :is(
         .orr-dialog__actions,
@@ -257,7 +256,7 @@
         .orr-callout__body,
         .orr-toast__body
       )
-      > .orr-button[data-long] {
+      > .orr-button:not([data-icon]) {
       height: auto;
       min-height: var(--kit-control-height);
       max-width: 100%;
@@ -282,11 +281,20 @@
       .orr-button__label:not(:has(> *)) {
         display: block;
       }
+      /* An icon stays beside its words, so they start by it. */
+      .orr-button__label:has(> svg) {
+        text-align: start;
+      }
+      /* Words in parts, such as a name in bold: the parts wrap. */
+      .orr-button__label:has(> :not(svg)) {
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 0;
+      }
     }
     /* The two rows that sit beside a title go under it first, and there they are no wider than the page. */
-    :is(.orr-pageheader__actions, .orr-section__actions):has(
-        > .orr-button[data-long]
-      ) {
+    .orr-pageheader__actions,
+    .orr-section__actions {
       min-width: 0;
     }
   }

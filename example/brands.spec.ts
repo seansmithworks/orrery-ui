@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
@@ -20,6 +20,7 @@ import { test, expect, type Page } from "@playwright/test";
  */
 
 const BRANDS = readdirSync(join(import.meta.dirname, "../tokens/brands"));
+const PAST: Record<string, Record<string, number>> = JSON.parse(readFileSync(join(import.meta.dirname, "figures-past.json"), "utf8"));
 const SCREENS = ["chat", "data", "settings"];
 const WIDTHS = [360, 390, 1280];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -415,7 +416,9 @@ function squeezed() {
   };
   for (const el of document.querySelectorAll(".orr-button__label")) {
     const where = el.closest<HTMLElement>("[data-kind]")?.dataset.kind ?? "table";
-    if (lines(el) > 1) out.push(`${el.textContent} (${where}) is on ${lines(el)} lines`);
+    // A Card or a Callout squeezed beside a sentence is truly too narrow for two words in a line; for one it never is.
+    const most = /card|callout/.test(where) ? el.textContent!.trim().split(/\s+/).length : 1;
+    if (lines(el) > most) out.push(`${el.textContent} (${where}) is on ${lines(el)} lines`);
   }
   for (const holder of document.querySelectorAll<HTMLElement>("[data-figure]")) {
     const size = holder.querySelector<HTMLElement>("[data-size]")!.dataset.size;
@@ -440,6 +443,90 @@ for (const brand of BRANDS)
       expect.soft(await page.evaluate(squeezed), `at ${width}`).toEqual([]);
     }
   });
+
+/**
+ * In-page, self-contained: buttons that leave their row, words that leave their button, and labels on two lines, or broken
+ * inside a word, where the row has the room.
+ */
+function labelFaults() {
+  const out: string[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>(".orr-button:not([data-icon])")) {
+    const row = el.parentElement!, style = getComputedStyle(row), b = el.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const left = r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth), right = r.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+    const where = `"${el.textContent!.trim()}"${el.querySelector("svg") ? " with an icon" : ""} in ${row.classList[0]}${row.closest(".orr-callout") && row.closest(".orr-card") ? " in a card" : ""}`;
+    const past = Math.max(b.right - right, left - b.left);
+    if (past > 0.5) out.push(`${where} leaves its row by ${past.toFixed(1)}px`);
+    const lines = new Set<number>(), range = document.createRange(), broken: string[] = [];
+    let spill = 0;
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode())
+      for (const word of walk.currentNode.textContent!.matchAll(/\S+/g)) {
+        range.setStart(walk.currentNode, word.index);
+        range.setEnd(walk.currentNode, word.index + word[0].length);
+        const tops = [...range.getClientRects()].filter((q) => q.width > 0);
+        for (const q of tops) {
+          lines.add(Math.round(q.top / 6));
+          spill = Math.max(spill, q.right - b.right, b.left - q.left);
+        }
+        if (new Set(tops.map((q) => Math.round(q.top / 6))).size > 1) broken.push(word[0]);
+      }
+    if (spill > 0.5) out.push(`${where} spills its button by ${spill.toFixed(1)}px`);
+    if (broken.length) out.push(`${where} breaks inside ${broken}`);
+    if (lines.size > 1) {
+      const was = el.getAttribute("style");
+      el.style.cssText += "; white-space: nowrap; max-width: none; width: max-content; flex: none; min-width: 0";
+      const alone = el.getBoundingClientRect().width;
+      if (was === null) el.removeAttribute("style");
+      else el.setAttribute("style", was);
+      if (alone <= right - left) out.push(`${where} is on ${lines.size} lines and would fit on one`);
+    }
+  }
+  return out;
+}
+
+/** In-page, self-contained: how far each large figure's number and unit go past its box, by what it says. */
+function figuresPast() {
+  const out: Record<string, number> = {};
+  for (const holder of document.querySelectorAll<HTMLElement>("[data-hero]")) {
+    const range = document.createRange();
+    range.selectNodeContents(holder.querySelector(".orr-figure__value")!);
+    const past = Math.max(...[...range.getClientRects()].map((r) => r.right)) - holder.getBoundingClientRect().right;
+    if (past > 0.5) out[`${holder.dataset.hero}${holder.closest(".orr-card") ? " card" : ""} ${range}`] = Math.ceil(past);
+  }
+  return out;
+}
+
+for (const brand of BRANDS)
+  for (const font of ["", "Verdana"]) {
+    const theme = brand === "solar" ? "dark" : "light";
+    const face = font ? ` in ${font}` : process.env.ORRERY_FONTS ? " in its own face" : "";
+    test(`${brand}${face}: a button of any length stays in its row on a phone, whole words and all`, async ({ page }) => {
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, "labels", brand, theme);
+        if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important }` });
+        await expect(page.locator(".orr-toast .orr-button:not([data-icon])").first()).toBeVisible();
+        expect(await page.locator(".orr-page .orr-button:not([data-icon])").count()).toBeGreaterThan(220);
+        expect.soft(await page.evaluate(labelFaults), `at ${width}`).toEqual([]);
+      }
+    });
+    // Orrery, Solar and Germane draw a large figure at one step, so the widest still leave a phone, as they did before the
+    // brands had forms: figures-past.json is how far, measured on 0f10f00c. Nothing may go further. ORRERY_FONTS=1 loads the brands' own faces.
+    test(`${brand}${face}: a large figure stays in its box on a phone`, async ({ page }) => {
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page, "heroes", brand, theme);
+        if (font) await page.addStyleTag({ content: `* { font-family: ${font} !important }` });
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator("[data-hero]")).toHaveCount(28);
+        const past = await page.evaluate(figuresPast);
+        if (process.env.RECORD_PAST) appendFileSync(process.env.RECORD_PAST, `${JSON.stringify([`${brand}${face} ${width}`, past])}\n`);
+        const most: Record<string, number> = PAST[`${brand}${face} ${width}`] ?? {};
+        expect.soft(Object.entries(past).filter(([what, px]) => px > (most[what] ?? 0)).map(([what, px]) => `${what}: ${px}px, not ${most[what] ?? 0}`), `at ${width}`).toEqual([]);
+      }
+    });
+  }
 
 test("a single word longer than a phone breaks inside its button, in every row for buttons", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });

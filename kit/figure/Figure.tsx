@@ -103,11 +103,12 @@ export function Figure({
       : typeof value === "number"
         ? format
         : undefined);
-  const ems = emsOf(
-    number
-      ? `${number.whole}${number.fraction ?? ""}${number.after ?? ""}`
-      : String(value),
-  );
+  const text = number
+    ? `${number.whole}${number.fraction ?? ""}${number.after ?? ""}`
+    : String(value);
+  // A sentence or a date in place of a number: it wraps.
+  const words = !number && /\p{Ll}{3}/u.test(text);
+  const ems = emsOf(text);
   const unitEms =
     unit === undefined ? 0 : typeof unit === "string" ? emsOf(unit) + 0.2 : 2;
   return (
@@ -118,6 +119,7 @@ export function Figure({
       style={
         {
           "--orr-figure-ems": ems.toFixed(2),
+          "--orr-figure-length": text.length,
           "--orr-figure-unit": unitEms.toFixed(2),
           ...rest.style,
         } as CSSProperties
@@ -125,7 +127,8 @@ export function Figure({
     >
       <div
         className="orr-figure__value"
-        data-long={ems <= 4.5 ? undefined : ems <= 6.5 ? "s" : ems <= 8.5 ? "m" : "l"}
+        data-words={words ? "" : undefined}
+        data-long={words || ems <= 4.5 ? undefined : ems <= 6.5 ? "s" : ems <= 8.5 ? "m" : "l"}
       >
         {number ? (
           <data value={String(value)}>
