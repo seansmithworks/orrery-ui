@@ -237,6 +237,7 @@
       padding: 0;
       border: 0;
       background-color: transparent;
+      box-shadow: none;
     }
     /* The picture and a panel that fills share one window. */
     .orr-bleed[data-panel="fill"] .orr-bleed__frame {

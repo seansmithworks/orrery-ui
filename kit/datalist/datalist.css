@@ -20,8 +20,8 @@
     padding: 0;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     list-style: none;
   }
 
@@ -54,8 +54,8 @@
   /* A key, a token or a hash in a value or a row: put it in <code>. */
   :is(.orr-datalist__value, .orr-row) code {
     font-family: var(--font-mono);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* total: bold in every brand, since a brand's title weight may be regular, and as far from its rule as the
@@ -73,6 +73,7 @@
   .orr-rows {
     /* The narrowest a title gets beside a value. */
     --orr-row-text-min: calc(2 * var(--space-48));
+    --orr-row-column-text: var(--orr-row-text-min);
     --orr-row-gap: var(--space-12);
   }
   .orr-rows[data-size="l"] {
@@ -167,8 +168,8 @@
   }
   .orr-row__secondary,
   .orr-row__meta {
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     color: var(--text-muted);
   }
   .orr-row__meta {
@@ -193,13 +194,13 @@
   }
   .orr-rows[data-size="l"] :is(.orr-row__title, .orr-row__trailing) {
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-22);
-    line-height: var(--type-line-height-22);
+    font-size: var(--kit-size-heading);
+    line-height: var(--kit-line-heading);
     font-weight: var(--kit-weight-title);
   }
   .orr-rows[data-size="l"] :is(.orr-row__secondary, .orr-row__meta) {
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* A sign beside the value, such as a check before Done: put an Icon in trailing. */
@@ -208,6 +209,39 @@
     align-items: center;
     gap: var(--space-8);
     overflow-wrap: anywhere; /* the words are a flex item here: only this lets one long word break */
+  }
+  /* An amount is one thing to read and never breaks inside. Where the row has no room for it beside its sign, the sign
+     goes over it. */
+  .orr-row__trailing[data-amount] {
+    overflow-wrap: normal;
+  }
+  .orr-row__trailing[data-amount]:not([data-amount=""], [data-amount="named"]) {
+    white-space: nowrap;
+  }
+  @media (width < 1024px) {
+    .orr-row__trailing[data-amount=""] {
+      white-space: nowrap;
+    }
+  }
+  .orr-row__trailing[data-amount]:has(> svg) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  /* size l sets a long one no larger than what a phone's row holds in a wide face. */
+  .orr-rows[data-size="l"] .orr-row__trailing[data-amount^="long"] {
+    font-size: var(--kit-size-amount);
+    line-height: var(--kit-line-amount);
+  }
+  /* A phone holds the longest at a step less, and one more. */
+  @media (width < 1024px) {
+    .orr-rows[data-size="l"] .orr-row__trailing[data-amount="longer"] {
+      font-size: var(--type-size-17);
+      line-height: var(--type-line-height-17);
+    }
+    .orr-rows .orr-row__trailing[data-amount="longest"] {
+      font-size: var(--type-size-13);
+      line-height: var(--type-line-height-13);
+    }
   }
   /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
      in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
@@ -218,7 +252,7 @@
     ) {
     --orr-row-beside: calc(var(--orr-row-gap) / 2);
     --orr-row-column: fit-content(
-      max(60%, 100% - var(--orr-row-text-min) - var(--orr-row-beside))
+      max(60%, 100% - var(--orr-row-column-text) - var(--orr-row-beside))
     );
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column);
@@ -246,6 +280,10 @@
     --orr-row-beside: calc(var(--orr-row-gap) + var(--space-12));
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
   }
+  /* An amount can't wrap, so a long one may leave the title less. */
+  .orr-rows:has(.orr-row__trailing[data-amount^="long"] > svg) {
+    --orr-row-column-text: calc(var(--space-48) + var(--space-8));
+  }
   /* The line under a value that opens with a sign starts under the value's words. */
   .orr-row__trailing:not([data-words-first]):has(> svg:first-child)
     + .orr-row__meta {
@@ -253,7 +291,7 @@
     padding-inline-start: calc(var(--orr-row-sign) + var(--space-8));
   }
   .orr-row__end {
-    --orr-row-sign: var(--space-20);
+    --orr-row-sign: var(--kit-icon-size);
   }
   .orr-row__end:has(> .orr-row__trailing > svg[data-size="16"]) {
     --orr-row-sign: var(--space-16);
@@ -313,7 +351,7 @@
       margin-inline-end: var(--orr-row-gap);
     }
     .orr-row__main:has(.orr-row__secondary) .orr-row__leading {
-      min-height: calc(1lh + var(--type-size-13) * var(--type-line-height-13));
+      min-height: calc(1lh + var(--kit-size-small) * var(--kit-line-small));
     }
   }
   .orr-rows[data-size="l"]:has(.orr-row__actions) .orr-row {
@@ -335,7 +373,10 @@
     grid-template-columns: subgrid;
     align-items: center;
     margin-block-start: calc(var(--space-12) * var(--orr-row-stacked));
-    padding-block-end: calc(var(--orr-row-below) * var(--orr-row-stacked));
+    /* A size s control reaches past its box: --space-8 holds the reach, however tight a brand's rows are. */
+    padding-block-end: calc(
+      max(var(--orr-row-below), var(--space-8)) * var(--orr-row-stacked)
+    );
   }
   /* The controls are the row's own cells, in the order they are drawn. Not counted: a popup's holder, and
      the hidden input that carries a Select's value in a form. */
@@ -411,7 +452,7 @@
      is a height: its own (select.css) is the least it takes. */
   .orr-row__actions > * > .orr-select {
     flex: 1;
-    min-height: var(--hit-target-min);
+    min-height: var(--kit-control-height);
   }
   .orr-row__actions > * > .orr-select[data-size="s"] {
     min-height: var(--space-32);
@@ -458,8 +499,8 @@
   .orr-row__word,
   .orr-row__actions:not(:has(> *)) {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* When they stack: a lone icon button never does. Several, or one with words, under 23em; two with words among them
@@ -517,8 +558,9 @@
       --orr-row-stacked: 1;
     }
   }
-  /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. */
-  @container orr-rows (width < 27em) {
+  /* Too narrow for one line of them: a Select takes a line of its own, and the buttons go under it. The least width of
+     each control is in px, so there is a turn in px as well: a brand whose text is small would come to its em too late. */
+  @container orr-rows (width < 27em) or (width < 378px) {
     .orr-rows:has(
         .orr-row__actions
           > .orr-button:not([data-icon]):nth-child(
@@ -547,7 +589,7 @@
       }
     }
   }
-  @container orr-rows (width < 16em) {
+  @container orr-rows (width < 16em) or (width < 224px) {
     .orr-rows:has(
         .orr-row__actions
           > .orr-button:not([data-icon]):nth-child(
@@ -613,7 +655,7 @@
   /* The rules on either side of a filled row give way to its fill. */
   .orr-row:has(> .orr-row__main[data-current]),
   .orr-row:has(> .orr-row__main[data-current]) + .orr-row {
-    border-block-start-color: transparent;
+    border-block-start-color: var(--orr-row-rule-under, transparent);
   }
 
   /* On a current row the tone firms toward the text role, so it still meets AA on the tint. */
@@ -644,7 +686,7 @@
     }
     .orr-row:has(> [data-interactive]):hover,
     .orr-row:has(> [data-interactive]):hover + .orr-row {
-      border-block-start-color: transparent;
+      border-block-start-color: var(--orr-row-rule-under, transparent);
     }
   }
 
@@ -673,10 +715,55 @@
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: var(--ring-width);
   }
+  /* The solid fill can be the ring's own color, and rows touch: the ring runs inside its own row, a ring's width in, so
+     the current row beside it is no nearer. On the current row the ring is at the edge and the fill steps in from it;
+     the border takes the room from the padding, and nothing moves. */
+  @container style(--kit-chosen-fill: 1) {
+    .orr-row__main:focus-visible {
+      outline-offset: calc(-2 * var(--ring-width));
+    }
+    .orr-row__main[data-current]:focus-visible {
+      --orr-row-step: calc(2 * var(--ring-width));
+      padding: calc(var(--kit-row-pad) - var(--orr-row-step))
+        calc(var(--space-8) - var(--orr-row-step));
+      border: var(--orr-row-step) solid transparent;
+      background-clip: padding-box;
+      outline-offset: calc(-1 * var(--ring-width));
+    }
+    .orr-rows[data-size="l"] .orr-row__main[data-current]:focus-visible {
+      padding-block: calc(var(--space-16) - var(--orr-row-step));
+    }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     .orr-row__main[data-interactive] {
       transition: background-color var(--orr-dur) var(--orr-ease);
+    }
+  }
+
+  /* framed (--kit-row-frame): the list is one box, its rules running from edge to edge and its rows set in. An
+     interactive row's fill keeps its reach, inside the inset. In a Card the card is the box. */
+  @container style(--kit-row-frame: 1) {
+    .orr-rows:not(.orr-card *) {
+      border: var(--line-width) solid var(--line-strong);
+      border-radius: var(--radius-panel);
+      background-color: var(--elevation-1-fill);
+      /* The inset is the list's, and each row reaches back over it for its rule: so the room a list measures its
+         columns and its turns by is the room its rows have. */
+      padding-inline: var(--space-16);
+    }
+    /* On a block of the accent the block is the sheet: its words and its press tint are measured against it. */
+    [data-ground="accent"] .orr-rows:not(.orr-card *) {
+      background-color: transparent;
+    }
+    .orr-rows:not(.orr-card *) > .orr-row {
+      /* The whole of the box, past the measure a Message sets on a list's items. */
+      max-width: none;
+      margin-inline: calc(-1 * var(--space-16));
+      padding-inline: var(--space-16);
+      /* The rules are the frame's: they stay beside a filled row, whose fill stands inside them. */
+      --orr-row-rule-under: var(--line-strong);
+      border-color: var(--line-strong);
     }
   }
 }

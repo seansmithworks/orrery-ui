@@ -1,5 +1,5 @@
 {
-  "$description": "Brand launch (mold-break world 1, marketing site): lilac-white and deep indigo, violet accent; Plus Jakarta Sans at heavy title weights; soft large radii; roomy card padding.",
+  "$description": "Brand launch (mold-break world 1, marketing site): lilac-white and deep indigo, violet accent; Plus Jakarta Sans at heavy title weights; soft large radii; buttons drawn as pills; cards lifted in light, with no line; roomy card padding.",
   "$extensions": {
     "com.orrery": {
       "name": "launch",
@@ -212,6 +212,54 @@
     },
     "secondary-fill": {
       "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.14}"
+    },
+    "step-body": {
+      "$value": "{type.size.16}"
+    },
+    "step-title": {
+      "$value": "{type.size.22}"
+    },
+    "step-heading": {
+      "$value": "{type.size.25}"
+    },
+    "step-page": {
+      "$value": "{type.size.30}"
+    },
+    "step-figure": {
+      "$value": "{type.size.44}"
+    },
+    "word-room": {
+      "$value": {
+        "value": 0.08,
+        "unit": "em"
+      }
+    },
+    "control-height": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "control-pad": {
+      "$value": "{spacing.space-24}"
+    },
+    "icon-size": {
+      "$value": "{spacing.space-24}"
+    },
+    "radius-button": {
+      "$value": "{radius.radius-round}"
+    },
+    "control-shadow": {
+      "$value": 1
+    },
+    "tabs-fill": {
+      "$value": 1
+    },
+    "thread-gap": {
+      "$value": "{spacing.space-32}"
     }
   }
 }

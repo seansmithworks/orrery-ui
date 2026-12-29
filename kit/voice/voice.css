@@ -68,8 +68,8 @@
     min-height: var(--hit-target-min);
   }
   .orr-voice-bar__status {
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
   }
@@ -94,8 +94,8 @@
     min-height: 2lh;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-16);
-    line-height: var(--type-line-height-16);
+    font-size: var(--kit-size-read);
+    line-height: var(--kit-line-read);
   }
   .orr-voice-caption p {
     margin: 0;
@@ -184,8 +184,8 @@
   }
   .orr-voice-text__note {
     margin-inline-start: var(--space-4);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
   }
 }

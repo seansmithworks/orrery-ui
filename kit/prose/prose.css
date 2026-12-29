@@ -13,8 +13,8 @@
     min-width: 0;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-prose > :where(*) {
     margin-block: 0;

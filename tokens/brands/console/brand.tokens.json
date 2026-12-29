@@ -1,5 +1,5 @@
 {
-  "$description": "Brand console (mold-break world 3, dev tool): cool graphite, lime signal accent; Plex Sans with Plex Mono titles; tight radius; tight card padding.",
+  "$description": "Brand console (mold-break world 3, dev tool): cool graphite, lime signal accent; Plex Sans with Plex Mono titles; short controls; firm lines; tight radius; tight card padding.",
   "$extensions": {
     "com.orrery": {
       "name": "console",
@@ -84,7 +84,7 @@
       "$value": 500
     },
     "card-padding": {
-      "$value": "{spacing.space-16}"
+      "$value": "{spacing.space-12}"
     },
     "layout-max-width": {
       "$value": "{spacing.layout-wide}"
@@ -105,16 +105,13 @@
       "$value": "{spacing.space-20}"
     },
     "layout-section-gap": {
-      "$value": "{spacing.space-32}"
+      "$value": "{spacing.space-24}"
     },
     "layout-seam": {
       "$value": "{spacing.space-32}"
     },
     "layout-rule": {
-      "$value": {
-        "value": 0,
-        "unit": "px"
-      }
+      "$value": "{border.line-width}"
     },
     "layout-step": {
       "$value": 1
@@ -165,7 +162,7 @@
       "$value": "{border.line-width}"
     },
     "row-pad": {
-      "$value": "{spacing.space-8}"
+      "$value": "{spacing.space-4}"
     },
     "table-cell-pad": {
       "$value": "{spacing.space-4}"
@@ -198,6 +195,63 @@
       "$value": "{radius.radius-control}"
     },
     "secondary-fill": {
+      "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.12-5}"
+    },
+    "step-body": {
+      "$value": "{type.size.13}"
+    },
+    "step-read": {
+      "$value": "{type.size.14}"
+    },
+    "step-ask": {
+      "$value": "{type.size.14}"
+    },
+    "step-title": {
+      "$value": "{type.size.16}"
+    },
+    "step-heading": {
+      "$value": "{type.size.17}"
+    },
+    "step-page": {
+      "$value": "{type.size.22}"
+    },
+    "step-page-l": {
+      "$value": "{type.size.25}"
+    },
+    "step-page-narrow": {
+      "$value": "{type.size.22}"
+    },
+    "step-figure": {
+      "$value": "{type.size.25}"
+    },
+    "step-figure-l": {
+      "$value": "{type.size.30}"
+    },
+    "control-height": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "control-pad": {
+      "$value": "{spacing.space-12}"
+    },
+    "icon-size": {
+      "$value": "{spacing.space-16}"
+    },
+    "radius-chip": {
+      "$value": "{radius.radius-control}"
+    },
+    "thread-gap": {
+      "$value": "{spacing.space-16}"
+    },
+    "figure-mono": {
+      "$value": 1
+    },
+    "table-grid": {
       "$value": 1
     }
   }

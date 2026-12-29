@@ -204,7 +204,7 @@ function VerdictPanel({ percent, limit, result, started, onStart }: { percent: n
       </div>
       <Heading level={2} id="verdict-title">{result.title}</Heading>
       {result.parts.length > 0 && (
-        <RowList.Root aria-label="Parts">
+        <RowList.Root className="ct-parts" aria-label="Parts">
           {result.parts.map((p) => (
             <RowList.Row
               key={p.id}

@@ -1,4 +1,4 @@
-/* Icon. Every value is a token: the space scale for size, the brand's kit icon hooks for the drawing.
+/* Icon. Every value is a token: the space scale for size (--kit-icon-size when it is given none), the brand's kit icon hooks for the drawing.
    --kit-icon-stroke     stroke width in units of the 24 grid, so it scales with the icon
    --kit-icon-linecap    how open strokes end
    --kit-icon-linejoin   how path corners turn (paths keep sharp vertices, so this is the corner)
@@ -12,8 +12,8 @@
     flex: none;
     box-sizing: content-box;
     display: inline-block;
-    width: var(--space-20);
-    height: var(--space-20);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
     fill: none;
     stroke: currentColor;
     stroke-width: var(--kit-icon-stroke);
@@ -49,5 +49,33 @@
   .orr-icon__dot {
     fill: currentColor;
     stroke: none;
+  }
+
+  /* The marks a part draws itself follow the brand's icons: the stroke, the ends and the corners. */
+  :is(
+      .orr-select__icon,
+      .orr-select__check,
+      .orr-menu__indicator,
+      .orr-menu__chevron,
+      .orr-dialog__close,
+      .orr-table__sort,
+      .orr-navlist__chevron,
+      .orr-checkbox__indicator
+    )
+    svg {
+    stroke-linecap: var(--kit-icon-linecap);
+    stroke-linejoin: var(--kit-icon-linejoin);
+  }
+  :is(
+      .orr-select__icon,
+      .orr-select__check,
+      .orr-menu__indicator,
+      .orr-menu__chevron,
+      .orr-dialog__close,
+      .orr-table__sort,
+      .orr-navlist__chevron
+    )
+    svg {
+    stroke-width: calc(var(--kit-icon-stroke) * var(--orr-mark-fine));
   }
 }

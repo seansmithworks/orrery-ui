@@ -26,8 +26,8 @@
     margin: 0;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   /* A dialog sets its parts --space-8 apart; a form needs more than that under a title. */
@@ -52,8 +52,8 @@
     padding: 0;
     color: var(--text);
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
     overflow-wrap: anywhere;
   }
@@ -110,17 +110,25 @@
      run off the screen. */
   .orr-form__actions > .orr-button {
     height: auto;
-    min-height: var(--hit-target-min);
+    min-height: var(--kit-control-height);
     padding-block: var(--space-8);
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+  /* Words in parts, such as a name in bold: the parts wrap, whole. */
+  .orr-form__actions
+    > .orr-button
+    .orr-button__label:has(> :not(svg)) {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
   }
   .orr-form__actions > .orr-button[data-size="s"] {
     min-height: var(--space-32);
     padding-block: var(--space-4);
   }
   .orr-form__actions > .orr-button[data-size="l"] {
-    min-height: var(--space-48);
+    min-height: max(var(--space-48), var(--kit-control-height));
   }
   /* A destructive action that follows another goes to the far end, clear of it. */
   .orr-form__actions:not(.orr-dialog *)
@@ -140,7 +148,7 @@
     }
     .orr-dialog[data-narrow="sheet"] .orr-form__actions > .orr-button {
       width: 100%;
-      min-height: var(--space-48);
+      min-height: max(var(--space-48), var(--kit-control-height));
       font-size: var(--type-size-16);
       line-height: var(--type-line-height-16);
     }

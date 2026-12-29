@@ -38,8 +38,8 @@
       calc((var(--hit-target-min) - 1lh) / 2)
     );
     color: var(--text);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: 400;
     overflow-wrap: anywhere;
     cursor: pointer;
@@ -93,11 +93,11 @@
     inset: min(0px, calc((100% - var(--hit-target-min)) / 2));
   }
 
-  /* The dot: what is left of the ring's inside after --space-4 on each side. */
+  /* The dot: what is left of the ring's inside after --space-4 on each side, and never so little that a heavy ring hides it. */
   .orr-radio__indicator {
     display: block;
     flex: none;
-    width: calc(100% - 2 * var(--space-4));
+    width: max(100% - 2 * var(--space-4), 40%);
     aspect-ratio: 1;
     border-radius: 50%;
     background-color: currentColor;

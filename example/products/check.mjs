@@ -1,7 +1,8 @@
 // Draws the example products in Chromium and checks them, both builds the same way:
 //   npm run build:example && node example/products/check.mjs --product skerrow --out <dir> [--clip] [--print]
 // Pictures of each step at 390 (and 1440 for Germane, 1280 for Cotterpin) in both themes; on every step axe (WCAG 2.2 AA),
-// a 44px hit area per control, a visible focus ring per tab stop, and no sideways scroll at 320. The Orrery build fails the
+// a 44px hit area per control, a visible focus ring per tab stop, a page title clear of what is drawn beside it, and no
+// sideways scroll at 320. The Orrery build fails the
 // run; the plain build, the control, is only reported. A page error or an empty page fails the run in either build.
 // --print writes the pictures to the log as base64, to read a run by.
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
@@ -137,6 +138,58 @@ const smallTargets = (page) =>
     return seen;
   });
 
+/**
+ * What the page's title, or the line under it, runs into. A title may lie on a picture, so a box that holds a whole line of
+ * it is its ground; one whose edge or words cut through a line is not. An svg counts as its own box and its words,
+ * and what has scrolled out of sight does not count.
+ */
+const titleHits = (page) =>
+  page.evaluate(() => {
+    scrollTo(0, 0);
+    // The lines of an element's own words, each as tall as its line and no taller than the font's box.
+    const lines = (el) => [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).flatMap((n) => {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const tall = parseFloat(getComputedStyle(el).lineHeight) || Infinity;
+      return [...range.getClientRects()].map((r) => {
+        const cut = el.closest("svg") ? 0 : Math.max(0, (r.height - tall) / 2);
+        return { left: r.left, right: r.right, top: r.top + cut, bottom: r.bottom - cut };
+      });
+    });
+    const shows = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    const clear = (color) => /^transparent$|(,|\/) ?0\)$/.test(color);
+    const painted = (el) => {
+      const s = getComputedStyle(el), box = el.getBoundingClientRect();
+      if (el.closest("svg") && el.closest("svg") !== el) return el.matches("text, tspan") ? lines(el) : [];
+      const drawn = el.matches("svg, img, canvas, video") || !clear(s.backgroundColor) || s.backgroundImage !== "none" || ["Top", "Right", "Bottom", "Left"].some((e) => parseFloat(s[`border${e}Width`]) > 0 && s[`border${e}Style`] !== "none" && !clear(s[`border${e}Color`]));
+      return [...(drawn ? [box] : []), ...lines(el)];
+    };
+    // What is left of a box once the boxes that scroll or clip it have cut it.
+    const inSight = (el, { left, right, top, bottom }) => {
+      for (let up = el; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflow === "visible" || up === document.body || up === document.documentElement) continue;
+        const r = up.getBoundingClientRect();
+        [left, right, top, bottom] = [Math.max(left, r.left), Math.min(right, r.right), Math.max(top, r.top), Math.min(bottom, r.bottom)];
+      }
+      return { left, right, top, bottom };
+    };
+    const modal = [...document.querySelectorAll('[role="dialog"], dialog[open]')].at(-1);
+    const out = new Set(), root = modal ?? document.body, all = [...root.querySelectorAll("*")].filter(shows);
+    for (const title of root.querySelectorAll("h1")) {
+      if (!shows(title)) continue;
+      const own = [title, title.nextElementSibling].filter((e) => e?.matches("h1, p"));
+      for (const el of all) {
+        if (own.some((o) => el.contains(o) || o.contains(el))) continue;
+        for (const part of own) for (const l of [part, ...part.querySelectorAll("*")].flatMap(lines)) for (const b of painted(el).map((box) => inSight(el, box))) {
+          const across = Math.min(l.right, b.right) - Math.max(l.left, b.left), down = Math.min(l.bottom, b.bottom) - Math.max(l.top, b.top);
+          const under = b.left <= l.left + 1 && b.right >= l.right - 1 && b.top <= l.top + 1 && b.bottom >= l.bottom - 1;
+          if (across > 1 && down > 1 && !under) out.add(`"${part.textContent.trim().slice(0, 40)}" and ${el.getAttribute("class")?.split(" ")[0] || el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 20)}"`);
+        }
+      }
+    }
+    return [...out];
+  });
+
 /** Tab stops with no ring drawn. */
 async function ringless(page) {
   const bare = new Set(), stops = new Set();
@@ -193,6 +246,7 @@ for (const build of ["orrery", "plain"]) {
       if (wide > 0) note("sideways", [`${wide}px past the window`]);
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       note("axe", axe.violations.flatMap((v) => v.nodes.slice(0, 4).map((n) => `${v.id} ${n.target.join(" ")}`)));
+      note("title", await titleHits(page));
       note("target", await smallTargets(page));
       if (width === 390 && theme === flow.theme) {
         const keys = await ringless(page);

@@ -15,7 +15,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 
 **Space**
 - Space comes only from `--space-*`. 8 is the rhythm between components; `--space-4`, `--space-12` and `--space-20` are fine steps inside one. Rules: `space-scale-only`, `no-literal-spacing`, `inline-style-literal`, `kit-hook-scale`.
-- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rules: `hit-target-rendered`, `hit-target-token`, `hit-target-source`, `hit-target-pointer`.
+- Every interactive element's hit area is at least `--hit-target-min` each way; small controls reach it with a pseudo-element, never by growing. How tall a control is drawn is the brand's, `kit.control-height`; its hit area is not. A dense header or toolbar draws Button, Input and Select.Trigger at size s, `--space-32`, with the hit area kept, and keeps them at least `--space-12` apart, stacked or in a row, so no two hit areas overlap; an input, which takes no pseudo-element, carries it in transparent block borders. Rules: `hit-target-rendered`, `hit-target-token`, `hit-target-source`, `hit-target-pointer`.
 
 **Grid**
 - Setup puts every brand on the base grid, so no screen starts without one: `--grid-columns` columns, `--grid-gutter` between them, and `--grid-margin` at the sides, which steps with the window. A Page holds it; Split, and a Grid across the page, land on its columns. A Grid inside a Split pane divides that pane evenly. Rule: `grid-system`.
@@ -24,7 +24,7 @@ Applies to kit, Iris and Artifact pages, in two parts. **Floors** bind every bra
 - Lay out blocks that sit side by side with Split, or Grid with a column count and its own gap. In CSS of your own, span whole columns. What sits inside a card follows the card's inset, not the page's columns. Rule: `grid-system`.
 
 **Type**
-- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. Rule: `type-role-size`.
+- Pick a role, never a size: title, lead, heading, subhead, body, body-sm, caption, stat, label, data. Every role is the brand's sans. One hero per page, a score or a balance, may take the display step, `--type-size-display` (`type.size.display`), which a brand points at a hero step. A kit part names its text by what it is, `kit.step-body` or `kit.step-title`, and the brand picks the step. Rule: `type-role-size`.
 - A `--type-size-*` always travels with its own `--type-line-height-*`; never set a line height by hand. Rule: `type-line-height-pair`.
 - Letter-spacing comes from `--tracking-tight` (large type), `--tracking-normal` (running text and labels) or `--tracking-wide` (a brand's own short uppercase text; no Orrery role uses it), never set by hand. Rule: `tracking-scale`.
 - Prose caps at `--layout-measure`. Rule: `prose-measure`.

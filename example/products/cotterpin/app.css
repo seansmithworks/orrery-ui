@@ -89,3 +89,10 @@
 
 /* The reply an answer leads to takes the keyboard, so it draws the ring. */
 .ct-thread article:focus-visible { border-radius: var(--radius-control); outline: var(--ring-width) solid var(--accent); outline-offset: var(--ring-width); }
+
+/* Gap: on a phone a price with its checkbox drops under the part's name, and the row starts it there. It stays at the row's
+   end: beside the name, the name takes the room; alone on a line, the pair does. */
+@media (max-width: 767px) {
+  .ct-parts .orr-row__text { flex-grow: 1000000; }
+  .ct-parts .orr-row__end { flex-grow: 1; }
+}

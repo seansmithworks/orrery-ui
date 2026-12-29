@@ -31,15 +31,15 @@
   .orr-emptystate__title {
     margin: 0;
     font-family: var(--kit-font-display);
-    font-size: var(--type-size-17);
-    line-height: var(--type-line-height-17);
+    font-size: var(--kit-size-title);
+    line-height: var(--kit-line-title);
     font-weight: var(--kit-weight-title);
   }
   .orr-emptystate__description {
     margin: var(--space-4) 0 0;
     color: var(--text-muted);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
 
   .orr-emptystate__actions {

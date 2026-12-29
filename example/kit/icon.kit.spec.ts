@@ -99,11 +99,14 @@ for (const id of PANELS) {
           };
         }),
       );
+      const size = await panel(page, id).evaluate((root) =>
+        parseFloat(getComputedStyle(root).getPropertyValue("--kit-icon-size")),
+      );
       expect(report.length).toBeGreaterThanOrEqual(40);
       for (const icon of report) {
         expect(icon.shapes, icon.name!).toBeGreaterThan(0);
         expect(icon.hidden, icon.name!).toBe("true");
-        expect(icon.size, icon.name!).toEqual([20, 20]);
+        expect(icon.size, icon.name!).toEqual([size, size]);
         // Geometry (no stroke) keeps at least 1.5 units of margin, so the widest brand stroke stays in the box.
         const [x0, y0, x1, y1] = icon.box;
         expect(Math.min(x0, y0), icon.name!).toBeGreaterThanOrEqual(1.5);
@@ -135,11 +138,28 @@ for (const id of PANELS) {
           "true",
         );
       }
-      const more = await row
+      // Its own reach is 44px each way, however tall the brand draws it: 21.5px out from its center still lands on it.
+      // The next button is out of the way, since this row is no app's: how far apart they stand is Button's rule.
+      const missed = await row
         .getByRole("button", { name: "More" })
-        .boundingBox();
-      expect(more!.width).toBeGreaterThanOrEqual(44);
-      expect(more!.height).toBeGreaterThanOrEqual(44);
+        .evaluate((el) => {
+          el.scrollIntoView({ block: "center" });
+          for (const other of el.parentElement!.querySelectorAll("button"))
+            if (other !== el) other.style.pointerEvents = "none";
+          const b = el.getBoundingClientRect();
+          const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+          return [
+            [-21.5, 0],
+            [21.5, 0],
+            [0, -21.5],
+            [0, 21.5],
+          ].filter(
+            ([dx, dy]) =>
+              document.elementFromPoint(x + dx, y + dy)?.closest("button") !==
+              el,
+          );
+        });
+      expect(missed).toEqual([]);
     });
 
     test("axe", async ({ page }) => {

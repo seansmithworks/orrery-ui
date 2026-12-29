@@ -60,8 +60,8 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-12);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     font-weight: 400;
     cursor: pointer;
   }

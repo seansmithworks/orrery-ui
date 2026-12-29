@@ -37,8 +37,8 @@
     background: var(--orr-callout-fill);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   .orr-callout:not([data-tone="neutral"]) {
     --orr-callout-hold: calc(
@@ -81,9 +81,9 @@
 
   .orr-callout__sign {
     flex: none;
-    width: var(--space-20);
-    height: var(--space-20);
-    margin-top: calc((1lh - var(--space-20)) / 2);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
+    margin-top: calc((1lh - var(--kit-icon-size)) / 2);
     color: var(--orr-callout-tone);
   }
   .orr-callout__text {

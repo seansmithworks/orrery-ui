@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
 import { cx } from "../cx";
 
 /** The type step of the number: s heading, m stat, l title, display the brand's hero step (one per page). */
@@ -56,6 +56,10 @@ function split(value: number, format: Intl.NumberFormatOptions | undefined) {
   };
 }
 
+/** How wide a number is in ems, in a wide, heavy face with tabular numerals: 0.7 a character, half that for a comma or a space. */
+const emsOf = (text: string) =>
+  [...text].reduce((w, c) => w + (/[\s.,:'|]/.test(c) ? 0.35 : 0.7), 0);
+
 /**
  * Figure: one number that matters, with its unit, what it counts and how it moved. Styles: kit.css (.orr-figure).
  * The number is the sans, or the brand's display face, with tabular numerals. A brand that sets
@@ -99,9 +103,33 @@ export function Figure({
       : typeof value === "number"
         ? format
         : undefined);
+  const text = number
+    ? `${number.whole}${number.fraction ?? ""}${number.after ?? ""}`
+    : String(value);
+  // A sentence or a date in place of a number: it wraps.
+  const words = !number && /\p{Ll}{3}/u.test(text);
+  const ems = emsOf(text);
+  const unitEms =
+    unit === undefined ? 0 : typeof unit === "string" ? emsOf(unit) + 0.2 : 2;
   return (
-    <div {...rest} data-size={size} className={cx("orr-figure", className)}>
-      <div className="orr-figure__value">
+    <div
+      {...rest}
+      data-size={size}
+      className={cx("orr-figure", className)}
+      style={
+        {
+          "--orr-figure-ems": ems.toFixed(2),
+          "--orr-figure-length": text.length,
+          "--orr-figure-unit": unitEms.toFixed(2),
+          ...rest.style,
+        } as CSSProperties
+      }
+    >
+      <div
+        className="orr-figure__value"
+        data-words={words ? "" : undefined}
+        data-long={words || ems <= 4.5 ? undefined : ems <= 6.5 ? "s" : ems <= 8.5 ? "m" : "l"}
+      >
         {number ? (
           <data value={String(value)}>
             {number.whole}

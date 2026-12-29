@@ -1,5 +1,5 @@
 {
-  "$description": "Brand riot draws elevation as fill plus hairline; the emitters do not build a shadow drawing yet (docs/plans/mold-break-audit.md).",
+  "$description": "Brand riot draws elevation as a fill, a 3px line and a hard shadow in the line color.",
   "elevation": {
     "level-0": {
       "$extensions": {
@@ -15,7 +15,7 @@
     "level-1": {
       "$extensions": {
         "com.orrery": {
-          "draw": "hairline"
+          "draw": "shadow"
         }
       },
       "fill": {
@@ -29,6 +29,10 @@
       "line-width": {
         "$type": "dimension",
         "$value": "{border.line-width}"
+      },
+      "shadow": {
+        "$type": "shadow",
+        "$value": "{shadow.shadow-lift}"
       }
     },
     "level-2": {

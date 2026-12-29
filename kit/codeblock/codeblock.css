@@ -24,8 +24,8 @@
   }
   .orr-codeblock__label {
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
     white-space: nowrap;
   }
@@ -43,8 +43,8 @@
   }
   .orr-codeblock__pre > code {
     font-family: var(--font-mono);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     white-space: pre;
   }
 

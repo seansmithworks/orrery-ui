@@ -103,6 +103,9 @@ jobs:
       # The base grid, rendered (example/kit-grid.spec.ts): the kit's screens in every brand, 390 to 1920 wide, start and
       # end their blocks on a column, and phones keep the phone margin.
       - run: npx playwright test -c example/playwright.config.ts kit-grid --project=chromium
+      # A brand may change sizes and how parts are built, so three screens of kit parts are read in every brand and mode
+      # (example/brands.spec.ts): nothing cut, sideways or overlapping at 360, 390 and 1280, whole press areas, axe clean.
+      - run: npx playwright test -c example/playwright.config.ts example/brands.spec.ts --project=chromium
       # scripts/check-app.mjs run for real on pages served by the test (example/check-app.spec.ts): that it sends nothing,
       # passes no page it did not check, and keeps its pictures. It waits out loading pages, so it takes a few minutes.
       - run: npx playwright test -c example/playwright.config.ts check-app.spec --project=chromium

@@ -390,13 +390,20 @@ test.describe("PageHeader: the actions line up with the title block", () => {
   }
 
   const check = async (page: Page, wrapped: boolean) => {
+    // Buttons that cast a shadow stand clear of the words under them.
+    const cast = await page.evaluate(
+      () =>
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--kit-control-shadow")
+          .trim() === "1",
+    );
     for (const described of [true, false]) {
       const m = await page.evaluate(header, { size: "m", described });
       const l = await page.evaluate(header, { size: "l", described });
       const what = described ? "with a description" : "without one";
       expect(m.wrapped, what).toBe(wrapped);
       // With a description they sit between it and the title, --space-8 from each.
-      const gap = described ? 8 : 16;
+      const gap = described && !cast ? 8 : 16;
       if (wrapped) close(m.gap, gap, 0.5);
       else close(m.center, 0, 0.5);
       if (wrapped && described) close(m.words, gap, 0.5);

@@ -2,7 +2,8 @@
    States: rest, hover, pressed, focus (the ring is the whole box's), invalid, disabled, read-only.
 
    One box, drawn as the Input draws a field, holds the number between its two buttons. The number takes the display
-   face at --type-size-25; each button is --hit-target-min wide and as tall as the box. */
+   face at --type-size-25; each button is --hit-target-min wide and as tall as the box,
+   which stands --space-12 over the brand's other controls. */
 
 @layer orrery.kit {
   .orr-number {
@@ -27,7 +28,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: calc(var(--space-48) + var(--space-8));
+    height: calc(var(--kit-control-height) + var(--space-12));
     margin: 0;
     padding: 0 var(--hit-target-min);
     border: 0;

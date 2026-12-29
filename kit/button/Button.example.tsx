@@ -64,6 +64,7 @@ export default function EditOrbitFooter() {
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           justifyContent: "flex-end",
           gap: "var(--space-12)",
         }}

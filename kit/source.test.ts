@@ -66,11 +66,23 @@ describe("the kit's source", () => {
         return /^(left|right)$/.test(value);
       if (/^(padding|margin|inset|border-width)$/.test(prop))
         return start !== undefined && end !== start;
+      // An input's ring or foot is the same both ways; a bar down one side is not. Named here, or where a brand sets it.
+      if (prop === "--orr-input-edge") return !/^inset 0 /.test(value);
+      if (prop === "box-shadow" && /^var\[--orr-input-edge,/.test(first))
+        return !/^var\(\s*--orr-input-edge,\s*inset 0 /.test(value);
       if (/^(translate|box-shadow)$/.test(prop))
-        return !/^(none|0|var\[--[\w-]+-shadow\])$/.test(first);
+        // A shadow a brand names falls one way in every script, as light does.
+        return !/^(none|0|var\[--([\w-]+-shadow|shadow-[\w-]+)\])$/.test(first);
       if (prop === "transform") return /translate(X|3d)?\(/.test(value);
       return /(^|-)(left|right)(-|$)/.test(prop);
     };
+    const edge = "var(--orr-input-edge, inset 0 0 0 1px) red";
+    expect(oneWay("box-shadow", edge)).toBe(false);
+    expect(oneWay("box-shadow", edge.replace("inset 0", "inset 3px"))).toBe(
+      true,
+    );
+    expect(oneWay("--orr-input-edge", "inset 0 -1px 0 0")).toBe(false);
+    expect(oneWay("--orr-input-edge", "inset 3px 0 0 0")).toBe(true);
     const RTL = /^\s*\[dir="rtl"\]/;
     const decls = files
       .filter((f) => f.endsWith(".css"))
@@ -81,7 +93,9 @@ describe("the kit's source", () => {
               ([, prop, value]) => ({
                 part: `${sel.match(/\.orr-[\w-]+/g)?.at(-1)} ${prop}`,
                 rtl: RTL.test(sel),
-                slips: !prop.startsWith("--") && oneWay(prop, value.trim()),
+                slips:
+                  (!prop.startsWith("--") || prop === "--orr-input-edge") &&
+                  oneWay(prop, value.trim()),
                 at: `${f} ${sel.trim()} ${prop}: ${value}`.replace(/\s+/g, " "),
               }),
             ),

@@ -20,11 +20,11 @@
       },
       "fill": {
         "$type": "color",
-        "$value": "{color.layer-1}"
+        "$value": "{color.page}"
       },
       "line": {
         "$type": "color",
-        "$value": "{color.line}"
+        "$value": "{color.line-strong}"
       },
       "line-width": {
         "$type": "dimension",

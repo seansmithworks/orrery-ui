@@ -14,16 +14,16 @@
 
   .orr-field__label {
     color: var(--text);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label);
   }
 
   .orr-field__description,
   .orr-field__error {
     margin: 0;
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   .orr-field__description {
     color: var(--text-muted);
@@ -55,7 +55,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: var(--hit-target-min);
+    height: max(var(--hit-target-min), var(--kit-control-height));
     margin: 0;
     padding: 0 var(--space-12);
     border: var(--line-width) solid var(--field-border);
@@ -63,8 +63,8 @@
     background-color: var(--field);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
   }
   /* 16px on touch screens, so iOS does not zoom into the field. */
   @media (any-pointer: coarse) {
@@ -126,6 +126,7 @@
      fill is clipped to the padding box, and the stroke is an inset ring drawn inside it. The vertical radius adds
      the reach, so the drawn corner matches --radius-control. Each state below restates its stroke for size s. */
   .orr-input[data-size="s"] {
+    height: var(--hit-target-min);
     --orr-input-reach: max(
       0px,
       calc((var(--hit-target-min) - var(--space-32)) / 2)
@@ -135,14 +136,19 @@
     border-style: solid;
     border-color: transparent;
     border-width: var(--orr-input-reach) 0;
-    border-radius: var(--radius-control) /
-      calc(var(--radius-control) + var(--orr-input-reach));
+    border-radius: var(
+      --orr-input-corner,
+      var(--radius-control) / calc(var(--radius-control) + var(--orr-input-reach))
+    );
     background-clip: padding-box;
-    box-shadow: inset 0 0 0 var(--orr-input-stroke-width)
+    box-shadow: var(
+        --orr-input-edge,
+        inset 0 0 0 var(--orr-input-stroke-width)
+      )
       var(--orr-input-stroke);
     padding: 0 var(--space-12);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
   @media (any-pointer: coarse) {
     .orr-input[data-size="s"] {
@@ -166,7 +172,10 @@
   .orr-input[data-size="s"][data-invalid] {
     border-color: transparent;
     --orr-input-stroke: var(--negative);
-    box-shadow: inset 0 0 0 var(--orr-input-stroke-width)
+    box-shadow: var(
+        --orr-input-edge,
+        inset 0 0 0 var(--orr-input-stroke-width)
+      )
       var(--orr-input-stroke);
   }
   .orr-input[data-size="s"]:is([readonly], [data-disabled]) {

@@ -97,7 +97,7 @@
     },
     "icon-stroke": {
       "$value": {
-        "value": 2,
+        "value": 2.5,
         "unit": "px"
       }
     },
@@ -133,6 +133,36 @@
     },
     "fill-edge": {
       "$value": 1
+    },
+    "step-small": {
+      "$value": "{type.size.14}"
+    },
+    "step-body": {
+      "$value": "{type.size.16}"
+    },
+    "step-title": {
+      "$value": "{type.size.22}"
+    },
+    "step-heading": {
+      "$value": "{type.size.25}"
+    },
+    "step-page": {
+      "$value": "{type.size.30}"
+    },
+    "step-figure": {
+      "$value": "{type.size.44}"
+    },
+    "step-figure-l": {
+      "$value": "{type.size.64}"
+    },
+    "icon-size": {
+      "$value": "{spacing.space-24}"
+    },
+    "tabs-fill": {
+      "$value": 1
+    },
+    "radius-button": {
+      "$value": "{radius.radius-panel}"
     }
   },
   "radius": {

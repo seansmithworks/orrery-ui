@@ -221,8 +221,8 @@
     "edits": [
       {
         "file": "tokens/brands/ledger/brand.tokens.json",
-        "find": "cool mint-gray and bank green; Manrope with JetBrains Mono figures; medium radii; compact card padding.",
-        "replace": "warm cream and terracotta; Fraunces titles over Manrope, with JetBrains Mono figures; medium radii; compact card padding."
+        "find": "cool mint-gray and bank green; Manrope with JetBrains Mono figures;",
+        "replace": "warm cream and terracotta; Fraunces titles over Manrope, with JetBrains Mono figures;"
       },
       {
         "file": "tokens/brands/ledger/brand.tokens.json",
@@ -457,8 +457,8 @@
     "edits": [
       {
         "file": "tokens/brands/riot/brand.tokens.json",
-        "find": "    \"sans\": {\n      \"$value\": [\n        \"Space Grotesk\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    }",
-        "replace": "    \"sans\": {\n      \"$value\": [\n        \"Space Grotesk\"\n      ]\n    }"
+        "find": "    \"sans\": {\n      \"$value\": [\n        \"Archivo\",\n        \"ui-sans-serif\",\n        \"system-ui\",\n        \"sans-serif\"\n      ]\n    }",
+        "replace": "    \"sans\": {\n      \"$value\": [\n        \"Archivo\"\n      ]\n    }"
       },
       {
         "file": "tokens/brands/riot/brand.tokens.json",

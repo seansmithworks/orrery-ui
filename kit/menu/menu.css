@@ -61,8 +61,8 @@
     overscroll-behavior: contain;
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--type-size-14);
-    line-height: var(--type-line-height-14);
+    font-size: var(--kit-size-body);
+    line-height: var(--kit-line-body);
     transform-origin: var(--transform-origin);
     outline: 0;
   }
@@ -126,7 +126,7 @@
     .orr-menu__item:not(.orr-menu__item--choice) {
     /* UN-DIALED: the item padding, the indicator column (the glyph size) and the item gap. */
     padding-inline-start: calc(
-      var(--space-12) + var(--space-20) + var(--space-8)
+      var(--space-12) + var(--kit-icon-size) + var(--space-8)
     );
   }
 
@@ -137,8 +137,8 @@
   /* UN-DIALED: a spacing token used as the glyph size, as Select's check and chevron. */
   .orr-menu__indicator svg,
   .orr-menu__chevron svg {
-    width: var(--space-20);
-    height: var(--space-20);
+    width: var(--kit-icon-size);
+    height: var(--kit-icon-size);
   }
   /* The indicator keeps its column while the item is off; only a checked item draws the mark. */
   .orr-menu__item--choice:not([data-checked]) .orr-menu__indicator {
@@ -157,8 +157,8 @@
   .orr-menu__item > [data-slot="shortcut"] {
     flex: none;
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
   }
 
   /* item highlighted: keyboard or pointer is on it. The floating level's highlight, never the
@@ -174,6 +174,13 @@
   .orr-menu__item[data-highlighted]:not([data-disabled]):focus-visible {
     outline: var(--ring-width) solid var(--accent-line);
     outline-offset: calc(-1 * (var(--ring-width) + var(--orr-menu-inset)));
+  }
+  /* A solid highlight can be the ring's own color: it steps in by twice the ring's width, so the ring stands off it. */
+  @container style(--kit-chosen-fill: 1) {
+    .orr-menu__item[data-highlighted]:not([data-disabled]):focus-visible {
+      padding-inline: calc(var(--space-12) - 2 * var(--ring-width));
+      border-width: calc(var(--orr-menu-inset) + 2 * var(--ring-width));
+    }
   }
 
   /* a destructive action: its words read the negative role, and its highlight is a tint of it */
@@ -215,8 +222,8 @@
   .orr-menu__group-label {
     padding: var(--space-12) var(--space-16) var(--space-4); /* UN-DIALED */
     color: var(--text-muted);
-    font-size: var(--type-size-13);
-    line-height: var(--type-line-height-13);
+    font-size: var(--kit-size-small);
+    line-height: var(--kit-line-small);
     font-weight: var(--kit-weight-label); /* UN-DIALED */
   }
   .orr-menu__separator {

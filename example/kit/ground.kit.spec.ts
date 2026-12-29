@@ -102,9 +102,15 @@ function install() {
   const edge = (el: Element) => {
     const s = getComputedStyle(el);
     const out = under(el.parentElement);
-    const line = parseFloat(s.borderTopWidth)
-      ? s.borderTopColor
-      : "transparent";
+    // The line it draws: round it, under it in a brand whose fields are lines to write on, or an inset shadow where a
+    // short field keeps clear borders for its press area.
+    const clear = (color: string) => /^transparent$|^rgba\(.*, 0\)$|\/ 0\)$/.test(color);
+    const side = (["Top", "Bottom"] as const).find(
+      (at) => parseFloat(s[`border${at}Width`]) && !clear(s[`border${at}Color`]),
+    );
+    const line = side
+      ? s[`border${side}Color`]
+      : (/^(\w+\([^)]*\)).* inset$/.exec(s.boxShadow)?.[1] ?? "transparent");
     const outside = Math.max(
       contrast(out, line),
       contrast(out, s.backgroundColor),

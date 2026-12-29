@@ -8,13 +8,13 @@
     "edits": [
       {
         "file": "kit/composer/composer.css",
-        "find": "Focus is the bare Textarea's own ring.",
+        "find": "Focus on the text rings the whole box.",
         "replace": "On focus the whole box firms its border."
       },
       {
         "file": "kit/composer/composer.css",
-        "find": "    max-height: 8lh;\n    font-size: var(--type-size-16);\n    line-height: var(--type-line-height-16);\n  }\n",
-        "replace": "    max-height: 8lh;\n    font-size: var(--type-size-16);\n    line-height: var(--type-line-height-16);\n  }\n  .orr-composer__box .orr-textarea:focus-visible {\n    outline: none;\n  }\n  .orr-composer__box:focus-within {\n    border-color: var(--text);\n  }\n"
+        "find": "  /* focus: the one ring, drawn by the box, as the text has no edge of its own */\n  .orr-composer__box:has(> .orr-textarea:focus-visible) {\n    outline: var(--ring-width) solid var(--accent-line);\n    outline-offset: var(--ring-width);\n  }\n",
+        "replace": "  .orr-composer__box:focus-within {\n    border-color: var(--text);\n  }\n"
       }
     ]
   },

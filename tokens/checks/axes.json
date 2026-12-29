@@ -1,0 +1,17 @@
+{
+  "$comment": "How far apart two brands must be in form, with color left out: tokens/lib/spread.mjs reads this. Each axis says which kit tokens it reads and how much they must differ to count as different at a glance. A pair needs `least` of the axes, in each mode both have; `reach` is what the brands here are built to. `brands` are the ones Orrery ships, and the only ones held to this: your own need not differ from ours.",
+  "brands": ["orrery", "riot", "launch", "ledger", "console", "solar", "cotterpin", "germane", "skerrow"],
+  "least": 4,
+  "reach": 5,
+  "axes": [
+    { "id": "body", "says": "the size of running text", "by": { "size": 2 } },
+    { "id": "control", "says": "how tall a control is drawn", "by": { "height": 8 } },
+    { "id": "corner", "says": "the corner of a button or a card, as it is drawn", "by": { "button": 4, "panel": 6 } },
+    { "id": "edge", "says": "what a card's edge is made of: nothing, a frame over the page, a hairline, a firm line, a heavy line, a soft shadow or a hard one", "by": { "kind": "other" } },
+    { "id": "density", "says": "the room in a card and in a table's cell", "by": { "card": 8, "cell": 8 } },
+    { "id": "face", "says": "the title's face, and its weight", "by": { "family": "other", "weight": 200 } },
+    { "id": "icon", "says": "an icon's size, its stroke and whether it is filled", "by": { "size": 4, "stroke": 0.5, "fill": 0.1 } },
+    { "id": "sections", "says": "how the open tab is marked, where a section's title stands and where the page is set", "by": { "tabs": "other", "titles": "other", "lead": 0.5 } },
+    { "id": "page", "says": "the size of a large page title", "by": { "size": 14 } }
+  ]
+}

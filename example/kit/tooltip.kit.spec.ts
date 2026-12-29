@@ -196,7 +196,7 @@ for (const id of PANELS) {
         ].find((b) => b.textContent === "Export")!;
         const probe = document.createElement("span");
         probe.style.cssText =
-          "background: var(--text); color: var(--page); border: var(--line-width) solid transparent; border-radius: var(--radius-control); box-shadow: 0 0 0 var(--line-width) var(--page); font-size: var(--type-size-13)";
+          "background: var(--text); color: var(--page); border: var(--line-width) solid transparent; border-radius: var(--radius-control); box-shadow: 0 0 0 var(--line-width) var(--page); font-size: var(--kit-size-small)";
         p.append(probe);
         const want = getComputedStyle(probe);
         // Any computed color as sRGB bytes.

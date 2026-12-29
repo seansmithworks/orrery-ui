@@ -8,6 +8,8 @@ import { blockOnly, groundDeclarations, pageDeclarations } from './ground.mjs';
 
 const ext = (node) => node?.$extensions?.['com.orrery'] ?? {};
 const aliasOf = (v) => (typeof v === 'string' && /^\{([^}]+)\}$/.exec(v)?.[1]) || null;
+/** The parts of a resolved shadow that are drawn: an empty list, a clear color, or no offset, blur and spread draws nothing. */
+export const drawnShadows = (value) => [value].flat().filter((s) => s && (s.color?.alpha ?? 1) > 0 && [s.offsetX, s.offsetY, s.blur, s.spread].some((v) => v?.value));
 const leaves = (g) => Object.entries(g ?? {}).filter(([k]) => !k.startsWith('$'));
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
 const typeName = (s) => camel(s).replace(/^./, (c) => c.toUpperCase());
@@ -31,12 +33,20 @@ const springProblem = (s) => {
 };
 
 // ---- Elevation. Level names are shared; each brand picks how a level is drawn.
-const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'] };
+// A shadow level may also carry an outline: give it a line and a line-width.
+const DRAW = { fill: ['fill'], hairline: ['fill', 'line', 'line-width'], shadow: ['fill', 'shadow'] };
+const PART = { fill: /^color\./, line: /^color\./, 'line-width': /^border\./, shadow: /^shadow\./ };
+const LINE = ['line', 'line-width'];
+const outlined = (l) => l.draw === 'hairline' || (l.draw === 'shadow' && LINE.every((p) => l.node[p]));
+const partsOf = (l) => [...DRAW[l.draw], ...(l.draw === 'shadow' && LINE.some((p) => l.node[p]) ? LINE : [])];
 const levels = (doc) => leaves(doc.elevation).map(([name, node]) => ({ name, n: name.replace(/^level-/, ''), node, draw: ext(node).draw })).filter((l) => l.draw !== undefined);
 
 // ---- Kit hooks (base/kit.tokens.json). A value that aliases a token is written as that token's custom property,
 // so it follows the brand; only font families, the contract dimension groups and the grid have one.
+// A step hook (step-<name>) aliases a type step and writes the pair, so a size never parts from its line height.
 const KIT_ALIAS = /^(font|spacing|radius|border|grid)\./;
+const STEP_HOOK = /^step-/;
+const TYPE_STEP = /^type\.size\.([\w-]+)$/;
 const varOf = (p) => (p.startsWith('font.') ? `--font-${p.split('.').pop()}` : `--${p.split('.').pop()}`);
 const kitValue = (t) => {
   const a = aliasOf(t.original);
@@ -44,6 +54,69 @@ const kitValue = (t) => {
   if (t.type === 'string') return t.value;
   return t.type === 'fontWeight' || t.type === 'number' ? String(t.value) : dim(t.value);
 };
+
+/** The lines one hook writes. Some say more than one thing: a step is a size and its line height, and CSS asks a 0 or 1 of the rest. */
+function kitLines(name, tokens) {
+  const t = tokens[`kit.${name}`];
+  if (STEP_HOOK.test(name)) {
+    const step = TYPE_STEP.exec(aliasOf(t.original))[1], role = name.slice('step-'.length);
+    const pair = (as, k) => [`--kit-size-${as}: var(--type-size-${k});`, `--kit-line-${as}: var(--type-line-height-${k});`];
+    // What is typed on a touch screen: the reading step, but never under 16px, where a phone zooms into the field.
+    if (role === 'read') return [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)];
+    // A phone: an amount such as $48,312.07 is wider than the screen in a wide face past 44px.
+    // less is the step under each, for a number that runs out of room (kit/figure).
+    if (role === 'figure-l') {
+      const px = t.value.value, less = (at) => (at > 44 ? '44' : at > 30 ? '30' : '22');
+      return [...pair(role, step), ...pair('figure-l-narrow', px > 44 ? '44' : step), ...pair('figure-l-less', less(px)), ...pair('figure-l-narrow-less', less(Math.min(px, 44)))];
+    }
+    // Where the header is narrower than a desktop's, and on the narrowest phone, a common word of fourteen letters has to fit.
+    if (role === 'page-l') return [...pair(role, step), ...pair('page-l-mid', t.value.value > 44 ? '44' : step)];
+    if (role === 'page-narrow') return [...pair(role, step), ...pair('page-narrow-least', t.value.value > 30 ? '30' : step)];
+    // A long amount in a row of size l, whole on a phone in a wide face.
+    if (role === 'heading') return [...pair(role, step), ...pair('amount', t.value.value > 22 ? '22' : step)];
+    // Past 30px a long amount is wider than a phone or a card, so it is drawn to fit (kit/figure).
+    if (role === 'figure') return [...pair(role, step), `--kit-figure-fit: ${t.value.value > 30 ? 1 : 0};`];
+    return pair(role, step);
+  }
+  const lines = [`--kit-${name}: ${kitValue(t)};`];
+  // Drawn shorter than the hit target, a control has to reach past its own box (kit/field, kit/select, kit/composer).
+  if (name === 'control-height') lines.push(`--kit-control-tight: ${t.value.value < tokens[HIT_TARGET].value.value ? 1 : 0};`);
+  if (name === 'figure-mono') lines.push(`--kit-font-figure: var(--font-${t.value ? 'mono' : 'display'});`, `--kit-font-figure-cell: var(--font-${t.value ? 'mono' : 'sans'});`);
+  return lines;
+}
+
+/** How far a level's shadow falls past the sides of its box, in px: the furthest of any of its parts, in any mode, so a layout that makes room for it is one layout. */
+const reachOf = (modes, l) => Math.max(0, ...modes.flatMap(({ doc, tokens }) => {
+  if (ext(doc.elevation?.[l.name]).draw !== 'shadow') return [];
+  return drawnShadows(tokens[`elevation.${l.name}.shadow`].value).filter((s) => !s.inset).map((s) => Math.abs(s.offsetX.value) + s.blur.value + s.spread.value);
+}));
+
+// The lengths a kit hook may take, in px unless a third entry names the unit. A control is drawn from the size s Button's height up to one that still fits a phone's row. Text is held to what
+// can be read, and a title to what a narrow screen can hold.
+export const KIT_PX = {
+  'control-height': [32, 56],
+  'step-small': [12, 16],
+  'step-body': [13, 20],
+  'step-read': [14, 22],
+  'step-ask': [14, 30],
+  'step-title': [14, 30],
+  'step-heading': [16, 44],
+  'step-page': [17, 44],
+  'step-page-l': [22, 96],
+  'step-page-narrow': [17, 44],
+  'step-figure': [22, 64],
+  'step-figure-l': [25, 96],
+  'control-pad': [8, 32],
+  'icon-size': [12, 28],
+  'thread-gap': [8, 64],
+  'word-room': [-0.1, 0.5, 'em'],
+};
+
+// A corner: the px a card's may be, or more than any part is tall, which draws a pill.
+const KIT_CORNER = { 'radius-button': [0, 28, 9999] };
+
+// A Heading's four levels, the last one set at the reading step: each larger than the next, or two levels look the same.
+const LADDER = ['step-page', 'step-heading', 'step-title', 'step-read'];
 
 // The numbers a kit hook may take: from 0 up to `to`, or one of `only`. A share of the selected fill is a tint or the solid fill and nothing
 // between: at 0.2 the status words of a current row fall under 4.5:1, and 0.12 is the largest tint that keeps them over it.
@@ -58,9 +131,20 @@ export const KIT_RANGE = {
   'fill-edge': SWITCH,
   'tabbar-active-fill': SWITCH,
   'message-bubble-selected': SWITCH,
+  'control-shadow': SWITCH,
+  'figure-mono': SWITCH,
+  'field-rule': SWITCH,
+  'tabs-fill': SWITCH,
+  'section-side': SWITCH,
+  'message-band': SWITCH,
+  'figure-rule': SWITCH,
+  'row-frame': SWITCH,
+  'table-grid': SWITCH,
+  'table-head-fill': SWITCH,
+  'weight-ask': { from: 300, to: 900 },
 };
-const inRange = ({ to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= 0 && v <= to));
-const rangeText = ({ to, only = [] }) => (to === undefined ? only.join(' or ') : [`0 to ${to}`, ...only].join(', or '));
+const inRange = ({ from = 0, to, only = [] }, v) => typeof v === 'number' && (only.includes(v) || (v >= from && v <= to));
+const rangeText = ({ from = 0, to, only = [] }) => (to === undefined ? only.join(' or ') : [`${from} to ${to}`, ...only].join(', or '));
 
 /** Failure lines for every spring that does not declare its reduced-motion form ($reduced) as one of REDUCED_FORMS. */
 export function reducedMotionGate(doc, where) {
@@ -114,17 +198,28 @@ export function systemGate(tokens, doc, where) {
   bad.push(...reducedMotionGate(doc, where));
   for (const [name] of leaves(doc.kit)) {
     const t = tokens[`kit.${name}`], a = aliasOf(t?.original);
-    if (a && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
+    const step = STEP_HOOK.test(name);
+    if (step && !tokens[`type.line-height.${TYPE_STEP.exec(a ?? '')?.[1]}`]) bad.push(`kit hook not written: kit.${name} (${where}) is ${JSON.stringify(t?.original)}; point it at a type step that has a line height, for example {type.size.16}`);
+    else if (a && !step && !KIT_ALIAS.test(a)) bad.push(`kit hook not written: kit.${name} (${where}) points at {${a}}; a kit hook aliases only font, spacing, radius, border or grid`);
     else if (!a && t?.type === 'fontFamily') bad.push(`kit hook not written: kit.${name} (${where}) is a literal font stack; point it at a font token, for example {font.sans}`);
+    const [from, to, unit = 'px'] = (Object.hasOwn(KIT_PX, name) && KIT_PX[name]) || [], v = t?.value;
+    const said = () => (v?.unit ? dim(v) : JSON.stringify(v));
+    // 0 is written without a unit in mind: 0px of room between words is 0em.
+    if (from !== undefined && !((v?.unit === unit || v?.value === 0) && v.value >= from && v.value <= to)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${said()}; use ${from}${unit} to ${to}${unit}`);
+    const [square, round, pill] = (Object.hasOwn(KIT_CORNER, name) && KIT_CORNER[name]) || [];
+    if (pill && !(v?.unit === 'px' && ((v.value >= square && v.value <= round) || v.value === pill))) bad.push(`kit hook out of range: kit.${name} (${where}) is ${said()}; use ${square}px to ${round}px, or ${pill}px for a pill`);
     const range = Object.hasOwn(KIT_RANGE, name) ? KIT_RANGE[name] : null;
     if (range && !inRange(range, t?.value)) bad.push(`kit hook out of range: kit.${name} (${where}) is ${typeof t?.value === 'number' ? t.value : JSON.stringify(t?.value)}; use ${rangeText(range)}`);
   }
+  LADDER.slice(1).forEach((name, i) => {
+    const over = tokens[`kit.${LADDER[i]}`]?.value, under = tokens[`kit.${name}`]?.value;
+    if (over && under && !(over.value > under.value)) bad.push(`kit steps out of order: kit.${LADDER[i]} (${where}) is ${dim(over)} and kit.${name} is ${dim(under)}; a heading is larger than the level under it, and the last level than what is read`);
+  });
   for (const l of levels(doc)) {
     const id = `elevation.${l.name}`;
-    if (l.draw === 'shadow') bad.push(`elevation not drawn: ${id} (${where}) chooses "shadow", which the source allows but the emitters do not build yet`);
-    else if (!DRAW[l.draw]) bad.push(`elevation not drawn: ${id} (${where}) has draw "${l.draw}"; use fill, hairline or shadow`);
-    else for (const part of DRAW[l.draw]) {
-      if (!aliasOf(tokens[`${id}.${part}`]?.original)) bad.push(`elevation not drawn: ${id}.${part} (${where}) must point at a role, for example {color.layer-1}`);
+    if (!DRAW[l.draw]) bad.push(`elevation not drawn: ${id} (${where}) has draw "${l.draw}"; use fill, hairline or shadow`);
+    else for (const part of partsOf(l)) {
+      if (!PART[part].test(aliasOf(tokens[`${id}.${part}`]?.original) ?? '')) bad.push(`elevation not drawn: ${id}.${part} (${where}) must point at a role, for example ${part === 'shadow' ? '{shadow.shadow-lift}' : '{color.layer-1}'}`);
     }
   }
   return bad;
@@ -149,7 +244,7 @@ export function systemCss(modes, brandName) {
   ];
   for (const s of typeSteps(tokens)) L.push(`  --type-size-${s.k}: ${dim(s.size)};`, `  --type-line-height-${s.k}: ${s.lineHeight};`);
   for (const gname of ['grid', 'breakpoint', 'target', 'tracking']) for (const [name] of leaves(doc[gname])) L.push(`  --${name}: ${cssValue(tokens[`${gname}.${name}`])};`);
-  for (const [name] of leaves(doc.kit)) L.push(`  --kit-${name}: ${kitValue(tokens[`kit.${name}`])};`);
+  for (const [name] of leaves(doc.kit)) L.push(...kitLines(name, tokens).map((l) => `  ${l}`));
   // --font-display: a brand that sets font.display writes it in <brand>.css; any other brand's display face is its title face.
   if (!tokens['font.display']) L.push('  --font-display: var(--kit-font-display);');
   const grid = gridCss(tokens);
@@ -157,8 +252,9 @@ export function systemCss(modes, brandName) {
   for (const l of levels(doc)) {
     const part = (p) => `var(--${leafOf(tokens[`elevation.${l.name}.${p}`])})`;
     L.push(`  --elevation-${l.n}-fill: ${part('fill')};`);
-    L.push(`  --elevation-${l.n}-border: ${l.draw === 'hairline' ? `${part('line-width')} solid ${part('line')}` : 'none'};`);
-    L.push(`  --elevation-${l.n}-shadow: none;`);
+    L.push(`  --elevation-${l.n}-border: ${outlined(l) ? `${part('line-width')} solid ${part('line')}` : 'none'};`);
+    L.push(`  --elevation-${l.n}-shadow: ${l.draw === 'shadow' ? part('shadow') : 'none'};`);
+    if (l.name === 'level-1') L.push(`  --elevation-1-reach: ${reachOf(modes, l)}px;`); // the level a Card stands on
   }
   for (const [name, s] of springs(doc)) for (const k of SPRING_KEYS) if (k in s) L.push(`  --spring-${name}-${k}: ${s[k]};`);
   L.push('}', ...grid.steps, ...groundCss(modes));
@@ -185,7 +281,7 @@ function groundCss(modes) {
   // Elevation points at roles, so it is turned with them: the same drawing, over the block's roles.
   const block = !ground ? [] : levels(doc).flatMap((l) => {
     const leaf = (p) => leafOf(tokens[`elevation.${l.name}.${p}`]);
-    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${l.draw === 'hairline' ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
+    return [`--ground-accent-elevation-${l.n}-fill: var(--ground-accent-${leaf('fill')});`, `--ground-accent-elevation-${l.n}-border: ${outlined(l) ? `var(--${leaf('line-width')}) solid var(--ground-accent-${leaf('line')})` : 'none'};`];
   });
   const page = levels(doc).flatMap((l) => ['fill', 'border'].map((p) => `--ground-page-elevation-${l.n}-${p}: var(--elevation-${l.n}-${p});`));
   const L = [...clear,
@@ -251,9 +347,9 @@ function swiftSystemBrand(modes, brandName) {
   open('Elevation');
   for (const l of levels(doc)) {
     const role = (p, group) => `${group}.${camel(leafOf(tokens[`elevation.${l.name}.${p}`]))}`;
-    const hairline = l.draw === 'hairline';
+    const hairline = outlined(l); // Swift draws no shadow yet: such a level is its fill, or its fill and line
     line(`/// ${l.node.$description}`);
-    line(`public static let ${camel(l.name)} = OrreryElevation(draw: .${l.draw}, fill: ${role('fill', 'Colors')}, line: ${hairline ? role('line', 'Colors') : 'nil'}, lineWidth: ${hairline ? role('line-width', 'Border') : '0'})`);
+    line(`public static let ${camel(l.name)} = OrreryElevation(draw: .${hairline ? 'hairline' : 'fill'}, fill: ${role('fill', 'Colors')}, line: ${hairline ? role('line', 'Colors') : 'nil'}, lineWidth: ${hairline ? role('line-width', 'Border') : '0'})`);
   }
   L.push('    }');
   open('Springs');

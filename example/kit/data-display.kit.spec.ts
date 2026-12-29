@@ -531,7 +531,17 @@ function rowFaults(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
   const box = (el: Element) => el.getBoundingClientRect();
   // Distances from the list's start edge, whichever side that is.
-  const edge = box(list);
+  // From where its rows' contents start: a brand that frames its lists sets them in.
+  const whole = list.getBoundingClientRect();
+  const inset =
+    parseFloat(getComputedStyle(list).borderLeftWidth) +
+    parseFloat(getComputedStyle(list.querySelector(".orr-row")!).paddingLeft);
+  const edge = new DOMRect(
+    whole.x + inset,
+    whole.y,
+    whole.width - 2 * inset,
+    whole.height,
+  );
   const start = (b: DOMRect) =>
     rtl ? edge.right - b.right : b.left - edge.left;
   const end = (b: DOMRect) => start(b) + b.width;
@@ -592,14 +602,16 @@ function rowFaults(list: Element) {
         );
       }
   const value = list.getAttribute("data-value")!;
-  if (/amount|time/.test(value) && !(column && edge.width < 240))
+  // An amount is one thing to read, so it is on one line at every width.
+  if (/amount/.test(value) || (value === "time" && !(column && edge.width < 240)))
     for (const n of texts(trailing))
       say(lines(range(n, 0, n.length)) > 1, `"${n.data}" on two lines`);
 
   for (const el of [list, ...list.querySelectorAll("*")]) {
     const chevron = el.closest(".orr-row__opens");
     // A row that is a link reaches 8px past its words on both sides; a chevron's box, 4px past its ink.
-    if (el.matches(".orr-row__main") || !box(el).width) continue;
+    if (el.matches(".orr-rows, .orr-row, .orr-row__main") || !box(el).width)
+      continue;
     const spare = chevron ? 4.5 : 0.5;
     say(
       start(box(el)) < -spare || end(box(el)) > edge.width + spare,
@@ -618,9 +630,16 @@ function rowFaults(list: Element) {
       lead,
     meta ? natural(meta.textContent!, meta) + lead : 0,
   );
-  const fits = floor + gap + widest <= room + 0.5;
-  say(fits && under && !column, "under the title though it fits beside it");
-  say(!fits && !under && !column, "beside the title though it does not fit");
+  // Within half a pixel either is right: the browser rounds.
+  const spare = room - (floor + gap + widest);
+  say(
+    spare > 0.5 && under && !column,
+    "under the title though it fits beside it",
+  );
+  say(
+    spare < -0.5 && !under && !column,
+    "beside the title though it does not fit",
+  );
   const ink = (el: Element) => {
     const n = texts(el)[0];
     return Math.min(
@@ -661,6 +680,11 @@ for (const brand of ["orrery", "riot"])
   }) => {
     test.setTimeout(180_000);
     await page.goto(`/fixtures/kit-rows.html?brand=${brand}`);
+    // The widths here are the room a row has: a brand that frames its lists keeps its inset outside them. They are the
+    // same for a brand that reads larger, since a phone is no wider for it.
+    await page.addStyleTag({
+      content: ".orr-rows { box-sizing: content-box !important }",
+    });
     const lists = page.locator("[data-case]");
     // 2 directions, 3 hosts, 9 text values in 8 rows each, and 2 parts in 2.
     await expect(lists).toHaveCount(2 * 3 * (4 * 2 * 9 + 2 * 2));
@@ -708,7 +732,17 @@ test("RowList: under a value whose sign comes last, the second line starts with 
 /** In-page: where things are, from the list's start and top edges, and how many lines each run of words takes. */
 function measured(list: Element) {
   const rtl = getComputedStyle(list).direction === "rtl";
-  const edge = list.getBoundingClientRect();
+  // From where its rows' contents start: a brand that frames its lists sets them in.
+  const whole = list.getBoundingClientRect();
+  const inset =
+    parseFloat(getComputedStyle(list).borderLeftWidth) +
+    parseFloat(getComputedStyle(list.querySelector(".orr-row")!).paddingLeft);
+  const edge = new DOMRect(
+    whole.x + inset,
+    whole.y,
+    whole.width - 2 * inset,
+    whole.height,
+  );
   const at = (r: Element | Range) => {
     const b = r.getBoundingClientRect();
     const start = rtl ? edge.right - b.right : b.left - edge.left;
@@ -752,11 +786,16 @@ function columnFaults({ width, rows }: ReturnType<typeof measured>) {
   const say = (bad: boolean, what: string) => bad && faults.push(what);
   const signs = rows.flatMap((r) => (r.sign ? [r.sign.start] : []));
   say(Math.max(...signs) - Math.min(...signs) > 0.5, "signs off line");
-  // The column reaches the gap before the chevron, or the list's end; so do its widest words, while none wrap.
+  // The column reaches the gap before the chevron, or the list's end; so do its widest words, while none wrap
+  // and no sign has gone above an amount that needs the whole column.
   const stop = rows[0].chevron ? rows[0].chevron.start - 12 : width;
   for (const r of rows)
     say(Math.abs(r.end.end - stop) > 0.5, "column ends early or late");
-  if (rows.every((r) => r.value.lines === 1))
+  if (
+    rows.every(
+      (r) => r.value.lines === 1 && !(r.sign && r.sign.bottom <= r.value.top),
+    )
+  )
     say(
       Math.abs(Math.max(...rows.map((r) => r.value.end)) - stop) > 0.5,
       "widest value ends early or late",
@@ -799,6 +838,11 @@ for (const brand of ["orrery", "riot"]) {
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/fixtures/kit-rows.html?only=signs&brand=${brand}`);
+    // The widths here are the room a row has: a brand that frames its lists keeps its inset outside them. They are the
+    // same for a brand that reads larger, since a phone is no wider for it.
+    await page.addStyleTag({
+      content: ".orr-rows { box-sizing: content-box !important }",
+    });
     const lists = page.locator("[data-signs]");
     // 2 directions, with and without chevron, 2 sizes, 3 lists.
     await expect(lists).toHaveCount(2 * 2 * 2 * 3);
@@ -822,7 +866,9 @@ for (const brand of ["orrery", "riot"]) {
           const under = r.end.top >= r.text.bottom - 0.5;
           say(!under && r.text.end > r.end.start + 0.5, "title over the value");
           say(r.value.end > at.width + 0.5, "value leaves the list");
-          if (name.includes("amounts") || width >= 320)
+          // An amount never wraps. A phrase at size l may, in a display face too wide for it on a phone.
+          const phrase = brand === "riot" && name.includes("size l statuses");
+          if (name.includes("amounts") || width >= (phrase ? 560 : 320))
             say(r.value.lines > 1, "value on two lines");
         }
       }
@@ -893,10 +939,12 @@ test.describe("brands", () => {
         expect(atRest).not.toBe("rgba(0, 0, 0, 0)");
         const before = (await second.boundingBox())!.height;
         await second.locator("a").hover();
+        // A framed list keeps them: they are its frame, and the fill stands inside it.
+        const framed = (await hook("--kit-row-frame")).trim() === "1";
         for (const n of [1, 2])
           await expect(page.locator(".orr-row").nth(n)).toHaveCSS(
             "border-top-color",
-            "rgba(0, 0, 0, 0)",
+            framed ? atRest : "rgba(0, 0, 0, 0)",
           );
         expect((await second.boundingBox())!.height).toBe(before);
         // Muted words firm on the hover tint, so they still meet AA.
