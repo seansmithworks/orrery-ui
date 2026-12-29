@@ -257,9 +257,9 @@
       }
     }
   }
-  /* Mono numerals (--kit-figure-mono) are wide at any step: 0.6em each, commas too. At a small stat step the ones above
-     come too late, so each is again where its longest number runs out: 6.4, 8 and 9.3. A mono number's own width is
-     known, and its box asks for that. */
+  /* Mono numerals (--kit-figure-mono) are wide at any step: up to 0.62em each, commas too. At a small stat step the ones
+     above come too late, and can be a step up, so here is its own set: the step under the brand's where each length runs
+     out, 6.4, 8.1 and 9.3, and 22 where that one does. A mono number's own width is known, and its box asks for that. */
   @container style(--kit-figure-mono: 1) and style(--kit-figure-fit: 0) {
     .orr-figure:is([data-size="m"], [data-size="l"])
       .orr-figure__value[data-long] {
@@ -267,6 +267,12 @@
         var(--orr-figure-length) * 1ch + 0.7em + var(--orr-figure-unit) *
           var(--type-size-25)
       );
+    }
+    .orr-figure:is([data-size="m"], [data-size="l"])
+      .orr-figure__value[data-long]
+      > :first-child {
+      font-size: inherit;
+      line-height: inherit;
     }
     @container orr-figure (width < 6.4em) {
       .orr-figure[data-size="m"]
@@ -276,7 +282,7 @@
         line-height: var(--type-line-height-22);
       }
     }
-    @container orr-figure (width < 8em) {
+    @container orr-figure (width < 8.1em) {
       .orr-figure[data-size="m"]
         .orr-figure__value[data-long="m"]
         > :first-child {
@@ -296,8 +302,50 @@
       .orr-figure[data-size="l"]
         .orr-figure__value[data-long="s"]
         > :first-child {
-        font-size: var(--type-size-30);
-        line-height: var(--type-line-height-30);
+        font-size: var(--kit-size-figure-l-less);
+        line-height: var(--kit-line-figure-l-less);
+      }
+    }
+    @container orr-figure (width < 8.1em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="m"]
+        > :first-child {
+        font-size: var(--kit-size-figure-l-less);
+        line-height: var(--kit-line-figure-l-less);
+      }
+    }
+    @container orr-figure (width < 9.3em) {
+      .orr-figure[data-size="l"]
+        .orr-figure__value[data-long="l"]
+        > :first-child {
+        font-size: var(--kit-size-figure-l-less);
+        line-height: var(--kit-line-figure-l-less);
+      }
+    }
+    @media (width < 480px) {
+      @container orr-figure (width < 6.4em) {
+        .orr-figure[data-size="l"]
+          .orr-figure__value[data-long="s"]
+          > :first-child {
+          font-size: var(--kit-size-figure-l-narrow-less);
+          line-height: var(--kit-line-figure-l-narrow-less);
+        }
+      }
+      @container orr-figure (width < 8.1em) {
+        .orr-figure[data-size="l"]
+          .orr-figure__value[data-long="m"]
+          > :first-child {
+          font-size: var(--kit-size-figure-l-narrow-less);
+          line-height: var(--kit-line-figure-l-narrow-less);
+        }
+      }
+      @container orr-figure (width < 9.3em) {
+        .orr-figure[data-size="l"]
+          .orr-figure__value[data-long="l"]
+          > :first-child {
+          font-size: var(--kit-size-figure-l-narrow-less);
+          line-height: var(--kit-line-figure-l-narrow-less);
+        }
       }
     }
     @container orr-figure (width < 4.4em) {
@@ -308,28 +356,12 @@
         line-height: var(--type-line-height-22);
       }
     }
-    @container orr-figure (width < 8em) {
-      .orr-figure[data-size="l"]
-        .orr-figure__value[data-long="m"]
-        > :first-child {
-        font-size: var(--type-size-30);
-        line-height: var(--type-line-height-30);
-      }
-    }
-    @container orr-figure (width < 5.5em) {
+    @container orr-figure (width < 5.6em) {
       .orr-figure[data-size="l"]
         .orr-figure__value[data-long="m"]
         > :first-child {
         font-size: var(--type-size-22);
         line-height: var(--type-line-height-22);
-      }
-    }
-    @container orr-figure (width < 9.3em) {
-      .orr-figure[data-size="l"]
-        .orr-figure__value[data-long="l"]
-        > :first-child {
-        font-size: var(--type-size-30);
-        line-height: var(--type-line-height-30);
       }
     }
     @container orr-figure (width < 6.4em) {

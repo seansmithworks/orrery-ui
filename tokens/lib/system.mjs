@@ -64,7 +64,11 @@ function kitLines(name, tokens) {
     // What is typed on a touch screen: the reading step, but never under 16px, where a phone zooms into the field.
     if (role === 'read') return [...pair(role, step), ...pair('typed', t.value.value < 16 ? '16' : step)];
     // A phone: an amount such as $48,312.07 is wider than the screen in a wide face past 44px.
-    if (role === 'figure-l') return [...pair(role, step), ...pair('figure-l-narrow', t.value.value > 44 ? '44' : step)];
+    // less is the step under each, for a number that runs out of room (kit/figure).
+    if (role === 'figure-l') {
+      const px = t.value.value, less = (at) => (at > 44 ? '44' : at > 30 ? '30' : '22');
+      return [...pair(role, step), ...pair('figure-l-narrow', px > 44 ? '44' : step), ...pair('figure-l-less', less(px)), ...pair('figure-l-narrow-less', less(Math.min(px, 44)))];
+    }
     // Where the header is narrower than a desktop's, and on the narrowest phone, a common word of fourteen letters has to fit.
     if (role === 'page-l') return [...pair(role, step), ...pair('page-l-mid', t.value.value > 44 ? '44' : step)];
     if (role === 'page-narrow') return [...pair(role, step), ...pair('page-narrow-least', t.value.value > 30 ? '30' : step)];

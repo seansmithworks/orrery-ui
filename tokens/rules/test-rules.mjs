@@ -625,7 +625,7 @@ export function ruleTests({ tmp, run }) {
       const twice = hero + '\n.balance { font-size: var(--type-size-display); }';
       // A kit step hook is a size too; one that kit.tokens.json does not have is not.
       assert.deepEqual(hits('k.css', '.a { font-size: var(--kit-size-body); }', 'type-role-size'), []);
-      assert.match(hits('k.css', '.a { font-size: var(--kit-size-huge); }', 'type-role-size')[0], /there is no kit\.step-huge; use var\(--kit-size-<name>\) with typed, figure-l-narrow, page-l-mid, page-narrow-least, amount, small, body, read/);
+      assert.match(hits('k.css', '.a { font-size: var(--kit-size-huge); }', 'type-role-size')[0], /there is no kit\.step-huge; use var\(--kit-size-<name>\) with typed, figure-l-narrow, page-l-mid, page-narrow-least, amount, figure-l-less, figure-l-narrow-less, small, body, read/);
       assert.deepEqual(hits('k.css', twice, 'type-role-size'), ['3 type-role-size font-size: var(--type-size-display) in .balance: the hero step is one use per page, and .score already takes it']);
     },
 

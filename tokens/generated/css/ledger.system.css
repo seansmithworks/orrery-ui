@@ -141,6 +141,10 @@
   --kit-line-figure-l: var(--type-line-height-44);
   --kit-size-figure-l-narrow: var(--type-size-44);
   --kit-line-figure-l-narrow: var(--type-line-height-44);
+  --kit-size-figure-l-less: var(--type-size-30);
+  --kit-line-figure-l-less: var(--type-line-height-30);
+  --kit-size-figure-l-narrow-less: var(--type-size-30);
+  --kit-line-figure-l-narrow-less: var(--type-line-height-30);
   --kit-figure-mono: 1;
   --kit-font-figure: var(--font-mono);
   --kit-font-figure-cell: var(--font-mono);
