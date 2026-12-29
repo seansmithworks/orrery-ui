@@ -111,16 +111,21 @@ export function Figure({
   const unitEms =
     unit === undefined ? 0 : typeof unit === "string" ? emsOf(unit) + 0.2 : 2;
   return (
-    <div {...rest} data-size={size} className={cx("orr-figure", className)}>
+    <div
+      {...rest}
+      data-size={size}
+      className={cx("orr-figure", className)}
+      style={
+        {
+          "--orr-figure-ems": ems.toFixed(2),
+          "--orr-figure-unit": unitEms.toFixed(2),
+          ...rest.style,
+        } as CSSProperties
+      }
+    >
       <div
         className="orr-figure__value"
         data-long={ems <= 4.5 ? undefined : ems <= 6.5 ? "s" : ems <= 8.5 ? "m" : "l"}
-        style={
-          {
-            "--orr-figure-ems": ems.toFixed(2),
-            "--orr-figure-unit": unitEms.toFixed(2),
-          } as CSSProperties
-        }
       >
         {number ? (
           <data value={String(value)}>

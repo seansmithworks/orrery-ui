@@ -339,6 +339,70 @@ for (const brand of BRANDS)
     expect(bad).toEqual([]);
   });
 
+/** In-page, self-contained: numbers broken over lines or cut, words that leave the box that holds them, and a page too wide. */
+function numberFaults([number, holder]: readonly [string, string]) {
+  const out: string[] = [];
+  const over = document.documentElement.scrollWidth - innerWidth;
+  if (over > 0) out.push(`the page is ${over}px too wide`);
+  for (const el of document.querySelectorAll<HTMLElement>(number)) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const boxes = [...range.getClientRects()].filter((r) => r.width > 0);
+    // Only the words' own lines: a sign beside or over them is a picture.
+    const lines = new Set<number>();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      range.selectNodeContents(walk.currentNode);
+      for (const r of range.getClientRects()) if (r.width > 0) lines.add(Math.round(r.bottom / 4));
+    }
+    const box = el.closest(holder)!.getBoundingClientRect();
+    const past = Math.max(box.left - Math.min(...boxes.map((r) => r.left)), Math.max(...boxes.map((r) => r.right)) - box.right);
+    const where = `${el.textContent} (${el.closest("[aria-label]")?.getAttribute("aria-label") ?? el.closest("[data-size]")?.getAttribute("data-size")}${el.closest(".orr-card") ? ", in a card" : ""})`;
+    if (lines.size > 1) out.push(`${where} is on ${lines.size} lines`);
+    if (past > 0.5) out.push(`${where} is ${past.toFixed(1)}px past its box`);
+  }
+  return out;
+}
+
+/** What a browser that can't ask a container for its style draws: every rule under such a question is gone. */
+function withoutStyleQueries() {
+  let gone = 0;
+  const walk = (holder: CSSStyleSheet | CSSGroupingRule) => {
+    for (let i = holder.cssRules.length - 1; i >= 0; i--) {
+      const rule = holder.cssRules[i];
+      if (rule instanceof CSSContainerRule && /style\(/.test(rule.conditionText)) {
+        holder.deleteRule(i);
+        gone++;
+      } else if ("cssRules" in rule) walk(rule as CSSGroupingRule);
+    }
+  };
+  for (const sheet of document.styleSheets) walk(sheet);
+  return gone;
+}
+
+for (const brand of BRANDS)
+  test(`${brand}: an amount in any currency is on one line and in its row, and a long figure in its box, at 320`, async ({ page }) => {
+    const theme = brand === "solar" ? "dark" : "light";
+    await page.setViewportSize({ width: 320, height: 900 });
+    await open(page, "amounts", brand, theme);
+    expect(await page.locator(".orr-row__trailing").count()).toBeGreaterThan(150);
+    expect(await page.evaluate(numberFaults, [".orr-row__trailing", ".orr-row"] as const)).toEqual([]);
+
+    // In a list too narrow for any of them they still never break.
+    await page.addStyleTag({ content: ".orr-rows { width: 150px }" });
+    expect((await page.evaluate(numberFaults, [".orr-row__trailing", ".orr-row"] as const)).filter((fault) => / lines$/.test(fault))).toEqual([]);
+
+    // A brand whose stat step is small draws its large figure at 44px, and one past a million is wider than this phone.
+    await open(page, "figures", brand, theme);
+    const fits = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--kit-figure-fit").trim() === "1");
+    if (!fits) await open(page, "figures&size=m", brand, theme);
+    const figures = () => page.evaluate(numberFaults, [".orr-figure__value > :first-child", ".orr-page > *"] as const);
+    expect(await figures()).toEqual([]);
+    await open(page, "figures", brand, theme);
+    expect(await page.evaluate(withoutStyleQueries)).toBeGreaterThan(20);
+    expect(await figures(), "in a browser with no style queries").toEqual([]);
+  });
+
 /** In-page, self-contained: buttons with words that leave the window or what holds them, lie on each other, or spill their label. */
 function buttonFaults() {
   const out: string[] = [];

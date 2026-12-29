@@ -225,15 +225,28 @@
   .orr-row__trailing[data-amount] {
     overflow-wrap: normal;
   }
+  .orr-row__trailing[data-amount]:not([data-amount="named"]) {
+    white-space: nowrap;
+  }
   .orr-row__trailing[data-amount]:has(> svg) {
     flex-wrap: wrap;
     row-gap: 0;
-    white-space: nowrap;
   }
   /* size l sets a long one no larger than what a phone's row holds in a wide face. */
-  .orr-rows[data-size="l"] .orr-row__trailing[data-amount="long"] {
+  .orr-rows[data-size="l"] .orr-row__trailing[data-amount^="long"] {
     font-size: var(--kit-size-amount);
     line-height: var(--kit-line-amount);
+  }
+  /* A phone holds the longest at a step less, and one more. */
+  @media (width < 1024px) {
+    .orr-rows[data-size="l"] .orr-row__trailing[data-amount="longer"] {
+      font-size: min(var(--type-size-17), var(--kit-size-amount));
+      line-height: var(--type-line-height-17);
+    }
+    .orr-rows .orr-row__trailing[data-amount="longest"] {
+      font-size: var(--type-size-13);
+      line-height: var(--type-line-height-13);
+    }
   }
   /* Values with a sign are short statuses. They share one column, as wide as its widest value, so the signs stand
      in a line and the column ends by the chevron. It stops where the title's floor begins, or at 60% in a narrow
@@ -273,7 +286,7 @@
     grid-template-columns: minmax(0, 1fr) var(--orr-row-column) auto;
   }
   /* An amount can't wrap, so a long one may leave the title less. */
-  .orr-rows:has(.orr-row__trailing[data-amount="long"] > svg) {
+  .orr-rows:has(.orr-row__trailing[data-amount^="long"] > svg) {
     --orr-row-column-text: calc(var(--space-48) + var(--space-8));
   }
   /* The line under a value that opens with a sign starts under the value's words. */

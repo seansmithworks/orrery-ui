@@ -47,14 +47,20 @@ export function spreadTests() {
       // Nothing loads Brush Script, so what is drawn is what comes after it.
       assert.equal((await formWith('riot', 'light', display(['Brush Script', 'Archivo Black', 'sans-serif']))).face.family, 'Archivo Black');
       assert.equal((await formWith('orrery', 'light', display(['Brush Script', 'system-ui']))).face.family, (await formWith('orrery', 'light', () => {})).face.family);
+      // Safari alone draws a ui- family, so one in front of a loaded face is no face of its own.
+      assert.equal((await formWith('riot', 'light', display(['ui-rounded', 'Archivo Black', 'sans-serif']))).face.family, 'Archivo Black');
+      assert.equal((await formWith('orrery', 'light', display(['ui-rounded']))).face.family, 'system sans');
       const shadow = (value) => (t) => { t['elevation.level-1.shadow'] = { ...t['elevation.level-1.shadow'], value }; };
       const px = (value) => ({ value, unit: 'px' }), clear = { color: { colorSpace: 'srgb', components: [0, 0, 0], alpha: 0 }, offsetX: px(6), offsetY: px(6), blur: px(0), spread: px(0) };
       const still = { ...clear, color: { ...clear.color, alpha: 1 }, offsetX: px(0), offsetY: px(0) };
       // Riot's cards have a 3px line as well; Launch's have nothing else.
-      for (const none of [[], [clear], [still]]) {
+      // Nobody sees one at 0.4%, or one drawn in under its box.
+      const faint = { ...clear, color: { ...clear.color, alpha: 0.004 } }, under = { ...clear, color: still.color, spread: px(-8) };
+      for (const none of [[], [clear], [still], [faint], [under], [faint, under]]) {
         assert.equal((await formWith('riot', 'light', shadow(none))).edge.kind, 'heavy line');
         assert.equal((await formWith('launch', 'light', shadow(none))).edge.kind, 'fill only');
       }
+      assert.equal((await formWith('launch', 'light', shadow([{ ...faint, color: { ...clear.color, alpha: 0.06 }, blur: px(2) }]))).edge.kind, 'soft shadow');
     },
     'spread: each axis counts at its threshold and not under it, and only on its own parts'() {
       const base = { body: { size: 14 }, control: { height: 44 }, corner: { button: 6, panel: 8 }, edge: { kind: 'hairline' }, density: { card: 24, cell: 12 }, face: { family: 'A', weight: 600 }, icon: { size: 20, stroke: 1.75, fill: 0 }, sections: { tabs: 'bar', titles: 'above', lead: 0 }, page: { size: 44 } };

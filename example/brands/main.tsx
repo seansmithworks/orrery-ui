@@ -4,6 +4,8 @@
 // and ?amount= another amount for chat.
 // actions is two buttons side by side in every part that has a row for them, with ?words=long for labels wider than a
 // phone; dialog, sheet and formdialog are open on one, and toast shows two. examples is every golden example of the kit.
+// amounts is what Intl.NumberFormat writes for money across currencies and locales, in every kind of RowList, and figures
+// is long numbers in boxes sized by their content, with ?size=m in the stat size alone.
 // ?brand= takes any folder in tokens/brands, ?theme= light or dark. Read by example/brands.spec.ts.
 import { StrictMode, useEffect, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -476,6 +478,80 @@ const ExamplesScreen = () => (
   </main>
 );
 
+const money = (value: number, currency: string, locale: string, options: Intl.NumberFormatOptions = {}) =>
+  new Intl.NumberFormat(locale, { style: "currency", currency, ...options }).format(value);
+const AMOUNTS = [
+  money(48312.07, "CAD", "en-US"),
+  money(248312.07, "CAD", "en-US"),
+  money(-248312.07, "CAD", "en-US", { currencySign: "accounting" }),
+  money(1280000, "AUD", "en-US"),
+  money(-1248312.07, "HKD", "en-US"),
+  money(1248312.07, "NZD", "en-US"),
+  money(1248312.07, "USD", "en-CA"),
+  money(1200, "CHF", "en-US"),
+  money(-1248312.07, "CHF", "de-CH"),
+  money(1248312.07, "USD", "en-US", { currencyDisplay: "code" }),
+  money(1248312.07, "EUR", "de-DE"),
+  money(-1248312.07, "EUR", "fr-FR"),
+  money(1248312.07, "SEK", "sv-SE"),
+  money(1248312.07, "PLN", "pl-PL"),
+  money(1248312.07, "BRL", "pt-BR"),
+  money(1248312.07, "INR", "hi-IN"),
+  money(1248312, "JPY", "ja-JP"),
+  money(1248312, "XOF", "fr-FR"),
+  money(1248312.07, "AED", "ar-AE"),
+  money(1248312.07, "ILS", "he-IL"),
+  "CHF 1,200.00",
+  "1,248,312.07 USD",
+  new Intl.NumberFormat("de-DE", { style: "percent", maximumFractionDigits: 1 }).format(-0.482),
+];
+const amounts = (size: "m" | "l", sign: boolean) => (
+  <RowList.Root size={size} aria-label={`Size ${size}${sign ? ", with signs" : ""}`}>
+    {AMOUNTS.map((a) => (
+      <RowList.Row key={a} href="#a" title="Payment from Kiln and Co." secondary="Email and push" trailing={sign ? <><Icon name="check" />{a}</> : a} />
+    ))}
+  </RowList.Root>
+);
+const AmountsScreen = () => (
+  <main>
+    <Page>
+      {(["m", "l"] as const).flatMap((size) =>
+        [false, true].map((sign) => (
+          <Stack key={`${size} ${sign}`}>
+            {amounts(size, sign)}
+            <Card.Root>
+              <Card.Body>{amounts(size, sign)}</Card.Body>
+            </Card.Root>
+          </Stack>
+        )),
+      )}
+    </Page>
+  </main>
+);
+
+const FIGURES = [
+  { value: 48312.07, format: { style: "currency", currency: "USD" } },
+  { value: 1248312.07, format: { style: "currency", currency: "USD" } },
+  { value: 1248312.07, format: { style: "currency", currency: "CAD" } },
+  { value: 248312, unit: "km" },
+] as const;
+const FiguresScreen = () => (
+  <main>
+    <Page>
+      {(q.get("size") === "m" ? (["m"] as const) : (["m", "l"] as const)).flatMap((size) =>
+        FIGURES.map((f, i) => (
+          <div key={`${size}${i}`}>
+            <div style={{ width: "fit-content" }}>
+              <Figure {...f} size={size} label="Balance" />
+            </div>
+            <Figure {...f} size={size} label="Balance" />
+          </div>
+        )),
+      )}
+    </Page>
+  </main>
+);
+
 const SCREENS: Record<string, () => ReactNode> = {
   chat: ChatScreen,
   data: DataScreen,
@@ -487,6 +563,8 @@ const SCREENS: Record<string, () => ReactNode> = {
   formdialog: dialog(undefined, true),
   toast: ToastScreen,
   examples: ExamplesScreen,
+  amounts: AmountsScreen,
+  figures: FiguresScreen,
 };
 const Screen = SCREENS[q.get("screen") ?? "chat"];
 document.title = `${brand}, ${q.get("screen") ?? "chat"}`;

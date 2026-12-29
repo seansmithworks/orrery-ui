@@ -144,21 +144,41 @@ function wordsOf(node: ReactNode): string {
     .trim();
 }
 
+// What Intl.NumberFormat writes, in any locale: digits of any script with their separators; a sign on either side; and
+// what it counts, before or after: a symbol (CA$, kr), a code (CHF), a unit (km/h), a percent or a short scale (Mio.).
+// Intl joins them with a space that does not break; typed by hand it may be a plain one, taken beside a symbol, a code
+// or a percent.
+const GAP = "[\\u00a0\\u202f\\u2009]";
+const SIGN = "[+\\-\\u2011\\u2212]";
+const DIGITS = `\\p{Nd}+(?:(?:[.,'\u2019\u066b\u066c]|${GAP}| (?=\\p{Nd}{3}(?!\\p{Nd})))\\p{Nd}+)*(?:E-?\\p{Nd}+)?`;
+const LETTER = "[\\p{L}\\p{M}\\p{Sc}./\u00b0\u0970%\u2030\u066a\u22c5\u00b2\u00b3]";
+const SYMBOL = "[\\p{L}\\p{M}./]{0,4}\\p{Sc}[\\p{L}\\p{M}]{0,2}";
+const BEFORE = `(?:${SYMBOL}(?: |${GAP})?|[%\\u066a]|[A-Z]{3} |${LETTER}{1,8}(?:${GAP}${LETTER}{1,8})?(?:${GAP}|(?=${SIGN}\\p{Nd}{1,3}(?!\\p{Nd}))))`;
+const AFTER = `(?:${LETTER}{1,5}|(?:${GAP}${LETTER}{1,8}){1,3}| (?:${SYMBOL}|[A-Z]{3}|%))`;
+const AMOUNT = new RegExp(
+  `^\\(?${SIGN}?${BEFORE}?${SIGN}?${GAP}?${DIGITS}${SIGN}?(?:${AFTER}(?:${GAP}${LETTER}{1,8})?)?${SIGN}?\\)?$`,
+  "u",
+);
+/** An amount with its currency in words: 1,280.00 Canadian dollars. */
+const NAMED = new RegExp(
+  `^${SIGN}?${DIGITS}(?: [\\p{L}\\p{M}.]{1,14}){1,4}$`,
+  "u",
+);
+
 /**
- * How a value that is an amount is held together: $1,280.00, -48.2% and 12 are one thing to read, so they stay on one
- * line. "long" is one of more than 10 characters, which size l draws no larger than a phone holds. A code, a phrase or
- * a number too long to be an amount is undefined, and may break.
+ * How a value that is an amount is held together: $1,280.00, CHF 48.20, (CA$12.00) and -48.2% are one thing to read, so
+ * they stay on one line. The rest says how long it is, past 10, 14 and 18 characters, as a phone holds a long one at a
+ * smaller step. named wraps between its words. A code, a phrase or a number past 24 is undefined, and may break.
  */
-function amountOf(value: ReactNode): "" | "long" | undefined {
-  const words = wordsOf(value);
-  if (
-    words.length > 18 ||
-    !/^[(+\-\u2212]*\p{Sc}?[+\-\u2212]?\p{Sc}?\d+(?:[.,'\u00a0\u202f]\d+)*[\u00a0\u202f]?(?:%|\p{Sc}|\p{L}{1,3})?\)?$/u.test(
-      words,
-    )
-  )
-    return undefined;
-  return words.length > 10 ? "long" : "";
+function amountOf(
+  value: ReactNode,
+): "" | "long" | "longer" | "longest" | "named" | undefined {
+  // The marks that keep a right-to-left amount in order are not drawn.
+  const words = wordsOf(value).replace(/[\u061c\u200e\u200f\u2066-\u2069]/g, "");
+  if (NAMED.test(words) && !AMOUNT.test(words)) return "named";
+  const long = [...words].length;
+  if (long > 24 || !AMOUNT.test(words)) return undefined;
+  return long > 18 ? "longest" : long > 14 ? "longer" : long > 10 ? "long" : "";
 }
 
 /** The controls as one list, whatever fragments they came in. A null keeps its place, so the ones after it do too. */

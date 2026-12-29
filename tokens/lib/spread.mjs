@@ -2,7 +2,7 @@
 // Are the brands different products, or one product in different colors? This reads each brand's form from its resolved tokens, on the
 // axes of checks/axes.json, none of them a color, and counts the axes on which each pair differs at a glance, in each mode both have. A pair
 // on fewer than `least` in any of them fails. It holds the brands Orrery ships, `brands` there; someone's own brand need not differ from
-// ours. What counts is what is drawn: a font the brand loads, a shadow that is not empty. `node tokens/lib/spread.mjs` prints every pair; tokens/test-spread.mjs runs it with the token tests.
+// ours. What counts is what is drawn: a font the brand loads, a shadow that can be seen. `node tokens/lib/spread.mjs` prints every pair; tokens/test-spread.mjs runs it with the token tests.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,17 +16,20 @@ export const AXES = JSON.parse(fs.readFileSync(path.join(TOKENS, 'checks/axes.js
 const alias = (t) => /^\{([\w.-]+)\}$/.exec(t?.original ?? '')?.[1];
 const px = (t) => t.value.value;
 
-/** The face a stack draws: the first family the brand loads, or the system's own. A name nothing loads draws whatever comes after it. */
+/** The face a stack draws: the first family the brand loads, or the system's own. A name nothing loads draws whatever comes after it, and so does a ui- family, which Safari alone draws. */
 function faceOf(stack, loaded) {
-  const drawn = [stack].flat().find((f) => loaded.has(f.toLowerCase()) || GENERIC.test(f));
+  const names = [stack].flat(), drawn = names.find((f) => loaded.has(f.toLowerCase()) || (GENERIC.test(f) && !/^ui-/i.test(f))) ?? names.find((f) => GENERIC.test(f));
   if (!drawn || loaded.has(drawn.toLowerCase())) return drawn ?? 'system sans';
   return `system ${/mono/i.test(drawn) ? 'mono' : /^(?:ui-)?serif$/i.test(drawn) ? 'serif' : 'sans'}`;
 }
 
+/** Whether a drawn shadow can be seen: dark enough, and past the box it lies under by a pixel on some side. */
+const seen = (s) => (s.color?.alpha ?? 1) >= 0.03 && (s.inset || Math.max(Math.abs(s.offsetX.value), Math.abs(s.offsetY.value)) + s.blur.value + s.spread.value >= 1);
+
 /** What a card's edge is made of, read from how the brand draws level-1. */
 function edgeOf(tokens, doc) {
   const level = doc.elevation['level-1'], draw = level.$extensions['com.orrery'].draw;
-  const shadows = draw === 'shadow' ? drawnShadows(tokens['elevation.level-1.shadow'].value) : [];
+  const shadows = draw === 'shadow' ? drawnShadows(tokens['elevation.level-1.shadow'].value).filter(seen) : [];
   if (shadows.length) return shadows.some((s) => s.blur.value) ? 'soft shadow' : 'hard shadow';
   if (draw === 'fill' || !level.line) return 'fill only';
   if (alias(tokens['elevation.level-1.fill']) === 'color.page') return 'open frame';
