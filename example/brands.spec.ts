@@ -441,6 +441,18 @@ for (const brand of BRANDS)
     }
   });
 
+test("a single word longer than a phone breaks inside its button, in every row for buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  for (const brand of ["orrery", "riot"]) {
+    await open(page, "actions&words=long", brand, "light");
+    await page.evaluate(() => {
+      for (const label of document.querySelectorAll(".orr-button__label")) label.textContent = "Donaudampfschifffahrtsgesellschaftskapit\u00e4n";
+    });
+    const { over, out } = await page.evaluate(buttonFaults);
+    expect([over, ...out], brand).toEqual([0]);
+  }
+});
+
 /** In-page, self-contained: buttons with words that leave the window or what holds them, lie on each other, or spill their label. */
 function buttonFaults() {
   const out: string[] = [];

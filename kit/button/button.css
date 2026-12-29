@@ -283,6 +283,12 @@
         display: block;
       }
     }
+    /* The two rows that sit beside a title go under it first, and there they are no wider than the page. */
+    :is(.orr-pageheader__actions, .orr-section__actions):has(
+        > .orr-button[data-long]
+      ) {
+      min-width: 0;
+    }
   }
 
   .orr-button__label {
